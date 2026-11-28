@@ -164,11 +164,78 @@
       line-height: 1;
     }
     .monster-boss-glow { animation: bossPulse 2.2s ease-in-out infinite; }
-    @keyframes weatherFall {
-      0% { transform: translateY(-10%) translateX(0px) rotate(0deg); opacity: 0; }
-      15% { opacity: 0.92; }
-      85% { opacity: 0.92; }
-      100% { transform: translateY(115%) translateX(18px) rotate(180deg); opacity: 0; }
+    /* v5.1.0 Scheme B Vector Weather (Sakura, Starlight, Snow, Bubble) + Cinnamoroll Flight */
+    .cottage-weather-ambient { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+    .cottage-weather-back { position: absolute; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+    .cottage-weather-front { position: absolute; inset: 0; pointer-events: none; z-index: 52; overflow: hidden; }
+    .cwa-sakura  { background: linear-gradient(180deg, rgba(251,207,232,0.30) 0%, rgba(255,241,242,0.10) 56%, transparent 78%); }
+    .cwa-firefly { background: radial-gradient(circle at 50% 26%, rgba(254,240,138,0.22) 0%, rgba(167,139,250,0.16) 46%, transparent 78%); }
+    .cwa-snow    { background: linear-gradient(180deg, rgba(224,242,254,0.34) 0%, rgba(186,230,253,0.12) 56%, transparent 78%); }
+    .cwa-bubble  { background: linear-gradient(135deg, rgba(249,168,212,0.15) 0%, rgba(186,230,253,0.18) 50%, rgba(196,181,253,0.15) 100%); }
+    .cw-p { position: absolute; pointer-events: none; will-change: transform, top, opacity; }
+    .cw-sakura { border-radius: 75% 15% 75% 15%; box-shadow: 0 0 7px rgba(244,114,182,0.55); }
+    .cw-stardot { border-radius: 50%; }
+    .cw-snoworb {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e0f2fe 70%, rgba(125,211,252,0.72) 100%);
+      box-shadow: 0 0 7px rgba(56,189,248,0.85), 0 0 2px rgba(2,132,199,0.45);
+    }
+    .cw-snowsvg { filter: drop-shadow(0 0 4px rgba(56,189,248,0.95)) drop-shadow(0 0 1px rgba(2,132,199,0.65)); }
+    .cw-bubble {
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.22) 38%, var(--b-tint, rgba(249,168,212,0.3)) 78%, var(--b-edge, rgba(125,211,252,0.85)) 100%);
+      border: 1.5px solid var(--b-edge, rgba(255,255,255,0.85));
+      box-shadow: inset -2px -2px 5px rgba(255,255,255,0.55), 0 0 7px var(--b-glow, rgba(244,114,182,0.4));
+    }
+    .cw-bubble::after {
+      content: ""; position: absolute; top: 18%; left: 22%; width: 28%; height: 22%;
+      border-radius: 50%; background: rgba(255,255,255,0.92); transform: rotate(-28deg);
+    }
+    @keyframes cwSakuraDrift {
+      0%   { top: -8%; transform: translateX(0px) rotate(0deg) rotateY(0deg); opacity: 0; }
+      15%  { opacity: var(--p-op, 0.9); }
+      52%  { transform: translateX(24px) rotate(135deg) rotateY(180deg); opacity: var(--p-op, 0.9); }
+      84%  { opacity: var(--p-op, 0.82); }
+      100% { top: 64%; transform: translateX(44px) rotate(280deg) rotateY(360deg); opacity: 0; }
+    }
+    @keyframes cwStarFloat {
+      0%   { transform: translate(0px, 0px) scale(0.72); opacity: 0.16; }
+      32%  { transform: translate(9px, -9px) scale(1.14); opacity: var(--p-op, 0.95); }
+      64%  { transform: translate(-7px, -16px) scale(0.86); opacity: 0.42; }
+      86%  { transform: translate(5px, -5px) scale(1.08); opacity: var(--p-op, 0.92); }
+      100% { transform: translate(0px, 0px) scale(0.72); opacity: 0.16; }
+    }
+    @keyframes cwSnowFall {
+      0%   { top: -8%; transform: translateX(0px) rotate(0deg); opacity: 0; }
+      15%  { opacity: var(--p-op, 0.94); }
+      46%  { transform: translateX(-13px) rotate(90deg); }
+      80%  { transform: translateX(13px) rotate(175deg); opacity: var(--p-op, 0.88); }
+      100% { top: 64%; transform: translateX(3px) rotate(220deg); opacity: 0; }
+    }
+    @keyframes cwBubbleRise {
+      0%   { top: 66%; transform: translateX(0px) scale(0.65); opacity: 0; }
+      18%  { opacity: var(--p-op, 0.92); transform: translateX(-9px) scale(0.95); }
+      55%  { transform: translateX(11px) scale(1.06); opacity: var(--p-op, 0.92); }
+      85%  { opacity: var(--p-op, 0.82); transform: translateX(-5px) scale(1.12); }
+      100% { top: -6%; transform: translateX(5px) scale(1.20); opacity: 0; }
+    }
+    @keyframes cinnFlyBob {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      50%      { transform: translateY(-7px) rotate(4deg); }
+    }
+    .cottage-flying > img, .cottage-flying > div {
+      filter: drop-shadow(0 6px 10px rgba(125,211,252,0.85));
+    }
+    .cottage-flying {
+      animation: cinnFlyBob 1.35s ease-in-out infinite;
+    }
+    @keyframes puffFade {
+      0%   { transform: translate(-50%, 0px) scale(0.7); opacity: 0.95; }
+      100% { transform: translate(-50%, 10px) scale(1.35); opacity: 0; }
+    }
+    .cinn-cloud-puff {
+      position: absolute; pointer-events: none; z-index: 48; font-size: 16px;
+      animation: puffFade 0.95s ease-out forwards;
     }
     @keyframes frameRainbow {
       0% { box-shadow: 0 0 0 3px #f472b6, 0 0 12px rgba(244,114,182,0.8); }
@@ -2983,6 +3050,86 @@
     const CLOUD_CFG_KEY = "sanrio_rpg_cloud_cfg_G4";
     let cloudSession = loadCloudCfg();
     let cloudSyncTimer = null;
+    const CLOUD_META_KEY = "sanrio_rpg_cloud_meta";
+    const RESCUE_SNAP_KEY = "sanrio_rpg_rescue_snap";
+    let cloudWriteLockedUntilResolved = false;
+
+    function loadCloudMeta() {
+      try {
+        const raw = localStorage.getItem(CLOUD_META_KEY);
+        if (raw) {
+          const obj = JSON.parse(raw);
+          return {
+            lastSyncAt: Number(obj.lastSyncAt) || 0,
+            pendingSync: !!obj.pendingSync,
+            recentUsers: Array.isArray(obj.recentUsers) ? obj.recentUsers.filter(x => typeof x === "string" && x.trim()).slice(0, 5) : []
+          };
+        }
+      } catch (e) {}
+      return { lastSyncAt: 0, pendingSync: false, recentUsers: [] };
+    }
+    let cloudMeta = loadCloudMeta();
+    function saveCloudMeta() {
+      try { localStorage.setItem(CLOUD_META_KEY, JSON.stringify(cloudMeta)); } catch (e) {}
+    }
+    function rememberRecentUser(name) {
+      const n = String(name || "").trim();
+      if (!n) return;
+      cloudMeta.recentUsers = [n, ...(cloudMeta.recentUsers || []).filter(x => x !== n)].slice(0, 5);
+      saveCloudMeta();
+    }
+    function formatSyncClock(ts) {
+      if (!ts) return "尚未同步";
+      const d = new Date(ts);
+      const pad = (v) => String(v).padStart(2, "0");
+      return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function saveRescueSnapshot(reason = "") {
+      try {
+        if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
+        localStorage.setItem(RESCUE_SNAP_KEY, JSON.stringify({
+          ts: Date.now(),
+          reason,
+          username: cloudSession.username || "",
+          level: state.level || 1,
+          stars: state.stars || 0,
+          totalCorrect: state.totalCorrect || 0,
+          state: JSON.parse(JSON.stringify(state))
+        }));
+      } catch (e) {}
+    }
+    function loadRescueSnapshot() {
+      try {
+        const raw = localStorage.getItem(RESCUE_SNAP_KEY);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        return (obj && obj.state && typeof obj.state === "object") ? obj : null;
+      } catch (e) { return null; }
+    }
+    function calcProgressScore(stObj) {
+      if (!stObj) return 0;
+      return (Number(stObj.level) || 1) * 10000 + (Number(stObj.totalCorrect) || 0) * 15 + (Number(stObj.stars) || 0) + ((Array.isArray(stObj.clearedStages) ? stObj.clearedStages.length : 0) * 50);
+    }
+    async function applyParsedCloudState(parsed) {
+      saveRescueSnapshot("cloud_overwrite");
+      const localDungeons = Array.isArray(state.dungeons) ? state.dungeons : [];
+      state = { ...defaultState, ...parsed };
+      if (Array.isArray(state.dungeons)) {
+        state.dungeons = state.dungeons.map(cd => {
+          const loc = localDungeons.find(ld => ld.id === cd.id && Array.isArray(ld.questions));
+          return loc ? { ...loc, ...cd, questions: loc.questions } : cd;
+        }).filter(d => Array.isArray(d.questions) && d.questions.length > 0);
+      }
+      if (!state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+      cloudMeta.lastSyncAt = Date.now();
+      cloudMeta.pendingSync = false;
+      saveCloudMeta();
+      const targetGrade = state.majorGrade || state.activeGrade || CLOUD_GRADE;
+      await switchActiveGrade(targetGrade, true, true);
+      renderHUD();
+      renderMap();
+    }
 
     function loadCloudCfg() {
       try {
@@ -3019,14 +3166,19 @@
 
     function scheduleCloudPush() {
       if (!cloudSession.loggedIn || !getActiveCloudUrl()) return;
+      cloudMeta.pendingSync = true;
+      saveCloudMeta();
+      if (cloudWriteLockedUntilResolved) return;
       if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
       cloudSyncTimer = setTimeout(() => { pushToCloud(true); }, 1200);
     }
 
     async function pushToCloud(silent = true) {
       if (!cloudSession.loggedIn || !getActiveCloudUrl()) return false;
+      if (cloudWriteLockedUntilResolved && silent) return false;
       try {
         if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
+        if (!state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
         const saveCopy = { ...state };
         if (Array.isArray(saveCopy.dungeons)) {
           saveCopy.dungeons = saveCopy.dungeons.map(d => ({ id: d.id, title: d.title, grade: d.grade, cleared: !!d.cleared, perfect: !!d.perfect, plays: d.plays || 0, archived: !!d.archived }));
@@ -3044,14 +3196,95 @@
           saveJson: JSON.stringify(saveCopy)
         });
         if (!res || !res.ok) {
+          cloudMeta.pendingSync = true;
+          saveCloudMeta();
           const reason = (res && res.error) ? res.error : "後端回傳失敗（請確認 Apps Script 已透過「建立新版本」重新部署）";
           if (!silent) throw new Error(reason);
           return false;
         }
+        cloudMeta.lastSyncAt = Date.now();
+        cloudMeta.pendingSync = false;
+        saveCloudMeta();
         return true;
       } catch (e) {
+        cloudMeta.pendingSync = true;
+        saveCloudMeta();
         if (!silent) throw e;
         return false;
+      }
+    }
+
+    let _startupCloudCheckRunning = false;
+    async function checkCloudNewerOnStartup() {
+      if (_startupCloudCheckRunning || !cloudSession.loggedIn || !getActiveCloudUrl()) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      _startupCloudCheckRunning = true;
+      try {
+        const res = await cloudRequest({
+          action: "login",
+          grade: state.majorGrade || CLOUD_GRADE,
+          username: cloudSession.username,
+          pin: cloudSession.pin
+        });
+        if (!res || !res.ok || !res.saveJson) return;
+        const parsed = JSON.parse(res.saveJson);
+        const cloudTs = Number(parsed.saveUpdatedAt) || 0;
+        const localTs = Number(state.saveUpdatedAt) || 0;
+        const cloudScore = calcProgressScore(parsed);
+        const localScore = calcProgressScore(state);
+        const isCloudNewer = (cloudTs > localTs + 5000 && cloudScore >= localScore - 50)
+          || (!localTs && cloudScore > localScore)
+          || (cloudTs > localTs + 30000);
+        if (isCloudNewer) {
+          cloudWriteLockedUntilResolved = true;
+          showModal("☁️ 發現別台裝置有較新進度！", `
+            <div class="space-y-3 text-center">
+              <div class="text-4xl">☁️✨📱</div>
+              <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">
+                帳號「<b>${escapeHtmlSafe(cloudSession.username)}</b>」在雲端有較新的冒險紀錄，為避免舊裝置覆蓋新進度，請選擇要保留哪一份：
+              </p>
+              <div class="grid grid-cols-2 gap-2 text-xs text-left">
+                <div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1">
+                  <div class="font-black text-emerald-800">☁️ 雲端最新（推薦）</div>
+                  <div class="font-bold text-stone-700">Lv.${parsed.level || 1}｜⭐ ${(parsed.stars || 0).toLocaleString()}</div>
+                  <div class="text-[11px] text-stone-600">答對 ${parsed.totalCorrect || 0} 題</div>
+                  <div class="text-[10px] text-emerald-700">${cloudTs ? "更新：" + formatSyncClock(cloudTs) : "較新進度"}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-1">
+                  <div class="font-black text-amber-900">📱 這台裝置目前</div>
+                  <div class="font-bold text-stone-700">Lv.${state.level || 1}｜⭐ ${(state.stars || 0).toLocaleString()}</div>
+                  <div class="text-[11px] text-stone-600">答對 ${state.totalCorrect || 0} 題</div>
+                  <div class="text-[10px] text-amber-800">${localTs ? "更新：" + formatSyncClock(localTs) : "本機舊快取"}</div>
+                </div>
+              </div>
+              <div class="space-y-2 pt-1">
+                <button id="btn-sync-use-cloud" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm shadow">✨ 載入雲端最新進度（推薦）</button>
+                <button id="btn-sync-keep-local" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">📱 保留這台裝置進度並覆蓋雲端</button>
+              </div>
+            </div>
+          `, false, { lockClose: true });
+          const useC = document.getElementById("btn-sync-use-cloud");
+          const keepL = document.getElementById("btn-sync-keep-local");
+          if (useC) useC.addEventListener("click", async () => {
+            SFX.win();
+            cloudWriteLockedUntilResolved = false;
+            await applyParsedCloudState(parsed);
+            closeModal(true);
+          });
+          if (keepL) keepL.addEventListener("click", async () => {
+            SFX.click();
+            cloudWriteLockedUntilResolved = false;
+            state.saveUpdatedAt = Date.now();
+            saveState();
+            await pushToCloud(true);
+            closeModal(true);
+          });
+        } else if (cloudMeta.pendingSync) {
+          pushToCloud(true);
+        }
+      } catch (e) {
+      } finally {
+        _startupCloudCheckRunning = false;
       }
     }
 
@@ -3063,19 +3296,33 @@
           ${logged ? `
             <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-2 text-center">
               <div class="text-2xl">☁️✨</div>
-              <div class="text-base font-black text-emerald-900">已登入冒險帳號：${cloudSession.username}（主修 ${state.majorGrade || CLOUD_GRADE}）</div>
-              <p class="text-xs text-stone-600">每次通關、買家具或領成就都會自動同步到 Google 試算表，換手機或平板登入同帳號即可接續進度！</p>
+              <div class="text-base font-black text-emerald-900">已登入冒險帳號：${escapeHtmlSafe(cloudSession.username)}（主修 ${state.majorGrade || CLOUD_GRADE}）</div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black ${cloudMeta.pendingSync ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-white/90 text-emerald-700 border border-emerald-200'}">
+                ${cloudMeta.pendingSync ? "⚠️ 有待補傳進度（連網後將自動同步）" : `✅ 最後同步：${formatSyncClock(cloudMeta.lastSyncAt)}`}
+              </div>
+              <p class="text-xs text-stone-600">每次通關、買家具或領成就都會自動同步，跨手機／平板登入會自動偵測較新進度防覆蓋！</p>
               <div class="flex flex-wrap justify-center gap-2 pt-1">
                 <button id="btn-cloud-sync-now" class="sanrio-btn px-3.5 py-2 rounded-xl bg-sky-500 text-white text-xs font-black">☁️ 上傳進度</button>
                 <button id="btn-cloud-pull-now" class="sanrio-btn px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-black">📥 下載還原</button>
                 <button id="btn-cloud-logout" class="sanrio-btn px-3.5 py-2 rounded-xl bg-stone-200 text-stone-700 text-xs font-black">🚪 登出</button>
               </div>
+              ${(() => {
+                const snap = loadRescueSnapshot();
+                if (!snap) return "";
+                return `<div class="pt-1"><button id="btn-cloud-rescue" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🛟 還原覆蓋前急救快照（${formatSyncClock(snap.ts)}｜Lv.${snap.level}）</button></div>`;
+              })()}
               <div id="cloud-status-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
             </div>
           ` : `
             <div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-3">
               <div class="text-sm font-black text-sky-900">輸入自訂冒險暱稱＋4 位數小密碼即可雲端同步</div>
               <p class="text-xs text-stone-600">第一次輸入新暱稱會自動建立雲端存檔並上傳目前進度；在別台裝置輸入相同暱稱與密碼即可拉回存檔。</p>
+              ${(cloudMeta.recentUsers && cloudMeta.recentUsers.length) ? `
+                <div class="flex flex-wrap items-center gap-1.5 bg-white/80 rounded-xl p-2 border border-sky-200">
+                  <span class="text-[11px] font-black text-sky-800">👤 常用冒險者：</span>
+                  ${cloudMeta.recentUsers.map(u => `<button type="button" data-recent-user="${escapeHtmlSafe(u)}" class="recent-user-chip sanrio-btn px-2.5 py-0.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-800 text-[11px] font-black">✨ ${escapeHtmlSafe(u)}</button>`).join("")}
+                </div>
+              ` : ""}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label class="block text-xs font-bold text-stone-700 mb-1">冒險暱稱</label>
@@ -3169,6 +3416,35 @@
         });
       }
 
+      document.querySelectorAll(".recent-user-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          SFX.click();
+          const uInp = document.getElementById("inp-cloud-user");
+          const pInp = document.getElementById("inp-cloud-pin");
+          if (uInp) uInp.value = chip.getAttribute("data-recent-user") || "";
+          if (pInp) { pInp.value = ""; pInp.focus(); }
+        });
+      });
+
+      const rescueBtn = document.getElementById("btn-cloud-rescue");
+      if (rescueBtn) {
+        rescueBtn.addEventListener("click", async () => {
+          const snap = loadRescueSnapshot();
+          if (!snap) return;
+          SFX.win();
+          state = { ...defaultState, ...snap.state, saveUpdatedAt: Date.now() };
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+          const targetGrade = state.majorGrade || state.activeGrade || CLOUD_GRADE;
+          await switchActiveGrade(targetGrade, true, true);
+          saveState();
+          renderHUD();
+          renderMap();
+          openCloudModal();
+          const m = document.getElementById("cloud-status-msg");
+          if (m) { m.className = "text-xs font-bold text-emerald-700"; m.textContent = "✅ 已還原覆蓋前的急救快照並排程同步！"; }
+        });
+      }
+
       const submitBtn = document.getElementById("btn-cloud-submit");
       if (submitBtn) {
         submitBtn.addEventListener("click", async () => {
@@ -3214,7 +3490,12 @@
             cloudSession.username = user;
             cloudSession.pin = pin;
             cloudSession.loggedIn = true;
+            cloudWriteLockedUntilResolved = false;
             saveCloudCfg();
+            rememberRecentUser(user);
+            cloudMeta.lastSyncAt = Date.now();
+            cloudMeta.pendingSync = false;
+            saveCloudMeta();
 
             if (res.saveJson && !res.created) {
               const parsed = JSON.parse(res.saveJson);
@@ -3285,7 +3566,12 @@
             cloudSession.username = user;
             cloudSession.pin = pin;
             cloudSession.loggedIn = true;
+            cloudWriteLockedUntilResolved = false;
             saveCloudCfg();
+            rememberRecentUser(user);
+            cloudMeta.lastSyncAt = Date.now();
+            cloudMeta.pendingSync = false;
+            saveCloudMeta();
             SFX.win();
             renderHUD();
             renderMap();
@@ -3303,7 +3589,7 @@
         pullNowBtn.addEventListener("click", async () => {
           const msg = document.getElementById("cloud-status-msg");
           msg.className = "text-xs font-bold text-emerald-700";
-          msg.textContent = "📥 正在從雲端下載最新進度...";
+          msg.textContent = "📥 正在比對雲端與本機進度...";
           try {
             const res = await cloudRequest({
               action: "login",
@@ -3315,19 +3601,43 @@
               throw new Error((res && res.error) ? res.error : "雲端尚無存檔資料");
             }
             const parsed = JSON.parse(res.saveJson);
-            const localDungeons = Array.isArray(state.dungeons) ? state.dungeons : [];
-            state = { ...defaultState, ...parsed };
-            if (Array.isArray(state.dungeons)) {
-              state.dungeons = state.dungeons.map(cd => {
-                const loc = localDungeons.find(ld => ld.id === cd.id && Array.isArray(ld.questions));
-                return loc ? { ...loc, ...cd, questions: loc.questions } : cd;
-              }).filter(d => Array.isArray(d.questions) && d.questions.length > 0);
-            }
-            try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
-            const targetGrade = state.majorGrade || state.activeGrade || CLOUD_GRADE;
-            await switchActiveGrade(targetGrade, true, true);
-            SFX.win();
-            msg.textContent = "✅ 已成功從雲端下載並還原最新進度！";
+            const cloudScore = calcProgressScore(parsed);
+            const localScore = calcProgressScore(state);
+            const warnOlder = localScore > cloudScore;
+            msg.className = "text-xs font-bold text-left mt-2 p-2.5 rounded-2xl bg-white border-2 border-emerald-300 space-y-2";
+            msg.innerHTML = `
+              <div class="font-black text-emerald-900">📊 下載還原前比對（覆蓋前會自動留急救快照）</div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div class="font-black text-emerald-800">☁️ 雲端存檔</div>
+                  <div>Lv.${parsed.level || 1}｜⭐ ${(parsed.stars || 0).toLocaleString()}</div>
+                  <div class="text-stone-600">答對 ${parsed.totalCorrect || 0} 題</div>
+                </div>
+                <div class="p-2 rounded-xl bg-amber-50 border border-amber-200">
+                  <div class="font-black text-amber-900">📱 本機目前</div>
+                  <div>Lv.${state.level || 1}｜⭐ ${(state.stars || 0).toLocaleString()}</div>
+                  <div class="text-stone-600">答對 ${state.totalCorrect || 0} 題</div>
+                </div>
+              </div>
+              ${warnOlder ? `<div class="text-[11px] font-black text-rose-600">⚠️ 注意：本機目前進度比雲端高，確定要用雲端覆蓋嗎？</div>` : ""}
+              <div class="flex gap-2">
+                <button id="btn-confirm-pull" type="button" class="sanrio-btn flex-1 py-1.5 rounded-xl bg-emerald-500 text-white font-black text-xs">✅ 確認下載覆蓋</button>
+                <button id="btn-cancel-pull" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-stone-200 text-stone-700 font-black text-xs">取消</button>
+              </div>
+            `;
+            document.getElementById("btn-confirm-pull").addEventListener("click", async () => {
+              cloudWriteLockedUntilResolved = false;
+              await applyParsedCloudState(parsed);
+              SFX.win();
+              openCloudModal();
+              const m2 = document.getElementById("cloud-status-msg");
+              if (m2) { m2.className = "text-xs font-bold text-emerald-700"; m2.textContent = "✅ 已成功還原雲端進度（本機舊檔已存為急救快照）！"; }
+            });
+            document.getElementById("btn-cancel-pull").addEventListener("click", () => {
+              SFX.click();
+              msg.className = "text-xs font-bold text-stone-500";
+              msg.textContent = "已取消下載還原。";
+            });
           } catch (e) {
             msg.className = "text-xs font-bold text-rose-600";
             msg.textContent = "❌ 下載失敗：" + e.message;
@@ -3350,25 +3660,64 @@
         });
       }
 
+      const performCleanLogout = async () => {
+        if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; }
+        cloudSession.loggedIn = false;
+        cloudSession.username = "";
+        cloudSession.pin = "";
+        parentUnlockedSession = false;
+        saveCloudCfg();
+        state = JSON.parse(JSON.stringify(defaultState));
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+        await switchActiveGrade("G3", true, true);
+        openCloudModal();
+        const m = document.getElementById("cloud-status-msg");
+        if (m) { m.className = "text-xs font-bold text-emerald-700"; m.textContent = "✅ 已安全登出帳號！"; }
+      };
+
       const logoutBtn = document.getElementById("btn-cloud-logout");
       if (logoutBtn) {
         logoutBtn.addEventListener("click", async () => {
+          if (logoutBtn.disabled) return;
           SFX.click();
-          try { await pushToCloud(true); } catch (e) {}
-          cloudSession.loggedIn = false;
-          cloudSession.username = "";
-          cloudSession.pin = "";
-          parentUnlockedSession = false;
-          saveCloudCfg();
-          state = JSON.parse(JSON.stringify(defaultState));
-          try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
-          await switchActiveGrade("G3", true, true);
-          openCloudModal();
+          const msg = document.getElementById("cloud-status-msg");
+          const syncB = document.getElementById("btn-cloud-sync-now");
+          const pullB = document.getElementById("btn-cloud-pull-now");
+          logoutBtn.disabled = true;
+          logoutBtn.textContent = "⏳ 存檔中...";
+          if (syncB) syncB.disabled = true;
+          if (pullB) pullB.disabled = true;
+          if (msg) { msg.className = "text-xs font-bold text-sky-700"; msg.textContent = "☁️ 登出前正在將最新進度存到雲端，請稍候..."; }
+          let savedOk = false;
+          let errReason = "";
+          try {
+            savedOk = await pushToCloud(false);
+          } catch (e) {
+            errReason = (e && e.message) ? e.message : "網路連線異常";
+          }
+          if (savedOk) {
+            await performCleanLogout();
+            return;
+          }
+          // Upload failed: abort logout and protect local save!
+          logoutBtn.disabled = false;
+          logoutBtn.textContent = "🚪 登出";
+          if (syncB) syncB.disabled = false;
+          if (pullB) pullB.disabled = false;
+          SFX.hit();
+          if (msg) {
+            msg.className = "text-xs font-bold text-rose-600 space-y-1.5";
+            msg.innerHTML = `<div>⚠️ 雲端存檔失敗（${escapeHtmlSafe(errReason || "網路不穩")}），已保留本機進度、尚未登出！請確認網路後再試。</div>
+              <button id="btn-cloud-force-logout" type="button" class="sanrio-btn mt-1 px-3 py-1 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-black">⚠️ 確認不存檔直接登出</button>`;
+            const forceBtn = document.getElementById("btn-cloud-force-logout");
+            if (forceBtn) forceBtn.addEventListener("click", async () => { SFX.click(); await performCleanLogout(); });
+          }
         });
       }
     }
 
     function saveState() {
+      state.saveUpdatedAt = Date.now();
       if (typeof syncActiveGradeIntoBucket === 'function') syncActiveGradeIntoBucket();
       compactSaveData(state);
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -6943,9 +7292,12 @@
     }
 
     let cottagePos = {
-      lead: { left: 32, bottom: 11, face: 1 },
-      partner: { left: 56, bottom: 13, face: -1 }
+      lead: { left: 26, bottom: 11, face: 1 },
+      partner: { left: 52, bottom: 13, face: -1 },
+      third: { left: 72, bottom: 15, face: -1 }
     };
+    let cottageRoleHeroes = { lead: "purin", partner: "pochacco", third: null };
+    let cottageLastFlew = {};
     let selectedFurnId = null;
 
     function getFurnCoords(item) {
@@ -6967,44 +7319,103 @@
       };
     }
 
-    function startCottageWalk(leadDelay = 700, partnerDelay = 2100) {
+    function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 1400) {
       stopCottageWalk();
       cottageWalkActive = true;
+      const idMap = { lead: "cottage-pet-lead", partner: "cottage-pet-partner", third: "cottage-pet-third" };
 
       const scheduleStep = (key, delayMs) => {
         addCottageTimer(() => {
           if (!cottageWalkActive) return;
-          const el = document.getElementById(key === "lead" ? "cottage-pet-lead" : "cottage-pet-partner");
-          if (!el) { stopCottageWalk(); return; }
+          const el = document.getElementById(idMap[key]);
+          if (!el) return;
 
-          const cur = cottagePos[key];
-          const otherKey = key === "lead" ? "partner" : "lead";
-          const otherX = cottagePos[otherKey].left;
-
-          // Pick a nearby destination for calm, natural strolling
-          const stepRange = 14 + Math.random() * 18;
+          const cur = cottagePos[key] || { left: 40, bottom: 12, face: 1 };
+          const otherKeys = Object.keys(idMap).filter(k => k !== key && document.getElementById(idMap[k]));
+          const stepRange = 15 + Math.random() * 17;
           const goRight = cur.left < 20 ? true : (cur.left > 64 ? false : Math.random() < 0.5);
           let nextX = cur.left + (goRight ? stepRange : -stepRange);
           nextX = Math.max(8, Math.min(76, Math.round(nextX * 10) / 10));
-          if (Math.abs(nextX - otherX) < 14) {
-            nextX = otherX > 44 ? Math.max(8, otherX - 18) : Math.min(76, otherX + 18);
+          for (const ok of otherKeys) {
+            const ox = (cottagePos[ok] && cottagePos[ok].left) || 40;
+            if (Math.abs(nextX - ox) < 12) {
+              nextX = ox > 44 ? Math.max(8, ox - 16) : Math.min(76, ox + 16);
+            }
           }
-          const nextY = Math.max(5, Math.min(22, Math.round((5 + Math.random() * 16) * 10) / 10));
+          const nextY = Math.max(5, Math.min(22, Math.round((5 + Math.random() * 15) * 10) / 10));
           const dir = nextX >= cur.left ? 1 : -1;
+          const inner = el.querySelector(".pet-inner");
 
+          // Cinnamoroll signature 3-stage gentle flight (38% chance, never twice in a row)
+          const isCinn = cottageRoleHeroes[key] === "cinnamon";
+          const doFly = isCinn && !cottageLastFlew[key] && Math.random() < 0.38;
+          cottageLastFlew[key] = doFly;
+
+          if (doFly) {
+            const flyAlt = Math.round((36 + Math.random() * 8) * 10) / 10; // 36%..44% (safe below top buttons)
+            const glideSec = Math.max(2.6, Math.min(4.0, Math.abs(nextX - cur.left) / 7.2));
+            const glideMs = Math.round(glideSec * 1000);
+
+            // Stage 1: Gentle takeoff (0.9s) + tiny cloud puff
+            const stageEl = document.getElementById("cottage-stage");
+            if (stageEl) {
+              const puff = document.createElement("span");
+              puff.className = "cinn-cloud-puff";
+              puff.textContent = "☁️";
+              puff.style.left = (cur.left + 9) + "%";
+              puff.style.bottom = Math.max(4, cur.bottom - 1) + "%";
+              stageEl.appendChild(puff);
+              addCottageTimer(() => { if (puff.parentNode) puff.remove(); }, 980);
+            }
+            cottagePos[key] = { left: cur.left, bottom: flyAlt, face: dir };
+            el.style.transition = "bottom 0.9s ease-out";
+            el.style.bottom = flyAlt + "%";
+            el.style.zIndex = 46;
+            if (inner) {
+              inner.classList.remove("cottage-waddling");
+              inner.style.transform = `scaleX(${dir})`;
+              inner.classList.add("cottage-flying");
+            }
+
+            // Stage 2: Slow aerial glide
+            addCottageTimer(() => {
+              if (!cottageWalkActive) return;
+              cottagePos[key] = { left: nextX, bottom: flyAlt, face: dir };
+              el.style.transition = `left ${glideSec.toFixed(2)}s ease-in-out`;
+              el.style.left = nextX + "%";
+            }, 920);
+
+            // Stage 3: Soft landing (0.9s)
+            addCottageTimer(() => {
+              if (!cottageWalkActive) return;
+              cottagePos[key] = { left: nextX, bottom: nextY, face: dir };
+              el.style.transition = "bottom 0.9s ease-in-out";
+              el.style.bottom = nextY + "%";
+              el.style.zIndex = calcDepthZ(nextY);
+            }, 920 + glideMs);
+
+            addCottageTimer(() => {
+              if (inner) inner.classList.remove("cottage-flying");
+            }, 920 + glideMs + 920);
+
+            const restMs = 2000 + Math.floor(Math.random() * 1800);
+            scheduleStep(key, 920 + glideMs + 920 + restMs);
+            return;
+          }
+
+          // Standard grounded waddling walk
           const dist = Math.hypot(nextX - cur.left, (nextY - cur.bottom) * 1.4);
           const durSec = Math.max(2.6, Math.min(6.2, dist / 6.0));
           const durMs = Math.round(durSec * 1000);
 
           cottagePos[key] = { left: nextX, bottom: nextY, face: dir };
-
           el.style.transition = `left ${durSec.toFixed(2)}s ease-in-out, bottom ${durSec.toFixed(2)}s ease-in-out`;
           el.style.left = nextX + "%";
           el.style.bottom = nextY + "%";
           el.style.zIndex = calcDepthZ(nextY);
 
-          const inner = el.querySelector(".pet-inner");
           if (inner) {
+            inner.classList.remove("cottage-flying");
             inner.style.transform = `scaleX(${dir})`;
             inner.classList.add("cottage-waddling");
             addCottageTimer(() => {
@@ -7019,6 +7430,7 @@
 
       scheduleStep("lead", leadDelay);
       scheduleStep("partner", partnerDelay);
+      if (document.getElementById("cottage-pet-third")) scheduleStep("third", thirdDelay);
     }
 
     let shopTab = "all";
@@ -7171,6 +7583,7 @@
       const otherIds = (hasCinn ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"]).filter(id => id !== leadId);
       const partnerId = otherIds[0] || "pochacco";
       const partner2Id = otherIds[1] || null;
+      cottageRoleHeroes = { lead: leadId, partner: partnerId, third: partner2Id };
 
       const roomTabsHtml = (typeof buildCottageRoomTabsHtml === "function") ? buildCottageRoomTabsHtml() : "";
       const weatherOverlayHtml = (typeof buildCottageWeatherOverlayHtml === "function") ? buildCottageWeatherOverlayHtml() : "";
@@ -7271,15 +7684,15 @@
               </div>
             </div>
             ${partner2Id ? `
-            <div id="cottage-pet-third" class="cottage-walker absolute w-[19%] aspect-square cursor-pointer" style="left:68%; bottom:16%; z-index:26;" title="點我互動！">
-              <div class="pet-inner relative w-full h-full">
+            <div id="cottage-pet-third" class="cottage-walker pet-draggable absolute w-[19%] aspect-square" style="left:${cottagePos.third.left}%; bottom:${cottagePos.third.bottom}%; z-index:${calcDepthZ(cottagePos.third.bottom)};" title="點我或拖曳互動！">
+              <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.third.face});">
                 ${renderHeroLayersHtml(partner2Id, previewItem)}
               </div>
             </div>` : ""}
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 px-1">
             <div class="text-[11px] font-bold text-amber-800">
-              ${selectedFurnId ? "👇 點擊地板任意位置即可移動家具，或用下方工坊縮放／翻轉！" : (hasPlaced ? "✋ 可拖曳家具，或輕點家具移動＆縮放" : "🐾 布丁狗與帕恰狗正在小屋散步中")}
+              ${selectedFurnId ? "👇 點擊地板任意位置即可移動家具，或用下方工坊縮放／翻轉！" : (hasPlaced ? "✋ 可拖曳家具，或輕點家具移動＆縮放" : (hasCinn ? "🐾 三位小夥伴正在小屋散步中（點大耳狗還有雲端驚喜喔！）" : "🐾 布丁狗與帕恰狗正在小屋散步中"))}
             </div>
             ${hasPlaced ? `
               <button id="btn-reset-furn" class="sanrio-btn shrink-0 bg-white hover:bg-pink-50 border border-pink-300 text-pink-700 rounded-full px-2.5 py-1 text-[11px] font-black shadow-sm">
@@ -7330,12 +7743,13 @@
         cottagePos[key].left = visL;
         cottagePos[key].bottom = visB;
         const inn = el.querySelector(".pet-inner");
-        if (inn) inn.classList.remove("cottage-waddling");
+        if (inn) { inn.classList.remove("cottage-waddling"); inn.classList.remove("cottage-flying"); }
       };
 
       [
         { id: "cottage-pet-lead", key: "lead", width: 22 },
-        { id: "cottage-pet-partner", key: "partner", width: 20 }
+        { id: "cottage-pet-partner", key: "partner", width: 20 },
+        { id: "cottage-pet-third", key: "third", width: 19 }
       ].forEach(({ id: pid, key: pkey, width: pwidth }) => {
         const pEl = document.getElementById(pid);
         if (!pEl) return;
@@ -7344,11 +7758,11 @@
           e.preventDefault();
           stopCottageWalk();
 
-          // Freeze both pets at their exact on-screen visual coordinates
-          const otherId = pkey === "lead" ? "cottage-pet-partner" : "cottage-pet-lead";
-          const otherKey = pkey === "lead" ? "partner" : "lead";
-          freezePetVisualPos(document.getElementById(otherId), otherKey);
-          freezePetVisualPos(pEl, pkey);
+          // Freeze all pets at their exact on-screen visual coordinates
+          ["lead", "partner", "third"].forEach(k => {
+            const elId = k === "lead" ? "cottage-pet-lead" : (k === "partner" ? "cottage-pet-partner" : "cottage-pet-third");
+            freezePetVisualPos(document.getElementById(elId), k);
+          });
 
           const stageRect = stageEl.getBoundingClientRect();
           const petRect = pEl.getBoundingClientRect();
@@ -7415,15 +7829,37 @@
               SFX.click();
               const today = getTodayStr();
               if (!state.petTouch || state.petTouch.date !== today) state.petTouch = { date: today, count: 0 };
-              const quote = PET_QUOTES[Math.floor(Math.random() * PET_QUOTES.length)];
-              if (state.petTouch.count < 3) {
-                state.petTouch.count += 1;
+              const isCinnTapped = cottageRoleHeroes[pkey] === "cinnamon";
+              if (isCinnTapped && state.cinnamonDailyGiftDate !== today) {
+                state.cinnamonDailyGiftDate = today;
+                state.stars = (state.stars || 0) + 5;
                 state.bondExp = (state.bondExp || 0) + 1;
                 saveState();
                 renderHUD();
-                showCottageBubble(`💕 ${quote}（雙星默契 +1）`);
+                SFX.win();
+                showCottageBubble("☁️ 大耳狗送你雲端見面禮！獲得 +5 ⭐ 與默契 +1！");
+              } else if (isCinnTapped) {
+                const cQuotes = ["☁️ 剛才飛起來的時候，看見彩虹了喔！", "✨ 英文或爬塔遇到困難，隨時叫我當隊長吧！", "☁️ 今天也要和布丁狗、帕恰狗一起加油喔！"];
+                const cq = cQuotes[Math.floor(Math.random() * cQuotes.length)];
+                if (state.petTouch.count < 3) {
+                  state.petTouch.count += 1;
+                  state.bondExp = (state.bondExp || 0) + 1;
+                  saveState(); renderHUD();
+                  showCottageBubble(`${cq}（默契 +1）`);
+                } else {
+                  showCottageBubble(cq);
+                }
               } else {
-                showCottageBubble(`🐾 ${quote}`);
+                const quote = PET_QUOTES[Math.floor(Math.random() * PET_QUOTES.length)];
+                if (state.petTouch.count < 3) {
+                  state.petTouch.count += 1;
+                  state.bondExp = (state.bondExp || 0) + 1;
+                  saveState();
+                  renderHUD();
+                  showCottageBubble(`💕 ${quote}（雙星默契 +1）`);
+                } else {
+                  showCottageBubble(`🐾 ${quote}`);
+                }
               }
             }
             startCottageWalk(2500, 3400);
@@ -8390,11 +8826,17 @@
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <label class="flex items-center gap-1 bg-white rounded-xl border border-amber-200 px-2 py-1.5 min-w-0">
-                  <span class="shrink-0 font-black text-amber-700">🍮P1</span>
+                  ${state.cinnamonUnlocked
+                    ? `<button type="button" id="cp-p1-hero-btn" title="切換 P1 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-black text-amber-800 text-[11px]">${(prefs.p1Hero === "cinnamon" ? "☁️" : (prefs.p1Hero === "pochacco" ? "🐾" : "🍮"))}P1</button>`
+                    : `<span class="shrink-0 font-black text-amber-700">🍮P1</span>`
+                  }
                   <input id="cp-p1-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p1Name)}" class="w-full min-w-0 text-xs font-bold text-stone-800 outline-none bg-transparent" />
                 </label>
                 <label class="flex items-center gap-1 bg-white rounded-xl border border-sky-200 px-2 py-1.5 min-w-0">
-                  <span class="shrink-0 font-black text-sky-700">🐾P2</span>
+                  ${state.cinnamonUnlocked
+                    ? `<button type="button" id="cp-p2-hero-btn" title="切換 P2 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-black text-sky-800 text-[11px]">${(prefs.p2Hero === "cinnamon" ? "☁️" : (prefs.p2Hero === "purin" ? "🍮" : "🐾"))}P2</button>`
+                    : `<span class="shrink-0 font-black text-sky-700">🐾P2</span>`
+                  }
                   <input id="cp-p2-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p2Name)}" class="w-full min-w-0 text-xs font-bold text-stone-800 outline-none bg-transparent" />
                 </label>
               </div>
@@ -8450,6 +8892,30 @@
         const p2In = document.getElementById("cp-p2-name");
         if (p1In) p1In.addEventListener("change", () => { prefs.p1Name = p1In.value.trim() || "布丁狗"; saveState(); });
         if (p2In) p2In.addEventListener("change", () => { prefs.p2Name = p2In.value.trim() || "帕恰狗"; saveState(); });
+        const cycleHero = (cur) => (cur === "purin" ? "pochacco" : (cur === "pochacco" ? "cinnamon" : "purin"));
+        const heroDefName = { purin: "布丁狗", pochacco: "帕恰狗", cinnamon: "大耳狗" };
+        const p1HeroBtn = document.getElementById("cp-p1-hero-btn");
+        if (p1HeroBtn && state.cinnamonUnlocked) {
+          p1HeroBtn.addEventListener("click", (ev) => {
+            ev.preventDefault(); SFX.click();
+            const prev = prefs.p1Hero || "purin";
+            const nxt = cycleHero(prev);
+            prefs.p1Hero = nxt;
+            if (!prefs.p1Name || Object.values(heroDefName).includes(prefs.p1Name)) prefs.p1Name = heroDefName[nxt];
+            saveState(); openCoopLauncher("local");
+          });
+        }
+        const p2HeroBtn = document.getElementById("cp-p2-hero-btn");
+        if (p2HeroBtn && state.cinnamonUnlocked) {
+          p2HeroBtn.addEventListener("click", (ev) => {
+            ev.preventDefault(); SFX.click();
+            const prev = prefs.p2Hero || "pochacco";
+            const nxt = cycleHero(prev);
+            prefs.p2Hero = nxt;
+            if (!prefs.p2Name || Object.values(heroDefName).includes(prefs.p2Name)) prefs.p2Name = heroDefName[nxt];
+            saveState(); openCoopLauncher("local");
+          });
+        }
         document.getElementById("cp-toggle-handicap").addEventListener("click", () => { SFX.click(); prefs.handicap = !prefs.handicap; saveState(); openCoopLauncher("local"); });
         document.getElementById("cp-toggle-face").addEventListener("click", () => { SFX.click(); prefs.faceToFace = !prefs.faceToFace; saveState(); openCoopLauncher("local"); });
         document.querySelectorAll(".cp-local-btn").forEach(b => b.addEventListener("click", () => {
@@ -8602,9 +9068,13 @@
       bonusTiles[bonusIdxs[1]] = "extra";
 
       const firstTurn = Math.random() < 0.5 ? 1 : 2;
+      const p1Hero = (state.cinnamonUnlocked && prefs.p1Hero) ? prefs.p1Hero : "purin";
+      const p2Hero = (state.cinnamonUnlocked && prefs.p2Hero) ? prefs.p2Hero : "pochacco";
+      const p1Icon = p1Hero === "cinnamon" ? "☁️" : (p1Hero === "pochacco" ? "🐾" : "🍮");
+      const p2Icon = p2Hero === "cinnamon" ? "☁️" : (p2Hero === "purin" ? "🍮" : "🐾");
       const p1Name = prefs.p1Name || "布丁狗";
       const p2Name = prefs.p2Name || "帕恰狗";
-      const firstName = firstTurn === 1 ? `🍮 ${p1Name}` : `🐾 ${p2Name}`;
+      const firstName = firstTurn === 1 ? `${p1Icon} ${p1Name}` : `${p2Icon} ${p2Name}`;
 
       coop = {
         subMode, subj: prefs.subject, p1Name, p2Name,
@@ -8633,10 +9103,10 @@
       const p2N = document.getElementById("coop-p2-name");
       const p1Z = document.getElementById("coop-p1-zone-label");
       const p2Z = document.getElementById("coop-p2-zone-label");
-      if (p1N) p1N.textContent = `🍮 ${coop.p1Name}`;
-      if (p2N) p2N.textContent = `🐾 ${coop.p2Name}`;
-      if (p1Z) p1Z.textContent = `🍮 ${coop.p1Name} 作答區`;
-      if (p2Z) p2Z.textContent = `🐾 ${coop.p2Name} 作答區`;
+      if (p1N) p1N.textContent = `${p1Icon} ${coop.p1Name}`;
+      if (p2N) p2N.textContent = `${p2Icon} ${coop.p2Name}`;
+      if (p1Z) p1Z.textContent = `${p1Icon} ${coop.p1Name} 作答區`;
+      if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
 
       const titles = { tug: "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（180 HP）", vs: "⚡ 60 秒雙人搶答賽" };
       document.getElementById("coop-title").textContent = titles[subMode] || "雙人派對";
@@ -12483,6 +12953,11 @@
           const spellEgg = Math.min(3, Math.floor(sp.correct / 3));
           state.stars += starsWon;
           state.bondExp = (state.bondExp || 0) + 3;
+          const cinnSpellBonus = (state.cinnamonUnlocked && state.hero === "cinnamon" && perfect && starsWon > 0) ? 5 : 0;
+          if (cinnSpellBonus > 0) {
+            state.stars = (state.stars || 0) + cinnSpellBonus;
+            starsWon += cinnSpellBonus;
+          }
           state.totalCorrect = (state.totalCorrect || 0) + sp.correct;
           if (typeof addPetEggProgress === "function" && spellEgg > 0) addPetEggProgress(spellEgg);
           grantExp(expWon);
@@ -12510,7 +12985,10 @@
 
           showModal("🏆 英文挑戰通關！", `
             <div class="text-center space-y-3 py-1">
-              <div class="text-5xl">🎧🌟</div>
+              ${state.cinnamonUnlocked
+                ? `<div class="flex flex-col items-center gap-1"><img src="${HEROES.cinnamon.img}" class="w-16 h-16 object-contain sprite-cutout" alt="大耳狗加油" />${cinnSpellBonus > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-800 text-[11px] font-black">☁️ 大耳狗隊長全對加碼 +${cinnSpellBonus} ⭐！</span>` : `<span class="text-[11px] font-black text-sky-700">☁️ 大耳狗：「英文唸得越來越棒囉！」</span>`}</div>`
+                : `<div class="text-5xl">🎧🌟</div>`
+              }
               <div class="text-lg font-black text-violet-800">${perfect ? "零失誤完美通關！" : "完成 8 題英文訓練！"}</div>
               <div class="grid grid-cols-3 gap-2 text-xs font-black">
                 <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">答對</div><div class="text-lg text-emerald-700">${sp.correct}/${sp.list.length}</div></div>
@@ -12698,7 +13176,11 @@
         stamped: {},
         busy: false,
         lastDice: "🎲",
-        log: "點擊「擲骰前進」，和布丁狗＆帕恰狗一起遊玩 16 格星光地圖！"
+        pochaccoShieldUsed: false,
+        cinnRainbowUsed: false,
+        log: state.cinnamonUnlocked
+          ? "點擊「擲骰前進」，和布丁狗、帕恰狗＆大耳狗一起遊玩 16 格星光地圖！"
+          : "點擊「擲骰前進」，和布丁狗＆帕恰狗一起遊玩 16 格星光地圖！"
       };
       renderMonopolyBoard();
     }
@@ -12777,8 +13259,11 @@
         monoState.pos = (monoState.pos + 1) % 16;
         SFX.click();
         if (monoState.pos === 0 && stepped < steps) {
-          monoState.earnedStars += 15;
-          monoState.log = "🚩 經過起點！獲得繞圈獎勵 +15 ⭐！";
+          const purinBonus = state.hero === "purin" ? 5 : 0;
+          monoState.earnedStars += 15 + purinBonus;
+          monoState.log = purinBonus
+            ? "🚩 經過起點！獲得繞圈 +15 ⭐（🍮 布丁狗加碼 +5 ⭐）！"
+            : "🚩 經過起點！獲得繞圈獎勵 +15 ⭐！";
         }
         renderMonopolyBoard();
         if (stepped < steps) {
@@ -12804,11 +13289,14 @@
         return;
       }
       if (tile.type === "tea") {
-        monoState.earnedStars += 10;
+        const purinBonus = state.hero === "purin" ? 5 : 0;
+        monoState.earnedStars += 10 + purinBonus;
         monoState.earnedExp += 15;
         state.bondExp = (state.bondExp || 0) + 2;
         monoState.stamped[tile.idx] = true;
-        monoState.log = "🍮 在布丁下午茶站休息！獲得 +10 ⭐、+15 EXP 與 +2 雙星默契！";
+        monoState.log = purinBonus
+          ? "🍮 在布丁下午茶站休息！獲得 +10 ⭐（🍮 布丁狗加碼 +5 ⭐）、+15 EXP！"
+          : "🍮 在布丁下午茶站休息！獲得 +10 ⭐、+15 EXP 與 +2 雙星默契！";
         SFX.attack();
         renderMonopolyBoard();
         return;
@@ -12821,11 +13309,12 @@
           { msg: "🎀 遇見三麗鷗好朋友加油打氣！獲得 +18 ⭐！", stars: 18, extraRoll: 0 }
         ];
         const ev = events[Math.floor(Math.random() * events.length)];
-        monoState.earnedStars += ev.stars || 0;
+        const purinBonus = state.hero === "purin" ? 5 : 0;
+        monoState.earnedStars += (ev.stars || 0) + purinBonus;
         monoState.earnedExp += ev.exp || 10;
         monoState.rollsLeft += ev.extraRoll || 0;
         monoState.stamped[tile.idx] = true;
-        monoState.log = ev.msg;
+        monoState.log = ev.msg + (purinBonus ? "（🍮 布丁狗隊長加碼 +5 ⭐！）" : "");
         SFX.attack();
         renderMonopolyBoard();
         return;
@@ -12873,23 +13362,41 @@
           if (oi === q.ans) {
             SFX.attack();
             monoState.correctCount += 1;
-            monoState.earnedStars += rewardStar;
+            let extraStar = 0;
+            let extraNote = "";
+            if (state.hero === "cinnamon" && (tile.subj === "英文" || q.subject === "英文")) {
+              extraStar += 8;
+              extraNote += "｜☁️ 大耳狗英文加碼 +8 ⭐";
+            }
+            if (state.hero === "cinnamon" && isRainbow && !monoState.cinnRainbowUsed) {
+              monoState.cinnRainbowUsed = true;
+              monoState.rollsLeft += 1;
+              extraNote += "｜☁️ 雲端飛躍 +1 骰子！";
+            }
+            monoState.earnedStars += rewardStar + extraStar;
             monoState.earnedExp += rewardExp;
             monoState.stamped[tile.idx] = true;
             btn.classList.add("bg-emerald-100", "border-emerald-400");
-            monoState.log = `✅ ${tile.label}答對蓋章！獲得 +${rewardStar} ⭐ / +${rewardExp} EXP！`;
+            monoState.log = `✅ ${tile.label}答對蓋章！獲得 +${rewardStar + extraStar} ⭐ / +${rewardExp} EXP${extraNote}！`;
             if (fb) {
               fb.classList.remove("hidden");
-              fb.innerHTML = `<span class="text-emerald-700">✅ 答對了！蓋上星星章並獲得 +${rewardStar} ⭐！</span>`;
+              fb.innerHTML = `<span class="text-emerald-700">✅ 答對了！蓋上星星章並獲得 +${rewardStar + extraStar} ⭐${extraNote}！</span>`;
             }
           } else {
             SFX.hit();
-            monoState.earnedStars += 2;
+            let pity = 2;
+            let shieldNote = "";
+            if (state.hero === "pochacco" && !monoState.pochaccoShieldUsed) {
+              monoState.pochaccoShieldUsed = true;
+              pity = 5;
+              shieldNote = "（🛡️ 帕恰狗護盾發動，保留 +5 ⭐！）";
+            }
+            monoState.earnedStars += pity;
             btn.classList.add("bg-rose-100", "border-rose-400");
-            monoState.log = `💡 ${tile.label}正解是「${q.opts[q.ans]}」，獲得鼓勵獎 +2 ⭐！`;
+            monoState.log = `💡 ${tile.label}正解是「${q.opts[q.ans]}」，獲得鼓勵獎 +${pity} ⭐${shieldNote}`;
             if (fb) {
               fb.classList.remove("hidden");
-              fb.innerHTML = `<span class="text-rose-700">❌ 正解是 ${q.opts[q.ans]}。${q.exp || q.hint || ""}</span>`;
+              fb.innerHTML = `<span class="text-rose-700">❌ 正解是 ${q.opts[q.ans]}。${shieldNote || (q.exp || q.hint || "")}</span>`;
             }
           }
           monopolyRollTimers.push(setTimeout(() => {
@@ -16307,10 +16814,54 @@
       ensureCottageRooms();
       const wid = state.activeWeather || "none";
       const wObj = COTTAGE_WEATHERS.find(w => w.id === wid);
-      if (!wObj || !wObj.particles || wObj.particles.length === 0) return "";
-      return wObj.particles.map((em, i) => `
-        <span class="cottage-weather-item text-sm sm:text-base" style="left:${10 + i * 15}%; animation-duration:${4.2 + (i % 3) * 1.1}s; animation-delay:${i * 0.65}s;">${em}</span>
-      `).join("");
+      if (!wObj || wid === "none") return "";
+      const sakuraCols = [
+        "linear-gradient(135deg,#fff1f2,#fbcfe8)",
+        "linear-gradient(135deg,#fbcfe8,#f9a8d4)",
+        "linear-gradient(135deg,#fce7f3,#f472b6)"
+      ];
+      const starCols = ["#fef08a", "#fde047", "#ddd6fe", "#bae6fd", "#ffffff"];
+      const bubbleThemes = [
+        { tint: "rgba(249,168,212,0.34)", edge: "rgba(244,114,182,0.88)", glow: "rgba(244,114,182,0.5)" },
+        { tint: "rgba(253,224,71,0.30)",  edge: "rgba(250,204,21,0.88)",  glow: "rgba(250,204,21,0.45)" },
+        { tint: "rgba(110,231,183,0.32)", edge: "rgba(52,211,153,0.88)",  glow: "rgba(52,211,153,0.45)" },
+        { tint: "rgba(125,211,252,0.34)", edge: "rgba(56,189,248,0.90)",  glow: "rgba(56,189,248,0.5)" },
+        { tint: "rgba(196,181,253,0.34)", edge: "rgba(167,139,250,0.90)", glow: "rgba(167,139,250,0.5)" }
+      ];
+      const starSvg = (c, sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 5px ${c});"><path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="${c}"/></svg>`;
+      const snowSvg = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" class="cw-snowsvg"><g stroke="#ffffff" stroke-width="2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></g></svg>`;
+      let back = "", front = "";
+      const total = 11;
+      for (let i = 0; i < total; i++) {
+        const isFront = i % 2 === 1;
+        const leftPct = 6 + ((i * 83) % 86);
+        const dur = (4.6 + (i % 4) * 1.15).toFixed(2);
+        const delay = (-((i * 0.9) % 5.4)).toFixed(2);
+        const op = isFront ? 0.9 : 0.6;
+        let el = "";
+        if (wid === "sakura") {
+          const sz = isFront ? 13 : 9;
+          el = `<span class="cw-p cw-sakura" style="left:${leftPct}%; width:${sz}px; height:${Math.round(sz*0.78)}px; background:${sakuraCols[i % sakuraCols.length]}; --p-op:${op}; animation:cwSakuraDrift ${dur}s linear ${delay}s infinite;"></span>`;
+        } else if (wid === "firefly") {
+          const topPct = 6 + ((i * 37) % 52);
+          const sz = isFront ? 14 : 9;
+          const col = starCols[i % starCols.length];
+          el = (i % 2 === 0)
+            ? `<span class="cw-p" style="left:${leftPct}%; top:${topPct}%; --p-op:${op}; animation:cwStarFloat ${dur}s ease-in-out ${delay}s infinite;">${starSvg(col, sz)}</span>`
+            : `<span class="cw-p cw-stardot" style="left:${leftPct}%; top:${topPct}%; width:${Math.max(6, sz - 4)}px; height:${Math.max(6, sz - 4)}px; background:${col}; box-shadow:0 0 9px ${col}, 0 0 3px #fff; --p-op:${op}; animation:cwStarFloat ${dur}s ease-in-out ${delay}s infinite;"></span>`;
+        } else if (wid === "snow") {
+          const sz = isFront ? 13 : 8;
+          el = (i % 3 === 1)
+            ? `<span class="cw-p" style="left:${leftPct}%; --p-op:${op}; animation:cwSnowFall ${dur}s linear ${delay}s infinite;">${snowSvg(sz)}</span>`
+            : `<span class="cw-p cw-snoworb" style="left:${leftPct}%; width:${sz}px; height:${sz}px; --p-op:${op}; animation:cwSnowFall ${dur}s linear ${delay}s infinite;"></span>`;
+        } else if (wid === "bubble") {
+          const sz = isFront ? 18 : 12;
+          const th = bubbleThemes[i % bubbleThemes.length];
+          el = `<span class="cw-p cw-bubble" style="left:${leftPct}%; width:${sz}px; height:${sz}px; --b-tint:${th.tint}; --b-edge:${th.edge}; --b-glow:${th.glow}; --p-op:${op}; animation:cwBubbleRise ${dur}s ease-in-out ${delay}s infinite;"></span>`;
+        }
+        if (isFront) front += el; else back += el;
+      }
+      return `<div class="cottage-weather-ambient cwa-${wid}"></div><div class="cottage-weather-back">${back}</div><div class="cottage-weather-front">${front}</div>`;
     }
 
     function buildCottageRoomExtrasHtml() {
@@ -16433,6 +16984,7 @@
       const msgs = [
         { who: "🍮 布丁狗", text: `主人現在已經 Lv.${state.level || 1}、累積答對 ${state.totalCorrect || 0} 題囉！一起吃焦糖布丁慶祝吧～` },
         { who: "🐾 帕恰狗", text: `今天也在「${getGradeMeta(CLOUD_GRADE).label}」努力學習！我最佩服你的毅力了！` },
+        ...(state.cinnamonUnlocked ? [{ who: "☁️ 大耳狗", text: "從雲端飛來加入大家真是太開心了！英文挑戰和星光無限塔交給我準沒錯！" }] : []),
         ...petNotes.map(p => ({ who: `${p.icon} ${getMiniPetDisplayName(p)}`, text: p.quote }))
       ];
       showModal("🪧 雙星小屋留言小黑板", `
@@ -16796,7 +17348,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.0.2";
+    const APP_VERSION = "v5.1.2";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
@@ -16892,9 +17444,18 @@
         if (document.visibilityState === "visible") {
           if (_pwaReg) _pwaReg.update().catch(() => {});
           checkForAppUpdate(false);
+          if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
+        } else if (document.visibilityState === "hidden") {
+          if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
         }
       });
     }
+    window.addEventListener("load", () => {
+      setTimeout(() => { if (typeof checkCloudNewerOnStartup === "function") checkCloudNewerOnStartup(); }, 1500);
+    });
+    window.addEventListener("online", () => {
+      if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
+    });
   </script>
 </body>
 </html>
