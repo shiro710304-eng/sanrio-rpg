@@ -15809,7 +15809,24 @@
       return state.vocabDecks;
     }
 
+    const VOCAB_TEMP_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    function sweepExpiredVocabDecks() {
+      const decks = ensureVocabDecks();
+      const now = Date.now();
+      let archivedCount = 0;
+      decks.forEach(d => {
+        if (!d.archived && d.expiresAt && now >= Number(d.expiresAt)) {
+          d.archived = true;
+          d.autoArchivedAt = now;
+          archivedCount++;
+        }
+      });
+      if (archivedCount > 0) saveState();
+      return archivedCount;
+    }
+
     function openVocabDojoHub(activeTab = "active") {
+      const autoArchivedNow = sweepExpiredVocabDecks();
       const decks = ensureVocabDecks();
       const activeList = decks.filter(d => !d.archived);
       const archivedList = decks.filter(d => d.archived);
@@ -15833,46 +15850,63 @@
             ].map(b => `<span class="px-2 py-0.5 rounded-full text-[11px] font-black border ${cm[b.k] ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-stone-400 border-stone-200"}">${b.lbl}${cm[b.k] ? "✓" : ""}</span>`).join("");
 
             return `
-              <div class="p-3.5 rounded-2xl border-2 ${dk.masterClaimed ? "border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-indigo-50/50" : "border-indigo-200 bg-indigo-50/40"} space-y-2.5">
+              <div class="p-3.5 rounded-2xl border-2 ${dk.masterClaimed ? "border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-indigo-50/50" : "border-indigo-200 bg-white"} shadow-xs space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
+                  <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-900">${escapeHtmlSafe(dk.grade || CLOUD_GRADE)}</span>
+                      <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">${escapeHtmlSafe(dk.grade || CLOUD_GRADE)}</span>
                       <span class="text-sm sm:text-base font-black text-stone-800">${escapeHtmlSafe(dk.title)}</span>
                       ${dk.masterClaimed ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-white">🏆 單字大師</span>` : ""}
+                      ${(!dk.archived && dk.expiresAt) ? (() => { const dl = Math.max(1, Math.ceil((Number(dk.expiresAt) - Date.now()) / 86400000)); return `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏳ 臨時・剩 ${dl} 天歸檔</span>`; })() : ""}
+                      ${(dk.archived && dk.autoArchivedAt) ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">⏳ 7天到期自動歸檔</span>` : ""}
                     </div>
-                    <div class="text-xs font-bold text-stone-600 mt-1">共 ${words.length} 個單字｜${weakCnt > 0 ? `<span class="text-rose-600">🔴 待加強 ${weakCnt} 字</span>` : `<span class="text-emerald-600">🌟 全部已精通！</span>`}</div>
+                    <div class="text-xs font-bold text-stone-500 mt-1">共 ${words.length} 字｜${weakCnt > 0 ? `<span class="text-rose-600">🔴 待加強 ${weakCnt} 字</span>` : `<span class="text-emerald-600">🌟 全部已精通！</span>`}</div>
                   </div>
+                  ${!dk.archived ? `
+                    <button data-vd-edit="${dk.id}" class="vd-edit-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-[11px] font-black text-stone-700">⚙️ 管理</button>
+                  ` : `
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button data-vd-arch="${dk.id}" class="vd-arch-btn px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[11px] font-black text-amber-900">📤 還原</button>
+                      <button data-vd-del="${dk.id}" class="vd-del-btn px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-black text-rose-600">🗑️</button>
+                    </div>
+                  `}
                 </div>
                 <div class="flex flex-wrap gap-1">${badges}</div>
 
                 ${!dk.archived ? `
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    <button data-vd-play="${dk.id}" data-vd-mode="flash" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-black">🔊 記憶閃卡</button>
-                    <button data-vd-play="${dk.id}" data-vd-mode="listen" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">🎧 聽音辨義</button>
-                    <button data-vd-play="${dk.id}" data-vd-mode="spell" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">🧩 積木拼字</button>
-                    <button data-vd-play="${dk.id}" data-vd-mode="sentence" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">💬 例句填空</button>
+                  <div class="space-y-1.5 pt-1 border-t border-stone-100">
+                    <div class="text-[11px] font-black text-emerald-700 flex items-center gap-1">🌱 先預習 <span class="font-bold text-stone-400">輕鬆聽讀記發音</span></div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <button data-vd-play="${dk.id}" data-vd-mode="teach" class="vd-play-btn sanrio-btn py-2 px-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-emerald-900 text-[11px] sm:text-xs font-black">👩‍🏫 3步帶讀</button>
+                      <button data-vd-play="${dk.id}" data-vd-mode="radio" class="vd-play-btn sanrio-btn py-2 px-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-[11px] sm:text-xs font-black">📻 輪播電台</button>
+                      <button data-vd-play="${dk.id}" data-vd-mode="flash" class="vd-play-btn sanrio-btn py-2 px-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-900 text-[11px] sm:text-xs font-black">🔊 記憶閃卡</button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-black text-indigo-700 flex items-center gap-1">🎮 來闖關 <span class="font-bold text-stone-400">玩遊戲拿星星徽章</span></div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button data-vd-play="${dk.id}" data-vd-mode="memory" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white text-xs font-black shadow-xs">🃏 翻牌記憶</button>
+                      <button data-vd-play="${dk.id}" data-vd-mode="listen" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black shadow-xs">🎧 聽音辨義</button>
+                      <button data-vd-play="${dk.id}" data-vd-mode="spell" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black shadow-xs">🧩 積木拼字</button>
+                      <button data-vd-play="${dk.id}" data-vd-mode="sentence" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs">💬 例句填空</button>
+                    </div>
                   </div>
                   ${weakCnt > 0 && weakCnt < words.length ? `
-                    <button data-vd-weak="${dk.id}" class="vd-weak-btn sanrio-btn w-full py-2 rounded-xl bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 text-rose-800 text-xs font-black">🔥 考前弱點特訓（只練未滿 3★ 的 ${weakCnt} 個字）</button>
+                    <button data-vd-weak="${dk.id}" class="vd-weak-btn sanrio-btn w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-black">🔥 考前弱點特訓（只練未滿 3★ 的 ${weakCnt} 字）</button>
                   ` : ""}
                 ` : ""}
-
-                <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-indigo-100">
-                  <button data-vd-edit="${dk.id}" class="vd-edit-btn px-2.5 py-1 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-[11px] font-black text-stone-700">⚙️ 管理單字</button>
-                  <button data-vd-share="${dk.id}" class="vd-share-btn px-2.5 py-1 rounded-lg bg-white border border-sky-200 hover:bg-sky-50 text-[11px] font-black text-sky-700">📲 分享代碼</button>
-                  <button data-vd-arch="${dk.id}" class="vd-arch-btn px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-50 text-[11px] font-black text-amber-800">${dk.archived ? "📤 還原" : "📦 封存"}</button>
-                  <button data-vd-del="${dk.id}" class="vd-del-btn px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-[11px] font-black text-rose-600">🗑️ 刪除</button>
-                </div>
               </div>
             `;
           }).join("");
 
       showModal("📘 AI 拍照英文單字道場", `
         <div class="space-y-3">
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-vd-new" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs sm:text-sm font-black shadow-sm">📷 拍照／打字建單字本</button>
-            <button id="btn-vd-import" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-white border-2 border-sky-300 text-sky-800 hover:bg-sky-50 text-xs sm:text-sm font-black">📋 匯入分享代碼</button>
+          <div class="space-y-1.5">
+            <button id="btn-vd-new" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-sm font-black shadow-sm">📷 拍照／打字建立新單字本</button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-vd-preset" class="sanrio-btn py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-900 text-xs font-black">📚 載入${getGradeMeta(CLOUD_GRADE).short}單字</button>
+              <button id="btn-vd-import" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-xs font-black">📋 匯入分享代碼</button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="btn-vd-tab-active" class="py-1.5 rounded-xl text-xs font-black border-2 ${activeTab === "active" ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">📚 進行中 (${activeList.length})</button>
@@ -15886,8 +15920,51 @@
         </div>
       `, false, { backToSpecial: true });
 
+      if (autoArchivedNow > 0) {
+        const tAuto = document.getElementById("vd-toast");
+        if (tAuto) {
+          tAuto.textContent = `📦 有 ${autoArchivedNow} 本到期的臨時複習本已自動歸檔至「已封存」，隨時可還原！`;
+          tAuto.classList.remove("hidden");
+        }
+      }
       document.getElementById("btn-vd-new").addEventListener("click", () => { SFX.click(); openVocabCreatorModal(""); });
       document.getElementById("btn-vd-import").addEventListener("click", () => { SFX.click(); openVocabCreatorModal("", "import"); });
+      const presetBtn = document.getElementById("btn-vd-preset");
+      if (presetBtn) presetBtn.addEventListener("click", () => {
+        SFX.win();
+        const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
+        const bank = shuffle([...(spellMap[CLOUD_GRADE] || SPELL_BANK_G3)]).slice(0, 12);
+        const words = bank.map(it => {
+          const ph = (typeof getPhonicsInfo === "function") ? getPhonicsInfo(it.w) : { syl: it.w, tip: "" };
+          const wLow = String(it.w || "").toLowerCase();
+          return normalizeVocabWord({
+            word: wLow,
+            emoji: it.icon || "📘",
+            syllables: String(ph.syl || wLow).split(/[-·\s]+/).filter(Boolean),
+            phonetic: ph.syl || "",
+            pos: "n.",
+            zh: it.zh || wLow,
+            exampleEn: `Look! This is ${wLow}.`,
+            exampleZh: `你看！這是「${it.zh || wLow}」。`
+          });
+        }).filter(Boolean);
+        const decks = ensureVocabDecks();
+        const gShort = getGradeMeta(CLOUD_GRADE).short;
+        decks.unshift({
+          id: "vd_preset_" + Date.now(),
+          title: `${gShort} 課綱精選單字本`,
+          grade: CLOUD_GRADE,
+          createdAt: Date.now(),
+          archived: false,
+          clearedModes: {},
+          masterClaimed: false,
+          words
+        });
+        saveState();
+        openVocabDojoHub("active");
+        const t = document.getElementById("vd-toast");
+        if (t) { t.textContent = `🎉 已匯入 ${words.length} 個 ${gShort} 精選單字！馬上點「👩‍🏫 3步帶讀」預習吧！`; t.classList.remove("hidden"); }
+      });
       document.getElementById("btn-vd-tab-active").addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
       document.getElementById("btn-vd-tab-arch").addEventListener("click", () => { SFX.click(); openVocabDojoHub("archived"); });
 
@@ -15896,7 +15973,10 @@
           SFX.click();
           const id = btn.getAttribute("data-vd-play");
           const mode = btn.getAttribute("data-vd-mode");
-          if (mode === "flash") startVocabFlashcard(id, false);
+          if (mode === "teach") startVocabTeacherMode(id);
+          else if (mode === "radio") startVocabRadioMode(id);
+          else if (mode === "memory") startVocabMemoryMatch(id);
+          else if (mode === "flash") startVocabFlashcard(id, false);
           else if (mode === "listen") startVocabListenQuiz(id, false);
           else if (mode === "spell") startVocabSpelling(id, false, "syllable");
           else if (mode === "sentence") startVocabSentenceQuiz(id, false);
@@ -15953,6 +16033,13 @@
           const dk = ensureVocabDecks().find(x => x.id === id);
           if (!dk) return;
           dk.archived = !dk.archived;
+          if (!dk.archived) {
+            delete dk.autoArchivedAt;
+            if (dk.isTemp || dk.expiresAt) {
+              dk.isTemp = true;
+              dk.expiresAt = Date.now() + VOCAB_TEMP_TTL_MS;
+            }
+          }
           saveState();
           openVocabDojoHub(activeTab);
         });
@@ -16114,6 +16201,8 @@
 
     function openVocabPreviewModal(wordsList, defaultTitle, mergeTargetId = "") {
       let draftWords = wordsList.map(w => ({ ...w, checked: true }));
+      let draftTitle = defaultTitle || "英文單字本";
+      let isTempDraft = false;
       const activeDecks = ensureVocabDecks().filter(d => !d.archived);
 
       const renderPreview = () => {
@@ -16145,9 +16234,15 @@
               <label class="text-xs font-black text-stone-700">儲存方式</label>
               <select id="vp-merge-select" class="w-full p-2.5 rounded-xl border-2 border-indigo-200 text-xs sm:text-sm font-bold bg-white">${mergeOpts}</select>
             </div>
-            <div id="vp-title-wrap" class="space-y-1 ${mergeTargetId ? "hidden" : ""}">
-              <label class="text-xs font-black text-stone-700">單字本名稱</label>
-              <input id="vp-title" type="text" value="${escapeHtmlSafe(defaultTitle)}" class="w-full p-2.5 rounded-xl border-2 border-indigo-200 text-sm font-black" />
+            <div id="vp-title-wrap" class="space-y-2 ${mergeTargetId ? "hidden" : ""}">
+              <div class="space-y-1">
+                <label class="text-xs font-black text-stone-700">單字本名稱</label>
+                <input id="vp-title" type="text" value="${escapeHtmlSafe(draftTitle)}" class="w-full p-2.5 rounded-xl border-2 border-indigo-200 text-sm font-black" />
+              </div>
+              <label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                <input id="vp-temp-chk" type="checkbox" class="w-4 h-4 mt-0.5 accent-amber-500 shrink-0" ${isTempDraft ? "checked" : ""} />
+                <span class="text-xs font-bold text-amber-900 leading-snug"><b class="font-black">⏳ 設為考前臨時複習本</b>（7 天後自動歸檔至「📦 已封存」，不佔進行中清單且隨時可還原）</span>
+              </label>
             </div>
             <div class="flex items-center justify-between text-xs font-black text-indigo-800">
               <span>已勾選 ${draftWords.filter(x => x.checked).length} / ${draftWords.length} 個單字</span>
@@ -16163,6 +16258,10 @@
           mergeTargetId = mergeSel.value;
           document.getElementById("vp-title-wrap").classList.toggle("hidden", !!mergeTargetId);
         });
+        const titleInputEl = document.getElementById("vp-title");
+        if (titleInputEl) titleInputEl.addEventListener("input", () => { draftTitle = titleInputEl.value; });
+        const tempChkEl = document.getElementById("vp-temp-chk");
+        if (tempChkEl) tempChkEl.addEventListener("change", () => { isTempDraft = tempChkEl.checked; });
 
         document.querySelectorAll(".vp-chk").forEach(el => {
           el.addEventListener("change", () => {
@@ -16252,8 +16351,8 @@
               picked.forEach(pw => { if (!exist.has(pw.word.toLowerCase())) { exist.add(pw.word.toLowerCase()); target.words.push(pw); } });
             }
           } else {
-            const titleVal = (document.getElementById("vp-title").value || defaultTitle || "英文單字本").trim();
-            decks.unshift({
+            const titleVal = (document.getElementById("vp-title").value || draftTitle || "英文單字本").trim();
+            const newDeckObj = {
               id: "vd_" + Date.now(),
               title: titleVal,
               grade: CLOUD_GRADE,
@@ -16262,7 +16361,12 @@
               clearedModes: { flash: false, listen: false, spell: false, sentence: false },
               masterClaimed: false,
               words: picked
-            });
+            };
+            if (isTempDraft) {
+              newDeckObj.isTemp = true;
+              newDeckObj.expiresAt = Date.now() + VOCAB_TEMP_TTL_MS;
+            }
+            decks.unshift(newDeckObj);
           }
           saveState();
           SFX.win();
@@ -16291,14 +16395,55 @@
             <input id="vde-title" value="${escapeHtmlSafe(dk.title)}" class="flex-1 p-2 rounded-xl border-2 border-indigo-200 text-sm font-black" />
             <button id="vde-save-title" class="px-3 py-2 rounded-xl bg-indigo-500 text-white text-xs font-black shrink-0">改名</button>
           </div>
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${dk.expiresAt ? "bg-amber-50 border border-amber-300" : "bg-stone-50 border border-stone-200"}">
+            <div class="text-xs font-bold ${dk.expiresAt ? "text-amber-900" : "text-stone-600"}">
+              ${dk.expiresAt ? `⏳ 臨時複習本（剩 ${Math.max(1, Math.ceil((Number(dk.expiresAt) - Date.now()) / 86400000))} 天自動歸檔）` : "📌 永久單字本（不會自動歸檔）"}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${dk.expiresAt
+                ? `<button id="vde-ext-temp" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-900 text-[11px] font-black">+7天</button>
+                   <button id="vde-toggle-temp" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 text-[11px] font-black">轉永久</button>`
+                : `<button id="vde-toggle-temp" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-black">⏳ 設為7天臨時本</button>`
+              }
+            </div>
+          </div>
           <button id="vde-add-photo" class="sanrio-btn w-full py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">➕ 拍照／打字追加更多單字到這本</button>
-          <div class="space-y-1.5 max-h-[42vh] overflow-y-auto">${rows}</div>
+          <div id="vde-toast" class="hidden text-xs font-black text-center py-1.5 px-3 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300"></div>
+          <div class="space-y-1.5 max-h-[36vh] overflow-y-auto">${rows}</div>
+          <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-stone-200">
+            <button id="vde-share" class="py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-black">📲 分享代碼</button>
+            <button id="vde-arch" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-black">${dk.archived ? "📤 還原" : "📦 封存"}</button>
+            <button id="vde-del" class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-black">🗑️ 刪除整本</button>
+          </div>
           <button id="vde-back" class="sanrio-btn w-full py-2.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black">← 返回單字道場</button>
         </div>
       `);
       document.getElementById("vde-save-title").addEventListener("click", () => {
         const nv = document.getElementById("vde-title").value.trim();
         if (nv) { dk.title = nv; saveState(); SFX.click(); openVocabDeckEditor(deckId); }
+      });
+      const extBtn = document.getElementById("vde-ext-temp");
+      if (extBtn) extBtn.addEventListener("click", () => {
+        SFX.click();
+        dk.isTemp = true;
+        dk.expiresAt = Math.max(Date.now(), Number(dk.expiresAt || Date.now())) + VOCAB_TEMP_TTL_MS;
+        delete dk.autoArchivedAt;
+        saveState();
+        openVocabDeckEditor(deckId);
+      });
+      const togTempBtn = document.getElementById("vde-toggle-temp");
+      if (togTempBtn) togTempBtn.addEventListener("click", () => {
+        SFX.click();
+        if (dk.expiresAt) {
+          dk.isTemp = false;
+          delete dk.expiresAt;
+          delete dk.autoArchivedAt;
+        } else {
+          dk.isTemp = true;
+          dk.expiresAt = Date.now() + VOCAB_TEMP_TTL_MS;
+        }
+        saveState();
+        openVocabDeckEditor(deckId);
       });
       document.getElementById("vde-add-photo").addEventListener("click", () => { SFX.click(); openVocabCreatorModal(deckId, "photo"); });
       document.querySelectorAll(".vde-rm").forEach(btn => {
@@ -16308,6 +16453,37 @@
           saveState();
           openVocabDeckEditor(deckId);
         });
+      });
+      document.getElementById("vde-share").addEventListener("click", () => {
+        SFX.click();
+        const payload = { title: dk.title, grade: dk.grade, words: dk.words.map(w => ({ ...w, mastery: 0, wrongCnt: 0 })) };
+        const code = "VD1:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        try { navigator.clipboard.writeText(code); } catch (e) {}
+        const t = document.getElementById("vde-toast");
+        if (t) { t.textContent = "✅ 已複製分享代碼！可直接傳 LINE 給另一台裝置匯入。"; t.classList.remove("hidden"); }
+      });
+      document.getElementById("vde-arch").addEventListener("click", () => {
+        SFX.click();
+        dk.archived = !dk.archived;
+        if (!dk.archived) {
+          delete dk.autoArchivedAt;
+          if (dk.isTemp || dk.expiresAt) { dk.isTemp = true; dk.expiresAt = Date.now() + VOCAB_TEMP_TTL_MS; }
+        }
+        saveState();
+        openVocabDojoHub(dk.archived ? "archived" : "active");
+      });
+      document.getElementById("vde-del").addEventListener("click", () => {
+        SFX.click();
+        const doDelete = () => {
+          state.vocabDecks = ensureVocabDecks().filter(x => x.id !== deckId);
+          saveState();
+          openVocabDojoHub("active");
+        };
+        if (typeof isParentLocked === "function" && isParentLocked()) {
+          openParentPinPrompt(doDelete, "unlock");
+        } else {
+          doDelete();
+        }
       });
       document.getElementById("vde-back").addEventListener("click", () => { SFX.click(); openVocabDojoHub(); });
     }
@@ -16386,6 +16562,274 @@
         else startVocabSentenceQuiz(deckId, onlyWeak);
       });
       document.getElementById("vdf-hub").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; openVocabDojoHub("active"); });
+    }
+
+    // ===== v5.4.0 P1: 👩‍🏫 小老師 3 步帶讀模式（提前教學） =====
+    function startVocabTeacherMode(deckId) {
+      const { dk, list } = getDeckPlayWords(deckId, false);
+      if (!dk || !list.length) return openVocabDojoHub();
+      let idx = 0, step = 1; // step 1: slow syllables, step 2: normal + example, step 3: quick 2-choice check
+      const renderStep = () => {
+        if (idx >= list.length) {
+          state.stars = (state.stars || 0) + 15;
+          grantExp(20);
+          saveState(); renderHUD(); SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 60, spread: 70, origin: { y: 0.55 } });
+          showModal("👩‍🏫 小老師帶讀完成！", `
+            <div class="text-center space-y-3 py-2">
+              <div class="text-5xl">🎉📘✨</div>
+              <div class="text-base sm:text-lg font-black text-emerald-800">太棒了！已經把這本的 ${list.length} 個單字都預習一遍囉！</div>
+              <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得預習獎勵：+15 ⭐｜+20 EXP</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="vt-go-mem" class="sanrio-btn py-2.5 rounded-2xl bg-rose-500 text-white font-black text-xs sm:text-sm">🃏 馬上玩翻牌記憶</button>
+                <button id="vt-go-hub" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
+              </div>
+            </div>
+          `);
+          document.getElementById("vt-go-mem").addEventListener("click", () => { SFX.click(); startVocabMemoryMatch(deckId); });
+          document.getElementById("vt-go-hub").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; openVocabDojoHub("active"); });
+          return;
+        }
+        const w = list[idx];
+        const syls = (Array.isArray(w.syllables) && w.syllables.length) ? w.syllables : [w.word];
+        const stepPills = [1, 2, 3].map(s => `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${step === s ? "bg-emerald-500 text-white" : (step > s ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-400")}">${s === 1 ? "① 慢速拆音節" : (s === 2 ? "② 例句跟讀" : "③ 小確認")}</span>`).join("");
+
+        let bodyHtml = "";
+        if (step === 1) {
+          speakVocabEn(w.word, 0.65);
+          bodyHtml = `
+            <div class="p-4 rounded-3xl bg-gradient-to-br from-emerald-50 to-sky-50 border-2 border-emerald-200 text-center space-y-3">
+              <div class="text-5xl">${escapeHtmlSafe(w.emoji)}</div>
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${syls.map((s, si) => `<span class="px-3 py-1 rounded-xl text-xl sm:text-2xl font-black border-2 ${si % 2 === 0 ? "bg-white border-emerald-300 text-emerald-800" : "bg-sky-100 border-sky-300 text-sky-900"}">${escapeHtmlSafe(s)}</span>`).join(`<span class="text-xl font-black text-stone-400 self-center">·</span>`)}
+              </div>
+              <div class="text-sm font-black text-stone-700">${escapeHtmlSafe(w.pos || "")} ${escapeHtmlSafe(w.zh)}</div>
+              <button id="vt-slow" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-teal-500 text-white text-xs font-black">🐢 再慢速唸一遍</button>
+            </div>
+            <button id="vt-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">下一步：正常唸＋學例句 ➜</button>`;
+        } else if (step === 2) {
+          speakVocabEn(w.word, 0.95);
+          bodyHtml = `
+            <div class="p-4 rounded-3xl bg-gradient-to-br from-sky-50 to-indigo-50 border-2 border-sky-200 text-center space-y-2.5">
+              <div class="text-4xl">${escapeHtmlSafe(w.emoji)}</div>
+              <div class="text-2xl sm:text-3xl font-black text-indigo-900">${escapeHtmlSafe(w.word)}</div>
+              <div class="text-base font-black text-pink-700">${escapeHtmlSafe(w.zh)}</div>
+              <div class="p-2.5 rounded-2xl bg-white border border-sky-200 text-xs sm:text-sm space-y-0.5">
+                <div class="font-black text-indigo-900">${escapeHtmlSafe(w.exampleEn || `This is ${w.word}.`)}</div>
+                <div class="font-bold text-stone-600">${escapeHtmlSafe(w.exampleZh || `這是${w.zh}。`)}</div>
+              </div>
+              <div class="flex justify-center gap-2 pt-1">
+                <button id="vt-norm" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-black">🔊 唸單字</button>
+                <button id="vt-ex" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black">💬 唸例句</button>
+              </div>
+              <div class="text-[11px] font-black text-emerald-700">📣 跟著小老師大聲唸一次，記得更牢喔！</div>
+            </div>
+            <button id="vt-next" class="sanrio-btn w-full py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-sm">下一步：馬上小確認 ➜</button>`;
+        } else {
+          const others = list.filter(x => x.word !== w.word);
+          const distZh = others.length ? others[Math.floor(Math.random() * others.length)].zh : "大象";
+          const opts = shuffle([{ zh: w.zh, ok: true }, { zh: distZh, ok: false }]);
+          speakVocabEn(w.word, 0.92);
+          bodyHtml = `
+            <div class="p-4 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-2.5">
+              <div class="text-xs font-black text-amber-800">⚡ 剛學完馬上考考你：「<b>${escapeHtmlSafe(w.word)}</b>」是什麼意思？</div>
+              <button id="vt-norm" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🔊 再聽一次</button>
+              <div class="grid grid-cols-2 gap-2.5 pt-2">
+                ${opts.map((o, oi) => `<button data-vt-ok="${o.ok ? 1 : 0}" class="vt-chk-btn sanrio-btn py-3.5 px-2 rounded-2xl bg-white hover:bg-pink-50 border-2 border-amber-300 text-sm sm:text-base font-black text-stone-800">${escapeHtmlSafe(o.zh)}</button>`).join("")}
+              </div>
+              <div id="vt-fb" class="min-h-[20px] text-xs font-black"></div>
+            </div>`;
+        }
+
+        showModal(`👩‍🏫 小老師帶讀（${idx + 1}/${list.length}）`, `
+          <div class="space-y-3">
+            <div class="flex justify-center gap-1.5">${stepPills}</div>
+            ${bodyHtml}
+            <div class="text-center"><button id="vt-exit" class="text-xs font-bold text-stone-400 underline">← 返回單字道場</button></div>
+          </div>
+        `);
+        const ex = document.getElementById("vt-exit");
+        if (ex) ex.addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
+        const sl = document.getElementById("vt-slow");
+        if (sl) sl.addEventListener("click", () => speakVocabEn(w.word, 0.65));
+        const nm = document.getElementById("vt-norm");
+        if (nm) nm.addEventListener("click", () => speakVocabEn(w.word, 0.95));
+        const exb = document.getElementById("vt-ex");
+        if (exb) exb.addEventListener("click", () => speakVocabEn(w.exampleEn || w.word, 0.9));
+        const nx = document.getElementById("vt-next");
+        if (nx) nx.addEventListener("click", () => { SFX.click(); step += 1; renderStep(); });
+        let locked = false;
+        document.querySelectorAll(".vt-chk-btn").forEach(b => b.addEventListener("click", () => {
+          if (locked) return;
+          const ok = b.dataset.vtOk === "1";
+          const fb = document.getElementById("vt-fb");
+          if (ok) {
+            locked = true;
+            SFX.attack();
+            if (fb) fb.innerHTML = `<span class="text-emerald-700">✅ 記起來囉！太棒了！</span>`;
+            setTimeout(() => { idx += 1; step = 1; renderStep(); }, 750);
+          } else {
+            SFX.hit();
+            if (fb) fb.innerHTML = `<span class="text-rose-600">再試一次喔！想想 ${escapeHtmlSafe(w.emoji)} 的提示～</span>`;
+          }
+        }));
+      };
+      renderStep();
+    }
+
+    // ===== v5.4.0 P2: 📻 單字自動輪播電台（磨耳朵預習） =====
+    let _vocabRadioTimer = null;
+    function stopVocabRadio() {
+      if (_vocabRadioTimer) { clearTimeout(_vocabRadioTimer); _vocabRadioTimer = null; }
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    function startVocabRadioMode(deckId) {
+      stopVocabRadio();
+      const { dk, list } = getDeckPlayWords(deckId, false);
+      if (!dk || !list.length) return openVocabDojoHub();
+      let idx = 0, playing = true, loop = true;
+      const playCurrent = () => {
+        stopVocabRadio();
+        const w = list[idx];
+        const sylStr = (Array.isArray(w.syllables) && w.syllables.length) ? w.syllables.join(" · ") : w.word;
+        showModal(`📻 單字輪播電台（${idx + 1}/${list.length}）`, `
+          <div class="space-y-3 text-center">
+            <div class="p-5 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border-2 border-amber-300 space-y-2 shadow-inner">
+              <div class="text-5xl">${escapeHtmlSafe(w.emoji)}</div>
+              <div class="text-3xl sm:text-4xl font-black text-indigo-900 tracking-wide">${escapeHtmlSafe(w.word)}</div>
+              <div class="text-xs font-black text-indigo-500">音節：${escapeHtmlSafe(sylStr)}</div>
+              <div class="text-lg font-black text-pink-700 pt-1">${escapeHtmlSafe(w.pos || "")} ${escapeHtmlSafe(w.zh)}</div>
+              <div class="text-xs sm:text-sm font-bold text-stone-700 pt-1">${escapeHtmlSafe(w.exampleEn || "")}</div>
+              <div class="text-xs font-bold text-stone-500">${escapeHtmlSafe(w.exampleZh || "")}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="vr-prev" class="sanrio-btn py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">⏮️ 上一字</button>
+              <button id="vr-toggle" class="sanrio-btn py-2 rounded-xl ${playing ? "bg-amber-500 text-white" : "bg-emerald-500 text-white"} text-xs font-black">${playing ? "⏸️ 暫停" : "▶️ 繼續"}</button>
+              <button id="vr-next" class="sanrio-btn py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">⏭️ 下一字</button>
+            </div>
+            <div class="flex items-center justify-between text-xs px-1">
+              <button id="vr-loop" class="px-3 py-1 rounded-full border font-black ${loop ? "bg-sky-100 border-sky-300 text-sky-800" : "bg-stone-100 border-stone-200 text-stone-500"}">🔁 循環播放：${loop ? "ON" : "OFF"}</button>
+              <button id="vr-back" class="text-stone-500 font-bold underline">← 停止並返回</button>
+            </div>
+          </div>
+        `);
+        document.getElementById("vr-prev").addEventListener("click", () => { SFX.click(); idx = (idx - 1 + list.length) % list.length; playCurrent(); });
+        document.getElementById("vr-next").addEventListener("click", () => { SFX.click(); idx = (idx + 1) % list.length; playCurrent(); });
+        document.getElementById("vr-toggle").addEventListener("click", () => { SFX.click(); playing = !playing; playCurrent(); });
+        document.getElementById("vr-loop").addEventListener("click", () => { SFX.click(); loop = !loop; playCurrent(); });
+        document.getElementById("vr-back").addEventListener("click", () => { stopVocabRadio(); SFX.click(); openVocabDojoHub("active"); });
+
+        if (!playing) return;
+        speakVocabEn(w.word, 0.68);
+        _vocabRadioTimer = setTimeout(() => {
+          if (!playing || !document.getElementById("vr-toggle")) return;
+          speakVocabEn(w.word, 0.95);
+          _vocabRadioTimer = setTimeout(() => {
+            if (!playing || !document.getElementById("vr-toggle")) return;
+            speakText(w.zh || "");
+            _vocabRadioTimer = setTimeout(() => {
+              if (!playing || !document.getElementById("vr-toggle")) return;
+              if (idx + 1 < list.length) { idx += 1; playCurrent(); }
+              else if (loop) { idx = 0; playCurrent(); }
+              else { playing = false; playCurrent(); }
+            }, 2200);
+          }, 1500);
+        }, 1600);
+      };
+      playCurrent();
+    }
+
+    // ===== v5.4.0 G1: 🃏 單字翻牌記憶配對遊戲 =====
+    function startVocabMemoryMatch(deckId) {
+      const { dk, list } = getDeckPlayWords(deckId, false);
+      if (!dk) return openVocabDojoHub();
+      if (list.length < 4) {
+        showModal("🃏 翻牌記憶需要至少 4 個單字", `
+          <div class="text-center space-y-3 py-2">
+            <div class="text-4xl">🃏📘</div>
+            <p class="text-sm font-bold text-stone-700">這本單字本目前只有 ${list.length} 個單字，追加到 4 個以上就能玩翻牌配對囉！</p>
+            <button id="vm-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">返回單字道場</button>
+          </div>
+        `);
+        document.getElementById("vm-back").addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
+        return;
+      }
+      const chosen = shuffle([...list]).slice(0, Math.min(6, list.length));
+      const cards = shuffle(chosen.flatMap((w, pi) => [
+        { cid: `e_${pi}`, pair: pi, kind: "en", label: w.word, word: w.word, matched: false },
+        { cid: `z_${pi}`, pair: pi, kind: "zh", label: `${w.emoji} ${w.zh}`, word: w.word, matched: false }
+      ]));
+      let flipped = [], moves = 0, combo = 0, locked = false;
+
+      const renderBoard = () => {
+        const doneCount = cards.filter(c => c.matched).length / 2;
+        if (doneCount === chosen.length) {
+          state.stars = (state.stars || 0) + 25;
+          grantExp(35);
+          chosen.forEach(w => { w.mastery = Math.min(3, (w.mastery || 0) + 1); });
+          saveState(); renderHUD(); SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 80, spread: 75, origin: { y: 0.55 } });
+          showModal("🏆 單字翻牌大滿貫！", `
+            <div class="text-center space-y-3 py-2">
+              <div class="text-5xl">🃏🎉🌟</div>
+              <div class="text-base sm:text-lg font-black text-rose-700">只用 ${moves} 步就配對完 ${chosen.length} 組單字！</div>
+              <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得獎勵：+25 ⭐｜+35 EXP（單字熟練度 +1★）</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="vm-again" class="sanrio-btn py-2.5 rounded-2xl bg-rose-500 text-white font-black text-xs sm:text-sm">🔄 再玩一盤</button>
+                <button id="vm-hub" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
+              </div>
+            </div>
+          `);
+          document.getElementById("vm-again").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; startVocabMemoryMatch(deckId); });
+          document.getElementById("vm-hub").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; openVocabDojoHub("active"); });
+          return;
+        }
+        showModal(`🃏 單字翻牌記憶（已配對 ${doneCount}/${chosen.length}）`, `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-black px-2 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
+              <span>🐾 步數：${moves}</span>
+              <span>${combo >= 2 ? `🔥 ${combo} 連擊！` : "翻開英文卡會自動發音喔！"}</span>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              ${cards.map((c, ci) => {
+                const isOpen = c.matched || flipped.includes(ci);
+                return `<button data-vm-ci="${ci}" ${isOpen ? "disabled" : ""} class="vm-card sanrio-btn min-h-[68px] p-1.5 rounded-2xl border-2 font-black text-xs sm:text-sm leading-tight flex items-center justify-center text-center break-words transition-all ${c.matched ? "bg-emerald-100 border-emerald-400 text-emerald-800" : (isOpen ? "bg-white border-pink-400 text-indigo-900 shadow-md" : "bg-gradient-to-br from-pink-400 to-rose-400 border-pink-500 text-white")}">
+                  ${isOpen ? escapeHtmlSafe(c.label) : "⭐"}
+                </button>`;
+              }).join("")}
+            </div>
+            <div class="text-center"><button id="vm-exit" class="text-xs font-bold text-stone-400 underline">← 返回單字道場</button></div>
+          </div>
+        `);
+        document.getElementById("vm-exit").addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
+        document.querySelectorAll(".vm-card").forEach(btn => btn.addEventListener("click", () => {
+          if (locked) return;
+          const ci = Number(btn.dataset.vmCi);
+          const card = cards[ci];
+          if (!card || card.matched || flipped.includes(ci)) return;
+          SFX.click();
+          if (card.kind === "en") speakVocabEn(card.word, 0.92);
+          flipped.push(ci);
+          renderBoard();
+          if (flipped.length === 2) {
+            moves += 1;
+            const [a, b] = flipped;
+            if (cards[a].pair === cards[b].pair) {
+              cards[a].matched = true;
+              cards[b].matched = true;
+              combo += 1;
+              SFX.attack();
+              flipped = [];
+              setTimeout(renderBoard, 320);
+            } else {
+              combo = 0;
+              locked = true;
+              setTimeout(() => { flipped = []; locked = false; renderBoard(); }, 750);
+            }
+          }
+        }));
+      };
+      renderBoard();
     }
 
     // Stage 1: 🔊 記憶閃卡
@@ -17870,7 +18314,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.3.0";
+    const APP_VERSION = "v5.4.2";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
