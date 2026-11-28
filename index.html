@@ -247,17 +247,52 @@
       body[data-font-scale="lg"] .map-node-label { font-size: 14px; }
       body[data-font-scale="xl"] .map-node-label { font-size: 15px; }
     }
-    /* Modal Reading Content Scaling */
+    /* Home Hero Card, World Tabs, Subject Cards & Modal Full Content Scaling (v4.4.1) */
+    body[data-font-scale="lg"] #view-map .text-xs,
+    body[data-font-scale="xl"] #view-map .text-xs {
+      font-size: calc(0.76rem * var(--read-scale)) !important;
+      line-height: 1.4 !important;
+    }
+    body[data-font-scale="lg"] #view-map .text-sm,
+    body[data-font-scale="xl"] #view-map .text-sm {
+      font-size: calc(0.88rem * var(--read-scale)) !important;
+      line-height: 1.4 !important;
+    }
+    body[data-font-scale="lg"] #view-map .text-base,
+    body[data-font-scale="xl"] #view-map .text-base {
+      font-size: calc(1rem * var(--read-scale)) !important;
+    }
+    body[data-font-scale="lg"] #view-map .text-\[11px\],
+    body[data-font-scale="xl"] #view-map .text-\[11px\] {
+      font-size: calc(0.72rem * var(--read-scale)) !important;
+    }
+    /* Top 4-Col Main Nav: Controlled Capped Growth (max 13.5px so 4 chars never wrap) */
+    body[data-font-scale="lg"] #main-header .grid-cols-4 button { font-size: 12.5px !important; }
+    body[data-font-scale="xl"] #main-header .grid-cols-4 button { font-size: 13.5px !important; }
+
+    /* Modal Full Content Scaling (Daily/Weekly Quests, Dex, Radar, Cottage Below-Stage, Guides) */
     body[data-font-scale="lg"] #modal-body,
     body[data-font-scale="xl"] #modal-body {
       font-size: calc(0.92rem * var(--read-scale));
     }
+    body[data-font-scale="lg"] #modal-body .text-xs,
+    body[data-font-scale="xl"] #modal-body .text-xs,
     body[data-font-scale="lg"] #modal-body p,
     body[data-font-scale="xl"] #modal-body p {
-      font-size: calc(0.84rem * var(--read-scale)) !important;
-      line-height: 1.55 !important;
+      font-size: calc(0.8rem * var(--read-scale)) !important;
+      line-height: 1.48 !important;
     }
-    /* STRICT ANTI-OVERFLOW LOCKED ZONES (Adventure Cottage Stage + 4-Col Hub Bars + Guide Tabs) */
+    body[data-font-scale="lg"] #modal-body .text-sm,
+    body[data-font-scale="xl"] #modal-body .text-sm {
+      font-size: calc(0.9rem * var(--read-scale)) !important;
+      line-height: 1.45 !important;
+    }
+    body[data-font-scale="lg"] #modal-body .text-\[11px\],
+    body[data-font-scale="xl"] #modal-body .text-\[11px\] {
+      font-size: calc(0.72rem * var(--read-scale)) !important;
+      line-height: 1.4 !important;
+    }
+    /* STRICT ANTI-OVERFLOW LOCKED ZONES (Cottage Stage + 3/4/5-Col Narrow Grids + Quick-Skin Strip + Stamp Circles) */
     #cottage-stage,
     #cottage-stage button,
     #cottage-stage span,
@@ -266,12 +301,20 @@
       line-height: 1.2 !important;
     }
     #modal-body .grid-cols-4 button,
+    #modal-body .grid-cols-4 div,
+    #modal-body .grid-cols-5 div,
+    #modal-body .grid-cols-3 button,
     #modal-body .guide-tab-btn,
     #sw-home-shop, #sw-home-hub,
-    #tab-coop-local, #tab-coop-online {
+    #tab-coop-local, #tab-coop-online,
+    #btn-cottage-to-egg, #btn-cottage-to-wardrobe,
+    .cottage-quick-skin,
+    .map-node-label {
       font-size: 11.5px !important;
       line-height: 1.25 !important;
     }
+    body[data-font-scale="lg"] .map-node-label { font-size: 12px !important; }
+    body[data-font-scale="xl"] .map-node-label { font-size: 12.5px !important; }
     body[data-font-scale="lg"] #modal-body .text-sm,
     body[data-font-scale="xl"] #modal-body .text-sm {
       font-size: calc(0.9rem * var(--read-scale)) !important;
@@ -761,7 +804,10 @@
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-5">
     <div class="sanrio-card w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden bg-white">
       <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b-2 border-pink-100 bg-pink-50/70">
-        <h3 id="modal-title" class="text-base sm:text-lg font-black text-pink-700 truncate">圖鑑</h3>
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <button id="modal-back-special" class="hidden sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black whitespace-nowrap">← 挑戰</button>
+          <h3 id="modal-title" class="text-base sm:text-lg font-black text-pink-700 truncate">圖鑑</h3>
+        </div>
         <div class="flex items-center gap-2 shrink-0">
           <span id="modal-star-pill" class="hidden whitespace-nowrap bg-amber-100 border-2 border-amber-300 text-amber-900 rounded-full px-2.5 py-0.5 text-xs sm:text-sm font-black shadow-sm">⭐ 0</span>
           <button id="modal-close" class="w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0">✕</button>
@@ -5334,6 +5380,8 @@
       }
       const closeBtn = document.getElementById("modal-close");
       if (closeBtn) closeBtn.classList.toggle("hidden", modalLockedClose);
+      const backSpBtn = document.getElementById("modal-back-special");
+      if (backSpBtn) backSpBtn.classList.toggle("hidden", !(opts && opts.backToSpecial));
       document.getElementById("modal-body").innerHTML = html;
       document.getElementById("modal-overlay").classList.remove("hidden");
     }
@@ -8103,7 +8151,7 @@
               </button>
             </div>
           </div>
-        `);
+        `, false, { backToSpecial: true });
 
         document.getElementById("tab-coop-online").addEventListener("click", () => { SFX.click(); openCoopLauncher("online"); });
         document.querySelectorAll(".cp-subj-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); prefs.subject = b.dataset.cpSubj; saveState(); openCoopLauncher("local"); }));
@@ -8175,7 +8223,7 @@
             </button>
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
 
       document.getElementById("tab-coop-local").addEventListener("click", () => { SFX.click(); openCoopLauncher("local"); });
       document.querySelectorAll(".ol-subj-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); prefs.subject = b.dataset.olSubj; saveState(); openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); }));
@@ -10988,7 +11036,7 @@
             `).join("")}
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
       document.querySelectorAll(".tf-start-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           SFX.click();
@@ -11360,7 +11408,7 @@
             `).join("")}
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
       document.getElementById("btn-math-rule-speak").addEventListener("click", () => speakText("六十秒內用數字大鍵盤算出答案！連續答對五題會多送三秒喔！答錯還會教你速算小撇步！"));
       document.querySelectorAll(".m-focus-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); state._mathFocus = b.dataset.mFocus; openMathKeypadLauncher(); }));
       document.getElementById("btn-m-autopass").addEventListener("click", () => { SFX.click(); state._mathAutoPass = !autoPass; openMathKeypadLauncher(); });
@@ -11936,7 +11984,7 @@
             </button>
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
       document.getElementById("btn-sp-rule-speak").addEventListener("click", () => speakText("聽英文發音選出中文或拼出單字！聽不清楚可以按烏龜慢速念，拼完還會教你自然發音法口訣喔！"));
       document.querySelectorAll(".sp-start-btn").forEach(btn => {
         btn.addEventListener("click", () => { SFX.click(); startSpellingGame(btn.dataset.spMode, btn.dataset.spTheme); });
@@ -12470,7 +12518,7 @@
             ${modes.map(m => `<button data-match-subj="${m.key}" class="match-start-btn sanrio-btn py-2.5 px-3 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-sm">${m.icon} ${m.label}</button>`).join("")}
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
       document.getElementById("btn-match-rule-speak").addEventListener("click", () => speakText("點選左邊題目再點右邊正確答案，把五組卡片全部消除就過關囉！零失誤還會多送十顆星星！"));
       document.querySelectorAll(".match-start-btn").forEach(btn => {
         btn.addEventListener("click", () => { SFX.click(); startMatchGame(btn.dataset.matchSubj); });
@@ -12909,7 +12957,7 @@
           <div class="space-y-2 max-h-[46vh] overflow-y-auto pr-0.5">${listHtml}</div>
           <button id="btn-dg-hub-back" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-100 border border-stone-200 text-stone-700 font-black text-xs">返回特別挑戰中心</button>
         </div>
-      `);
+      `, false, { backToSpecial: true });
 
       document.getElementById("btn-dg-new").addEventListener("click", () => { SFX.click(); openDungeonCreator(); });
       document.getElementById("btn-dg-hub-back").addEventListener("click", () => { SFX.click(); openSpecialHubModal(); });
@@ -13729,7 +13777,10 @@
                   </div>
                 </div>
                 <div class="bg-white rounded-xl border border-emerald-200 p-2 space-y-1">
-                  <div class="font-black text-emerald-900">🔒 強制休息（秒）</div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-black text-emerald-900">🔒 強制休息（秒）</span>
+                    <button type="button" id="btn-test-eye-chime" class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">🔔 試聽</button>
+                  </div>
                   <div class="flex items-center gap-1">
                     <input id="inp-eye-lock" type="number" min="0" max="600" value="${state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60}" ${isParentLocked() ? "disabled" : ""} class="w-14 px-1.5 py-0.5 rounded-lg border border-emerald-300 text-center font-black text-emerald-900" />
                     <span class="text-stone-500 font-bold">秒</span>
@@ -13814,6 +13865,8 @@
         saveState();
         openGradeSwitcherModal();
       }));
+      const testChimeBtn = document.getElementById("btn-test-eye-chime");
+      if (testChimeBtn) testChimeBtn.addEventListener("click", () => { unlockEyeChimeAudio(); playEyeRestCompleteChime(); });
 
       const btnPSetup = document.getElementById("btn-parent-setup");
       if (btnPSetup) btnPSetup.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openGradeSwitcherModal(), "setup"); });
@@ -13844,6 +13897,44 @@
       return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
+    // iOS-Safe HTML5 WAV Bell Chime (plays through Media channel, bypasses iPhone Silent Switch & AudioContext auto-suspend!)
+    const EYE_CHIME_URI = "data:audio/wav;base64,UklGRrQaAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZAaAAB/gICAf316e4KHhIB+eHN7io2Ef3twboGTj4N+dWdujJuOgXtrX3aanop/dV9ehaachn1rVGWYrZaCeF1Ndautjn9uTVCNuaeHe2BBXqe+nIJzTT13vruRfmY7RZfMr4h4VDBctcqfgm9CNX3HvpB9YjVHns2shndRMWK4yJuBbUA5g8i6jnxfNUyjzKiFdk4zabvEmIBrPzyJybaMe101UafKpIR0TDVvvsGVf2k9QI/Jsop6WjVXrMihg3NKN3XAvpJ+ZzxFlMiuiHlYNl2vxp2CcUg6e8G6kH1lO0mZyKqGeFU3YrPDmoFvRj2BwraNfWI7Tp7GpoV3UzhotsCXgG5EQIbDs4t8YDpTo8WjhHZROm64vZR/bENEjMOviXteO1inw5+DdE88dLq6kn9qQkiRw6yIelw7XarBnIJzTT55vLePfmhBTJbCqIZ5WTxjrr+ZgXFLQX+9s419ZUBQmsGlhXhXPWixvJaAb0lEhL6wi3xjQFWfwKGEd1U+bbO5k4BuSEeJvq2JfGFAWaO/noN2U0BztbeRf2xHS46+qYh7X0Bepr2bgnRRQni3tI9+akZOk72mhnpdQWOpu5iBc09FfbixjX1oRVKXvaOFeVtCaKy4lYBxTkeCua2LfWZFV5u8oIR4WUNtrraTgHBMSoe5qol8ZERbn7qdg3dXRHKws5B/bktNi7mnh3tiRV+iuZqCdVVGd7Kxjn5sSlGQuaSGe2BFZKW3l4F0U0h7s66MfmpKVJS4oYV6XkZoqLWVgHNSS4C0q4p9aUlYl7eehHlcR22qs5KAcVFNhbWoiX1nSVybtpuDeFtIcaywkH9wT1CJtaWHfGVJYJ61mYJ3WUp2rq6Of25PU421ooZ7Y0lkobOWgXVXTHqvq4x+bU5WkbSghXphSmiksZSBdFZOf7Coin5rTVqUs52EemBLbaavkYBzVVCDsKaJfWlNXpiymoN5XkxxqK2Pf3FTU4exo4d8aE1hm7GYgnhcTXWqq41/cFNWi7GhhnxmTWWesJWBd1tPeaupi35vUliOsJ6Fe2ROaaCuk4F1WVF9rKaKfm1RXJKwm4R6Y05toqyRgHRYU4GspIh9a1Ffla+Zg3lhT3Gkqo+Ac1dVha2hh31qUWKYrpeCeF9RdKaojX9yVliIrZ+GfGhRZpqtlIF4XlJ4p6aLf3BVWoytnIV8Z1FpnauSgXddVHyopIp+b1Vdj6yahHtlUm2fqZCAdVxWgKmiiH5tVWCSrJiDemRTcKGojoB0WliDqZ+HfWxUY5WrloJ5YlR0oqaMf3NaWoepnYZ9a1Rnl6qTgXhhVXikpIt/cllciqmbhXxpVWqaqJGBd2BWe6WiiX5xWF+NqZmEe2hVbZynj4B3X1h+paCIfm9YYpCol4N7ZlZwnqWOgHVeWoKmnod9blhkkqiVgnplV3SfpIx/dF1chaachX1tWGeVp5OBeWRYd6Ciin9zXF6IppqEfGtYapemkYF4Y1l6oqCJf3JbYIummIR8alhtmaSPgHdhWn2inoh+cVtjjqWWg3tpWXCbo42Ad2BcgKOchn5wW2aQpZSCe2dZc5yhi392YF6Do5qFfW5baJKkkoF6Zlp3nqCKf3VfYIajmIR9bVtrlaOQgXllW3qfnol/c15iiaOWhHxsW26Woo6AeGRdfJ+ch35yXmSMo5SDfGtbcZihjYB3Y15/oJuGfnFeZ46ik4J7alxzmp+LgHdiYIKgmYV+cF1pkKGRgXtoXXabnop/dmJihaCXhH1vXWySoY+BemdeeZyciH91YWSHoJWDfW5ebpSgjoB5Zl98nZuHfnRgZoqgk4N8bV5xlp6MgHhmYH6dmYZ+c2BojKCSgnxsXnOXnYuAeGVigZ6XhX5yYGqOn5CBe2tfdpiciX93ZGOEnpaEfXFgbJCejoF6amB5mZqIgHdjZIKdmod9bFZsnaSNfGtkcIablHR2iHJog4aGmZFxW1aCtaWEdElLmLqdgV5WfY6SmW5elphrb3Fwo7GFYz9Osc2Ve04qfMmxjV49eaSPlXdEhb+FZWFRk9Cic0Meheq3g18dUcTEnHAyXq6YiYdIY8KmaF1HdM26glweTdTUkHM0MZ7Hp4hERKCmf4lgTarAel5HV7nOkXAzJaXlpn9PKHe+rJdgN4a0gn50S4rJlGRLQJjZpX1RGWvdwIpmL1etrZx9PGW3lHJ6VG3BrnNUNG/TvoZqJzy705t4QEGXrJmRUkqnrHJzYFutwYZiN0e51ZV5QyOK1a6IVjd+rJSUb0CJvYJqZVOTyJtxRi2N3ayBXyVcwr2WbTljqZaMhUppu51pZFB4xLB/XClcz8aLcjg8osKhgkhNnaCCi2BTqLV2Y1BgtMKNbzg1qdidfVEwfbuokl8/h6uCg3RPi8CNZlJMmcyee1Eld9a0hmY2XauqmXlBa6+Od31XcbulcVhBd8qzhGkuSrzIlHZFSJaqmYxTUqSjc3hjYKm3gmNAVLbHj3hFMJLOpYRYP3+olZNsR4yzf29qWZK/lW9LPJPRon9fLWbAtZBsQGiklY6CTW61lWxqWHu8qHxcNGjJuYdxPEakvJt+TFSam4WLYFmmq3RoWGavt4ltPkOrzJV8UjmCuKSNX0eIpIKGdFONt4doWlaZwZh5UjGAzqqDZjxkqqiWdUdwqYt7flp0tZ1wXUt9wamCaDVWu76OdUlPl6eXiFRZoZt2fWZkpq9+ZElfs7uLd0g7l8aegVpGgaWVkWpNjap8dG5dkbePblBIlsabfl81b72ti2tGbKCUj39Qc66Ob3BdfbWhel4+csKvhXFAUKa2lntPWpeYiIpgXqOjc2xfa6qvhmxEUKzAkHtUQIe1n4lfToifhIhzVo6vgmtgXZi4k3hUPYjGoYFnQWqppJJzTHSjiH9/XHevlm9iVIC5ooBnPGG5tIp1TFaXpZWEVmCelXiAZ2ejp3tmUWiusYh2Skabvpd+XEyDo5WOaVOOo3t5cWGRsItuVVOYvJV9Xz13uqaHa0xvnZSPfFR3qIlydGF+r5p4X0h5vKaDcEVZp7CReVNflZaKiGBjoZtzcWRvpqeDbEpbq7aLelZIi7GbhWFUiJqFiXJajqh/bmZjlrCOd1ZHjb6agGdHb6ihjnFSd52Hgn9eeqqQcGdcg7Gbf2dDa7arh3RQW5ijk4FZZZqRe4JoaqCgeWlZbqqphnROUJ63kn1eUYWhlItoWY6ce3xzZJCph25bXJizkHxfRX62n4RrUXKbk455V3qjhnV3ZH+plXZiUX+1noFvSWGnqo14V2STlIuGYWielXR1aHGioYBsUGSprYh5WE+OrZaCYlqIl4eKcF6Pon1xamiVqYt2WVGRtpR/aEx0p52LcFZ5mYeFfmB8pYtxa2KEq5Z9Z0pzsqOEdFNhmKCRfltql41+g2ltnpp3bF9zpaKEdFFZn6+NfF9Whp+TiWhejZd8f3RmkKODb2BjmKuMfGBMg7GZgmxVdZqTjXdbfZ2DeHlngKSQdmVYg66YgG9OaKalindaZ5KTi4RibJuQdnhrdJ6cfmxWbKalhnlZVpGpkoBkXoiUiIlwYo+ce3Rua5OjiHVcWZOvj35oUXmlmohwW3uWh4Z9Yn6gh3NvZ4WlknxnUXmtnYJ0VmaYno58Xm2Ui4CDanCblXdvZHehnIJzVWGfqIl7YVuInZGGaGOMk32BdGmPnoBwZGmWpYl7YVOIrJSBbVl4mJKLdl9/mYF7emmBoIx1aF+Fn5GAdF52npOAdl9znZWBd2Bwm5aCeGFtmZiCeWJrl5mDemRolZuEe2ZmkpyFfGdkj52GfWljjJ6HfWtiiZ6Jfm1hhp+Kfm5gg5+Mf3BggJ6NgHJfeZ2UgXNZdqeUf2tZg6ORdWtxfpuHcIlxcYx+k41kYXumnXxZSaG4h3E/b7mgfFJmk5uUWXKZdIlvcrB/YWB9vJhrOl7Qq35ILrXIi10zjLagbjqTn4WEQZW5a2hNl8yCUyyV3pNsGmLpqno0QcC4jkVKrJeVX0m6km5oVLqvaEdMxL9/SR+y2otkHHzWo3MwcLGbjDx0uHmBVXDJh19IeNGdbCtW37B9Pyu+yItVMpeznWk6nZ6AfkSdtmtjT5/FgVQtm9mPbB9o4aV5N026r45FVayPkV9Tu45sZF28qWpEUce4f0ols9KJYyWCy6ByNnqrlIpAfbV1fFZ6xYVeRX/PmG0sW9yqfUE1u7+LVD2bqZloQaOZfHpMorFrX1Kmv4BUL5/TjGwkb9iheDpZtKeNR2CsiI1fXLuLal9mvaNsQlXIsX5MLLPKiWIuh8CdcTuDpY6HRYWyc3dXg8GDXkOGzJRvLmHXpXxDQLe3i1NHnZ+WaEmnlHh2U6arbFtVq7mAVTKizYpsKnTQnnc+Y66fjElprIKIX2W6iGlcbb2ebkFZyax+TTOywohhN4u2mnBBi5+IhEqMrnFyWYu8gl5CjMiQcDFm0qF7RUmzr4pTUZ+Xk2dRqpB1clqppm1YWK+zf1Y1pceIazB6x5t2QW2pmYpLcap9hF9uuIZoWHS9mW9AXsimfk47sbuIYD+PrZdvR5GahIFPkatwblqSt4FeQpHFjXA0a82de0dTr6iKU1mgkI9nWKuMc25gq6FuVVuzrX9XOabBh2s3fr+ZdUV1pJOITnmpeoBgdraEZ1Z7u5VxQWLGon1PQq+0iF9HkqWVbkyWlYB+VJancGpcmLKAX0OVwIpwOHDHmnpKXKuiiVRioYqMZmCsiXFqZ62db1Netah/WD6nu4ZqPYK2l3VJfZ+OhlF/p3d8YH2zgmdUgLqRckJmw559UUqsrodfT5Sdkm1SmpF9e1mao3BnXp2tf19EmLyIcDx1wJh5TGSmnIlVaaGFiWZnrIdwZ22tmXFSYbajflhDp7WGaUSGr5V0TYOaioRUhaR2eWGDr4FmU4W3jnNDasCafVJRqaiHXleWlpBtWJ2OenhfnZ9xZGCgqX9gRpq4h3BAebqVeU9sopeIV3CggYZnbauFb2VzrZVyUWS2n35ZSKawhWhKiaeTc1KJloaCWIqhdHVjiayAZlKKtYtzRW68l3xUWaaih15el5CNbV6fi3h1ZJ+bcWJjo6R/YEmcs4ZwRXy0k3hRc56Sh1h2n36DZ3Opg25ieK2Rc1FotZt+Wk6kqoVoUIyhkXJWjZKCgFyOn3RyZI6ogGdSjbKJdEhyuJV8VWCjnYdeZJiLi2xjoIh2cmmgmHJgZaagf2FMna+Fb0qArZJ3VHmajoVae517gGh5p4JtYX2sjnRRa7SYfltTo6WFZ1eOmo9yWpGPgH5gkZx0b2WSpH9nU5Cvh3RKdbSTe1dmn5iGX2qYh4lsaaCGdW9uoZRzXmennH9hUJ2rhG9Pg6eQd1d+loqEXYCceX1ofqWBbV+Bqox1Um6ylX1cWaGhhWdcj5WNcl+UjH17ZJSZdG1nlqF/Z1SSrIV0TXivkXtZbJyUhmBwmIOGbG6ghHRtc6GRdF1qqJl+YlOdpoRuVIWij3Zbg5OHg1+Emnh6aYOigG1ehaiJdlNxr5N9Xl6enIVmYpCQi3Fjlol7eWiWlnRraZidf2dWlKiEdFF7qo96W3KZkIVhdZeAhG1zn4Nza3ehj3VdbKiWfmNXnKKDbliHnI12XoeQhIFiiJh3eGqHoIBtXoimh3ZUdKyQfV9knJiFZmeRi4pxZ5eHendsl5N1aWqamn9oWJWlhHRUfqaOel13lo2EYnmWfoJtd56Ccmp7oYx2XW+nk35kW5ueg21diZeMdWGKjYJ/ZYqWd3Vri51/bV6KpIZ2Vnapj3xgaZmVhGdskYiIcWuYhXh1b5iRdWhsnJd/aFqWooNzWIChjHlge5OKg2R9lXx/bnucgXJofqCKd11xppF+ZF+am4NtYoqTi3VkjYp/fmiNlHZzbI6af21fjKKFd1h5po18Ym2XkYRncJGEhnFvmIR3c3OYjnZnbp2Ufmlclp+Dc1yCnYt5Yn+Qh4JmgZR6emR8m4Z8ZXebiH1ocpqLfmpumI1+bWqWkH9vZ5KSgHJljpWBdWSKl4J3ZIWZg3lkgJqEe2V7moZ8Z3aaiH1pcpmLfmtul41/bmqUkH9waJGSgHNmjZSBdWWJloJ4ZYSYg3llf5mFe2Z6mYZ8aHWZiH1qcZiLfmxulo1/b2qTkH9xaJCSgHRmjJSBdmaHloJ4ZYOXg3pmfpiFe2d5mIZ9aXWYiX5rcZaLfm1tlI1/cGuSkIByaI6SgHVnipSBd2aGloJ5ZoKXg3pnfZeFfGh5l4d9anSXiX5scZWLfm9tk41/cWuQj4BzaY2SgHZoiZSBeGeFlYJ5Z4GWg3tofJeFfGp4lod9a3SWiX5tcJSLf3Btko1/cmuPj4B0aYyRgHZoiJOBeGiElYJ6aICWhHtpe5aFfGt3lod9bHSViX5ucJOLf3FtkY1/c2uOj4B1aouRgHdph5OBeWmDlIJ6aX+VhHxqe5WFfWx3lYd+bXOUiX5vcJKLf3JukI1/dGyNj4B2aoqRgXhqhpKBeWqClIN7an6UhHxrepSFfW12lId+bnOTiX5wcJGLf3Juj41/dGyMj4B2a4iRgXhqhZKCemqBk4N7a32UhHxsepSFfW52k4d+b3OSiX9xcJCLf3Nujo2AdWyLj4B3a4eQgXlrhJKCemuAk4N8bH2ThH1teZOGfW52kod+cHORiX9ycI+Lf3RujY2Adm2Kj4B4bIaQgXlsg5GCe2x/koN8bXyShH1ueJKGfm91kYd+cXOQiX9zcI6Lf3VujI2Ad22JjoB4bIaQgXpsgpGCe21/kYN8bXuShH1veJGGfnB1kId+cnKPiX90cI2Lf3Zvi42Ad26IjoB5bYWPgXptgZCCfG1+kYN9bnuRhH1weJCGfnF1kId/c3KOiX90cIyLf3ZvioyAeG6HjoB5boSPgXtugZCCfG59kIN9b3qQhX5wd5CGfnJ1j4h/c3KNiX91cYuLf3dviYyAeG6GjoF6boOPgXtugI+CfG99kIN9cHqQhX5xd4+GfnN1joh/dHKMiX92cYqLgHdwiIyAeW+FjYF6b4KOgXtvf4+CfHB8j4N9cXmPhX5yd46GfnN0jYh/dXKMiX92cYmLgHhwh4yAeW+EjYF7b4KOgXxwf4+CfXB8j4R9cXmOhX5zd46GfnR0jIh/dnOLiX93cYmKgHlwhoyAenCEjYF7cIGOgnxwfo6CfXF7joR+cnmOhX5zdo2Gf3V0jIh/dnOKiX94cYiKgHlxhoyAenCDjYF7cICNgnxxfo6DfXJ7joR+c3iNhX50doyGf3V0i4h/d3OJiX94coeKgHlxhYuAe3GCjIF8cYCNgn1xfY2DfXJ7jYR+c3iMhX51doyGf3Z0ioh/d3OIiX95coaKgHpxhIuAe3GCjIF8cX+Mgn1yfY2DfnN6jIR+dHiMhX51douGf3d0iYh/eHOIiYB5coaKgHpyhIuAe3KBjIF8cn+Mgn1zfIyDfnN6jIR+dXiLhX92doqGf3d0iYh/eHOHiYB6c4WKgHtyg4uBfHKBi4F9c36Mgn1zfIyDfnR6i4R+dXiLhX92doqGf3h1iId/eXSGiYB6c4SKgHtzgoqBfHOAi4F9c36Lgn10fIuDfnV5i4R+dniKhX93domGf3h1iId/eXSGiIB6c4SJgHtzgoqBfHOAi4F9dH2Lgn50e4uDfnV5ioR/dneKhX93doiGf3l1h4d/enSFiIB7dIOJgHxzgYqBfXR/ioF9dH2Lgn51e4qDfnZ5ioR/d3eJhX94doiGf3l1hod/enSFiIB7dIOJgHx0gYqBfXR/ioF9dX2Kgn51e4qDfnZ5iYR/d3eIhX94doeGf3l1hoeAenWEiIB7dIKJgHx0gImBfXV+ioJ+dXyKgn52eomDfnd5iYR/eHeIhX95doeGf3p1hYeAe3WEiIB8dYKJgH11gImBfXV+iYJ+dnyJgn52eomDf3d5iIR/eHeHhX95doaGf3p2hYeAe3WDiIB8dYGIgH11f4mBfXV+iYJ+dnyJgn53eomDf3h5iIR/eXeHhX96doaGf3t2hIeAe3WDiIB8dYGIgH11f4mBfnZ9iYJ+dnyJgn53eoiDf3h5h4R/eXeGhX96d4WGf3t2hIeAfHaCh4B9doCIgX12f4iBfnZ9iIJ+d3uIg354eoiDf3l5h4R/eXeGhX96d4WGf3t2g4eAfHaCh4B9doCIgX12foiBfnd9iIJ+d3uIg394eoeDf3l5hoR/eniFhX97d4SGf3x2g4eAfHaBh4B9doCIgX13foiBfnd8iIJ+eHuHg394eoeDf3l5hoR/eniFhX97d4SGgHx3goaAfHaBh4B9d3+HgX53foeBfnd8h4J+eHuHg395eoaDf3p5hoR/eniFhX97d4OGgHx3goaAfXeAh4B9d3+HgX53fYeBfnh8h4J+eHuHg395eoaDf3p5hYR/e3iEhX98d4OGgHx3goaAfXeAh4B9d3+HgX54fYeBfnh8h4J/eXuGg396eoaDf3p5hYR/e3iEhX98eIOFgH13gYaAfXeAhoB+eH6HgX54fYeBfnl8hoJ/eXuGg396eoWDf3t5hIR/e3iDhX98eIKFgH14gYaAfXh/hoB+eH6GgX54fYaBfnl8hoJ/enqGg396eoWDf3t5hIR/fHiDhX98eIKFgH14gYaAfXh/hoB+eH6GgX55fYaBfnl7hoJ/enqFg397eoWDf3t5hIR/fHiDhX99eIGFgH14gIaAfnh/hoB+eX6GgX55fIaBf3p7hYJ/enqFg397eoSDf3t5g4R/fHmChYB9eIGFgH14gIWAfnh/hoF+eX2GgX55fIWCf3p7hYJ/enqFg397eoSDf3x5g4R/fHmChIB9eYGFgH15gIWAfnl+hYF+eX2FgX56fIWCf3p7hYJ/e3qEg397eoSDf3x5g4R/fXmChIB9eYGFgH55f4WAfnl+hYF+eX2FgX96fIWCf3p7hYJ/e3qEg398eoODf3x5goR/fXmBhIB/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/fw==";
+    let _eyeChimeAudio = null;
+    let _eyeAudioUnlocked = false;
+    function unlockEyeChimeAudio() {
+      if (_eyeAudioUnlocked || typeof Audio === "undefined") return;
+      try {
+        if (!_eyeChimeAudio) _eyeChimeAudio = new Audio(EYE_CHIME_URI);
+        _eyeChimeAudio.volume = 0.01;
+        const p = _eyeChimeAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => { _eyeChimeAudio.pause(); _eyeChimeAudio.currentTime = 0; _eyeChimeAudio.volume = 1.0; _eyeAudioUnlocked = true; }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    if (typeof document !== "undefined") {
+      ["touchstart", "pointerdown", "click"].forEach(ev => document.addEventListener(ev, unlockEyeChimeAudio, { once: true, passive: true }));
+    }
+
+    function playEyeRestCompleteChime() {
+      if (soundMuted) return;
+      // 1. Primary: HTML5 <audio> WAV chime (works on iPhone Media channel even when Silent Switch is ON!)
+      try {
+        if (typeof Audio !== "undefined") {
+          if (!_eyeChimeAudio) _eyeChimeAudio = new Audio(EYE_CHIME_URI);
+          _eyeChimeAudio.volume = 1.0;
+          _eyeChimeAudio.currentTime = 0;
+          _eyeChimeAudio.play().catch(() => {});
+        }
+      } catch (e) {}
+      // 2. Secondary: Web Audio chime fallback
+      try { SFX.win(); } catch (e) {}
+      // 3. Tertiary: Warm TTS voice announcement (also uses Media channel on iPhone!)
+      setTimeout(() => {
+        try { speakText("護眼休息時間到囉，歡迎回來繼續冒險！"); } catch (e) {}
+      }, 750);
+    }
+
     function triggerEyeRestModal(notifyRoomCode = "") {
       if (_eyeRestModalOpen) return true;
       _eyeRestModalOpen = true;
@@ -13852,7 +13943,6 @@
       const lockSec = (state && state.eyeRestLockSec !== undefined) ? Math.max(0, Number(state.eyeRestLockSec)) : 60;
       let rem = lockSec;
 
-      // Notify online partner if coming right out of an online room
       const roomToNotify = notifyRoomCode || _lastOnlineRoomCode;
       if (roomToNotify && lockSec > 0 && typeof fbReq === "function") {
         const nick = (state && state.coopOnlineNick) || "布丁狗";
@@ -13862,44 +13952,50 @@
         _lastOnlineRoomCode = "";
       }
 
+      // Unified Single Green Card: displays countdown while locked, transforms into clickable bright-green button at 00:00!
       showModal("👀 布丁狗護眼休息時間", `
-        <div class="text-center space-y-3 py-2">
+        <div class="text-center space-y-3.5 py-2">
           <div class="text-5xl">🍮🌿👀</div>
           <div class="text-base sm:text-lg font-black text-emerald-800">已經認真冒險 ${intervalMin} 分鐘囉！</div>
           <p class="text-xs sm:text-sm text-stone-600">起來喝口水、看看遠方的綠色植物，讓眼睛徹底放鬆一下～</p>
-          ${lockSec > 0 ? `
-            <div class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1">
-              <div class="text-[11px] font-bold text-emerald-700">🌿 護眼休息倒數（時間到會響提示音喔！）</div>
-              <div id="eye-lock-countdown" class="text-4xl font-black text-emerald-700 tracking-wider">${formatMMSS(rem)}</div>
-            </div>` : ""}
-          <button id="btn-eye-ok" ${rem > 0 ? "disabled" : ""} class="sanrio-btn w-full py-3 rounded-2xl font-black text-sm ${rem > 0 ? 'bg-stone-300 text-stone-500 cursor-not-allowed' : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow'}">
-            ${rem > 0 ? `⏳ 休息倒數中（${formatMMSS(rem)}）` : "✨ 休息完畢，繼續冒險！"}
+          <button id="btn-eye-ok" ${rem > 0 ? "disabled" : ""} class="w-full p-4 rounded-2xl border-2 transition-all ${rem > 0 ? 'bg-emerald-50 border-emerald-300 text-emerald-800 cursor-default' : 'sanrio-btn bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-lg'}">
+            <div id="eye-card-sub" class="text-xs font-bold ${rem > 0 ? 'text-emerald-700' : 'text-emerald-50'}">
+              ${rem > 0 ? '🌿 護眼休息倒數（時間到會響提示音與語音喔！）' : '🎉 眼睛充飽電囉！點此繼續冒險'}
+            </div>
+            <div id="eye-lock-countdown" class="${rem > 0 ? 'text-4xl font-black text-emerald-700 tracking-wider mt-1' : 'text-lg sm:text-xl font-black text-white mt-1'}">
+              ${rem > 0 ? formatMMSS(rem) : '✨ 休息完畢，繼續冒險！'}
+            </div>
           </button>
         </div>
       `, false, { lockClose: rem > 0 });
 
       const btn = document.getElementById("btn-eye-ok");
       const cdEl = document.getElementById("eye-lock-countdown");
+      const subEl = document.getElementById("eye-card-sub");
       if (_eyeRestLockTimer) { clearInterval(_eyeRestLockTimer); _eyeRestLockTimer = null; }
 
       if (rem > 0) {
         _eyeRestLockTimer = setInterval(() => {
           rem -= 1;
-          if (cdEl) cdEl.textContent = formatMMSS(rem);
           if (rem <= 0) {
             clearInterval(_eyeRestLockTimer);
             _eyeRestLockTimer = null;
             modalLockedClose = false;
-            SFX.win();
-            setTimeout(() => { try { SFX.win(); } catch (e) {} }, 380);
-            if (cdEl) cdEl.textContent = "00:00 ✨";
+            playEyeRestCompleteChime();
             if (btn) {
               btn.disabled = false;
-              btn.className = "sanrio-btn w-full py-3 rounded-2xl font-black text-sm bg-emerald-500 hover:bg-emerald-600 text-white shadow";
-              btn.textContent = "✨ 休息完畢，繼續冒險！";
+              btn.className = "sanrio-btn w-full p-4 rounded-2xl border-2 bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-lg transition-all";
             }
-          } else if (btn) {
-            btn.textContent = `⏳ 休息倒數中（${formatMMSS(rem)}）`;
+            if (subEl) {
+              subEl.className = "text-xs font-bold text-emerald-50";
+              subEl.textContent = "🎉 00:00 眼睛充飽電囉！";
+            }
+            if (cdEl) {
+              cdEl.className = "text-lg sm:text-xl font-black text-white mt-1";
+              cdEl.textContent = "✨ 休息完畢，繼續冒險！";
+            }
+          } else if (cdEl) {
+            cdEl.textContent = formatMMSS(rem);
           }
         }, 1000);
       }
@@ -14112,6 +14208,8 @@
         if (!soundMuted) SFX.click();
       });
       document.getElementById("modal-close").addEventListener("click", () => closeModal(false));
+      const modalBackSpEl = document.getElementById("modal-back-special");
+      if (modalBackSpEl) modalBackSpEl.addEventListener("click", () => { SFX.click(); closeModal(true); openSpecialHubModal(); });
       document.getElementById("modal-overlay").addEventListener("click", (e) => {
         if (e.target.id === "modal-overlay" && !modalLockedClose) closeModal(false);
       });
@@ -14274,7 +14372,7 @@
             🏆 點亮單字本全部 4 顆徽章（閃卡／聽義／拼字／例句），即可領取 <b>+60 ⭐、+80 EXP</b> 單字大師首次通關大獎！
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
 
       document.getElementById("btn-vd-new").addEventListener("click", () => { SFX.click(); openVocabCreatorModal(""); });
       document.getElementById("btn-vd-import").addEventListener("click", () => { SFX.click(); openVocabCreatorModal("", "import"); });
@@ -16206,7 +16304,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v4.4.0";
+    const APP_VERSION = "v4.4.1";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
