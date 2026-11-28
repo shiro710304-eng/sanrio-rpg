@@ -1,4 +1,4 @@
-const CACHE_NAME = "sanrio-rpg-pwa-v4";
+const CACHE_NAME = "sanrio-rpg-pwa-v5";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -7,6 +7,8 @@ const PRECACHE_URLS = [
   "./icons/icon-512.png",
   "./assets/purin.webp",
   "./assets/pochacco.webp",
+  "./assets/cinnamon.webp",
+  "./assets/cinnamon_cutscene.webp",
   "./assets/slime.webp",
   "./assets/robot.webp",
   "./assets/owl.webp",

@@ -484,7 +484,8 @@
       <div class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95">
         <!-- Illustrated Curtain & Starry Podium Stage -->
         <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" style="background-image:url('https://drive.google.com/thumbnail?id=1-R3FTEbY3Kv_X0DwC-b8XxsIck_9wjYg&sz=w1600'); background-size:cover; background-position:center bottom;">
-          <div class="relative flex items-end justify-center gap-2 sm:gap-6 pb-[10%] sm:pb-[6%] w-full">
+          <div class="relative flex items-end justify-center gap-1.5 sm:gap-5 pb-[10%] sm:pb-[6%] w-full">
+            <div id="home-partner2-stage" class="hidden relative shrink-0" style="width:5.2rem;height:5.2rem;"></div>
             <div id="home-lead-stage" class="relative w-28 h-28 sm:w-36 sm:h-36 anim-hero-idle shrink-0"></div>
             <div id="home-partner-stage" class="relative shrink-0" style="width:5.5rem;height:5.5rem;"></div>
           </div>
@@ -498,13 +499,22 @@
               <div id="active-hero-perk" class="text-[11px] sm:text-xs text-amber-800/85 font-bold truncate">隊長技：國語＆社會攻擊加成（語文文化專家）</div>
               <div id="active-hero-bond" class="text-[11px] font-bold text-pink-600 truncate">💞 雙星默契 Lv.1（0 點｜5 連擊合體大招）</div>
             </div>
-            <div class="flex justify-center sm:justify-end gap-2 shrink-0">
-              <button id="select-purin" class="sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-amber-300 border-amber-500 text-amber-950">
-                🍮 選布丁狗
-              </button>
-              <button id="select-pochacco" class="sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-white border-sky-300 text-sky-900">
-                🐾 選帕恰狗
-              </button>
+            <div class="flex flex-col items-center sm:items-end gap-1.5 shrink-0">
+              <div class="flex flex-wrap justify-center sm:justify-end gap-1.5">
+                <button id="select-purin" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-amber-300 border-amber-500 text-amber-950 whitespace-nowrap">
+                  🍮 布丁狗
+                </button>
+                <button id="select-pochacco" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-white border-sky-300 text-sky-900 whitespace-nowrap">
+                  🐾 帕恰狗
+                </button>
+                <button id="select-cinnamon" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-stone-100 border-dashed border-stone-300 text-stone-500 whitespace-nowrap">
+                  ☁️ ？？？
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-toggle-autocaptain" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black bg-white border-pink-200 text-pink-700">✨ 自動派最佳隊長：OFF</button>
+                <button id="btn-replay-cinnamon-cg" class="hidden sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black bg-sky-50 border-sky-300 text-sky-700">🎬 降臨紀念</button>
+              </div>
             </div>
           <button id="btn-open-honor-pass" class="sanrio-btn w-full mt-2 px-3 py-2 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-pink-50 to-violet-50 hover:from-amber-100 hover:to-violet-100 flex items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2 min-w-0 text-left">
@@ -851,6 +861,8 @@
       map3: "https://drive.google.com/thumbnail?id=1fejS5ps5iRZtZH_5tnoKBRlSBNzuVMgA&sz=w1600",
       purin: "./assets/purin.webp",
       pochacco: "./assets/pochacco.webp",
+      cinnamon: "./assets/cinnamon.webp",
+      cinnamon_cutscene: "./assets/cinnamon_cutscene.webp",
       slime: "./assets/slime.webp",
       robot: "./assets/robot.webp",
       owl: "./assets/owl.webp",
@@ -894,7 +906,7 @@
         id: "purin",
         name: "布丁狗｜星光魔導士",
         short: "🍮 布丁狗",
-        perk: "隊長技：國語＆社會攻擊加成（語文文化專家）",
+        perk: "隊長技：國語＆社會傷害 +15%｜過關星星 +10%",
         bonusSubjects: ["國語", "社會"],
         img: ASSETS.purin
       },
@@ -902,9 +914,17 @@
         id: "pochacco",
         name: "帕恰狗｜星星護衛隊",
         short: "🐾 帕恰狗",
-        perk: "隊長技：數・自・英攻擊加成（數理外語專家）",
-        bonusSubjects: ["數學", "自然", "英文"],
+        perk: "隊長技：數學＆自然傷害 +15%｜開局護盾 +1",
+        bonusSubjects: ["數學", "自然"],
         img: ASSETS.pochacco
+      },
+      cinnamon: {
+        id: "cinnamon",
+        name: "大耳狗｜雲端星光天使",
+        short: "☁️ 大耳狗",
+        perk: "隊長技：英文傷害 +20%｜無限塔/淨化 +10%｜大招 -1 連擊",
+        bonusSubjects: ["英文"],
+        img: ASSETS.cinnamon
       }
     };
 
@@ -2197,6 +2217,10 @@
         pochacco_shield_cloud:  "top:47%; left:64%; width:39%; z-index:12;",
         pochacco_shield_knight: "top:47%; left:63%; width:41%; z-index:12;",
         pochacco_shield_star:   "top:47%; left:64%; width:39%; z-index:12;"
+      },
+      cinnamon: {
+        hat_crown:  "top:-12%; left:52%; width:42%; transform:translateX(-50%); z-index:12;",
+        hat_ribbon: "top:-16%; left:52%; width:52%; transform:translateX(-50%); z-index:12;"
       }
     };
 
@@ -2253,7 +2277,8 @@
 
     function renderHeroLayersHtml(heroId, previewItem = null) {
       const activeSk = state.activeSkin || "default";
-      const skinBaseImg = (typeof getHeroSkinImg === "function") ? getHeroSkinImg(heroId, activeSk) : HEROES[heroId].img;
+      const heroObj = HEROES[heroId] || HEROES.purin;
+      const skinBaseImg = (heroId === "cinnamon") ? ASSETS.cinnamon : ((typeof getHeroSkinImg === "function") ? getHeroSkinImg(heroId, activeSk) : heroObj.img);
       const eq = getHeroEquipObj(heroId);
       const active = { ...eq };
       let prevSlot = "";
@@ -3407,12 +3432,28 @@
       const htTot = document.getElementById("hud-treasures-total");
       if (htTot) htTot.textContent = TREASURES.length;
 
-      const h = HEROES[state.hero];
-      const partnerId = state.hero === "purin" ? "pochacco" : "purin";
+      const hasCinn = !!(state && state.cinnamonUnlocked);
+      if (!hasCinn && state.hero === "cinnamon") state.hero = "purin";
+      const activeId = HEROES[state.hero] ? state.hero : "purin";
+      const h = HEROES[activeId];
+      const others = (hasCinn ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"]).filter(id => id !== activeId);
+      const partnerId = others[0] || "pochacco";
+      const partner2Id = others[1] || null;
+
       const leadStage = document.getElementById("home-lead-stage");
       const partStage = document.getElementById("home-partner-stage");
-      if (leadStage) leadStage.innerHTML = renderHeroLayersHtml(state.hero);
+      const part2Stage = document.getElementById("home-partner2-stage");
+      if (leadStage) leadStage.innerHTML = renderHeroLayersHtml(activeId);
       if (partStage) partStage.innerHTML = renderHeroLayersHtml(partnerId);
+      if (part2Stage) {
+        if (partner2Id) {
+          part2Stage.classList.remove("hidden");
+          part2Stage.innerHTML = renderHeroLayersHtml(partner2Id);
+        } else {
+          part2Stage.classList.add("hidden");
+          part2Stage.innerHTML = "";
+        }
+      }
       document.getElementById("active-hero-name").textContent = h.name;
       document.getElementById("active-hero-perk").textContent = h.perk;
       document.getElementById("map-hero-img").src = h.img;
@@ -3422,25 +3463,146 @@
       const unclaimedCnt = getUnclaimedAchievements().length;
       const achBadge = document.getElementById("hud-ach-badge");
       if (achBadge) {
-        if (unclaimedCnt > 0) {
-          achBadge.textContent = unclaimedCnt;
-          achBadge.classList.remove("hidden");
-        } else {
-          achBadge.classList.add("hidden");
-        }
+        if (unclaimedCnt > 0) { achBadge.textContent = unclaimedCnt; achBadge.classList.remove("hidden"); }
+        else achBadge.classList.add("hidden");
       }
       const bondEl = document.getElementById("active-hero-bond");
       if (bondEl) {
-        bondEl.textContent = `💞 雙星默契 Lv.${bondLv}（${(state.bondExp || 0)} 點｜5 連擊合體大招）`;
+        const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
+        bondEl.textContent = `💞 ${hasCinn ? "三星" : "雙星"}默契 Lv.${bondLv}（${(state.bondExp || 0)} 點｜${ultReqTxt}）`;
       }
       const btnPurin = document.getElementById("select-purin");
       const btnPochacco = document.getElementById("select-pochacco");
-      if (state.hero === "purin") {
-        btnPurin.className = "sanrio-btn px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold bg-amber-300 border-amber-500 text-amber-950";
-        btnPochacco.className = "sanrio-btn px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold bg-white border-sky-300 text-sky-900";
-      } else {
-        btnPochacco.className = "sanrio-btn px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold bg-sky-300 border-sky-500 text-sky-950";
-        btnPurin.className = "sanrio-btn px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold bg-white border-amber-300 text-amber-900";
+      const btnCinn = document.getElementById("select-cinnamon");
+      const btnAuto = document.getElementById("btn-toggle-autocaptain");
+      const btnReplay = document.getElementById("btn-replay-cinnamon-cg");
+
+      if (btnPurin) btnPurin.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "purin" ? "bg-amber-300 border-amber-500 text-amber-950 shadow-sm" : "bg-white border-amber-300 text-amber-900");
+      if (btnPochacco) btnPochacco.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "pochacco" ? "bg-sky-300 border-sky-500 text-sky-950 shadow-sm" : "bg-white border-sky-300 text-sky-900");
+      if (btnCinn) {
+        if (hasCinn) {
+          btnCinn.textContent = "☁️ 大耳狗";
+          btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "cinnamon" ? "bg-cyan-200 border-cyan-500 text-cyan-950 shadow-sm" : "bg-white border-cyan-300 text-cyan-900");
+        } else {
+          btnCinn.textContent = "☁️ ？？？";
+          btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 border-dashed text-xs sm:text-sm font-black whitespace-nowrap bg-stone-100 border-stone-300 text-stone-500 hover:bg-sky-50";
+        }
+      }
+      if (btnAuto) {
+        const autoOn = !!state.autoCaptain;
+        btnAuto.textContent = autoOn ? "✨ 自動派最佳隊長：ON" : "✨ 自動派最佳隊長：OFF";
+        btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black " + (autoOn ? "bg-pink-500 text-white border-pink-600 shadow-xs" : "bg-white border-pink-200 text-pink-700");
+      }
+      if (btnReplay) btnReplay.classList.toggle("hidden", !hasCinn);
+    }
+
+    // ====== ☁️ HIDDEN EASTER EGG: 3-TRACK BOSS-TIER UNLOCK + 16:9 STORYBOOK CUTSCENE ======
+    function getCinnamonUnlockProgress() {
+      const allCleared = new Set(state.clearedStages || []);
+      if (state.gradeData && typeof state.gradeData === "object") {
+        Object.values(state.gradeData).forEach(b => {
+          if (b && Array.isArray(b.clearedStages)) b.clearedStages.forEach(id => allCleared.add(id));
+        });
+      }
+      const beatAnyBoss9 = Array.from(allCleared).some(id => /(M9|S9|N9|H9|E9)$/.test(String(id)));
+      const curClearedCnt = (state.clearedStages || []).length;
+      const bestTower = state.bestTowerFloor || 0;
+      const qualified = beatAnyBoss9 || curClearedCnt >= 20 || bestTower >= 25;
+      return { beatAnyBoss9, curClearedCnt, bestTower, qualified };
+    }
+
+    function openMysteryHeroClueModal() {
+      const prog = getCinnamonUnlockProgress();
+      showModal("☁️ 來自雲端的神秘剪影", `
+        <div class="text-center space-y-3 py-1">
+          <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-sky-100 via-white to-indigo-100 border-2 border-dashed border-sky-300 flex items-center justify-center text-5xl shadow-inner">☁️</div>
+          <div class="text-base font-black text-sky-900">聽說雲端住著一位傳說中的神秘夥伴…</div>
+          <p class="text-xs text-stone-600">達成以下 <b>任一項</b> 魔王級榮耀條件，神秘夥伴就會從彩虹雲端降臨加入小隊！</p>
+          <div class="space-y-2 text-left text-xs font-black">
+            <div class="p-2.5 rounded-2xl border-2 ${prog.beatAnyBoss9 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-sky-200 text-stone-700'} flex items-center justify-between">
+              <span>👑 單科霸主：擊敗任一學科「第 9 關大魔王」</span>
+              <span class="shrink-0 ml-2">${prog.beatAnyBoss9 ? '✅ 已達成' : '未達成'}</span>
+            </div>
+            <div class="p-2.5 rounded-2xl border-2 ${prog.curClearedCnt >= 20 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-sky-200 text-stone-700'} flex items-center justify-between">
+              <span>🌈 五科全能：本年級累計通關達 20 關</span>
+              <span class="shrink-0 ml-2">${prog.curClearedCnt} / 20</span>
+            </div>
+            <div class="p-2.5 rounded-2xl border-2 ${prog.bestTower >= 25 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-sky-200 text-stone-700'} flex items-center justify-between">
+              <span>🗼 衝塔達人：星光無限塔突破第 25 層</span>
+              <span class="shrink-0 ml-2">${prog.bestTower} / 25</span>
+            </div>
+          </div>
+          ${prog.qualified ? `<button id="btn-trigger-cinn-now" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-black text-sm shadow">✨ 條件已達成！立刻召喚雲端夥伴！</button>` : ""}
+        </div>
+      `);
+      const trig = document.getElementById("btn-trigger-cinn-now");
+      if (trig) trig.addEventListener("click", () => { SFX.win(); openCinnamonCutsceneModal(false); });
+    }
+
+    function openCinnamonCutsceneModal(isReplay = false) {
+      if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.45 } });
+      SFX.win();
+      const storySpeech = "哇！天空的雲朵亮起來了，傳說中的雲端天使降臨啦！大耳狗說：嗨！謝謝你們這麼努力闖關，我是大耳狗，以後英文和星光無限塔就交給我來幫大家加油吧！";
+      showModal(isReplay ? "🎬 降臨紀念｜雲端星光天使・大耳狗" : "✨ 隱藏彩蛋觸發！雲端新夥伴降臨！", `
+        <div class="space-y-3 text-center">
+          <div class="rounded-2xl overflow-hidden border-2 border-sky-300 shadow-md bg-sky-50">
+            <img src="./assets/cinnamon_cutscene.webp" alt="大耳狗從彩虹雲端降臨" class="w-full h-auto block object-cover" />
+          </div>
+          <div class="space-y-1.5 text-left text-xs sm:text-sm bg-gradient-to-br from-sky-50 via-white to-pink-50 border-2 border-pink-200 rounded-2xl p-3">
+            <div class="flex justify-end">
+              <button id="btn-cg-speak" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🔊 聽故事配音</button>
+            </div>
+            <div><strong class="text-amber-800">🍮 布丁狗：</strong>「哇！彩虹天空亮起來了，那是誰從雲端飛下來呀？」</div>
+            <div><strong class="text-sky-800">🐾 帕恰狗：</strong>「是傳說中守護星光雲海的新夥伴！」</div>
+            <div><strong class="text-cyan-700">☁️ 大耳狗：</strong>「嗨～謝謝你們這麼努力冒險！我是<b>大耳狗</b>，以後<b>英文（傷害+20%）</b>、<b>無限塔＆淨化（傷害+10%）</b>還有<b>4連擊大招</b>就交給我吧！」</div>
+          </div>
+          <button id="btn-welcome-cinnamon" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-500 to-pink-500 text-white font-black text-sm sm:text-base shadow-lg">
+            ${isReplay ? "☁️ 太可愛了！返回地圖" : "🤝 歡迎大耳狗加入三星冒險小隊！"}
+          </button>
+        </div>
+      `, false, { lockClose: !isReplay });
+      const spk = document.getElementById("btn-cg-speak");
+      if (spk) spk.addEventListener("click", () => speakText(storySpeech));
+      document.getElementById("btn-welcome-cinnamon").addEventListener("click", () => {
+        SFX.win();
+        if (!state.cinnamonUnlocked) {
+          state.cinnamonUnlocked = true;
+          state.hero = "cinnamon";
+          saveState();
+          renderHUD();
+        }
+        closeModal(true);
+      });
+    }
+
+    function checkCinnamonUnlockEvent() {
+      if (!state || state.cinnamonUnlocked) return false;
+      const modalVis = document.getElementById("modal-overlay") && !document.getElementById("modal-overlay").classList.contains("hidden");
+      if (modalVis) return false;
+      if (getCinnamonUnlockProgress().qualified) {
+        openCinnamonCutsceneModal(false);
+        return true;
+      }
+      return false;
+    }
+
+    function applyAutoCaptainForContext(subject, mode = "stage") {
+      if (!state || !state.autoCaptain) return;
+      const hasCinn = !!state.cinnamonUnlocked;
+      let target = state.hero;
+      if (mode === "tower" || mode === "purify") {
+        target = hasCinn ? "cinnamon" : "pochacco";
+      } else if (subject === "國語" || subject === "社會") {
+        target = "purin";
+      } else if (subject === "數學" || subject === "自然") {
+        target = "pochacco";
+      } else if (subject === "英文") {
+        target = hasCinn ? "cinnamon" : "pochacco";
+      }
+      if (target && HEROES[target] && state.hero !== target) {
+        state.hero = target;
+        saveState();
+        renderHUD();
       }
     }
 
@@ -4338,10 +4500,12 @@
       state.recentAsked[st.id] = Array.from(new Set(newRecent)).slice(0, 12);
       const selectedQs = picked.map(prepareQuestion);
 
+      applyAutoCaptainForContext(st.subject, "stage");
       const maxHp = isFinalBoss ? 720 : (st.tier === "hero" ? 480 : (st.tier === "elite" ? 320 : 180));
       const tb = getTreasureBonuses(st.subject);
       const cb = getCollectionBonuses();
-      const initSh = 3 + cb.startShieldBonus;
+      const pochaccoShieldBonus = (state.hero === "pochacco" && (st.subject === "數學" || st.subject === "自然")) ? 1 : 0;
+      const initSh = 3 + cb.startShieldBonus + pochaccoShieldBonus;
       battle = {
         mode: "stage",
         stage: st,
@@ -4363,7 +4527,7 @@
         fiftyLeft: tb.fiftyUses,
         healLeft: Math.min(2 + (cb.shieldSet ? 1 : 0), tb.healUses + cb.healBonus),
         firstWrongLeft: tb.firstWrongShields,
-        ultThreshold: tb.ultThreshold,
+        ultThreshold: Math.max(3, (tb.ultThreshold || 5) - (state.hero === "cinnamon" ? 1 : 0)),
         subjectDmgMult: tb.dmgMult,
         subjectResonance: tb.resonance,
         eggBoostPct: tb.eggBoostPct,
@@ -4382,9 +4546,10 @@
             <div class="text-lg font-black text-emerald-700">太棒了！目前沒有需要淨化的錯題！</div>
             <p class="text-sm text-stone-600">如果在冒險中有答錯的題目，它們會變成迷霧小怪來到這裡，重新答對就能淨化並獲得雙倍星星喔！</p>
           </div>
-        `);
+        `, false, { backToSpecial: true });
         return;
       }
+      applyAutoCaptainForContext("綜合", "purify");
       const qs = state.wrongBank.slice(0, 6).map(prepareQuestion);
       battle = {
         mode: "purify",
@@ -4518,11 +4683,10 @@
       document.getElementById("view-battle").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "instant" });
 
-      const lead = HEROES[state.hero];
-      const partner = HEROES[state.hero === "purin" ? "pochacco" : "purin"];
-
-      const leadId = state.hero;
-      const partnerId = state.hero === "purin" ? "pochacco" : "purin";
+      const leadId = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
+      const lead = HEROES[leadId];
+      const partnerId = leadId === "purin" ? "pochacco" : "purin";
+      const partner = HEROES[partnerId];
       document.getElementById("battle-hero-layers").innerHTML = renderHeroLayersHtml(leadId);
       document.getElementById("battle-partner-layers").innerHTML = renderHeroLayersHtml(partnerId);
       document.getElementById("battle-hero-label").textContent = `${lead.short} 小隊`;
@@ -4709,15 +4873,18 @@
         battle.combo += 1;
         if (battle.combo > state.maxCombo) state.maxCombo = battle.combo;
 
-        const isSubjectBonus = HEROES[state.hero].bonusSubjects.includes(battle.stage.subject);
-        const ultNeed = battle.ultThreshold || 5;
+        const curHeroObj = HEROES[state.hero] || HEROES.purin;
+        const isSubjectBonus = !!(battle.stage && curHeroObj.bonusSubjects.includes(battle.stage.subject));
+        const isCinnSpecial = (state.hero === "cinnamon" && (battle.mode === "tower" || battle.mode === "purify"));
+        const captainDmgMult = isSubjectBonus ? (state.hero === "cinnamon" ? 1.20 : 1.15) : (isCinnSpecial ? 1.10 : 1.0);
+        const ultNeed = Math.max(3, (battle.ultThreshold || 5) - (state.hero === "cinnamon" && battle.mode !== "stage" ? 1 : 0));
         const isUlt = battle.combo >= ultNeed;
         const tb = getTreasureBonuses(battle.stage ? battle.stage.subject : "");
         const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
         const cb = getCollectionBonuses();
         const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, eggBoostPct: 0, assistPet: null };
         const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 10 + cb.ultBonus) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 2 + getLevelAtkBonus() + (petB.atkBonus || 0);
-        const dmg = Math.round(rawDmg * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
+        const dmg = Math.round(rawDmg * captainDmgMult * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
 
         let phaseEventMsg = "";
         if (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0) {
@@ -4876,7 +5043,7 @@
         triggerAnim(partnerWrap, "anim-partner-cheer");
         setTimeout(() => {
           triggerAnim(monsterWrap, "anim-monster-hit", "anim-monster-idle");
-          spawnBattleFX(battle.combo >= 3 ? `Combo×${battle.combo}! -${dmg}` : `-${dmg}!`, isSubjectBonus || battle.combo >= 3);
+          spawnBattleFX(battle.combo >= 3 ? `Combo×${battle.combo}! -${dmg}` : `-${dmg}!`, isSubjectBonus || isCinnSpecial || battle.combo >= 3);
           if (typeof spawnFrameBattleCelebration === "function") spawnFrameBattleCelebration(battle.combo);
         }, 220);
 
@@ -5209,6 +5376,11 @@
         else earnedExp = (isB ? 60 : 40) + (fullShield ? 10 : 0);
       }
       const earlyExpMult = isEarlyKill ? 1.10 : 1.0;
+      if (battle.mode === "stage" && state.hero === "purin" && battle.stage && (battle.stage.subject === "國語" || battle.stage.subject === "社會")) {
+        const purinBonus = Math.max(2, Math.round(earnedStars * 0.10));
+        earnedStars += purinBonus;
+        state.stars += purinBonus;
+      }
       const msExpPct = (tb.milestone && tb.milestone.expPct) ? tb.milestone.expPct : 0;
       const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)));
       if (isEarlyKill) state.bondExp = (state.bondExp || 0) + 2;
@@ -5353,7 +5525,10 @@
       if (splitOv) { splitOv.classList.add("hidden"); splitOv.innerHTML = ""; }
       document.getElementById("view-map").classList.remove("hidden");
       battle = null;
-      setTimeout(() => { if (typeof maybeTriggerPendingEyeRest === "function") maybeTriggerPendingEyeRest(); }, 250);
+      setTimeout(() => {
+        if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest()) return;
+        if (typeof checkCinnamonUnlockEvent === "function") checkCinnamonUnlockEvent();
+      }, 280);
       setTimeout(() => {
         const mapSec = document.getElementById("world-map-section");
         if (mapSec && typeof window.scrollTo === "function") {
@@ -6885,8 +7060,11 @@
 
       const cbShop = getCollectionBonuses();
       const hasPlaced = (state.placedFurniture || []).length > 0;
-      const leadId = state.hero;
-      const partnerId = state.hero === "purin" ? "pochacco" : "purin";
+      const hasCinn = !!(state && state.cinnamonUnlocked);
+      const leadId = (hasCinn || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
+      const otherIds = (hasCinn ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"]).filter(id => id !== leadId);
+      const partnerId = otherIds[0] || "pochacco";
+      const partner2Id = otherIds[1] || null;
 
       const roomTabsHtml = (typeof buildCottageRoomTabsHtml === "function") ? buildCottageRoomTabsHtml() : "";
       const weatherOverlayHtml = (typeof buildCottageWeatherOverlayHtml === "function") ? buildCottageWeatherOverlayHtml() : "";
@@ -6986,6 +7164,12 @@
                 ${renderHeroLayersHtml(partnerId, previewItem)}
               </div>
             </div>
+            ${partner2Id ? `
+            <div id="cottage-pet-third" class="cottage-walker absolute w-[19%] aspect-square cursor-pointer" style="left:68%; bottom:16%; z-index:26;" title="點我互動！">
+              <div class="pet-inner relative w-full h-full">
+                ${renderHeroLayersHtml(partner2Id, previewItem)}
+              </div>
+            </div>` : ""}
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 px-1">
             <div class="text-[11px] font-bold text-amber-800">
@@ -7551,7 +7735,7 @@
             </div>
           </div>
         </div>
-      `);
+      `, false, { backToSpecial: true });
 
       document.getElementById("btn-launch-tower-all").addEventListener("click", () => { SFX.click(); closeModal(); launchTowerRun("ALL"); });
       document.querySelectorAll(".btn-launch-tower-subj").forEach(btn => {
@@ -7560,6 +7744,7 @@
     }
 
     function launchTowerRun(subjFilter = "ALL") {
+      applyAutoCaptainForContext(subjFilter === "ALL" ? "綜合" : subjFilter, "tower");
       const td = ensureTowerDaily();
       const rewarded = (td.runs || 0) < TOWER_DAILY_TICKETS;
       const usedSet = new Set();
@@ -8075,7 +8260,7 @@
       const prefs = getCoopPrefs();
       const quotaLeft = getCoopDailyQuotaLeft();
       const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
-      const myHeroName = state.hero === "pochacco" ? "帕恰狗" : "布丁狗";
+      const myHeroName = state.hero === "cinnamon" ? "大耳狗" : (state.hero === "pochacco" ? "帕恰狗" : "布丁狗");
       const defaultNick = (state.coopOnlineNick || prefs.p1Name || myHeroName).slice(0, 8);
 
       const tabHeader = `
@@ -9235,7 +9420,7 @@
                 <div class="text-xs font-black text-stone-500">等待好友加入...</div>
               </div>`;
           }
-          const imgSrc = playerObj.hero === "pochacco" ? "./assets/pochacco.webp" : "./assets/purin.webp";
+          const imgSrc = playerObj.hero === "cinnamon" ? "./assets/cinnamon.webp" : (playerObj.hero === "pochacco" ? "./assets/pochacco.webp" : "./assets/purin.webp");
           const isMe = (isHostCard && role === "host") || (!isHostCard && role === "guest");
           return `
             <div class="p-2.5 rounded-2xl border-2 ${playerObj.ready ? 'border-emerald-400 bg-emerald-50/80' : 'border-indigo-200 bg-white'} text-center space-y-1">
@@ -9338,7 +9523,9 @@
         if (swapBtn) swapBtn.addEventListener("click", async () => {
           SFX.click();
           const curObj = onlineRoom.data[role] || {};
-          const patch = { [role]: { ...curObj, hero: curObj.hero === "pochacco" ? "purin" : "pochacco" } };
+          const avail = state.cinnamonUnlocked ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"];
+          const nextHero = avail[(avail.indexOf(curObj.hero || "purin") + 1) % avail.length];
+          const patch = { [role]: { ...curObj, hero: nextHero } };
           onlineRoom.data = { ...onlineRoom.data, ...patch };
           await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
           renderReadyUI(onlineRoom.data, true);
@@ -11946,56 +12133,160 @@
     }
 
     function openSpellingLauncher() {
-      showModal("🎧 英文聽力＆字母拼字（附自然發音法）", `
+      const selTheme = state._spellTheme || "all";
+      const wrongBank = Array.isArray(state.spellWrongBank) ? state.spellWrongBank : [];
+      const themes = [
+        ["all", "🌈 全主題"],
+        ["animal", "🐾 動物自然"],
+        ["food", "🍎 食物日常"],
+        ["school", "🏫 學校生活"]
+      ];
+      showModal("🎧 英文聽力＆拼字", `
         <div class="space-y-3 text-center">
-          <div class="p-2.5 rounded-2xl bg-violet-50 border border-violet-200 text-left text-xs space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="font-black text-violet-900">📖 3 步驟學好自然發音</span>
-              <button id="btn-sp-rule-speak" class="sanrio-btn px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸規則</button>
-            </div>
-            <div class="text-stone-700 font-bold">1️⃣ 按「🔊 正常念」或「🐢 慢速念」，仔細聽單字發音！</div>
-            <div class="text-stone-700 font-bold">2️⃣ 拼字模式附「自然發音音節提示」，答完還會教發音口訣！</div>
-            <div class="text-stone-700 font-bold">3️⃣ 聽力每題 +4⭐（最高 42⭐）、拼字每題 +5⭐（最高 50⭐）＋ 孵蛋！</div>
+          <div class="p-2.5 rounded-2xl bg-violet-50 border border-violet-200 text-left text-xs flex items-center justify-between gap-2">
+            <div class="font-bold text-stone-700 leading-snug">先選主題再選玩法！支援 <b>🔊 正常 / 🐢 慢速</b> 雙語速與 <b>157 字自然發音法</b> 拆解教學～</div>
+            <button id="btn-sp-rule-speak" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸規則</button>
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button data-sp-mode="spell" data-sp-theme="all" class="sp-start-btn sanrio-btn p-2.5 rounded-2xl border-2 border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900 text-center">
-              <div class="text-xs sm:text-sm font-black whitespace-nowrap">🔤 聽音拼字（+5⭐/題）</div>
-              <div class="text-[11px] font-bold text-violet-700/80 mt-0.5">全主題綜合</div>
+
+          <!-- 4 Symmetrical Theme Pills -->
+          <div class="grid grid-cols-4 gap-1.5">
+            ${themes.map(([k, lbl]) => `
+              <button data-sp-th="${k}" class="sp-th-pill sanrio-btn py-1.5 px-1 rounded-xl border-2 text-[11px] font-black whitespace-nowrap ${selTheme === k ? 'bg-violet-500 text-white border-violet-600 shadow-sm' : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-50'}">${lbl}</button>
+            `).join("")}
+          </div>
+
+          <!-- 3 Clear Mode Cards (All Support Every Theme!) -->
+          <div class="space-y-2 text-left">
+            <button id="btn-sp-go-flash" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-yellow-50 hover:from-amber-100 hover:to-yellow-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🃏</span>
+                <div>
+                  <div class="text-sm font-black text-amber-900">自然發音閃卡預習（先學再考！）</div>
+                  <div class="text-xs text-stone-600">逐字看音節拆解＋發音口訣＋慢速跟讀，讀完 8 張送 +10⭐</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-amber-800 shrink-0">預習 ➜</span>
             </button>
-            <button data-sp-mode="listen" data-sp-theme="all" class="sp-start-btn sanrio-btn p-2.5 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-center">
-              <div class="text-xs sm:text-sm font-black whitespace-nowrap">👂 聽力選答（+4⭐/題）</div>
-              <div class="text-[11px] font-bold text-sky-700/80 mt-0.5">全主題綜合</div>
+
+            <button id="btn-sp-go-listen" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">👂</span>
+                <div>
+                  <div class="text-sm font-black text-sky-900">聽力選答（+4⭐ / 題，最高 42⭐）</div>
+                  <div class="text-xs text-stone-600">聽正常／慢速英文發音選出中文意思，全對零失誤 +10⭐</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-sky-700 shrink-0">開始 ➜</span>
             </button>
-            <button data-sp-mode="spell" data-sp-theme="animal" class="sp-start-btn sanrio-btn p-2.5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-center">
-              <div class="text-xs font-black whitespace-nowrap">🐾 拼字練習</div>
-              <div class="text-[11px] font-bold text-emerald-700/80 mt-0.5">動物與自然</div>
+
+            <button id="btn-sp-go-spell" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-violet-300 bg-violet-50 hover:bg-violet-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🔤</span>
+                <div>
+                  <div class="text-sm font-black text-violet-900">聽音拼字積木（+5⭐ / 題，最高 50⭐）</div>
+                  <div class="text-xs text-stone-600">看音節拼出單字積木！附自然發音提示與賽後錯字複習</div>
+                </div>
+              </div>
+              <span class="text-xs font-black text-violet-700 shrink-0">挑戰 ➜</span>
             </button>
-            <button data-sp-mode="spell" data-sp-theme="food" class="sp-start-btn sanrio-btn p-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-center">
-              <div class="text-xs font-black whitespace-nowrap">🍎 拼字練習</div>
-              <div class="text-[11px] font-bold text-amber-700/80 mt-0.5">食物與日常</div>
-            </button>
-            <button data-sp-mode="spell" data-sp-theme="school" class="sp-start-btn sanrio-btn p-2.5 rounded-2xl border-2 border-pink-300 bg-pink-50 hover:bg-pink-100 text-pink-900 text-center">
-              <div class="text-xs font-black whitespace-nowrap">🏫 拼字練習</div>
-              <div class="text-[11px] font-bold text-pink-700/80 mt-0.5">學校與生活</div>
-            </button>
-            <button data-sp-mode="listen" data-sp-theme="animal" class="sp-start-btn sanrio-btn p-2.5 rounded-2xl border-2 border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 text-center">
-              <div class="text-xs font-black whitespace-nowrap">🎧 聽力練習</div>
-              <div class="text-[11px] font-bold text-teal-700/80 mt-0.5">動物與自然</div>
-            </button>
+
+            ${wrongBank.length > 0 ? `
+              <button id="btn-sp-go-wrong" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-rose-400 bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🔥</span>
+                  <div>
+                    <div class="text-sm font-black text-rose-800">英文錯字特訓營（待消滅 ${wrongBank.length} 字）</div>
+                    <div class="text-xs text-stone-600">專攻曾經拼錯或聽錯的單字，答對一次即自動消滅！</div>
+                  </div>
+                </div>
+                <span class="text-xs font-black text-rose-700 shrink-0">特訓 ➜</span>
+              </button>` : ""}
           </div>
         </div>
       `, false, { backToSpecial: true });
-      document.getElementById("btn-sp-rule-speak").addEventListener("click", () => speakText("聽英文發音選出中文或拼出單字！聽不清楚可以按烏龜慢速念，拼完還會教你自然發音法口訣喔！"));
-      document.querySelectorAll(".sp-start-btn").forEach(btn => {
-        btn.addEventListener("click", () => { SFX.click(); startSpellingGame(btn.dataset.spMode, btn.dataset.spTheme); });
-      });
+
+      document.getElementById("btn-sp-rule-speak").addEventListener("click", () => speakText("先選上方主題，建議先用自然發音閃卡預習八個單字，再挑戰聽力選答或聽音拼字積木！答錯的字會收進英文錯字特訓營喔！"));
+      document.querySelectorAll(".sp-th-pill").forEach(b => b.addEventListener("click", () => { SFX.click(); state._spellTheme = b.dataset.spTh; openSpellingLauncher(); }));
+      document.getElementById("btn-sp-go-flash").addEventListener("click", () => { SFX.click(); startPhonicsFlashcards(selTheme); });
+      document.getElementById("btn-sp-go-listen").addEventListener("click", () => { SFX.click(); startSpellingGame("listen", selTheme); });
+      document.getElementById("btn-sp-go-spell").addEventListener("click", () => { SFX.click(); startSpellingGame("spell", selTheme); });
+      const wBtn = document.getElementById("btn-sp-go-wrong");
+      if (wBtn) wBtn.addEventListener("click", () => { SFX.click(); startSpellingGame("spell", "wrong_bank"); });
+    }
+
+    function startPhonicsFlashcards(theme = "all") {
+      const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
+      const fullBank = spellMap[CLOUD_GRADE] || SPELL_BANK_G4;
+      const filtered = theme === "all" ? fullBank : fullBank.filter(x => x.theme === theme);
+      const deck = shuffle(filtered).slice(0, 8);
+      let idx = 0;
+
+      const renderCard = () => {
+        const item = deck[idx];
+        const ph = getPhonicsInfo(item.w);
+        const isLast = idx >= deck.length - 1;
+        showModal(`🃏 自然發音閃卡（${idx + 1}/${deck.length}）`, `
+          <div class="space-y-3 text-center">
+            <div class="p-5 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-violet-50 border-2 border-amber-300 shadow-sm space-y-2.5">
+              <div class="text-5xl">${item.icon}</div>
+              <div class="text-3xl sm:text-4xl font-black tracking-wider text-violet-900">${item.w}</div>
+              <div class="inline-block px-3 py-1 rounded-full bg-pink-100 border border-pink-300 text-pink-700 text-sm font-black">音節：${escapeHtmlSafe(ph.syl)}</div>
+              <div class="text-lg font-black text-stone-800">${item.zh}</div>
+              <div class="p-2.5 rounded-2xl bg-white/90 border border-violet-200 text-xs sm:text-sm font-bold text-stone-700">🔤 ${escapeHtmlSafe(ph.tip)}</div>
+              <div class="flex justify-center gap-2 pt-1">
+                <button id="fc-play" class="sanrio-btn px-4 py-2 rounded-full bg-sky-500 text-white text-xs sm:text-sm font-black shadow">🔊 正常念</button>
+                <button id="fc-slow" class="sanrio-btn px-4 py-2 rounded-full bg-teal-500 text-white text-xs sm:text-sm font-black shadow">🐢 慢速跟讀</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="fc-prev" ${idx === 0 ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-2xl border-2 font-black text-sm ${idx === 0 ? 'bg-stone-100 border-stone-200 text-stone-400' : 'bg-white border-amber-300 text-amber-900'}">◀ 上一字</button>
+              <button id="fc-next" class="sanrio-btn py-2.5 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white font-black text-sm shadow">${isLast ? "🎉 完成預習！" : "下一字 ▶"}</button>
+            </div>
+          </div>
+        `, false, { backToSpecial: true });
+        document.getElementById("fc-play").addEventListener("click", () => speakText(item.w.toLowerCase()));
+        document.getElementById("fc-slow").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
+        document.getElementById("fc-prev").addEventListener("click", () => { if (idx > 0) { SFX.click(); idx -= 1; renderCard(); } });
+        document.getElementById("fc-next").addEventListener("click", () => {
+          SFX.click();
+          if (!isLast) { idx += 1; renderCard(); return; }
+          const today = getTodayStr();
+          let bonusMsg = "預習完成！馬上用這批單字挑戰拼字吧！";
+          if (state.lastFlashRewardDate !== today) {
+            state.lastFlashRewardDate = today;
+            const rew = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(10) : 10;
+            state.stars += rew;
+            saveState(); renderHUD();
+            bonusMsg = `🎉 今日首次預習完成，獲得獎勵 +${rew} ⭐！`;
+          }
+          SFX.win();
+          showModal("🎉 自然發音預習完成！", `
+            <div class="text-center space-y-3 py-2">
+              <div class="text-5xl">🃏✨</div>
+              <div class="text-base font-black text-violet-900">${bonusMsg}</div>
+              <div class="space-y-2">
+                <button id="fc-go-spell" class="sanrio-btn w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black text-sm shadow">🔤 馬上測驗拼字（+5⭐/題）</button>
+                <button id="fc-go-listen" class="sanrio-btn w-full py-2.5 rounded-2xl bg-sky-500 text-white font-black text-sm shadow">👂 馬上測驗聽力（+4⭐/題）</button>
+                <button id="fc-back-sp" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">返回英文選單</button>
+              </div>
+            </div>
+          `, false, { backToSpecial: true });
+          document.getElementById("fc-go-spell").addEventListener("click", () => { SFX.click(); startSpellingGame("spell", theme); });
+          document.getElementById("fc-go-listen").addEventListener("click", () => { SFX.click(); startSpellingGame("listen", theme); });
+          document.getElementById("fc-back-sp").addEventListener("click", () => { SFX.click(); openSpellingLauncher(); });
+        });
+        setTimeout(() => speakText(item.w.toLowerCase()), 180);
+      };
+      renderCard();
     }
 
     function startSpellingGame(mode, theme) {
       const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
       const fullBank = spellMap[CLOUD_GRADE] || SPELL_BANK_G4;
-      const filtered = theme === "all" ? fullBank : fullBank.filter(x => x.theme === theme);
-      const list = shuffle(filtered).slice(0, 8);
+      const filtered = theme === "wrong_bank"
+        ? (Array.isArray(state.spellWrongBank) ? state.spellWrongBank : [])
+        : (theme === "all" ? fullBank : fullBank.filter(x => x.theme === theme));
+      const list = shuffle(filtered.length ? filtered : fullBank).slice(0, 8);
       const sp = {
         mode, theme, list, idx: 0, correct: 0, mistakes: 0,
         hintUsed: false, chosenIdx: [], tiles: [], locked: false, wrongWords: []
@@ -12098,10 +12389,13 @@
               const fb = document.getElementById("sp-fb");
               if (ok) {
                 SFX.attack(); sp.correct += 1;
+                if (Array.isArray(state.spellWrongBank)) state.spellWrongBank = state.spellWrongBank.filter(x => x.w !== item.w);
                 if (fb) fb.innerHTML = `<div class="text-emerald-700">✅ 答對！<b>${item.w}</b>（${item.zh}）｜<span class="text-pink-600">${ph.syl}</span></div><div class="text-[11px] text-stone-600">🔤 ${escapeHtmlSafe(ph.tip)}</div>`;
               } else {
                 SFX.hit(); sp.mistakes += 1;
                 if (!sp.wrongWords.some(x => x.w === item.w)) sp.wrongWords.push(item);
+                if (!Array.isArray(state.spellWrongBank)) state.spellWrongBank = [];
+                if (!state.spellWrongBank.some(x => x.w === item.w)) state.spellWrongBank.push(item);
                 if (fb) fb.innerHTML = `<div class="text-rose-600">❌ 正解是 <b>${item.w}</b>（${item.zh}）｜<span class="text-pink-600">${ph.syl}</span></div><div class="text-[11px] text-stone-600">🔤 ${escapeHtmlSafe(ph.tip)}</div>`;
               }
               setTimeout(() => { sp.idx += 1; renderRound(); }, ok ? 1050 : 1600);
@@ -12172,11 +12466,14 @@
                 const fb = document.getElementById("sp-fb");
                 if (built === item.w) {
                   sp.locked = true; sp.correct += 1; SFX.attack(); speakText(item.w.toLowerCase());
+                  if (Array.isArray(state.spellWrongBank)) state.spellWrongBank = state.spellWrongBank.filter(x => x.w !== item.w);
                   if (fb) fb.innerHTML = `<div class="text-emerald-700">✅ 太棒了！<b>${item.w}</b>（${ph.syl}）</div><div class="text-[11px] text-stone-600">🔤 ${escapeHtmlSafe(ph.tip)}</div>`;
                   setTimeout(() => { sp.idx += 1; renderRound(); }, 1250);
                 } else {
                   sp.mistakes += 1; SFX.hit();
                   if (!sp.wrongWords.some(x => x.w === item.w)) sp.wrongWords.push(item);
+                if (!Array.isArray(state.spellWrongBank)) state.spellWrongBank = [];
+                if (!state.spellWrongBank.some(x => x.w === item.w)) state.spellWrongBank.push(item);
                   if (fb) fb.innerHTML = `<span class="text-rose-600">❌ 拼成 ${built} 了，按「💡 自然發音提示」或重拼試試！</span>`;
                 }
               } else drawSpellUI();
@@ -12276,7 +12573,7 @@
             </div>
           `}
         </div>
-      `);
+      `, false, { backToSpecial: true });
 
       const rollBtn = document.getElementById("btn-mono-roll");
       if (rollBtn) rollBtn.addEventListener("click", handleMonopolyRoll);
@@ -14049,6 +14346,20 @@
       document.getElementById("select-pochacco").addEventListener("click", () => {
         SFX.click(); state.hero = "pochacco"; saveState(); renderHUD();
       });
+      const selCinn = document.getElementById("select-cinnamon");
+      if (selCinn) selCinn.addEventListener("click", () => {
+        SFX.click();
+        if (!state.cinnamonUnlocked) { openMysteryHeroClueModal(); return; }
+        state.hero = "cinnamon"; saveState(); renderHUD();
+      });
+      const autoCapBtn = document.getElementById("btn-toggle-autocaptain");
+      if (autoCapBtn) autoCapBtn.addEventListener("click", () => {
+        SFX.click(); state.autoCaptain = !state.autoCaptain; saveState(); renderHUD();
+      });
+      const repCgBtn = document.getElementById("btn-replay-cinnamon-cg");
+      if (repCgBtn) repCgBtn.addEventListener("click", () => {
+        SFX.click(); openCinnamonCutsceneModal(true);
+      });
       document.getElementById("btn-back-map").addEventListener("click", () => {
         SFX.click(); backToMap();
       });
@@ -14226,6 +14537,8 @@
           setTimeout(() => {
             if (typeof openCoopLauncher === "function") openCoopLauncher("online", autoRoom);
           }, 550);
+        } else {
+          setTimeout(() => { if (typeof checkCinnamonUnlockEvent === "function") checkCinnamonUnlockEvent(); }, 1100);
         }
       } catch (e) {}
     });
@@ -16304,10 +16617,10 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v4.4.1";
+    const APP_VERSION = "v5.0.1";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
-      ["./assets/purin.webp","./assets/pochacco.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
+      ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
         if (typeof Image !== "undefined") { const im = new Image(); im.src = u; }
       });
     } catch (e) {}
