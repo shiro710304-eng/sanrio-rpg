@@ -196,7 +196,7 @@
       15%  { opacity: var(--p-op, 0.9); }
       52%  { transform: translateX(24px) rotate(135deg) rotateY(180deg); opacity: var(--p-op, 0.9); }
       84%  { opacity: var(--p-op, 0.82); }
-      100% { top: 64%; transform: translateX(44px) rotate(280deg) rotateY(360deg); opacity: 0; }
+      100% { top: var(--cw-end, 64%); transform: translateX(44px) rotate(280deg) rotateY(360deg); opacity: 0; }
     }
     @keyframes cwStarFloat {
       0%   { transform: translate(0px, 0px) scale(0.72); opacity: 0.16; }
@@ -210,10 +210,10 @@
       15%  { opacity: var(--p-op, 0.94); }
       46%  { transform: translateX(-13px) rotate(90deg); }
       80%  { transform: translateX(13px) rotate(175deg); opacity: var(--p-op, 0.88); }
-      100% { top: 64%; transform: translateX(3px) rotate(220deg); opacity: 0; }
+      100% { top: var(--cw-end, 64%); transform: translateX(3px) rotate(220deg); opacity: 0; }
     }
     @keyframes cwBubbleRise {
-      0%   { top: 66%; transform: translateX(0px) scale(0.65); opacity: 0; }
+      0%   { top: var(--cw-start, 66%); transform: translateX(0px) scale(0.65); opacity: 0; }
       18%  { opacity: var(--p-op, 0.92); transform: translateX(-9px) scale(0.95); }
       55%  { transform: translateX(11px) scale(1.06); opacity: var(--p-op, 0.92); }
       85%  { opacity: var(--p-op, 0.82); transform: translateX(-5px) scale(1.12); }
@@ -237,6 +237,14 @@
       0%, 100% { box-shadow: 0 0 0 2px #f472b6, 0 0 12px rgba(56,189,248,0.85); transform: scale(1); }
       50%      { box-shadow: 0 0 0 3px #fbbf24, 0 0 18px rgba(244,114,182,0.95); transform: scale(1.05); }
     }
+        @keyframes gachaShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-14deg) scale(1.06); }
+      40% { transform: rotate(14deg) scale(1.08); }
+      60% { transform: rotate(-10deg) scale(1.06); }
+      80% { transform: rotate(10deg) scale(1.04); }
+    }
+    .gacha-capsule-shake { animation: gachaShake 0.75s ease-in-out infinite; }
     .cinn-ready-glow {
       animation: cinnReadyGlow 1.5s ease-in-out infinite;
     }
@@ -2635,6 +2643,7 @@
       heroEquip: { purin: { hat: "", wand: "", chest: "", wings: "" }, pochacco: { hat: "", wand: "", chest: "", wings: "" } },
       placedFurniture: [],
       furniturePos: {},
+      furnitureLocked: false,
       bondExp: 0,
       bestTowerFloor: 0,
       daily: { date: "", clearCnt: 0, correctCnt: 0, combo3Cnt: 0, stampedDates: [] },
@@ -2643,7 +2652,11 @@
       ttsUses: 0,
       gachaPulls: 0,
       claimedAchievements: [],
-      training: { ultLv: 0, atkLv: 0, shieldLv: 0 },
+      training: { ultLv: 0, atkLv: 0, shieldLv: 0, purifyLv: 0, hintLv: 0 },
+      purifyTotalCount: 0,
+      perfectClearTotal: 0,
+      hintCorrectTotal: 0,
+      gachaDiscountDaily: { date: "", used: 0 },
       customRewards: [
         { id: "rw1", icon: "📺", name: "看卡通／動畫 15 分鐘", price: 1500 },
         { id: "rw2", icon: "🍮", name: "週末享用布丁或冰淇淋", price: 3000 },
@@ -4802,14 +4815,17 @@
       const resonance = !!(subject && sameSubjCount >= 2);
       const ms = getSubjectMilestoneBonuses(subject);
       const trShield = (state.training && state.training.shieldLv) ? state.training.shieldLv : 0;
+      const trHint = (state.training && state.training.hintLv) ? state.training.hintLv : 0;
 
       return {
         ownedCount: owned.length,
         atkBonus: atkBonus + ms.atkBonus,
         starPct: starPct + (resonance ? 5 : 0),
         fiftyUses,
-        healUses: healUses + trShield,
-        firstWrongShields,
+        healUses: healUses + Math.min(3, trShield),
+        firstWrongShields: firstWrongShields + (trShield >= 5 ? 1 : 0),
+        trainStartShieldBonus: trShield >= 4 ? 1 : 0,
+        trainHintBonus: Math.ceil(trHint / 2),
         ultThreshold,
         critBonusPct,
         dmgMult: 1 + (critBonusPct / 100) + (resonance ? 0.10 : 0),
@@ -5059,7 +5075,7 @@
         subjectResonance: tb.resonance,
         eggBoostPct: tb.eggBoostPct,
         lootBagPct: tb.lootBagPct,
-        hintLeft: 1 + cb.hintBonus,
+        hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
         usedHintThisQ: false
       };
       openBattleView();
@@ -5097,7 +5113,7 @@
         usedFiftyThisQ: false,
         fiftyLeft: getTreasureBonuses().fiftyUses,
         healLeft: Math.min(2 + (getCollectionBonuses().shieldSet ? 1 : 0), getTreasureBonuses().healUses + getCollectionBonuses().healBonus),
-        hintLeft: 1 + getCollectionBonuses().hintBonus,
+        hintLeft: 1 + getCollectionBonuses().hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
         usedHintThisQ: false
       };
       openBattleView();
@@ -5273,6 +5289,22 @@
       renderBattleSkills();
     }
 
+    function getSafeBattleHint(q) {
+      if (!q) return "仔細讀懂題目中的關鍵線索再作答喔！";
+      let h = String(q.hint || "").trim();
+      const opts = Array.isArray(q.opts) ? q.opts : [];
+      const ans = (typeof q.ans === "number" && opts[q.ans] !== undefined) ? String(opts[q.ans]).trim() : "";
+      const qStr = String(q.q || "");
+      if (!h) h = "仔細讀懂題目中的關鍵線索，排除不合理的選項喔！";
+      if (ans && ans.length >= 2 && !qStr.includes(ans) && h.includes(ans)) {
+        if (/^[A-Za-z][A-Za-z\s'-]*$/.test(ans)) {
+          return `這個英文單字是「${ans[0].toLowerCase()}」開頭，共有 ${ans.replace(/\s+/g, "").length} 個字母喔！`;
+        }
+        h = h.split(ans).join("這個關鍵詞");
+      }
+      return h;
+    }
+
     function renderHintButton() {
       const btn = document.getElementById("btn-hint");
       if (!btn || !battle) return;
@@ -5306,8 +5338,18 @@
 
       document.getElementById("q-tag").textContent = q.tag;
       document.getElementById("q-text").textContent = q.q;
-      document.getElementById("q-hint-box").classList.add("hidden");
-      document.getElementById("q-hint-box").textContent = "💡 小精靈提示：" + q.hint;
+      const safeHintTxt = getSafeBattleHint(q);
+      const hintBoxEl = document.getElementById("q-hint-box");
+      hintBoxEl.classList.add("hidden");
+      hintBoxEl.innerHTML = `<div class="flex items-start justify-between gap-2">
+        <div class="text-left leading-relaxed">
+          <div>💡 小精靈提示：${escapeHtmlSafe(safeHintTxt)}</div>
+          <div class="text-[11px] font-bold text-amber-700/85 mt-0.5">還是不確定嗎？可以先思考一下，或使用 ✂️ 刪錯縮小範圍喔！</div>
+        </div>
+        <button id="btn-speak-hint-inline" type="button" class="sanrio-btn shrink-0 px-2 py-1 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-black">🔊 唸提示</button>
+      </div>`;
+      const spkHint = document.getElementById("btn-speak-hint-inline");
+      if (spkHint) spkHint.addEventListener("click", (ev) => { ev.stopPropagation(); speakText(safeHintTxt); });
       document.getElementById("q-feedback").classList.add("hidden");
       const bagDrawer = document.getElementById("battle-bag-drawer");
       if (bagDrawer) bagDrawer.classList.add("hidden");
@@ -5410,8 +5452,16 @@
         const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
         const cb = getCollectionBonuses();
         const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, eggBoostPct: 0, assistPet: null };
-        const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 10 + cb.ultBonus) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 2 + getLevelAtkBonus() + (petB.atkBonus || 0);
+        const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 12 + cb.ultBonus) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 3 + getLevelAtkBonus() + (petB.atkBonus || 0);
         const dmg = Math.round(rawDmg * captainDmgMult * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
+        if (isUlt && (tr.ultLv || 0) >= 5) { state.stars = (state.stars || 0) + 5; }
+        if (battle.usedHintThisQ && battle.hintOpenedAt && (Date.now() - battle.hintOpenedAt >= 1500)) {
+          if ((battle.hintCountedThisBattle || 0) < 2) {
+            battle.hintCountedThisBattle = (battle.hintCountedThisBattle || 0) + 1;
+            state.hintCorrectTotal = (state.hintCorrectTotal || 0) + 1;
+            if ((tr.hintLv || 0) >= 2) { state.stars = (state.stars || 0) + 1; }
+          }
+        }
 
         let phaseEventMsg = "";
         if (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0) {
@@ -6543,6 +6593,15 @@
             </p>
             ${!allCRFull ? `<div class="flex flex-wrap justify-center gap-1.5">${subjBtns}</div>` : ""}
             ${lastGachaMsg ? `<div class="p-3 rounded-xl bg-white border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">${lastGachaMsg}</div>` : ""}
+            ${(() => {
+              const td = getTodayStr();
+              const gd = (state.gachaDiscountDaily && state.gachaDiscountDaily.date === td) ? state.gachaDiscountDaily : { date: td, used: 0 };
+              const leftDisc = Math.max(0, 3 - (gd.used || 0));
+              return `
+                <button id="btn-gacha-quiz-200" ${leftDisc <= 0 ? "disabled" : ""} class="sanrio-btn w-full p-3 rounded-2xl font-black text-sm shadow-sm ${leftDisc > 0 ? "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
+                  ${leftDisc > 0 ? `🧠 知識 7 折抽（答對 1 題只要 200 ⭐・稀有率提升！今日剩 ${leftDisc}/3 次）` : "✅ 今日 3 次知識 7 折抽已用完（明天再來！）"}
+                </button>`;
+            })()}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <button id="btn-gacha-300" class="sanrio-btn p-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm">
                 ${allCRFull ? "🎁 抽驚喜道具箱（300 ⭐）" : `🎲 ${gachaSubjectFilter}單抽（300 ⭐）`}
@@ -6671,27 +6730,86 @@
           </div>
         `;
       } else {
-        const trainCosts = [500, 1000, 2000, 3500, 5000];
+        const hasCinnTr = !!state.cinnamonUnlocked;
+        const studyCosts = [150, 350, 700, 1200, 1800];
+        const combatCosts = [500, 1000, 2000, 3500, 5000];
+        const purifyThresholds = [3, 10, 20, 35, 55];
+        const hintThresholds = [2, 8, 18, 32, 50];
+        const purifyPts = (state.purifyTotalCount || 0) + (state.perfectClearTotal || 0) * 2;
+        const hintPts = (state.hintCorrectTotal || 0);
+
         const trainItems = [
-          { key: "ultLv", icon: "🌟", name: "雙星合體技特訓", lv: tr.ultLv || 0, desc: "每級讓 5 連擊合體大招額外 +10 傷害！" },
-          { key: "atkLv", icon: "⚔️", name: "智慧攻擊特訓", lv: tr.atkLv || 0, desc: "每級讓全科答對基礎攻擊力額外 +2！" },
-          { key: "shieldLv", icon: "💖", name: "愛心護盾特訓", lv: tr.shieldLv || 0, desc: "每級讓每場戰鬥多獲得 +1 次「💖 回護盾」技能！" }
+          {
+            key: "purifyLv", icon: "🧠", badge: "🌱 推薦優先學・達標0⭐免費升", isStudy: true,
+            name: "錯題克星特訓", lv: tr.purifyLv || 0, costs: studyCosts,
+            curPts: purifyPts, thresholds: purifyThresholds,
+            ptsDesc: "淨化錯題 +1 點／零失誤全對 +2 點",
+            desc: "每級讓錯題淨化道場獎勵 +10%（滿級+50%）；Lv.3 起每次淨化額外送 +1 孵蛋！"
+          },
+          {
+            key: "hintLv", icon: "💡", badge: "🌱 推薦優先學・達標0⭐免費升", isStudy: true,
+            name: "速學提示特訓", lv: tr.hintLv || 0, costs: studyCosts,
+            curPts: hintPts, thresholds: hintThresholds,
+            ptsDesc: "看提示思考 1.5 秒後答對 +1 次（每場上限 2 次）",
+            desc: "Lv.1/3/5 各增加 +1 次免費提示；Lv.2 起看提示思考答對額外 +1⭐！"
+          },
+          {
+            key: "ultLv", icon: "🌟", isStudy: false,
+            name: hasCinnTr ? "三星合體技特訓" : "雙星合體技特訓", lv: tr.ultLv || 0, costs: combatCosts,
+            desc: "每級讓合體大招額外 +12 傷害！Lv.5 發動大招時額外加碼 +5⭐！"
+          },
+          {
+            key: "atkLv", icon: "⚔️", isStudy: false,
+            name: "智慧攻擊特訓", lv: tr.atkLv || 0, costs: combatCosts,
+            desc: "每級讓全科答對基礎攻擊力額外 +3（滿級 +15 攻擊）！"
+          },
+          {
+            key: "shieldLv", icon: "💖", isStudy: false,
+            name: "愛心護盾特訓", lv: tr.shieldLv || 0, costs: combatCosts,
+            desc: "Lv.1–3 各 +1 次回護盾；Lv.4 開局護盾上限 +1；Lv.5 每場首錯免扣護盾！"
+          }
         ];
+
         const trainHtml = trainItems.map(it => {
           const isMax = it.lv >= 5;
-          const cost = isMax ? 0 : trainCosts[it.lv];
+          const cost = isMax ? 0 : it.costs[it.lv];
+          const examCost = Math.round(cost * 0.8);
+          const freeNeed = (!isMax && it.thresholds) ? it.thresholds[it.lv] : null;
+          const canFree = freeNeed !== null && (it.curPts || 0) >= freeNeed;
+          const pct = freeNeed ? Math.min(100, Math.round(((it.curPts || 0) / freeNeed) * 100)) : 0;
           return `
-            <div class="p-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <span class="text-2xl">${it.icon}</span>
-                <div>
-                  <div class="text-sm font-black">${it.name} <span class="text-xs text-indigo-700">Lv.${it.lv} / 5</span></div>
-                  <div class="text-xs text-stone-600">${it.desc}</div>
+            <div class="p-3 rounded-2xl border-2 ${canFree ? "border-emerald-400 bg-emerald-50/80 shadow-sm" : (it.isStudy ? "border-teal-200 bg-teal-50/40" : "border-indigo-200 bg-indigo-50/40")} space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="text-2xl shrink-0">${it.icon}</span>
+                  <div class="min-w-0">
+                    ${it.badge ? `<span class="inline-block mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-black ${canFree ? "bg-emerald-500 text-white" : "bg-teal-100 text-teal-800"}">${canFree ? "🎁 已達標！立即 0⭐ 免費升級！" : it.badge}</span>` : ""}
+                    <div class="text-sm font-black text-stone-800">${it.name} <span class="text-xs text-indigo-700">Lv.${it.lv} / 5</span></div>
+                    <div class="text-xs text-stone-600 leading-snug">${it.desc}</div>
+                  </div>
                 </div>
               </div>
-              <button data-train-key="${it.key}" ${isMax ? "disabled" : ""} class="train-up-btn sanrio-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-black ${isMax ? "bg-stone-200 text-stone-500" : "bg-indigo-500 hover:bg-indigo-600 text-white"}">
-                ${isMax ? "👑 已滿級" : `⭐ ${cost} 升級`}
-              </button>
+              ${(!isMax && freeNeed !== null) ? `
+                <div class="space-y-0.5">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-teal-800">
+                    <span>📘 免費升級進度（${it.ptsDesc}）</span>
+                    <span class="font-black">${Math.min(it.curPts || 0, freeNeed)} / ${freeNeed}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-white border border-teal-200 overflow-hidden">
+                    <div class="h-full ${canFree ? "bg-emerald-500" : "bg-teal-400"} transition-all" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              ` : ""}
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                ${isMax
+                  ? `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-500 text-xs font-black">👑 已修練滿級</span>`
+                  : (canFree
+                      ? `<button data-train-free="${it.key}" class="train-free-btn sanrio-btn w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-black shadow">🎁 達標免費升級（0 ⭐）</button>`
+                      : `<button data-train-exam="${it.key}" data-exam-cost="${examCost}" data-train-name="${it.name}" class="train-exam-btn sanrio-btn px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-black shadow-xs">🔥 3題升段考 8折（⭐ ${examCost}）</button>
+                         <button data-train-key="${it.key}" data-full-cost="${cost}" class="train-up-btn sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">⭐ ${cost} 直升</button>`
+                    )
+                }
+              </div>
             </div>
           `;
         }).join("");
@@ -6705,7 +6823,15 @@
             ${tabBtn("gacha", "🎁 寶物扭蛋")}
             ${tabBtn("art", "🎨 插畫扭蛋＆相簿")}
             ${tabBtn("voucher", "🎟️ 親子兌換券")}
-            ${tabBtn("train", "✨ 雙星特訓室")}
+            ${(() => {
+              const pT = [3,10,20,35,55], hT = [2,8,18,32,50];
+              const pLv = (tr && tr.purifyLv) || 0, hLv = (tr && tr.hintLv) || 0;
+              const pPts = (state.purifyTotalCount || 0) + (state.perfectClearTotal || 0) * 2;
+              const hPts = (state.hintCorrectTotal || 0);
+              const hasFree = (pLv < 5 && pPts >= pT[pLv]) || (hLv < 5 && hPts >= hT[hLv]);
+              const lbl = (state.cinnamonUnlocked ? "✨ 三星特訓室" : "✨ 雙星特訓室") + (hasFree ? " 🎁" : "");
+              return tabBtn("train", lbl);
+            })()}
           </div>
           ${contentHtml}
         </div>
@@ -6955,14 +7081,225 @@
         });
       });
 
+      const showGachaCapsuleReveal = (resultMsg, rarity, subjName) => {
+        const triviaPool = [
+          "💡 知識小彩蛋：每天複習 5 分鐘錯題，長期記憶留存率會比考前熬夜高 3 倍喔！",
+          "💡 英文小撇步：記單字時把音節分開念（例如 ap-ple），拼字速度快兩倍！",
+          "💡 數學小技巧：算加減法時先把數字湊成 10 或整十，心算又快又準！",
+          "💡 閱讀小秘密：遇到不認識的國字，先看它的「部首」就能猜出大概意思喔！"
+        ];
+        const tipLine = triviaPool[Math.floor(Math.random() * triviaPool.length)];
+        const capCol = rarity === "rare" ? "from-purple-400 to-pink-400 border-purple-500" : (rarity === "special" ? "from-amber-400 to-rose-400 border-amber-500" : "from-pink-300 to-sky-300 border-pink-400");
+        let revealed = false;
+        const doReveal = () => {
+          if (revealed) return;
+          revealed = true;
+          SFX.win();
+          if (typeof confetti === "function" && rarity !== "dup") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+          showModal("🎉 扭蛋開獎結果！", `
+            <div class="text-center space-y-3 py-2">
+              <div class="text-5xl">${rarity === "dup" ? "♻️✨" : "🎁🌟"}</div>
+              <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm font-black text-amber-950 leading-relaxed">${resultMsg}</div>
+              <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900 text-left">${tipLine}</div>
+              <button id="btn-gacha-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm">✨ 收下並回到扭蛋機</button>
+            </div>
+          `);
+          const okB = document.getElementById("btn-gacha-ok");
+          if (okB) okB.addEventListener("click", () => { SFX.click(); openStarHubModal(); });
+        };
+        showModal("🎰 扭蛋轉動中...", `
+          <div class="text-center space-y-4 py-4">
+            <div class="mx-auto w-28 h-28 rounded-full bg-gradient-to-br ${capCol} border-4 shadow-xl flex items-center justify-center text-5xl gacha-capsule-shake">🎁</div>
+            <div class="text-sm font-black text-purple-800">✨ 咕嚕咕嚕～彩色膠囊掉出來囉！</div>
+            <button id="btn-gacha-skip" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">⚡ 立刻開球</button>
+          </div>
+        `, false, { lockClose: true });
+        const sk = document.getElementById("btn-gacha-skip");
+        if (sk) sk.addEventListener("click", doReveal);
+        setTimeout(doReveal, 950);
+      };
+
+      const gQuizBtn = document.getElementById("btn-gacha-quiz-200");
+      if (gQuizBtn) {
+        gQuizBtn.addEventListener("click", () => {
+          const td = getTodayStr();
+          if (!state.gachaDiscountDaily || state.gachaDiscountDaily.date !== td) state.gachaDiscountDaily = { date: td, used: 0 };
+          if ((state.gachaDiscountDaily.used || 0) >= 3) return;
+          if (state.stars < 200) { lastGachaMsg = "⚠️ 星星不足 200 ⭐，再去闖關存一點吧！"; openStarHubModal(); return; }
+          SFX.click();
+          const hasWrong = Array.isArray(state.wrongBank) && state.wrongBank.length > 0;
+          let pickedQ = null, wrongIdx = -1;
+          if (hasWrong) {
+            wrongIdx = Math.floor(Math.random() * state.wrongBank.length);
+            pickedQ = state.wrongBank[wrongIdx];
+          } else {
+            const allQ = STAGES.flatMap(s => (s.questions || []).map(q => ({ ...q, subject: s.subject })));
+            pickedQ = allQ[Math.floor(Math.random() * allQ.length)];
+          }
+          if (!pickedQ) return;
+          const safeH = getSafeBattleHint(pickedQ);
+          showModal("🧠 知識 7 折扭蛋挑戰（答對只要 200 ⭐！）", `
+            <div class="space-y-3">
+              <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-black text-emerald-800">
+                  <span>${hasWrong ? "🔥 錯題本優先出題（答對同時淨化＋推錯題克星！）" : "📘 學科精選題（答錯不扣星！）"}</span>
+                  <button id="gq-speak" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px]">🔊 唸題</button>
+                </div>
+                <div class="text-sm sm:text-base font-black text-stone-800 leading-snug">${escapeHtmlSafe(pickedQ.q)}</div>
+                <div class="text-[11px] font-bold text-amber-800 bg-amber-50 rounded-xl px-2.5 py-1 border border-amber-200">💡 提示：${escapeHtmlSafe(safeH)}</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${pickedQ.opts.map((o, oi) => `<button data-gq-oi="${oi}" class="gq-opt-btn sanrio-btn text-left px-3 py-2.5 rounded-xl border-2 border-pink-200 bg-white hover:bg-pink-50 text-xs sm:text-sm font-black text-stone-800">${["A","B","C","D"][oi]}. ${escapeHtmlSafe(o)}</button>`).join("")}
+              </div>
+              <div id="gq-fb" class="hidden text-xs font-bold text-center p-2 rounded-xl"></div>
+              <button id="gq-cancel" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-black">返回扭蛋機</button>
+            </div>
+          `);
+          const spk = document.getElementById("gq-speak");
+          if (spk) spk.addEventListener("click", () => speakText(pickedQ.q));
+          const cnl = document.getElementById("gq-cancel");
+          if (cnl) cnl.addEventListener("click", () => { SFX.click(); openStarHubModal(); });
+          let done = false;
+          document.querySelectorAll(".gq-opt-btn").forEach(ob => ob.addEventListener("click", () => {
+            if (done) return;
+            done = true;
+            const oi = Number(ob.dataset.gqOi);
+            const fb = document.getElementById("gq-fb");
+            if (oi === pickedQ.ans) {
+              SFX.attack();
+              state.stars -= 200;
+              state.gachaDiscountDaily.used = (state.gachaDiscountDaily.used || 0) + 1;
+              state.gachaPulls = (state.gachaPulls || 0) + 1;
+              if (hasWrong && wrongIdx >= 0) {
+                state.wrongBank.splice(wrongIdx, 1);
+                state.purifyTotalCount = (state.purifyTotalCount || 0) + 1;
+              }
+              const allCR = TREASURES.filter(t => t.rarity !== "legendary");
+              const allCRFull = allCR.every(t => (state.treasures || []).includes(t.id));
+              let msg = "", rar = "common";
+              if (allCRFull) {
+                const it1 = grantRandomBattleItem(), it2 = grantRandomBattleItem();
+                if (typeof addPetEggProgress === "function") addPetEggProgress(3);
+                state.bondExp = (state.bondExp || 0) + 15;
+                msg = `🎁 知識 7 折驚喜箱：${it1.label} ＋ ${it2.label} ＋ 🥚孵蛋+3 ＋ 默契+15！`;
+                rar = "special";
+              } else {
+                const subPool = gachaSubjectFilter === "全部" ? allCR : allCR.filter(t => t.subject === gachaSubjectFilter);
+                const rPool = Math.random() < 0.40 ? subPool.filter(t => t.rarity === "rare") : subPool.filter(t => t.rarity === "common");
+                const finalPool = rPool.length > 0 ? rPool : subPool;
+                const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
+                if (!(state.treasures || []).includes(picked.id)) {
+                  state.treasures.push(picked.id);
+                  syncEquippedTreasures(true);
+                  msg = `🎉 知識 7 折抽中全新【${picked.subject}・${picked.rarity === "rare" ? "稀有" : "普通"}】${picked.icon} ${picked.name}！（${picked.desc}）${hasWrong ? "｜✨ 同時淨化錯題 +1！" : ""}`;
+                  rar = picked.rarity;
+                } else {
+                  state.stars += 40; state.bondExp = (state.bondExp || 0) + 5;
+                  const it = grantRandomBattleItem();
+                  msg = `♻️ 抽中重複「${picked.icon} ${picked.name}」，轉化為 ${it.label} ＋ +40 ⭐ ＋ +5 默契！${hasWrong ? "｜✨ 同時淨化錯題 +1！" : ""}`;
+                  rar = "dup";
+                }
+              }
+              lastGachaMsg = msg;
+              saveState(); renderHUD();
+              showGachaCapsuleReveal(msg, rar, pickedQ.subject || "");
+            } else {
+              SFX.hit();
+              if (fb) {
+                fb.classList.remove("hidden");
+                fb.className = "text-xs font-bold text-center p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700";
+                fb.textContent = `❌ 沒關係（不扣星星！）：正解是「${pickedQ.opts[pickedQ.ans]}」。${pickedQ.explain || ""}`;
+              }
+            }
+          }));
+        });
+      }
+
+      document.querySelectorAll(".train-free-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-train-free");
+          if (!state.training) state.training = { ultLv: 0, atkLv: 0, shieldLv: 0, purifyLv: 0, hintLv: 0 };
+          const curLv = state.training[key] || 0;
+          if (curLv >= 5) return;
+          SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+          state.training[key] = curLv + 1;
+          saveState(); renderHUD(); openStarHubModal();
+        });
+      });
+
+      document.querySelectorAll(".train-exam-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-train-exam");
+          const examCost = Number(btn.getAttribute("data-exam-cost")) || 120;
+          const tName = btn.getAttribute("data-train-name") || "特訓升級";
+          if (state.stars < examCost) { btn.textContent = "⭐ 星星不足"; return; }
+          SFX.click();
+          const allQ = shuffle(STAGES.flatMap(s => (s.questions || []).map(q => ({ ...q, subject: s.subject })))).slice(0, 3);
+          if (allQ.length < 3) return;
+          let idx = 0, correct = 0;
+          const renderExamQ = () => {
+            if (idx >= 3) {
+              if (correct >= 2) {
+                if (!state.training) state.training = { ultLv: 0, atkLv: 0, shieldLv: 0, purifyLv: 0, hintLv: 0 };
+                state.stars -= examCost;
+                state.training[key] = Math.min(5, (state.training[key] || 0) + 1);
+                SFX.win();
+                if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.5 } });
+                saveState(); renderHUD();
+                showModal("🏆 特訓升段考通過！", `
+                  <div class="text-center space-y-3 py-2">
+                    <div class="text-5xl">🎉✨</div>
+                    <div class="text-base font-black text-emerald-800">答對 ${correct}/3 題！成功以 8 折（${examCost} ⭐）升級「${tName}」！</div>
+                    <button id="ex-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">✨ 回到特訓室</button>
+                  </div>
+                `);
+                document.getElementById("ex-ok").addEventListener("click", () => { SFX.click(); openStarHubModal(); });
+              } else {
+                SFX.hit();
+                showModal("💪 特訓差一點點！", `
+                  <div class="text-center space-y-3 py-2">
+                    <div class="text-4xl">🍮🐾</div>
+                    <div class="text-sm font-black text-amber-900">本輪答對 ${correct}/3 題（需答對 2 題以上），<strong>完全不扣星星</strong>！複習一下隨時再來考！</div>
+                    <button id="ex-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">回到特訓室</button>
+                  </div>
+                `);
+                document.getElementById("ex-back").addEventListener("click", () => { SFX.click(); openStarHubModal(); });
+              }
+              return;
+            }
+            const q = allQ[idx];
+            showModal(`🔥 ${tName}・升段考（第 ${idx + 1}/3 題｜已對 ${correct} 題）`, `
+              <div class="space-y-3">
+                <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 text-sm font-black text-stone-800 leading-snug">${escapeHtmlSafe(q.q)}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${q.opts.map((o, oi) => `<button data-ex-oi="${oi}" class="ex-opt-btn sanrio-btn text-left px-3 py-2.5 rounded-xl border-2 border-indigo-200 bg-white hover:bg-indigo-50 text-xs sm:text-sm font-black text-stone-800">${["A","B","C","D"][oi]}. ${escapeHtmlSafe(o)}</button>`).join("")}
+                </div>
+                <div id="ex-fb" class="hidden text-xs font-bold text-center p-2 rounded-xl"></div>
+              </div>
+            `, false, { lockClose: true });
+            let locked = false;
+            document.querySelectorAll(".ex-opt-btn").forEach(ob => ob.addEventListener("click", () => {
+              if (locked) return;
+              locked = true;
+              const ok = Number(ob.dataset.exOi) === q.ans;
+              const fb = document.getElementById("ex-fb");
+              if (ok) { SFX.attack(); correct += 1; if (fb) { fb.classList.remove("hidden"); fb.className = "text-xs font-black text-center p-2 rounded-xl bg-emerald-50 text-emerald-700"; fb.textContent = "✅ 答對了！"; } }
+              else { SFX.hit(); if (fb) { fb.classList.remove("hidden"); fb.className = "text-xs font-black text-center p-2 rounded-xl bg-rose-50 text-rose-700"; fb.textContent = `❌ 正解是「${q.opts[q.ans]}」`; } }
+              setTimeout(() => { idx += 1; renderExamQ(); }, ok ? 650 : 1200);
+            }));
+          };
+          renderExamQ();
+        });
+      });
+
       document.querySelectorAll(".train-up-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const key = btn.getAttribute("data-train-key");
-          if (!state.training) state.training = { ultLv: 0, atkLv: 0, shieldLv: 0 };
+          if (!state.training) state.training = { ultLv: 0, atkLv: 0, shieldLv: 0, purifyLv: 0, hintLv: 0 };
           const curLv = state.training[key] || 0;
-          const costs = [500, 1000, 2000, 3500, 5000];
+          const cost = Number(btn.getAttribute("data-full-cost")) || 500;
           if (curLv >= 5) return;
-          const cost = costs[curLv];
           if (state.stars < cost) { btn.textContent = "⭐ 星星不足"; return; }
           SFX.win();
           state.stars -= cost;
@@ -7523,16 +7860,18 @@
         displayFurnitureIds.push(previewItem.id);
       }
 
+      const furnLocked = !!state.furnitureLocked;
+      if (furnLocked) selectedFurnId = null;
       const placedHtml = displayFurnitureIds.map(fid => {
         const it = SHOP_ITEMS.find(x => x.id === fid);
         if (!it) return "";
         const isPrev = previewItem && previewItem.id === fid && !(state.placedFurniture || []).includes(fid);
-        const isSel = selectedFurnId === fid;
+        const isSel = !furnLocked && selectedFurnId === fid;
         const pos = getFurnCoords(it);
         const z = calcDepthZ(pos.bottom);
         return `
           <div data-furn-id="${fid}" data-is-preview="${isPrev ? '1' : '0'}"
-               class="furn-node absolute ${isPrev ? 'pointer-events-none' : 'furn-draggable'} ${isSel ? 'furn-selected' : ''}"
+               class="furn-node absolute ${(isPrev || furnLocked) ? 'pointer-events-none' : 'furn-draggable'} ${isSel ? 'furn-selected' : ''}"
                style="left:${pos.left}%; bottom:${pos.bottom}%; width:${(pos.width * (pos.scale || 1)).toFixed(1)}%; z-index:${z};">
             <img referrerpolicy="no-referrer" src="${it.img}" alt="${it.name}" style="transform:${pos.flipX ? 'scaleX(-1)' : 'none'};" class="w-full h-auto object-contain sprite-cutout pointer-events-none ${isPrev ? 'preview-glow' : ''}" />
           </div>
@@ -7763,14 +8102,23 @@
               </div>
             </div>` : ""}
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 px-1">
             <div class="text-[11px] font-bold text-amber-800">
-              ${selectedFurnId ? "👇 點擊地板任意位置即可移動家具，或用下方工坊縮放／翻轉！" : (hasPlaced ? "✋ 可拖曳家具，或輕點家具移動＆縮放" : (hasCinn ? "🐾 三位小夥伴正在小屋散步中（點大耳狗還有雲端驚喜喔！）" : "🐾 布丁狗與帕恰狗正在小屋散步中"))}
+              ${furnLocked
+                ? "🔒 家具已鎖定，可放心抓小夥伴互動不誤觸！"
+                : (selectedFurnId ? "👇 點擊地板任意位置即可移動家具，或用下方工坊縮放／翻轉！" : (hasPlaced ? "✋ 可拖曳家具，或輕點家具移動＆縮放" : (hasCinn ? "🐾 三位小夥伴正在小屋散步中（點大耳狗還有雲端驚喜喔！）" : "🐾 布丁狗與帕恰狗正在小屋散步中")))}
             </div>
             ${hasPlaced ? `
-              <button id="btn-reset-furn" class="sanrio-btn shrink-0 bg-white hover:bg-pink-50 border border-pink-300 text-pink-700 rounded-full px-2.5 py-1 text-[11px] font-black shadow-sm">
-                ↩️ 恢復預設擺位
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 text-[11px] font-black shadow-sm border ${furnLocked ? "bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white" : "bg-white hover:bg-sky-50 border-sky-300 text-sky-800"}">
+                  ${furnLocked ? "🔒 已鎖定（點此佈置）" : "🔓 鎖定家具位置"}
+                </button>
+                ${!furnLocked ? `
+                  <button id="btn-reset-furn" type="button" class="sanrio-btn bg-white hover:bg-pink-50 border border-pink-300 text-pink-700 rounded-full px-2.5 py-1 text-[11px] font-black shadow-sm">
+                    ↩️ 恢復預設擺位
+                  </button>
+                ` : ""}
+              </div>
             ` : ""}
           </div>
           ${cottageRoomExtrasHtml}
@@ -8085,10 +8433,23 @@
       });
 
       const stageEl = document.getElementById("cottage-stage");
+      const lockFurnBtn = document.getElementById("btn-toggle-furn-lock");
+      if (lockFurnBtn) {
+        lockFurnBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          SFX.click();
+          state.furnitureLocked = !state.furnitureLocked;
+          if (state.furnitureLocked) selectedFurnId = null;
+          saveState();
+          openShopAndCottageModal();
+        });
+      }
+
       const resetFurnBtn = document.getElementById("btn-reset-furn");
       if (resetFurnBtn) {
         resetFurnBtn.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (state.furnitureLocked) return;
           SFX.click();
           state.furniturePos = {};
           selectedFurnId = null;
@@ -8103,6 +8464,7 @@
         if (!item) return;
 
         el.addEventListener("pointerdown", (e) => {
+          if (state.furnitureLocked) return;
           e.stopPropagation();
           e.preventDefault();
           const rect = stageEl.getBoundingClientRect();
@@ -8408,7 +8770,7 @@
         usedFiftyThisQ: false,
         fiftyLeft: Math.min(2, tb.fiftyUses),
         healLeft: Math.min(2, tb.healUses + cb.healBonus),
-        hintLeft: 1 + cb.hintBonus,
+        hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
         usedHintThisQ: false
       };
       openBattleView();
@@ -14318,7 +14680,7 @@
         usedFiftyThisQ: false,
         fiftyLeft: tb.fiftyUses,
         healLeft: Math.max(1, tb.healUses) + cb.healSkillBonus,
-        hintLeft: 1 + cb.hintBonus,
+        hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
         doubleStarActive: false
       };
       const hdr = document.getElementById("main-header");
@@ -15206,8 +15568,13 @@
         SFX.click();
         battle.hintLeft -= 1;
         battle.usedHintThisQ = true;
+        battle.hintOpenedAt = Date.now();
         document.getElementById("q-hint-box").classList.remove("hidden");
         renderHintButton();
+        const curQ = battle.questions && battle.questions[battle.qIndex];
+        if (curQ && (state.autoSpeak || CLOUD_GRADE === "G1" || CLOUD_GRADE === "G2")) {
+          speakText(getSafeBattleHint(curQ));
+        }
       });
       document.getElementById("btn-next-q").addEventListener("click", () => {
         SFX.click();
@@ -16978,19 +17345,27 @@
       const starSvg = (c, sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 5px ${c});"><path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="${c}"/></svg>`;
       const snowSvg = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" class="cw-snowsvg"><g stroke="#ffffff" stroke-width="2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></g></svg>`;
       let back = "", front = "";
-      const total = 11;
-      for (let i = 0; i < total; i++) {
+      // Scheme 2: Full-width 14 balanced lanes (left/center/right 100% covered) + deep background layer (78%)
+      const lanes = wid === "sakura"
+        ? [-4, 4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 83, 89, 16]
+        : [5, 12, 19, 26, 33, 40, 47, 54, 61, 68, 75, 82, 88, 93];
+      const fireflyTops = [8, 42, 18, 56, 28, 70, 12, 48, 22, 62, 34, 74, 15, 52];
+      const delays = [-0.4, -2.8, -1.3, -4.1, -0.9, -3.5, -2.1, -4.8, -1.7, -3.1, -0.2, -2.5, -4.4, -1.9];
+      for (let i = 0; i < lanes.length; i++) {
         const isFront = i % 2 === 1;
-        const leftPct = 6 + ((i * 83) % 86);
-        const dur = (4.6 + (i % 4) * 1.15).toFixed(2);
-        const delay = (-((i * 0.9) % 5.4)).toFixed(2);
-        const op = isFront ? 0.9 : 0.6;
+        const isDeepBack = !isFront && (i % 4 === 0 || i === 10);
+        const leftPct = lanes[i];
+        const dur = (4.8 + (i % 4) * 1.15 + (isDeepBack ? 1.1 : 0)).toFixed(2);
+        const delay = delays[i].toFixed(2);
+        const op = isFront ? 0.9 : (isDeepBack ? 0.56 : 0.64);
+        const fallEnd = isDeepBack ? "78%" : "64%";
+        const riseStart = isDeepBack ? "80%" : "66%";
         let el = "";
         if (wid === "sakura") {
           const sz = isFront ? 13 : 9;
-          el = `<span class="cw-p cw-sakura" style="left:${leftPct}%; width:${sz}px; height:${Math.round(sz*0.78)}px; background:${sakuraCols[i % sakuraCols.length]}; --p-op:${op}; animation:cwSakuraDrift ${dur}s linear ${delay}s infinite;"></span>`;
+          el = `<span class="cw-p cw-sakura" style="left:${leftPct}%; width:${sz}px; height:${Math.round(sz*0.78)}px; background:${sakuraCols[i % sakuraCols.length]}; --p-op:${op}; --cw-end:${fallEnd}; animation:cwSakuraDrift ${dur}s linear ${delay}s infinite;"></span>`;
         } else if (wid === "firefly") {
-          const topPct = 6 + ((i * 37) % 52);
+          const topPct = isFront ? Math.min(58, fireflyTops[i]) : fireflyTops[i];
           const sz = isFront ? 14 : 9;
           const col = starCols[i % starCols.length];
           el = (i % 2 === 0)
@@ -16999,12 +17374,12 @@
         } else if (wid === "snow") {
           const sz = isFront ? 13 : 8;
           el = (i % 3 === 1)
-            ? `<span class="cw-p" style="left:${leftPct}%; --p-op:${op}; animation:cwSnowFall ${dur}s linear ${delay}s infinite;">${snowSvg(sz)}</span>`
-            : `<span class="cw-p cw-snoworb" style="left:${leftPct}%; width:${sz}px; height:${sz}px; --p-op:${op}; animation:cwSnowFall ${dur}s linear ${delay}s infinite;"></span>`;
+            ? `<span class="cw-p" style="left:${leftPct}%; --p-op:${op}; --cw-end:${fallEnd}; animation:cwSnowFall ${dur}s linear ${delay}s infinite;">${snowSvg(sz)}</span>`
+            : `<span class="cw-p cw-snoworb" style="left:${leftPct}%; width:${sz}px; height:${sz}px; --p-op:${op}; --cw-end:${fallEnd}; animation:cwSnowFall ${dur}s linear ${delay}s infinite;"></span>`;
         } else if (wid === "bubble") {
           const sz = isFront ? 18 : 12;
           const th = bubbleThemes[i % bubbleThemes.length];
-          el = `<span class="cw-p cw-bubble" style="left:${leftPct}%; width:${sz}px; height:${sz}px; --b-tint:${th.tint}; --b-edge:${th.edge}; --b-glow:${th.glow}; --p-op:${op}; animation:cwBubbleRise ${dur}s ease-in-out ${delay}s infinite;"></span>`;
+          el = `<span class="cw-p cw-bubble" style="left:${leftPct}%; width:${sz}px; height:${sz}px; --b-tint:${th.tint}; --b-edge:${th.edge}; --b-glow:${th.glow}; --p-op:${op}; --cw-start:${riseStart}; animation:cwBubbleRise ${dur}s ease-in-out ${delay}s infinite;"></span>`;
         }
         if (isFront) front += el; else back += el;
       }
@@ -17495,7 +17870,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.2.0";
+    const APP_VERSION = "v5.3.0";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
