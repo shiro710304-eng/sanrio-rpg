@@ -233,6 +233,13 @@
       0%   { transform: translate(-50%, 0px) scale(0.7); opacity: 0.95; }
       100% { transform: translate(-50%, 10px) scale(1.35); opacity: 0; }
     }
+        @keyframes cinnReadyGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #f472b6, 0 0 12px rgba(56,189,248,0.85); transform: scale(1); }
+      50%      { box-shadow: 0 0 0 3px #fbbf24, 0 0 18px rgba(244,114,182,0.95); transform: scale(1.05); }
+    }
+    .cinn-ready-glow {
+      animation: cinnReadyGlow 1.5s ease-in-out infinite;
+    }
     .cinn-cloud-puff {
       position: absolute; pointer-events: none; z-index: 48; font-size: 16px;
       animation: puffFade 0.95s ease-out forwards;
@@ -603,10 +610,17 @@
               <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 to-pink-400 transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
-          <div class="pt-1 border-t border-pink-100 flex items-center justify-center sm:justify-between gap-3 text-xs font-black text-stone-700">
-            <span>📌 通關 <span id="hud-cleared" class="text-pink-600">0</span> / 45 關</span>
-            <span class="text-pink-200">|</span>
-            <span>💎 寶物 <span id="hud-treasures" class="text-amber-600">0</span> / <span id="hud-treasures-total">100</span></span>
+          <div class="pt-1.5 border-t border-pink-100 grid grid-cols-3 gap-1.5 text-[11px] sm:text-xs font-black text-stone-700">
+            <button id="hud-stat-cleared" type="button" class="sanrio-btn py-1 px-1.5 rounded-xl bg-pink-50/80 hover:bg-pink-100 border border-pink-200 text-center whitespace-nowrap">
+              📌 <span id="hud-cleared" class="text-pink-600">0</span>/45
+            </button>
+            <button id="hud-stat-treasures" type="button" class="sanrio-btn py-1 px-1.5 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200 text-center whitespace-nowrap">
+              💎 <span id="hud-treasures" class="text-amber-600">0</span>/<span id="hud-treasures-total">100</span>
+            </button>
+            <button id="hud-stat-ach" type="button" class="sanrio-btn relative py-1 px-1.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200 text-center whitespace-nowrap">
+              🏆 <span id="hud-ach" class="text-emerald-700">0</span>/<span id="hud-ach-total">36</span>
+              <span id="hud-ach-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white animate-ping"></span>
+            </button>
           </div>
         </div>
       </div>
@@ -2697,11 +2711,14 @@
     let state = loadState();
     let battle = null;
 
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
     function loadState() {
       try {
         const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem("sanrio_g4_rpg_save_v1");
         if (raw) {
-          const merged = compactSaveData({ ...defaultState, ...JSON.parse(raw) });
+          const merged = compactSaveData({ ...cloneDefaultState(), ...JSON.parse(raw) });
           // v3.5 無痛遷移：若舊存檔 Lv.50 且累積了舊版 paragonExp，自動轉入 Lv.50 -> Lv.51+ 繼續升級
           if (merged.level >= 50 && merged.level < 100 && (merged.paragonExp || 0) > 0) {
             merged.exp = (merged.exp || 0) + merged.paragonExp;
@@ -2725,7 +2742,7 @@
           return merged;
         }
       } catch (e) {}
-      return { ...defaultState };
+      return cloneDefaultState();
     }
 
     // ====== SHORT HASH MASTERY & CLOUD QUESTION BANK (V3) ======
@@ -3113,7 +3130,7 @@
     async function applyParsedCloudState(parsed) {
       saveRescueSnapshot("cloud_overwrite");
       const localDungeons = Array.isArray(state.dungeons) ? state.dungeons : [];
-      state = { ...defaultState, ...parsed };
+      state = { ...cloneDefaultState(), ...parsed };
       if (Array.isArray(state.dungeons)) {
         state.dungeons = state.dungeons.map(cd => {
           const loc = localDungeons.find(ld => ld.id === cd.id && Array.isArray(ld.questions));
@@ -3179,7 +3196,7 @@
       try {
         if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
         if (!state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
-        const saveCopy = { ...state };
+        const saveCopy = (_autoCapPrevHero && HEROES[_autoCapPrevHero]) ? { ...state, hero: _autoCapPrevHero } : { ...state };
         if (Array.isArray(saveCopy.dungeons)) {
           saveCopy.dungeons = saveCopy.dungeons.map(d => ({ id: d.id, title: d.title, grade: d.grade, cleared: !!d.cleared, perfect: !!d.perfect, plays: d.plays || 0, archived: !!d.archived }));
         }
@@ -3395,7 +3412,7 @@
           `);
           document.getElementById("reset-cancel").addEventListener("click", closeModal);
           document.getElementById("reset-ok").addEventListener("click", () => {
-            state = { ...defaultState };
+            state = cloneDefaultState();
             saveState();
             renderHUD();
             renderMap();
@@ -3432,7 +3449,7 @@
           const snap = loadRescueSnapshot();
           if (!snap) return;
           SFX.win();
-          state = { ...defaultState, ...snap.state, saveUpdatedAt: Date.now() };
+          state = { ...cloneDefaultState(), ...snap.state, saveUpdatedAt: Date.now() };
           try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
           const targetGrade = state.majorGrade || state.activeGrade || CLOUD_GRADE;
           await switchActiveGrade(targetGrade, true, true);
@@ -3484,7 +3501,7 @@
               msg.className = "text-xs font-bold text-rose-600";
               msg.textContent = "❌ " + (res.error || "登入失敗");
               submitBtn.disabled = false;
-              submitBtn.textContent = "☁️ 登入／註冊並同步進度";
+              submitBtn.textContent = "🔑 登入載入雲端";
               return;
             }
             cloudSession.username = user;
@@ -3499,18 +3516,7 @@
 
             if (res.saveJson && !res.created) {
               const parsed = JSON.parse(res.saveJson);
-              const localDungeons = Array.isArray(state.dungeons) ? state.dungeons : [];
-              state = { ...defaultState, ...parsed };
-              // Preserve full local dungeon question arrays if matching IDs exist
-              if (Array.isArray(state.dungeons)) {
-                state.dungeons = state.dungeons.map(cd => {
-                  const loc = localDungeons.find(ld => ld.id === cd.id && Array.isArray(ld.questions));
-                  return loc ? { ...loc, ...cd, questions: loc.questions } : cd;
-                }).filter(d => Array.isArray(d.questions) && d.questions.length > 0);
-              }
-              try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
-              const targetGrade = state.majorGrade || state.activeGrade || CLOUD_GRADE;
-              await switchActiveGrade(targetGrade, true, true);
+              await applyParsedCloudState(parsed);
             }
             SFX.win();
             renderHUD();
@@ -3520,7 +3526,7 @@
             msg.className = "text-xs font-bold text-rose-600";
             msg.textContent = "❌ 連線失敗：" + err.message;
             submitBtn.disabled = false;
-            submitBtn.textContent = "☁️ 登入／註冊並同步進度";
+            submitBtn.textContent = "🔑 登入載入雲端";
           }
         });
       }
@@ -3716,11 +3722,23 @@
       }
     }
 
+    let _autoCapPrevHero = null;
+    function restoreAutoCaptainHomeHero() {
+      if (_autoCapPrevHero && HEROES[_autoCapPrevHero]) {
+        state.hero = _autoCapPrevHero;
+        _autoCapPrevHero = null;
+        renderHUD();
+      } else {
+        _autoCapPrevHero = null;
+      }
+    }
+
     function saveState() {
       state.saveUpdatedAt = Date.now();
       if (typeof syncActiveGradeIntoBucket === 'function') syncActiveGradeIntoBucket();
       compactSaveData(state);
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+      const persistObj = (_autoCapPrevHero && HEROES[_autoCapPrevHero]) ? { ...state, hero: _autoCapPrevHero } : state;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(persistObj)); } catch (e) {}
       scheduleCloudPush();
     }
 
@@ -3886,6 +3904,10 @@
       document.getElementById("hud-treasures").textContent = state.treasures.length;
       const htTot = document.getElementById("hud-treasures-total");
       if (htTot) htTot.textContent = TREASURES.length;
+      const haEl = document.getElementById("hud-ach");
+      const haTot = document.getElementById("hud-ach-total");
+      if (haEl) haEl.textContent = (state.claimedAchievements || []).length;
+      if (haTot && typeof ACHIEVEMENTS !== "undefined") haTot.textContent = ACHIEVEMENTS.length;
 
       const hasCinn = !!(state && state.cinnamonUnlocked);
       if (!hasCinn && state.hero === "cinnamon") state.hero = "purin";
@@ -3921,6 +3943,14 @@
         if (unclaimedCnt > 0) { achBadge.textContent = unclaimedCnt; achBadge.classList.remove("hidden"); }
         else achBadge.classList.add("hidden");
       }
+      const haDot = document.getElementById("hud-ach-dot");
+      const haPill = document.getElementById("hud-stat-ach");
+      if (haDot) haDot.classList.toggle("hidden", unclaimedCnt === 0);
+      if (haPill) {
+        haPill.className = unclaimedCnt > 0
+          ? "sanrio-btn relative py-1 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-center whitespace-nowrap shadow-xs"
+          : "sanrio-btn relative py-1 px-1.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200 text-center whitespace-nowrap";
+      }
       const bondEl = document.getElementById("active-hero-bond");
       if (bondEl) {
         const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
@@ -3939,8 +3969,14 @@
           btnCinn.textContent = "☁️ 大耳狗";
           btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "cinnamon" ? "bg-cyan-200 border-cyan-500 text-cyan-950 shadow-sm" : "bg-white border-cyan-300 text-cyan-900");
         } else {
-          btnCinn.textContent = "☁️ ？？？";
-          btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 border-dashed text-xs sm:text-sm font-black whitespace-nowrap bg-stone-100 border-stone-300 text-stone-500 hover:bg-sky-50";
+          const isReadyToAwaken = (typeof getCinnamonUnlockProgress === "function") && getCinnamonUnlockProgress().qualified;
+          if (isReadyToAwaken) {
+            btnCinn.textContent = "✨ ☁️ ？？？(點我!)";
+            btnCinn.className = "sanrio-btn cinn-ready-glow px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap bg-gradient-to-r from-sky-100 via-pink-100 to-amber-100 border-pink-400 text-pink-800";
+          } else {
+            btnCinn.textContent = "☁️ ？？？";
+            btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 border-dashed text-xs sm:text-sm font-black whitespace-nowrap bg-stone-100 border-stone-300 text-stone-500 hover:bg-sky-50";
+          }
         }
       }
       if (btnAuto) {
@@ -4030,12 +4066,47 @@
       });
     }
 
+    function openCinnamonAwakenModal() {
+      let taps = 0;
+      const stages = [
+        { sub: "☁️ 雲朵裡好像躲著誰……輕點雲朵呼喚他！（0 / 3）", icon: "☁️", cls: "from-sky-100 via-white to-pink-100 border-sky-300" },
+        { sub: "✨ 「咦？好像聽到有人在叫我……」再點一下！（1 / 3）", icon: "☁️✨", cls: "from-sky-200 via-pink-100 to-amber-100 border-pink-400" },
+        { sub: "🌈 「軟綿綿的長耳朵探出來囉！」最後一下！（2 / 3）", icon: "🌈☁️✨", cls: "from-amber-100 via-pink-200 to-sky-200 border-amber-400" }
+      ];
+      const renderAwaken = () => {
+        const st = stages[Math.min(taps, 2)];
+        showModal("✨ 天空的雲朵在發光！", `
+          <div class="text-center space-y-4 py-2">
+            <p class="text-sm sm:text-base font-black text-pink-800 leading-relaxed">${st.sub}</p>
+            <button id="btn-tap-mystery-cloud" type="button" class="sanrio-btn mx-auto w-44 h-44 rounded-full bg-gradient-to-br ${st.cls} border-4 shadow-xl flex flex-col items-center justify-center gap-1 cinn-ready-glow">
+              <span class="text-5xl leading-none select-none">${st.icon}</span>
+              <span class="text-xs font-black text-sky-900 bg-white/85 px-3 py-0.5 rounded-full">👆 輕點呼喚 (${taps}/3)</span>
+            </button>
+            <div class="text-xs font-bold text-stone-500">達成隱藏奇蹟條件囉！親手喚醒神祕夥伴吧！</div>
+          </div>
+        `, false, { lockClose: false });
+        const cloudBtn = document.getElementById("btn-tap-mystery-cloud");
+        if (cloudBtn) {
+          cloudBtn.addEventListener("click", () => {
+            taps += 1;
+            if (taps < 3) {
+              SFX.attack();
+              renderAwaken();
+            } else {
+              SFX.win();
+              if (typeof confetti === "function") confetti({ particleCount: 95, spread: 75, origin: { y: 0.55 } });
+              openCinnamonCutsceneModal(false);
+            }
+          });
+        }
+      };
+      renderAwaken();
+    }
+
     function checkCinnamonUnlockEvent() {
       if (!state || state.cinnamonUnlocked) return false;
-      const modalVis = document.getElementById("modal-overlay") && !document.getElementById("modal-overlay").classList.contains("hidden");
-      if (modalVis) return false;
       if (getCinnamonUnlockProgress().qualified) {
-        openCinnamonCutsceneModal(false);
+        renderHUD();
         return true;
       }
       return false;
@@ -4044,7 +4115,8 @@
     function applyAutoCaptainForContext(subject, mode = "stage") {
       if (!state || !state.autoCaptain) return;
       const hasCinn = !!state.cinnamonUnlocked;
-      let target = state.hero;
+      const baseHero = _autoCapPrevHero || state.hero;
+      let target = baseHero;
       if (mode === "tower" || mode === "purify") {
         target = hasCinn ? "cinnamon" : "pochacco";
       } else if (subject === "國語" || subject === "社會") {
@@ -4055,8 +4127,8 @@
         target = hasCinn ? "cinnamon" : "pochacco";
       }
       if (target && HEROES[target] && state.hero !== target) {
+        if (!_autoCapPrevHero) _autoCapPrevHero = state.hero;
         state.hero = target;
-        saveState();
         renderHUD();
       }
     }
@@ -5980,6 +6052,7 @@
       if (splitOv) { splitOv.classList.add("hidden"); splitOv.innerHTML = ""; }
       document.getElementById("view-map").classList.remove("hidden");
       battle = null;
+      restoreAutoCaptainHomeHero();
       setTimeout(() => {
         if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest()) return;
         if (typeof checkCinnamonUnlockEvent === "function") checkCinnamonUnlockEvent();
@@ -6848,7 +6921,7 @@
       document.querySelectorAll(".del-rw-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const rid = btn.getAttribute("data-del-rw");
-          if (!state.customRewards) state.customRewards = [...defaultState.customRewards];
+          if (!state.customRewards) state.customRewards = JSON.parse(JSON.stringify(defaultState.customRewards));
           state.customRewards = state.customRewards.filter(x => x.id !== rid);
           saveState();
           openStarHubModal();
@@ -6861,7 +6934,7 @@
           const name = (document.getElementById("inp-rw-name").value || "").trim();
           const price = parseInt(document.getElementById("inp-rw-price").value, 10);
           if (!name || isNaN(price) || price < 100) return;
-          if (!state.customRewards) state.customRewards = [...defaultState.customRewards];
+          if (!state.customRewards) state.customRewards = JSON.parse(JSON.stringify(defaultState.customRewards));
           state.customRewards.push({ id: "rw_" + Date.now(), icon: "🎀", name, price });
           SFX.click();
           saveState();
@@ -9077,7 +9150,7 @@
       const firstName = firstTurn === 1 ? `${p1Icon} ${p1Name}` : `${p2Icon} ${p2Name}`;
 
       coop = {
-        subMode, subj: prefs.subject, p1Name, p2Name,
+        subMode, subj: prefs.subject, p1Name, p2Name, p1Icon, p2Icon,
         handicap: !!prefs.handicap, faceToFace: !!prefs.faceToFace,
         pool, heroPool, idx: 0, heroIdx: 0,
         p1: 0, p2: 0, p1Streak: 0, p2Streak: 0, teamCombo: 0,
@@ -9209,9 +9282,9 @@
         dyn.innerHTML = `
           <div class="p-2.5 rounded-2xl border-2 ${urgent ? 'bg-rose-50 border-rose-400 animate-pulse' : 'bg-amber-50 border-amber-300'} space-y-1.5">
             <div class="flex items-center justify-between text-sm font-black">
-              <span class="text-amber-900">🍮 ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分</span>
+              <span class="text-amber-900">${coop.p1Icon || "🍮"} ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分</span>
               <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-500 text-white text-lg' : 'bg-pink-500 text-white text-base'}">⏱️ ${coop.timeLeft} 秒</span>
-              <span class="text-sky-900">🐾 ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分</span>
+              <span class="text-sky-900">${coop.p2Icon || "🐾"} ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分</span>
             </div>
             <div class="h-2.5 rounded-full bg-white overflow-hidden border border-pink-200"><div class="h-full ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-pink-400 to-amber-400'} transition-all" style="width:${pct}%"></div></div>
           </div>`;
@@ -9895,57 +9968,115 @@
       const listEl = document.getElementById("ol-chat-list");
       if (!listEl) return;
       const arr = Array.isArray(chatArr) ? chatArr : [];
+      const expanded = !!(onlineRoom && onlineRoom._chatExpanded);
+      listEl.className = `${expanded ? "h-60" : "h-32"} overflow-y-auto space-y-2 p-2 rounded-xl bg-white/90 border border-indigo-100 transition-all`;
       if (!arr.length) {
-        listEl.innerHTML = `<div class="text-center text-[11px] text-stone-400 py-2">💬 還沒有對話，跟對方打聲招呼或討論要玩哪款遊戲吧！</div>`;
+        listEl.innerHTML = `<div class="text-center text-xs sm:text-sm text-stone-400 py-3 font-bold">💬 還沒有對話，跟對方打聲招呼或討論要玩哪款遊戲吧！</div>`;
         return;
       }
-      listEl.innerHTML = arr.map(m => {
+      const lastMsg = arr[arr.length - 1];
+      if (onlineRoom && lastMsg && lastMsg.role !== myRole && lastMsg.ts && lastMsg.ts !== onlineRoom._lastOppChatTs) {
+        const hadPrev = typeof onlineRoom._lastOppChatTs === "number";
+        onlineRoom._lastOppChatTs = lastMsg.ts;
+        if (hadPrev) {
+          SFX.click();
+          const nb = document.getElementById("ol-chat-new-badge");
+          if (nb) {
+            nb.classList.remove("hidden");
+            clearTimeout(nb._t);
+            nb._t = setTimeout(() => { if (nb) nb.classList.add("hidden"); }, 3500);
+          }
+        }
+      }
+      const heroIconOf = (r) => {
+        const hId = onlineRoom && onlineRoom.data && onlineRoom.data[r] && onlineRoom.data[r].hero;
+        return hId === "cinnamon" ? "☁️" : (hId === "pochacco" ? "🐾" : "🍮");
+      };
+      const fmtT = (ts) => {
+        if (!ts) return "";
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+      };
+      listEl.innerHTML = arr.map((m, idx) => {
         const isMe = m.role === myRole;
-        return `<div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-          <div class="max-w-[82%] px-2.5 py-1 rounded-xl text-[11px] font-bold ${isMe ? 'bg-indigo-500 text-white' : 'bg-white border border-indigo-200 text-stone-800'}">
-            ${!isMe ? `<span class="text-[10px] font-black text-indigo-600 mr-1">${escapeHtmlSafe(m.from)}：</span>` : ""}${escapeHtmlSafe(m.text)}
+        const tStr = fmtT(m.ts);
+        return `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-0.5">
+          ${!isMe ? `<div class="text-[11px] font-black text-indigo-700 px-1">${heroIconOf(m.role)} ${escapeHtmlSafe(m.from)}${tStr ? ` <span class="text-stone-400 font-bold">${tStr}</span>` : ""}</div>` : ""}
+          <div class="flex items-end gap-1 max-w-[88%]">
+            <div class="px-3 py-1.5 rounded-2xl ${expanded ? "text-base" : "text-sm sm:text-base"} leading-snug font-bold break-words ${isMe ? 'bg-indigo-500 text-white' : 'bg-indigo-50/90 border border-indigo-200 text-stone-800'}">
+              ${escapeHtmlSafe(m.text)}
+            </div>
+            ${!isMe ? `<button type="button" data-chat-speak="${idx}" title="唸出訊息" class="ol-chat-speak-btn shrink-0 w-7 h-7 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-800 text-xs flex items-center justify-center">🔊</button>` : ""}
           </div>
         </div>`;
       }).join("");
+      listEl.querySelectorAll(".ol-chat-speak-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = arr[Number(btn.dataset.chatSpeak)];
+          if (item && item.text) speakText(item.text);
+        });
+      });
       listEl.scrollTop = listEl.scrollHeight;
     }
 
     function buildMiniChatBoxHtml() {
-      const quickMsgs = ["👏 好厲害", "🔥 再來一局", "🎮 換個遊戲", "⏳ 等我一下"];
+      const quickMsgs = ["👋 哈囉！", "🎉 我準備好了", "👏 好厲害", "🔥 再來一局", "🎮 換個遊戲", "⏳ 等我一下"];
+      const expanded = !!(onlineRoom && onlineRoom._chatExpanded);
       return `
-        <div class="p-2.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-1.5 text-left">
-          <div class="flex items-center justify-between text-[11px] font-black text-indigo-800">
-            <span>💬 房間即時聊天室</span>
-            <span class="text-[10px] text-stone-500">限同房兩人可見</span>
+        <div class="p-2.5 rounded-2xl bg-indigo-50/80 border-2 border-indigo-200 space-y-2 text-left">
+          <div class="flex items-center justify-between gap-2 text-xs font-black text-indigo-900">
+            <div class="flex items-center gap-1.5">
+              <span>💬 房間即時聊天室</span>
+              <span id="ol-chat-new-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] animate-bounce">✨ 新訊息!</span>
+            </div>
+            <button id="btn-ol-chat-expand" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-indigo-300 text-indigo-800 text-[11px] font-black whitespace-nowrap">
+              ${expanded ? "⤡ 收合" : "⤢ 展開大字"}
+            </button>
           </div>
-          <div id="ol-chat-list" class="h-24 overflow-y-auto space-y-1 p-1.5 rounded-xl bg-white/80 border border-indigo-100"></div>
-          <div class="flex flex-wrap gap-1">
-            ${quickMsgs.map(q => `<button type="button" data-qchat="${q}" class="ol-qchat-btn px-2 py-0.5 rounded-full bg-white border border-indigo-200 hover:bg-indigo-100 text-[10px] font-black text-indigo-800">${q}</button>`).join("")}
+          <div id="ol-chat-list" class="${expanded ? "h-60" : "h-32"} overflow-y-auto space-y-2 p-2 rounded-xl bg-white/90 border border-indigo-100"></div>
+          <div class="flex flex-wrap gap-1.5">
+            ${quickMsgs.map(q => `<button type="button" data-qchat="${q}" class="ol-qchat-btn sanrio-btn px-2.5 py-1 rounded-full bg-white border border-indigo-200 hover:bg-indigo-100 text-xs font-black text-indigo-800">${q}</button>`).join("")}
           </div>
-          <div class="flex gap-1.5">
-            <input id="ol-chat-input" type="text" maxlength="30" placeholder="輸入訊息（最多30字）..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-indigo-300 text-xs font-bold text-stone-800 outline-none" />
-            <button id="btn-ol-chat-send" type="button" class="sanrio-btn shrink-0 px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">送出</button>
+          <div class="flex gap-1.5 items-center">
+            <input id="ol-chat-input" type="text" maxlength="30" placeholder="輸入訊息（最多30字）..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-indigo-300 text-base font-bold text-stone-800 outline-none" />
+            <button id="btn-ol-chat-send" type="button" class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-black">送出</button>
           </div>
         </div>`;
     }
 
     function bindMiniChatBox(code, role, initialChat) {
       updateChatListDom(initialChat, role);
+      let lastSendTs = 0;
+      const sendTextSafe = (txt) => {
+        const now = Date.now();
+        if (!txt || now - lastSendTs < 400) return;
+        lastSendTs = now;
+        SFX.click();
+        sendRoomChatMsg(code, role, txt);
+      };
       const sendNow = () => {
         const inp = document.getElementById("ol-chat-input");
         if (!inp || !inp.value.trim()) return;
         const txt = inp.value.trim();
         inp.value = "";
-        SFX.click();
-        sendRoomChatMsg(code, role, txt);
+        sendTextSafe(txt);
       };
       const sBtn = document.getElementById("btn-ol-chat-send");
       if (sBtn) sBtn.addEventListener("click", sendNow);
       const inp = document.getElementById("ol-chat-input");
       if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sendNow(); });
       document.querySelectorAll(".ol-qchat-btn").forEach(b => b.addEventListener("click", () => {
-        SFX.click(); sendRoomChatMsg(code, role, b.dataset.qchat);
+        sendTextSafe(b.dataset.qchat);
       }));
+      const expBtn = document.getElementById("btn-ol-chat-expand");
+      if (expBtn) expBtn.addEventListener("click", () => {
+        SFX.click();
+        if (onlineRoom) {
+          onlineRoom._chatExpanded = !onlineRoom._chatExpanded;
+          expBtn.textContent = onlineRoom._chatExpanded ? "⤡ 收合" : "⤢ 展開大字";
+          updateChatListDom((onlineRoom.data && onlineRoom.data.chat) || initialChat, role);
+        }
+      });
     }
 
     // --- READY ROOM (Auto-Arbitration + Local 3-2-1 + Live Game Switcher + Room Chat) ---
@@ -10227,7 +10358,7 @@
       const list = ["👏 好厲害", "🔥 要追上啦", "😱 好緊張", "🍮 加油加油"];
       return `
         <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-          ${list.map(s => `<button type="button" data-ol-st="${s}" class="ol-sticker-btn sanrio-btn px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-[11px] font-black text-pink-800">${s}</button>`).join("")}
+          ${list.map(s => `<button type="button" data-ol-st="${s}" class="ol-sticker-btn sanrio-btn px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-xs sm:text-sm font-black text-pink-800">${s}</button>`).join("")}
         </div>`;
     }
 
@@ -11661,7 +11792,7 @@
           if (typeof parsed !== "object" || parsed === null || typeof parsed.stars !== "number") {
             throw new Error("Invalid save");
           }
-          state = { ...defaultState, ...parsed };
+          state = { ...cloneDefaultState(), ...parsed };
           saveState();
           applyFontScale(state.fontScale || "md");
           renderHUD();
@@ -13438,8 +13569,8 @@
           </div>
         </div>
       `);
-      document.getElementById("btn-mono-again").addEventListener("click", () => { SFX.click(); openMonopolyGame(); });
-      document.getElementById("btn-mono-back").addEventListener("click", () => { SFX.click(); openSpecialHubModal(); });
+      document.getElementById("btn-mono-again").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openMonopolyGame(); });
+      document.getElementById("btn-mono-back").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openSpecialHubModal(); });
     }
 
     // ====== MODE 2: KNOWLEDGE MATCH-PAIR (知識配對連連看 v4.3.0 精簡淨化＋大字＋發音) ======
@@ -13674,6 +13805,9 @@
               <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200">
                 <strong class="text-rose-800">🔥 連勝氣勢＆英雄關注意</strong><br/>連續過關 <strong>5 場以上</strong>每場多 +1 孵蛋！英雄關（7～9 關）答錯扣 2 護盾、歸 0 會戰敗，記得帶「🛡️ 首錯結界」或「💖 回護盾」！
               </div>
+              <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
+                <strong class="text-sky-900">👑 隊長技能＆自動派最佳隊長</strong><br/>🍮 布丁狗擅長<strong>國／社（傷+15%、星+10%）</strong>；🐾 帕恰狗擅長<strong>數／自（傷+15%、+1 護盾）</strong>${state.cinnamonUnlocked ? "；☁️ 大耳狗擅長<strong>英文（傷+20%）與無限塔／淨化（傷+10%、4 連大招）</strong>" : ""}！開啟「✨ 自動派最佳隊長」會於出戰時自動換上最強隊長，出關自動切回你最愛的主頁隊長！
+              </div>
             </div>`
         },
         treasure: {
@@ -13712,7 +13846,7 @@
                 <strong class="text-amber-900">🎀 超強隱藏連攜＆散步收禮 🎁</strong><br/>同時放 <strong>小汪＋倉鼠（汪鼠拍檔）</strong> 或 <strong>小汪＋倉鼠＋龍貓（毛絨三寶）</strong>，每打 <strong>2 場</strong>就能回小屋點頭上的 <strong>🎁</strong> 收星星與道具！
               </div>
               <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-                <strong class="text-emerald-800">👑 升 Lv.5 戴皇冠＆免費取名</strong><br/>每隻寵物<strong>首次取名免費</strong>！在孵育所餵 <strong>400⭐ 草莓點心</strong>（3 顆升 1 級），Lv.3 起戰鬥 3 連擊會蹦出來喊名字幫忙打怪，Lv.5 戴皇冠！
+                <strong class="text-emerald-800">👑 升 Lv.5 戴皇冠＆天氣魔法球</strong><br/>每隻寵物<strong>首次取名免費</strong>！小屋右上角「🔮 天氣球」可切換櫻花、星空、飄雪、彩虹泡泡 4 種繪本特效${state.cinnamonUnlocked ? "，點大耳狗每天還有雲端見面禮 +5⭐ 與隨機低空飛翔喔" : ""}！
               </div>
             </div>`
         },
@@ -13741,7 +13875,7 @@
                 <strong>📱 同機雙人 5 玩法：</strong>手機平放桌面就能玩 <strong>180° 面對面巨無霸布丁拔河</strong>、<strong>3×3 策略奪地</strong>、<strong>接力傳炸彈</strong>、<strong>180HP 協力魔王</strong> 與 <strong>60 秒搶答</strong>！還有 <strong>🐣 親子 1.5 秒讓分</strong> 與 <strong>🔤 大字切換</strong>！
               </div>
               <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200">
-                <strong>🌐 雙手機連線 8 玩法：</strong>房主開房會拿到 <strong>4 碼房號</strong> 與 <strong>LINE 邀請連結</strong>，朋友輸入房號即可進房！進房後可 <strong>💬 打字聊天</strong>、<strong>免重連直接在房內換 8 種遊戲</strong>，雙方按「✋ 我準備好了」就會 3-2-1 同步開戰！
+                <strong>🌐 雙手機連線 8 玩法：</strong>房主開房會拿到 <strong>4 碼房號</strong> 與 <strong>LINE 邀請連結</strong>，朋友輸入房號即可進房！進房可 <strong>💬 大字展開聊天（附 🔊 朗讀對方訊息）</strong>、<strong>免重連切換 8 種遊戲</strong>，雙方按準備就 3-2-1 同步開戰！
               </div>
               <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
                 <strong>🎁 獎勵與四大特訓：</strong>雙人／連線共用每日 <strong>5 場滿星額度</strong>；單人特訓（是非快打、知識配對、心算大鍵盤、英文自然發音拼字）共用每日 <strong>3 場滿星</strong>，邊玩邊孵寵物蛋超好玩！
@@ -13756,6 +13890,7 @@
               <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><strong>2. 背包道具別囤著不用：</strong>備用盾上限 10、雙倍糖上限 10、跳題卡上限 5；滿袋再撿到會自動換成 <strong>+50 ⭐</strong>，大魔王關放心開雙倍糖最賺！</div>
               <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200"><strong>3. 考前衝刺神器：</strong>點進「📊 戰力分析」，可以直接看到弱點單元並<strong>一鍵直達特訓</strong>，還能複製「親子學習週報」給爸媽看！</div>
               <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><strong>4. 跨年級規則：</strong>小屋、100 寶物、6 隻寵物與星星全 6 年級共用；切回低於主修年級複習時星星折算 30% 防溢出。</div>
+              <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200"><strong>5. 護眼、大字＆雲端防丟保護：</strong>頂部可切換<strong>標準／大字／特大</strong>字體與地圖大字列表；家長可設 <strong>PIN 碼護眼計時</strong>；跨裝置登入自動偵測較新進度、登出前先存檔並自動保留急救快照！</div>
             </div>`
         }
       };
@@ -15027,17 +15162,34 @@
       document.getElementById("tab-world3").addEventListener("click", () => { SFX.click(); switchWorld(3); });
 
       document.getElementById("select-purin").addEventListener("click", () => {
-        SFX.click(); state.hero = "purin"; saveState(); renderHUD();
+        SFX.click(); _autoCapPrevHero = null; state.hero = "purin"; saveState(); renderHUD();
       });
       document.getElementById("select-pochacco").addEventListener("click", () => {
-        SFX.click(); state.hero = "pochacco"; saveState(); renderHUD();
+        SFX.click(); _autoCapPrevHero = null; state.hero = "pochacco"; saveState(); renderHUD();
       });
       const selCinn = document.getElementById("select-cinnamon");
       if (selCinn) selCinn.addEventListener("click", () => {
         SFX.click();
-        if (!state.cinnamonUnlocked) { openMysteryHeroClueModal(); return; }
-        state.hero = "cinnamon"; saveState(); renderHUD();
+        if (!state.cinnamonUnlocked) {
+          if (typeof getCinnamonUnlockProgress === "function" && getCinnamonUnlockProgress().qualified) {
+            openCinnamonAwakenModal();
+          } else {
+            openMysteryHeroClueModal();
+          }
+          return;
+        }
+        _autoCapPrevHero = null; state.hero = "cinnamon"; saveState(); renderHUD();
       });
+      const hudStClr = document.getElementById("hud-stat-cleared");
+      if (hudStClr) hudStClr.addEventListener("click", () => {
+        SFX.click();
+        const ms = document.getElementById("world-map-section");
+        if (ms) ms.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      const hudStTr = document.getElementById("hud-stat-treasures");
+      if (hudStTr) hudStTr.addEventListener("click", () => { SFX.click(); openDexModal(); });
+      const hudStAch = document.getElementById("hud-stat-ach");
+      if (hudStAch) hudStAch.addEventListener("click", () => { SFX.click(); openAchievementsModal(); });
       const autoCapBtn = document.getElementById("btn-toggle-autocaptain");
       if (autoCapBtn) autoCapBtn.addEventListener("click", () => {
         SFX.click(); state.autoCaptain = !state.autoCaptain; saveState(); renderHUD();
@@ -15252,13 +15404,7 @@
       } catch (e) {}
     }
 
-    function escapeHtmlSafe(s) {
-      return String(s == null ? "" : s)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    /* escapeHtmlSafe defined once above */
 
     function normalizeVocabWord(raw) {
       const w = String((raw && raw.word) || "").trim();
@@ -15866,12 +16012,13 @@
       `);
       document.getElementById("vdf-retry").addEventListener("click", () => {
         SFX.click();
+        if (maybeTriggerPendingEyeRest()) return;
         if (modeKey === "flash") startVocabFlashcard(deckId, onlyWeak);
         else if (modeKey === "listen") startVocabListenQuiz(deckId, onlyWeak);
         else if (modeKey === "spell") startVocabSpelling(deckId, onlyWeak, "syllable");
         else startVocabSentenceQuiz(deckId, onlyWeak);
       });
-      document.getElementById("vdf-hub").addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
+      document.getElementById("vdf-hub").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; openVocabDojoHub("active"); });
     }
 
     // Stage 1: 🔊 記憶閃卡
@@ -17348,7 +17495,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.1.2";
+    const APP_VERSION = "v5.2.0";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
