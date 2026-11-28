@@ -2758,18 +2758,100 @@
 
     // ====== DYNAMIC PARAMETRIC MATH GENERATOR (SCHEME 3 DUAL-TRACK) ======
     function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-    function buildDynOpts(corr, wrongs) {
-      const uniq = [corr];
+    function buildDynOpts(correctStr, wrongs) {
+      const uniq = [String(correctStr).trim()];
       for (const w of wrongs) {
-        if (w !== corr && !uniq.includes(w)) uniq.push(w);
-        if (uniq.length === 4) break;
+        const s = String(w).trim();
+        if (s && !uniq.includes(s)) uniq.push(s);
+        if (uniq.length >= 4) break;
       }
-      while (uniq.length < 4) uniq.push(corr + " ");
+      // Safe numeric fallback if any distractors collided (never pad with spaces!)
+      const mNum = String(correctStr).trim().match(/^(-?\d+(?:\.\d+)?)(.*)$/);
+      let step = 1;
+      while (uniq.length < 4) {
+        if (mNum) {
+          const base = Number(mNum[1]);
+          const decimals = (mNum[1].split(".")[1] || "").length;
+          const delta = decimals > 0 ? step / Math.pow(10, decimals) : step;
+          const candNum = (base + delta).toFixed(decimals);
+          const cand = `${candNum}${mNum[2]}`;
+          if (!uniq.includes(cand)) uniq.push(cand);
+          step++;
+        } else {
+          uniq.push(`選項${uniq.length + 1}`);
+        }
+      }
       const shuffled = shuffle(uniq);
-      return { opts: shuffled, ans: shuffled.indexOf(corr) };
+      return { opts: shuffled, ans: shuffled.indexOf(String(correctStr).trim()) };
     }
 
     function generateDynamicMathQuestion(stageId) {
+      if (CLOUD_GRADE === "G1") {
+        // Grade 1 dynamic math (Taiwan 108 curriculum: within 20 add/sub, no-carry tens/ones, whole/half hour, coins, length compare; NO mul/div/fractions)
+        if (stageId === "S1" || stageId === "S2") {
+          if (Math.random() < 0.55) {
+            const a = randInt(2, 6), b = randInt(1, 10 - a), val = a + b;
+            const { opts, ans } = buildDynOpts(String(val), [String(val + 1), String(Math.max(0, val - 1)), String(val + 2), String(Math.max(0, val - 2))]);
+            return { q: `【動態數學】算算看：${a} + ${b} = ？`, opts, ans, hint: "可以伸出手指頭一起數數看喔！", explain: `${a} + ${b} = ${val}。`, tag: "10以內加法", isDynamic: true };
+          } else {
+            const a = randInt(4, 10), b = randInt(1, a - 1), val = a - b;
+            const { opts, ans } = buildDynOpts(String(val), [String(val + 1), String(Math.max(0, val - 1)), String(val + 2), String(a)]);
+            return { q: `【動態數學】算算看：${a} - ${b} = ？`, opts, ans, hint: `從 ${a} 往下倒數 ${b} 個數！`, explain: `${a} - ${b} = ${val}。`, tag: "10以內減法", isDynamic: true };
+          }
+        }
+        if (stageId === "S3" || stageId === "S4") {
+          if (Math.random() < 0.55) {
+            const a = randInt(6, 9), b = randInt(11 - a, 9), val = a + b;
+            const { opts, ans } = buildDynOpts(String(val), [String(val + 1), String(val - 1), String(val + 2), String(val - 2)]);
+            return { q: `【動態數學】算算看：${a} + ${b} = ？`, opts, ans, hint: `先把 ${a} 湊成 10，再加上剩下的數！`, explain: `${a} + ${b} = ${val}。`, tag: "18以內加法", isDynamic: true };
+          } else {
+            const a = randInt(11, 18), b = randInt(a - 9, 9), val = a - b;
+            const { opts, ans } = buildDynOpts(String(val), [String(val + 1), String(Math.max(1, val - 1)), String(val + 2), String(val + 3)]);
+            return { q: `【動態數學】算算看：${a} - ${b} = ？`, opts, ans, hint: `先把 ${a} 分成 10 和 ${a - 10}，用 10 減 ${b} 再加上 ${a - 10}！`, explain: `${a} - ${b} = ${val}。`, tag: "18以內減法", isDynamic: true };
+          }
+        }
+        if (stageId === "S5") {
+          if (Math.random() < 0.5) {
+            const tens = randInt(1, 5) * 10, u = randInt(1, 4), b = randInt(1, 5), a = tens + u, val = a + b;
+            const { opts, ans } = buildDynOpts(String(val), [String(val + 1), String(val - 1), String(val + 10), String(Math.max(1, val - 10))]);
+            return { q: `【動態數學】算算看：${a} + ${b} = ？`, opts, ans, hint: "十位不變，個位加個位就好喔！", explain: `${a} + ${b} = ${val}。`, tag: "不進位加法", isDynamic: true };
+          } else {
+            const t1 = randInt(1, 5) * 10, t2 = randInt(1, 4) * 10, val = t1 + t2;
+            const { opts, ans } = buildDynOpts(String(val), [String(val + 10), String(Math.max(10, val - 10)), String(val + 20), String(t1 + (t2 / 10))]);
+            return { q: `【動態數學】算算看：${t1} + ${t2} = ？`, opts, ans, hint: `${t1 / 10} 個十加 ${t2 / 10} 個十是多少？`, explain: `${t1} + ${t2} = ${val}。`, tag: "整十加法", isDynamic: true };
+          }
+        }
+        if (stageId === "S6") {
+          const a = randInt(5, 14), diff = randInt(2, 6), b = a + diff;
+          const { opts, ans } = buildDynOpts(`${diff} 公分`, [`${diff + 1} 公分`, `${Math.max(1, diff - 1)} 公分`, `${a + b} 公分`]);
+          return { q: `【動態數學】紅筆長 ${b} 公分，藍筆長 ${a} 公分，紅筆比藍筆長幾公分？`, opts, ans, hint: `用大數字減小數字：${b} - ${a}。`, explain: `${b} - ${a} = ${diff} 公分。`, tag: "長度比較", isDynamic: true };
+        }
+        if (stageId === "S7") {
+          const h = randInt(1, 11);
+          if (Math.random() < 0.5) {
+            const { opts, ans } = buildDynOpts(`${h} 點鐘`, [`${h} 點半`, `${h + 1} 點鐘`, `${h === 1 ? 12 : h - 1} 點鐘`, `${h + 1} 點半`]);
+            return { q: `【動態數學】時鐘的短針指著 ${h}，長針指著 12，現在是幾點鐘？`, opts, ans, hint: "長針指著 12 就是整點喔！", explain: `短針指著 ${h}、長針指著 12，是 ${h} 點鐘。`, tag: "認識整點", isDynamic: true };
+          } else {
+            const { opts, ans } = buildDynOpts(`${h} 點半`, [`${h} 點鐘`, `${h + 1} 點半`, `${h + 1} 點鐘`]);
+            return { q: `【動態數學】時鐘的短針在 ${h} 和 ${h + 1} 之間，長針指著 6，現在是幾點？`, opts, ans, hint: "長針指著 6 就是半點喔！", explain: `短針過了 ${h}、長針指著 6，是 ${h} 點半。`, tag: "認識半點", isDynamic: true };
+          }
+        }
+        if (stageId === "S8") {
+          const tens = randInt(1, 4), fives = randInt(0, 1), ones = randInt(1, 4), val = tens * 10 + fives * 5 + ones;
+          const { opts, ans } = buildDynOpts(`${val} 元`, [`${val + 5} 元`, `${Math.max(1, val - 5)} 元`, `${val + 10} 元`]);
+          const fiveTxt = fives ? `、1 個 5 元` : "";
+          return { q: `【動態數學】撲滿裡有 ${tens} 個 10 元${fiveTxt}和 ${ones} 個 1 元，共有多少元？`, opts, ans, hint: "10 元十個十個數，再加上 5 元和 1 元！", explain: `${tens * 10}${fives ? " + 5" : ""} + ${ones} = ${val} 元。`, tag: "認識錢幣", isDynamic: true };
+        }
+        if (Math.random() < 0.5) {
+          const a = randInt(6, 11), b = randInt(3, 8), val = a + b;
+          const { opts, ans } = buildDynOpts(`${val} 顆`, [`${val + 1} 顆`, `${val - 1} 顆`, `${val + 2} 顆`]);
+          return { q: `【動態數學】布丁狗有 ${a} 顆草莓，帕恰狗又送他 ${b} 顆，現在共有幾顆草莓？`, opts, ans, hint: `合起來用加法：${a} + ${b}。`, explain: `${a} + ${b} = ${val} 顆。`, tag: "生活加法", isDynamic: true };
+        } else {
+          const a = randInt(11, 18), b = randInt(3, 7), val = a - b;
+          const { opts, ans } = buildDynOpts(`${val} 顆`, [`${val + 1} 顆`, `${Math.max(1, val - 1)} 顆`, `${a + b} 顆`]);
+          return { q: `【動態數學】盤子裡原本有 ${a} 顆餅乾，吃掉了 ${b} 顆，還剩下幾顆餅乾？`, opts, ans, hint: `吃掉變少了，用減法：${a} - ${b}。`, explain: `${a} - ${b} = ${val} 顆。`, tag: "生活減法", isDynamic: true };
+        }
+      }
       if (CLOUD_GRADE === "G3") {
         if (stageId === "S1") {
           const a = randInt(1200, 4800), b = randInt(600, 3500), val = a + b;
@@ -2830,44 +2912,68 @@
         }
         const p1 = randInt(18, 42), c1 = randInt(2, 5), p2 = randInt(22, 55), c2 = randInt(2, 4);
         const cost = p1 * c1 + p2 * c2, pay = (Math.floor(cost / 100) + 1) * 100 + (cost % 100 === 0 ? 100 : 0), val = pay - cost;
-        const { opts, ans } = buildDynOpts(`${val} 元`, [`${val + 10} 元`, `${Math.max(1, val - 10)} 元`, `${cost} 元`]);
+        const { opts, ans } = buildDynOpts(`${val} 元`, [`${val + 10} 元`, `${Math.max(1, val - 10)} 元`, `${cost} 元`, `${val + 20} 元`, `${Math.max(2, val - 5)} 元`]);
         return { q: `【動態數學】買 ${c1} 個 ${p1} 元點心與 ${c2} 本 ${p2} 元筆記本，付 ${pay} 元應找回幾元？`, opts, ans, hint: "先算總共花多少元，再用付的錢減。", explain: `總價 ${p1}×${c1}+${p2}×${c2}=${cost} 元，${pay}-${cost}=${val} 元。`, tag: "綜合應用", isDynamic: true };
-      } else {
-        // Grade 2 dynamic math
+      }
+      if (CLOUD_GRADE === "G5" || CLOUD_GRADE === "G6") {
         if (stageId === "S1" || stageId === "S2") {
-          const a = randInt(24, 68), b = randInt(15, 31), val = a + b;
-          const { opts, ans } = buildDynOpts(String(val), [String(val + 10), String(Math.max(1, val - 10)), String(val + 1)]);
-          return { q: `【動態數學】計算：${a} + ${b} = ？`, opts, ans, hint: "個位加個位，滿十進位到十位喔！", explain: `${a} + ${b} = ${val}。`, tag: "二位數加減", isDynamic: true };
+          const a = randInt(125, 395), b = randInt(12, 28), val = a * b;
+          const { opts, ans } = buildDynOpts(String(val), [String(val + 100), String(val - 100), String(val + b), String(val + 10)]);
+          return { q: `【動態數學】計算：${a} × ${b} = ？`, opts, ans, hint: "分位直式相乘再相加。", explain: `${a} × ${b} = ${val}。`, tag: "大數乘法", isDynamic: true };
         }
         if (stageId === "S3" || stageId === "S4") {
-          const a = stageId === "S3" ? randInt(2, 5) : randInt(6, 9), b = randInt(2, 9), val = a * b;
-          const { opts, ans } = buildDynOpts(String(val), [String(val + a), String(Math.max(1, val - a)), String(val + 2)]);
-          return { q: `【動態數學】九九乘法：${a} × ${b} = ？`, opts, ans, hint: `想想 ${a} 的九九乘法口訣！`, explain: `${a} × ${b} = ${val}。`, tag: "九九乘法", isDynamic: true };
+          const a = randInt(12, 48), b = randInt(2, 9), val = ((a * b) / 10).toFixed(1);
+          const { opts, ans } = buildDynOpts(val, [((a * b + 10) / 10).toFixed(1), ((a * b + b) / 10).toFixed(1), (Math.max(1, a * b - 10) / 10).toFixed(1)]);
+          return { q: `【動態數學】計算：${(a / 10).toFixed(1)} × ${b} = ？`, opts, ans, hint: "先當整數相乘，再點回一位小數。", explain: `${(a / 10).toFixed(1)} × ${b} = ${val}。`, tag: "小數乘法", isDynamic: true };
         }
-        if (stageId === "S5") {
-          const s = randInt(3, 12), val = s * 4;
-          const { opts, ans } = buildDynOpts(`${val} 公分`, [`${s * 3} 公分`, `${s * 2} 公分`, `${val + 4} 公分`]);
-          return { q: `【動態數學】每邊長 ${s} 公分的正方形卡片，四條邊合起來一共幾公分？`, opts, ans, hint: "正方形有 4 條一樣長的邊。", explain: `${s} × 4 = ${val} 公分。`, tag: "圖形邊長", isDynamic: true };
+        if (stageId === "S5" || stageId === "S6") {
+          const base = randInt(4, 15) * 2, h = randInt(5, 16), val = (base * h) / 2;
+          const { opts, ans } = buildDynOpts(`${val} 平方公分`, [`${base * h} 平方公分`, `${val + base} 平方公分`, `${Math.max(5, val - h)} 平方公分`]);
+          return { q: `【動態數學】底 ${base} 公分、高 ${h} 公分的三角形，面積是多少平方公分？`, opts, ans, hint: "三角形面積 = 底 × 高 ÷ 2。", explain: `${base} × ${h} ÷ 2 = ${val} 平方公分。`, tag: "三角形面積", isDynamic: true };
         }
-        if (stageId === "S6") {
-          const n = [2, 3, 4, 5, 6, 8, 10][randInt(0, 6)];
-          const { opts, ans } = buildDynOpts(`1/${n} 個`, [`1/${n + 1} 個`, `${n}/1 個`, `2/${n} 個`]);
-          return { q: `【動態數學】把 1 個草莓蛋糕平分成 ${n} 份，其中 1 份是幾個蛋糕？`, opts, ans, hint: `平分成 ${n} 份，1 份就是 ${n} 分之 1。`, explain: `平分成 ${n} 份，1 份是 1/${n} 個。`, tag: "幾分之一", isDynamic: true };
+        if (stageId === "S7" || stageId === "S8") {
+          const price = randInt(2, 9) * 100, pct = [10, 20, 25, 30, 50][randInt(0, 4)], val = (price * (100 - pct)) / 100;
+          const { opts, ans } = buildDynOpts(`${val} 元`, [`${price - pct} 元`, `${val + 20} 元`, `${Math.max(10, val - 20)} 元`, `${val + 50} 元`, `${price - 10} 元`]);
+          return { q: `【動態數學】定價 ${price} 元的文具盒，優惠減價 ${pct}%，售價是多少元？`, opts, ans, hint: `先算出折扣後剩 ${100 - pct}%，再乘上定價。`, explain: `${price} × ${100 - pct}% = ${val} 元。`, tag: "百分率應用", isDynamic: true };
         }
-        if (stageId === "S7") {
-          const h = randInt(1, 11), num = randInt(1, 11), m = num * 5;
-          const { opts, ans } = buildDynOpts(`${h} 點 ${m} 分`, [`${h} 點 ${num} 分`, `${h + 1} 點 ${m} 分`, `${h} 點 ${(m + 5) % 60} 分`]);
-          return { q: `【動態數學】時針在 ${h} 和 ${h + 1} 之間，分針指著數字 ${num}，現在是幾點幾分？`, opts, ans, hint: "分針每走 1 大格代表 5 分鐘。", explain: `${num} × 5 = ${m} 分，現在是 ${h} 點 ${m} 分。`, tag: "認識鐘面", isDynamic: true };
-        }
-        if (stageId === "S8") {
-          const m = randInt(1, 7), cm = randInt(10, 90), val = m * 100 + cm;
-          const { opts, ans } = buildDynOpts(`${val} 公分`, [`${m * 10 + cm} 公分`, `${val + 10} 公分`, `${val + 100} 公分`]);
-          return { q: `【動態數學】繩子長 ${m} 公尺 ${cm} 公分，合起來是幾公分？`, opts, ans, hint: "1 公尺 = 100 公分。", explain: `${m} × 100 + ${cm} = ${val} 公分。`, tag: "長度換算", isDynamic: true };
-        }
-        const a = randInt(3, 9), b = randInt(2, 8), c = randInt(4, 15), val = a * b + c;
-        const { opts, ans } = buildDynOpts(`${val} 顆`, [`${val + a} 顆`, `${Math.max(1, val - c)} 顆`, `${a + b + c} 顆`]);
-        return { q: `【動態數學】有 ${b} 盒糖果，每盒 ${a} 顆，又多買了 ${c} 顆，現在共有幾顆？`, opts, ans, hint: "先乘出幾盒共幾顆，再加上多買的。", explain: `${a}×${b}+${c} = ${val} 顆。`, tag: "兩步驟應用", isDynamic: true };
+        const speed = randInt(40, 80), hr = randInt(2, 5), val = speed * hr;
+        const { opts, ans } = buildDynOpts(`${val} 公里`, [`${val + speed} 公里`, `${Math.max(10, val - speed)} 公里`, `${speed + hr} 公里`]);
+        return { q: `【動態數學】汽車以時速 ${speed} 公里行駛 ${hr} 小時，一共走了幾公里？`, opts, ans, hint: "距離 = 速率 × 時間。", explain: `${speed} × ${hr} = ${val} 公里。`, tag: "速率計算", isDynamic: true };
       }
+      // Grade 2 dynamic math (Taiwan 108 curriculum: within 100 add/sub, 9x9 mul, perimeter, unit fraction, 5-min clock, m-cm)
+      if (stageId === "S1" || stageId === "S2") {
+        const a = randInt(21, 58), b = randInt(12, Math.min(39, 99 - a)), val = a + b;
+        const { opts, ans } = buildDynOpts(String(val), [String(val + 10), String(Math.max(1, val - 10)), String(val + 1)]);
+        return { q: `【動態數學】計算：${a} + ${b} = ？`, opts, ans, hint: "個位加個位，滿十進位到十位喔！", explain: `${a} + ${b} = ${val}。`, tag: "二位數加減", isDynamic: true };
+      }
+      if (stageId === "S3" || stageId === "S4") {
+        const a = stageId === "S3" ? randInt(2, 5) : randInt(6, 9), b = randInt(2, 9), val = a * b;
+        const { opts, ans } = buildDynOpts(String(val), [String(val + a), String(Math.max(1, val - a)), String(val + 2), String(val + 1), String(val + b)]);
+        return { q: `【動態數學】九九乘法：${a} × ${b} = ？`, opts, ans, hint: `想想 ${a} 的九九乘法口訣！`, explain: `${a} × ${b} = ${val}。`, tag: "九九乘法", isDynamic: true };
+      }
+      if (stageId === "S5") {
+        const s = randInt(3, 12), val = s * 4;
+        const { opts, ans } = buildDynOpts(`${val} 公分`, [`${s * 3} 公分`, `${s * 2} 公分`, `${val + 4} 公分`]);
+        return { q: `【動態數學】每邊長 ${s} 公分的正方形卡片，四條邊合起來一共幾公分？`, opts, ans, hint: "正方形有 4 條一樣長的邊。", explain: `${s} × 4 = ${val} 公分。`, tag: "圖形邊長", isDynamic: true };
+      }
+      if (stageId === "S6") {
+        const n = [2, 3, 4, 5, 6, 8, 10][randInt(0, 6)];
+        const { opts, ans } = buildDynOpts(`1/${n} 個`, [`1/${n + 1} 個`, `${n}/1 個`, `2/${n} 個`]);
+        return { q: `【動態數學】把 1 個草莓蛋糕平分成 ${n} 份，其中 1 份是幾個蛋糕？`, opts, ans, hint: `平分成 ${n} 份，1 份就是 ${n} 分之 1。`, explain: `平分成 ${n} 份，1 份是 1/${n} 個。`, tag: "幾分之一", isDynamic: true };
+      }
+      if (stageId === "S7") {
+        const h = randInt(1, 11), num = randInt(1, 11), m = num * 5;
+        const { opts, ans } = buildDynOpts(`${h} 點 ${m} 分`, [`${h} 點 ${num} 分`, `${h + 1} 點 ${m} 分`, `${h} 點 ${(m + 5) % 60} 分`]);
+        return { q: `【動態數學】時針在 ${h} 和 ${h + 1} 之間，分針指著數字 ${num}，現在是幾點幾分？`, opts, ans, hint: "分針每走 1 大格代表 5 分鐘。", explain: `${num} × 5 = ${m} 分，現在是 ${h} 點 ${m} 分。`, tag: "認識鐘面", isDynamic: true };
+      }
+      if (stageId === "S8") {
+        const m = randInt(1, 7), cm = randInt(10, 90), val = m * 100 + cm;
+        const { opts, ans } = buildDynOpts(`${val} 公分`, [`${m * 10 + cm} 公分`, `${val + 10} 公分`, `${val + 100} 公分`]);
+        return { q: `【動態數學】繩子長 ${m} 公尺 ${cm} 公分，合起來是幾公分？`, opts, ans, hint: "1 公尺 = 100 公分。", explain: `${m} × 100 + ${cm} = ${val} 公分。`, tag: "長度換算", isDynamic: true };
+      }
+      const a = randInt(3, 9), b = randInt(2, 8), c = randInt(4, 15), val = a * b + c;
+      const { opts, ans } = buildDynOpts(`${val} 顆`, [`${val + a} 顆`, `${Math.max(1, val - c)} 顆`, `${a + b + c} 顆`]);
+      return { q: `【動態數學】有 ${b} 盒糖果，每盒 ${a} 顆，又多買了 ${c} 顆，現在共有幾顆？`, opts, ans, hint: "先乘出幾盒共幾顆，再加上多買的。", explain: `${a}×${b}+${c} = ${val} 顆。`, tag: "兩步驟應用", isDynamic: true };
     }
 
     // ====== CLOUD SAVE CONFIG (Google Apps Script) ======
@@ -9161,9 +9267,12 @@
       const g = Number(gradeNum) || 3;
       const opPick = rng();
       let a, b, expr, ans;
-      if (g <= 2) {
-        if (opPick < 0.55) { a = 5 + Math.floor(rng() * 45); b = 3 + Math.floor(rng() * 35); expr = `${a} + ${b}`; ans = a + b; }
-        else { a = 20 + Math.floor(rng() * 60); b = 3 + Math.floor(rng() * (a - 5)); expr = `${a} − ${b}`; ans = a - b; }
+      if (g <= 1) {
+        if (opPick < 0.55) { a = 2 + Math.floor(rng() * 10); b = 1 + Math.floor(rng() * Math.max(1, Math.min(9, 20 - a))); expr = `${a} + ${b}`; ans = a + b; }
+        else { a = 5 + Math.floor(rng() * 14); b = 1 + Math.floor(rng() * Math.max(1, a - 1)); expr = `${a} − ${b}`; ans = a - b; }
+      } else if (g === 2) {
+        if (opPick < 0.55) { a = 10 + Math.floor(rng() * 45); b = 5 + Math.floor(rng() * Math.max(1, Math.min(40, 99 - a))); expr = `${a} + ${b}`; ans = a + b; }
+        else { a = 20 + Math.floor(rng() * 65); b = 5 + Math.floor(rng() * Math.max(1, a - 10)); expr = `${a} − ${b}`; ans = a - b; }
       } else if (g <= 4) {
         if (opPick < 0.35) { a = 15 + Math.floor(rng() * 80); b = 12 + Math.floor(rng() * 75); expr = `${a} + ${b}`; ans = a + b; }
         else if (opPick < 0.65) { a = 35 + Math.floor(rng() * 90); b = 10 + Math.floor(rng() * (a - 12)); expr = `${a} − ${b}`; ans = a - b; }
@@ -11407,18 +11516,52 @@
     let mathState = null;
 
     function generateMentalMathProblem(level) {
-      const isG2 = CLOUD_GRADE === "G1" || CLOUD_GRADE === "G2";
+      const isG1 = CLOUD_GRADE === "G1";
+      const isG2 = CLOUD_GRADE === "G2";
       const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+      if (isG1) {
+        // Grade 1: strictly within 20 add/sub & no-carry tens/ones (NO mul/div)
+        if (level === "easy") {
+          if (randInt(0, 1) === 0) {
+            const a = randInt(1, 6), b = randInt(1, 10 - a);
+            return { expr: `${a} + ${b}`, ans: a + b, tag: "10以內加法" };
+          } else {
+            const a = randInt(3, 10), b = randInt(1, a - 1);
+            return { expr: `${a} - ${b}`, ans: a - b, tag: "10以內減法" };
+          }
+        } else if (level === "normal") {
+          if (randInt(0, 1) === 0) {
+            const a = randInt(5, 12), b = randInt(2, Math.min(9, 20 - a));
+            return { expr: `${a} + ${b}`, ans: a + b, tag: "20以內加法" };
+          } else {
+            const a = randInt(10, 19), b = randInt(2, Math.min(9, a - 1));
+            return { expr: `${a} - ${b}`, ans: a - b, tag: "20以內減法" };
+          }
+        } else {
+          const t = randInt(0, 2);
+          if (t === 0) {
+            const tens = randInt(1, 4) * 10, u = randInt(1, 4), b = randInt(1, 5), a = tens + u;
+            return { expr: `${a} + ${b}`, ans: a + b, tag: "不進位加法" };
+          } else if (t === 1) {
+            const tens = randInt(1, 4) * 10, u = randInt(5, 9), b = randInt(1, u - 1), a = tens + u;
+            return { expr: `${a} - ${b}`, ans: a - b, tag: "不退位減法" };
+          } else {
+            const a = randInt(5, 11), b = randInt(2, Math.min(7, 18 - a)), c = randInt(1, Math.min(6, a + b - 2));
+            return { expr: `${a} + ${b} - ${c}`, ans: a + b - c, tag: "20以內連算" };
+          }
+        }
+      }
 
       if (isG2) {
         if (level === "easy") {
           const t = randInt(0, 2);
           if (t === 0) {
-            const a = randInt(3, 15), b = randInt(2, 15);
-            return { expr: `${a} + ${b}`, ans: a + b, tag: "基礎加法" };
+            const a = randInt(3, 12), b = randInt(2, Math.min(9, 20 - a));
+            return { expr: `${a} + ${b}`, ans: a + b, tag: "20以內加法" };
           } else if (t === 1) {
-            const b = randInt(2, 12), ans = randInt(2, 15), a = b + ans;
-            return { expr: `${a} - ${b}`, ans, tag: "基礎減法" };
+            const b = randInt(2, 9), ans = randInt(2, 11), a = b + ans;
+            return { expr: `${a} - ${b}`, ans, tag: "20以內減法" };
           } else {
             const a = randInt(2, 5), b = randInt(2, 9);
             return { expr: `${a} × ${b}`, ans: a * b, tag: "基礎乘法" };
@@ -11426,11 +11569,11 @@
         } else if (level === "normal") {
           const t = randInt(0, 2);
           if (t === 0) {
-            const a = randInt(14, 58), b = randInt(12, 39);
-            return { expr: `${a} + ${b}`, ans: a + b, tag: "兩位數加法" };
+            const a = randInt(14, 58), b = randInt(12, Math.min(39, 99 - a));
+            return { expr: `${a} + ${b}`, ans: a + b, tag: "100以內加法" };
           } else if (t === 1) {
             const a = randInt(35, 95), b = randInt(12, a - 8);
-            return { expr: `${a} - ${b}`, ans: a - b, tag: "兩位數減法" };
+            return { expr: `${a} - ${b}`, ans: a - b, tag: "100以內減法" };
           } else {
             const a = randInt(2, 9), b = randInt(2, 9);
             return { expr: `${a} × ${b}`, ans: a * b, tag: "九九乘法" };
@@ -11449,7 +11592,7 @@
           }
         }
       } else {
-        // Grade 4
+        // Grade 3-6
         if (level === "easy") {
           const t = randInt(0, 3);
           if (t === 0) {
@@ -11528,20 +11671,46 @@
     }
 
     function genFocusedMentalMath(level, focus = "all") {
+      const isG1 = CLOUD_GRADE === "G1";
+      const isG2 = CLOUD_GRADE === "G2";
       if (focus === "all") return generateMentalMathProblem(level);
-      const isG2 = CLOUD_GRADE === "G1" || CLOUD_GRADE === "G2";
       const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-      if (focus === "addsub") {
-        const maxN = level === "easy" ? (isG2 ? 20 : 80) : (level === "normal" ? (isG2 ? 90 : 250) : 500);
+      if (focus === "addsub" || (isG1 && (focus === "mul" || focus === "div"))) {
+        if (isG1) {
+          if (level === "easy") {
+            if (Math.random() < 0.5) { const a = r(1, 6), b = r(1, 10 - a); return { expr: `${a} + ${b}`, ans: a + b }; }
+            const a = r(3, 10), b = r(1, a - 1); return { expr: `${a} − ${b}`, ans: a - b };
+          }
+          if (level === "normal") {
+            if (Math.random() < 0.5) { const a = r(5, 12), b = r(2, Math.min(9, 20 - a)); return { expr: `${a} + ${b}`, ans: a + b }; }
+            const a = r(10, 19), b = r(2, Math.min(9, a - 1)); return { expr: `${a} − ${b}`, ans: a - b };
+          }
+          if (Math.random() < 0.5) { const t = r(1, 4) * 10, u = r(1, 4), b = r(1, 5); return { expr: `${t + u} + ${b}`, ans: t + u + b }; }
+          const t = r(1, 4) * 10, u = r(5, 9), b = r(1, u - 1); return { expr: `${t + u} − ${b}`, ans: t + u - b };
+        }
+        if (isG2) {
+          if (level === "easy") {
+            if (Math.random() < 0.5) { const a = r(3, 12), b = r(2, Math.min(9, 20 - a)); return { expr: `${a} + ${b}`, ans: a + b }; }
+            const a = r(10, 20), b = r(2, a - 2); return { expr: `${a} − ${b}`, ans: a - b };
+          }
+          if (Math.random() < 0.5) { const a = r(12, 58), b = r(8, Math.min(40, 99 - a)); return { expr: `${a} + ${b}`, ans: a + b }; }
+          const a = r(25, 95), b = r(8, a - 6); return { expr: `${a} − ${b}`, ans: a - b };
+        }
+        const maxN = level === "easy" ? 80 : (level === "normal" ? 250 : 500);
         if (Math.random() < 0.5) { const a = r(5, maxN), b = r(4, Math.max(10, Math.floor(maxN * 0.8))); return { expr: `${a} + ${b}`, ans: a + b }; }
         const a = r(15, maxN), b = r(3, a - 2); return { expr: `${a} − ${b}`, ans: a - b };
       }
       if (focus === "mul") {
+        if (isG2) {
+          if (level === "easy") { const a = r(2, 5), b = r(2, 9); return { expr: `${a} × ${b}`, ans: a * b }; }
+          if (level === "normal") { const a = r(2, 9), b = r(2, 9); return { expr: `${a} × ${b}`, ans: a * b }; }
+          const a = r(6, 9), b = r(6, 9); return { expr: `${a} × ${b}`, ans: a * b };
+        }
         if (level === "easy") { const a = r(2, 9), b = r(2, 9); return { expr: `${a} × ${b}`, ans: a * b }; }
         if (level === "normal") { const a = r(11, 35), b = r(2, 9); return { expr: `${a} × ${b}`, ans: a * b }; }
         const a = r(12, 29), b = r(6, 15); return { expr: `${a} × ${b}`, ans: a * b };
       }
-      // div
+      // div (G3+)
       const b = r(2, 9);
       const q = level === "easy" ? r(2, 9) : (level === "normal" ? r(6, 18) : r(12, 35));
       return { expr: `${b * q} ÷ ${b}`, ans: q };
@@ -11549,8 +11718,13 @@
 
     function openMathKeypadLauncher() {
       stopMathTimer();
-      const isG2 = CLOUD_GRADE === "G1" || CLOUD_GRADE === "G2";
-      const levels = isG2 ? [
+      const isG1 = CLOUD_GRADE === "G1";
+      const isG2 = CLOUD_GRADE === "G2";
+      const levels = isG1 ? [
+        { key: "easy", icon: "🌱", title: "基礎暖身", desc: "10 以內加減法" },
+        { key: "normal", icon: "⭐", title: "一年級進階", desc: "20 以內進退位加減" },
+        { key: "hard", icon: "🔥", title: "心算大師", desc: "不進退位二位±一位、20 以內連算" }
+      ] : isG2 ? [
         { key: "easy", icon: "🌱", title: "基礎暖身", desc: "20 以內加減、2~5 乘法" },
         { key: "normal", icon: "⭐", title: "二年級進階", desc: "100 以內加減、九九乘法" },
         { key: "hard", icon: "🔥", title: "心算大師", desc: "兩步驟加減＆乘加挑戰" }
@@ -11559,9 +11733,14 @@
         { key: "normal", icon: "⭐", title: CLOUD_GRADE === "G3" ? "三年級進階" : "年級進階", desc: "三位數加減、二位×一位、整除除法" },
         { key: "hard", icon: "🔥", title: "心算大師", desc: "二位×二位、大數除法、四則混合" }
       ];
-      const focus = state._mathFocus || "all";
+      const focusList = isG1
+        ? [["all","🌈 綜合"],["addsub","➕ 純加減"]]
+        : isG2
+          ? [["all","🌈 綜合"],["addsub","➕ 純加減"],["mul","✖️ 純乘法"]]
+          : [["all","🌈 綜合"],["addsub","➕ 純加減"],["mul","✖️ 純乘法"],["div","➗ 純除法"]];
+      let focus = state._mathFocus || "all";
+      if (!focusList.some(([k]) => k === focus)) { focus = "all"; state._mathFocus = "all"; }
       const autoPass = state._mathAutoPass !== false;
-      const focusList = [["all","🌈 綜合"],["addsub","➕ 純加減"],["mul","✖️ 純乘法"],["div","➗ 純除法"]];
 
       showModal("🧮 數學心算大鍵盤", `
         <div class="space-y-3 text-center">
@@ -16617,7 +16796,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.0.1";
+    const APP_VERSION = "v5.0.2";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
