@@ -281,11 +281,11 @@
     const gShort = (typeof getGradeMeta === "function") ? getGradeMeta(CLOUD_GRADE).short : "本年級";
     return `
       <div class="space-y-3">
-        <div class="relative rounded-2xl overflow-hidden border-2 border-pink-200 shadow-sm bg-amber-50">
-          <img src="assets/arcade_banner.webp" alt="英文互動遊樂場" class="w-full h-36 sm:h-44 object-cover" />
-          <div class="absolute bottom-1.5 left-2 right-2 flex items-center justify-between gap-1.5">
-            <span class="px-2.5 py-0.5 rounded-full bg-white/92 border border-indigo-200 text-indigo-900 text-[11px] font-black shadow-xs">🎪 ${gShort} 非選項英文特訓</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black shadow-xs ${firstDone ? "bg-emerald-500 text-white" : "bg-amber-400 text-amber-950"}">${firstDone ? "✅ 今日首勝獎已領" : "🎁 今日首勝 +15⭐"}</span>
+        <div class="rounded-2xl overflow-hidden border-2 border-pink-200 shadow-sm bg-white">
+          <img src="assets/arcade_banner.webp" alt="英文互動遊樂場" class="w-full h-36 sm:h-44 object-cover block" />
+          <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 bg-gradient-to-r from-amber-50 via-white to-pink-50 border-t border-pink-100">
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black whitespace-nowrap">🎪 ${gShort} 英文互動特訓</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap ${firstDone ? "bg-emerald-500 text-white" : "bg-amber-400 text-amber-950"}">${firstDone ? "✅ 今日首勝已領" : "🎁 今日首勝 +15⭐"}</span>
           </div>
         </div>
 

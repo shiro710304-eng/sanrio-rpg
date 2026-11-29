@@ -5531,14 +5531,15 @@
             battle.bossShieldHits = 2;
             phaseEventMsg = "🌈 彩虹水晶龍覺醒進入二階段！展開「2 連擊水晶護罩」，連對 2 題擊碎護罩拿 +25 ⭐！";
           } else {
-            battle.monsterHp = Math.max(0, battle.monsterHp - dmg);
+            const appliedDmg = (battle.mode === "dungeon") ? 100 : dmg;
+            battle.monsterHp = Math.max(0, battle.monsterHp - appliedDmg);
           }
         }
         const cbNow = getCollectionBonuses();
         const gearTrigTags = [];
         if (battle.combo > 0 && battle.combo % 3 === 0) {
           if (cbNow.purinAccSet) {
-            if (!(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
+            if (battle.mode !== "dungeon" && !(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
               const halfHpP = Math.ceil(battle.monsterMaxHp * 0.5);
               if (battle.isFinalBoss && battle.bossPhase === 1 && (battle.monsterHp - 6) <= halfHpP) {
                 battle.monsterHp = halfHpP;
@@ -5702,44 +5703,7 @@
         speech.classList.remove("hidden");
         setTimeout(() => speech.classList.add("hidden"), 900);
 
-        if (battle.mode === "dungeon" && battle.dungeonId) {
-        const dList = state.dungeons || [];
-        const dg = dList.find(x => x.id === battle.dungeonId);
-        const firstClear = dg && !dg.cleared;
-        const perfectNow = battle.wrongCount === 0 && dg && !dg.perfect;
-        let starsWon = firstClear ? 40 : 5;
-        let expWon = firstClear ? 60 : 10;
-        if (perfectNow) starsWon += 30;
-        if (dg) {
-          dg.cleared = true;
-          if (battle.wrongCount === 0) dg.perfect = true;
-          dg.plays = (dg.plays || 0) + 1;
-        }
-        state.stars += starsWon;
-        grantExp(expWon);
-        saveState();
-        renderHUD();
-        SFX.win();
-        showModal("🏆 專屬副本通關！", `
-          <div class="text-center space-y-3 py-2">
-            <div class="text-5xl">📜🎉</div>
-            <div class="text-lg font-black text-fuchsia-800">${dg ? dg.title : "專屬副本"} 征服成功！</div>
-            <div class="grid grid-cols-3 gap-2 text-xs font-black">
-              <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">完成題數</div><div class="text-lg text-emerald-700">${battle.questions.length} 題</div></div>
-              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">答錯次數</div><div class="text-lg text-amber-700">${battle.wrongCount} 次</div></div>
-              <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} EXP</div></div></div>
-            </div>
-            <p class="text-[11px] text-stone-500">${firstClear ? "🌟 首次通關大獎已領取！" : "📚 重複複習給予 +5 ⭐ 鼓勵獎（防溢出保護）"}${perfectNow ? " ＋ 零失誤滿分加碼 +30 ⭐！" : ""}</p>
-            <div class="flex justify-center gap-2 pt-2">
-              <button id="btn-dg-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-fuchsia-500 text-white font-black text-sm">返回副本館</button>
-              <button id="btn-dg-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">回到地圖</button>
-            </div>
-          </div>
-        `);
-        document.getElementById("btn-dg-back").addEventListener("click", () => { SFX.click(); backToMap(); openDungeonHub(); });
-        document.getElementById("btn-dg-map").addEventListener("click", () => { SFX.click(); closeModal(); backToMap(); });
-        return;
-      }
+
       if (battle.mode === "purify") {
           state.wrongBank = state.wrongBank.filter(w => w.q !== q.q);
           state.purifiedCount += 1;
@@ -5951,8 +5915,53 @@
 
     function finishBattle() {
       clearBattleReadLock();
+      if (battle && battle.mode === "dungeon" && battle.dungeonId) {
+        const dList = state.dungeons || [];
+        const dg = dList.find(x => x.id === battle.dungeonId);
+        const totalQ = battle.questions.length || 1;
+        const wrongQ = battle.wrongCount || 0;
+        const correctQ = Math.max(0, totalQ - wrongQ);
+        const accPct = Math.round((correctQ / totalQ) * 100);
+        const passed = accPct >= 60;
+        const firstClear = passed && dg && !dg.cleared;
+        const perfectNow = wrongQ === 0 && dg && !dg.perfect;
+        let starsWon = firstClear ? 40 : (passed ? 10 : 5);
+        let expWon = firstClear ? 60 : (passed ? 15 : 8);
+        if (perfectNow) starsWon += 30;
+        if (dg) {
+          if (passed) dg.cleared = true;
+          if (wrongQ === 0) dg.perfect = true;
+          dg.plays = (dg.plays || 0) + 1;
+        }
+        state.stars += starsWon;
+        grantExp(expWon);
+        if (typeof syncDailyProgress === "function") syncDailyProgress(false, false, true, { subject: "專屬副本", isPerfect: wrongQ === 0 });
+        saveState();
+        renderHUD();
+        SFX.win();
+        if (passed && typeof confetti === "function") confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
+        showModal(passed ? "🏆 專屬副本通關！" : "📚 專屬副本練習完成！", `
+          <div class="text-center space-y-3 py-2">
+            <div class="text-5xl">${wrongQ === 0 ? "🏆🎉" : (passed ? "📜✨" : "💪📖")}</div>
+            <div class="text-lg font-black text-fuchsia-800">${escapeHtmlSafe(dg ? dg.title : "專屬副本")} ${passed ? "征服成功！" : "全題練習完畢！"}</div>
+            <div class="grid grid-cols-3 gap-2 text-xs font-black">
+              <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">答對題數</div><div class="text-lg text-emerald-700">${correctQ}/${totalQ}</div></div>
+              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">正確率</div><div class="text-lg text-amber-700">${accPct}%</div></div>
+              <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} EXP</div></div></div>
+            </div>
+            <p class="text-[11px] font-bold text-stone-600">${firstClear ? "🌟 首次通關大獎已領取！" : (passed ? "📚 已完整複習全部題目！" : "💡 答錯的題目已自動收進錯題道場，再去練習一次就過關囉！")}${perfectNow ? " ＋ 零失誤滿分加碼 +30 ⭐！" : ""}</p>
+            <div class="flex justify-center gap-2 pt-2">
+              <button id="btn-dg-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-fuchsia-500 text-white font-black text-sm">返回副本館</button>
+              <button id="btn-dg-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">回到地圖</button>
+            </div>
+          </div>
+        `);
+        document.getElementById("btn-dg-back").addEventListener("click", () => { SFX.click(); backToMap(); openDungeonHub(); });
+        document.getElementById("btn-dg-map").addEventListener("click", () => { SFX.click(); closeModal(); backToMap(); });
+        return;
+      }
       const isKilled = battle && battle.monsterHp <= 0;
-      if (battle && (battle.mode === "stage" || battle.mode === "dungeon") && !isKilled) {
+      if (battle && battle.mode === "stage" && !isKilled) {
         const totalQ = battle.questions.length || 6;
         const correctQ = Math.max(0, totalQ - (battle.wrongCount || 0));
         const minPass = Math.ceil(totalQ * 0.66);
@@ -14397,26 +14406,28 @@
     function openGuideModal(tab = null) {
       const tabAlias = { stages: "start", home: "pets" };
       if (tab) guideTab = tabAlias[tab] || tab;
-      if (!["start","battle","treasure","pets","tower","coop","tips"].includes(guideTab)) guideTab = "start";
+      if (!["start","battle","english","treasure","pets","tower","coop","tips"].includes(guideTab)) guideTab = "start";
 
       const tabs = [
         ["start", "🌟 新手3步"],
-        ["battle", "⚔️ 戰鬥打王"],
-        ["treasure", "💎 百寶配裝"],
+        ["battle", "⚔️ 打怪打王"],
+        ["english", "📘 玩英文"],
+        ["treasure", "💎 寶物特訓"],
         ["pets", "🐾 萌寵小屋"],
         ["tower", "🗼 無限塔"],
         ["coop", "🎮 雙人連線"],
-        ["tips", "💡 變強秘訣"]
+        ["tips", "💡 省星秘訣"]
       ];
 
       const speechScripts = {
-        start: "歡迎來到布丁狗和帕恰狗的冒險小百科！新手只要記住三步：第一步，每天先打地圖上冒火的雙倍關卡，星星和經驗都會變兩倍！第二步，點開冒險手冊解每日委託，領三個活躍寶箱跟蓋印章！第三步，存夠星星就去冒險小屋孵寵物蛋、開寶物槽，你會越來越強喔！",
-        battle: "戰鬥很簡單！普通到英雄關只要把怪物血量打空就能提早速殺，多拿經驗和默契；就算沒打空，答滿六題對四題以上一樣算成功擊退！第九關彩虹水晶龍大魔王有八題，打到一半會張開兩連擊水晶護罩，連續答對兩題打破護罩當場就送二十五顆星星喔！",
-        treasure: "圖鑑裡有一百種超可愛寶物！普通關掉普通寶物、菁英關掉稀有、傳說寶物限定在英雄關和大魔王掉落！在圖鑑最上方可以裝備最多四格技能寶物，裝兩顆同科寶物還會發動學科共鳴，傷害和星星一起變高喔！",
-        pets: "冒險小屋最多可以放三隻迷你小跟班！小汪加經驗、倉鼠加星星、小龍貓加傷害又幫孵蛋、小貓加掉寶、小鴨加默契、獨角獸加攻擊力！把小汪、倉鼠和小龍貓一起放進小屋會觸發毛絨三寶派對，每打兩場就能回小屋點頭上的禮物收獎喔！",
-        tower: "星光無限塔每天有兩張有獎門票，中途離開或零層失敗都不扣票！每五層會遇到星穹小鳳凰王，打贏可以抽三選一星光祝福卡，每十層可以選擇見好就收，爬滿十五分鐘也會溫柔護眼結算！",
-        coop: "想找爸媽或同學一起玩嗎？同機雙人有五種派對玩法，手機平放桌面就能玩一百八十度面對面巨無霸布丁狗拔河！還有八種雙手機連線對戰，只要輸入四碼房號或點賴連結就能進房聊天、連玩換遊戲免重連喔！",
-        tips: "變強小秘訣來囉！圖鑑收滿二十五顆寶物會免費開第二格寶物槽！擴建二號甜點吧也會免費送第三個寵物位！背包滿袋撿到道具會直接換成五十顆星星！還有點左上角年級可以請爸媽設定護眼倒數時間喔！"
+        start: "歡迎來到布丁狗和帕恰狗的冒險小百科！新手只要做三件事：第一，每天先打地圖上冒火的雙倍關卡，星星和經驗都會變兩倍！第二，點開冒險手冊解每日小任務，開寶箱又蓋印章！第三，存星星去冒險小屋買家具、裝扮跟孵寵物蛋，你會越玩越厲害喔！",
+        battle: "打怪超簡單！答對題目就會攻擊小怪，答滿六題對四題以上就過關！第九關彩虹水晶龍大魔王打到一半會張開水晶護罩，連續答對兩題打破護罩當場就送二十五顆星星！開自動派最佳隊長，打完還會自動換回你最喜歡的隊長喔！",
+        english: "想把英文變厲害嗎？點特別挑戰進英文單字道場，可以拍課本自動變出單字本，也能一鍵載入本年級單字！先用三步帶讀和輪播電台聽發音，再玩翻牌、聽寫和英文遊樂場的句型火車、文法小偵探、分類接球和開口唸，還能自己調慢速語速喔！",
+        treasure: "去星星樂園抽扭蛋，每天有三次答對一題只要兩百星的知識七折抽，答對還會順便幫你消掉錯題！去雙星特訓室學錯題克星跟速學提示，認真練習還能零星星免費升級，考過三題特訓考還能打八折喔！",
+        pets: "冒險小屋可以放三隻迷你小跟班陪你散步，每隻都有特別超能力！商店裡的家具、帽子、領結跟翅膀，全部都是買了就生效，怎麼穿搭都好看又變強！買點心茶几每天摸摸寵物還有星星可以領，還能把家具位置鎖定不怕誤觸喔！",
+        tower: "星光無限塔每天送你兩張有獎門票，沒爬過或中途退出都不扣票！每五層打小鳳凰王可以抽星光祝福卡，每十層能見好就收。答錯的題目會由橡皮擦小精靈收進錯題道場，重答對就能把星星賺回來！",
+        coop: "想找爸媽或同學一起玩嗎？同機雙人把手機平放桌面就能玩巨無霸布丁拔河！雙手機連線有八種對戰，搶地盤佔空地答一題、搶別人地盤要連對兩題，還有幸運盲盒超刺激！如果不小心斷線，重輸同一個房號就能馬上接回來繼續玩！",
+        tips: "省星小秘訣！圖鑑收滿二十五顆寶物會免費開第二格寶物槽！擴建二號甜點吧會免費送第三個寵物位！背包滿袋撿到道具會直接換成五十顆星星！拍照副本會把每一題都練完，幫你考前衝滿分喔！"
       };
 
       const pages = {
@@ -14426,72 +14437,85 @@
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
               <div class="p-3 rounded-2xl bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-200 flex items-center gap-3">
                 <img src="./assets/purin.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="布丁狗" />
-                <div><strong class="text-rose-700">第 1 步：先打「🔥 2x 雙倍關」</strong><br/>地圖每天精選 3 關雙倍星星與經驗（每關限領 1 次，失敗不扣），優先打這 3 關升最快！</div>
+                <div><strong class="text-rose-700">第 1 步：先打「🔥 2x 雙倍關」</strong><br/>地圖每天會挑 3 關星星和經驗都變 2 倍，優先打這 3 關升級最快！</div>
               </div>
               <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200">
-                <strong class="text-amber-900">第 2 步：解「📖 每日＆每週委託」</strong><br/>每天解 4 個小任務拿活躍度，開 50／75／100 分三寶箱兼蓋 7 日集點章！
+                <strong class="text-amber-900">第 2 步：解「📖 冒險手冊小任務」</strong><br/>每天解完 4 個小任務就能開 3 個大寶箱，還能蓋 7 天乖寶寶印章！
               </div>
               <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
-                <strong class="text-sky-900">第 3 步：存星星去「🏠 冒險小屋」變強</strong><br/>買魔杖、孵寵物蛋、開寶物槽，等級一路衝到 <strong>Lv.100 宇宙大宗師（滿百還能無限升 ★ 星階）</strong>！
+                <strong class="text-sky-900">第 3 步：去「🏠 冒險小屋」變強又換裝</strong><br/>存星星買家具、可愛飾品、孵寵物蛋，等級可以一路衝到 <strong>Lv.100 宇宙大宗師</strong>！
               </div>
             </div>`
         },
         battle: {
-          portal: { id: "radar", label: "📊 查看我的速殺戰力", cls: "bg-indigo-500 text-white" },
+          portal: { id: "radar", label: "📊 查看我的戰力分析", cls: "bg-indigo-500 text-white" },
           html: `
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
               <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-                <strong class="text-emerald-800">⚔️ 速殺擊破 vs. 🛡️ 滿題擊退</strong><br/>1～8 關攻擊力夠高時，把怪血打空就能<strong>提早 3～5 題速殺</strong>（多拿 +10% EXP）；沒打空也沒關係，6 題答對 4 題以上一樣「成功擊退」拿全獎！
+                <strong class="text-emerald-800">⚔️ 答對就攻擊，輕鬆過關！</strong><br/>1～8 關把小怪血量打空會提早獲勝（多拿 +10% 經驗）；就算沒打空，6 題答對 4 題以上一樣過關！
               </div>
               <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 flex items-center gap-3">
                 <img src="./assets/dragon.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="彩虹水晶龍" />
-                <div><strong class="text-pink-700">🐉 第 9 關大魔王（8 題雙階段）</strong><br/>打到 50% 血會展開<strong>「2 連擊水晶護罩」</strong>，連對 2 題擊碎當場噴 <strong>+25 ⭐</strong> 並解除防禦！</div>
+                <div><strong class="text-pink-700">🐉 第 9 關大魔王（打破水晶護罩）</strong><br/>大魔王半血時會張開水晶護罩，<strong>連續答對 2 題</strong>就能擊碎護罩，當場噴出 <strong>+25 ⭐</strong>！</div>
               </div>
               <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200">
-                <strong class="text-rose-800">🔥 連勝氣勢＆英雄關注意</strong><br/>連續過關 <strong>5 場以上</strong>每場多 +1 孵蛋！英雄關（7～9 關）答錯扣 2 護盾、歸 0 會戰敗，記得帶「🛡️ 首錯結界」或「💖 回護盾」！
+                <strong class="text-rose-800">🔥 連勝孵蛋＆英雄關小心護盾</strong><br/>連續過關 5 場以上每場多 +1 孵蛋！英雄關（7～9 關）答錯會扣 2 護盾，記得善用「💡 提示（可點 🔊 唸出來）」！
               </div>
               <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
-                <strong class="text-sky-900">👑 隊長技能＆自動派最佳隊長</strong><br/>🍮 布丁狗擅長<strong>國／社（傷+15%、星+10%）</strong>；🐾 帕恰狗擅長<strong>數／自（傷+15%、+1 護盾）</strong>${state.cinnamonUnlocked ? "；☁️ 大耳狗擅長<strong>英文（傷+20%）與無限塔／淨化（傷+10%、4 連大招）</strong>" : ""}！開啟「✨ 自動派最佳隊長」會於出戰時自動換上最強隊長，出關自動切回你最愛的主頁隊長！
+                <strong class="text-sky-900">👑 隊長絕招＆自動派最強隊長</strong><br/>🍮 布丁狗擅長<strong>國語／社會</strong>；🐾 帕恰狗擅長<strong>數學／自然</strong>${state.cinnamonUnlocked ? "；☁️ 大耳狗擅長<strong>英文與無限塔／淨化</strong>" : ""}！開「✨ 自動派最佳隊長」出戰自動上最強，打完自動換回首頁隊長！
+              </div>
+            </div>`
+        },
+        english: {
+          portal: { id: "vocab", label: "📘 去單字道場＆遊樂場", cls: "bg-gradient-to-r from-indigo-500 to-pink-500 text-white" },
+          html: `
+            <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+              <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-200">
+                <strong class="text-indigo-900">📷 拍照變單字本＆一鍵載入本年級</strong><br/>請爸媽拍下課本單字表，AI 馬上變出單字卡（考前可勾 <strong>⏳ 7 天臨時本</strong>自動收納），沒拍照也能一鍵載入本年級精選單字！
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                <strong class="text-emerald-900">🌱 先預習再闖關＋🐢 3 段慢速語速</strong><br/>先用 <strong>3 步帶讀／輪播電台／閃卡</strong> 聽發音，再玩 <strong>翻牌記憶、聽音辨義、拼字、例句</strong> 集 4 顆徽章拿 +60⭐！上方還可自由調超慢／標準／稍快語速。
+              </div>
+              <div class="p-3 rounded-2xl bg-pink-50 border-2 border-pink-200">
+                <strong class="text-pink-900">🎪 英文遊樂場 5 種超好玩模式</strong><br/>免拍照直接玩 <strong>🧱 句型火車、🔍 文法小偵探、🎧 3 階聽寫、🧺 分類接球、🎙️ 開口音波挑戰</strong>，每天任過 1 關送 <strong>+15⭐ 首勝獎</strong>！
               </div>
             </div>`
         },
         treasure: {
-          portal: { id: "dex", label: "💎 去百寶圖鑑配裝", cls: "bg-purple-500 text-white" },
+          portal: { id: "dex", label: "💎 去百寶圖鑑＆扭蛋特訓", cls: "bg-purple-500 text-white" },
           html: `
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
               <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200">
-                <strong class="text-amber-900">🎁 100 件寶物去哪掉？</strong><br/>打哪一科就掉哪一科的寶物！<strong>普通關</strong>掉普通、<strong>菁英關</strong>掉稀有、<strong>傳說寶物限定英雄關＆第 9 關大魔王</strong>（扭蛋可選學科抽普通／稀有）。
+                <strong class="text-amber-900">🎰 每日 3 次「🧠 知識 7 折抽扭蛋」</strong><br/>在星星樂園點知識 7 折抽，只要答對 1 題就能用 <strong>200 ⭐</strong> 抽寶物（原 300⭐），還會優先出你的錯題、答對順便幫你消錯題！
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                <strong class="text-emerald-900">🏋️ 雙星特訓室（可以 0 ⭐ 免費升級！）</strong><br/>學 <strong>🧠 錯題克星</strong> 和 <strong>💡 速學提示</strong>，只要認真消錯題、看提示答對，集滿進度條就能 <strong>0 星星免費升階</strong>！考過 3 題特訓升段考還能享 <strong>8 折</strong>（沒考過不扣星）！
               </div>
               <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200">
-                <strong class="text-purple-900">💎 1→4 格寶物槽推薦配法</strong><br/>
-                ・<strong>打王穩過流</strong>：🛡️ 首錯免傷 ＋ ✂️ 刪錯剪刀 ＋ 💖 回護盾<br/>
-                ・<strong>速殺刷星流</strong>：⚡ 4 連大絕 ＋ 🔥 學科爆擊（裝 <strong>2 顆同科</strong>再觸發 ✨ 學科共鳴：傷+10%、星+5%！）
-              </div>
-              <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs">
-                💡 懶得自己配？進圖鑑點一下<strong>「✨ 一鍵推薦配裝」</strong>，系統立刻幫你裝最強組合！
+                <strong class="text-purple-900">💎 百寶圖鑑裝備（點一鍵推薦最省事）</strong><br/>最多可裝 4 顆技能寶物，裝 2 顆同科目會啟動額外加分！懶得選直接點<strong>「✨ 一鍵推薦配裝」</strong>就搞定。
               </div>
             </div>`
         },
         pets: {
-          portal: { id: "egg", label: "🥚 去寵物孵育所", cls: "bg-pink-500 text-white" },
+          portal: { id: "egg", label: "🏠 去冒險小屋＆孵寵物", cls: "bg-pink-500 text-white" },
           html: `
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+              <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300">
+                <strong class="text-amber-900">🛋️ 家具＆帽子翅膀【買了就生效】</strong><br/>商店的家具、帽子、領結、翅膀全部<strong>買了就永久有效</strong>，放心穿最喜歡的打扮！買<strong>茶几＆星燈</strong>每天摸寵物 3 次能領 <strong>+3～5⭐</strong>，集齊套裝還有甜點連擊、首提示免費等彩蛋！
+              </div>
               <div class="p-3 rounded-2xl bg-pink-50 border-2 border-pink-200 space-y-1">
-                <strong class="text-pink-800">🐾 6 隻迷你小跟班分工（放進小屋就生效）</strong>
+                <strong class="text-pink-800">🐾 6 隻迷你小跟班（放進小屋就幫忙）</strong>
                 <div class="grid grid-cols-2 gap-1 text-[11px] font-bold text-stone-700 pt-0.5">
-                  <div>🐾 小汪：EXP +2~10%</div>
-                  <div>🐹 倉鼠：星星 +2~10%</div>
-                  <div>💜 龍貓：傷+5%＋幫孵蛋</div>
-                  <div>🐱 小貓：掉寶率 +1~5%</div>
-                  <div>🐥 小鴨：每場默契 +1~5</div>
-                  <div>🦄 獨角獸：攻擊 +1~5</div>
+                  <div>🐾 小汪：多拿經驗</div>
+                  <div>🐹 倉鼠：多拿星星</div>
+                  <div>💜 龍貓：幫打怪＋孵蛋</div>
+                  <div>🐱 小貓：更容易掉寶</div>
+                  <div>🐥 小鴨：多拿雙星默契</div>
+                  <div>🦄 獨角獸：增加攻擊力</div>
                 </div>
               </div>
-              <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300">
-                <strong class="text-amber-900">🎀 超強隱藏連攜＆散步收禮 🎁</strong><br/>同時放 <strong>小汪＋倉鼠（汪鼠拍檔）</strong> 或 <strong>小汪＋倉鼠＋龍貓（毛絨三寶）</strong>，每打 <strong>2 場</strong>就能回小屋點頭上的 <strong>🎁</strong> 收星星與道具！
-              </div>
               <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-                <strong class="text-emerald-800">👑 升 Lv.5 戴皇冠＆天氣魔法球</strong><br/>每隻寵物<strong>首次取名免費</strong>！小屋右上角「🔮 天氣球」可切換櫻花、星空、飄雪、彩虹泡泡 4 種繪本特效${state.cinnamonUnlocked ? "，點大耳狗每天還有雲端見面禮 +5⭐ 與隨機低空飛翔喔" : ""}！
+                <strong class="text-emerald-800">🔮 天氣球＆🔒 鎖定家具不怕誤觸</strong><br/>小屋右上角可換櫻花、星空、飄雪、泡泡 4 種天氣，點「🔒 鎖定家具位置」就能放心抓小夥伴玩${state.cinnamonUnlocked ? "（點大耳狗每天還有雲端見面禮 +5⭐）" : ""}！
               </div>
             </div>`
         },
@@ -14501,41 +14525,40 @@
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
               <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-200 flex items-center gap-3">
                 <img src="./assets/tower_phoenix.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="小鳳凰王" />
-                <div><strong class="text-indigo-900">🗼 星光無限塔（50 層登頂）</strong><br/>每天 2 張門票（中途退出或 0 層失敗不扣票）！每 5 層打<strong>小鳳凰王</strong>抽祝福卡三選一、每 10 層可見好就收、滿 15 分鐘自動護眼結算！</div>
+                <div><strong class="text-indigo-900">🗼 星光無限塔（最高 50 層）</strong><br/>每天送 2 張有獎門票（中途退出或 0 層不扣票）！每 5 層打小鳳凰王可抽祝福卡，每 10 層可見好就收。</div>
               </div>
               <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200 flex items-center gap-3">
                 <img src="./assets/purify_spirit.webp" class="w-11 h-11 object-contain sprite-cutout shrink-0" alt="橡皮擦小精靈" />
-                <div><strong class="text-purple-900">✨ 錯題淨化道場＆英文單字道場</strong><br/>打錯的題目會被橡皮擦小精靈收進道場，重答對就拿星星！英文道場還能拍照建專屬單字卡練聽力拼字。</div>
+                <div><strong class="text-purple-900">✨ 錯題淨化道場＆📜 拍照考卷副本</strong><br/>答錯的題目會被橡皮擦小精靈收起來，重答對就拿星星！拍照副本則會把爸媽拍的每一題都紮實練完才通關。</div>
               </div>
               <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200 text-xs">
-                🎮 <strong>更多小遊戲</strong>：是非快打、知識連連看、數學心算鍵盤、知識大富翁，以及同機<strong>雙人協力／搶答賽</strong>全都在「⚔️ 特別挑戰」！
+                🎲 <strong>更多好玩模式</strong>：知識大富翁、是非快打、知識連連看、數學心算大鍵盤，全都在「⚔️ 特別挑戰」！
               </div>
             </div>`
         },
         coop: {
-          portal: { id: "coop", label: "🎮 馬上開雙人派對＆連線大廳", cls: "bg-gradient-to-r from-teal-500 to-indigo-500 text-white" },
+          portal: { id: "coop", label: "🎮 開雙人派對＆連線大廳", cls: "bg-gradient-to-r from-teal-500 to-indigo-500 text-white" },
           html: `
             <div class="space-y-2 text-xs sm:text-sm leading-relaxed">
               <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200">
-                <strong>📱 同機雙人 5 玩法：</strong>手機平放桌面就能玩 <strong>180° 面對面巨無霸布丁拔河</strong>、<strong>3×3 策略奪地</strong>、<strong>接力傳炸彈</strong>、<strong>180HP 協力魔王</strong> 與 <strong>60 秒搶答</strong>！還有 <strong>🐣 親子 1.5 秒讓分</strong> 與 <strong>🔤 大字切換</strong>！
+                <strong>📱 一支手機同機 5 玩法：</strong>平放桌面就能面對面玩 <strong>巨無霸布丁拔河</strong>、搶地盤、傳炸彈、協力打王與 60 秒搶答！支援 <strong>🐣 親子讓分</strong> 與大字切換。
               </div>
               <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200">
-                <strong>🌐 雙手機連線 8 玩法：</strong>房主開房會拿到 <strong>4 碼房號</strong> 與 <strong>LINE 邀請連結</strong>，朋友輸入房號即可進房！進房可 <strong>💬 大字展開聊天（附 🔊 朗讀對方訊息）</strong>、<strong>免重連切換 8 種遊戲</strong>，雙方按準備就 3-2-1 同步開戰！
+                <strong>🌐 兩支手機連線 8 玩法：</strong>輸入 <strong>4 碼房號</strong>就能進房大字聊天（還能 🔊 唸對方訊息）！<strong>3×3 搶地盤</strong>佔空地答 1 題、搶敵地連對 2 題（對 1 錯 1 變空地），還有超刺激的 <strong>❓ 幸運盲盒</strong>！
               </div>
               <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-                <strong>🎁 獎勵與四大特訓：</strong>雙人／連線共用每日 <strong>5 場滿星額度</strong>；單人特訓（是非快打、知識配對、心算大鍵盤、英文自然發音拼字）共用每日 <strong>3 場滿星</strong>，邊玩邊孵寵物蛋超好玩！
+                <strong>🔄 防誤觸＆斷線重連：</strong>對戰中按返回會有確認提醒不怕誤觸；若不小心跳出或斷線，<strong>重新輸入同一個房號</strong>就能立刻接回原本角色與分數！
               </div>
             </div>`
         },
         tips: {
-          portal: { id: "daily", label: "📅 去領今日委託獎勵", cls: "bg-rose-500 text-white" },
+          portal: { id: "daily", label: "📅 去領今日任務獎勵", cls: "bg-rose-500 text-white" },
           html: `
             <div class="space-y-2 text-xs sm:text-sm leading-relaxed">
-              <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><strong>1. 免費解鎖省星秘訣：</strong>圖鑑收滿 <strong>25 顆寶物</strong>自動免費開「第 2 格寶物槽」；擴建 <strong>2 號甜點吧</strong>自動免費送「第 3 個寵物位」！</div>
-              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><strong>2. 背包道具別囤著不用：</strong>備用盾上限 10、雙倍糖上限 10、跳題卡上限 5；滿袋再撿到會自動換成 <strong>+50 ⭐</strong>，大魔王關放心開雙倍糖最賺！</div>
-              <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200"><strong>3. 考前衝刺神器：</strong>點進「📊 戰力分析」，可以直接看到弱點單元並<strong>一鍵直達特訓</strong>，還能複製「親子學習週報」給爸媽看！</div>
-              <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><strong>4. 跨年級規則：</strong>小屋、100 寶物、6 隻寵物與星星全 6 年級共用；切回低於主修年級複習時星星折算 30% 防溢出。</div>
-              <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200"><strong>5. 護眼、大字＆雲端防丟保護：</strong>頂部可切換<strong>標準／大字／特大</strong>字體與地圖大字列表；家長可設 <strong>PIN 碼護眼計時</strong>；跨裝置登入自動偵測較新進度、登出前先存檔並自動保留急救快照！</div>
+              <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><strong>1. 免費省星星秘訣：</strong>圖鑑收滿 <strong>25 顆寶物</strong>免費開第 2 格寶物槽；擴建 <strong>2 號甜點吧</strong>免費送第 3 個寵物位！</div>
+              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><strong>2. 道具滿袋自動換 50⭐：</strong>備用盾與雙倍糖最多各存 10 個、跳題卡 5 張；滿了再撿到會直接送 <strong>+50 ⭐</strong>，打王放心開雙倍糖！</div>
+              <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200"><strong>3. 考前弱點一鍵練：</strong>點「📊 戰力分析」能一眼找出最弱單元並一鍵開練，還能複製學習週報給爸媽看！</div>
+              <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200"><strong>👨‍👩‍👧 給爸媽的小提醒：</strong>頂部可切<strong>標準／大字／特大</strong>字體；點年級可設定 <strong>PIN 碼護眼計時</strong>（休息結束僅播輕柔提示音）；雲端存檔會在換手機時自動比對新舊進度，不怕覆蓋遺失。</div>
             </div>`
         }
       };
@@ -14581,6 +14604,7 @@
           else if (pid === "dex") openCollectionModal();
           else if (pid === "egg") openPetEggModal();
           else if (pid === "tower") startTowerMode();
+          else if (pid === "vocab") openVocabDojoHub();
           else if (pid === "coop") openCoopLauncher("local");
           else if (pid === "daily") openDailyModal();
         });
@@ -14713,8 +14737,8 @@
       showModal("📜 AI 拍照專屬副本館", `
         <div class="space-y-3">
           <div class="grid grid-cols-2 gap-2">
-            <button id="btn-dg-new" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white font-black text-xs sm:text-sm shadow-sm">📸 拍照／匯入建副本</button>
-            <button id="btn-dg-sync" class="sanrio-btn py-2.5 px-3 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs sm:text-sm">🔄 同步雲端副本</button>
+            <button id="btn-dg-new" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white font-black text-xs sm:text-sm shadow-sm">📷 拍照建副本</button>
+            <button id="btn-dg-sync" class="sanrio-btn py-2.5 px-3 rounded-2xl border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs sm:text-sm">🔄 同步雲端</button>
           </div>
           <div id="dg-sync-msg" class="text-center text-xs font-bold text-sky-700 hidden"></div>
           <div class="space-y-2 max-h-[46vh] overflow-y-auto pr-0.5">${listHtml}</div>
@@ -14965,8 +14989,8 @@
         stage: fakeStage,
         questions: selectedQs,
         qIndex: 0,
-        monsterMaxHp: selectedQs.length * 25,
-        monsterHp: selectedQs.length * 25,
+        monsterMaxHp: selectedQs.length * 100,
+        monsterHp: selectedQs.length * 100,
         baseMaxShields: initSh,
         shields: initSh,
         wrongCount: 0,
@@ -15905,7 +15929,7 @@
           finishHeroDefeat();
           return;
         }
-        if (battle && (battle.mode === "stage" || battle.mode === "dungeon") && battle.monsterHp > 0) {
+        if (battle && battle.mode === "stage" && battle.monsterHp > 0) {
           const totalQ = battle.questions.length || 6;
           const maxAllowedWrong = totalQ - Math.ceil(totalQ * 0.66); // 6 題最多錯 2 題；8 題最多錯 2 題
           if ((battle.wrongCount || 0) > maxAllowedWrong) {
@@ -15913,7 +15937,8 @@
             return;
           }
         }
-        if (battle.qIndex >= battle.questions.length - 1 || battle.monsterHp <= 0) {
+        const isLastQ = battle.qIndex >= battle.questions.length - 1;
+        if (isLastQ || (battle.mode !== "dungeon" && battle.monsterHp <= 0)) {
           finishBattle();
         } else {
           battle.qIndex += 1;
@@ -18697,7 +18722,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.7.2";
+    const APP_VERSION = "v5.8.0";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
