@@ -1,4 +1,4 @@
-const CACHE_NAME = "sanrio-rpg-pwa-v5-8-0";
+const CACHE_NAME = "sanrio-rpg-pwa-v5-8-1";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

@@ -7511,6 +7511,42 @@
         || null;
     }
 
+    let _ttsDelayTimer = null;
+    function _wakeSpeakerForTts() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!window._ttsAudioCtx) window._ttsAudioCtx = new AC();
+        const ctx = window._ttsAudioCtx;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (e) {}
+    }
+    function _dispatchSafeTts(u) {
+      if (_ttsDelayTimer) { clearTimeout(_ttsDelayTimer); _ttsDelayTimer = null; }
+      _wakeSpeakerForTts();
+      const wasBusy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      if (wasBusy) {
+        window.speechSynthesis.cancel();
+      }
+      try { window.speechSynthesis.resume(); } catch (_) {}
+      activeUtterance = u;
+      u.onend = () => { activeUtterance = null; };
+      u.onerror = () => { activeUtterance = null; };
+      if (wasBusy) {
+        _ttsDelayTimer = setTimeout(() => {
+          _ttsDelayTimer = null;
+          try { window.speechSynthesis.speak(u); } catch (e) {}
+        }, 90);
+      } else {
+        window.speechSynthesis.speak(u);
+      }
+    }
+
     function speakText(text) {
       if (!text) return;
       state.ttsUses = (state.ttsUses || 0) + 1;
@@ -7535,25 +7571,16 @@
           if (engMatch) speakStr = engMatch.join(" ").trim();
         }
 
-        // Only cancel if actively speaking/pending (unconditional cancel wedges Android Chrome TTS)
-        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-          window.speechSynthesis.cancel();
-        }
-        try { window.speechSynthesis.resume(); } catch (_) {}
-
-        // Synchronous speak inside user gesture (no setTimeout!) for Android PWA & iOS Safari
-        const u = new SpeechSynthesisUtterance(speakStr);
+        const finalStr = useEnglish ? (", " + speakStr) : speakStr;
+        const u = new SpeechSynthesisUtterance(finalStr);
         const targetLang = useEnglish ? "en-US" : "zh-TW";
         u.lang = targetLang;
-        u.rate = useEnglish ? 0.88 : 0.95;
+        u.rate = useEnglish ? getEnNormRate() : 0.95;
         const isAndroid = /Android/i.test(navigator.userAgent || "");
         const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
         if (v) u.voice = v;
         u.volume = 1.0;
-        activeUtterance = u;
-        u.onend = () => { activeUtterance = null; };
-        u.onerror = () => { activeUtterance = null; };
-        window.speechSynthesis.speak(u);
+        _dispatchSafeTts(u);
       } catch (e) {}
     }
 
@@ -13377,11 +13404,16 @@
     function speakSlow(text) {
       if (soundMuted || !("speechSynthesis" in window)) return;
       try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(text || ""));
+        const s = String(text || "").trim();
+        if (!s) return;
+        const u = new SpeechSynthesisUtterance(", " + s);
         u.lang = "en-US";
         u.rate = getEnSlowRate();
-        window.speechSynthesis.speak(u);
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+        const v = (!isAndroid && typeof pickBestTtsVoice === "function") ? pickBestTtsVoice("en-US", true) : null;
+        if (v) u.voice = v;
+        u.volume = 1.0;
+        _dispatchSafeTts(u);
       } catch (e) {}
     }
 
@@ -16105,21 +16137,14 @@
         if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
         const s = String(text || "").trim();
         if (!s) return;
-        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-          window.speechSynthesis.cancel();
-        }
-        try { window.speechSynthesis.resume(); } catch (_) {}
-        const u = new SpeechSynthesisUtterance(s);
+        const u = new SpeechSynthesisUtterance(", " + s);
         u.lang = "en-US";
         u.rate = (rate <= 0.76) ? getEnSlowRate() : (rate >= 0.88 ? getEnNormRate() : rate);
         const isAndroid = /Android/i.test(navigator.userAgent || "");
         const v = (!isAndroid && typeof pickBestTtsVoice === "function") ? pickBestTtsVoice("en-US", true) : null;
         if (v) u.voice = v;
         u.volume = 1.0;
-        activeUtterance = u;
-        u.onend = () => { activeUtterance = null; };
-        u.onerror = () => { activeUtterance = null; };
-        window.speechSynthesis.speak(u);
+        _dispatchSafeTts(u);
       } catch (e) {}
     }
 
@@ -18722,7 +18747,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.8.0";
+    const APP_VERSION = "v5.8.1";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
