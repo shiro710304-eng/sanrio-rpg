@@ -1,9 +1,9 @@
-const APP_CACHE = "sanrio-rpg-app-v6-3-3";
+const APP_CACHE = "sanrio-rpg-app-v6-3-5";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./english_arcade.js?v=6.3.3",
+  "./english_arcade.js?v=6.3.5",
   "./manifest.json"
 ];
 
@@ -13,7 +13,7 @@ self.addEventListener("install", (event) => {
     caches.open(APP_CACHE).then((cache) =>
       Promise.all(
         CORE_PRECACHE_URLS.map((u) =>
-          fetch(u, { cache: "no-store" })
+          fetch(u, { cache: "no-cache" })
             .then((res) => (res && res.status === 200 ? cache.put(u, res) : null))
             .catch(() => {})
         )
@@ -61,29 +61,6 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-
-  // Permanent Cache-First for Google Drive / GoogleUserContent fallback images
-  const isDriveImg =
-    (url.hostname === "drive.google.com" && url.pathname.includes("thumbnail")) ||
-    url.hostname.endsWith("googleusercontent.com");
-
-  if (isDriveImg) {
-    event.respondWith(
-      caches.open(ASSET_CACHE).then((cache) =>
-        cache.match(req).then((hit) => {
-          if (hit) return hit;
-          return fetch(req).then((res) => {
-            if (res && (res.status === 200 || res.type === "opaque")) {
-              cache.put(req, res.clone()).catch(() => {});
-            }
-            return res;
-          });
-        })
-      )
-    );
-    return;
-  }
-
   if (url.origin !== self.location.origin) return;
 
   const isVersionCheck = url.searchParams.has("_chk");
@@ -98,11 +75,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Permanent Cache-First for all local image assets (never re-downloaded on refresh or update!)
+  // Permanent Cache-First for same-origin local images (ignoreVary avoids GitHub Pages Vary misses)
   if (isLocalAsset) {
     event.respondWith(
       caches.open(ASSET_CACHE).then((cache) =>
-        cache.match(req).then((hit) => {
+        cache.match(req, { ignoreVary: true }).then((hit) => {
           if (hit) return hit;
           return fetch(req).then((res) => {
             if (res && res.status === 200 && res.type === "basic") {
@@ -116,8 +93,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App shell (HTML / JS): Network-first with fast cache fallback
-  const fetchOpts = isHtmlNav ? { cache: "no-store" } : (isBankJs ? { cache: "no-cache" } : undefined);
+  // App shell (HTML / JS): Network-first with ETag 304 validation ("no-cache") instead of re-downloading 1.14MB ("no-store")
+  const fetchOpts = (isHtmlNav || isBankJs) ? { cache: "no-cache" } : undefined;
   event.respondWith(
     fetch(req, fetchOpts)
       .then((res) => {
@@ -127,6 +104,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (isHtmlNav ? caches.match("./index.html") : undefined)))
+      .catch(() => caches.match(req, { ignoreVary: true }).then((hit) => hit || (isHtmlNav ? caches.match("./index.html", { ignoreVary: true }) : undefined)))
   );
 });
