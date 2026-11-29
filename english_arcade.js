@@ -443,7 +443,7 @@
 
         document.getElementById("tr-role-tog").addEventListener("click", () => { SFX.click(); showRoles = !showRoles; draw(""); });
         document.getElementById("tr-say").addEventListener("click", () => eaSpeak(cur.en, 0.92));
-        document.getElementById("tr-slow").addEventListener("click", () => eaSpeak(cur.en, 0.65));
+        document.getElementById("tr-slow").addEventListener("click", () => eaSpeak(cur.en, typeof getEnSlowRate === "function" ? getEnSlowRate() : 0.52));
         document.getElementById("tr-reset").addEventListener("click", () => {
           SFX.click();
           placed.forEach(p => { p.used = false; });
@@ -636,7 +636,7 @@
     renderQ();
   };
 
-  // ===== MODE #3: 🎧 3 階鷹架聽寫（Phonics Dictation） =====
+  // ===== MODE #3: 🎧 3 階鷹架聽寫（Phonics Dictation — v6.2.2 支援片語分群＋原地取代） =====
   window.startPhonicsDictation = function (deckId, initialTier) {
     stopEnglishArcadeTimers();
     let tier = initialTier || 1; // 1=補母音, 2=首尾提示, 3=全空盲拼
@@ -659,25 +659,51 @@
         return;
       }
       const w = words[idx];
-      const clean = w.word.replace(/\s+/g, "").toLowerCase();
-      const chars = clean.split("");
+      const phraseWords = String(w.word || "").trim().split(/\s+/).filter(Boolean);
+      const isPhrase = phraseWords.length >= 2;
+      const chars = [];
+      const wordGroups = [];
+      let cPos = 0;
+      phraseWords.forEach((pw, wi) => {
+        const letters = pw.replace(/[^a-zA-Z]/g, "").toLowerCase().split("");
+        const idxs = [];
+        letters.forEach((ch, li) => {
+          chars.push({ ch, wi, li, wLen: letters.length });
+          idxs.push(cPos++);
+        });
+        if (idxs.length > 0) wordGroups.push({ wi, indices: idxs });
+      });
+      const clean = chars.map(x => x.ch).join("");
       const vowels = new Set(["a", "e", "i", "o", "u"]);
-      // Determine which indices are blanks
-      const blankMask = chars.map((ch, i) => {
-        if (tier === 1) return vowels.has(ch);
-        if (tier === 2) return i > 0 && i < chars.length - 1;
+
+      // Determine blanks per word (Lv.2 gives first & last letter of EACH word in a phrase!)
+      const blankMask = chars.map((meta) => {
+        if (tier === 1) return vowels.has(meta.ch);
+        if (tier === 2) {
+          if (meta.wLen <= 1) return false;
+          if (meta.wLen === 2) return meta.li === 1;
+          return meta.li > 0 && meta.li < meta.wLen - 1;
+        }
         return true;
       });
       if (!blankMask.some(Boolean)) blankMask[Math.min(1, chars.length - 1)] = true;
 
-      let inputs = chars.map((ch, i) => blankMask[i] ? "" : ch);
+      let inputs = chars.map((meta, i) => blankMask[i] ? "" : meta.ch);
+      let lockedGood = chars.map((_, i) => !blankMask[i]);
       let wrongSlots = new Set();
+      let cursorIdx = inputs.findIndex((v, i) => blankMask[i] && !v);
       let hadWrong = false;
       let solved = false;
       let showSyl = false;
 
+      const findNextEditable = (fromIdx = 0) => {
+        for (let i = fromIdx; i < inputs.length; i++) if (blankMask[i] && !lockedGood[i] && !inputs[i]) return i;
+        for (let i = 0; i < fromIdx; i++) if (blankMask[i] && !lockedGood[i] && !inputs[i]) return i;
+        return -1;
+      };
+
       // Curated keyboard for Lv.1-2, compact QWERTY for Lv.3
-      const needed = [...new Set(chars.filter((_, i) => blankMask[i]))];
+      const needed = [...new Set(chars.filter((_, i) => blankMask[i]).map(x => x.ch))];
       const decoys = shuffle(["a","e","i","o","u","r","s","t","n","l","c","p","m","d","b"].filter(c => !needed.includes(c)));
       const miniKeys = shuffle([...needed, ...decoys.slice(0, Math.max(4, 10 - needed.length))]);
       const qwertyRows = [
@@ -689,53 +715,82 @@
       eaSpeak(w.word, 0.88);
 
       const draw = (msg) => {
-        const nextEmpty = inputs.findIndex((v, i) => blankMask[i] && !v);
-        const slotsHtml = chars.map((_, i) => {
+        if (cursorIdx < 0 || cursorIdx >= inputs.length || !blankMask[cursorIdx] || lockedGood[cursorIdx] || inputs[cursorIdx]) {
+          const nxt = findNextEditable(Math.max(0, cursorIdx));
+          if (nxt !== -1) cursorIdx = nxt;
+        }
+        const activeGroupIdx = wordGroups.findIndex(g => g.indices.includes(cursorIdx));
+
+        const renderSlotBtn = (i) => {
           const isBlank = blankMask[i];
+          const isLocked = lockedGood[i];
           const val = inputs[i];
-          const isCur = i === nextEmpty && !solved;
+          const isCur = i === cursorIdx && !solved && isBlank && !isLocked;
           const isErr = wrongSlots.has(i);
+          const slotW = isPhrase ? "min-w-[30px] px-1" : "min-w-[34px] px-1.5";
           const cls = !isBlank
             ? "bg-indigo-100 border-indigo-200 text-indigo-800"
-            : (isErr ? "bg-rose-100 border-rose-400 text-rose-700 animate-pulse"
-              : (val ? "bg-indigo-500 border-indigo-600 text-white"
-                : (isCur ? "bg-amber-50 border-amber-400 text-amber-400" : "bg-white border-dashed border-indigo-300 text-stone-300")));
-          return `<button data-dc-slot="${i}" ${!isBlank || solved ? "disabled" : ""} class="dc-slot min-w-[34px] h-11 px-1.5 rounded-xl border-2 font-black text-lg uppercase ${cls}">${val || "_"}</button>`;
-        }).join("");
+            : (isLocked
+              ? "bg-emerald-500 border-emerald-600 text-white"
+              : (isErr ? "bg-rose-100 border-rose-400 text-rose-700 ring-2 ring-rose-300 animate-pulse"
+                : (val ? "bg-indigo-500 border-indigo-600 text-white relative"
+                  : (isCur ? "bg-amber-50 border-amber-500 text-amber-500 ring-2 ring-amber-300" : "bg-white border-dashed border-indigo-300 text-stone-300"))));
+          return `<button type="button" data-dc-slot="${i}" ${!isBlank || isLocked || solved ? "disabled" : ""} class="dc-slot ${slotW} h-10 rounded-xl border-2 font-black text-base uppercase transition-all ${cls}">${val ? `${escapeHtmlSafe(val)}${isBlank && !isLocked && !solved ? '<span class="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[9px] leading-[14px] font-black">×</span>' : ''}` : "_"}</button>`;
+        };
+
+        const slotsAreaHtml = (isPhrase && wordGroups.length >= 2)
+          ? `<div class="space-y-1.5 pt-1">
+              <div class="text-[11px] font-black text-purple-700">
+                ✨ 片語共 ${wordGroups.length} 個單字${activeGroupIdx >= 0 ? `｜目前填第 ${activeGroupIdx + 1} 字（${wordGroups[activeGroupIdx].indices.length} 字母）` : ""}
+              </div>
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${wordGroups.map((g, gi) => {
+                  const isActG = !solved && gi === activeGroupIdx;
+                  const gDone = g.indices.every(si => !blankMask[si] || lockedGood[si]);
+                  return `<div class="p-1.5 rounded-2xl border-2 flex flex-wrap items-center justify-center gap-1 ${gDone ? "bg-emerald-50/80 border-emerald-300" : (isActG ? "bg-white border-purple-400 shadow-xs" : "bg-white/75 border-indigo-100")}">
+                    <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full ${isActG ? "bg-purple-500 text-white" : "bg-indigo-100 text-indigo-700"}">${gi + 1}</span>
+                    ${g.indices.map(renderSlotBtn).join("")}
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>`
+          : `<div class="flex flex-wrap justify-center gap-1.5 pt-1">${chars.map((_, i) => renderSlotBtn(i)).join("")}</div>`;
 
         const keysHtml = tier <= 2
-          ? `<div class="flex flex-wrap justify-center gap-2">
-               ${miniKeys.map(k => `<button data-dc-key="${k}" ${solved ? "disabled" : ""} class="dc-key sanrio-btn min-w-[46px] h-12 rounded-xl bg-white hover:bg-indigo-50 border-2 border-indigo-200 text-indigo-900 font-black text-lg uppercase shadow-xs">${k}</button>`).join("")}
-               <button id="dc-bs" ${solved ? "disabled" : ""} class="sanrio-btn min-w-[54px] h-12 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 text-rose-800 font-black text-sm">⌫</button>
+          ? `<div class="flex flex-wrap justify-center gap-1.5">
+               ${miniKeys.map(k => `<button type="button" data-dc-key="${k}" ${solved ? "disabled" : ""} class="dc-key sanrio-btn min-w-[44px] h-11 rounded-xl bg-white hover:bg-indigo-50 border-2 border-indigo-200 text-indigo-900 font-black text-base uppercase shadow-xs">${k}</button>`).join("")}
+               <button type="button" id="dc-bs" ${solved ? "disabled" : ""} class="sanrio-btn min-w-[52px] h-11 px-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 text-rose-800 font-black text-xs">⌫ 退格</button>
+               <button type="button" id="dc-clr" ${solved ? "disabled" : ""} class="sanrio-btn min-w-[52px] h-11 px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 font-black text-xs">🔄 重填</button>
              </div>`
           : `<div class="space-y-1.5">
                ${qwertyRows.map((row, ri) => `
                  <div class="flex justify-center gap-1">
-                   ${row.map(k => `<button data-dc-key="${k}" ${solved ? "disabled" : ""} class="dc-key sanrio-btn flex-1 max-w-[34px] h-11 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-900 font-black text-sm uppercase shadow-xs">${k}</button>`).join("")}
-                   ${ri === 2 ? `<button id="dc-bs" ${solved ? "disabled" : ""} class="sanrio-btn px-2.5 h-11 rounded-lg bg-rose-100 border border-rose-300 text-rose-800 font-black text-xs">⌫</button>` : ""}
+                   ${row.map(k => `<button type="button" data-dc-key="${k}" ${solved ? "disabled" : ""} class="dc-key sanrio-btn flex-1 max-w-[34px] h-11 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-900 font-black text-sm uppercase shadow-xs">${k}</button>`).join("")}
+                   ${ri === 2 ? `<button type="button" id="dc-bs" ${solved ? "disabled" : ""} class="sanrio-btn px-2.5 h-11 rounded-lg bg-rose-100 border border-rose-300 text-rose-800 font-black text-xs">⌫</button>` : ""}
                  </div>
                `).join("")}
+               <div class="flex justify-center"><button type="button" id="dc-clr" ${solved ? "disabled" : ""} class="sanrio-btn px-3 py-1 rounded-lg bg-stone-100 border border-stone-300 text-stone-700 font-black text-[11px]">🔄 清空重填</button></div>
              </div>`;
 
         showModal(`🎧 3 階鷹架聽寫（${idx + 1}/${words.length}）`, `
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <div class="grid grid-cols-3 gap-1.5">
               <button data-dc-t="1" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 1 ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-200"}">Lv.1 補母音</button>
               <button data-dc-t="2" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 2 ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">Lv.2 首尾提示</button>
               <button data-dc-t="3" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 3 ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">Lv.3 全空盲拼</button>
             </div>
 
-            <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border-2 border-indigo-200 text-center space-y-2">
+            <div class="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border-2 border-indigo-200 text-center space-y-2">
               <div class="flex items-center justify-center gap-2">
                 <span class="text-2xl">${escapeHtmlSafe(w.emoji || "📘")}</span>
                 <span class="text-base font-black text-stone-800">${escapeHtmlSafe(w.zh)}</span>
               </div>
               <div class="flex justify-center gap-2">
                 <button id="dc-say" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-black">🔊 聽發音</button>
-                <button id="dc-slow" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速音節</button>
+                <button id="dc-slow" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速音節</button>
               </div>
               ${showSyl ? `<div class="text-xs font-black text-purple-700 bg-purple-100 inline-block px-3 py-0.5 rounded-full">🔤 音節提示：${escapeHtmlSafe((w.syllables || [clean]).join(" · "))}</div>` : ""}
-              <div class="flex flex-wrap justify-center gap-1.5 pt-1">${slotsHtml}</div>
+              ${slotsAreaHtml}
             </div>
 
             ${msg ? `<div class="p-2 rounded-xl text-xs font-black text-center ${solved ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-rose-50 text-rose-700 border border-rose-200"}">${msg}</div>` : ""}
@@ -750,29 +805,53 @@
           b.addEventListener("click", () => { SFX.click(); startPhonicsDictation(deckId, Number(b.dataset.dcT)); });
         });
         document.getElementById("dc-say").addEventListener("click", () => eaSpeak(w.word, 0.9));
-        document.getElementById("dc-slow").addEventListener("click", () => { showSyl = true; eaSpeak(w.word, 0.62); draw(""); });
+        document.getElementById("dc-slow").addEventListener("click", () => { showSyl = true; eaSpeak(w.word, typeof getEnSlowRate === "function" ? getEnSlowRate() : 0.52); draw(""); });
         document.querySelectorAll(".dc-slot").forEach(b => {
           b.addEventListener("click", () => {
             const si = Number(b.dataset.dcSlot);
-            if (blankMask[si] && inputs[si]) { SFX.click(); inputs[si] = ""; wrongSlots.delete(si); draw(""); }
+            if (!blankMask[si] || lockedGood[si] || solved) return;
+            SFX.click();
+            if (inputs[si]) inputs[si] = "";
+            cursorIdx = si;
+            wrongSlots.delete(si);
+            draw("");
           });
         });
         document.querySelectorAll(".dc-key").forEach(b => {
           b.addEventListener("click", () => {
             if (solved) return;
-            const pos = inputs.findIndex((v, i) => blankMask[i] && !v);
+            const pos = (cursorIdx >= 0 && cursorIdx < inputs.length && blankMask[cursorIdx] && !lockedGood[cursorIdx] && !inputs[cursorIdx])
+              ? cursorIdx : findNextEditable(0);
             if (pos === -1) return;
             SFX.click();
             inputs[pos] = b.dataset.dcKey;
             wrongSlots.delete(pos);
+            const nxt = findNextEditable(pos + 1);
+            if (nxt !== -1) cursorIdx = nxt;
             draw("");
           });
         });
         const bs = document.getElementById("dc-bs");
         if (bs) bs.addEventListener("click", () => {
           for (let i = inputs.length - 1; i >= 0; i--) {
-            if (blankMask[i] && inputs[i]) { SFX.click(); inputs[i] = ""; wrongSlots.delete(i); draw(""); return; }
+            if (blankMask[i] && !lockedGood[i] && inputs[i]) {
+              SFX.click();
+              inputs[i] = "";
+              cursorIdx = i;
+              wrongSlots.delete(i);
+              draw("");
+              return;
+            }
           }
+        });
+        const clr = document.getElementById("dc-clr");
+        if (clr) clr.addEventListener("click", () => {
+          SFX.click();
+          for (let i = 0; i < inputs.length; i++) {
+            if (blankMask[i] && !lockedGood[i]) { inputs[i] = ""; wrongSlots.delete(i); }
+          }
+          cursorIdx = findNextEditable(0);
+          draw("");
         });
         document.getElementById("dc-check").addEventListener("click", () => {
           if (solved) return;
@@ -782,21 +861,30 @@
             return;
           }
           wrongSlots.clear();
-          chars.forEach((c, i) => { if (inputs[i] !== c) wrongSlots.add(i); });
+          let firstWrong = -1;
+          chars.forEach((meta, i) => {
+            if (inputs[i] === meta.ch) {
+              lockedGood[i] = true;
+            } else {
+              wrongSlots.add(i);
+              inputs[i] = "";
+              if (firstWrong === -1) firstWrong = i;
+            }
+          });
           if (wrongSlots.size === 0) {
             solved = true;
             if (!hadWrong) { correctCnt++; masteredWords.push(w.word); }
             SFX.win();
             eaSpeak(w.word, 0.92);
-            draw(`🎉 拼對了！「${clean}」(${escapeHtmlSafe(w.zh)})`);
-            _eaConveyorTimer = setTimeout(() => { idx++; renderWord(); }, 1300);
+            draw(`🎉 太棒了！<b>${escapeHtmlSafe(w.word)}</b>（${escapeHtmlSafe(w.zh)}）完全正確！`);
+            setTimeout(() => { idx++; renderWord(); }, 1100);
           } else {
             hadWrong = true;
             showSyl = true;
+            if (firstWrong !== -1) cursorIdx = firstWrong;
             SFX.hit();
-            wrongSlots.forEach(i => { inputs[i] = ""; });
-            eaSpeak(w.word, 0.65);
-            draw("💡 紅色的格子發音不太對，已清空讓你照音節再試一次！");
+            eaSpeak(w.word, typeof getEnSlowRate === "function" ? getEnSlowRate() : 0.52);
+            draw(`💡 綠色已拼對鎖定！只要把紅框 ${wrongSlots.size} 格換成正確字母喔！`);
           }
         });
       };
@@ -804,7 +892,6 @@
     };
     renderWord();
   };
-
   // ===== MODE #4: 🧺 單字分類輸送帶（Word Conveyor） =====
   window.startWordConveyor = function (modeKey, speedKey) {
     stopEnglishArcadeTimers();
