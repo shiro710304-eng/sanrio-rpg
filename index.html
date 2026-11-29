@@ -6899,7 +6899,7 @@
           <h4 class="text-sm font-black text-pink-700 mb-2">👾 可愛怪物圖鑑</h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${monsterHtml}</div>
         </div>
-      `);
+      `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
       const autoBtn = document.getElementById("btn-auto-equip-tr");
@@ -7060,7 +7060,7 @@
           <div class="flex flex-wrap gap-1.5">${catBtns}</div>
           <div class="space-y-2">${listHtml}</div>
         </div>
-      `);
+      `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
       document.querySelectorAll(".ach-cat-btn").forEach(btn => {
@@ -7390,7 +7390,7 @@
           </div>
           ${contentHtml}
         </div>
-      `, true);
+      `, true, { closeLabel: "🗺️ 返回地圖" });
 
       bindHomeHubBar();
       document.querySelectorAll(".hub-tab-btn").forEach(btn => {
@@ -8185,7 +8185,7 @@
             <div class="space-y-1.5">${weeklyHtml}</div>
           </div>
         </div>
-      `);
+      `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
 
@@ -8733,7 +8733,7 @@
           <div class="flex flex-wrap gap-1.5">${shopTabsHtml}</div>
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
         </div>
-      `, true);
+      `, true, { closeLabel: "🗺️ 返回地圖" });
 
       bindHomeHubBar();
       startCottageWalk();
@@ -13012,7 +13012,7 @@
             <div id="save-code-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
           </div>
         </div>
-      `);
+      `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
 
@@ -15254,7 +15254,7 @@
           ${curPage.html}
           ${curPage.portal ? `<button id="btn-guide-portal" class="sanrio-btn w-full py-2.5 rounded-2xl ${curPage.portal.cls} font-black text-sm shadow-sm">${curPage.portal.label} ➜</button>` : ""}
         </div>
-      `);
+      `, false, { closeLabel: (document.getElementById("view-battle") && !document.getElementById("view-battle").classList.contains("hidden")) ? "← 返回戰鬥" : "🗺️ 返回地圖" });
 
       document.querySelectorAll(".guide-tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -19819,7 +19819,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.2.3";
+    const APP_VERSION = "v6.2.4";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
@@ -19928,6 +19928,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.2.3"></script>
+  <script src="english_arcade.js?v=6.2.4"></script>
 </body>
 </html>
