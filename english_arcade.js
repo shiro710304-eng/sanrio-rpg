@@ -110,7 +110,7 @@
           <button id="ea-fin-back" class="sanrio-btn py-3 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-black text-sm">🎪 返回遊樂場</button>
         </div>
       </div>
-    `);
+    `, false, { lockClose: true });
     document.getElementById("ea-fin-replay").addEventListener("click", () => { SFX.click(); replayFn(); });
     document.getElementById("ea-fin-back").addEventListener("click", () => {
       SFX.click();

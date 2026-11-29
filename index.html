@@ -6586,7 +6586,7 @@
     function showModal(title, html, showStarPill = false, opts = {}) {
       const backTo = (opts && opts.backTo) || (opts && opts.backToSpecial ? "special" : "");
       const isGameFocus = !!(opts && opts.gameMode);
-      const lockTargets = ["vocab", "arcade", "dungeon", "tf", "math", "spell_solo", "match_solo", "monopoly"];
+      const lockTargets = ["special", "vocab", "arcade", "dungeon", "tf", "math", "spell_solo", "match_solo", "monopoly"];
       const autoLock = isGameFocus || lockTargets.includes(backTo);
       modalLockedClose = !!(opts && opts.lockClose) || autoLock;
       _modalBackTarget = backTo;
@@ -6601,7 +6601,16 @@
         }
       }
       const closeBtn = document.getElementById("modal-close");
-      if (closeBtn) closeBtn.classList.toggle("hidden", modalLockedClose);
+      if (closeBtn) {
+        if (opts && opts.closeLabel) {
+          closeBtn.textContent = opts.closeLabel;
+          closeBtn.className = "sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-pink-300 text-pink-700 hover:bg-pink-50 text-xs font-black whitespace-nowrap shrink-0";
+        } else {
+          closeBtn.textContent = "✕";
+          closeBtn.className = "w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0";
+        }
+        closeBtn.classList.toggle("hidden", modalLockedClose);
+      }
       const backSpBtn = document.getElementById("modal-back-special");
       if (backSpBtn) {
         if (backTo) {
@@ -9399,7 +9408,7 @@
             </button>
           ` : ""}
         </div>
-      `);
+      `, false, { lockClose: true });
 
       document.querySelectorAll(".btn-pick-bless").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -9521,9 +9530,9 @@
             <button id="btn-tw-map" class="sanrio-btn py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">🗺️ 返回地圖</button>
           </div>
         </div>
-      `);
-      document.getElementById("btn-tw-again").addEventListener("click", () => { SFX.click(); closeModal(); startTowerMode(); });
-      document.getElementById("btn-tw-map").addEventListener("click", () => { SFX.click(); closeModal(); backToMap(); });
+      `, false, { lockClose: true });
+      document.getElementById("btn-tw-again").addEventListener("click", () => { SFX.click(); closeModal(true); startTowerMode(); });
+      document.getElementById("btn-tw-map").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); });
     }
 
     // ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
@@ -12970,7 +12979,7 @@
 
           <button id="hub-go-guide" class="sanrio-btn w-full py-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 font-black text-xs">📖 查看八大特別挑戰規則與獎勵說明</button>
         </div>
-      `);
+      `, false, { closeLabel: "🗺️ 返回地圖" });
       document.getElementById("hub-go-dungeon").addEventListener("click", () => { SFX.click(); openDungeonHub(); });
       document.getElementById("hub-go-vocab-dojo").addEventListener("click", () => { SFX.click(); openVocabDojoHub(); });
       document.getElementById("hub-go-purify").addEventListener("click", () => { SFX.click(); closeModal(); startPurifyMode(); });
@@ -14657,7 +14666,7 @@
             <button id="btn-mono-back" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">返回挑戰中心</button>
           </div>
         </div>
-      `);
+      `, false, { lockClose: true });
       document.getElementById("btn-mono-again").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openMonopolyGame(); });
       document.getElementById("btn-mono-back").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openSpecialHubModal(); });
     }
@@ -17632,7 +17641,7 @@
             <button id="vdf-hub" class="sanrio-btn py-2.5 rounded-2xl bg-pink-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
           </div>
         </div>
-      `);
+      `, false, { lockClose: true });
       document.getElementById("vdf-retry").addEventListener("click", () => {
         SFX.click();
         if (maybeTriggerPendingEyeRest()) return;
@@ -17665,7 +17674,7 @@
                 <button id="vt-go-hub" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
               </div>
             </div>
-          `);
+          `, false, { lockClose: true });
           document.getElementById("vt-go-mem").addEventListener("click", () => { SFX.click(); startVocabMemoryMatch(deckId); });
           document.getElementById("vt-go-hub").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; openVocabDojoHub("active"); });
           return;
@@ -17831,7 +17840,7 @@
             <p class="text-sm font-bold text-stone-700">這本單字本目前只有 ${list.length} 個單字，追加到 4 個以上就能玩翻牌配對囉！</p>
             <button id="vm-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">返回單字道場</button>
           </div>
-        `);
+        `, false, { backTo: "vocab" });
         document.getElementById("vm-back").addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
         return;
       }
@@ -17860,7 +17869,7 @@
                 <button id="vm-hub" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
               </div>
             </div>
-          `);
+          `, false, { lockClose: true });
           document.getElementById("vm-again").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; startVocabMemoryMatch(deckId); });
           document.getElementById("vm-hub").addEventListener("click", () => { SFX.click(); if (maybeTriggerPendingEyeRest()) return; openVocabDojoHub("active"); });
           return;
@@ -19409,7 +19418,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.1.0";
+    const APP_VERSION = "v6.1.1";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
