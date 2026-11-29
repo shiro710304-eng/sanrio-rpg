@@ -10,7 +10,7 @@
   <title>布丁狗＆帕恰狗的知識大冒險｜國小 1～6 年級全科 RPG</title>
   <meta property="og:title" content="布丁狗＆帕恰狗的知識大冒險｜國小 1～6 年級全科 RPG" />
   <meta property="og:description" content="台灣 108 課綱國小 1～6 年級五科 270 關大冒險！含 12 階主題造型、手繪大富翁、心算拼字與 AI 考卷副本館。" />
-  <meta property="og:image" content="https://drive.google.com/thumbnail?id=1-R3FTEbY3Kv_X0DwC-b8XxsIck_9wjYg&sz=w1200" />
+  <meta property="og:image" content="https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
@@ -28,7 +28,7 @@
     body {
       font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
       background-color: #fff8fb;
-      background-image: url('https://drive.google.com/thumbnail?id=1Rj-GbdX6tiMiTmHyh2OqbgvX1HKKAyyc&sz=w1600');
+      background-image: url('./assets/page_bg.webp');
       background-size: cover;
       background-position: center top;
       background-attachment: fixed;
@@ -523,7 +523,7 @@
 <body class="pb-10">
 
   <!-- Top Navigation & Status Bar (3-Tier Mobile Game Header) -->
-  <header id="main-header" class="sticky top-0 z-30 border-b-4 border-pink-200 shadow-sm bg-cover bg-bottom" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.42)), url('https://drive.google.com/thumbnail?id=1wK5nHP10rtzj4vGRqgCyPBLZfEmK8qWQ&sz=w1600');">
+  <header id="main-header" class="sticky top-0 z-30 border-b-4 border-pink-200 shadow-sm bg-cover bg-bottom" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.42)), url('./assets/header_bg.webp');">
     <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2 space-y-2">
       <!-- Tier 1: Top-Right Utility Row + Full-Width Title Banner -->
       <div class="space-y-1">
@@ -600,7 +600,7 @@
       <!-- Compact Enlarged Dual-Hero Showcase Card (with Curtain Stage & Progress Strip) -->
       <div class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95">
         <!-- Illustrated Curtain & Starry Podium Stage -->
-        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" style="background-image:url('https://drive.google.com/thumbnail?id=1-R3FTEbY3Kv_X0DwC-b8XxsIck_9wjYg&sz=w1600'); background-size:cover; background-position:center bottom;">
+        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" style="background-image:url('https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp'); background-size:cover; background-position:center bottom;">
           <div class="relative flex items-end justify-center gap-1.5 sm:gap-5 pb-[10%] sm:pb-[6%] w-full">
             <div id="home-partner2-stage" class="hidden relative shrink-0" style="width:5.2rem;height:5.2rem;"></div>
             <div id="home-lead-stage" class="relative w-28 h-28 sm:w-36 sm:h-36 anim-hero-idle shrink-0"></div>
@@ -703,12 +703,12 @@
         <div id="map-big-list" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 pb-1"></div>
 
         <div class="relative w-full min-h-[225px] sm:min-h-0 aspect-video rounded-2xl overflow-hidden border-2 border-pink-200 bg-pink-50 select-none" id="map-container">
-          <img referrerpolicy="no-referrer" id="map-bg-img" src="https://drive.google.com/thumbnail?id=1-t3qxq1cApvM8dC-t6j9aGLun9b2XWRf&sz=w1600" alt="三麗鷗RPG冒險地圖" class="w-full h-full object-cover block" />
+          <img referrerpolicy="no-referrer" id="map-bg-img" src="./assets/map1.webp" alt="三麗鷗RPG冒險地圖" class="w-full h-full object-cover block" />
 
           <!-- Floating Hero Marker on Map -->
           <div id="map-hero-marker" class="absolute pointer-events-none z-20 anim-map-hop transition-all duration-500" style="left: 8%; top: 72%;">
             <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-white/95 border-2 border-amber-400 shadow-lg flex items-center justify-center overflow-hidden">
-              <img referrerpolicy="no-referrer" id="map-hero-img" src="https://drive.google.com/thumbnail?id=1a2FaFXLzmomg609xfdJrzrvOnQ-1WZF4&sz=w800" alt="冒險者位置" class="w-7 h-7 sm:w-10 sm:h-10 object-contain sprite-cutout" />
+              <img referrerpolicy="no-referrer" id="map-hero-img" src="./assets/purin.webp" alt="冒險者位置" class="w-7 h-7 sm:w-10 sm:h-10 object-contain sprite-cutout" />
             </div>
           </div>
 
@@ -971,35 +971,35 @@
   <script>
     // ====== 1. ASSETS & HEROES ======
     const ASSETS = {
-      map1: "https://drive.google.com/thumbnail?id=1-t3qxq1cApvM8dC-t6j9aGLun9b2XWRf&sz=w1600",
-      monopolyBoard: "https://drive.google.com/thumbnail?id=1PdxcvxvbRTuAwMUz-XrHMHWfJnwBrxe8&sz=w1200",
-      skin_academy_purin: "https://drive.google.com/thumbnail?id=1pIbyizkYJOdwvLHJdpV7hiT4fRFZ1eeE&sz=w600",
-      skin_academy_pochacco: "https://drive.google.com/thumbnail?id=1IsMpYKXshEIhdSOoPUiGAM-lrLYv3VWV&sz=w600",
-      skin_beach_purin: "https://drive.google.com/thumbnail?id=18I2rh0sG24TBKJerhHKmf04Q9oGxorPZ&sz=w600",
-      skin_beach_pochacco: "https://drive.google.com/thumbnail?id=1I6gwWvxc3RauB5dxHSiNO7u90WySHeot&sz=w600",
-      skin_space_purin: "https://drive.google.com/thumbnail?id=1Y28OCRNVKOQmgTHV4KuFc8JH5t3LLxqP&sz=w600",
-      skin_space_pochacco: "https://drive.google.com/thumbnail?id=1xE9xxSBMXhva504sPKXAfSjclSHOOQYA&sz=w600",
-      skin_yukata_purin: "https://drive.google.com/thumbnail?id=1xC3A_Nzzg8CSFi0gop4QLYl-b9eH3IoO&sz=w600",
-      skin_yukata_pochacco: "https://drive.google.com/thumbnail?id=1syB7FUaD3yw8gHkQl_LuCuaIzHNRyv8A&sz=w600",
-      skin_camping_purin: "https://drive.google.com/thumbnail?id=1MguIafUlK8GHZ1tw8uZZSXe-fJu7JUr8&sz=w600",
-      skin_camping_pochacco: "https://drive.google.com/thumbnail?id=1CYvX0GdPBaMmyM5n2xuviqbfnAPJfjeA&sz=w600",
-      skin_festival_purin: "https://drive.google.com/thumbnail?id=1czt2dMlZgTZS8mUhEC0Z_ZwvsEAOAgxG&sz=w600",
-      skin_festival_pochacco: "https://drive.google.com/thumbnail?id=1te1lORxXyRlBc8fy0FqHR1tIpzakcMFK&sz=w600",
-      honor_furn_dessert: "https://drive.google.com/thumbnail?id=18UJeRQAsZoZ703G71RckNArgb1ENq3Fy&sz=w600",
-      honor_art_sports: "https://drive.google.com/thumbnail?id=1IDTVnCuKwILSXclLcCauzcGo_yrtiS5x&sz=w1000",
-      honor_art_royal: "https://drive.google.com/thumbnail?id=1YQN_cn1J20qu_Yc8G0HBUvvC38Yaj0l3&sz=w1000",
+      map1: "./assets/map1.webp",
+      monopolyBoard: "./assets/monopoly_board.webp",
+      skin_academy_purin: "./assets/skin_academy_purin.webp",
+      skin_academy_pochacco: "./assets/skin_academy_pochacco.webp",
+      skin_beach_purin: "./assets/skin_beach_purin.webp",
+      skin_beach_pochacco: "./assets/skin_beach_pochacco.webp",
+      skin_space_purin: "./assets/skin_space_purin.webp",
+      skin_space_pochacco: "./assets/skin_space_pochacco.webp",
+      skin_yukata_purin: "./assets/skin_yukata_purin.webp",
+      skin_yukata_pochacco: "./assets/skin_yukata_pochacco.webp",
+      skin_camping_purin: "./assets/skin_camping_purin.webp",
+      skin_camping_pochacco: "./assets/skin_camping_pochacco.webp",
+      skin_festival_purin: "./assets/skin_festival_purin.webp",
+      skin_festival_pochacco: "./assets/skin_festival_pochacco.webp",
+      honor_furn_dessert: "./assets/honor_furn_dessert.webp",
+      honor_art_sports: "./assets/honor_art_sports.webp",
+      honor_art_royal: "./assets/honor_art_royal.webp",
       pet_hood_dog: "./assets/pet_hood_dog.webp",
       pet_mint_hamster: "./assets/pet_mint_hamster.webp",
       pet_berry_cat: "./assets/pet_berry_cat.webp",
       pet_star_unicorn: "./assets/pet_star_unicorn.webp",
       pet_chinchilla: "./assets/pet_chinchilla.webp",
       pet_cloud_duck: "./assets/pet_cloud_duck.webp",
-      room_dessert_cafe: "https://drive.google.com/thumbnail?id=1f2KfXRnnZ3lMqPYEPNpwPXiiW_aEmr1I&sz=w1600",
-      room_star_balcony: "https://drive.google.com/thumbnail?id=1G0FQzcnoCcnpRGk79Og4Ow53cwgtiABl&sz=w1600",
-      honor_bg_pajama: "https://drive.google.com/thumbnail?id=1V5tK76NrjcjUU2C7tQTwiAJDEydze5nQ&sz=w1200",
-      honor_art_concert: "https://drive.google.com/thumbnail?id=1gZ3tg31an0F-wrcmQzvU3pD8wIgu6NsU&sz=w1000",
-      map2: "https://drive.google.com/thumbnail?id=1fejS5ps5iRZtZH_5tnoKBRlSBNzuVMgA&sz=w1600",
-      map3: "https://drive.google.com/thumbnail?id=1fejS5ps5iRZtZH_5tnoKBRlSBNzuVMgA&sz=w1600",
+      room_dessert_cafe: "./assets/room_dessert_cafe.webp",
+      room_star_balcony: "./assets/room_star_balcony.webp",
+      honor_bg_pajama: "./assets/honor_bg_pajama.webp",
+      honor_art_concert: "./assets/honor_art_concert.webp",
+      map2: "./assets/map2.webp",
+      map3: "./assets/map2.webp",
       purin: "./assets/purin.webp",
       pochacco: "./assets/pochacco.webp",
       cinnamon: "./assets/cinnamon.webp",
@@ -1016,31 +1016,48 @@
       mushroom: "./assets/owl.webp",
       boss1: "./assets/dragon.webp",
       boss2: "./assets/owl.webp",
-      boss3: "https://drive.google.com/thumbnail?id=1qwEqrhVIVWyCe8FNltlvPiEnosfSYZVq&sz=w800",
-      boss4: "https://drive.google.com/thumbnail?id=1W6XkoEkRTvPIIo98wSD49ZLt1lfWAgPK&sz=w800",
-      boss5: "https://drive.google.com/thumbnail?id=1qwEqrhVIVWyCe8FNltlvPiEnosfSYZVq&sz=w800",
-      cottageBg: "https://drive.google.com/thumbnail?id=1PT0y1GxyR324BtQVHpvFfBi8brqLOBOS&sz=w1600",
-      accSofa: "https://drive.google.com/thumbnail?id=1kfWQfbVDKkchdhHPJmX1gocqYWLrXwQk&sz=w800",
-      accBookshelf: "https://drive.google.com/thumbnail?id=19kDG1YHrVvR4suOv_VVqF4VG8xB95_vo&sz=w800",
-      accTable: "https://drive.google.com/thumbnail?id=176DuwX1jtb3b3NbO5H1qOsZOZnjwDnPU&sz=w800",
-      accCrown: "https://drive.google.com/thumbnail?id=1aLMYhhFVsg1tfFjUkd7mW93r1ABvMasR&sz=w800",
-      accWand: "https://drive.google.com/thumbnail?id=1-wQiWSno9JBTmuhQyDgN4TvFedBW2FLN&sz=w800",
-      accHatRibbon: "https://drive.google.com/thumbnail?id=1A4KLOjt6Y_htd6p24PRZ_xGN3k4GaZlY&sz=w800",
-      accWandLollipop: "https://drive.google.com/thumbnail?id=1zaTXyVSR8AUDiOxy-W2e2emng-GgGX2o&sz=w800",
-      accBedCloud: "https://drive.google.com/thumbnail?id=190LrTHQKsWmKmJ9ahzSoMa_I39Leyw_p&sz=w800",
-      accPlushPudding: "https://drive.google.com/thumbnail?id=1VfV3vrMBhNdNVOND-MPWDvt8xUjA2O8w&sz=w800",
-      accPlantMusicbox: "https://drive.google.com/thumbnail?id=1z9-RMNnuc3ZQZ7Xibp9PdfIyx-pHH9Ed&sz=w800",
-      accPurinBeret: "https://drive.google.com/thumbnail?id=1LBn-LkZzrGEkkZ5kDonn5KOhuJjUSxRV&sz=w800",
-      accPurinBow: "https://drive.google.com/thumbnail?id=1dnuBOPgvFwHbDt0f_xOxpaWqQ5wycSt6&sz=w800",
-      accPurinWings: "https://drive.google.com/thumbnail?id=1DWi8Lh1TDwH5i0_dkkCRuHBkcvcJQv0Z&sz=w800",
-      accPochaccoGoggles: "https://drive.google.com/thumbnail?id=1DPx-p_cg-vjklyMkZCclSIzM2NDU0ASs&sz=w800",
-      accPochaccoBowtie: "https://drive.google.com/thumbnail?id=1tVhqItg2qUSynkX3Qknu9SwKBndmQgLD&sz=w800",
-      accPochaccoWings: "https://drive.google.com/thumbnail?id=1msGPcEffL5NY6RZVZdc1kdj3i4LWEWID&sz=w800",
-      accWandPudding: "https://drive.google.com/thumbnail?id=1i2VNsKrAwMF_QUkJDR14zmpW8Kv8EXQG&sz=w800",
-      accShieldCloud: "https://drive.google.com/thumbnail?id=108eTQxc3toiNlNmtyK9OIqmjPGHKhHww&sz=w800",
-      accShieldKnight: "https://drive.google.com/thumbnail?id=1ZzcgCi9Q2DTQNTJATxy31t4Femg--efA&sz=w800",
-      accShieldStar: "https://drive.google.com/thumbnail?id=1tIsQdjcxMDlinqjMwGY7k2IQ0unlgvu3&sz=w800"
+      boss3: "./assets/boss3.webp",
+      boss4: "./assets/boss4.webp",
+      boss5: "./assets/boss3.webp",
+      cottageBg: "./assets/cottage_bg.webp",
+      accSofa: "./assets/furn_sofa.webp",
+      accBookshelf: "./assets/furn_bookshelf.webp",
+      accTable: "./assets/furn_table.webp",
+      accCrown: "./assets/acc_crown.webp",
+      accWand: "./assets/acc_wand.webp",
+      accHatRibbon: "./assets/acc_hat_ribbon.webp",
+      accWandLollipop: "./assets/acc_wand_lollipop.webp",
+      accBedCloud: "./assets/furn_bed_cloud.webp",
+      accPlushPudding: "./assets/furn_plush_pudding.webp",
+      accPlantMusicbox: "./assets/furn_plant_musicbox.webp",
+      accPurinBeret: "./assets/acc_purin_beret.webp",
+      accPurinBow: "./assets/acc_purin_bow.webp",
+      accPurinWings: "./assets/acc_purin_wings.webp",
+      accPochaccoGoggles: "./assets/acc_pochacco_goggles.webp",
+      accPochaccoBowtie: "./assets/acc_pochacco_bowtie.webp",
+      accPochaccoWings: "./assets/acc_pochacco_wings.webp",
+      accWandPudding: "./assets/acc_wand_pudding.webp",
+      accShieldCloud: "./assets/acc_shield_cloud.webp",
+      accShieldKnight: "./assets/acc_shield_knight.webp",
+      accShieldStar: "./assets/acc_shield_star.webp"
     };
+
+
+    // v6.2.0 Zero-Downtime Local Asset -> Google Drive Automatic Fallback Safety Net
+    const LOCAL_ASSET_FALLBACK = {"page_bg.webp": "https://drive.google.com/thumbnail?id=1Rj-GbdX6tiMiTmHyh2OqbgvX1HKKAyyc&sz=w1600", "header_bg.webp": "https://drive.google.com/thumbnail?id=1wK5nHP10rtzj4vGRqgCyPBLZfEmK8qWQ&sz=w1600", "map1.webp": "https://drive.google.com/thumbnail?id=1-t3qxq1cApvM8dC-t6j9aGLun9b2XWRf&sz=w1600", "monopoly_board.webp": "https://drive.google.com/thumbnail?id=1PdxcvxvbRTuAwMUz-XrHMHWfJnwBrxe8&sz=w1400", "skin_academy_purin.webp": "https://drive.google.com/thumbnail?id=1pIbyizkYJOdwvLHJdpV7hiT4fRFZ1eeE&sz=w600", "skin_academy_pochacco.webp": "https://drive.google.com/thumbnail?id=1IsMpYKXshEIhdSOoPUiGAM-lrLYv3VWV&sz=w600", "skin_beach_purin.webp": "https://drive.google.com/thumbnail?id=18I2rh0sG24TBKJerhHKmf04Q9oGxorPZ&sz=w600", "skin_beach_pochacco.webp": "https://drive.google.com/thumbnail?id=1I6gwWvxc3RauB5dxHSiNO7u90WySHeot&sz=w600", "skin_space_purin.webp": "https://drive.google.com/thumbnail?id=1Y28OCRNVKOQmgTHV4KuFc8JH5t3LLxqP&sz=w600", "skin_space_pochacco.webp": "https://drive.google.com/thumbnail?id=1xE9xxSBMXhva504sPKXAfSjclSHOOQYA&sz=w600", "skin_yukata_purin.webp": "https://drive.google.com/thumbnail?id=1xC3A_Nzzg8CSFi0gop4QLYl-b9eH3IoO&sz=w600", "skin_yukata_pochacco.webp": "https://drive.google.com/thumbnail?id=1syB7FUaD3yw8gHkQl_LuCuaIzHNRyv8A&sz=w600", "skin_camping_purin.webp": "https://drive.google.com/thumbnail?id=1MguIafUlK8GHZ1tw8uZZSXe-fJu7JUr8&sz=w600", "skin_camping_pochacco.webp": "https://drive.google.com/thumbnail?id=1CYvX0GdPBaMmyM5n2xuviqbfnAPJfjeA&sz=w600", "skin_festival_purin.webp": "https://drive.google.com/thumbnail?id=1czt2dMlZgTZS8mUhEC0Z_ZwvsEAOAgxG&sz=w600", "skin_festival_pochacco.webp": "https://drive.google.com/thumbnail?id=1te1lORxXyRlBc8fy0FqHR1tIpzakcMFK&sz=w600", "honor_furn_dessert.webp": "https://drive.google.com/thumbnail?id=18UJeRQAsZoZ703G71RckNArgb1ENq3Fy&sz=w800", "honor_art_sports.webp": "https://drive.google.com/thumbnail?id=1IDTVnCuKwILSXclLcCauzcGo_yrtiS5x&sz=w1200", "honor_art_royal.webp": "https://drive.google.com/thumbnail?id=1YQN_cn1J20qu_Yc8G0HBUvvC38Yaj0l3&sz=w1200", "room_dessert_cafe.webp": "https://drive.google.com/thumbnail?id=1f2KfXRnnZ3lMqPYEPNpwPXiiW_aEmr1I&sz=w1600", "room_star_balcony.webp": "https://drive.google.com/thumbnail?id=1G0FQzcnoCcnpRGk79Og4Ow53cwgtiABl&sz=w1600", "honor_bg_pajama.webp": "https://drive.google.com/thumbnail?id=1V5tK76NrjcjUU2C7tQTwiAJDEydze5nQ&sz=w1400", "honor_art_concert.webp": "https://drive.google.com/thumbnail?id=1gZ3tg31an0F-wrcmQzvU3pD8wIgu6NsU&sz=w1200", "map2.webp": "https://drive.google.com/thumbnail?id=1fejS5ps5iRZtZH_5tnoKBRlSBNzuVMgA&sz=w1600", "boss3.webp": "https://drive.google.com/thumbnail?id=1qwEqrhVIVWyCe8FNltlvPiEnosfSYZVq&sz=w800", "boss4.webp": "https://drive.google.com/thumbnail?id=1W6XkoEkRTvPIIo98wSD49ZLt1lfWAgPK&sz=w800", "cottage_bg.webp": "https://drive.google.com/thumbnail?id=1PT0y1GxyR324BtQVHpvFfBi8brqLOBOS&sz=w1600", "furn_sofa.webp": "https://drive.google.com/thumbnail?id=1kfWQfbVDKkchdhHPJmX1gocqYWLrXwQk&sz=w800", "furn_bookshelf.webp": "https://drive.google.com/thumbnail?id=19kDG1YHrVvR4suOv_VVqF4VG8xB95_vo&sz=w800", "furn_table.webp": "https://drive.google.com/thumbnail?id=176DuwX1jtb3b3NbO5H1qOsZOZnjwDnPU&sz=w800", "acc_crown.webp": "https://drive.google.com/thumbnail?id=1aLMYhhFVsg1tfFjUkd7mW93r1ABvMasR&sz=w800", "acc_wand.webp": "https://drive.google.com/thumbnail?id=1-wQiWSno9JBTmuhQyDgN4TvFedBW2FLN&sz=w800", "acc_hat_ribbon.webp": "https://drive.google.com/thumbnail?id=1A4KLOjt6Y_htd6p24PRZ_xGN3k4GaZlY&sz=w800", "acc_wand_lollipop.webp": "https://drive.google.com/thumbnail?id=1zaTXyVSR8AUDiOxy-W2e2emng-GgGX2o&sz=w800", "furn_bed_cloud.webp": "https://drive.google.com/thumbnail?id=190LrTHQKsWmKmJ9ahzSoMa_I39Leyw_p&sz=w800", "furn_plush_pudding.webp": "https://drive.google.com/thumbnail?id=1VfV3vrMBhNdNVOND-MPWDvt8xUjA2O8w&sz=w800", "furn_plant_musicbox.webp": "https://drive.google.com/thumbnail?id=1z9-RMNnuc3ZQZ7Xibp9PdfIyx-pHH9Ed&sz=w800", "acc_purin_beret.webp": "https://drive.google.com/thumbnail?id=1LBn-LkZzrGEkkZ5kDonn5KOhuJjUSxRV&sz=w800", "acc_purin_bow.webp": "https://drive.google.com/thumbnail?id=1dnuBOPgvFwHbDt0f_xOxpaWqQ5wycSt6&sz=w800", "acc_purin_wings.webp": "https://drive.google.com/thumbnail?id=1DWi8Lh1TDwH5i0_dkkCRuHBkcvcJQv0Z&sz=w800", "acc_pochacco_goggles.webp": "https://drive.google.com/thumbnail?id=1DPx-p_cg-vjklyMkZCclSIzM2NDU0ASs&sz=w800", "acc_pochacco_bowtie.webp": "https://drive.google.com/thumbnail?id=1tVhqItg2qUSynkX3Qknu9SwKBndmQgLD&sz=w800", "acc_pochacco_wings.webp": "https://drive.google.com/thumbnail?id=1msGPcEffL5NY6RZVZdc1kdj3i4LWEWID&sz=w800", "acc_wand_pudding.webp": "https://drive.google.com/thumbnail?id=1i2VNsKrAwMF_QUkJDR14zmpW8Kv8EXQG&sz=w800", "acc_shield_cloud.webp": "https://drive.google.com/thumbnail?id=108eTQxc3toiNlNmtyK9OIqmjPGHKhHww&sz=w800", "acc_shield_knight.webp": "https://drive.google.com/thumbnail?id=1ZzcgCi9Q2DTQNTJATxy31t4Femg--efA&sz=w800", "acc_shield_star.webp": "https://drive.google.com/thumbnail?id=1tIsQdjcxMDlinqjMwGY7k2IQ0unlgvu3&sz=w800", "art1.webp": "https://drive.google.com/thumbnail?id=1jsmNEglhhPLIDOWSkJ_azoPzz9NdX9lx&sz=w1200", "art2.webp": "https://drive.google.com/thumbnail?id=1gaszL7ftMK3o5SZYcFfxf6jUEOHFY8ny&sz=w1200", "art3.webp": "https://drive.google.com/thumbnail?id=1033p5HS0lKd6QV94iwU73b-TA-29frx9&sz=w1200", "art4.webp": "https://drive.google.com/thumbnail?id=11_950u2kGnLB7SkVzL39Sumijy8DnOlK&sz=w1200", "art5.webp": "https://drive.google.com/thumbnail?id=1l_UgJUPpgEcpI73Lm9oGzW5CTI5shLTV&sz=w1200", "art6.webp": "https://drive.google.com/thumbnail?id=1VBeQsyX0K2NK01EhDyPyj_mDFxqz9ziK&sz=w1200", "art7.webp": "https://drive.google.com/thumbnail?id=1RDyb09j8XZL9Q69iA9xcV8LVoZaRVzem&sz=w1200", "art8.webp": "https://drive.google.com/thumbnail?id=13vi2qXw9ElhFHu8RrcumwVPRIaDJksdi&sz=w1200", "bg_camping.webp": "https://drive.google.com/thumbnail?id=1zAPMXAAGPD1Q1QwzNiE213qbSOA-tS__&sz=w1600", "bg_seaside.webp": "https://drive.google.com/thumbnail?id=1hQtrNyqP4G5chAfiq085TwHc3Ds05vUX&sz=w1600", "bg_sakura.webp": "https://drive.google.com/thumbnail?id=1cJAXWZqwUxhAjwnxANnvjd93adUYcu3N&sz=w1600"};
+    window.addEventListener("error", (ev) => {
+      const el = ev && ev.target;
+      if (!el || el.tagName !== "IMG") return;
+      const src = el.getAttribute("src") || "";
+      const m = src.match(/\.\/assets\/([^/?#]+\.webp)$/i);
+      if (!m) return;
+      const fname = m[1];
+      const fb = LOCAL_ASSET_FALLBACK[fname];
+      if (fb && !el.dataset.fbTried) {
+        el.dataset.fbTried = "1";
+        el.src = fb;
+      }
+    }, true);
 
     const HEROES = {
       purin: {
@@ -2510,24 +2527,24 @@
     ];
 
     const ART_CARDS = [
-      { id: "art1", rarity: "R",   title: "🍮 焦糖布丁甜點派對", img: "https://drive.google.com/thumbnail?id=1jsmNEglhhPLIDOWSkJ_azoPzz9NdX9lx&sz=w1000", story: "闖關結束後，布丁狗與帕恰狗最愛一起分享大份的草莓鮮奶油焦糖布丁！" },
-      { id: "art2", rarity: "R",   title: "🌸 櫻花樹下春日野餐", img: "https://drive.google.com/thumbnail?id=1gaszL7ftMK3o5SZYcFfxf6jUEOHFY8ny&sz=w1000", story: "微風吹落粉紅櫻花瓣，鋪開格子野餐墊，一起享用美味三明治與果汁。" },
-      { id: "art3", rarity: "R",   title: "🏖️ 海邊夏日衝浪冒險", img: "https://drive.google.com/thumbnail?id=1033p5HS0lKd6QV94iwU73b-TA-29frx9&sz=w1000", story: "陽光、沙堡與星星泳圈！兩隻小狗狗在碧藍海邊度過最清涼的夏天。" },
-      { id: "art4", rarity: "SR",  title: "🏕️ 森林星空營火露營", img: "https://drive.google.com/thumbnail?id=11_950u2kGnLB7SkVzL39Sumijy8DnOlK&sz=w1000", story: "在滿天流星與微笑彎月下烤棉花糖，夜晚的冒險故事怎麼說也說不完！" },
-      { id: "art5", rarity: "SR",  title: "♨️ 暖呼呼柚子溫泉泡湯", img: "https://drive.google.com/thumbnail?id=1l_UgJUPpgEcpI73Lm9oGzW5CTI5shLTV&sz=w1000", story: "飄雪的冬天泡進香噴噴的柚子露天溫泉，頭頂折好的小毛巾超療癒～" },
-      { id: "art6", rarity: "SR",  title: "📚 魔法圖書館讀書時光", img: "https://drive.google.com/thumbnail?id=1VBeQsyX0K2NK01EhDyPyj_mDFxqz9ziK&sz=w1000", story: "坐在星星抱枕上翻開發光魔法書，每次學習都像展開一場奇妙旅程！" },
-      { id: "art7", rarity: "SSR", title: "🌈 彩虹雲端城堡大冒險", img: "https://drive.google.com/thumbnail?id=1RDyb09j8XZL9Q69iA9xcV8LVoZaRVzem&sz=w1000", story: "乘著蓬鬆白雲飛越閃亮彩虹，朝向夢幻的星光知識城堡全速前進！" },
-      { id: "art8", rarity: "SSR", title: "🎄 冬日雪人聖誕派對", img: "https://drive.google.com/thumbnail?id=13vi2qXw9ElhFHu8RrcumwVPRIaDJksdi&sz=w1000", story: "一起替小雪人插上紅蘿蔔鼻子，聖誕樹下藏著滿滿的驚喜禮物盒！" }
+      { id: "art1", rarity: "R",   title: "🍮 焦糖布丁甜點派對", img: "./assets/art1.webp", story: "闖關結束後，布丁狗與帕恰狗最愛一起分享大份的草莓鮮奶油焦糖布丁！" },
+      { id: "art2", rarity: "R",   title: "🌸 櫻花樹下春日野餐", img: "./assets/art2.webp", story: "微風吹落粉紅櫻花瓣，鋪開格子野餐墊，一起享用美味三明治與果汁。" },
+      { id: "art3", rarity: "R",   title: "🏖️ 海邊夏日衝浪冒險", img: "./assets/art3.webp", story: "陽光、沙堡與星星泳圈！兩隻小狗狗在碧藍海邊度過最清涼的夏天。" },
+      { id: "art4", rarity: "SR",  title: "🏕️ 森林星空營火露營", img: "./assets/art4.webp", story: "在滿天流星與微笑彎月下烤棉花糖，夜晚的冒險故事怎麼說也說不完！" },
+      { id: "art5", rarity: "SR",  title: "♨️ 暖呼呼柚子溫泉泡湯", img: "./assets/art5.webp", story: "飄雪的冬天泡進香噴噴的柚子露天溫泉，頭頂折好的小毛巾超療癒～" },
+      { id: "art6", rarity: "SR",  title: "📚 魔法圖書館讀書時光", img: "./assets/art6.webp", story: "坐在星星抱枕上翻開發光魔法書，每次學習都像展開一場奇妙旅程！" },
+      { id: "art7", rarity: "SSR", title: "🌈 彩虹雲端城堡大冒險", img: "./assets/art7.webp", story: "乘著蓬鬆白雲飛越閃亮彩虹，朝向夢幻的星光知識城堡全速前進！" },
+      { id: "art8", rarity: "SSR", title: "🎄 冬日雪人聖誕派對", img: "./assets/art8.webp", story: "一起替小雪人插上紅蘿蔔鼻子，聖誕樹下藏著滿滿的驚喜禮物盒！" }
     ];
 
     const COTTAGE_THEMES = [
       { id: "bg_default", name: "🏠 粉彩溫馨小屋", price: 0,    img: ASSETS.cottageBg, desc: "經典的粉紅蕾絲窗簾與溫暖木質地板小屋。" },
       { id: "bg_dessert_cafe", name: "🍰 焦糖布丁甜點吧", price: 0, roomOnly: "room2", img: ASSETS.room_dessert_cafe, desc: "解鎖 2 號焦糖甜點吧附贈的專屬溫暖甜點咖啡廳背景！" },
       { id: "bg_star_balcony", name: "🔭 星夜觀星陽台", price: 0, roomOnly: "room3", img: ASSETS.room_star_balcony, desc: "解鎖 3 號星夜觀星陽台附贈的專屬流星夜景背景！" },
-      { id: "bg_camping", name: "🏕️ 星空露營營地", price: 2000, img: "https://drive.google.com/thumbnail?id=1zAPMXAAGPD1Q1QwzNiE213qbSOA-tS__&sz=w1600", desc: "夢幻紫藍星空、小帳篷與溫馨木棧板草地營地！" },
-      { id: "bg_seaside", name: "🏖️ 海邊甜點咖啡廳", price: 2500, img: "https://drive.google.com/thumbnail?id=1hQtrNyqP4G5chAfiq085TwHc3Ds05vUX&sz=w1600", desc: "陽光閃耀的藍海露台，隨時吹海風吃下午茶！" },
+      { id: "bg_camping", name: "🏕️ 星空露營營地", price: 2000, img: "./assets/bg_camping.webp", desc: "夢幻紫藍星空、小帳篷與溫馨木棧板草地營地！" },
+      { id: "bg_seaside", name: "🏖️ 海邊甜點咖啡廳", price: 2500, img: "./assets/bg_seaside.webp", desc: "陽光閃耀的藍海露台，隨時吹海風吃下午茶！" },
       { id: "bg_pajama", name: "🌙 星夜雲朵睡衣派對", price: 0, honorOnly: true, img: ASSETS.honor_bg_pajama, desc: "星夜雲朵與暖黃串燈的夢幻睡衣派對小屋！（榮譽通行證限定，持有 +5% EXP）" },
-      { id: "bg_sakura",  name: "🌸 櫻花和風茶室", price: 3000, img: "https://drive.google.com/thumbnail?id=1cJAXWZqwUxhAjwnxANnvjd93adUYcu3N&sz=w1600", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
+      { id: "bg_sakura",  name: "🌸 櫻花和風茶室", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
     ];
 
     const MINI_PETS = [
@@ -19006,6 +19023,10 @@
           state.cottageRooms[rid] = { activeBg: COTTAGE_ROOM_DEFS[idx].defaultBg, wallArt: "", placedFurniture: [], furniturePos: {}, weather: "none" };
         }
       });
+      // v6.2.0 Save-data guard: restore legacy placedFurniture if room1 is empty on cloud load
+      if (state.cottageRooms.room1 && (!Array.isArray(state.cottageRooms.room1.placedFurniture) || state.cottageRooms.room1.placedFurniture.length === 0) && Array.isArray(state.placedFurniture) && state.placedFurniture.length > 0) {
+        state.cottageRooms.room1.placedFurniture = [...state.placedFurniture];
+      }
     }
 
     function loadActiveRoomIntoLegacyState() {
@@ -19634,7 +19655,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.1.8";
+    const APP_VERSION = "v6.2.0";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
