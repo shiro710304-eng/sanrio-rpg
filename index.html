@@ -511,6 +511,47 @@
     .battle-stage-bg {
       background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fff5f9 45%, #e8f5ff 100%);
     }
+
+    /* v6.3.0 Cottage Polish: Boing, Heart Fountain, Flying Snack, Polaroid & Time-of-Day */
+    @keyframes cottageBoing {
+      0%   { transform: scale(1); }
+      32%  { transform: scale(1.16, 0.88) translateY(3px); }
+      68%  { transform: scale(0.94, 1.12) translateY(-9px); }
+      100% { transform: scale(1); }
+    }
+    .cottage-boing { animation: cottageBoing 0.42s ease; }
+    @keyframes cottageHeartRise {
+      0%   { opacity: 1; transform: translate(0, 0) scale(0.7); }
+      100% { opacity: 0; transform: translate(var(--dx, 0px), -46px) scale(1.25); }
+    }
+    .cottage-heart-fx {
+      position: absolute; z-index: 82; font-size: 15px; pointer-events: none;
+      animation: cottageHeartRise 0.92s ease-out forwards;
+    }
+    .cottage-snack-fx {
+      position: absolute; z-index: 86; font-size: 22px; pointer-events: none;
+      transition: left 0.52s cubic-bezier(.25,.9,.35,1.1), top 0.52s cubic-bezier(.25,.9,.35,1.1), transform 0.52s ease;
+    }
+    .cottage-corner-icon {
+      width: 32px; height: 32px; border-radius: 9999px;
+      background: rgba(255,255,255,0.82); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      border: 1.5px solid rgba(255,255,255,0.92);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; line-height: 1; transition: transform 0.14s ease;
+    }
+    .cottage-corner-icon:active { transform: scale(0.9); }
+    .cottage-polaroid-shell {
+      margin: 4px 10px !important; padding: 8px 8px 34px !important;
+      background: #ffffff; border-radius: 16px; border: 2px solid #fbcfe8;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.16);
+    }
+    .cottage-tod-sunset {
+      background: linear-gradient(180deg, rgba(251,146,60,0.20) 0%, rgba(244,114,182,0.11) 60%, transparent 100%);
+    }
+    .cottage-tod-night {
+      background: linear-gradient(180deg, rgba(30,27,75,0.28) 0%, rgba(67,56,202,0.13) 65%, transparent 100%);
+    }
   </style>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
@@ -8420,6 +8461,9 @@
     let cottageRoleHeroes = { lead: "purin", partner: "pochacco", third: null };
     let cottageLastFlew = {};
     let selectedFurnId = null;
+    let cottageEditMode = false;
+    let cottagePolaroidMode = false;
+    let cottageBonusOpen = false;
 
     function getFurnCoords(item) {
       const saved = (state.furniturePos && state.furniturePos[item.id]) ? state.furniturePos[item.id] : null;
@@ -8541,6 +8585,32 @@
             inner.classList.add("cottage-waddling");
             addCottageTimer(() => {
               if (inner) inner.classList.remove("cottage-waddling");
+              if (!cottageWalkActive) return;
+              // v6.3.0 Furniture proximity easter egg
+              if (!cottagePolaroidMode && Math.random() < 0.28) {
+                const bub = document.getElementById("cottage-pet-bubble");
+                const placed = state.placedFurniture || [];
+                if (bub && bub.classList.contains("hidden") && placed.length > 0) {
+                  for (const fid of placed) {
+                    const fIt = SHOP_ITEMS.find(x => x.id === fid);
+                    if (!fIt) continue;
+                    const fp = getFurnCoords(fIt);
+                    if (Math.abs((fp.left || 50) - nextX) < 16) {
+                      const nm = fIt.name || "家具";
+                      const lines = [
+                        `✨ 好喜歡主人擺的「${nm}」！`,
+                        `💕 靠在「${nm}」旁邊好舒服喔～`,
+                        `📖 在「${nm}」這裡複習一定考滿分！`
+                      ];
+                      bub.textContent = lines[Math.floor(Math.random() * lines.length)];
+                      bub.classList.remove("hidden");
+                      clearTimeout(window._cottageBubbleTimer);
+                      window._cottageBubbleTimer = setTimeout(() => { if (bub) bub.classList.add("hidden"); }, 2200);
+                      break;
+                    }
+                  }
+                }
+              }
             }, durMs);
           }
 
@@ -8571,7 +8641,8 @@
         displayFurnitureIds.push(previewItem.id);
       }
 
-      const furnLocked = !!state.furnitureLocked;
+      const furnLocked = !cottageEditMode;
+      state.furnitureLocked = furnLocked;
       if (furnLocked) selectedFurnId = null;
       const placedHtml = displayFurnitureIds.map(fid => {
         const it = SHOP_ITEMS.find(x => x.id === fid);
@@ -8772,92 +8843,123 @@
         </div>
       `;
 
+      const bInfoNow = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, ultBonus: 0, starPct: 0 };
+      const nowHour = new Date().getHours();
+      const todOverlayCls = (state.activeWeather && state.activeWeather !== "none")
+        ? ""
+        : ((nowHour >= 17 && nowHour < 19) ? "cottage-tod-sunset" : ((nowHour >= 19 || nowHour < 6) ? "cottage-tod-night" : ""));
+      const bgObjPos = (curBgObj && curBgObj.id === "bg_camping") ? "22% 100%" : "50% 100%";
+      const stageRatioCls = cottageEditMode ? "aspect-[4/3]" : "aspect-[3/2]";
+      const todayFmt = getTodayStr().replace(/-/g, " / ");
+      const cbRmBar = getCollectionBonuses();
+      const teaCostBar = cbRmBar.teaPartyDiscount ? 150 : 200;
+      const wishCostBar = cbRmBar.wishDiscount ? 200 : 300;
+      const roomSpecialPill = curRoomId === "room2"
+        ? `<button id="btn-room-teaparty" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-400 text-white text-[11px] font-black shadow-sm whitespace-nowrap shrink-0">${state.teaPartyBuff ? "🍰 元氣+10%中" : `🍰 下午茶 ${teaCostBar}⭐`}</button>`
+        : (curRoomId === "room3"
+            ? `<button id="btn-room-wishstar" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[11px] font-black shadow-sm whitespace-nowrap shrink-0">${state.lastWishDate === getTodayStr() ? "🌠 已許願" : `🌠 許願 ${wishCostBar}⭐`}</button>`
+            : "");
+
       showModal("🏠 小屋與樂園", `
         ${getHomeHubBar("shop")}
         <div class="space-y-2.5 mt-2">
-          ${roomTabsHtml}
-          ${quickSkinHtml}
-          <div id="cottage-stage" class="relative w-full aspect-video rounded-2xl overflow-hidden border-2 border-pink-200 bg-amber-50 select-none">
-            <div id="cottage-pet-bubble" class="hidden absolute bottom-[44%] left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-full px-3.5 py-1 text-xs font-black text-pink-600 shadow-lg whitespace-nowrap"></div>
-            <img referrerpolicy="no-referrer" src="${activeBgUrl}" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
-            ${wallArtObj ? `
-              <div id="cottage-wall-frame" title="點擊欣賞：${wallArtObj.title}" class="absolute top-[11%] right-[14%] w-[21%] aspect-[4/3] z-[4] rounded-lg border-[3px] border-amber-200 bg-white p-0.5 shadow-md cursor-pointer hover:scale-105 transition-transform">
-                <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" class="w-full h-full object-cover rounded-[4px] pointer-events-none" />
-              </div>
-            ` : ""}
-          ${previewItem ? `
-              <div class="absolute top-2 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 bg-white/95 border-2 border-pink-300 rounded-full px-3 py-1 shadow text-xs font-black text-pink-700 whitespace-nowrap">
-                <span>✨ 預覽：${previewItem.name}</span>
-                <button id="btn-stop-preview" class="text-stone-400 hover:text-rose-600 font-black">✕</button>
-              </div>
-            ` : ""}
-            ${placedHtml}
-            ${miniPetsStageHtml}
-            ${weatherOverlayHtml}
-            <button id="btn-cottage-chalkboard" title="查看雙星與小跟班的誇獎留言" class="sanrio-btn absolute top-2 left-2 z-[65] px-2.5 py-1 rounded-xl bg-amber-900/85 hover:bg-amber-900 border-2 border-amber-300 text-amber-100 text-[11px] sm:text-xs font-black shadow">🪧 留言板</button>
-            <button id="btn-cottage-weather" title="切換小屋天氣魔法球" class="sanrio-btn absolute top-2 right-2 z-[65] px-2.5 py-1 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-purple-300 text-purple-800 text-[11px] sm:text-xs font-black shadow">🔮 天氣球</button>
-            <div id="cottage-pet-lead" class="cottage-walker pet-draggable absolute w-[22%] aspect-square"  style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
-              <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
-                ${renderHeroLayersHtml(leadId, previewItem)}
-              </div>
-            </div>
-            <div id="cottage-pet-partner" class="cottage-walker pet-draggable absolute w-[20%] aspect-square" style="left:${cottagePos.partner.left}%; bottom:${cottagePos.partner.bottom}%; z-index:${calcDepthZ(cottagePos.partner.bottom)};">
-              <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.partner.face});">
-                ${renderHeroLayersHtml(partnerId, previewItem)}
-              </div>
-            </div>
-            ${partner2Id ? `
-            <div id="cottage-pet-third" class="cottage-walker pet-draggable absolute w-[19%] aspect-square" style="left:${cottagePos.third.left}%; bottom:${cottagePos.third.bottom}%; z-index:${calcDepthZ(cottagePos.third.bottom)};" title="點我或拖曳互動！">
-              <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.third.face});">
-                ${renderHeroLayersHtml(partner2Id, previewItem)}
-              </div>
-            </div>` : ""}
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-1.5 px-1">
-            <div class="text-[11px] font-bold text-amber-800">
-              ${furnLocked
-                ? "🔒 家具已鎖定，可放心抓小夥伴互動不誤觸！"
-                : (selectedFurnId ? "👇 點擊地板任意位置即可移動家具，或用下方工坊縮放／翻轉！" : (hasPlaced ? "✋ 可拖曳家具，或輕點家具移動＆縮放" : (hasCinn ? "🐾 三位小夥伴正在小屋散步中（點大耳狗還有雲端驚喜喔！）" : "🐾 布丁狗與帕恰狗正在小屋散步中")))}
-            </div>
-            ${hasPlaced ? `
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 text-[11px] font-black shadow-sm border ${furnLocked ? "bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white" : "bg-white hover:bg-sky-50 border-sky-300 text-sky-800"}">
-                  ${furnLocked ? "🔒 已鎖定（點此佈置）" : "🔓 鎖定家具位置"}
-                </button>
-                ${!furnLocked ? `
-                  <button id="btn-reset-furn" type="button" class="sanrio-btn bg-white hover:bg-pink-50 border border-pink-300 text-pink-700 rounded-full px-2.5 py-1 text-[11px] font-black shadow-sm">
-                    ↩️ 恢復預設擺位
-                  </button>
+          <div class="-mx-3 sm:-mx-5">
+            ${cottagePolaroidMode ? "" : roomTabsHtml}
+            <div class="relative ${cottagePolaroidMode ? "cottage-polaroid-shell" : ""}">
+              <div id="cottage-stage" class="relative w-full ${stageRatioCls} overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none transition-all duration-300">
+                <div id="cottage-pet-bubble" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-full px-3.5 py-1 text-xs font-black text-pink-600 shadow-lg whitespace-nowrap max-w-[92%] truncate"></div>
+                <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
+                ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
+                ${wallArtObj ? `
+                  <div id="cottage-wall-frame" title="點擊欣賞：${wallArtObj.title}" class="absolute top-[11%] right-[14%] w-[21%] aspect-[4/3] z-[4] rounded-lg border-[3px] border-amber-200 bg-white p-0.5 shadow-md cursor-pointer hover:scale-105 transition-transform">
+                    <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" class="w-full h-full object-cover rounded-[4px] pointer-events-none" />
+                  </div>
                 ` : ""}
+                ${previewItem ? `
+                  <div class="absolute top-2 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 bg-white/95 border-2 border-pink-300 rounded-full px-3 py-1 shadow text-xs font-black text-pink-700 whitespace-nowrap">
+                    <span>✨ 預覽：${previewItem.name}</span>
+                    <button id="btn-stop-preview" class="text-stone-400 hover:text-rose-600 font-black">✕</button>
+                  </div>
+                ` : ""}
+                ${placedHtml}
+                ${miniPetsStageHtml}
+                ${weatherOverlayHtml}
+                ${cottagePolaroidMode ? "" : `
+                  <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65]">🪧</button>
+                  <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65]">🔮</button>
+                `}
+                <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
+                <div id="cottage-pet-lead" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
+                  <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
+                    ${renderHeroLayersHtml(leadId, previewItem)}
+                  </div>
+                </div>
+                <div id="cottage-pet-partner" class="cottage-walker pet-draggable absolute w-[20%] aspect-square" style="left:${cottagePos.partner.left}%; bottom:${cottagePos.partner.bottom}%; z-index:${calcDepthZ(cottagePos.partner.bottom)};">
+                  <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.partner.face});">
+                    ${renderHeroLayersHtml(partnerId, previewItem)}
+                  </div>
+                </div>
+                ${partner2Id ? `
+                <div id="cottage-pet-third" class="cottage-walker pet-draggable absolute w-[19%] aspect-square" style="left:${cottagePos.third.left}%; bottom:${cottagePos.third.bottom}%; z-index:${calcDepthZ(cottagePos.third.bottom)};" title="點我或拖曳互動！">
+                  <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.third.face});">
+                    ${renderHeroLayersHtml(partner2Id, previewItem)}
+                  </div>
+                </div>` : ""}
+              </div>
+              ${cottagePolaroidMode ? `
+                <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] font-black text-pink-800">
+                  <span>${curBgObj.name}</span>
+                  <span class="text-pink-500">${todayFmt}</span>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <button id="btn-cottage-quick-snack" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm">🍮 餵點心 80⭐</button>
+            <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 border shadow-sm ${cottageEditMode ? "bg-sky-500 border-sky-600 text-white" : "bg-white hover:bg-pink-50 border-pink-200 text-pink-800"}">
+              ${cottageEditMode ? "✅ 完成佈置" : "🛠️ 佈置模式"}
+            </button>
+            <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
+            <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
+            <button id="btn-open-title-studio" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black whitespace-nowrap shrink-0">👑 稱號</button>
+            ${roomSpecialPill}
+          </div>
+
+          ${cottageRoomExtrasHtml}
+
+          <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-black text-pink-700 truncate">✨ 默契 Lv.${bInfoNow.lv}（${state.bondExp || 0}）｜攻+${cbShop.atkBonus}・必殺+${cbShop.ultBonus}・星+${cbShop.starPct}%</div>
+              <span class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
+            </div>
+            ${cottageBonusOpen ? `
+              <div class="mt-2 pt-2 border-t border-pink-200/70 space-y-1.5">
+                <div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-amber-900">
+                  <span>⚔️ 攻擊 +${cbShop.atkBonus}</span>
+                  <span>🌟 合體技 +${cbShop.ultBonus}</span>
+                  <span>🛡️ 開局護盾 +${cbShop.startShieldBonus}</span>
+                  <span>💡 提示 +${cbShop.hintBonus}</span>
+                  <span>⭐ 星星 +${cbShop.starPct}%</span>
+                  <span>🏡 經驗 +${cbShop.expPct}%</span>
+                  ${cbShop.cottageTouchStars ? (() => {
+                    const td = getTodayStr();
+                    const usedT = (state.petTouch && state.petTouch.date === td) ? (state.petTouch.count || 0) : 0;
+                    const clrT = !!(state.daily && state.daily.date === td && (state.daily.clearCnt || 0) >= 1);
+                    return `<span id="cottage-touch-pill" class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black">💕 今日互動 ${usedT}/3（+${clrT ? 5 : 3}⭐/次）</span>`;
+                  })() : ""}
+                  ${cbShop.wandSet ? `<span class="text-pink-600 font-black">👑 3杖套裝</span>` : ""}
+                  ${cbShop.shieldSet ? `<span class="text-sky-600 font-black">🛡️ 3盾套裝</span>` : ""}
+                </div>
+                <div class="flex flex-wrap gap-1 pt-1 border-t border-pink-100 text-[10px] font-black">
+                  <span class="px-2 py-0.5 rounded-full ${cbShop.purinAccSet ? "bg-amber-400 text-white" : "bg-amber-50 text-amber-800 border border-amber-200"}">🍮 布丁飾品 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓甜點連擊" : ""}</span>
+                  <span class="px-2 py-0.5 rounded-full ${cbShop.pochaccoAccSet ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-800 border border-sky-200"}">🐾 帕恰飾品 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓首提示免費" : ""}</span>
+                  <span class="px-2 py-0.5 rounded-full ${cbShop.sharedHatSet ? "bg-pink-500 text-white" : "bg-pink-50 text-pink-800 border border-pink-200"}">👑 共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓全對+10⭐" : ""}</span>
+                  <span class="px-2 py-0.5 rounded-full ${cbShop.furnSet6 ? "bg-emerald-500 text-white" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">🛋️ 家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓許願特價" : (cbShop.furnSet3 ? " ✓星星+3%" : "")}</span>
+                  <span class="px-2 py-0.5 rounded-full ${cbShop.honorSkinSet4 ? "bg-purple-500 text-white" : "bg-purple-50 text-purple-800 border border-purple-200"}">👗 訂製造型 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓知識抽4次" : ""}</span>
+                </div>
               </div>
             ` : ""}
-          </div>
-          ${cottageRoomExtrasHtml}
-          <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 space-y-1">
-            <div class="font-black text-pink-700">✨ 收藏總加成（持有即永久生效，免穿戴）</div>
-            <div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-amber-900">
-              <span>⚔️ 攻擊 +${cbShop.atkBonus}</span>
-              <span>🌟 合體技 +${cbShop.ultBonus}</span>
-              <span>🛡️ 開局護盾 +${cbShop.startShieldBonus}</span>
-              <span>💡 提示 +${cbShop.hintBonus}</span>
-              <span>⭐ 星星 +${cbShop.starPct}%</span>
-              <span>🏡 經驗 +${cbShop.expPct}%</span>
-              ${cbShop.cottageTouchStars ? (() => {
-                const td = getTodayStr();
-                const usedT = (state.petTouch && state.petTouch.date === td) ? (state.petTouch.count || 0) : 0;
-                const clrT = !!(state.daily && state.daily.date === td && (state.daily.clearCnt || 0) >= 1);
-                return `<span id="cottage-touch-pill" class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black">💕 今日互動 ${usedT}/3（+${clrT ? 5 : 3}⭐/次）</span>`;
-              })() : ""}
-              ${cbShop.wandSet ? `<span class="text-pink-600 font-black">👑 3杖套裝</span>` : ""}
-              ${cbShop.shieldSet ? `<span class="text-sky-600 font-black">🛡️ 3盾套裝</span>` : ""}
-            </div>
-            <div class="flex flex-wrap gap-1 pt-1.5 mt-1.5 border-t border-pink-100 text-[10px] font-black">
-              <span class="px-2 py-0.5 rounded-full ${cbShop.purinAccSet ? "bg-amber-400 text-white" : "bg-amber-50 text-amber-800 border border-amber-200"}">🍮 布丁飾品 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓甜點連擊" : ""}</span>
-              <span class="px-2 py-0.5 rounded-full ${cbShop.pochaccoAccSet ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-800 border border-sky-200"}">🐾 帕恰飾品 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓首提示免費" : ""}</span>
-              <span class="px-2 py-0.5 rounded-full ${cbShop.sharedHatSet ? "bg-pink-500 text-white" : "bg-pink-50 text-pink-800 border border-pink-200"}">👑 共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓全對+10⭐" : ""}</span>
-              <span class="px-2 py-0.5 rounded-full ${cbShop.furnSet6 ? "bg-emerald-500 text-white" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">🛋️ 家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓許願特價" : (cbShop.furnSet3 ? " ✓星星+3%" : "")}</span>
-              <span class="px-2 py-0.5 rounded-full ${cbShop.honorSkinSet4 ? "bg-purple-500 text-white" : "bg-purple-50 text-purple-800 border border-purple-200"}">👗 訂製造型 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓知識抽4次" : ""}</span>
-            </div>
           </div>
           <div class="flex flex-wrap gap-1.5">${shopTabsHtml}</div>
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
@@ -8872,7 +8974,54 @@
         if (!b) return;
         b.textContent = msg;
         b.classList.remove("hidden");
-        setTimeout(() => { if (b) b.classList.add("hidden"); }, 2200);
+        clearTimeout(window._cottageBubbleTimer);
+        window._cottageBubbleTimer = setTimeout(() => { if (b) b.classList.add("hidden"); }, 2400);
+      };
+
+      const spawnCottageHearts = (targetEl) => {
+        const stg = document.getElementById("cottage-stage");
+        if (!stg || !targetEl) return;
+        targetEl.classList.remove("cottage-boing");
+        void targetEl.offsetWidth;
+        targetEl.classList.add("cottage-boing");
+        const sRect = stg.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+        const cx = tRect.left - sRect.left + tRect.width * 0.5;
+        const cy = tRect.top - sRect.top + tRect.height * 0.22;
+        ["💖", "💕", "✨"].forEach((em, idx) => {
+          const h = document.createElement("span");
+          h.className = "cottage-heart-fx";
+          h.textContent = em;
+          h.style.left = Math.round(cx - 8 + (idx - 1) * 14) + "px";
+          h.style.top = Math.round(cy) + "px";
+          h.style.setProperty("--dx", ((idx - 1) * 18) + "px");
+          stg.appendChild(h);
+          setTimeout(() => { if (h.parentNode) h.remove(); }, 950);
+        });
+      };
+
+      const launchCottageSnackFx = (emoji, onDone) => {
+        const stg = document.getElementById("cottage-stage");
+        const leadEl = document.getElementById("cottage-pet-lead");
+        if (!stg || !leadEl) { if (onDone) onDone(); return; }
+        const sRect = stg.getBoundingClientRect();
+        const tRect = leadEl.getBoundingClientRect();
+        const fly = document.createElement("span");
+        fly.className = "cottage-snack-fx";
+        fly.textContent = emoji || "🍮";
+        fly.style.left = Math.round(sRect.width * 0.5 - 12) + "px";
+        fly.style.top = Math.round(sRect.height - 14) + "px";
+        stg.appendChild(fly);
+        requestAnimationFrame(() => {
+          fly.style.left = Math.round(tRect.left - sRect.left + tRect.width * 0.42) + "px";
+          fly.style.top = Math.round(tRect.top - sRect.top + tRect.height * 0.35) + "px";
+          fly.style.transform = "scale(0.55) rotate(22deg)";
+        });
+        setTimeout(() => {
+          if (fly.parentNode) fly.remove();
+          spawnCottageHearts(leadEl);
+          if (onDone) onDone();
+        }, 540);
       };
 
       const freezePetVisualPos = (el, key) => {
@@ -8972,6 +9121,7 @@
               showCottageBubble("✨ 哇～放到新位置囉！");
             } else {
               SFX.click();
+              spawnCottageHearts(pEl);
               const today = getTodayStr();
               if (!state.petTouch || state.petTouch.date !== today) state.petTouch = { date: today, count: 0 };
               const isCinnTapped = cottageRoleHeroes[pkey] === "cinnamon";
@@ -9177,10 +9327,53 @@
         lockFurnBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           SFX.click();
-          state.furnitureLocked = !state.furnitureLocked;
-          if (state.furnitureLocked) selectedFurnId = null;
+          cottageEditMode = !cottageEditMode;
+          if (cottageEditMode) cottagePolaroidMode = false;
+          state.furnitureLocked = !cottageEditMode;
+          if (!cottageEditMode) selectedFurnId = null;
           saveState();
           openShopAndCottageModal();
+        });
+      }
+
+      const polaroidBtn = document.getElementById("btn-cottage-polaroid");
+      if (polaroidBtn) {
+        polaroidBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          SFX.click();
+          cottagePolaroidMode = !cottagePolaroidMode;
+          if (cottagePolaroidMode) { cottageEditMode = false; selectedFurnId = null; }
+          openShopAndCottageModal();
+        });
+      }
+
+      const bonusToggleBtn = document.getElementById("btn-toggle-cottage-bonus");
+      if (bonusToggleBtn) {
+        bonusToggleBtn.addEventListener("click", () => {
+          SFX.click();
+          cottageBonusOpen = !cottageBonusOpen;
+          openShopAndCottageModal();
+        });
+      }
+
+      const quickSnackBtn = document.getElementById("btn-cottage-quick-snack");
+      if (quickSnackBtn) {
+        quickSnackBtn.addEventListener("click", () => {
+          const cost = 80;
+          if (state.stars < cost) { SFX.hit(); showCottageBubble("⚠️ 星星還不夠買焦糖布丁（需 80⭐）喔！"); return; }
+          SFX.win();
+          state.stars -= cost;
+          state.bondExp = (state.bondExp || 0) + 3;
+          const rebate = (typeof getBondInfo === "function") ? (getBondInfo(state.bondExp).snackRebate || 0) : 0;
+          if (rebate > 0) state.stars = (state.stars || 0) + rebate;
+          grantExp(20);
+          saveState();
+          renderHUD();
+          const sp = document.getElementById("modal-star-pill");
+          if (sp) sp.textContent = `⭐ ${state.stars}`;
+          launchCottageSnackFx("🍮", () => {
+            showCottageBubble(`😋 嚼嚼嚼！焦糖布丁超好吃！默契 +3、EXP +20${rebate > 0 ? `（返還 +${rebate}⭐）` : ""}`);
+          });
         });
       }
 
@@ -12885,9 +13078,9 @@
 
     function getHomeHubBar(activeKey) {
       return `
-        <div class="flex gap-2 pb-2 border-b border-pink-100">
-          <button id="sw-home-shop" class="sanrio-btn flex-1 py-1.5 px-3 rounded-xl border-2 text-xs sm:text-sm font-black ${activeKey === 'shop' ? 'bg-pink-500 text-white border-pink-600' : 'bg-white text-pink-700 border-pink-200 hover:bg-pink-50'}">🏠 商店＆小屋</button>
-          <button id="sw-home-hub" class="sanrio-btn flex-1 py-1.5 px-3 rounded-xl border-2 text-xs sm:text-sm font-black ${activeKey === 'hub' ? 'bg-amber-400 text-amber-950 border-amber-500' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'}">🌟 星星樂園（扭蛋・兌換券・特訓）</button>
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-pink-100/90 border border-pink-200">
+          <button id="sw-home-shop" class="sanrio-btn py-1.5 px-2.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition-all ${activeKey === 'shop' ? 'bg-white text-pink-600 shadow-sm' : 'bg-transparent text-pink-800/80 hover:text-pink-700'}">🏠 冒險小屋</button>
+          <button id="sw-home-hub" class="sanrio-btn py-1.5 px-2.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition-all ${activeKey === 'hub' ? 'bg-white text-amber-700 shadow-sm' : 'bg-transparent text-pink-800/80 hover:text-amber-700'}">🌟 星星樂園</button>
         </div>`;
     }
     function bindHomeHubBar() {
@@ -19382,15 +19575,16 @@
     function buildCottageRoomTabsHtml() {
       ensureCottageRooms();
       const cur = state.activeRoomId || "room1";
+      const shortNames = { room1: "主屋", room2: "甜點吧", room3: "觀星台" };
       return `
-        <div class="grid grid-cols-3 gap-1.5">
+        <div class="flex items-end gap-1 px-2 relative z-[3] -mb-[1px]">
           ${COTTAGE_ROOM_DEFS.map(rm => {
             const unlocked = state.unlockedRooms.includes(rm.id);
             const active = cur === rm.id;
+            const label = unlocked ? `${rm.icon} ${shortNames[rm.id] || rm.name}` : `🔒 ${shortNames[rm.id] || rm.name}`;
             return `
-              <button data-pick-room="${rm.id}" class="pick-room-btn sanrio-btn py-1.5 px-1.5 rounded-xl border-2 text-center transition-all ${active ? "bg-pink-500 text-white border-pink-600 shadow-sm" : (unlocked ? "bg-white text-stone-700 border-pink-200 hover:bg-pink-50" : "bg-amber-50/80 text-amber-900 border-amber-300")}">
-                <div class="text-xs font-black leading-tight whitespace-nowrap">${rm.icon} ${rm.name}</div>
-                <div class="text-[10px] font-bold ${active ? "text-pink-100" : (unlocked ? "text-emerald-600" : "text-amber-700")}">${unlocked ? (active ? "參觀中" : "已解鎖") : `🔒 ${rm.price.toLocaleString()}⭐`}</div>
+              <button data-pick-room="${rm.id}" class="pick-room-btn flex-1 border-2 border-b-0 rounded-t-xl px-1.5 text-center transition-all whitespace-nowrap text-[11px] sm:text-xs font-black ${active ? "bg-pink-500 text-white border-pink-500 py-1.5 shadow-sm" : (unlocked ? "bg-pink-50/90 text-pink-800 border-pink-200 py-1 hover:bg-pink-100/80" : "bg-amber-50/90 text-amber-800 border-amber-200 py-1 hover:bg-amber-100/80")}">
+                ${label}
               </button>
             `;
           }).join("")}
@@ -19509,11 +19703,12 @@
         }
       }
 
+      if (!cottageEditMode) return "";
       return `
-        <div class="space-y-1.5">
-          <div class="grid grid-cols-2 gap-1.5">
-            ${roomActionBtn}
-            <button id="btn-open-title-studio" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-sky-100 to-pink-100 hover:from-sky-200 hover:to-pink-200 border-2 border-pink-300 text-pink-900 text-xs font-black whitespace-nowrap">👑 稱號＆發光頭像框</button>
+        <div class="p-2 rounded-2xl bg-sky-50/90 border border-sky-200 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-[11px] font-black text-sky-900">${selectedFurnId ? "👇 點地板移位，或用下方縮放／翻轉" : (hasFurnInRoom ? "✋ 拖曳或輕點家具可調整位置" : "🛋️ 到下方商店買家具就能擺進小屋囉！")}</span>
+            ${hasFurnInRoom ? `<button id="btn-reset-furn" type="button" class="sanrio-btn bg-white hover:bg-pink-50 border border-pink-300 text-pink-700 rounded-full px-2.5 py-0.5 text-[11px] font-black shadow-sm">↩️ 恢復預設</button>` : ""}
           </div>
           ${workshopHtml}
         </div>
@@ -19950,7 +20145,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.2.5";
+    const APP_VERSION = "v6.3.0";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
@@ -20059,6 +20254,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.2.5"></script>
+  <script src="english_arcade.js?v=6.3.0"></script>
 </body>
 </html>
