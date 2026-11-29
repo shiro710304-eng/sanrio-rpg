@@ -534,7 +534,7 @@
     }
     .cottage-corner-icon {
       width: 32px; height: 32px; border-radius: 9999px;
-      background: rgba(255,255,255,0.82); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      background: rgba(255,255,255,0.92);
       border: 1.5px solid rgba(255,255,255,0.92);
       box-shadow: 0 2px 8px rgba(0,0,0,0.14);
       display: flex; align-items: center; justify-content: center;
@@ -1005,7 +1005,7 @@
           <button id="modal-close" class="w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0">✕</button>
         </div>
       </div>
-      <div id="modal-body" class="p-3 sm:p-5 overflow-y-auto space-y-3"></div>
+      <div id="modal-body" class="p-3 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3"></div>
     </div>
   </div>
 
@@ -6710,6 +6710,8 @@
     // ====== 6. MODALS ======
     let modalLockedClose = false;
     let _modalBackTarget = "special";
+    let _modalCloseHandler = null;
+    let _cottageSubReturn = false;
     function showModal(title, html, showStarPill = false, opts = {}) {
       const backTo = (opts && opts.backTo) || (opts && opts.backToSpecial ? "special" : "");
       const isGameFocus = !!(opts && opts.gameMode);
@@ -6717,6 +6719,7 @@
       const autoLock = isGameFocus || lockTargets.includes(backTo);
       modalLockedClose = !!(opts && opts.lockClose) || autoLock;
       _modalBackTarget = backTo;
+      _modalCloseHandler = (opts && typeof opts.onClose === "function") ? opts.onClose : null;
       document.getElementById("modal-title").textContent = title;
       const sp = document.getElementById("modal-star-pill");
       if (sp) {
@@ -6808,6 +6811,13 @@
 
     function closeModal(force = false) {
       if (modalLockedClose && !force) return;
+      if (!force && typeof _modalCloseHandler === "function") {
+        const fn = _modalCloseHandler;
+        _modalCloseHandler = null;
+        fn();
+        return;
+      }
+      _modalCloseHandler = null;
       modalLockedClose = false;
       const closeBtn = document.getElementById("modal-close");
       if (closeBtn) closeBtn.classList.remove("hidden");
@@ -6820,6 +6830,9 @@
       previewItemId = null;
       previewBgId = null;
       selectedFurnId = null;
+      cottageEditMode = false;
+      cottagePolaroidMode = false;
+      _cottageSubReturn = false;
       document.getElementById("modal-overlay").classList.add("hidden");
     }
 
@@ -7565,7 +7578,7 @@
                 <button id="btn-zoom-back" class="sanrio-btn px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">↩️ 返回相簿</button>
               </div>
             </div>
-          `);
+          `, false, { closeLabel: "↩️ 回相簿", onClose: () => { starHubTab = "art"; openStarHubModal(); } });
           document.getElementById("btn-zoom-wall").addEventListener("click", () => {
             SFX.click();
             state.wallArt = isWall ? "" : a.id;
@@ -8464,6 +8477,14 @@
     let cottageEditMode = false;
     let cottagePolaroidMode = false;
     let cottageBonusOpen = false;
+    function showCottageBubble(msg) {
+      const b = document.getElementById("cottage-pet-bubble");
+      if (!b) return;
+      b.textContent = msg;
+      b.classList.remove("hidden");
+      clearTimeout(window._cottageBubbleTimer);
+      window._cottageBubbleTimer = setTimeout(() => { if (b) b.classList.add("hidden"); }, 2400);
+    }
 
     function getFurnCoords(item) {
       const saved = (state.furniturePos && state.furniturePos[item.id]) ? state.furniturePos[item.id] : null;
@@ -8821,28 +8842,6 @@
       // 準備小屋內原地快速換裝列（經典＋所有已擁有主題造型）
       const ownedHonorSet = new Set(state.ownedHonorItems || []);
       const curSkinKey = state.activeSkin || "default";
-      const quickSkins = [
-        { key: "default", label: "🍮 經典" },
-        ...(typeof HONOR_PASS_TIERS !== "undefined"
-          ? HONOR_PASS_TIERS.filter(t => t.type === "skin" && ownedHonorSet.has(t.id))
-              .map(t => ({ key: t.skinKey, label: String(t.theme || t.title || t.skinKey || "造型") }))
-          : [])
-      ];
-      const quickSkinHtml = `
-        <div class="flex items-center justify-between gap-2 p-2 rounded-2xl bg-pink-50/80 border border-pink-200">
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
-            <span class="text-[11px] font-black text-pink-700 shrink-0 whitespace-nowrap">👗 快換：</span>
-            ${quickSkins.map(sk => `
-              <button data-cottage-skin="${sk.key}" class="cottage-quick-skin-btn px-2.5 py-1 rounded-full text-[11px] font-black border whitespace-nowrap shrink-0 transition-all ${curSkinKey === sk.key ? "bg-pink-500 text-white border-pink-600 shadow-sm" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-100"}">${sk.label}</button>
-            `).join("")}
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-cottage-to-egg" class="${eggBtnCls}">${eggBtnLabel}</button>
-            <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm">👗 衣櫃</button>
-          </div>
-        </div>
-      `;
-
       const bInfoNow = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, ultBonus: 0, starPct: 0 };
       const nowHour = new Date().getHours();
       const todOverlayCls = (state.activeWeather && state.activeWeather !== "none")
@@ -8864,10 +8863,10 @@
         ${getHomeHubBar("shop")}
         <div class="space-y-2.5 mt-2">
           <div class="-mx-3 sm:-mx-5">
-            ${cottagePolaroidMode ? "" : roomTabsHtml}
-            <div class="relative ${cottagePolaroidMode ? "cottage-polaroid-shell" : ""}">
-              <div id="cottage-stage" class="relative w-full ${stageRatioCls} overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none transition-all duration-300">
-                <div id="cottage-pet-bubble" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-full px-3.5 py-1 text-xs font-black text-pink-600 shadow-lg whitespace-nowrap max-w-[92%] truncate"></div>
+            <div id="cottage-room-tabs-wrap" class="${cottagePolaroidMode ? "hidden" : ""}">${roomTabsHtml}</div>
+            <div id="cottage-polaroid-shell" class="relative ${cottagePolaroidMode ? "cottage-polaroid-shell" : ""}">
+              <div id="cottage-stage" class="relative w-full ${stageRatioCls} overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none">
+                <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-full px-3.5 py-1 text-xs font-black text-pink-600 shadow-lg whitespace-nowrap max-w-[92%] truncate"></div>
                 <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
                 ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
                 ${wallArtObj ? `
@@ -8884,10 +8883,8 @@
                 ${placedHtml}
                 ${miniPetsStageHtml}
                 ${weatherOverlayHtml}
-                ${cottagePolaroidMode ? "" : `
-                  <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65]">🪧</button>
-                  <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65]">🔮</button>
-                `}
+                <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🪧</button>
+                <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🔮</button>
                 <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
                 <div id="cottage-pet-lead" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
                   <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
@@ -8906,12 +8903,10 @@
                   </div>
                 </div>` : ""}
               </div>
-              ${cottagePolaroidMode ? `
-                <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] font-black text-pink-800">
-                  <span>${curBgObj.name}</span>
-                  <span class="text-pink-500">${todayFmt}</span>
-                </div>
-              ` : ""}
+              <div id="cottage-polaroid-caption" class="${cottagePolaroidMode ? "flex" : "hidden"} absolute bottom-2 left-3 right-3 items-center justify-between text-[11px] font-black text-pink-800">
+                <span>${curBgObj.name}</span>
+                <span class="text-pink-500">${todayFmt}</span>
+              </div>
             </div>
           </div>
 
@@ -8930,11 +8925,10 @@
 
           <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
             <div class="flex items-center justify-between gap-2">
-              <div class="font-black text-pink-700 truncate">✨ 默契 Lv.${bInfoNow.lv}（${state.bondExp || 0}）｜攻+${cbShop.atkBonus}・必殺+${cbShop.ultBonus}・星+${cbShop.starPct}%</div>
-              <span class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
+              <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">✨ 默契 Lv.${bInfoNow.lv}（${state.bondExp || 0}）｜攻+${cbShop.atkBonus}・必殺+${cbShop.ultBonus}・星+${cbShop.starPct}%</div>
+              <span id="cottage-bonus-arrow" class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
             </div>
-            ${cottageBonusOpen ? `
-              <div class="mt-2 pt-2 border-t border-pink-200/70 space-y-1.5">
+            <div id="cottage-bonus-detail" class="${cottageBonusOpen ? "" : "hidden"} mt-2 pt-2 border-t border-pink-200/70 space-y-1.5">
                 <div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-amber-900">
                   <span>⚔️ 攻擊 +${cbShop.atkBonus}</span>
                   <span>🌟 合體技 +${cbShop.ultBonus}</span>
@@ -8959,7 +8953,6 @@
                   <span class="px-2 py-0.5 rounded-full ${cbShop.honorSkinSet4 ? "bg-purple-500 text-white" : "bg-purple-50 text-purple-800 border border-purple-200"}">👗 訂製造型 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓知識抽4次" : ""}</span>
                 </div>
               </div>
-            ` : ""}
           </div>
           <div class="flex flex-wrap gap-1.5">${shopTabsHtml}</div>
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
@@ -8969,14 +8962,7 @@
       bindHomeHubBar();
       startCottageWalk();
 
-      const showCottageBubble = (msg) => {
-        const b = document.getElementById("cottage-pet-bubble");
-        if (!b) return;
-        b.textContent = msg;
-        b.classList.remove("hidden");
-        clearTimeout(window._cottageBubbleTimer);
-        window._cottageBubbleTimer = setTimeout(() => { if (b) b.classList.add("hidden"); }, 2400);
-      };
+
 
       const spawnCottageHearts = (targetEl) => {
         const stg = document.getElementById("cottage-stage");
@@ -9268,19 +9254,12 @@
         });
       });
 
-      document.querySelectorAll(".cottage-quick-skin-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          SFX.click();
-          state.activeSkin = btn.getAttribute("data-cottage-skin") || "default";
-          saveState();
-          renderHUD();
-          openShopAndCottageModal();
-        });
-      });
+
       const goWardrobeBtn = document.getElementById("btn-cottage-to-wardrobe");
       if (goWardrobeBtn) {
         goWardrobeBtn.addEventListener("click", () => {
           SFX.click();
+          _cottageSubReturn = true;
           openHonorPassModal();
         });
       }
@@ -9288,6 +9267,7 @@
       if (goEggBtn) {
         goEggBtn.addEventListener("click", () => {
           SFX.click();
+          _cottageSubReturn = true;
           openPetEggModal();
         });
       }
@@ -9341,9 +9321,33 @@
         polaroidBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           SFX.click();
+          if (!cottagePolaroidMode && cottageEditMode) {
+            cottagePolaroidMode = true;
+            cottageEditMode = false;
+            selectedFurnId = null;
+            openShopAndCottageModal();
+            return;
+          }
           cottagePolaroidMode = !cottagePolaroidMode;
-          if (cottagePolaroidMode) { cottageEditMode = false; selectedFurnId = null; }
-          openShopAndCottageModal();
+          const tabsW = document.getElementById("cottage-room-tabs-wrap");
+          const shell = document.getElementById("cottage-polaroid-shell");
+          const cap = document.getElementById("cottage-polaroid-caption");
+          const cbB = document.getElementById("btn-cottage-chalkboard");
+          const wB = document.getElementById("btn-cottage-weather");
+          if (tabsW) tabsW.classList.toggle("hidden", cottagePolaroidMode);
+          if (shell) shell.classList.toggle("cottage-polaroid-shell", cottagePolaroidMode);
+          if (cap) { cap.classList.toggle("hidden", !cottagePolaroidMode); cap.classList.toggle("flex", cottagePolaroidMode); }
+          if (cbB) cbB.classList.toggle("hidden", cottagePolaroidMode);
+          if (wB) wB.classList.toggle("hidden", cottagePolaroidMode);
+          if (stageEl) {
+            stageEl.classList.toggle("rounded-xl", cottagePolaroidMode);
+            stageEl.classList.toggle("border", cottagePolaroidMode);
+            stageEl.classList.toggle("border-pink-200", cottagePolaroidMode);
+            stageEl.classList.toggle("border-y-2", !cottagePolaroidMode);
+            stageEl.classList.toggle("border-pink-300", !cottagePolaroidMode);
+          }
+          polaroidBtn.textContent = cottagePolaroidMode ? "✕" : "📷";
+          polaroidBtn.title = cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式";
         });
       }
 
@@ -9352,7 +9356,10 @@
         bonusToggleBtn.addEventListener("click", () => {
           SFX.click();
           cottageBonusOpen = !cottageBonusOpen;
-          openShopAndCottageModal();
+          const det = document.getElementById("cottage-bonus-detail");
+          const arr = document.getElementById("cottage-bonus-arrow");
+          if (det) det.classList.toggle("hidden", !cottageBonusOpen);
+          if (arr) arr.textContent = cottageBonusOpen ? "▴" : "▾";
         });
       }
 
@@ -9364,13 +9371,19 @@
           SFX.win();
           state.stars -= cost;
           state.bondExp = (state.bondExp || 0) + 3;
-          const rebate = (typeof getBondInfo === "function") ? (getBondInfo(state.bondExp).snackRebate || 0) : 0;
+          const bNew = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp) : { lv: 1, snackRebate: 0 };
+          const rebate = bNew.snackRebate || 0;
           if (rebate > 0) state.stars = (state.stars || 0) + rebate;
           grantExp(20);
           saveState();
           renderHUD();
           const sp = document.getElementById("modal-star-pill");
           if (sp) sp.textContent = `⭐ ${state.stars}`;
+          const sumEl = document.getElementById("cottage-bonus-summary-txt");
+          if (sumEl) {
+            const cbNow = getCollectionBonuses();
+            sumEl.textContent = `✨ 默契 Lv.${bNew.lv}（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・必殺+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
+          }
           launchCottageSnackFx("🍮", () => {
             showCottageBubble(`😋 嚼嚼嚼！焦糖布丁超好吃！默契 +3、EXP +20${rebate > 0 ? `（返還 +${rebate}⭐）` : ""}`);
           });
@@ -16413,7 +16426,7 @@
           ${wardrobeHtml}
           <div class="space-y-1.5 max-h-[38vh] overflow-y-auto pr-0.5">${roadmapHtml}</div>
         </div>
-      `);
+      `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
 
       document.querySelectorAll(".honor-prev-btn").forEach(btn => {
         btn.addEventListener("click", () => { SFX.click(); openHonorPreview(btn.dataset.prevHonor); });
@@ -19330,7 +19343,7 @@
             <div class="space-y-2">${dexHtml}</div>
           </div>
         </div>
-      `, false, { closeLabel: "🗺️ 返回地圖" });
+      `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { closeLabel: "🗺️ 返回地圖" });
 
       document.getElementById("btn-egg-back-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
@@ -19744,7 +19757,7 @@
           <div id="wb-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
           <div class="space-y-2">${cards}</div>
         </div>
-      `);
+      `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
       document.getElementById("wb-back").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
       document.querySelectorAll(".pick-weather-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -19788,7 +19801,7 @@
           </div>
           <button id="cb-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">🏠 回到冒險小屋</button>
         </div>
-      `);
+      `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
       document.getElementById("cb-back").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
     }
 
@@ -19867,7 +19880,7 @@
           ${tab === "title" ? titleBody : frameBody}
           <button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">🏠 前往冒險小屋</button>
         </div>
-      `);
+      `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
 
       document.getElementById("tfs-tab-title").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("title"); });
       document.getElementById("tfs-tab-frame").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("frame"); });
@@ -19956,7 +19969,7 @@
                   <button id="rm-confirm" class="sanrio-btn py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 text-white font-black text-xs">✨ 立刻擴建！</button>
                 </div>
               </div>
-            `);
+            `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
             document.getElementById("rm-cancel").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
             document.getElementById("rm-confirm").addEventListener("click", () => {
               if ((state.stars || 0) < def.price) {
@@ -20025,7 +20038,7 @@
       if (fwReset) fwReset.addEventListener("click", () => adjustSelFurn(n => { n.scale = 1.0; n.flipX = false; }));
 
       const tBtn = document.getElementById("btn-open-title-studio");
-      if (tBtn) tBtn.addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("title"); });
+      if (tBtn) tBtn.addEventListener("click", () => { SFX.click(); _cottageSubReturn = true; openTitleAndFrameStudio("title"); });
 
       const teaBtn = document.getElementById("btn-room-teaparty");
       if (teaBtn) {
@@ -20071,7 +20084,7 @@
               <div class="inline-block px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-900 text-sm font-black">獲得流星禮物：${pick.gift}</div>
               <button id="wish-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-sm">🏠 開心收下回陽台</button>
             </div>
-          `);
+          `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
           document.getElementById("wish-ok").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
         });
       }
@@ -20145,7 +20158,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.3.0";
+    const APP_VERSION = "v6.3.1";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
@@ -20254,6 +20267,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.3.0"></script>
+  <script src="english_arcade.js?v=6.3.1"></script>
 </body>
 </html>
