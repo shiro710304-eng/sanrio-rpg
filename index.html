@@ -11819,7 +11819,7 @@
           const tb = document.getElementById("coop-timer-box");
           if (tb) tb.textContent = `⏱️ 回合 ${onlineRoom.localTimeLeft}s`;
           const tEl = document.getElementById("ol-terr-timer");
-          if (tEl) tEl.textContent = `⏱️ 本回合剩餘 ${onlineRoom.localTimeLeft} 秒`;
+          if (tEl) tEl.textContent = `⏱️ ${onlineRoom.localTimeLeft}s`;
           if (onlineRoom.localTimeLeft <= 5 && onlineRoom.localTimeLeft > 0 && onlineRoom.data.turn === role) SFX.click();
           if (onlineRoom.localTimeLeft <= 0 && onlineRoom.data.turn === role) {
             // Auto-skip turn on timeout to prevent stalling!
@@ -12004,8 +12004,8 @@
         dyn.innerHTML = `
           <div class="p-2.5 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-500 animate-pulse text-rose-900' : 'bg-gradient-to-r from-emerald-500 to-teal-500 border-emerald-600 text-white shadow') : 'bg-amber-100 border-amber-400 text-amber-950'} space-y-1">
             <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
-              <span>${isMyTurn ? `✨ 輪到你出招！（搶地券×${mySteals}）` : oppTileTip}</span>
-              <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full ${urgent ? 'bg-rose-600 text-white' : 'bg-white text-indigo-800'}">⏱️ ${onlineRoom.localTimeLeft}s</span>
+              <span class="min-w-0 leading-snug">${isMyTurn ? `✨ 輪到你出招！（搶地券×${mySteals}）` : oppTileTip}</span>
+              <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${urgent ? 'bg-rose-600 text-white' : 'bg-white text-indigo-800'}">⏱️ ${onlineRoom.localTimeLeft}s</span>
             </div>
             <div class="text-[11px] font-bold ${isMyTurn ? 'text-emerald-50' : 'text-amber-900'}">
               ${isMyTurn ? "佔空地答 1 題｜搶敵地連對 2 題（對1錯1變空地）｜❓幸運盲盒隨機驚喜" : "等待對手完成本回合後就會輪到你喔！"}
@@ -16146,7 +16146,7 @@
         <div class="p-3 rounded-2xl bg-pink-50/80 border-2 border-pink-200 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-black text-pink-900">👗 雙犬主題造型衣櫃</span>
-            <button id="btn-wardrobe-to-cottage" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm">🏠 回冒險小屋 ➜</button>
+            ${_cottageSubReturn ? "" : `<button id="btn-wardrobe-to-cottage" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm">🏠 前往冒險小屋 ➜</button>`}
             <span class="text-[10px] font-bold text-stone-500 whitespace-nowrap">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -16875,7 +16875,7 @@
         if (ms) ms.scrollIntoView({ behavior: "smooth", block: "start" });
       });
       const hudStTr = document.getElementById("hud-stat-treasures");
-      if (hudStTr) hudStTr.addEventListener("click", () => { SFX.click(); openDexModal(); });
+      if (hudStTr) hudStTr.addEventListener("click", () => { SFX.click(); openCollectionModal(); });
       const hudStAch = document.getElementById("hud-stat-ach");
       if (hudStAch) hudStAch.addEventListener("click", () => { SFX.click(); openAchievementsModal(); });
       const autoCapBtn = document.getElementById("btn-toggle-autocaptain");
@@ -19117,7 +19117,7 @@
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-full">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
-            <button id="btn-egg-back-cottage" class="sanrio-btn px-3 py-1 rounded-full bg-pink-500 text-white text-xs font-black">🏠 回冒險小屋 ➜</button>
+            ${_cottageSubReturn ? "" : `<button id="btn-egg-back-cottage" class="sanrio-btn px-3 py-1 rounded-full bg-pink-500 text-white text-xs font-black">🏠 前往冒險小屋 ➜</button>`}
           </div>
           ${(() => {
             const pb = getActivePetBonuses();
@@ -19148,7 +19148,7 @@
         </div>
       `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { closeLabel: "🗺️ 返回地圖" });
 
-      document.getElementById("btn-egg-back-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+      const eggBackEl = document.getElementById("btn-egg-back-cottage"); if (eggBackEl) eggBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
       document.querySelectorAll(".buy-egg-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -19554,13 +19554,13 @@
         <div class="space-y-3">
           <div class="flex items-center justify-between text-xs font-black">
             <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">⭐ ${(state.stars || 0).toLocaleString()}</span>
-            <button id="wb-back" class="px-3 py-1 rounded-full bg-pink-500 text-white">🏠 回冒險小屋</button>
+            <span class="text-[11px] text-purple-600 font-bold">點上方「🏠 回小屋」返回</span>
           </div>
           <div id="wb-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
           <div class="space-y-2">${cards}</div>
         </div>
       `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
-      document.getElementById("wb-back").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+      const wbBackEl = document.getElementById("wb-back"); if (wbBackEl) wbBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
       document.querySelectorAll(".pick-weather-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const wid = btn.getAttribute("data-pick-weather");
@@ -19601,10 +19601,10 @@
           <div class="p-3.5 rounded-2xl bg-emerald-950 border-4 border-amber-700 text-amber-50 space-y-2.5 shadow-inner">
             ${msgs.map(m => `<div class="p-2.5 rounded-xl bg-white/10 border border-white/15"><div class="text-xs font-black text-amber-300">${m.who}</div><div class="text-xs sm:text-sm font-bold mt-0.5 leading-relaxed">${m.text}</div></div>`).join("")}
           </div>
-          <button id="cb-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">🏠 回到冒險小屋</button>
+
         </div>
       `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
-      document.getElementById("cb-back").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+      const cbBackEl = document.getElementById("cb-back"); if (cbBackEl) cbBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
     }
 
     function openTitleAndFrameStudio(tab = "title") {
@@ -19680,13 +19680,13 @@
           </div>
           <div id="tfs-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
           ${tab === "title" ? titleBody : frameBody}
-          <button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">🏠 前往冒險小屋</button>
+          ${_cottageSubReturn ? "" : `<button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">🏠 前往冒險小屋</button>`}
         </div>
       `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
 
       document.getElementById("tfs-tab-title").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("title"); });
       document.getElementById("tfs-tab-frame").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("frame"); });
-      document.getElementById("tfs-back-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+      const tfsBackEl = document.getElementById("tfs-back-cottage"); if (tfsBackEl) tfsBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
       const showErr = (txt) => {
         const m = document.getElementById("tfs-msg");
@@ -19960,7 +19960,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.3.5";
+    const APP_VERSION = "v6.3.6";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -20068,6 +20068,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.3.5"></script>
+  <script src="english_arcade.js?v=6.3.6"></script>
 </body>
 </html>
