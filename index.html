@@ -468,7 +468,7 @@
       75% { transform: translateY(-6px) rotate(4deg); }
     }
     .cottage-walker {
-      will-change: left, bottom;
+      contain: layout style;
     }
     .cottage-waddling {
       animation: cottageWaddle 0.85s ease-in-out infinite;
@@ -549,6 +549,8 @@
     .cottage-tod-sunset {
       background: linear-gradient(180deg, rgba(251,146,60,0.20) 0%, rgba(244,114,182,0.11) 60%, transparent 100%);
     }
+    .cottage-stage-32 { aspect-ratio: 3 / 2; contain: layout paint style; }
+    .cottage-stage-43 { aspect-ratio: 4 / 3; contain: layout paint style; }
     .cottage-tod-night {
       background: linear-gradient(180deg, rgba(30,27,75,0.28) 0%, rgba(67,56,202,0.13) 65%, transparent 100%);
     }
@@ -993,7 +995,7 @@
   </main>
 
   <!-- MODAL -->
-  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-1 sm:p-4">
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-1 sm:p-4">
     <div id="modal-card" class="sanrio-card w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
       <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b-2 border-pink-100 bg-pink-50/70">
         <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -6757,8 +6759,7 @@
       const ov = document.getElementById("modal-overlay");
       const card = document.getElementById("modal-card");
       if (ov) {
-        ov.classList.toggle("bg-black/45", !isGameFocus);
-        ov.classList.toggle("backdrop-blur-xs", !isGameFocus);
+        ov.classList.toggle("bg-black/55", !isGameFocus);
         ov.classList.toggle("bg-gradient-to-b", isGameFocus);
         ov.classList.toggle("from-pink-100", isGameFocus);
         ov.classList.toggle("via-amber-50", isGameFocus);
@@ -8645,7 +8646,7 @@
       if (document.getElementById("cottage-pet-third")) scheduleStep("third", thirdDelay);
     }
 
-    let shopTab = "all";
+    let shopTab = "furniture";
 
     function openShopAndCottageModal() {
       stopCottageWalk();
@@ -8753,7 +8754,7 @@
         return `
           <div class="p-3 rounded-2xl border-2 ${isPreviewing ? "border-pink-400 bg-pink-50/90" : "border-pink-200 bg-pink-50/30"} flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <img referrerpolicy="no-referrer" src="${item.img}" class="w-12 h-12 object-contain sprite-cutout shrink-0 bg-white rounded-xl p-1 border border-pink-100" alt="${item.name}" />
+              <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${item.img}" class="w-12 h-12 object-contain shrink-0 bg-white rounded-xl p-1 border border-pink-100" alt="${item.name}" />
               <div class="min-w-0">
                 <div class="text-sm font-black">${item.name}</div>
                 <div class="text-[11px] text-stone-600">${item.desc}</div>
@@ -8777,7 +8778,7 @@
         return `
           <div class="p-3 rounded-2xl border-2 ${isPrev ? "border-pink-400 bg-pink-50/90" : "border-amber-200 bg-amber-50/30"} flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
-              <img referrerpolicy="no-referrer" src="${bg.img}" class="w-20 h-12 object-cover rounded-xl border border-pink-200 shrink-0" alt="${bg.name}" />
+              <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${bg.img}" class="w-20 h-12 object-cover rounded-xl border border-pink-200 shrink-0" alt="${bg.name}" />
               <div class="min-w-0">
                 <div class="text-sm font-black">${bg.name}</div>
                 <div class="text-[11px] text-stone-600">${bg.desc}</div>
@@ -8848,7 +8849,7 @@
         ? ""
         : ((nowHour >= 17 && nowHour < 19) ? "cottage-tod-sunset" : ((nowHour >= 19 || nowHour < 6) ? "cottage-tod-night" : ""));
       const bgObjPos = (curBgObj && curBgObj.id === "bg_camping") ? "22% 100%" : "50% 100%";
-      const stageRatioCls = cottageEditMode ? "aspect-[4/3]" : "aspect-[3/2]";
+      const stageRatioCls = cottageEditMode ? "cottage-stage-43" : "cottage-stage-32";
       const todayFmt = getTodayStr().replace(/-/g, " / ");
       const cbRmBar = getCollectionBonuses();
       const teaCostBar = cbRmBar.teaPartyDiscount ? 150 : 200;
@@ -20158,7 +20159,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.3.1";
+    const APP_VERSION = "v6.3.2";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
@@ -20267,6 +20268,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.3.1"></script>
+  <script src="english_arcade.js?v=6.3.2"></script>
 </body>
 </html>
