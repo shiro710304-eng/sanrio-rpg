@@ -9551,7 +9551,7 @@
     ];
     const ONLINE_MODE_TIPS = {
       territory:  "💡 玩法：60秒內點空地答題佔領，連成一條線就贏！點對手沒上鎖的格子可花搶地券挑戰英雄題搶過來！",
-      tug:        "💡 玩法：快答題把中間巨無霸布丁狗拉向自己！2連擊可 2 倍大力拉，答錯會冰凍 1.2 秒喔～",
+      tug:        "💡 玩法：快答題把中間巨無霸布丁狗拉向自己！2連擊可 2 倍大力拉，答錯會階梯冰凍 1.5～7 秒（連錯越凍越久，答對歸零）喔～",
       tf_pk:      "💡 玩法：60秒內快速判斷答案對不對！每 5 連擊觸發 FEVER 時間 +3 秒，看誰答對最多題！",
       math_pk:    "💡 玩法：60秒心算大對決！用數字鍵盤算出答案，每 5 連擊額外送 +1 神算獎勵分！",
       boss:       "💡 玩法：兩人合作打倒 200 HP 彩虹水晶龍！打到半血會出現水晶護盾，需兩人各答對 1 題聯手破盾！",
@@ -9679,13 +9679,13 @@
       clearCoopCountdowns();
       if (coop && coop.timerId) { clearInterval(coop.timerId); coop.timerId = null; }
       if (_coopHandicapTimer) { clearTimeout(_coopHandicapTimer); _coopHandicapTimer = null; }
-      [1, 2].forEach(p => { if (_coopFreezeTimers[p]) { clearTimeout(_coopFreezeTimers[p]); _coopFreezeTimers[p] = null; } });
+      [1, 2].forEach(p => { if (_coopFreezeTimers[p]) { clearInterval(_coopFreezeTimers[p]); _coopFreezeTimers[p] = null; } });
       if (onlineRoom) {
         if (onlineRoom.es) { try { onlineRoom.es.close(); } catch (e) {} onlineRoom.es = null; }
         if (onlineRoom.pollId) { clearInterval(onlineRoom.pollId); onlineRoom.pollId = null; }
         if (onlineRoom.timerId) { clearInterval(onlineRoom.timerId); onlineRoom.timerId = null; }
         if (onlineRoom.cdTimerId) { clearInterval(onlineRoom.cdTimerId); onlineRoom.cdTimerId = null; }
-        if (onlineRoom.freezeTimer) { clearTimeout(onlineRoom.freezeTimer); onlineRoom.freezeTimer = null; }
+        if (onlineRoom.freezeTimer) { clearInterval(onlineRoom.freezeTimer); onlineRoom.freezeTimer = null; }
         if (onlineRoom.heartbeatId) { clearInterval(onlineRoom.heartbeatId); onlineRoom.heartbeatId = null; }
         onlineRoom = null;
       }
@@ -9856,7 +9856,7 @@
               <button data-local-mode="tug" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-1">
                 <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-500 text-white">巨無霸布丁狗！</span></div>
                 <div class="text-sm font-black text-pink-900">面對面拔河大作戰</div>
-                <p class="text-[11px] text-stone-600 leading-snug">手機平放桌面，倒數 3-2-1 後把大布丁拉過來！2連擊雙倍拉扯、答錯冰凍1.2秒。獎勵 +30⭐（勝+10⭐）</p>
+                <p class="text-[11px] text-stone-600 leading-snug">手機平放桌面，倒數 3-2-1 後把大布丁拉過來！2連擊雙倍拉扯、答錯階梯冰凍 1.5～7 秒（連錯越久、答對歸零）。獎勵 +30⭐（勝+10⭐）</p>
               </button>
 
               <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left space-y-1">
@@ -10088,7 +10088,7 @@
         timeLeft: subMode === "vs" ? 60 : (subMode === "bomb" ? 12 : 0),
         bombMaxTime: 12, bombPasses: 0, bombGoal: 12,
         ropePos: 0, lastBurstMsg: "",
-        frozen: { 1: false, 2: false }, handicapLockP2: false,
+        frozen: { 1: false, 2: false }, freezeLeftMs: { 1: 0, 2: 0 }, wrongStreak: { 1: 0, 2: 0 }, wrongTried: { 1: [], 2: [] }, handicapLockP2: false, _handicapAppliedIdx: -1,
         board: Array(9).fill(0), locks: Array(9).fill(false), bonusTiles,
         stealsLeft: { 1: 2, 2: 2 }, activeTile: null, activeTileIsSteal: false, activeQ: null,
         wrongList: [], locked: false, timerId: null
@@ -10221,17 +10221,43 @@
     }
 
     function applyHandicapLockIfNeeded(onUnlock) {
-      if (_coopHandicapTimer) { clearTimeout(_coopHandicapTimer); _coopHandicapTimer = null; }
       if (!coop || !coop.handicap || (coop.subMode !== "tug" && coop.subMode !== "vs")) {
         if (coop) coop.handicapLockP2 = false;
         return;
       }
+      // Only lock P2 once when advancing to a NEW question, never on wrong-answer / unfreeze re-renders!
+      if (coop._handicapAppliedIdx === coop.idx) return;
+      coop._handicapAppliedIdx = coop.idx;
+      if (_coopHandicapTimer) { clearTimeout(_coopHandicapTimer); _coopHandicapTimer = null; }
       coop.handicapLockP2 = true;
+      const lockedQIdx = coop.idx;
       _coopHandicapTimer = setTimeout(() => {
-        if (!coop) return;
+        if (!coop || coop.idx !== lockedQIdx) return;
         coop.handicapLockP2 = false;
         if (typeof onUnlock === "function") onUnlock();
       }, 1500);
+    }
+
+    // --- Escalating Freeze Helpers (Scheme A: 1.5s -> 3.0s -> 5.0s -> 7.0s cap, reset on correct) ---
+    function getEscalatingFreezeMs(wrongStreak) {
+      const n = Math.max(1, Number(wrongStreak) || 1);
+      if (n === 1) return 1500;
+      if (n === 2) return 3000;
+      if (n === 3) return 5000;
+      return 7000;
+    }
+    function formatFreezeBadgeText(wrongStreak, leftMs) {
+      const n = Math.max(1, Number(wrongStreak) || 1);
+      const sec = (Math.max(0, Number(leftMs) || 0) / 1000).toFixed(1);
+      if (n >= 3) return `🧊 連錯×${n} 大冰塊 ${sec}s`;
+      if (n === 2) return `❄️ 連錯×2 冰凍 ${sec}s`;
+      return `❄️ 冰凍 ${sec}s`;
+    }
+    function getFreezeBadgeClass(wrongStreak) {
+      const n = Math.max(1, Number(wrongStreak) || 1);
+      if (n >= 3) return "bg-indigo-700 text-white animate-pulse";
+      if (n === 2) return "bg-blue-600 text-white";
+      return "bg-sky-500 text-white";
     }
 
     // --- 180° Face-to-Face Fullscreen Split Screen (Giant Tug + Dual Upright Dashboard & Big Timer) ---
@@ -10247,7 +10273,7 @@
 
       applyHandicapLockIfNeeded(() => {
         document.querySelectorAll(".split-p2-opt").forEach(b => {
-          if (!coop || coop.frozen[2]) return;
+          if (!coop || coop.frozen[2] || b.dataset.wrong === "1") return;
           b.disabled = false;
           b.classList.remove("opacity-45");
         });
@@ -10264,7 +10290,10 @@
         const frozen = !!coop.frozen[player];
         const hLock = isP2 && coop.handicapLockP2;
         const disabled = frozen || hLock || coop.locked;
-        const accentBg = isP2 ? "bg-sky-50/95" : "bg-amber-50/95";
+        const wsNow = (coop.wrongStreak && coop.wrongStreak[player]) || 1;
+        const accentBg = frozen
+          ? (wsNow >= 3 ? "bg-indigo-100/95 ring-4 ring-inset ring-indigo-400" : "bg-sky-100/95 ring-4 ring-inset ring-sky-400")
+          : (isP2 ? "bg-sky-50/95" : "bg-amber-50/95");
         const btnClr = isP2 ? "bg-white border-sky-300 active:bg-sky-100 text-sky-950" : "bg-white border-amber-300 active:bg-amber-100 text-amber-950";
         const urgent = !isTug && coop.timeLeft <= 10;
         const pct = !isTug ? Math.max(0, Math.round((coop.timeLeft / 60) * 100)) : 0;
@@ -10273,8 +10302,8 @@
         const topHud = isTug ? `
           <div class="flex items-center justify-between gap-1.5 text-xs font-black">
             <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}題</span>
-            <span class="px-2 py-0.5 rounded-full ${frozen ? 'bg-rose-500 text-white' : (hLock ? 'bg-amber-400 text-amber-950' : 'bg-white border border-pink-200 text-pink-700')}">
-              ${frozen ? '❄️ 冰凍 1.2s' : (hLock ? '🐣 讓分中' : (myStreak >= 2 ? `🔥 ${myStreak}連擊×2！` : `還差 ${myPullNeed} 格贏`))}
+            <span id="split-freeze-p${player}" class="px-2 py-0.5 rounded-full ${frozen ? getFreezeBadgeClass(coop.wrongStreak && coop.wrongStreak[player]) : (hLock ? 'bg-amber-400 text-amber-950' : 'bg-white border border-pink-200 text-pink-700')}">
+              ${frozen ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[player], coop.freezeLeftMs && coop.freezeLeftMs[player]) : (hLock ? '🐣 讓分中' : (myStreak >= 2 ? `🔥 ${myStreak}連擊×2！` : `還差 ${myPullNeed} 格贏`))}
             </span>
             <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}題</span>
           </div>` : `
@@ -10290,16 +10319,20 @@
         return `
           <div class="coop-split-half flex-1 flex flex-col justify-evenly gap-1 px-3 py-1.5 ${accentBg} overflow-hidden transition-all duration-150" style="${isP2 ? 'transform:rotate(180deg);' : ''}${coop.paused ? 'filter:blur(8px);pointer-events:none;' : ''}">
             ${topHud}
-            <div class="px-3 py-2 rounded-xl bg-white border-2 border-pink-200 text-center shadow-xs">
-              <div class="text-[10px] font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '搶答')}${frozen ? '｜❄️ 答錯冰凍中' : ''}</div>
+            <div class="px-3 py-2 rounded-xl bg-white border-2 ${frozen ? 'border-blue-400 bg-sky-50/60' : 'border-pink-200'} text-center shadow-xs">
+              ${frozen ? `<div id="split-freeze-q-p${player}" class="mb-1 inline-block px-3 py-0.5 rounded-full text-xs font-black shadow-xs ${getFreezeBadgeClass(wsNow)}">${formatFreezeBadgeText(wsNow, coop.freezeLeftMs && coop.freezeLeftMs[player])}</div>` : `<div class="text-[10px] font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '搶答')}</div>`}
               <div class="${dynQSize} font-black text-stone-800 line-clamp-3 mt-0.5">${escapeHtmlSafe(cleanQ)}</div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 pb-1">
-              ${q.shuffledOpts.map((opt, i) => `
-                <button data-sp="${player}" data-si="${i}" ${disabled ? "disabled" : ""} class="${isP2 ? 'split-p2-opt' : 'split-p1-opt'} sanrio-btn ${fc.splitOpt} px-2.5 rounded-xl border-2 text-left font-black leading-tight ${btnClr} ${disabled ? 'opacity-45' : ''}">
+              ${q.shuffledOpts.map((opt, i) => {
+                const triedWrong = !!(coop.wrongTried && coop.wrongTried[player] && coop.wrongTried[player].includes(i));
+                const optDis = disabled || triedWrong;
+                const optStyle = triedWrong ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : `${btnClr} ${disabled ? 'opacity-45' : ''}`;
+                return `
+                <button data-sp="${player}" data-si="${i}" data-wrong="${triedWrong ? '1' : '0'}" ${optDis ? "disabled" : ""} class="${isP2 ? 'split-p2-opt' : 'split-p1-opt'} sanrio-btn ${fc.splitOpt} px-2.5 rounded-xl border-2 text-left font-black leading-tight ${optStyle}">
                   <span class="opacity-65 mr-1">${labels[i]}.</span>${escapeHtmlSafe(opt)}
-                </button>
-              `).join("")}
+                </button>`;
+              }).join("")}
             </div>
           </div>`;
       };
@@ -10361,25 +10394,35 @@
 
       applyHandicapLockIfNeeded(() => {
         document.querySelectorAll("#coop-p2-opts button").forEach(b => {
-          if (!coop || coop.frozen[2]) return;
+          if (!coop || coop.frozen[2] || b.dataset.wrong === "1") return;
           b.disabled = false; b.classList.remove("opacity-45");
         });
         const t2 = document.getElementById("coop-p2-turn");
-        if (t2) t2.textContent = "搶答！";
+        if (t2 && coop && !coop.frozen[2]) t2.textContent = "搶答！";
       });
 
-      document.getElementById("coop-p1-turn").textContent = coop.subMode === "boss" ? (coop.turn === 1 ? "👉 輪到你！" : "等待中") : (coop.frozen[1] ? "❄️ 冰凍中..." : "搶答！");
-      document.getElementById("coop-p2-turn").textContent = coop.subMode === "boss" ? (coop.turn === 2 ? "👉 輪到你！" : "等待中") : (coop.frozen[2] ? "❄️ 冰凍中..." : (coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
+      document.getElementById("coop-p1-turn").textContent = coop.subMode === "boss" ? (coop.turn === 1 ? "👉 輪到你！" : "等待中") : (coop.frozen[1] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[1], coop.freezeLeftMs && coop.freezeLeftMs[1]) : "搶答！");
+      document.getElementById("coop-p2-turn").textContent = coop.subMode === "boss" ? (coop.turn === 2 ? "👉 輪到你！" : "等待中") : (coop.frozen[2] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[2], coop.freezeLeftMs && coop.freezeLeftMs[2]) : (coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
 
       const labels = ["A", "B", "C", "D"];
       [1, 2].forEach(player => {
         const container = document.getElementById(`coop-p${player}-opts`);
         container.innerHTML = "";
+        const zoneBox = container.parentElement;
+        if (zoneBox) {
+          const wsP = (coop.wrongStreak && coop.wrongStreak[player]) || 1;
+          zoneBox.className = coop.frozen[player]
+            ? `p-3 rounded-2xl border-2 ${wsP >= 3 ? 'border-indigo-500 bg-indigo-100/80' : 'border-sky-400 bg-sky-100/80'} space-y-2 transition-colors`
+            : (player === 1 ? "p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 space-y-2 transition-colors" : "p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 space-y-2 transition-colors");
+        }
         const disabledTurn = (coop.subMode === "boss" && coop.turn !== player) || coop.frozen[player] || (player === 2 && coop.handicapLockP2);
         q.shuffledOpts.forEach((opt, i) => {
+          const triedWrong = !!(coop.wrongTried && coop.wrongTried[player] && coop.wrongTried[player].includes(i));
+          const optDis = disabledTurn || triedWrong;
           const btn = document.createElement("button");
-          btn.disabled = disabledTurn;
-          btn.className = `sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${disabledTurn ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-pink-200 hover:bg-pink-50"}`;
+          btn.disabled = optDis;
+          btn.dataset.wrong = triedWrong ? "1" : "0";
+          btn.className = `sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${triedWrong ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : (disabledTurn ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-pink-200 hover:bg-pink-50")}`;
           btn.textContent = `${labels[i]}. ${opt}`;
           btn.addEventListener("click", () => handleCoopAnswer(player, i));
           container.appendChild(btn);
@@ -10399,6 +10442,7 @@
         SFX.attack();
         if (player === 1) { coop.p1 += 1; coop.p1Streak += 1; coop.p2Streak = 0; }
         else { coop.p2 += 1; coop.p2Streak += 1; coop.p1Streak = 0; }
+        if (coop.wrongStreak) coop.wrongStreak[player] = 0;
 
         let msg = `🎉 ${pName} 答對！`;
         coop.lastBurstMsg = "";
@@ -10427,7 +10471,7 @@
           coop.locked = false;
           if (coop.subMode === "boss" && coop.bossHp <= 0) finishCoopGame("boss_clear");
           else if (coop.subMode === "tug" && Math.abs(coop.ropePos) >= 4) finishCoopGame(coop.ropePos <= -4 ? "p1" : "p2");
-          else { coop.idx += 1; if (isSplit) renderFaceToFaceSplit(); else renderCoopState(); }
+          else { coop.idx += 1; coop.wrongTried = { 1: [], 2: [] }; if (isSplit) renderFaceToFaceSplit(); else renderCoopState(); }
         }, isSplit ? 460 : 650);
       } else {
         SFX.hit();
@@ -10435,15 +10479,41 @@
         if (player === 1) coop.p1Streak = 0; else coop.p2Streak = 0;
 
         if (coop.subMode === "tug" || coop.subMode === "vs") {
+          if (!coop.wrongStreak) coop.wrongStreak = { 1: 0, 2: 0 };
+          if (!coop.freezeLeftMs) coop.freezeLeftMs = { 1: 0, 2: 0 };
+          if (!coop.wrongTried) coop.wrongTried = { 1: [], 2: [] };
+          coop.wrongStreak[player] = (coop.wrongStreak[player] || 0) + 1;
+          if (!coop.wrongTried[player].includes(idx)) coop.wrongTried[player].push(idx);
+          const fMs = getEscalatingFreezeMs(coop.wrongStreak[player]);
+          const fSecStr = (fMs / 1000).toFixed(1);
+          const ws = coop.wrongStreak[player];
           coop.frozen[player] = true;
-          if (isSplit) renderFaceToFaceSplit(`❄️ ${pName} 答錯冰凍 1.2 秒！`);
-          else { const fb = document.getElementById("coop-feedback"); if (fb) fb.textContent = `❄️ ${pName} 答錯冰凍 1.2 秒！`; renderCoopState(); }
-          if (_coopFreezeTimers[player]) clearTimeout(_coopFreezeTimers[player]);
-          _coopFreezeTimers[player] = setTimeout(() => {
-            if (!coop) return;
-            coop.frozen[player] = false;
-            if (isSplit) renderFaceToFaceSplit(); else renderCoopState();
-          }, 1200);
+          coop.freezeLeftMs[player] = fMs;
+          const freezeNotice = ws >= 3
+            ? `🧊 ${pName} 連錯 ${ws} 次！大冰塊凍結 ${fSecStr} 秒！`
+            : (ws === 2 ? `❄️ ${pName} 連錯 2 次！冰凍加長至 ${fSecStr} 秒！` : `❄️ ${pName} 答錯冰凍 ${fSecStr} 秒！`);
+          if (isSplit) renderFaceToFaceSplit(freezeNotice);
+          else renderCoopState(freezeNotice);
+          if (_coopFreezeTimers[player]) clearInterval(_coopFreezeTimers[player]);
+          _coopFreezeTimers[player] = setInterval(() => {
+            if (!coop) { clearInterval(_coopFreezeTimers[player]); _coopFreezeTimers[player] = null; return; }
+            if (coop.paused) return;
+            coop.freezeLeftMs[player] = Math.max(0, (coop.freezeLeftMs[player] || 0) - 100);
+            if (coop.freezeLeftMs[player] <= 0) {
+              clearInterval(_coopFreezeTimers[player]);
+              _coopFreezeTimers[player] = null;
+              coop.frozen[player] = false;
+              if (isSplit) renderFaceToFaceSplit(); else renderCoopState();
+            } else {
+              const txt = formatFreezeBadgeText(coop.wrongStreak[player], coop.freezeLeftMs[player]);
+              const b1 = document.getElementById(`split-freeze-p${player}`);
+              if (b1) b1.textContent = txt;
+              const b2 = document.getElementById(`split-freeze-q-p${player}`);
+              if (b2) b2.textContent = txt;
+              const b3 = document.getElementById(`coop-p${player}-turn`);
+              if (b3) b3.textContent = txt;
+            }
+          }, 100);
         } else {
           coop.teamCombo = 0;
           const fb = document.getElementById("coop-feedback");
@@ -11804,7 +11874,7 @@
         dyn.innerHTML = `
           <div class="space-y-2.5">
             ${renderGiantTugBarHtml(d.ropePos || 0, (d.host && d.host.name) || "房主", (d.guest && d.guest.name) || "好友", onlineRoom.localCombo >= 2 ? "🔥 大力拉 ×2！" : "")}
-            <div class="text-center text-xs font-black ${onlineRoom.frozen ? 'text-rose-600' : 'text-pink-700'}">${onlineRoom.frozen ? '❄️ 答錯冰凍 1.2 秒中...' : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
+            <div id="ol-tug-freeze-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? ((onlineRoom.wrongStreak || 1) >= 3 ? 'text-indigo-700 animate-pulse' : 'text-blue-700') : 'text-pink-700'}">${onlineRoom.frozen ? `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs || 0)}（請看清楚題目喔！）` : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
             <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
               <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
               <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
@@ -11821,7 +11891,7 @@
             onlineRoom.locked = true;
             const choice = Number(btn.dataset.olTug);
             if (choice === q.correctIdx) {
-              SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1;
+              SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1; onlineRoom.wrongStreak = 0;
               const pull = onlineRoom.localCombo >= 2 ? 2 : 1;
               const nextPos = Math.max(-4, Math.min(4, (onlineRoom.data.ropePos || 0) + (myRole === "host" ? -pull : pull)));
               const finished = Math.abs(nextPos) >= 4;
@@ -11837,8 +11907,23 @@
               setTimeout(() => { if (onlineRoom) { onlineRoom.locked = false; renderOnlineArena(); } }, 280);
             } else {
               SFX.hit(); onlineRoom.localCombo = 0; recordCoopWrong(onlineRoom.wrongList, q);
-              onlineRoom.frozen = true; onlineRoom.localIdx += 1; renderOnlineArena();
-              onlineRoom.freezeTimer = setTimeout(() => { if (onlineRoom) { onlineRoom.frozen = false; onlineRoom.locked = false; renderOnlineArena(); } }, 1200);
+              onlineRoom.wrongStreak = (onlineRoom.wrongStreak || 0) + 1;
+              const olMs = getEscalatingFreezeMs(onlineRoom.wrongStreak);
+              onlineRoom.frozen = true; onlineRoom.freezeLeftMs = olMs; onlineRoom.localIdx += 1; renderOnlineArena();
+              if (onlineRoom.freezeTimer) clearInterval(onlineRoom.freezeTimer);
+              onlineRoom.freezeTimer = setInterval(() => {
+                if (!onlineRoom) { return; }
+                onlineRoom.freezeLeftMs = Math.max(0, (onlineRoom.freezeLeftMs || 0) - 100);
+                if (onlineRoom.freezeLeftMs <= 0) {
+                  clearInterval(onlineRoom.freezeTimer);
+                  onlineRoom.freezeTimer = null;
+                  onlineRoom.frozen = false; onlineRoom.locked = false;
+                  renderOnlineArena();
+                } else {
+                  const el = document.getElementById("ol-tug-freeze-msg");
+                  if (el) el.textContent = `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs)}（請看清楚題目喔！）`;
+                }
+              }, 100);
             }
           });
         });
@@ -19418,7 +19503,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.1.1";
+    const APP_VERSION = "v6.1.3";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
