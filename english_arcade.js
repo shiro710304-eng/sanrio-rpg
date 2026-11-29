@@ -438,14 +438,12 @@
               <button id="tr-hint" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black">💡 提示下1節</button>
               <button id="tr-check" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black">🚂 發車檢查</button>
             </div>
-            <div class="text-center"><button id="tr-exit" class="text-xs font-bold text-stone-400 underline">← 返回</button></div>
           </div>
-        `);
+        `, false, { backTo: deckId ? "vocab" : "arcade" });
 
         document.getElementById("tr-role-tog").addEventListener("click", () => { SFX.click(); showRoles = !showRoles; draw(""); });
         document.getElementById("tr-say").addEventListener("click", () => eaSpeak(cur.en, 0.92));
         document.getElementById("tr-slow").addEventListener("click", () => eaSpeak(cur.en, 0.65));
-        document.getElementById("tr-exit").addEventListener("click", () => { SFX.click(); openVocabDojoHub(deckId ? "active" : "arcade"); });
         document.getElementById("tr-reset").addEventListener("click", () => {
           SFX.click();
           placed.forEach(p => { p.used = false; });
@@ -584,11 +582,9 @@
               </div>
               <button id="gd-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">下一案件 ➜</button>
             ` : ""}
-            <div class="text-center"><button id="gd-exit" class="text-xs font-bold text-stone-400 underline">← 返回遊樂場</button></div>
           </div>
-        `);
+        `, false, { backTo: "arcade" });
 
-        document.getElementById("gd-exit").addEventListener("click", () => { SFX.click(); openVocabDojoHub("arcade"); });
         const hBtn = document.getElementById("gd-hint");
         if (hBtn) hBtn.addEventListener("click", () => {
           SFX.click();
@@ -746,19 +742,15 @@
 
             ${keysHtml}
 
-            <div class="grid grid-cols-2 gap-2">
-              <button id="dc-check" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">✅ 送出檢查</button>
-              <button id="dc-exit" class="sanrio-btn py-2.5 rounded-xl bg-stone-200 text-stone-700 font-black text-xs">← 返回</button>
-            </div>
+            <button id="dc-check" ${solved ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">✅ 送出檢查</button>
           </div>
-        `);
+        `, false, { backTo: deckId ? "vocab" : "arcade" });
 
         document.querySelectorAll(".dc-tier").forEach(b => {
           b.addEventListener("click", () => { SFX.click(); startPhonicsDictation(deckId, Number(b.dataset.dcT)); });
         });
         document.getElementById("dc-say").addEventListener("click", () => eaSpeak(w.word, 0.9));
         document.getElementById("dc-slow").addEventListener("click", () => { showSyl = true; eaSpeak(w.word, 0.62); draw(""); });
-        document.getElementById("dc-exit").addEventListener("click", () => { SFX.click(); openVocabDojoHub(deckId ? "active" : "arcade"); });
         document.querySelectorAll(".dc-slot").forEach(b => {
           b.addEventListener("click", () => {
             const si = Number(b.dataset.dcSlot);
@@ -861,13 +853,11 @@
           </div>
 
           <div class="grid ${cfg.bins.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2">${binsHtml}</div>
-          <div class="text-center"><button id="cv-exit" class="text-xs font-bold text-stone-400 underline">← 返回遊樂場</button></div>
         </div>
-      `);
+      `, false, { backTo: "arcade" });
 
       document.querySelectorAll(".cv-mode").forEach(b => b.addEventListener("click", () => { SFX.click(); startWordConveyor(b.dataset.cvM, speedKey); }));
       document.getElementById("cv-spd").addEventListener("click", () => { SFX.click(); startWordConveyor(modeKey, isSlow ? "normal" : "slow"); });
-      document.getElementById("cv-exit").addEventListener("click", () => { stopEnglishArcadeTimers(); SFX.click(); openVocabDojoHub("arcade"); });
       document.querySelectorAll(".cv-bin").forEach(b => {
         b.addEventListener("click", () => handlePick(b.dataset.cvBin));
       });
@@ -1018,13 +1008,11 @@
               <button id="vw-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 text-white font-black text-sm">下一朵雲 ➜</button>
             `}
 
-            <div class="text-center"><button id="vw-exit" class="text-xs font-bold text-stone-400 underline">← 返回</button></div>
           </div>
-        `);
+        `, false, { backTo: deckId ? "vocab" : "arcade" });
 
         document.getElementById("vw-say").addEventListener("click", () => eaSpeak(cur.text, 0.9));
         document.getElementById("vw-slow").addEventListener("click", () => eaSpeak(cur.text, 0.65));
-        document.getElementById("vw-exit").addEventListener("click", () => { stopEnglishArcadeTimers(); SFX.click(); openVocabDojoHub(deckId ? "active" : "arcade"); });
 
         const swSelf = document.getElementById("vw-switch-self");
         if (swSelf) swSelf.addEventListener("click", () => { stopEnglishArcadeTimers(); useSelfMode = true; draw("已切換為免麥克風跟讀模式，大聲唸出來就過關！", "info"); });
