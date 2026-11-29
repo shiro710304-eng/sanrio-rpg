@@ -1,7 +1,11 @@
-const CACHE_NAME = "sanrio-rpg-pwa-v5-5-0";
+const CACHE_NAME = "sanrio-rpg-pwa-v5-6-1";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
+  "./english_arcade.js",
+  "./assets/arcade_banner.webp",
+  "./assets/arcade_grammar_bug.webp",
+  "./assets/arcade_sleepy_cloud.webp",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -32,7 +36,7 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       Promise.all(
         PRECACHE_URLS.map((u) =>
-          fetch(u, { cache: u.endsWith(".html") || u === "./" ? "no-store" : "default" })
+          fetch(u, { cache: u.endsWith(".html") || u.endsWith(".js") || u === "./" ? "no-store" : "default" })
             .then((res) => (res && res.status === 200 ? cache.put(u, res) : null))
             .catch(() => {})
         )
