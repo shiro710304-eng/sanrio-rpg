@@ -4931,6 +4931,14 @@
       if (hOwned.has("h_pajama")) expPct += 5;
       if (hOwned.has("h_detective")) ultBonus += 10;
 
+      // v6.4.1 Title Collection Milestones (always active, no need to equip!)
+      const titleOwnedCnt = (Array.isArray(state.ownedTitlePre) ? state.ownedTitlePre.length : 2)
+        + (Array.isArray(state.ownedTitleSuf) ? state.ownedTitleSuf.length : 2);
+      if (titleOwnedCnt >= 8) expPct += 2;
+      if (titleOwnedCnt >= 12) starPct += 2;
+      if (titleOwnedCnt >= 16) ultBonus += 5;
+      if (titleOwnedCnt >= 20) { expPct += 4; starPct += 3; }
+
       return {
         atkBonus, ultBonus, starPct, startShieldBonus, hintBonus, dropBonus, healBonus,
         wandSet, shieldSet, expPct, furnCnt, shopFurnCnt, bgCnt,
@@ -7436,12 +7444,18 @@
           <div class="p-4 rounded-2xl bg-gradient-to-br from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 text-center space-y-3">
             <div class="text-4xl">${allCRFull ? "🎁✨" : "🎰✨"}</div>
             <div class="text-base font-black text-purple-900">
-              ${allCRFull ? "星光驚喜道具池（普／稀 80 件已全收集！）" : `學科星光扭蛋機（普／稀已收集 ${gachaPoolOwned.length} / ${gachaPoolAll.length} 件）`}
+              ${(() => {
+                if (allCRFull) return "星光驚喜道具池（普／稀 80 件全收集！）";
+                const subjOwnedCnt = gachaPoolSubj.filter(t => (state.treasures || []).includes(t.id)).length;
+                if (gachaSubjectFilter === "全部") return `學科星光扭蛋機（普／稀 ${gachaPoolOwned.length} / ${gachaPoolAll.length} 件）`;
+                const fullTag = subjOwnedCnt >= gachaPoolSubj.length ? "・已集滿✨" : "";
+                return `${gachaSubjectFilter}星光扭蛋機（普／稀 ${subjOwnedCnt} / ${gachaPoolSubj.length} 件${fullTag}）`;
+              })()}
             </div>
-            <p class="text-xs text-stone-600 leading-relaxed">
+            <p class="text-xs text-stone-600 leading-snug">
               ${allCRFull
-                ? "普通與稀有寶物已全數集齊！扭蛋機自動升級為「驚喜道具池」，每次 300 ⭐ 必得 2 個戰鬥道具 ＋ 🥚 孵蛋 +3 ＋ 雙星默契 +15！（傳說寶物請挑戰英雄關＆大魔王取得！）"
-                : "可指定學科抽取<strong>普通／稀有寶物</strong>（傳說寶物限定英雄關＆第 9 關大魔王掉落）！重複寶物自動轉換為「隨機戰鬥道具 或 🥚孵蛋+2」＋ +40 ⭐！"}
+                ? "普／稀寶物已集齊！每次 300 ⭐ 必得 2 個道具＋🥚孵蛋+3＋默契+15！"
+                : "指定學科抽<strong>普／稀寶物</strong>（傳說限英雄／魔王關），重複換道具或孵蛋＋40⭐！"}
             </p>
             ${!allCRFull ? `<div class="flex flex-wrap justify-center gap-1.5">${subjBtns}</div>` : ""}
             ${lastGachaMsg ? `<div class="p-3 rounded-xl bg-white border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">${lastGachaMsg}</div>` : ""}
@@ -7490,7 +7504,7 @@
           return `
             <div class="p-2.5 rounded-2xl border-2 ${isWall ? "border-pink-400 bg-pink-50/70" : "border-pink-200 bg-white"} space-y-1.5">
               <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-pink-100 cursor-pointer art-zoom-btn" data-art-id="${a.id}">
-                <img referrerpolicy="no-referrer" src="${a.img}" alt="${a.title}" class="w-full h-full object-cover" />
+                <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${a.img}" alt="${a.title}" class="w-full h-full object-cover" />
                 <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-black border ${rarityStyle[a.rarity] || ""}">${a.rarity}</span>
               </div>
               <div class="text-xs font-black text-stone-800 truncate">${a.title}</div>
@@ -7507,12 +7521,12 @@
             <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
               <div class="text-3xl">🎨🖼️✨</div>
               <div class="text-base font-black text-pink-900">夢幻插畫扭蛋機（已收集 ${ownedArts.length} / ${ART_CARDS.length} 張）</div>
-              <p class="text-xs text-stone-600">抽取布丁狗＆帕恰狗專屬繪本插畫卡！重複自動返還 +150 ⭐ 與 +5 雙星默契；抽到的插畫可放大欣賞，還能掛在冒險小屋牆上展示！</p>
+              <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 默契。</p>
               ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs sm:text-sm">🎲 隨機抽插畫（500 ⭐）</button>
-                <button id="btn-art-gacha-2500" ${unownedArts.length === 0 ? "disabled" : ""} class="sanrio-btn p-2.5 rounded-2xl font-black text-xs sm:text-sm ${unownedArts.length === 0 ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-amber-400 to-rose-400 text-white"}">
-                  ${unownedArts.length === 0 ? "👑 已集滿全套插畫！" : "🌟 必中新插畫（2,500 ⭐）"}
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs">🎲 隨機 500⭐</button>
+                <button id="btn-art-gacha-2500" ${unownedArts.length === 0 ? "disabled" : ""} class="sanrio-btn p-2.5 rounded-2xl font-black text-xs ${unownedArts.length === 0 ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-amber-400 to-rose-400 text-white"}">
+                  ${unownedArts.length === 0 ? "👑 已集滿全套！" : "🌟 必中新 2,500⭐"}
                 </button>
               </div>
             </div>
@@ -7568,14 +7582,17 @@
         contentHtml = `
           <div class="space-y-3">
             <div class="space-y-2">${rewardCards}</div>
-            <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2">
-              <div class="text-xs font-black text-sky-900">➕ 家長自訂新的現實獎勵項目</div>
-              <div class="flex flex-wrap gap-2">
-                <input id="inp-rw-name" type="text" placeholder="例如：買一盒彩色筆" class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
+            <details class="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200">
+              <summary class="text-xs font-black text-sky-900 cursor-pointer select-none list-none flex items-center justify-between">
+                <span>➕ 家長自訂新的現實獎勵</span>
+                <span class="text-sky-600 text-[11px]">點此展開 ▾</span>
+              </summary>
+              <div class="flex flex-wrap gap-2 mt-2.5 pt-2 border-t border-sky-200/70">
+                <input id="inp-rw-name" type="text" placeholder="例如：買一盒彩色筆" class="flex-1 min-w-[140px] px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
                 <input id="inp-rw-price" type="number" min="100" step="100" value="2000" class="w-24 px-2.5 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
-                <button id="btn-add-rw" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">新增獎勵</button>
+                <button id="btn-add-rw" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">新增</button>
               </div>
-            </div>
+            </details>
             <div class="space-y-1.5">
               <div class="text-xs font-black text-amber-800">🧾 已兌換獎勵券紀錄（出示給爸媽核銷）</div>
               ${voucherHistory}
@@ -7593,17 +7610,17 @@
 
         const trainItems = [
           {
-            key: "purifyLv", icon: "🧠", badge: "🌱 推薦優先學・達標0⭐免費升", isStudy: true,
+            key: "purifyLv", icon: "🧠", badge: "🌱 優先推薦・達標免費", isStudy: true,
             name: "錯題克星特訓", lv: tr.purifyLv || 0, costs: studyCosts,
             curPts: purifyPts, thresholds: purifyThresholds,
-            ptsDesc: "淨化錯題 +1 點／零失誤全對 +2 點",
+            ptsDesc: "淨化錯題 +1、全對通關 +2",
             desc: "每級讓錯題淨化道場獎勵 +10%（滿級+50%）；Lv.3 起每次淨化額外送 +1 孵蛋！"
           },
           {
-            key: "hintLv", icon: "💡", badge: "🌱 推薦優先學・達標0⭐免費升", isStudy: true,
+            key: "hintLv", icon: "💡", badge: "🌱 優先推薦・達標免費", isStudy: true,
             name: "速學提示特訓", lv: tr.hintLv || 0, costs: studyCosts,
             curPts: hintPts, thresholds: hintThresholds,
-            ptsDesc: "看提示思考 1.5 秒後答對 +1 次（每場上限 2 次）",
+            ptsDesc: "看提示思考後答對 +1（每場最多 +2）",
             desc: "Lv.1/3/5 各增加 +1 次免費提示；Lv.2 起看提示思考答對額外 +1⭐！"
           },
           {
@@ -7643,26 +7660,27 @@
                 </div>
               </div>
               ${(!isMax && freeNeed !== null) ? `
-                <div class="space-y-0.5">
-                  <div class="flex items-center justify-between text-[11px] font-bold text-teal-800">
-                    <span>📘 免費升級進度（${it.ptsDesc}）</span>
-                    <span class="font-black">${Math.min(it.curPts || 0, freeNeed)} / ${freeNeed}</span>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-teal-800">
+                    <span>📘 免費升級進度</span>
+                    <span class="px-2 py-0.5 rounded-full bg-white border border-teal-200 text-teal-900 font-black whitespace-nowrap shrink-0 tabular-nums">${Math.min(it.curPts || 0, freeNeed)} / ${freeNeed}</span>
                   </div>
                   <div class="w-full h-2 rounded-full bg-white border border-teal-200 overflow-hidden">
                     <div class="h-full ${canFree ? "bg-emerald-500" : "bg-teal-400"} transition-all" style="width:${pct}%"></div>
                   </div>
+                  <div class="text-[10.5px] font-bold text-teal-700/90">${it.ptsDesc}</div>
                 </div>
               ` : ""}
-              <div class="flex flex-wrap items-center justify-end gap-1.5">
-                ${isMax
-                  ? `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-500 text-xs font-black">👑 已修練滿級</span>`
-                  : (canFree
-                      ? `<button data-train-free="${it.key}" class="train-free-btn sanrio-btn w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-black shadow">🎁 達標免費升級（0 ⭐）</button>`
-                      : `<button data-train-exam="${it.key}" data-exam-cost="${examCost}" data-train-name="${it.name}" class="train-exam-btn sanrio-btn px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-black shadow-xs">🔥 3題升段考 8折（⭐ ${examCost}）</button>
-                         <button data-train-key="${it.key}" data-full-cost="${cost}" class="train-up-btn sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">⭐ ${cost} 直升</button>`
-                    )
-                }
-              </div>
+              ${isMax
+                ? `<div class="flex justify-end"><span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-500 text-xs font-black">👑 已修練滿級</span></div>`
+                : (canFree
+                    ? `<button data-train-free="${it.key}" class="train-free-btn sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-black shadow">🎁 達標免費升級（0 ⭐）</button>`
+                    : `<div class="grid grid-cols-2 gap-1.5">
+                         <button data-train-exam="${it.key}" data-exam-cost="${examCost}" data-train-name="${it.name}" class="train-exam-btn sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-black shadow-xs whitespace-nowrap">🔥 考3題 8折 (${examCost}⭐)</button>
+                         <button data-train-key="${it.key}" data-full-cost="${cost}" class="train-up-btn sanrio-btn py-2 px-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black whitespace-nowrap">⚡ ${cost}⭐ 直升</button>
+                       </div>`
+                  )
+              }
             </div>
           `;
         }).join("");
@@ -7682,7 +7700,7 @@
               const pPts = (state.purifyTotalCount || 0) + (state.perfectClearTotal || 0) * 2;
               const hPts = (state.hintCorrectTotal || 0);
               const hasFree = (pLv < 5 && pPts >= pT[pLv]) || (hLv < 5 && hPts >= hT[hLv]);
-              const lbl = (state.cinnamonUnlocked ? "✨ 三星特訓室" : "✨ 雙星特訓室") + (hasFree ? " 🎁" : "");
+              const lbl = (state.cinnamonUnlocked ? "🎓 三星特訓室" : "🎓 雙星特訓室") + (hasFree ? " 🎁" : "");
               return tabBtn("train", lbl);
             })()}
           </div>
@@ -7899,6 +7917,21 @@
 
       document.querySelectorAll(".del-rw-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+          if (btn.dataset.armed !== "1") {
+            SFX.click();
+            btn.dataset.armed = "1";
+            btn.textContent = "刪？";
+            btn.className = "del-rw-btn px-2 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black";
+            setTimeout(() => {
+              if (btn && btn.dataset.armed === "1") {
+                btn.dataset.armed = "0";
+                btn.textContent = "✕";
+                btn.className = "del-rw-btn px-2 py-1.5 rounded-xl bg-white border border-stone-200 text-stone-400 hover:text-rose-500 text-xs font-bold";
+              }
+            }, 3000);
+            return;
+          }
+          SFX.click();
           const rid = btn.getAttribute("data-del-rw");
           if (!state.customRewards) state.customRewards = JSON.parse(JSON.stringify(defaultState.customRewards));
           state.customRewards = state.customRewards.filter(x => x.id !== rid);
@@ -9509,34 +9542,165 @@
 
       const polaroidBtn = document.getElementById("btn-cottage-polaroid");
       if (polaroidBtn) {
-        polaroidBtn.addEventListener("click", (e) => {
+        polaroidBtn.addEventListener("click", async (e) => {
           e.stopPropagation();
-          SFX.click();
-          cottagePolaroidMode = !cottagePolaroidMode;
-          const tabsW = document.getElementById("cottage-room-tabs-wrap");
-          const shell = document.getElementById("cottage-polaroid-shell");
-          const cap = document.getElementById("cottage-polaroid-caption");
-          const cbB = document.getElementById("btn-cottage-chalkboard");
-          const wB = document.getElementById("btn-cottage-weather");
+          SFX.win();
           const stg = document.getElementById("cottage-stage");
-          const bub = document.getElementById("cottage-pet-bubble");
-          const prevP = document.getElementById("cottage-preview-pill");
-          if (tabsW) tabsW.classList.toggle("hidden", cottagePolaroidMode);
-          if (shell) shell.classList.toggle("cottage-polaroid-on", cottagePolaroidMode);
-          if (cap) { cap.classList.toggle("hidden", !cottagePolaroidMode); cap.classList.toggle("flex", cottagePolaroidMode); }
-          if (cbB) cbB.classList.toggle("hidden", cottagePolaroidMode);
-          if (wB) wB.classList.toggle("hidden", cottagePolaroidMode);
-          if (prevP) prevP.classList.toggle("hidden", cottagePolaroidMode);
-          if (cottagePolaroidMode && bub) bub.classList.add("hidden");
-          if (stg) {
-            stg.classList.toggle("rounded-xl", cottagePolaroidMode);
-            stg.classList.toggle("border", cottagePolaroidMode);
-            stg.classList.toggle("border-pink-200", cottagePolaroidMode);
-            stg.classList.toggle("border-y-2", !cottagePolaroidMode);
-            stg.classList.toggle("border-pink-300", !cottagePolaroidMode);
+          if (!stg) return;
+          // Soft camera shutter flash
+          const fl = document.createElement("div");
+          fl.className = "absolute inset-0 bg-white pointer-events-none z-[90]";
+          fl.style.transition = "opacity 0.35s ease";
+          stg.appendChild(fl);
+          requestAnimationFrame(() => { fl.style.opacity = "0"; });
+          setTimeout(() => { if (fl.parentNode) fl.remove(); }, 360);
+
+          try {
+            const W = 1080, PAD = 32, CAP_H = 84;
+            const imgW = W - PAD * 2, imgH = Math.round(imgW * 2 / 3); // 3:2
+            const H = PAD + imgH + CAP_H;
+            const cvs = document.createElement("canvas");
+            cvs.width = W; cvs.height = H;
+            const ctx = cvs.getContext("2d");
+
+            // Polaroid white card background + soft pink border
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = "#fbcfe8";
+            ctx.lineWidth = 6;
+            ctx.strokeRect(3, 3, W - 6, H - 6);
+
+            // Clip rounded inner stage area
+            const r = 24, sx = PAD, sy = PAD;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(sx + r, sy);
+            ctx.lineTo(sx + imgW - r, sy);
+            ctx.quadraticCurveTo(sx + imgW, sy, sx + imgW, sy + r);
+            ctx.lineTo(sx + imgW, sy + imgH - r);
+            ctx.quadraticCurveTo(sx + imgW, sy + imgH, sx + imgW - r, sy + imgH);
+            ctx.lineTo(sx + r, sy + imgH);
+            ctx.quadraticCurveTo(sx, sy + imgH, sx, sy + imgH - r);
+            ctx.lineTo(sx, sy + r);
+            ctx.quadraticCurveTo(sx, sy, sx + r, sy);
+            ctx.closePath();
+            ctx.clip();
+
+            const sRect = stg.getBoundingClientRect();
+            const scaleX = imgW / Math.max(1, sRect.width);
+            const scaleY = imgH / Math.max(1, sRect.height);
+
+            // 1. Background image (cover + object-position alignment)
+            const bgImg = stg.querySelector("img[alt='冒險小屋']");
+            if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+              const bw = bgImg.naturalWidth, bh = bgImg.naturalHeight;
+              const coverScale = Math.max(imgW / bw, imgH / bh);
+              const dw = bw * coverScale, dh = bh * coverScale;
+              const posX = (curBgObj && curBgObj.id === "bg_camping") ? 0.22 : 0.5;
+              const dx = sx - (dw - imgW) * posX;
+              const dy = sy - (dh - imgH) * 1.0; // object-bottom
+              ctx.drawImage(bgImg, dx, dy, dw, dh);
+            } else {
+              ctx.fillStyle = "#fffbeb";
+              ctx.fillRect(sx, sy, imgW, imgH);
+            }
+
+            // 2. Wall art frame
+            const wf = document.getElementById("cottage-wall-frame");
+            if (wf) {
+              const wImg = wf.querySelector("img");
+              if (wImg && wImg.complete && wImg.naturalWidth > 0) {
+                const wr = wf.getBoundingClientRect();
+                const wx = sx + (wr.left - sRect.left) * scaleX;
+                const wy = sy + (wr.top - sRect.top) * scaleY;
+                const ww = wr.width * scaleX, wh = wr.height * scaleY;
+                ctx.fillStyle = "#fde68a";
+                ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+                ctx.drawImage(wImg, wx, wy, ww, wh);
+              }
+            }
+
+            // 3. Draw all stage sprites (furniture, heroes, accessories, mini-pets) sorted by visual z-index!
+            const drawables = [];
+            stg.querySelectorAll(".furn-node, .cottage-walker, .cottage-minipet").forEach(node => {
+              const z = parseInt(getComputedStyle(node).zIndex, 10) || 10;
+              const flipped = (node.querySelector(".pet-inner") && getComputedStyle(node.querySelector(".pet-inner")).transform.includes("-1"))
+                || (node.querySelector("img") && (node.querySelector("img").style.transform || "").includes("scaleX(-1)"));
+              node.querySelectorAll("img").forEach(im => {
+                if (!im.complete || im.naturalWidth === 0) return;
+                const ir = im.getBoundingClientRect();
+                if (ir.width <= 0 || ir.height <= 0) return;
+                drawables.push({ z, im, ir, flipped });
+              });
+            });
+            drawables.sort((a, b) => a.z - b.z);
+            drawables.forEach(d => {
+              const x = sx + (d.ir.left - sRect.left) * scaleX;
+              const y = sy + (d.ir.top - sRect.top) * scaleY;
+              const w = d.ir.width * scaleX;
+              const h = d.ir.height * scaleY;
+              // preserve object-contain aspect inside bounding box
+              const ratio = Math.min(w / d.im.naturalWidth, h / d.im.naturalHeight);
+              const dw = d.im.naturalWidth * ratio, dh = d.im.naturalHeight * ratio;
+              const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+              ctx.save();
+              if (d.flipped) {
+                ctx.translate(dx + dw / 2, dy + dh / 2);
+                ctx.scale(-1, 1);
+                ctx.drawImage(d.im, -dw / 2, -dh / 2, dw, dh);
+              } else {
+                ctx.drawImage(d.im, dx, dy, dw, dh);
+              }
+              ctx.restore();
+            });
+            ctx.restore();
+
+            // 4. Polaroid Footer Caption (Room Name + Composed Title + Date)
+            const capLeft = `${curBgObj.name}・${getComposedTitleText()}`;
+            const capRight = getTodayStr().replace(/-/g, "/");
+            ctx.font = "900 28px 'Noto Sans TC', 'PingFang TC', sans-serif";
+            ctx.fillStyle = "#9d174d";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "left";
+            ctx.fillText(capLeft.slice(0, 26), PAD + 8, PAD + imgH + CAP_H / 2 + 2);
+            ctx.fillStyle = "#ec4899";
+            ctx.textAlign = "right";
+            ctx.fillText(capRight, W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);
+
+            const dataUrl = cvs.toDataURL("image/png");
+            const fileName = `sanrio_cottage_${getTodayStr().replace(/-/g, "")}.png`;
+
+            showModal("📷 小屋拍立得完成！", `
+              <div class="space-y-3 text-center">
+                <img src="${dataUrl}" alt="小屋拍立得" class="w-full rounded-2xl border-2 border-pink-200 shadow-md" />
+                <div class="grid grid-cols-2 gap-2">
+                  <a id="btn-dl-polaroid" href="${dataUrl}" download="${fileName}" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs sm:text-sm font-black shadow text-center">💾 下載照片</a>
+                  <button id="btn-share-polaroid" type="button" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs sm:text-sm font-black shadow">📤 分享給爸媽</button>
+                </div>
+                <div class="text-[11px] font-bold text-stone-500">💡 iPhone 也可以直接「長按上方照片」存到相簿喔！</div>
+              </div>
+            `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+
+            const shBtn = document.getElementById("btn-share-polaroid");
+            if (shBtn) {
+              shBtn.addEventListener("click", async () => {
+                try {
+                  const res = await fetch(dataUrl);
+                  const blob = await res.blob();
+                  const file = new File([blob], fileName, { type: "image/png" });
+                  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ title: "我的三麗鷗冒險小屋", files: [file] });
+                    return;
+                  }
+                } catch (_) {}
+                const dl = document.getElementById("btn-dl-polaroid");
+                if (dl) dl.click();
+              });
+            }
+          } catch (err) {
+            // Graceful fallback: clean Polaroid frame with ZERO ✕ inside the frame!
+            showCottageBubble("📷 已切換純淨相框，可直接手機截圖喔！");
           }
-          polaroidBtn.textContent = cottagePolaroidMode ? "✕" : "📷";
-          polaroidBtn.title = cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式";
         });
       }
 
@@ -19839,7 +20003,14 @@
       };
     }
 
+    const CUSTOM_TITLE_ICONS = ["🍮","🍓","🍰","🍬","🐾","🎀","☁️","🧸","✨","🌟","🌈","🌸","👑","🏆","⚡","✏️"];
+    let _titleSubTab = "pre"; // "pre" | "suf" | "custom"
+
     function getComposedTitleText() {
+      if (state.useCustomTitle && state.customTitleUnlocked && state.customTitleText && String(state.customTitleText).trim()) {
+        const ic = state.customTitleIcon ? (state.customTitleIcon + " ") : "";
+        return `${ic}${String(state.customTitleText).trim()}`;
+      }
       const pre = TITLE_PREFIXES.find(x => x.id === (state.activeTitlePre || "pre_1")) || TITLE_PREFIXES[0];
       const suf = TITLE_SUFFIXES.find(x => x.id === (state.activeTitleSuf || "suf_1")) || TITLE_SUFFIXES[0];
       return `${pre.text} ${suf.text}`;
@@ -19847,7 +20018,7 @@
 
     function renderTitleAndFrameHUD() {
       const titleEl = document.getElementById("hud-custom-title");
-      if (titleEl) titleEl.textContent = `👑 ${getComposedTitleText()}`;
+      if (titleEl) titleEl.textContent = getComposedTitleText();
       const avEl = document.getElementById("hud-avatar-frame");
       if (avEl) {
         const fr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
@@ -20098,30 +20269,81 @@
       const curPre = state.activeTitlePre || "pre_1";
       const curSuf = state.activeTitleSuf || "suf_1";
       const curFr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
+      const titleOwnedCnt = state.ownedTitlePre.length + state.ownedTitleSuf.length;
+      const totalTitles = TITLE_PREFIXES.length + TITLE_SUFFIXES.length;
+      const nextMs = titleOwnedCnt < 8 ? "8款→EXP+2%" : (titleOwnedCnt < 12 ? "12款→星星+2%" : (titleOwnedCnt < 16 ? "16款→必殺+5" : (titleOwnedCnt < 20 ? "20款→EXP+4%＆星+3%" : "👑 收藏加成全解鎖！")));
+      const activeMsTags = [
+        titleOwnedCnt >= 8 ? "EXP+2%" : "",
+        titleOwnedCnt >= 12 ? "星+2%" : "",
+        titleOwnedCnt >= 16 ? "必殺+5" : "",
+        titleOwnedCnt >= 20 ? "滿額+4%EXP/+3%星" : ""
+      ].filter(Boolean).join("・") || "尚未達標";
+
+      const preGrid = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          ${TITLE_PREFIXES.map(p => {
+            const owned = state.ownedTitlePre.includes(p.id);
+            const active = !state.useCustomTitle && curPre === p.id;
+            const lockSub = p.towerOnly ? "🔒 登頂50層" : `⭐ ${p.price}`;
+            return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-500 text-white border-pink-600" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${p.text}${!owned ? `<div class="text-[10px] ${p.towerOnly ? "text-indigo-700" : "text-amber-700"} mt-0.5">${lockSub}</div>` : ""}</button>`;
+          }).join("")}
+        </div>`;
+
+      const sufGrid = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          ${TITLE_SUFFIXES.map(s => {
+            const owned = state.ownedTitleSuf.includes(s.id);
+            const active = !state.useCustomTitle && curSuf === s.id;
+            return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-500 text-white border-indigo-600" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${s.text}${!owned ? `<div class="text-[10px] text-amber-700 mt-0.5">⭐ ${s.price}</div>` : ""}</button>`;
+          }).join("")}
+        </div>`;
+
+      const curCustomIcon = state.customTitleIcon !== undefined ? state.customTitleIcon : "✨";
+      const curCustomText = state.customTitleText || "";
+      const isFirstNameFree = !!state.customTitleUnlocked && !curCustomText;
+      const customPanel = !state.customTitleUnlocked ? `
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
+          <div class="text-3xl">✏️✨</div>
+          <div class="text-sm font-black text-pink-900">解鎖專屬自訂稱號</div>
+          <p class="text-xs font-bold text-stone-600 leading-relaxed">輸入 1～12 字專屬詞句＋自由挑選 16 款三麗鷗可愛圖示！解鎖贈送首次免費命名，之後每次改字酌收 ⭐ 100（切換圖示或切回拼裝稱號完全免費）。</p>
+          <button id="btn-unlock-custom-title" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs sm:text-sm font-black shadow">✨ 立即解鎖（⭐ 1,000）</button>
+        </div>
+      ` : `
+        <div class="p-3 rounded-2xl bg-pink-50/60 border-2 border-pink-200 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] font-black text-pink-900">
+            <span>選擇前置圖示（免費切換）</span>
+            <button id="btn-custom-icon-none" class="px-2 py-0.5 rounded-full border text-[10px] ${curCustomIcon === "" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">無圖示</button>
+          </div>
+          <div class="grid grid-cols-8 gap-1">
+            ${CUSTOM_TITLE_ICONS.map(ic => `
+              <button data-c-icon="${ic}" class="pick-c-icon-btn h-8 rounded-xl border text-base flex items-center justify-center ${curCustomIcon === ic ? "bg-pink-500 border-pink-600 shadow-sm scale-105" : "bg-white border-pink-200 hover:bg-pink-100"}">${ic}</button>
+            `).join("")}
+          </div>
+          <div class="space-y-1.5 pt-1">
+            <input id="inp-custom-title" type="text" maxlength="12" value="${escapeHtmlSafe(curCustomText)}" placeholder="輸入 1～12 字專屬稱號（例：六年級布丁王）" class="w-full px-3 py-2 rounded-xl border-2 border-pink-300 bg-white text-xs sm:text-sm font-black text-stone-800" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-save-custom-title" class="sanrio-btn py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black shadow-sm">
+                ${isFirstNameFree ? "✨ 免費命名套用" : "✏️ 改名套用 (⭐100)"}
+              </button>
+              <button id="btn-toggle-use-custom" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${state.useCustomTitle ? "bg-white border-pink-300 text-pink-700" : (curCustomText ? "bg-emerald-500 border-emerald-600 text-white" : "bg-stone-100 border-stone-200 text-stone-400")}" ${(!state.useCustomTitle && !curCustomText) ? "disabled" : ""}>
+                ${state.useCustomTitle ? "↩️ 改用拼裝稱號" : "✓ 套用目前自訂"}
+              </button>
+            </div>
+          </div>
+        </div>`;
 
       const titleBody = `
-        <div class="space-y-3">
-          <div>
-            <div class="text-xs font-black text-pink-800 mb-1.5">1️⃣ 選擇前綴詞條（12 款）</div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              ${TITLE_PREFIXES.map(p => {
-                const owned = state.ownedTitlePre.includes(p.id);
-                const active = curPre === p.id;
-                const lockSub = p.towerOnly ? "🔒 登頂50層解鎖" : `⭐ ${p.price}`;
-                return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-500 text-white border-pink-600" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${p.text}${!owned ? `<div class="text-[10px] ${p.towerOnly ? "text-indigo-700" : "text-amber-700"} mt-0.5">${lockSub}</div>` : ""}</button>`;
-              }).join("")}
-            </div>
+        <div class="space-y-2.5">
+          <div class="px-2.5 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-[11px] font-black">
+            <span class="text-amber-900">📚 詞條收藏 ${titleOwnedCnt}/${totalTitles}（${activeMsTags}）</span>
+            <span class="text-pink-600 whitespace-nowrap shrink-0">下階：${nextMs}</span>
           </div>
-          <div>
-            <div class="text-xs font-black text-indigo-800 mb-1.5">2️⃣ 選擇後綴稱呼（12 款，共 144 種自由混搭！）</div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              ${TITLE_SUFFIXES.map(s => {
-                const owned = state.ownedTitleSuf.includes(s.id);
-                const active = curSuf === s.id;
-                return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-500 text-white border-indigo-600" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${s.text}${!owned ? `<div class="text-[10px] text-amber-700 mt-0.5">⭐ ${s.price}</div>` : ""}</button>`;
-              }).join("")}
-            </div>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-pink-100/80 border border-pink-200">
+            <button data-tsub="pre" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "pre" ? "bg-white text-pink-600 shadow-xs" : "text-pink-800/80"}">前綴 (12)</button>
+            <button data-tsub="suf" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "suf" ? "bg-white text-indigo-600 shadow-xs" : "text-pink-800/80"}">後綴 (12)</button>
+            <button data-tsub="custom" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "custom" ? "bg-white text-rose-600 shadow-xs" : "text-pink-800/80"}">✏️ 自訂</button>
           </div>
+          ${_titleSubTab === "pre" ? preGrid : (_titleSubTab === "suf" ? sufGrid : customPanel)}
         </div>
       `;
 
@@ -20146,31 +20368,35 @@
         </div>
       `;
 
-      showModal("👑 自由拼裝稱號 ＆ 發光頭像框", `
-        <div class="space-y-3">
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-12 h-12 rounded-2xl bg-white border-2 border-pink-300 flex items-center justify-center text-2xl shrink-0 ${curFr.cls}">🐾</div>
-              <div class="min-w-0">
-                <div class="text-[10px] font-bold text-stone-500">目前名牌預覽</div>
-                <div class="text-sm sm:text-base font-black text-pink-800 truncate">👑 ${getComposedTitleText()}</div>
-              </div>
+      showModal("👑 稱號 ＆ 頭像框", `
+        <div class="space-y-2.5">
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-white border-2 border-pink-300 flex items-center justify-center text-2xl shrink-0 ${curFr.cls}">🐾</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[10px] font-bold text-stone-500">目前名牌預覽${state.useCustomTitle ? "（✏️ 自訂中）" : ""}</div>
+              <div class="text-sm sm:text-base font-black text-pink-800 leading-snug break-words">${escapeHtmlSafe(getComposedTitleText())}</div>
             </div>
-            <span class="text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">⭐ ${(state.stars || 0).toLocaleString()}</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="tfs-tab-title" class="py-2 rounded-xl text-xs font-black border-2 ${tab === "title" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-stone-200"}">🧩 自由拼裝稱號</button>
+            <button id="tfs-tab-title" class="py-2 rounded-xl text-xs font-black border-2 ${tab === "title" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-stone-200"}">🧩 稱號拼裝＆自訂</button>
             <button id="tfs-tab-frame" class="py-2 rounded-xl text-xs font-black border-2 ${tab === "frame" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">✨ 發光頭像框</button>
           </div>
           <div id="tfs-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
           ${tab === "title" ? titleBody : frameBody}
           ${_cottageSubReturn ? "" : `<button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">🏠 前往冒險小屋</button>`}
         </div>
-      `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
+      `, true, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
 
       document.getElementById("tfs-tab-title").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("title"); });
       document.getElementById("tfs-tab-frame").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("frame"); });
       const tfsBackEl = document.getElementById("tfs-back-cottage"); if (tfsBackEl) tfsBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+      document.querySelectorAll(".tfs-sub-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          _titleSubTab = b.getAttribute("data-tsub") || "pre";
+          openTitleAndFrameStudio("title");
+        });
+      });
 
       const showErr = (txt) => {
         const m = document.getElementById("tfs-msg");
@@ -20191,6 +20417,7 @@
             SFX.win();
           } else SFX.click();
           state.activeTitlePre = id;
+          state.useCustomTitle = false;
           saveState(); renderHUD(); openTitleAndFrameStudio("title");
         });
       });
@@ -20207,9 +20434,62 @@
             SFX.win();
           } else SFX.click();
           state.activeTitleSuf = id;
+          state.useCustomTitle = false;
           saveState(); renderHUD(); openTitleAndFrameStudio("title");
         });
       });
+
+      const unlockCustomBtn = document.getElementById("btn-unlock-custom-title");
+      if (unlockCustomBtn) {
+        unlockCustomBtn.addEventListener("click", () => {
+          if ((state.stars || 0) < 1000) return showErr("⚠️ 解鎖專屬自訂稱號需要 1,000 ⭐ 喔！");
+          state.stars -= 1000;
+          state.customTitleUnlocked = true;
+          if (state.customTitleIcon === undefined) state.customTitleIcon = "✨";
+          SFX.win();
+          saveState(); renderHUD(); openTitleAndFrameStudio("title");
+        });
+      }
+      document.querySelectorAll(".pick-c-icon-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          state.customTitleIcon = b.getAttribute("data-c-icon") || "";
+          saveState(); renderHUD(); openTitleAndFrameStudio("title");
+        });
+      });
+      const noIconBtn = document.getElementById("btn-custom-icon-none");
+      if (noIconBtn) {
+        noIconBtn.addEventListener("click", () => {
+          SFX.click();
+          state.customTitleIcon = "";
+          saveState(); renderHUD(); openTitleAndFrameStudio("title");
+        });
+      }
+      const saveCustomBtn = document.getElementById("btn-save-custom-title");
+      if (saveCustomBtn) {
+        saveCustomBtn.addEventListener("click", () => {
+          const inp = document.getElementById("inp-custom-title");
+          const raw = inp ? String(inp.value || "").replace(/[<>]/g, "").trim().slice(0, 12) : "";
+          if (!raw) return showErr("⚠️ 請先輸入 1～12 字的專屬稱號喔！");
+          const unchanged = raw === (state.customTitleText || "");
+          const fee = (unchanged || !state.customTitleText) ? 0 : 100;
+          if (fee > 0 && (state.stars || 0) < fee) return showErr("⚠️ 改名需要 100 ⭐，多闖幾關再來換吧！");
+          if (fee > 0) state.stars -= fee;
+          state.customTitleText = raw;
+          state.useCustomTitle = true;
+          SFX.win();
+          saveState(); renderHUD(); openTitleAndFrameStudio("title");
+        });
+      }
+      const toggleCustomBtn = document.getElementById("btn-toggle-use-custom");
+      if (toggleCustomBtn) {
+        toggleCustomBtn.addEventListener("click", () => {
+          if (!state.useCustomTitle && !state.customTitleText) return;
+          SFX.click();
+          state.useCustomTitle = !state.useCustomTitle;
+          saveState(); renderHUD(); openTitleAndFrameStudio("title");
+        });
+      }
 
       document.querySelectorAll(".pick-frame-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -20444,7 +20724,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.0";
+    const APP_VERSION = "v6.4.1";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -20552,6 +20832,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.0"></script>
+  <script src="english_arcade.js?v=6.4.1"></script>
 </body>
 </html>
