@@ -447,6 +447,11 @@
       50% { transform: translateY(5px) scale(0.92); opacity: 0.65; }
     }
     .anim-sweat { animation: sweatDrop 1.1s ease-in-out infinite; }
+    @keyframes cloudFloat {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .anim-cloud-float { animation: cloudFloat 2.4s ease-in-out infinite; }
     @keyframes finalAuraPulse {
       0%, 100% { box-shadow: 0 0 0 2px rgba(244,114,182,0.55), 0 0 18px rgba(251,191,36,0.45); border-color: #f472b6; }
       50% { box-shadow: 0 0 0 3px rgba(251,191,36,0.8), 0 0 26px rgba(244,114,182,0.65); border-color: #fbbf24; }
@@ -765,11 +770,14 @@
               <div id="battle-shields" class="flex gap-0.5 sm:gap-1 text-xs sm:text-base">❤️❤️❤️❤️❤️</div>
             </div>
 
-            <div class="relative flex items-end justify-center w-full h-36 sm:h-48">
-              <div id="partner-wrap" class="w-[56px] h-[56px] sm:w-24 sm:h-24 shrink-0 -mr-1.5 sm:mr-1 opacity-95 transition-transform relative z-10">
+            <div class="relative flex items-end justify-center w-full h-36 sm:h-48 overflow-visible">
+              <div id="partner2-wrap" class="hidden absolute left-0 sm:left-3 top-1 sm:top-2 w-[50px] h-[50px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none">
+                <div id="battle-partner2-layers" class="relative w-full h-full"></div>
+              </div>
+              <div id="partner-wrap" class="w-[54px] h-[54px] sm:w-[88px] sm:h-[88px] shrink-0 -mr-2 sm:mr-0.5 opacity-95 transition-transform relative z-10">
                 <div id="battle-partner-layers" class="relative w-full h-full"></div>
               </div>
-              <div id="hero-wrap" class="w-[96px] h-[96px] sm:w-40 sm:h-40 shrink-0 anim-hero-idle relative z-20">
+              <div id="hero-wrap" class="w-[92px] h-[92px] sm:w-[148px] sm:h-[148px] shrink-0 anim-hero-idle relative z-20">
                 <div id="battle-hero-layers" class="relative w-full h-full"></div>
                 <div id="hero-speech" class="hidden absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow z-30">加油！</div>
               </div>
@@ -5315,6 +5323,7 @@
     }
 
     function openBattleView() {
+      closeModal(true);
       const hdr = document.getElementById("main-header");
       if (hdr) hdr.classList.add("hidden");
       document.getElementById("view-map").classList.add("hidden");
@@ -5324,9 +5333,21 @@
       const leadId = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
       const lead = HEROES[leadId];
       const partnerId = leadId === "purin" ? "pochacco" : "purin";
-      const partner = HEROES[partnerId];
       document.getElementById("battle-hero-layers").innerHTML = renderHeroLayersHtml(leadId);
       document.getElementById("battle-partner-layers").innerHTML = renderHeroLayersHtml(partnerId);
+      const p2Wrap = document.getElementById("partner2-wrap");
+      const p2Layers = document.getElementById("battle-partner2-layers");
+      if (p2Wrap && p2Layers) {
+        if (state.cinnamonUnlocked) {
+          const partner2Id = leadId === "cinnamon" ? "pochacco" : "cinnamon";
+          p2Layers.innerHTML = renderHeroLayersHtml(partner2Id);
+          const isFly = partner2Id === "cinnamon";
+          p2Wrap.className = `absolute left-0 sm:left-3 ${isFly ? "top-0.5 sm:top-1.5 anim-cloud-float" : "top-6 sm:top-8"} w-[50px] h-[50px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none`;
+        } else {
+          p2Layers.innerHTML = "";
+          p2Wrap.classList.add("hidden");
+        }
+      }
       document.getElementById("battle-hero-label").textContent = `${lead.short} 小隊`;
 
       document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
@@ -5479,18 +5500,24 @@
       const cutin = document.getElementById("battle-ult-cutin");
       const arena = document.getElementById("battle-arena-grid");
       if (!cutin) return;
-      const curH = HEROES[state.hero] || HEROES.purin;
-      const partnerKey = state.hero === "purin" ? "pochacco" : "purin";
-      const parH = HEROES[partnerKey] || HEROES.pochacco;
+      const leadKey = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
+      const curH = HEROES[leadKey] || HEROES.purin;
+      const par1Key = leadKey === "purin" ? "pochacco" : "purin";
+      const par1H = HEROES[par1Key] || HEROES.pochacco;
+      const par2Key = state.cinnamonUnlocked ? (leadKey === "cinnamon" ? "pochacco" : "cinnamon") : "";
+      const par2H = par2Key ? HEROES[par2Key] : null;
       if (_ultCutinTimer) { clearTimeout(_ultCutinTimer); _ultCutinTimer = null; }
       cutin.innerHTML = `
-        <div class="anim-ult-cutin w-full px-3 py-2.5 bg-gradient-to-r from-amber-500/95 via-pink-500/95 to-purple-600/95 border-y-4 border-yellow-300 shadow-2xl flex items-center justify-center gap-2 sm:gap-4">
-          <img referrerpolicy="no-referrer" src="${curH.img}" class="w-16 h-16 sm:w-24 sm:h-24 object-contain drop-shadow-lg -rotate-6" alt="隊長" />
-          <div class="text-center text-white drop-shadow">
-            <div class="text-[11px] sm:text-xs font-black tracking-widest text-yellow-200">DOUBLE STAR ULTIMATE</div>
-            <div class="text-lg sm:text-2xl font-black leading-tight whitespace-nowrap">🌟 雙星合體大絕招！</div>
+        <div class="anim-ult-cutin w-full px-2 sm:px-3 py-2.5 bg-gradient-to-r from-amber-500/95 via-pink-500/95 to-purple-600/95 border-y-4 border-yellow-300 shadow-2xl flex items-center justify-center gap-1.5 sm:gap-3">
+          <img referrerpolicy="no-referrer" src="${curH.img}" class="w-14 h-14 sm:w-20 sm:h-20 object-contain drop-shadow-lg -rotate-6 shrink-0" alt="隊長" />
+          <div class="text-center text-white drop-shadow min-w-0">
+            <div class="text-[10px] sm:text-xs font-black tracking-widest text-yellow-200">${par2H ? "TRI-STAR ULTIMATE" : "DOUBLE STAR ULTIMATE"}</div>
+            <div class="text-base sm:text-2xl font-black leading-tight whitespace-nowrap">${par2H ? "🌟 三星閃耀合體技！" : "🌟 雙星合體大絕招！"}</div>
           </div>
-          <img referrerpolicy="no-referrer" src="${parH.img}" class="w-16 h-16 sm:w-24 sm:h-24 object-contain drop-shadow-lg rotate-6" alt="夥伴" />
+          <div class="flex items-center -space-x-2 shrink-0">
+            <img referrerpolicy="no-referrer" src="${par1H.img}" class="w-12 h-12 sm:w-18 sm:h-18 object-contain drop-shadow-lg rotate-3" alt="夥伴1" />
+            ${par2H ? `<img referrerpolicy="no-referrer" src="${par2H.img}" class="w-12 h-12 sm:w-18 sm:h-18 object-contain drop-shadow-lg -rotate-3" alt="夥伴2" />` : ""}
+          </div>
         </div>`;
       cutin.classList.remove("hidden");
       if (arena) {
@@ -5980,6 +6007,11 @@
 
         triggerAnim(heroWrap, "anim-hero-attack", "anim-hero-idle");
         triggerAnim(partnerWrap, "anim-partner-cheer");
+        const p2WrapCheer = document.getElementById("partner2-wrap");
+        if (p2WrapCheer && !p2WrapCheer.classList.contains("hidden")) {
+          const wasFloat = p2WrapCheer.classList.contains("anim-cloud-float");
+          triggerAnim(p2WrapCheer, "anim-partner-cheer", wasFloat ? "anim-cloud-float" : "");
+        }
         setTimeout(() => {
           triggerAnim(monsterWrap, "anim-monster-hit", "anim-monster-idle");
           spawnBattleFX(battle.combo >= 3 ? `Combo×${battle.combo}! -${dmg}` : `-${dmg}!`, isSubjectBonus || isCinnSpecial || battle.combo >= 3);
@@ -9274,9 +9306,9 @@
         </div>
       `, false, { backToSpecial: true });
 
-      document.getElementById("btn-launch-tower-all").addEventListener("click", () => { SFX.click(); closeModal(); launchTowerRun("ALL"); });
+      document.getElementById("btn-launch-tower-all").addEventListener("click", () => { SFX.click(); closeModal(true); launchTowerRun("ALL"); });
       document.querySelectorAll(".btn-launch-tower-subj").forEach(btn => {
-        btn.addEventListener("click", () => { SFX.click(); const s = btn.getAttribute("data-tower-subj"); closeModal(); launchTowerRun(s); });
+        btn.addEventListener("click", () => { SFX.click(); const s = btn.getAttribute("data-tower-subj"); closeModal(true); launchTowerRun(s); });
       });
     }
 
@@ -9427,7 +9459,7 @@
             battle.fiftyLeft = (battle.fiftyLeft || 0) + 1;
           }
           if (picked) battle.towerBlessings.push(`${picked.icon}${picked.title}`);
-          closeModal();
+          closeModal(true);
           advanceTowerToNextFloor();
         });
       });
@@ -9436,7 +9468,7 @@
       if (coBtn) {
         coBtn.addEventListener("click", () => {
           SFX.win();
-          closeModal();
+          closeModal(true);
           finishTowerBattle("cashout");
         });
       }
@@ -10991,7 +11023,7 @@
           hostHeartbeat: Date.now(),
           guestUid: "",
           guestHeartbeat: 0,
-          host: { name: nick, hero: state.hero || "purin", score: 0, ready: false },
+          host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.hero || "purin", score: 0, ready: false },
           guest: null,
           chat: [],
           sticker: null,
@@ -11041,7 +11073,7 @@
         const patch = {
           guestUid: myUid,
           guestHeartbeat: Date.now(),
-          guest: { name: nick, hero: state.hero || "pochacco", score: 0, ready: false },
+          guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.hero || "pochacco", score: 0, ready: false },
           status: "readying",
           lastMsg: `🎉 ${nick} 已進房！請雙方按下「我準備好了」！`
         };
@@ -11233,8 +11265,8 @@
 
       const getReadySig = (d) => JSON.stringify([
         d.status, d.roundId, d.mode, d.subject, d.sameQ, d.restNotice || "",
-        d.host ? [d.host.name, d.host.hero, !!d.host.ready] : null,
-        d.guest ? [d.guest.name, d.guest.hero, !!d.guest.ready] : null
+        d.host ? [d.host.name, d.host.title || "", d.host.hero, !!d.host.ready] : null,
+        d.guest ? [d.guest.name, d.guest.title || "", d.guest.hero, !!d.guest.ready] : null
       ]);
 
       const renderReadyUI = (d, force = false) => {
@@ -11275,6 +11307,7 @@
             <div class="p-2.5 rounded-2xl border-2 ${playerObj.ready ? 'border-emerald-400 bg-emerald-50/80' : 'border-indigo-200 bg-white'} text-center space-y-1">
               <img src="${imgSrc}" class="w-11 h-11 mx-auto object-contain sprite-cutout" alt="hero" />
               <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(playerObj.name)}${isMe ? ' (你)' : ''}</div>
+              ${playerObj.title ? `<div class="mx-auto max-w-full truncate px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(playerObj.title)}</div>` : ""}
               <div class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black ${playerObj.ready ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-800'}">
                 ${playerObj.ready ? '✅ 已準備就緒' : '⏳ 準備中...'}
               </div>
@@ -12614,7 +12647,18 @@
       showModal(`🌐 連線對戰結算｜房號 ${roomCode}`, `
         <div class="text-center space-y-2.5 py-0.5">
           <div class="text-xl sm:text-2xl font-black text-indigo-600">${headline}</div>
-          <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(hName)}：${hScore} 分 ｜ 🐾 ${escapeHtmlSafe(gName)}：${gScore} 分</p>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="p-2 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-0.5 min-w-0">
+              <div class="text-xs font-black text-stone-800 truncate">🍮 ${escapeHtmlSafe(hName)}</div>
+              ${(snap.host && snap.host.title) ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(snap.host.title)}</div>` : ""}
+              <div class="text-sm font-black text-pink-600">${hScore} 分</div>
+            </div>
+            <div class="p-2 rounded-2xl bg-sky-50/90 border border-sky-200 space-y-0.5 min-w-0">
+              <div class="text-xs font-black text-stone-800 truncate">🐾 ${escapeHtmlSafe(gName)}</div>
+              ${(snap.guest && snap.guest.title) ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-sky-200 text-[10px] font-black text-sky-800">👑 ${escapeHtmlSafe(snap.guest.title)}</div>` : ""}
+              <div class="text-sm font-black text-indigo-600">${gScore} 分</div>
+            </div>
+          </div>
           <div id="ol-rest-notice-banner" class="${snap.restNotice ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(snap.restNotice || '')}</div>
           <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
             獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +5 默契
@@ -17406,7 +17450,9 @@
           setSt(aiQuality === "precise" ? "🧠 精準思考辨識中（適合手寫字，約 10～18 秒）..." : "⚡ 正在壓縮並快速辨識英文單字（約 4～8 秒）...");
           try {
             const b64s = [];
-            for (const f of files) b64s.push(await compressImageToBase64(f, 1280, 0.8));
+            const imgMaxW = files.length >= 2 ? 1024 : 1200;
+            const imgQual = files.length >= 2 ? 0.72 : 0.78;
+            for (const f of files) b64s.push(await compressImageToBase64(f, imgMaxW, imgQual));
             const words = await callVocabApi({ images: b64s, aiQuality });
             SFX.win();
             openVocabPreviewModal(words, `${getGradeMeta(CLOUD_GRADE).short} 英文單字特訓`, mergeTargetId);
@@ -19588,7 +19634,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.1.5";
+    const APP_VERSION = "v6.1.8";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
