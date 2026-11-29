@@ -13091,7 +13091,7 @@
                   <span class="text-sm font-black text-indigo-900 whitespace-nowrap">AI 拍照英文單字道場</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500 text-white whitespace-nowrap">已有 ${vocabDeckCnt} 本</span>
                 </div>
-                <div class="text-[11px] font-bold text-stone-600 truncate">拍課本單字變 4 階記憶遊戲（閃卡／聽音／拼字／例句）</div>
+                <div class="text-[11px] font-bold text-stone-600 truncate">帶讀＋闖關＋5 款英文遊樂場，背單字像玩遊戲！</div>
               </div>
             </div>
             <span class="text-xs font-black text-indigo-700 shrink-0 whitespace-nowrap">進入 ➜</span>
@@ -13147,7 +13147,7 @@
             </button>
           </div>
 
-          <button id="hub-go-guide" class="sanrio-btn w-full py-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 font-black text-xs">📖 查看八大特別挑戰規則與獎勵說明</button>
+          <button id="hub-go-guide" class="sanrio-btn w-full py-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 font-black text-xs">📖 查看特別挑戰規則與獎勵說明</button>
         </div>
       `, false, { closeLabel: "🗺️ 返回地圖" });
       document.getElementById("hub-go-dungeon").addEventListener("click", () => { SFX.click(); openDungeonHub(); });
@@ -15037,12 +15037,12 @@
 
       const speechScripts = {
         start: "歡迎來到布丁狗和帕恰狗的冒險小百科！新手只要做三件事：第一，每天先打地圖上冒火的雙倍關卡，星星和經驗都會變兩倍！第二，點開冒險手冊解每日小任務，開寶箱又蓋印章！第三，存星星去冒險小屋買家具、裝扮跟孵寵物蛋，你會越玩越厲害喔！",
-        battle: "打怪超簡單！答對題目就會攻擊小怪，答滿六題對四題以上就過關！第九關彩虹水晶龍大魔王打到一半會張開水晶護罩，連續答對兩題打破護罩當場就送二十五顆星星！開自動派最佳隊長，打完還會自動換回你最喜歡的隊長喔！",
-        english: "想把英文變厲害嗎？點特別挑戰進英文單字道場，可以拍課本自動變出單字本，也能一鍵載入本年級單字！先用三步帶讀和輪播電台聽發音，再玩翻牌、聽寫和英文遊樂場的句型火車、文法小偵探、分類接球和開口唸，還能自己調慢速語速喔！",
+        battle: "打怪超簡單！答對題目就能攻擊小怪，每場還有黃金幸運題，跟每場一次的我超確定自信宣言，壓在幸運題上答對還會觸發黃金大預言彩蛋！第九關大魔王半血會開護罩，連對兩題打破就送二十五顆星，打贏魔王還能抽三選一幸運布丁箱喔！",
+        english: "想把英文變厲害嗎？進英文單字道場，點右上角建本可以拍課本變單字本、一鍵載入本年級單字，還能調三段慢速語速跟快速精準模式！先用三步帶讀和輪播電台聽發音，再玩翻牌、拼字和五款英文遊樂場，玩遊戲時點左上角返回不怕誤觸喔！",
         treasure: "去星星樂園抽扭蛋，每天有三次答對一題只要兩百星的知識七折抽，答對還會順便幫你消掉錯題！去雙星特訓室學錯題克星跟速學提示，認真練習還能零星星免費升級，考過三題特訓考還能打八折喔！",
         pets: "冒險小屋可以放三隻迷你小跟班陪你散步，每隻都有特別超能力！商店裡的家具、帽子、領結跟翅膀，全部都是買了就生效，怎麼穿搭都好看又變強！買點心茶几每天摸摸寵物還有星星可以領，還能把家具位置鎖定不怕誤觸喔！",
-        tower: "星光無限塔每天送你兩張有獎門票，沒爬過或中途退出都不扣票！每五層打小鳳凰王可以抽星光祝福卡，每十層能見好就收。答錯的題目會由橡皮擦小精靈收進錯題道場，重答對就能把星星賺回來！",
-        coop: "想找爸媽或同學一起玩嗎？同機雙人把手機平放桌面就能玩巨無霸布丁拔河！雙手機連線有八種對戰，搶地盤佔空地答一題、搶別人地盤要連對兩題，還有幸運盲盒超刺激！如果不小心斷線，重輸同一個房號就能馬上接回來繼續玩！",
+        tower: "星光無限塔每天送兩張有獎門票，每五層打小鳳凰王抽祝福卡，每十層可見好就收！特別挑戰裡還有拍照考卷副本館，可以先預覽再挑選雲端副本匯入，所有小遊戲都拿掉了右上角叉叉，統一從左上角返回不怕手滑誤觸喔！",
+        coop: "想找爸媽或同學一起玩嗎？同機雙人能面對面玩巨無霸布丁拔河跟六十秒搶答，中段能按暫停防偷看！為了防止亂按，拔河跟搶答連錯會階梯冰凍一點五到七秒，答對就歸零！連線對戰斷線只要重輸同一個房號就能接回原局喔！",
         tips: "省星小秘訣！圖鑑收滿二十五顆寶物會免費開第二格寶物槽！擴建二號甜點吧會免費送第三個寵物位！背包滿袋撿到道具會直接換成五十顆星星！拍照副本會把每一題都練完，幫你考前衝滿分喔！"
       };
 
@@ -15068,11 +15068,11 @@
           html: `
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
               <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-                <strong class="text-emerald-800">⚔️ 答對就攻擊，輕鬆過關！</strong><br/>1～8 關把小怪血量打空會提早獲勝（多拿 +10% 經驗）；就算沒打空，6 題答對 4 題以上一樣過關！
+                <strong class="text-emerald-800">⚔️ 答對就攻擊，還有黃金幸運題＆自信宣言！</strong><br/>每場會出現 1 題 <strong>🌟 黃金幸運題</strong>（答對過關領 +8⭐ 或孵蛋），還能喊 1 次 <strong>🔥「我超確定！」自信宣言</strong>（不用提示答對領 +10⭐＆+1默契；壓在幸運題觸發 <strong>👑 黃金大預言</strong>！）。
               </div>
               <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 flex items-center gap-3">
                 <img src="./assets/dragon.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="彩虹水晶龍" />
-                <div><strong class="text-pink-700">🐉 第 9 關大魔王（打破水晶護罩）</strong><br/>大魔王半血時會張開水晶護罩，<strong>連續答對 2 題</strong>就能擊碎護罩，當場噴出 <strong>+25 ⭐</strong>！</div>
+                <div><strong class="text-pink-700">🐉 Boss 關＆第 9 關大魔王（破罩＋3 選 1 布丁箱）</strong><br/>大魔王半血會開護罩，<strong>連對 2 題</strong>擊碎當場噴 <strong>+25 ⭐</strong>！打贏任意 Boss 關還能抽 <strong>🎁 3 選 1 幸運布丁箱</strong>（日限 3 次），合體大招更有動漫切入特效！</div>
               </div>
               <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200">
                 <strong class="text-rose-800">🔥 連勝孵蛋＆英雄關小心護盾</strong><br/>連續過關 5 場以上每場多 +1 孵蛋！英雄關（7～9 關）答錯會扣 2 護盾，記得善用「💡 提示（可點 🔊 唸出來）」！
@@ -15090,7 +15090,7 @@
                 <strong class="text-indigo-900">📷 拍照變單字本＆一鍵載入本年級</strong><br/>請爸媽拍下課本單字表，AI 馬上變出單字卡（考前可勾 <strong>⏳ 7 天臨時本</strong>自動收納），沒拍照也能一鍵載入本年級精選單字！
               </div>
               <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-                <strong class="text-emerald-900">🌱 先預習再闖關＋🐢 3 段慢速語速</strong><br/>先用 <strong>3 步帶讀／輪播電台／閃卡</strong> 聽發音，再玩 <strong>翻牌記憶、聽音辨義、拼字、例句</strong> 集 4 顆徽章拿 +60⭐！上方還可自由調超慢／標準／稍快語速。
+                <strong class="text-emerald-900">🌱 先預習再闖關＋➕ 建本與 3 段慢速語速</strong><br/>先用 <strong>3 步帶讀／輪播電台／閃卡</strong> 聽發音，再玩 <strong>翻牌記憶、聽音辨義、拼字、例句</strong> 集 4 顆徽章拿 +60⭐！點右上 <strong>「➕ 建本」</strong>可調超慢／標準／稍快語速與 AI 快速／精準模式。
               </div>
               <div class="p-3 rounded-2xl bg-pink-50 border-2 border-pink-200">
                 <strong class="text-pink-900">🎪 英文遊樂場 5 種超好玩模式</strong><br/>免拍照直接玩 <strong>🧱 句型火車、🔍 文法小偵探、🎧 3 階聽寫、🧺 分類接球、🎙️ 開口音波挑戰</strong>，每天任過 1 關送 <strong>+15⭐ 首勝獎</strong>！
@@ -15145,10 +15145,10 @@
               </div>
               <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200 flex items-center gap-3">
                 <img src="./assets/purify_spirit.webp" class="w-11 h-11 object-contain sprite-cutout shrink-0" alt="橡皮擦小精靈" />
-                <div><strong class="text-purple-900">✨ 錯題淨化道場＆📜 拍照考卷副本</strong><br/>答錯的題目會被橡皮擦小精靈收起來，重答對就拿星星！拍照副本則會把爸媽拍的每一題都紮實練完才通關。</div>
+                <div><strong class="text-purple-900">✨ 錯題淨化道場＆📜 拍照考卷副本館</strong><br/>答錯的題目會收進錯題道場；副本館支援 <strong>☁️ 預覽挑選雲端副本</strong>、依年級科目分類與封存管理，每題都會紮實練完！</div>
               </div>
               <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200 text-xs">
-                🎲 <strong>更多好玩模式</strong>：知識大富翁、是非快打、知識連連看、數學心算大鍵盤，全都在「⚔️ 特別挑戰」！
+                🛡️ <strong>專注防誤觸介面</strong>：特別挑戰內 10 大子系統與小遊戲已全面移除右上 ✕，統一由左上 <strong>「← 返回」</strong> 切換，孩子專心玩不怕手滑跳回首頁！
               </div>
             </div>`
         },
@@ -15157,13 +15157,13 @@
           html: `
             <div class="space-y-2 text-xs sm:text-sm leading-relaxed">
               <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200">
-                <strong>📱 一支手機同機 5 玩法：</strong>平放桌面就能面對面玩 <strong>巨無霸布丁拔河</strong>、搶地盤、傳炸彈、協力打王與 60 秒搶答！支援 <strong>🐣 親子讓分</strong> 與大字切換。
+                <strong>📱 一支手機同機 5 玩法：</strong>平放桌面就能面對面玩 <strong>巨無霸布丁拔河</strong>、搶地盤、傳炸彈、協力打王與 60 秒搶答！支援真多點觸控、<strong>⏸️ 中段暫停防偷看</strong> 與 <strong>🐣 親子讓分</strong>。
               </div>
               <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200">
                 <strong>🌐 兩支手機連線 8 玩法：</strong>輸入 <strong>4 碼房號</strong>就能進房大字聊天（還能 🔊 唸對方訊息）！<strong>3×3 搶地盤</strong>佔空地答 1 題、搶敵地連對 2 題（對 1 錯 1 變空地），還有超刺激的 <strong>❓ 幸運盲盒</strong>！
               </div>
               <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-                <strong>🔄 防誤觸＆斷線重連：</strong>對戰中按返回會有確認提醒不怕誤觸；若不小心跳出或斷線，<strong>重新輸入同一個房號</strong>就能立刻接回原本角色與分數！
+                <strong>🧊 階梯防亂點＆斷線重連：</strong>拔河與 60 秒搶答連錯會 <strong>階梯冰凍 1.5 → 3 → 5 → 7 秒</strong>（答對歸零）杜絕亂猜；按返回皆有確認防誤觸，連線斷線重輸同房號即可無縫接回！
               </div>
             </div>`
         },
@@ -19588,7 +19588,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.1.4";
+    const APP_VERSION = "v6.1.5";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
