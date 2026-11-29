@@ -10317,10 +10317,12 @@
           </div>`;
 
         return `
-          <div class="coop-split-half flex-1 flex flex-col justify-evenly gap-1 px-3 py-1.5 ${accentBg} overflow-hidden transition-all duration-150" style="${isP2 ? 'transform:rotate(180deg);' : ''}${coop.paused ? 'filter:blur(8px);pointer-events:none;' : ''}">
+          <div id="split-half-${player}" class="coop-split-half flex-1 flex flex-col justify-evenly gap-1 px-3 py-1.5 ${accentBg} overflow-hidden transition-all duration-150" style="${isP2 ? 'transform:rotate(180deg);' : ''}${coop.paused ? 'filter:blur(8px);pointer-events:none;' : ''}">
             ${topHud}
             <div class="px-3 py-2 rounded-xl bg-white border-2 ${frozen ? 'border-blue-400 bg-sky-50/60' : 'border-pink-200'} text-center shadow-xs">
-              ${frozen ? `<div id="split-freeze-q-p${player}" class="mb-1 inline-block px-3 py-0.5 rounded-full text-xs font-black shadow-xs ${getFreezeBadgeClass(wsNow)}">${formatFreezeBadgeText(wsNow, coop.freezeLeftMs && coop.freezeLeftMs[player])}</div>` : `<div class="text-[10px] font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '搶答')}</div>`}
+              <div class="min-h-[24px] flex items-center justify-center">
+                ${frozen ? `<div id="split-freeze-q-p${player}" class="inline-block px-3 py-0.5 rounded-full text-xs font-black shadow-xs ${getFreezeBadgeClass(wsNow)}">${formatFreezeBadgeText(wsNow, coop.freezeLeftMs && coop.freezeLeftMs[player])}</div>` : `<div class="text-[10px] font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '搶答')}</div>`}
+              </div>
               <div class="${dynQSize} font-black text-stone-800 line-clamp-3 mt-0.5">${escapeHtmlSafe(cleanQ)}</div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 pb-1">
@@ -10340,7 +10342,7 @@
       const centerBar = isTug ? `
         <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-50 to-sky-100 border-y-2 border-pink-300 px-2 py-1 space-y-1">
           <div class="flex items-center justify-between gap-1 text-[11px] font-black px-1">
-            <span class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '🪢 巨無霸布丁拔河大戰！')}</span>
+            <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '🪢 巨無霸布丁拔河大戰！')}</span>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btn-split-font" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10px] font-black">${fc.label}</button>
               <button id="btn-split-exit" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-400 text-amber-900 text-[10px] font-black">⏸️ 暫停</button>
@@ -10349,12 +10351,41 @@
           ${renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg, true)}
         </div>` : `
         <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-100 to-sky-100 border-y-2 border-pink-300 px-3 py-1.5 flex items-center justify-between text-xs font-black">
-          <span class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '⚡ 60 秒雙向大搶答！')}</span>
+          <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '⚡ 60 秒雙向大搶答！')}</span>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-split-font" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10px] font-black">${fc.label}</button>
             <button id="btn-split-exit" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-400 text-amber-900 text-[10px] font-black">⏸️ 暫停</button>
           </div>
         </div>`;
+
+      const bindSplitButtons = (rootEl) => {
+        if (!rootEl) return;
+        rootEl.querySelectorAll("button[data-sp]").forEach(btn => {
+          btn.addEventListener("pointerdown", (e) => {
+            if (btn.disabled) return;
+            e.preventDefault();
+            handleCoopAnswer(Number(btn.dataset.sp), Number(btn.dataset.si));
+          });
+        });
+      };
+
+      // Expose partial single-player updater so freezing/unfreezing NEVER disturbs the other player's DOM!
+      window._updateSplitPlayerHalf = (targetPlayer, centerMsg) => {
+        const oldHalf = document.getElementById(`split-half-${targetPlayer}`);
+        if (oldHalf && coop) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = renderPlayerHalf(targetPlayer).trim();
+          const newHalf = tmp.firstElementChild;
+          if (newHalf) {
+            oldHalf.replaceWith(newHalf);
+            bindSplitButtons(newHalf);
+          }
+        }
+        if (centerMsg !== undefined) {
+          const cEl = document.getElementById("split-center-msg");
+          if (cEl) cEl.textContent = centerMsg || (isTug ? '🪢 巨無霸布丁拔河大戰！' : '⚡ 60 秒雙向大搶答！');
+        }
+      };
 
       ov.innerHTML = renderPlayerHalf(2) + centerBar + renderPlayerHalf(1);
 
@@ -10362,9 +10393,7 @@
       if (exitBtn) exitBtn.addEventListener("click", () => { SFX.click(); openCoopPauseConfirm(true); });
       const fontBtn = document.getElementById("btn-split-font");
       if (fontBtn) fontBtn.addEventListener("click", cycleCoopFontScale);
-      ov.querySelectorAll("button[data-sp]").forEach(btn => {
-        btn.addEventListener("click", () => handleCoopAnswer(Number(btn.dataset.sp), Number(btn.dataset.si)));
-      });
+      bindSplitButtons(ov);
     }
 
     function renderCoopState(bannerMsg = "") {
@@ -10424,10 +10453,55 @@
           btn.dataset.wrong = triedWrong ? "1" : "0";
           btn.className = `sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${triedWrong ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : (disabledTurn ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-pink-200 hover:bg-pink-50")}`;
           btn.textContent = `${labels[i]}. ${opt}`;
-          btn.addEventListener("click", () => handleCoopAnswer(player, i));
+          btn.addEventListener("pointerdown", (e) => {
+            if (btn.disabled) return;
+            e.preventDefault();
+            handleCoopAnswer(player, i);
+          });
           container.appendChild(btn);
         });
       });
+      window._updateSideBySidePlayer = (targetPlayer, bannerTxt) => {
+        if (!coop) return;
+        const qNow = coop.pool[coop.idx % coop.pool.length];
+        const fcNow = getCoopFontClasses();
+        const tEl = document.getElementById(`coop-p${targetPlayer}-turn`);
+        if (tEl) {
+          tEl.textContent = coop.subMode === "boss"
+            ? (coop.turn === targetPlayer ? "👉 輪到你！" : "等待中")
+            : (coop.frozen[targetPlayer] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[targetPlayer], coop.freezeLeftMs && coop.freezeLeftMs[targetPlayer]) : (targetPlayer === 2 && coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
+        }
+        const cEl = document.getElementById(`coop-p${targetPlayer}-opts`);
+        if (cEl) {
+          const zBox = cEl.parentElement;
+          if (zBox) {
+            const wsP = (coop.wrongStreak && coop.wrongStreak[targetPlayer]) || 1;
+            zBox.className = coop.frozen[targetPlayer]
+              ? `p-3 rounded-2xl border-2 ${wsP >= 3 ? 'border-indigo-500 bg-indigo-100/80' : 'border-sky-400 bg-sky-100/80'} space-y-2 transition-colors`
+              : (targetPlayer === 1 ? "p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 space-y-2 transition-colors" : "p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 space-y-2 transition-colors");
+          }
+          const disTurn = (coop.subMode === "boss" && coop.turn !== targetPlayer) || coop.frozen[targetPlayer] || (targetPlayer === 2 && coop.handicapLockP2);
+          cEl.innerHTML = "";
+          qNow.shuffledOpts.forEach((optText, i) => {
+            const triedW = !!(coop.wrongTried && coop.wrongTried[targetPlayer] && coop.wrongTried[targetPlayer].includes(i));
+            const b = document.createElement("button");
+            b.disabled = disTurn || triedW;
+            b.dataset.wrong = triedW ? "1" : "0";
+            b.className = `sanrio-btn px-2.5 ${fcNow.opt} rounded-xl border-2 text-left font-black ${triedW ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : (disTurn ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-pink-200 hover:bg-pink-50")}`;
+            b.textContent = `${labels[i]}. ${optText}`;
+            b.addEventListener("pointerdown", (e) => {
+              if (b.disabled) return;
+              e.preventDefault();
+              handleCoopAnswer(targetPlayer, i);
+            });
+            cEl.appendChild(b);
+          });
+        }
+        if (bannerTxt !== undefined) {
+          const fbEl = document.getElementById("coop-feedback");
+          if (fbEl) fbEl.textContent = bannerTxt;
+        }
+      };
     }
 
     function handleCoopAnswer(player, idx) {
@@ -10492,8 +10566,13 @@
           const freezeNotice = ws >= 3
             ? `🧊 ${pName} 連錯 ${ws} 次！大冰塊凍結 ${fSecStr} 秒！`
             : (ws === 2 ? `❄️ ${pName} 連錯 2 次！冰凍加長至 ${fSecStr} 秒！` : `❄️ ${pName} 答錯冰凍 ${fSecStr} 秒！`);
-          if (isSplit) renderFaceToFaceSplit(freezeNotice);
-          else renderCoopState(freezeNotice);
+          if (isSplit) {
+            if (typeof window._updateSplitPlayerHalf === "function") window._updateSplitPlayerHalf(player, freezeNotice);
+            else renderFaceToFaceSplit(freezeNotice);
+          } else {
+            if (typeof window._updateSideBySidePlayer === "function") window._updateSideBySidePlayer(player, freezeNotice);
+            else renderCoopState(freezeNotice);
+          }
           if (_coopFreezeTimers[player]) clearInterval(_coopFreezeTimers[player]);
           _coopFreezeTimers[player] = setInterval(() => {
             if (!coop) { clearInterval(_coopFreezeTimers[player]); _coopFreezeTimers[player] = null; return; }
@@ -10503,7 +10582,13 @@
               clearInterval(_coopFreezeTimers[player]);
               _coopFreezeTimers[player] = null;
               coop.frozen[player] = false;
-              if (isSplit) renderFaceToFaceSplit(); else renderCoopState();
+              if (isSplit) {
+                if (typeof window._updateSplitPlayerHalf === "function") window._updateSplitPlayerHalf(player, "");
+                else renderFaceToFaceSplit();
+              } else {
+                if (typeof window._updateSideBySidePlayer === "function") window._updateSideBySidePlayer(player, "");
+                else renderCoopState();
+              }
             } else {
               const txt = formatFreezeBadgeText(coop.wrongStreak[player], coop.freezeLeftMs[player]);
               const b1 = document.getElementById(`split-freeze-p${player}`);
@@ -19503,7 +19588,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.1.3";
+    const APP_VERSION = "v6.1.4";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
