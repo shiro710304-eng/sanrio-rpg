@@ -439,7 +439,7 @@
               <button id="tr-check" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black">🚂 發車檢查</button>
             </div>
           </div>
-        `, false, { backTo: deckId ? "vocab" : "arcade" });
+        `, false, { backTo: deckId ? "vocab" : "arcade", gameMode: true });
 
         document.getElementById("tr-role-tog").addEventListener("click", () => { SFX.click(); showRoles = !showRoles; draw(""); });
         document.getElementById("tr-say").addEventListener("click", () => eaSpeak(cur.en, 0.92));
@@ -583,7 +583,7 @@
               <button id="gd-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">下一案件 ➜</button>
             ` : ""}
           </div>
-        `, false, { backTo: "arcade" });
+        `, false, { backTo: "arcade", gameMode: true });
 
         const hBtn = document.getElementById("gd-hint");
         if (hBtn) hBtn.addEventListener("click", () => {
@@ -744,7 +744,7 @@
 
             <button id="dc-check" ${solved ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">✅ 送出檢查</button>
           </div>
-        `, false, { backTo: deckId ? "vocab" : "arcade" });
+        `, false, { backTo: deckId ? "vocab" : "arcade", gameMode: true });
 
         document.querySelectorAll(".dc-tier").forEach(b => {
           b.addEventListener("click", () => { SFX.click(); startPhonicsDictation(deckId, Number(b.dataset.dcT)); });
@@ -844,7 +844,7 @@
             </div>
           </div>
 
-          <div id="cv-stage" class="relative h-48 rounded-2xl bg-gradient-to-b from-sky-100 via-white to-amber-50 border-2 border-sky-200 overflow-hidden">
+          <div id="cv-stage" class="relative h-56 sm:h-64 rounded-2xl bg-gradient-to-b from-sky-100 via-white to-amber-50 border-2 border-sky-200 overflow-hidden">
             <div id="cv-bubble" class="absolute left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full bg-white border-2 border-pink-300 shadow-md text-center transition-none" style="top:4%;">
               <div id="cv-word" class="text-xl font-black text-indigo-900">...</div>
               <div id="cv-zh" class="text-[11px] font-bold text-stone-500"></div>
@@ -854,7 +854,7 @@
 
           <div class="grid ${cfg.bins.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2">${binsHtml}</div>
         </div>
-      `, false, { backTo: "arcade" });
+      `, false, { backTo: "arcade", gameMode: true });
 
       document.querySelectorAll(".cv-mode").forEach(b => b.addEventListener("click", () => { SFX.click(); startWordConveyor(b.dataset.cvM, speedKey); }));
       document.getElementById("cv-spd").addEventListener("click", () => { SFX.click(); startWordConveyor(modeKey, isSlow ? "normal" : "slow"); });
@@ -1009,7 +1009,7 @@
             `}
 
           </div>
-        `, false, { backTo: deckId ? "vocab" : "arcade" });
+        `, false, { backTo: deckId ? "vocab" : "arcade", gameMode: true });
 
         document.getElementById("vw-say").addEventListener("click", () => eaSpeak(cur.text, 0.9));
         document.getElementById("vw-slow").addEventListener("click", () => eaSpeak(cur.text, 0.65));

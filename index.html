@@ -901,7 +901,7 @@
 
   <!-- MODAL -->
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-1 sm:p-4">
-    <div class="sanrio-card w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
+    <div id="modal-card" class="sanrio-card w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
       <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b-2 border-pink-100 bg-pink-50/70">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <button id="modal-back-special" class="hidden sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black whitespace-nowrap">← 挑戰</button>
@@ -6217,7 +6217,9 @@
     let _modalBackTarget = "special";
     function showModal(title, html, showStarPill = false, opts = {}) {
       const backTo = (opts && opts.backTo) || (opts && opts.backToSpecial ? "special" : "");
-      const autoLock = (backTo === "vocab" || backTo === "arcade" || backTo === "dungeon");
+      const isGameFocus = !!(opts && opts.gameMode);
+      const lockTargets = ["vocab", "arcade", "dungeon", "tf", "math", "spell_solo", "match_solo", "monopoly"];
+      const autoLock = isGameFocus || lockTargets.includes(backTo);
       modalLockedClose = !!(opts && opts.lockClose) || autoLock;
       _modalBackTarget = backTo;
       document.getElementById("modal-title").textContent = title;
@@ -6235,15 +6237,32 @@
       const backSpBtn = document.getElementById("modal-back-special");
       if (backSpBtn) {
         if (backTo) {
-          const lblMap = { special: "← 挑戰", vocab: "← 道場", arcade: "← 遊樂場", dungeon: "← 副本館" };
+          const lblMap = {
+            special: "← 挑戰", vocab: "← 道場", arcade: "← 遊樂場", dungeon: "← 副本館",
+            tf: "← 選題", math: "← 選難度", spell_solo: "← 選主題", match_solo: "← 選科目", monopoly: "← 挑戰"
+          };
           backSpBtn.textContent = (opts && opts.backLabel) || lblMap[backTo] || "← 返回";
           backSpBtn.classList.remove("hidden");
         } else {
           backSpBtn.classList.add("hidden");
         }
       }
+      const ov = document.getElementById("modal-overlay");
+      const card = document.getElementById("modal-card");
+      if (ov) {
+        ov.classList.toggle("bg-black/45", !isGameFocus);
+        ov.classList.toggle("backdrop-blur-xs", !isGameFocus);
+        ov.classList.toggle("bg-gradient-to-b", isGameFocus);
+        ov.classList.toggle("from-pink-100", isGameFocus);
+        ov.classList.toggle("via-amber-50", isGameFocus);
+        ov.classList.toggle("to-sky-100", isGameFocus);
+      }
+      if (card) {
+        card.classList.toggle("h-[92dvh]", isGameFocus);
+        card.classList.toggle("max-h-[94dvh]", !isGameFocus);
+      }
       document.getElementById("modal-body").innerHTML = html;
-      document.getElementById("modal-overlay").classList.remove("hidden");
+      if (ov) ov.classList.remove("hidden");
     }
 
     let previewItemId = null;
@@ -10782,7 +10801,7 @@
               </div>
               ${bothIn ? buildMiniChatBoxHtml() : ""}`}
           </div>
-        `, false, { lockClose: true });
+        `, false, { lockClose: true, gameMode: true });
 
         if (bothIn && !isCountdown) bindMiniChatBox(code, role, chatArr);
 
@@ -11403,7 +11422,7 @@
           <div class="space-y-2.5">
             ${renderGiantTugBarHtml(d.ropePos || 0, (d.host && d.host.name) || "房主", (d.guest && d.guest.name) || "好友", onlineRoom.localCombo >= 2 ? "🔥 大力拉 ×2！" : "")}
             <div class="text-center text-xs font-black ${onlineRoom.frozen ? 'text-rose-600' : 'text-pink-700'}">${onlineRoom.frozen ? '❄️ 答錯冰凍 1.2 秒中...' : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
-            <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center">
+            <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
               <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
               <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
               <div class="grid grid-cols-2 gap-2">
@@ -11569,7 +11588,7 @@
             <div class="text-center text-xs font-black text-purple-700 bg-purple-50 border border-purple-200 rounded-xl py-1.5 px-2">
               ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 200 HP 超級魔王！')}（團隊合擊 ${(d.teamCombo || 0) % 4}/4）
             </div>
-            <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center">
+            <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
               <div class="text-xs font-bold text-purple-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
               <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
               <div class="grid grid-cols-2 gap-2">
@@ -12059,7 +12078,7 @@
             </div>
           </div>
         </div>
-      `, false, { lockClose: true });
+      `, false, { lockClose: true, gameMode: true });
 
       bindSaveWrongsBtn(wrongs);
       bindMiniChatBox(roomCode, myRole, savedChat);
@@ -12667,7 +12686,7 @@
             <button id="btn-tf-false" class="sanrio-btn py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-lg sm:text-xl shadow-md">❌ 錯誤</button>
           </div>
         </div>
-      `);
+      `, false, { backTo: "tf", gameMode: true });
 
       const renderNextTf = () => {
         if (!tfState) return;
@@ -13097,7 +13116,7 @@
             <button id="math-key-ok" class="sanrio-btn py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base shadow">✅ 送出</button>
           </div>
         </div>
-      `);
+      `, false, { backTo: "math", gameMode: true });
 
       const syncInputBox = () => {
         const box = document.getElementById("math-input-box");
@@ -13679,7 +13698,7 @@
               </button>` : ""}
           </div>
         </div>
-      `, false, { backToSpecial: true });
+      `, false, { backTo: "special" });
 
       document.getElementById("btn-sp-rule-speak").addEventListener("click", () => speakText("先選上方主題，建議先用自然發音閃卡預習八個單字，再挑戰聽力選答或聽音拼字積木！答錯的字會收進英文錯字特訓營喔！"));
       document.querySelectorAll(".sp-th-pill").forEach(b => b.addEventListener("click", () => { SFX.click(); state._spellTheme = b.dataset.spTh; openSpellingLauncher(); }));
@@ -13719,7 +13738,7 @@
               <button id="fc-next" class="sanrio-btn py-2.5 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white font-black text-sm shadow">${isLast ? "🎉 完成預習！" : "下一字 ▶"}</button>
             </div>
           </div>
-        `, false, { backToSpecial: true });
+        `, false, { backTo: "spell_solo", gameMode: true });
         document.getElementById("fc-play").addEventListener("click", () => speakText(item.w.toLowerCase()));
         document.getElementById("fc-slow").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
         document.getElementById("fc-prev").addEventListener("click", () => { if (idx > 0) { SFX.click(); idx -= 1; renderCard(); } });
@@ -13862,7 +13881,7 @@
                 `).join("")}
               </div>
             </div>
-          `);
+          `, false, { backTo: "spell_solo", gameMode: true });
           document.getElementById("sp-play-btn").addEventListener("click", () => speakText(item.w.toLowerCase()));
           document.getElementById("sp-slow-btn").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
           document.querySelectorAll(".sp-listen-opt").forEach(btn => {
@@ -13920,7 +13939,7 @@
                   <button id="sp-clear-btn" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">🔄 重拼</button>
                 </div>
               </div>
-            `);
+            `, false, { backTo: "spell_solo", gameMode: true });
             document.getElementById("sp-play-btn").addEventListener("click", () => speakText(item.w.toLowerCase()));
             document.getElementById("sp-slow-btn").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
             document.getElementById("sp-clear-btn").addEventListener("click", () => { if (!sp.locked) { SFX.click(); sp.chosenIdx = []; drawSpellUI(); } });
@@ -14061,7 +14080,7 @@
             </div>
           `}
         </div>
-      `, false, { backToSpecial: true });
+      `, false, { backTo: "monopoly", gameMode: true });
 
       const rollBtn = document.getElementById("btn-mono-roll");
       if (rollBtn) rollBtn.addEventListener("click", handleMonopolyRoll);
@@ -14373,7 +14392,7 @@
               </div>
             </div>
           </div>
-        `);
+        `, false, { backTo: "match_solo", gameMode: true });
 
         const fBtn = document.getElementById("btn-match-font");
         if (fBtn) fBtn.addEventListener("click", () => { SFX.click(); state.coopFontScale = (getCoopFontLevel() + 1) % 3; saveState(); renderBoard(msg); });
@@ -15147,7 +15166,7 @@
               <button id="btn-dg-prev-cancel" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-100 text-stone-700 font-black text-xs">返回</button>
             </div>
           </div>
-        `);
+        `, false, { backTo: "dungeon" });
 
         document.querySelectorAll(".dg-rm-q").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -16311,10 +16330,18 @@
         SFX.click();
         if (typeof stopEnglishArcadeTimers === "function") stopEnglishArcadeTimers();
         if (typeof stopVocabRadio === "function") stopVocabRadio();
+        if (typeof stopTfTimer === "function") stopTfTimer();
+        if (typeof stopMathTimer === "function") stopMathTimer();
+        if (typeof stopMonopolyTimers === "function") stopMonopolyTimers();
         const tgt = _modalBackTarget || "special";
         if (tgt === "vocab") openVocabDojoHub("active");
         else if (tgt === "arcade") openVocabDojoHub("arcade");
         else if (tgt === "dungeon") openDungeonHub();
+        else if (tgt === "tf") openTfLauncher();
+        else if (tgt === "math") openMathLauncher();
+        else if (tgt === "spell_solo") openSpellingLauncher();
+        else if (tgt === "match_solo") openMatchLauncher();
+        else if (tgt === "monopoly") openSpecialHubModal();
         else { closeModal(true); openSpecialHubModal(); }
       });
       document.getElementById("modal-overlay").addEventListener("click", (e) => {
@@ -16865,7 +16892,7 @@
             <div class="space-y-1.5 max-h-[38vh] overflow-y-auto pr-0.5">${rowsHtml}</div>
             <button id="vp-save-btn" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm">💾 儲存單字本並開始挑戰</button>
           </div>
-        `);
+        `, false, { backTo: "vocab" });
 
         const mergeSel = document.getElementById("vp-merge-select");
         mergeSel.addEventListener("change", () => {
@@ -16908,7 +16935,7 @@
                   <button id="ve-ok" class="py-2.5 rounded-xl bg-indigo-500 text-white font-black text-xs">儲存修改</button>
                 </div>
               </div>
-            `);
+            `, false, { backTo: "vocab" });
             document.getElementById("ve-cancel").addEventListener("click", renderPreview);
             document.getElementById("ve-ok").addEventListener("click", () => {
               const nw = document.getElementById("ve-w").value.trim();
@@ -16938,7 +16965,7 @@
                 <button id="va-ok" class="py-2.5 rounded-xl bg-indigo-500 text-white font-black text-xs">加入清單</button>
               </div>
             </div>
-          `);
+          `, false, { backTo: "vocab" });
           document.getElementById("va-cancel").addEventListener("click", renderPreview);
           document.getElementById("va-ok").addEventListener("click", () => {
             const nw = (document.getElementById("va-w").value || "").trim();
@@ -17259,7 +17286,7 @@
             <div class="grid grid-cols-3 gap-1.5">${stepPills}</div>
             ${bodyHtml}
           </div>
-        `, false, { backTo: "vocab" });
+        `, false, { backTo: "vocab", gameMode: true });
         const ex = document.getElementById("vt-exit");
         if (ex) ex.addEventListener("click", () => { SFX.click(); openVocabDojoHub("active"); });
         const sl = document.getElementById("vt-slow");
@@ -17323,10 +17350,10 @@
             </div>
             <div class="flex items-center justify-between text-xs px-1">
               <button id="vr-loop" class="px-3 py-1 rounded-full border font-black ${loop ? "bg-sky-100 border-sky-300 text-sky-800" : "bg-stone-100 border-stone-200 text-stone-500"}">🔁 循環播放：${loop ? "ON" : "OFF"}</button>
-              <button id="vr-back" class="text-stone-500 font-bold underline">← 停止並返回</button>
+              
             </div>
           </div>
-        `);
+        `, false, { backTo: "vocab", gameMode: true });
         document.getElementById("vr-prev").addEventListener("click", () => { SFX.click(); idx = (idx - 1 + list.length) % list.length; playCurrent(); });
         document.getElementById("vr-next").addEventListener("click", () => { SFX.click(); idx = (idx + 1) % list.length; playCurrent(); });
         document.getElementById("vr-toggle").addEventListener("click", () => { SFX.click(); playing = !playing; playCurrent(); });
@@ -17412,7 +17439,7 @@
               }).join("")}
             </div>
           </div>
-        `, false, { backTo: "vocab" });
+        `, false, { backTo: "vocab", gameMode: true });
         document.querySelectorAll(".vm-card").forEach(btn => btn.addEventListener("click", () => {
           if (locked) return;
           const ci = Number(btn.dataset.vmCi);
@@ -17483,7 +17510,7 @@
               <button id="vf-ok" class="sanrio-btn py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">😎 我記住了 ➜</button>
             </div>
           </div>
-        `);
+        `, false, { backTo: "vocab", gameMode: true });
         document.getElementById("vf-card").addEventListener("click", () => { SFX.click(); flipped = !flipped; renderCard(); });
         document.getElementById("vf-say-1").addEventListener("click", () => speakVocabEn(w.word, 1.0));
         document.getElementById("vf-say-slow").addEventListener("click", () => speakVocabEn(w.word, 0.75));
@@ -17537,7 +17564,7 @@
             </div>
             <div id="vl-fb" class="hidden p-3 rounded-2xl border-2 text-xs sm:text-sm font-bold space-y-2"></div>
           </div>
-        `, false, { backTo: "vocab" });
+        `, false, { backTo: "vocab", gameMode: true });
         document.getElementById("vl-say").addEventListener("click", () => speakVocabEn(w.word, 1.0));
         document.getElementById("vl-slow").addEventListener("click", () => speakVocabEn(w.word, 0.72));
 
@@ -17628,7 +17655,7 @@
               <div id="sp-msg" class="text-center text-xs sm:text-sm font-black min-h-[1.25rem]"></div>
               ${solved ? `<button id="sp-next" class="sanrio-btn w-full py-3 rounded-2xl bg-pink-500 text-white font-black text-sm">下一個單字 ➜</button>` : ""}
             </div>
-          `);
+          `, false, { backTo: "vocab", gameMode: true });
 
           document.getElementById("sp-mode-syl").addEventListener("click", () => { SFX.click(); spellMode = "syllable"; renderWord(); });
           document.getElementById("sp-mode-let").addEventListener("click", () => { SFX.click(); spellMode = "letter"; renderWord(); });
@@ -17752,7 +17779,7 @@
             </div>
             <div id="vs-fb" class="hidden p-3 rounded-2xl border-2 text-xs sm:text-sm font-bold space-y-2"></div>
           </div>
-        `, false, { backTo: "vocab" });
+        `, false, { backTo: "vocab", gameMode: true });
 
         const vsTr = document.getElementById("vs-go-train");
         if (vsTr && typeof startSentenceTrain === "function") vsTr.addEventListener("click", () => { SFX.click(); startSentenceTrain(deckId); });
@@ -18941,7 +18968,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v5.9.0";
+    const APP_VERSION = "v6.0.0";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
