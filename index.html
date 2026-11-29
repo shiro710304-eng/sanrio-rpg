@@ -3937,6 +3937,33 @@
     }
 
     // ====== 4. RENDER HUD & WORLD MAP ======
+    const BOND_LEVELS = [
+      { lv: 1,  req: 0,    ultBonus: 0,  starPct: 0, snackRebate: 0 },
+      { lv: 2,  req: 20,   ultBonus: 4,  starPct: 0, snackRebate: 0 },
+      { lv: 3,  req: 60,   ultBonus: 8,  starPct: 0, snackRebate: 0 },
+      { lv: 4,  req: 120,  ultBonus: 12, starPct: 1, snackRebate: 0 },
+      { lv: 5,  req: 220,  ultBonus: 16, starPct: 2, snackRebate: 0 },
+      { lv: 6,  req: 360,  ultBonus: 20, starPct: 2, snackRebate: 5 },
+      { lv: 7,  req: 550,  ultBonus: 24, starPct: 3, snackRebate: 5 },
+      { lv: 8,  req: 800,  ultBonus: 28, starPct: 3, snackRebate: 5 },
+      { lv: 9,  req: 1100, ultBonus: 32, starPct: 4, snackRebate: 5 },
+      { lv: 10, req: 1500, ultBonus: 40, starPct: 5, snackRebate: 5 }
+    ];
+    function getBondInfo(expVal) {
+      const pts = Math.max(0, Number(expVal) || 0);
+      let cur = BOND_LEVELS[0];
+      let nextReq = BOND_LEVELS[1].req;
+      for (let i = 0; i < BOND_LEVELS.length; i++) {
+        if (pts >= BOND_LEVELS[i].req) {
+          cur = BOND_LEVELS[i];
+          nextReq = (i + 1 < BOND_LEVELS.length) ? BOND_LEVELS[i + 1].req : null;
+        }
+      }
+      const overflowCount = pts >= 1500 ? Math.floor((pts - 1500) / 200) : 0;
+      const toNextGift = pts >= 1500 ? (200 - ((pts - 1500) % 200)) : 0;
+      return { ...cur, pts, nextReq, overflowCount, toNextGift };
+    }
+
     function renderHUD() {
       if (typeof syncHonorUnlocks === "function") syncHonorUnlocks();
       document.getElementById("hud-stars").textContent = state.stars;
@@ -4019,7 +4046,13 @@
       document.getElementById("active-hero-perk").textContent = h.perk;
       document.getElementById("map-hero-img").src = h.img;
 
-      const bondLv = Math.min(5, Math.floor((state.bondExp || 0) / 10) + 1);
+      const bondInfo = getBondInfo(state.bondExp || 0);
+      const bondLv = bondInfo.lv;
+      if (bondInfo.overflowCount > (state.bondOverflowClaimed || 0)) {
+        const diffGifts = bondInfo.overflowCount - (state.bondOverflowClaimed || 0);
+        state.bondOverflowClaimed = bondInfo.overflowCount;
+        state.stars = (state.stars || 0) + diffGifts * 30;
+      }
       const newlySync = syncAchievements();
       const unclaimedCnt = getUnclaimedAchievements().length;
       const achBadge = document.getElementById("hud-ach-badge");
@@ -4038,7 +4071,9 @@
       const bondEl = document.getElementById("active-hero-bond");
       if (bondEl) {
         const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
-        bondEl.textContent = `💞 ${hasCinn ? "三星" : "雙星"}默契 Lv.${bondLv}（${(state.bondExp || 0)} 點｜${ultReqTxt}）`;
+        const bPerk = bondInfo.ultBonus > 0 ? `大招+${bondInfo.ultBonus}${bondInfo.starPct > 0 ? `・星+${bondInfo.starPct}%` : ""}` : ultReqTxt;
+        const bProg = bondInfo.nextReq ? `${bondInfo.pts}/${bondInfo.nextReq}` : `滿級・再${bondInfo.toNextGift}點送禮`;
+        bondEl.textContent = `💞 ${hasCinn ? "三星" : "雙星"}默契 Lv.${bondLv}（${bProg}｜${bPerk}）`;
       }
       const btnPurin = document.getElementById("select-purin");
       const btnPochacco = document.getElementById("select-pochacco");
@@ -5776,7 +5811,8 @@
         const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
         const cb = getCollectionBonuses();
         const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, eggBoostPct: 0, assistPet: null };
-        const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 12 + cb.ultBonus) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 3 + getLevelAtkBonus() + (petB.atkBonus || 0);
+        const bondB = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { ultBonus: 0, starPct: 0 };
+        const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 12 + cb.ultBonus + (bondB.ultBonus || 0)) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 3 + getLevelAtkBonus() + (petB.atkBonus || 0);
         const dmg = Math.round(rawDmg * captainDmgMult * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
         if (isUlt && (tr.ultLv || 0) >= 5) { state.stars = (state.stars || 0) + 5; }
         if (battle.usedHintThisQ && battle.hintOpenedAt && (Date.now() - battle.hintOpenedAt >= 1500)) {
@@ -6341,7 +6377,8 @@
       const rawStars = battle.mode === "purify" ? (pCnt * 5 + purifySweepBonus) : Math.round(baseStars * tierMult * luckyMult);
       const cbFinish = getCollectionBonuses();
       const petFinish = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { starPct: 0, expPct: 0, bondBonus: 0, walkNeed: 3, activePets: [] };
-      let earnedStars = Math.round(rawStars * (1 + (tb.starPct + cbFinish.starPct + (petFinish.starPct || 0)) / 100));
+      const bondFinish = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { starPct: 0 };
+      let earnedStars = Math.round(rawStars * (1 + (tb.starPct + cbFinish.starPct + (petFinish.starPct || 0) + (bondFinish.starPct || 0)) / 100));
       const isRevStar = (battle.mode === "stage" && typeof isReviewMode === "function" && isReviewMode());
       if (isRevStar && typeof applyReviewStarRate === "function") {
         earnedStars = applyReviewStarRate(earnedStars);
@@ -8086,7 +8123,13 @@
       const stampCount = d.stampedDates.length;
       const cyclePos = stampCount === 0 ? 0 : (((stampCount - 1) % 7) + 1);
 
-      const tasksHtml = tasks.map(t => {
+      // Sort daily tasks: ready-to-claim (2) -> in-progress (1) -> claimed (0)
+      const sortedTasks = [...tasks].sort((a, b) => {
+        const ra = d.claimedTasks.includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
+        const rb = d.claimedTasks.includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
+        return rb - ra;
+      });
+      const tasksHtml = sortedTasks.map(t => {
         const done = t.cur >= t.goal;
         const claimed = d.claimedTasks.includes(t.id);
         const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp}EXP` : ""}`;
@@ -8138,7 +8181,12 @@
         { id: "w2", icon: "🌈", name: "本週挑戰 3 種以上不同學科", cur: Math.min(3, (w.subjects || []).length), goal: 3, desc: "+150 ⭐ +🥚5", stars: 150, egg: 5, item: false },
         { id: "w3", icon: "🔥", name: "本週上線闖關或打卡滿 4 天", cur: Math.min(4, (w.activeDays || []).length), goal: 4, desc: "+300 ⭐ +道具", stars: 300, egg: 0, item: true }
       ];
-      const weeklyHtml = weeklyList.map(wq => {
+      const sortedWeekly = [...weeklyList].sort((a, b) => {
+        const ra = (w.claimed || []).includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
+        const rb = (w.claimed || []).includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
+        return rb - ra;
+      });
+      const weeklyHtml = sortedWeekly.map(wq => {
         const done = wq.cur >= wq.goal;
         const claimed = (w.claimed || []).includes(wq.id);
         return `
@@ -8156,9 +8204,22 @@
         `;
       }).join("");
 
+      const claimableTaskCnt = tasks.filter(t => t.cur >= t.goal && !d.claimedTasks.includes(t.id)).length;
+      const projScore = Math.min(100, (d.claimedTasks.length + claimableTaskCnt) * 25);
+      const claimableChestCnt = [50, 75, 100].filter(sc => projScore >= sc && !d.claimedChests.includes(sc)).length;
+      const claimableWeeklyCnt = weeklyList.filter(wq => wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)).length;
+      const totalClaimableAll = claimableTaskCnt + claimableChestCnt + claimableWeeklyCnt;
+      const oneClickBannerHtml = window._lastDailyClaimSummary ? `<div class="p-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-900 text-center">${escapeHtmlSafe(window._lastDailyClaimSummary)}</div>` : "";
+      window._lastDailyClaimSummary = "";
+
       showModal("📖 冒險手冊｜每日＆每週委託", `
         ${getBookHubBar("daily")}
-        <div class="space-y-3.5 mt-2">
+        <div class="space-y-3 mt-2">
+          ${oneClickBannerHtml}
+          ${totalClaimableAll > 0 ? `
+            <button id="btn-daily-claim-all" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5 animate-pulse">
+              🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項：每日＋寶箱＋每週）
+            </button>` : ""}
           <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
             <div class="flex items-center justify-between text-xs font-black text-amber-950">
               <span>⚡ 今日活躍度：${activityScore} / 100</span>
@@ -8188,6 +8249,74 @@
       `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
+
+      const claimAllDailyBtn = document.getElementById("btn-daily-claim-all");
+      if (claimAllDailyBtn) {
+        claimAllDailyBtn.addEventListener("click", () => {
+          let cnt = 0, sumStars = 0, sumEgg = 0, sumExp = 0, gotItem = 0, stampedNow = false;
+          // 1. Claim all completed daily tasks
+          tasks.forEach(t => {
+            if (t.cur >= t.goal && !d.claimedTasks.includes(t.id)) {
+              d.claimedTasks.push(t.id);
+              state.stars = (state.stars || 0) + (t.rewardStars || 0);
+              sumStars += (t.rewardStars || 0);
+              if (t.rewardEgg && typeof addPetEggProgress === "function") { addPetEggProgress(t.rewardEgg); sumEgg += t.rewardEgg; }
+              if (t.rewardExp) { grantExp(t.rewardExp); sumExp += t.rewardExp; }
+              cnt++;
+            }
+          });
+          // 2. Cascade: recompute activityScore and claim all newly unlocked chests (50/75/100) + auto-stamp!
+          const newScore = Math.min(100, d.claimedTasks.length * 25);
+          [50, 75, 100].forEach(sc => {
+            if (newScore >= sc && !d.claimedChests.includes(sc)) {
+              d.claimedChests.push(sc);
+              cnt++;
+              if (sc === 50) { state.stars += 40; sumStars += 40; }
+              else if (sc === 75) { state.stars += 60; sumStars += 60; if (typeof addPetEggProgress === "function") { addPetEggProgress(2); sumEgg += 2; } }
+              else if (sc === 100) {
+                state.stars += 80; sumStars += 80; grantExp(100); sumExp += 100;
+                if (!d.stampedDates.includes(d.date)) {
+                  d.stampedDates.push(d.date);
+                  if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
+                  stampedNow = true;
+                  const totalSt = d.stampedDates.length;
+                  if (totalSt % 7 === 5) { state.stars += 100; sumStars += 100; }
+                  if (totalSt % 7 === 0) {
+                    state.stars += 250; sumStars += 250;
+                    if (typeof addPetEggProgress === "function") { addPetEggProgress(5); sumEgg += 5; }
+                    if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
+                  }
+                }
+              }
+            }
+          });
+          // 3. Claim all completed weekly quests
+          weeklyList.forEach(wq => {
+            if (wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)) {
+              w.claimed.push(wq.id);
+              state.weeklyQuestsDone = (state.weeklyQuestsDone || 0) + 1;
+              state.stars += (wq.stars || 0); sumStars += (wq.stars || 0);
+              if (wq.egg && typeof addPetEggProgress === "function") { addPetEggProgress(wq.egg); sumEgg += wq.egg; }
+              if (wq.item && typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
+              cnt++;
+            }
+          });
+          if (cnt > 0) {
+            const parts = [];
+            if (sumStars > 0) parts.push(`+${sumStars} ⭐`);
+            if (sumExp > 0) parts.push(`+${sumExp} EXP`);
+            if (sumEgg > 0) parts.push(`🥚 孵蛋 +${sumEgg}`);
+            if (gotItem > 0) parts.push(`🎒 道具 +${gotItem}`);
+            if (stampedNow) parts.push("🐾 今日印章已蓋！");
+            window._lastDailyClaimSummary = `🎉 一鍵領完 ${cnt} 項獎勵！共獲得 ${parts.join("、")}`;
+            if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
+            saveState();
+            renderHUD();
+            SFX.win();
+            openDailyModal();
+          }
+        });
+      }
 
       const rerollBtn = document.getElementById("btn-dq-reroll");
       if (rerollBtn) {
@@ -8909,6 +9038,7 @@
           SFX.win();
           state.stars -= cost;
           state.bondExp = (state.bondExp || 0) + 3;
+          if (typeof getBondInfo === "function" && getBondInfo(state.bondExp).snackRebate > 0) state.stars = (state.stars || 0) + getBondInfo(state.bondExp).snackRebate;
           grantExp(20);
           saveState();
           renderHUD();
@@ -19007,12 +19137,13 @@
             <div class="space-y-2">${dexHtml}</div>
           </div>
         </div>
-      `);
+      `, false, { closeLabel: "🗺️ 返回地圖" });
 
       document.getElementById("btn-egg-back-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
       document.querySelectorAll(".buy-egg-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+          if (state.petEgg) { SFX.hit(); openPetEggModal(); return; }
           const et = PET_EGG_TYPES[btn.getAttribute("data-buy-egg")];
           if (!et) return;
           if ((state.stars || 0) < et.price) {
@@ -19819,7 +19950,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.2.4";
+    const APP_VERSION = "v6.2.5";
     // 背景預載本地核心戰鬥圖檔，徹底消除首次切怪延遲
     try {
       ["./assets/purin.webp","./assets/pochacco.webp","./assets/cinnamon.webp","./assets/cinnamon_cutscene.webp","./assets/slime.webp","./assets/robot.webp","./assets/owl.webp","./assets/nature.webp","./assets/english.webp","./assets/dragon.webp","./assets/purify_spirit.webp","./assets/tower_guard.webp","./assets/tower_phoenix.webp","./assets/pet_hood_dog.webp","./assets/pet_mint_hamster.webp","./assets/pet_berry_cat.webp","./assets/pet_cloud_duck.webp","./assets/pet_star_unicorn.webp","./assets/pet_chinchilla.webp"].forEach(u => {
@@ -19928,6 +20059,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.2.4"></script>
+  <script src="english_arcade.js?v=6.2.5"></script>
 </body>
 </html>

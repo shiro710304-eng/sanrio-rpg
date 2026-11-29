@@ -1,8 +1,8 @@
-const CACHE_NAME = "sanrio-rpg-pwa-v6-2-4";
+const CACHE_NAME = "sanrio-rpg-pwa-v6-2-5";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./english_arcade.js?v=6.2.4",
+  "./english_arcade.js?v=6.2.5",
   "./assets/arcade_banner.webp",
   "./assets/arcade_grammar_bug.webp",
   "./assets/arcade_sleepy_cloud.webp",
