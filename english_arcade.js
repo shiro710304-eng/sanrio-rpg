@@ -31,8 +31,9 @@
   }
 
   function eaSpeak(text, rate) {
+    const r = (rate && rate <= 0.76) ? ((typeof getEnSlowRate === "function") ? getEnSlowRate() : 0.52) : ((typeof getEnNormRate === "function") ? getEnNormRate() : 0.85);
     if (typeof speakVocabEn === "function") {
-      speakVocabEn(text, rate || 0.92);
+      speakVocabEn(text, r);
     } else if (typeof speakText === "function") {
       speakText(text);
     }
@@ -577,6 +578,10 @@
               </div>
             ` : ""}
             ${phase === 3 ? `
+              <div class="grid grid-cols-2 gap-2">
+                <button id="gd-say-norm" class="sanrio-btn py-2 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 font-black text-xs">🔊 常速重聽正確句</button>
+                <button id="gd-say-slow" class="sanrio-btn py-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-black text-xs">🐢 慢速重聽正確句</button>
+              </div>
               <button id="gd-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">下一案件 ➜</button>
             ` : ""}
             <div class="text-center"><button id="gd-exit" class="text-xs font-bold text-stone-400 underline">← 返回遊樂場</button></div>
@@ -622,6 +627,11 @@
             }
           });
         });
+        const gdNorm = document.getElementById("gd-say-norm");
+        const gdSlow = document.getElementById("gd-say-slow");
+        const fixedSentForReplay = q.tokens.map((t, i) => i === q.wrongIdx ? q.fix : t).join(" ");
+        if (gdNorm) gdNorm.addEventListener("click", () => eaSpeak(fixedSentForReplay, 0.85));
+        if (gdSlow) gdSlow.addEventListener("click", () => eaSpeak(fixedSentForReplay, 0.52));
         const nxt = document.getElementById("gd-next");
         if (nxt) nxt.addEventListener("click", () => { SFX.click(); idx++; renderQ(); });
       };
@@ -884,7 +894,7 @@
       if (hEl) hEl.textContent = "❤️".repeat(Math.max(0, hearts)) + "🤍".repeat(Math.max(0, 3 - hearts));
       if (bEl) bEl.style.top = "4%";
       if (fbEl) fbEl.classList.add("hidden");
-      eaSpeak(it.w, 0.9);
+      eaSpeak(it.w, isSlow ? 0.52 : 0.85);
       lastTs = performance.now();
       const tick = (now) => {
         if (paused || !document.getElementById("cv-stage")) return;
