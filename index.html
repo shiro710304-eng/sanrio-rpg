@@ -234,6 +234,48 @@
     .cottage-flying {
       animation: cinnFlyBob 1.35s ease-in-out infinite;
     }
+    @keyframes purinNapBreathe {
+      0%, 100% { transform: rotate(-16deg) scaleY(0.84) scaleX(1.06) translateY(6%); }
+      50%      { transform: rotate(-14deg) scaleY(0.80) scaleX(1.09) translateY(8%); }
+    }
+    .cottage-nap {
+      animation: purinNapBreathe 2.1s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    @keyframes pochaccoBackflip {
+      0%   { transform: translateY(0) rotate(0deg) scale(1); }
+      20%  { transform: translateY(-28%) rotate(-120deg) scale(1.06); }
+      55%  { transform: translateY(-34%) rotate(-260deg) scale(1.06); }
+      82%  { transform: translateY(2%) rotate(-360deg) scale(1.08, 0.9); }
+      100% { transform: translateY(0) rotate(-360deg) scale(1); }
+    }
+    .cottage-spin-flip {
+      animation: pochaccoBackflip 0.95s cubic-bezier(0.32, 0.72, 0.28, 1.1) 1;
+    }
+    @keyframes cottagePartySway {
+      0%, 100% { transform: rotate(-5deg) translateY(0); }
+      25%      { transform: rotate(0deg) translateY(-6%); }
+      50%      { transform: rotate(5deg) translateY(0); }
+      75%      { transform: rotate(0deg) translateY(-6%); }
+    }
+    .cottage-party-dance {
+      animation: cottagePartySway 0.85s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    @keyframes dreamPopFloat {
+      0%   { transform: translate(-50%, 6px) scale(0.5); opacity: 0; }
+      20%  { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+      80%  { transform: translate(-50%, -8px) scale(1.02); opacity: 1; }
+      100% { transform: translate(-50%, -18px) scale(0.92); opacity: 0; }
+    }
+    .cottage-dream-bubble {
+      position: absolute;
+      left: 50%;
+      top: -42%;
+      z-index: 60;
+      pointer-events: none;
+      animation: dreamPopFloat 3.6s ease-in-out forwards;
+    }
     @keyframes puffFade {
       0%   { transform: translate(-50%, 0px) scale(0.7); opacity: 0.95; }
       100% { transform: translate(-50%, 10px) scale(1.35); opacity: 0; }
@@ -8722,8 +8764,15 @@
       }
     }
 
+    function fulfillSouvenirWishIfPending() {
+      if (state && state.cottageSouvenirWish && !state.cottageSouvenirWish.fulfilled) {
+        state.cottageSouvenirWish.fulfilled = true;
+      }
+    }
+
     function recordSpecialPlayProgress(modeKey = "special", correctDelta = 0) {
       ensureDaily();
+      fulfillSouvenirWishIfPending();
       const today = getTodayStr();
       state.daily.specialClearsToday = (state.daily.specialClearsToday || 0) + 1;
       state.weekly.specialPlays = (state.weekly.specialPlays || 0) + 1;
@@ -9438,7 +9487,12 @@
       starGold: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 3.5 C15.2 9.5 18.5 12.8 24.5 14 C18.5 15.2 15.2 18.5 14 24.5 C12.8 18.5 9.5 15.2 3.5 14 C9.5 12.8 12.8 9.5 14 3.5 Z" fill="#FCD34D" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><circle cx="12.5" cy="12.5" r="1.2" fill="#FFFBEB"/></svg>`,
       starSky: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 3.5 C15.2 9.5 18.5 12.8 24.5 14 C18.5 15.2 15.2 18.5 14 24.5 C12.8 18.5 9.5 15.2 3.5 14 C9.5 12.8 12.8 9.5 14 3.5 Z" fill="#93C5FD" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><circle cx="12.5" cy="12.5" r="1.2" fill="#FFFFFF"/></svg>`,
       pawBlue: `<svg viewBox="0 0 28 28" width="22" height="22"><circle cx="14" cy="17.5" r="5" fill="#7DD3FC" stroke="#FFFFFF" stroke-width="2"/><circle cx="8" cy="11.5" r="2.5" fill="#FDA4AF" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="12" cy="8.5" r="2.5" fill="#FDA4AF" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="16.5" cy="8.5" r="2.5" fill="#FDA4AF" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="20.2" cy="11.5" r="2.5" fill="#FDA4AF" stroke="#FFFFFF" stroke-width="1.6"/></svg>`,
-      cloudBlush: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M8 20 C5.2 20 3.5 18 3.5 15.5 C3.5 13.3 5 11.5 7.2 11.2 C7.8 8.2 10.5 6 13.8 6 C17.3 6 20 8.5 20.5 11.6 C22.8 12 24.5 13.8 24.5 16 C24.5 18.3 22.7 20 20 20 Z" fill="#F0F9FF" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="10.2" cy="15.8" rx="1.8" ry="1.1" fill="#FBCFE8"/><ellipse cx="17.8" cy="15.8" rx="1.8" ry="1.1" fill="#FBCFE8"/></svg>`
+      cloudBlush: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M8 20 C5.2 20 3.5 18 3.5 15.5 C3.5 13.3 5 11.5 7.2 11.2 C7.8 8.2 10.5 6 13.8 6 C17.3 6 20 8.5 20.5 11.6 C22.8 12 24.5 13.8 24.5 16 C24.5 18.3 22.7 20 20 20 Z" fill="#F0F9FF" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="10.2" cy="15.8" rx="1.8" ry="1.1" fill="#FBCFE8"/><ellipse cx="17.8" cy="15.8" rx="1.8" ry="1.1" fill="#FBCFE8"/></svg>`,
+      notePink: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M11 20 V7 L22 5 V17" fill="none" stroke="#F472B6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="20.5" r="3.4" fill="#F9A8D4" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="19.5" cy="17.5" r="3.4" fill="#F9A8D4" stroke="#FFFFFF" stroke-width="1.6"/></svg>`,
+      noteSky: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M12 21 V6 C16 7 20 9 20 12" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><circle cx="9.5" cy="20.5" r="3.8" fill="#7DD3FC" stroke="#FFFFFF" stroke-width="1.6"/></svg>`,
+      sleepZ: `<svg viewBox="0 0 36 28" width="28" height="22"><text x="3" y="22" font-size="14" font-weight="900" fill="#C084FC" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">z</text><text x="16" y="15" font-size="16" font-weight="900" fill="#A78BFA" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">Z</text></svg>`,
+      puffCream: `<svg viewBox="0 0 32 24" width="24" height="18"><path d="M8 19 C4 19 3 14 6 12 C6 8 11 6 15 8 C19 6 25 8 25 12 C28 13 28 19 23 19 Z" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2" stroke-linejoin="round"/></svg>`,
+      dreamPudding: `<svg viewBox="0 0 64 46" width="54" height="39"><circle cx="16" cy="40" r="2.8" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/><circle cx="23" cy="34" r="4" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/><path d="M16 28 C10 28 8 22 12 18 C11 12 17 7 24 9 C28 4 38 4 42 9 C49 7 55 13 53 19 C57 22 55 28 48 28 Z" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="2" stroke-linejoin="round"/><path d="M27 24 C26 24 26 20 28 16 C29 14 31 13 33 13 C35 13 37 14 38 16 C40 20 40 24 39 24 Z" fill="#FDE047" stroke="#92400E" stroke-width="1.2"/><path d="M28.5 16 C29.5 14 31 13 33 13 C35 13 36.5 14 37.5 16 C36 17 34.5 16 33 17 C31.5 16 30 17 28.5 16 Z" fill="#B45309"/><circle cx="33" cy="11.5" r="1.6" fill="#FB7185"/><text x="45" y="15" font-size="10" font-weight="900" fill="#A855F7">z</text></svg>`
     };
 
     function spawnSanrioStickers(targetEl, who = "purin") {
@@ -9536,10 +9590,178 @@
       };
     }
 
+    // ====== v6.4.18: 6 PET PERSONALITIES + FOOD ENGLISH WORDS + 3-TIER DIALOGUE + SOUVENIR WISH ======
+    const FOOD_ENGLISH_MENU = [
+      { en: "beef noodles", zh: "牛肉麵", icon: "🍜" },
+      { en: "strawberry cake", zh: "草莓蛋糕", icon: "🍰" },
+      { en: "apple pie", zh: "蘋果派", icon: "🥧" },
+      { en: "milk tea", zh: "奶茶", icon: "🧋" },
+      { en: "fried rice", zh: "蛋炒飯", icon: "🍚" },
+      { en: "corn soup", zh: "玉米濃湯", icon: "🥣" },
+      { en: "pudding", zh: "焦糖布丁", icon: "🍮" }
+    ];
+    function getTodayFoodWord() {
+      const d = Number(String(getTodayStr()).replace(/-/g, "")) || 1;
+      return FOOD_ENGLISH_MENU[d % FOOD_ENGLISH_MENU.length];
+    }
+    const COTTAGE_CITIES = [
+      { id: "new_taipei", name: "新北", lat: 25.012, lon: 121.465 },
+      { id: "taipei",     name: "台北", lat: 25.033, lon: 121.565 },
+      { id: "taoyuan",    name: "桃園", lat: 24.993, lon: 121.301 },
+      { id: "taichung",   name: "台中", lat: 24.147, lon: 120.673 },
+      { id: "tainan",     name: "台南", lat: 22.999, lon: 120.227 },
+      { id: "kaohsiung",  name: "高雄", lat: 22.627, lon: 120.301 },
+      { id: "hualien",    name: "花蓮", lat: 23.991, lon: 121.601 }
+    ];
+    function getSelectedCityObj() {
+      const cid = (state && state.weatherCity) || "new_taipei";
+      return COTTAGE_CITIES.find(c => c.id === cid) || COTTAGE_CITIES[0];
+    }
+    function ensurePetWishState() {
+      const today = getTodayStr();
+      const fw = getTodayFoodWord();
+      if (!state.cottageSouvenirWish || state.cottageSouvenirWish.date !== today) {
+        state.cottageSouvenirWish = { date: today, petId: "pet_hood_dog", itemEn: fw.en, itemZh: fw.zh, itemIcon: fw.icon, accepted: false, fulfilled: false, claimed: false };
+      }
+      return state.cottageSouvenirWish;
+    }
+
+    function getPetDynamicLine(pet) {
+      const nm = getMiniPetDisplayName(pet);
+      const fw = getTodayFoodWord();
+      const lv = (state.ownedMiniPets && state.ownedMiniPets[pet.id]) || 1;
+      const wObj = COTTAGE_WEATHERS.find(x => x.id === (state.activeWeather || "none")) || COTTAGE_WEATHERS[0];
+      const streak = state.winStreak || 0;
+      const tot = state.totalCorrect || 0;
+      const pools = {
+        pet_hood_dog: [
+          `好想跟主人一起吃熱騰騰的 ${fw.en}！`,
+          `我最愛 beef noodles 了！你喜歡什麼？`,
+          `去闖 1 關回來就一起吃 ${fw.en} 吧！`,
+          `聞起來好像 ${fw.icon} ${fw.zh} 的香味喔～`
+        ],
+        pet_mint_hamster: [
+          `答錯沒關係喔，我陪你慢慢看一定行！`,
+          `今天累計答對 ${tot} 題了，超佩服你！`,
+          `呼呼～不管什麼難題，我都會陪著你！`,
+          `小汪又在想牛肉麵了，真拿牠沒辦法～`
+        ],
+        pet_chinchilla: [
+          `咪嗚…（輕輕點頭）你今天好棒。`,
+          `…嗯！我最喜歡跟倉鼠和小汪在一起了。`,
+          `（遞上暖暖圍巾）累了就休息一下喔…`,
+          `咪嗚～${wObj.name}的基地好舒服。`
+        ],
+        pet_berry_cat: [
+          `哼、才不是在等你！鈴鐺剛響了代表要掉寶喔！`,
+          `我跟帕恰狗誰跑得比較快？當然是我！`,
+          `草莓帽戴好了！快帶我去尋寶啦～`
+        ],
+        pet_cloud_duck: [
+          `呱呱！${streak >= 2 ? `已經 ${streak} 連勝了好厲害！` : "拍拍翅膀為你加油！"}`,
+          `今天不管去玩哪一關，我都是頭號啦啦隊！`,
+          `呱！看到大家都在小屋裡好開心喔！`
+        ],
+        pet_star_unicorn: [
+          `✨ 今天的幸運點心是「${fw.zh}」喔！`,
+          `星光占卜說：你下一關一定會閃亮過關！`,
+          `夜空星星正在閃爍，夢想一定會實現～`
+        ]
+      };
+      if (lv >= 5 && Math.random() < 0.25 && pet.maxQuote) return `${pet.icon} ${nm}：${pet.maxQuote}`;
+      const list = pools[pet.id] || [pet.quote];
+      return `${pet.icon} ${nm}：${list[Math.floor(Math.random() * list.length)]}`;
+    }
+
+    function runCottageBubbleRelay(line1, line2 = null) {
+      showCottageBubble(line1);
+      if (line2) {
+        addCottageTimer(() => {
+          if (!cottageWalkActive) return;
+          showCottageBubble(line2);
+        }, 2350);
+      }
+    }
+
+    function triggerRandomCottageSkit() {
+      const bub = document.getElementById("cottage-pet-bubble");
+      if (!bub || !bub.classList.contains("hidden") || cottagePolaroidMode) return;
+      const activeIds = (state.activeMiniPets || []).slice(0, getMaxActiveMiniPets());
+      const petById = {};
+      activeIds.forEach(id => {
+        const p = MINI_PETS.find(x => x.id === id);
+        if (p) petById[id] = { p, name: getMiniPetDisplayName(p) };
+      });
+      const fw = getTodayFoodWord();
+      const skits = [];
+
+      const aiC = state.dailyAiCache;
+      if (aiC && aiC.date === getTodayStr() && Array.isArray(aiC.skits) && aiC.skits.length > 0 && Math.random() < 0.5) {
+        const pickAi = aiC.skits[Math.floor(Math.random() * aiC.skits.length)];
+        if (pickAi && pickAi.l1) {
+          runCottageBubbleRelay(pickAi.l1, pickAi.l2 || null);
+          return;
+        }
+      }
+
+      if (petById.pet_hood_dog && petById.pet_mint_hamster) {
+        const dog = petById.pet_hood_dog.name, ham = petById.pet_mint_hamster.name;
+        skits.push([`🐾 ${dog}：我想吃 beef noodles 跟 ${fw.en}！`, `🐹 ${ham}：哈哈～先玩 1 關再去吃好不好！`]);
+        skits.push([`🐾 ${dog}：這塊餅乾英語叫 cookie 喔！`, `🐹 ${ham}：哇～${dog}不愧是美食英文小博士！`]);
+      }
+      if (petById.pet_mint_hamster && petById.pet_chinchilla) {
+        const ham = petById.pet_mint_hamster.name, chi = petById.pet_chinchilla.name;
+        skits.push([`🐹 ${ham}：有時候題目比較難，慢慢想沒關係！`, `💜 ${chi}：咪嗚…（點頭）我們都會陪著你。`]);
+        skits.push([`🐹 ${ham}：${chi}的圍巾看起來好暖和呀！`, `💜 ${chi}：…嗯，留一半給${ham}跟小汪！`]);
+      }
+      if (petById.pet_hood_dog && petById.pet_chinchilla) {
+        const dog = petById.pet_hood_dog.name, chi = petById.pet_chinchilla.name;
+        skits.push([`🐾 ${dog}：${chi}！肚子餓了嗎？一起吃 ${fw.en}！`, `💜 ${chi}：咪嗚！（開心晃大尾巴）`]);
+      }
+      if (petById.pet_berry_cat && petById.pet_mint_hamster) {
+        const cat = petById.pet_berry_cat.name, ham = petById.pet_mint_hamster.name;
+        skits.push([`🐱 ${cat}：我的草莓帽比你的緞帶可愛對吧？`, `🐹 ${ham}：兩個都超可愛！我們一起幫主人加油～`]);
+      }
+      if (petById.pet_hood_dog) {
+        const dog = petById.pet_hood_dog.name;
+        skits.push([`🍮 布丁狗：剛夢到超大焦糖布丁！`, `🐾 ${dog}：加一份 ${fw.en} 一定更讚，汪！`]);
+      }
+      const today = getTodayStr();
+      const didAllHome = state.lastPurinWakeDate === today && state.chalkLikeRewardDate === today;
+      if (didAllHome) {
+        skits.push([`🍮 布丁狗：基地點心都吃飽囉～出去冒險 1 關吧！`, `🐾 帕恰狗：打完關卡再帶新故事回來聊喔！`]);
+      }
+      if (skits.length === 0) {
+        skits.push([`🍮 布丁狗：基地好舒服呀～你想去哪一關玩？`, `🐾 帕恰狗：我隨時準備好陪你出發囉！`]);
+      }
+      const chosen = skits[Math.floor(Math.random() * skits.length)];
+      runCottageBubbleRelay(chosen[0], chosen[1]);
+    }
+
+    function spawnFloatingCottageFx(targetEl, svgKey, extraCls = "") {
+      const stg = document.getElementById("cottage-stage");
+      if (!stg || !targetEl || !SANRIO_STICKER_SVGS[svgKey]) return;
+      const sRect = stg.getBoundingClientRect();
+      const tRect = targetEl.getBoundingClientRect();
+      const fx = document.createElement("span");
+      fx.className = extraCls || "sanrio-sticker-fx";
+      fx.innerHTML = SANRIO_STICKER_SVGS[svgKey];
+      fx.style.left = Math.round(tRect.left - sRect.left + tRect.width * 0.5) + "px";
+      fx.style.top = Math.round(tRect.top - sRect.top + 6) + "px";
+      if (!extraCls) {
+        fx.style.setProperty("--sx", ((Math.random() - 0.5) * 26).toFixed(0) + "px");
+        fx.style.setProperty("--sy", (-24 - Math.random() * 14).toFixed(0) + "px");
+        fx.style.setProperty("--sr", ((Math.random() - 0.5) * 24).toFixed(0) + "deg");
+      }
+      stg.appendChild(fx);
+      addCottageTimer(() => { if (fx.parentNode) fx.remove(); }, extraCls ? 3500 : 880);
+    }
+
     function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 1400) {
       stopCottageWalk();
       cottageWalkActive = true;
       const idMap = { lead: "cottage-pet-lead", partner: "cottage-pet-partner", third: "cottage-pet-third" };
+      const lastAction = {};
 
       const scheduleStep = (key, delayMs) => {
         addCottageTimer(() => {
@@ -9562,28 +9784,18 @@
           const nextY = Math.max(5, Math.min(22, Math.round((5 + Math.random() * 15) * 10) / 10));
           const dir = nextX >= cur.left ? 1 : -1;
           const inner = el.querySelector(".pet-inner");
+          const heroType = cottageRoleHeroes[key] || "purin";
 
-          // Cinnamoroll signature 3-stage gentle flight (38% chance, never twice in a row)
-          const isCinn = cottageRoleHeroes[key] === "cinnamon";
-          const doFly = isCinn && !cottageLastFlew[key] && Math.random() < 0.38;
+          el.dataset.eggState = "";
+          if (inner) inner.classList.remove("cottage-nap", "cottage-spin-flip", "cottage-party-dance", "cottage-flying");
+
+          const doFly = (heroType === "cinnamon") && !cottageLastFlew[key] && Math.random() < 0.38;
           cottageLastFlew[key] = doFly;
-
           if (doFly) {
-            const flyAlt = Math.round((36 + Math.random() * 8) * 10) / 10; // 36%..44% (safe below top buttons)
+            const flyAlt = Math.round((36 + Math.random() * 8) * 10) / 10;
             const glideSec = Math.max(2.6, Math.min(4.0, Math.abs(nextX - cur.left) / 7.2));
             const glideMs = Math.round(glideSec * 1000);
-
-            // Stage 1: Gentle takeoff (0.9s) + tiny cloud puff
-            const stageEl = document.getElementById("cottage-stage");
-            if (stageEl) {
-              const puff = document.createElement("span");
-              puff.className = "cinn-cloud-puff";
-              puff.textContent = "☁️";
-              puff.style.left = (cur.left + 9) + "%";
-              puff.style.bottom = Math.max(4, cur.bottom - 1) + "%";
-              stageEl.appendChild(puff);
-              addCottageTimer(() => { if (puff.parentNode) puff.remove(); }, 980);
-            }
+            spawnFloatingCottageFx(el, "cloudBlush");
             cottagePos[key] = { left: cur.left, bottom: flyAlt, face: dir };
             el.style.transition = "bottom 0.9s ease-out";
             el.style.bottom = flyAlt + "%";
@@ -9593,16 +9805,13 @@
               inner.style.transform = `scaleX(${dir})`;
               inner.classList.add("cottage-flying");
             }
-
-            // Stage 2: Slow aerial glide
             addCottageTimer(() => {
               if (!cottageWalkActive) return;
               cottagePos[key] = { left: nextX, bottom: flyAlt, face: dir };
               el.style.transition = `left ${glideSec.toFixed(2)}s ease-in-out`;
               el.style.left = nextX + "%";
+              if (Math.random() < 0.7) spawnFloatingCottageFx(el, "heartSky");
             }, 920);
-
-            // Stage 3: Soft landing (0.9s)
             addCottageTimer(() => {
               if (!cottageWalkActive) return;
               cottagePos[key] = { left: nextX, bottom: nextY, face: dir };
@@ -9610,21 +9819,71 @@
               el.style.bottom = nextY + "%";
               el.style.zIndex = calcDepthZ(nextY);
             }, 920 + glideMs);
-
             addCottageTimer(() => {
+              if (!cottageWalkActive) return;
               if (inner) inner.classList.remove("cottage-flying");
-            }, 920 + glideMs + 920);
-
-            const restMs = 2000 + Math.floor(Math.random() * 1800);
-            scheduleStep(key, 920 + glideMs + 920 + restMs);
+              scheduleStep(key, 1900 + Math.random() * 2000);
+            }, 1880 + glideMs);
             return;
           }
 
-          // Standard grounded waddling walk
-          const dist = Math.hypot(nextX - cur.left, (nextY - cur.bottom) * 1.4);
-          const durSec = Math.max(2.6, Math.min(6.2, dist / 6.0));
-          const durMs = Math.round(durSec * 1000);
+          if (heroType === "purin" && lastAction[key] !== "nap" && Math.random() < 0.30) {
+            lastAction[key] = "nap";
+            el.dataset.eggState = "napping";
+            if (inner) {
+              inner.classList.remove("cottage-waddling");
+              inner.classList.add("cottage-nap");
+            }
+            spawnFloatingCottageFx(el, "dreamPudding", "cottage-dream-bubble");
+            addCottageTimer(() => { if (cottageWalkActive && el.dataset.eggState === "napping") spawnFloatingCottageFx(el, "sleepZ"); }, 1400);
+            addCottageTimer(() => {
+              if (!cottageWalkActive) return;
+              el.dataset.eggState = "";
+              if (inner) inner.classList.remove("cottage-nap");
+              scheduleStep(key, 1200 + Math.random() * 1400);
+            }, 3900);
+            return;
+          }
 
+          if (heroType === "pochacco" && lastAction[key] !== "flip" && Math.random() < 0.32) {
+            lastAction[key] = "flip";
+            if (Math.random() < 0.55) {
+              el.dataset.eggState = "flipped";
+              if (inner) {
+                inner.classList.remove("cottage-waddling");
+                inner.classList.add("cottage-spin-flip");
+              }
+              addCottageTimer(() => {
+                if (!cottageWalkActive) return;
+                spawnFloatingCottageFx(el, "noteSky");
+                spawnFloatingCottageFx(el, "starGold");
+                if (inner) inner.classList.remove("cottage-spin-flip");
+                scheduleStep(key, 1500 + Math.random() * 1600);
+              }, 1050);
+              return;
+            } else {
+              spawnFloatingCottageFx(el, "puffCream");
+              cottagePos[key] = { left: nextX, bottom: nextY, face: dir };
+              el.style.transition = "left 0.9s cubic-bezier(0.25, 0.85, 0.35, 1), bottom 0.9s ease-out";
+              el.style.left = nextX + "%";
+              el.style.bottom = nextY + "%";
+              el.style.zIndex = calcDepthZ(nextY);
+              if (inner) {
+                inner.style.transform = `scaleX(${dir})`;
+                inner.classList.add("cottage-waddling");
+              }
+              addCottageTimer(() => {
+                if (!cottageWalkActive) return;
+                if (inner) inner.classList.remove("cottage-waddling");
+                scheduleStep(key, 1500 + Math.random() * 1800);
+              }, 950);
+              return;
+            }
+          }
+
+          lastAction[key] = "walk";
+          const dist = Math.hypot(nextX - cur.left, (nextY - cur.bottom) * 1.4);
+          const durSec = Math.max(1.8, Math.min(3.5, dist / 9.2));
           cottagePos[key] = { left: nextX, bottom: nextY, face: dir };
           el.style.transition = `left ${durSec.toFixed(2)}s ease-in-out, bottom ${durSec.toFixed(2)}s ease-in-out`;
           el.style.left = nextX + "%";
@@ -9632,45 +9891,63 @@
           el.style.zIndex = calcDepthZ(nextY);
 
           if (inner) {
-            inner.classList.remove("cottage-flying");
             inner.style.transform = `scaleX(${dir})`;
+            inner.classList.remove("cottage-waddling");
+            void inner.offsetWidth;
             inner.classList.add("cottage-waddling");
-            addCottageTimer(() => {
-              if (inner) inner.classList.remove("cottage-waddling");
-              if (!cottageWalkActive || cottagePolaroidMode) return;
-              const nowTs = Date.now();
-              if (nowTs - _lastFurnEggTs < 12000 || Math.random() > 0.35) return;
-              const bub = document.getElementById("cottage-pet-bubble");
-              const placed = state.placedFurniture || [];
-              if (!bub || !bub.classList.contains("hidden") || !placed.length) return;
-              for (const fid of placed) {
-                const fIt = SHOP_ITEMS.find(x => x.id === fid);
-                if (!fIt) continue;
-                const fp = getFurnCoords(fIt);
-                if (Math.abs((fp.left || 50) - nextX) < 16) {
-                  const nm = String(fIt.name || "");
-                  let line = `✨ 主人佈置的「${nm}」好溫馨！`;
-                  if (/沙發|床|枕|雲/.test(nm)) line = "💤 軟綿綿的好想睡午覺喔～";
-                  else if (/書|櫃|桌/.test(nm)) line = "📖 翻開故事書充充電！";
-                  else if (/甜點|布丁|茶|蛋糕/.test(nm)) line = "🍮 聞到焦糖布丁的香味了！";
-                  else if (/音樂|盆栽|花|植物/.test(nm)) line = "🎵 聽著音樂盒好放鬆喔～";
-                  else if (/玩偶|娃娃|抱枕/.test(nm)) line = "🧸 抱著布丁玩偶最幸福了！";
-                  _lastFurnEggTs = nowTs;
-                  showCottageBubble(line);
-                  break;
-                }
-              }
-            }, durMs);
           }
 
-          const restMs = 2000 + Math.floor(Math.random() * 2200);
-          scheduleStep(key, durMs + restMs);
+          addCottageTimer(() => {
+            if (!cottageWalkActive) return;
+            if (inner) inner.classList.remove("cottage-waddling");
+            for (const ok of otherKeys) {
+              const ox = (cottagePos[ok] && cottagePos[ok].left) || 99;
+              if (Math.abs(nextX - ox) < 19 && Math.random() < 0.45) {
+                spawnFloatingCottageFx(el, "heartPink");
+                break;
+              }
+            }
+            scheduleStep(key, 1600 + Math.random() * 2400);
+          }, Math.round(durSec * 1000) + 80);
         }, delayMs);
       };
 
       scheduleStep("lead", leadDelay);
       scheduleStep("partner", partnerDelay);
       if (document.getElementById("cottage-pet-third")) scheduleStep("third", thirdDelay);
+
+      const scheduleSkitLoop = () => {
+        addCottageTimer(() => {
+          if (!cottageWalkActive) return;
+          triggerRandomCottageSkit();
+          scheduleSkitLoop();
+        }, 15000);
+      };
+      scheduleSkitLoop();
+
+      const schedulePartyLoop = () => {
+        addCottageTimer(() => {
+          if (!cottageWalkActive) return;
+          const els = Object.values(idMap).map(id => document.getElementById(id)).filter(Boolean);
+          els.forEach((hEl, i) => {
+            const inn = hEl.querySelector(".pet-inner");
+            if (inn && !inn.classList.contains("cottage-flying")) {
+              inn.classList.remove("cottage-nap");
+              hEl.dataset.eggState = "";
+              inn.classList.add("cottage-party-dance");
+              spawnFloatingCottageFx(hEl, i % 2 === 0 ? "notePink" : "noteSky");
+            }
+          });
+          addCottageTimer(() => {
+            els.forEach(hEl => {
+              const inn = hEl.querySelector(".pet-inner");
+              if (inn) inn.classList.remove("cottage-party-dance");
+            });
+          }, 3400);
+          schedulePartyLoop();
+        }, 36000);
+      };
+      schedulePartyLoop();
     }
 
     let shopTab = "furniture";
@@ -10026,6 +10303,19 @@
               </div>
             </div>
           </div>
+          ${(() => {
+            const wish = ensurePetWishState();
+            const dogPet = MINI_PETS.find(x => x.id === wish.petId) || MINI_PETS[0];
+            const dogNm = getMiniPetDisplayName(dogPet);
+            if (wish.claimed) return "";
+            if (wish.fulfilled) {
+              return `<button id="btn-claim-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-white text-xs font-black shadow flex items-center justify-between gap-2 animate-pulse"><span>🎒 帶回 ${wish.itemIcon} ${wish.itemEn} 給${escapeHtmlSafe(dogNm)}！</span><span class="px-2 py-0.5 rounded-full bg-white text-rose-600 text-[10px]">領 +3⭐</span></button>`;
+            }
+            if (wish.accepted) {
+              return `<div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-900 flex items-center justify-between gap-2"><span>🎒 ${escapeHtmlSafe(dogNm)}的小心願：過 1 關帶回 ${wish.itemIcon} ${wish.itemEn}</span><button id="btn-wish-go-map" class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[10px]">⚔️ 出發</button></div>`;
+            }
+            return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black flex items-center justify-between gap-2"><span>${dogPet.icon} ${escapeHtmlSafe(dogNm)}：「想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？」</span><span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-white text-[10px]">好呀!</span></button>`;
+          })()}
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             <button id="btn-cottage-quick-snack" type="button" class="${snkBtnCls}">${snkLabel}</button>
@@ -10151,8 +10441,10 @@
           pEl.classList.add("pet-dragging");
           pEl.style.zIndex = 68;
           const inner = pEl.querySelector(".pet-inner");
+          const wasEgg = pEl.dataset.eggState || "";
+          pEl.dataset.eggState = "";
           if (inner) {
-            inner.classList.remove("cottage-waddling");
+            inner.classList.remove("cottage-waddling", "cottage-nap", "cottage-spin-flip", "cottage-party-dance");
             inner.style.transform = `scaleX(${cottagePos[pkey].face}) scale(1.06)`;
           }
 
@@ -10664,11 +10956,9 @@
             setTimeout(() => showCottageBubble(giftMsg), 60);
             return;
           }
-          const lv = (state.ownedMiniPets && state.ownedMiniPets[pet.id]) || 1;
           if (typeof markDailyAction === "function") markDailyAction("petInteract", 1);
           spawnSanrioStickers(el, "minipet");
-          const line = (lv >= 5 && pet.maxQuote) ? pet.maxQuote : pet.quote;
-          showCottageBubble(`${pet.icon} ${getMiniPetDisplayName(pet)}：${line}`);
+          showCottageBubble(getPetDynamicLine(pet));
         });
       });
 
@@ -21408,25 +21698,274 @@
       });
     }
 
-    function openChalkboardModal() {
-      const petNotes = (state.activeMiniPets || []).map(pid => MINI_PETS.find(p => p.id === pid)).filter(Boolean);
-      const msgs = [
-        { who: "🍮 布丁狗", text: `主人現在已經 Lv.${state.level || 1}、累積答對 ${state.totalCorrect || 0} 題囉！一起吃焦糖布丁慶祝吧～` },
-        { who: "🐾 帕恰狗", text: `今天也在「${getGradeMeta(CLOUD_GRADE).label}」努力學習！我最佩服你的毅力了！` },
-        ...(state.cinnamonUnlocked ? [{ who: "☁️ 大耳狗", text: "從雲端飛來加入大家真是太開心了！英文挑戰和星光無限塔交給我準沒錯！" }] : []),
-        ...petNotes.map(p => ({ who: `${p.icon} ${getMiniPetDisplayName(p)}`, text: p.quote }))
-      ];
-      showModal("🪧 小夥伴留言板", `
-        <div class="space-y-2.5">
-          <div class="p-3.5 rounded-2xl bg-emerald-950 border-4 border-amber-700 text-amber-50 space-y-2.5 shadow-inner">
-            ${msgs.map(m => `<div class="p-2.5 rounded-xl bg-white/10 border border-white/15"><div class="text-xs font-black text-amber-300">${m.who}</div><div class="text-xs sm:text-sm font-bold mt-0.5 leading-relaxed">${m.text}</div></div>`).join("")}
-          </div>
-
-        </div>
-      `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
-      const cbBackEl = document.getElementById("cb-back"); if (cbBackEl) cbBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+    function getChildFriendlyWeatherDesc(wObj, realWeather) {
+      const magicMap = {
+        none:    "太陽公公微笑中，像剛烤好的麵包暖暖的～",
+        sakura:  "粉紅花瓣飄進基地，好像在下草莓糖粉雨！",
+        firefly: "屋頂灑滿星星亮粉，今晚許願特別靈！",
+        snow:    "軟綿綿的冰沙雪花飄呀飄，好適合窩基地～",
+        bubble:  "天空冒出七彩泡泡！戳破會撿到好心情喔～"
+      };
+      const magicLine = magicMap[wObj.id] || magicMap.none;
+      if (realWeather && realWeather.label) {
+        return { realBadge: `${realWeather.icon} ${realWeather.label} ${realWeather.tempC}°C`, magicLine };
+      }
+      return { realBadge: `${wObj.icon} ${wObj.name}`, magicLine };
     }
 
+    async function fetchDailyCottageAiBundle(forceReplyNote = "") {
+      const today = getTodayStr();
+      const city = getSelectedCityObj();
+      const cache = state.dailyAiCache;
+      if (!forceReplyNote && cache && cache.date === today && cache.cityId === city.id && Array.isArray(cache.notes)) {
+        return cache;
+      }
+      const apiUrl = getActiveCloudUrl();
+      if (!apiUrl || !apiUrl.startsWith("https://")) return null;
+
+      const activePets = (state.activeMiniPets || []).slice(0, getMaxActiveMiniPets())
+        .map(id => MINI_PETS.find(p => p.id === id))
+        .filter(Boolean)
+        .map(p => ({ id: p.id, name: getMiniPetDisplayName(p) }));
+      const wObj = COTTAGE_WEATHERS.find(x => x.id === (state.activeWeather || "none")) || COTTAGE_WEATHERS[0];
+      const fw = getTodayFoodWord();
+
+      try {
+        const res = await cloudRequest({
+          action: "generateCottageTalk",
+          date: today,
+          cityId: city.id,
+          cityName: city.name,
+          lat: city.lat,
+          lon: city.lon,
+          magicWeather: wObj.name,
+          cinnamonUnlocked: !!state.cinnamonUnlocked,
+          level: state.level || 1,
+          totalCorrect: state.totalCorrect || 0,
+          winStreak: state.winStreak || 0,
+          gradeLabel: getGradeMeta(CLOUD_GRADE).label,
+          foodWord: fw,
+          pets: activePets,
+          ownerNote: forceReplyNote || ""
+        });
+        if (res && res.ok && Array.isArray(res.notes)) {
+          const safeNotes = state.cinnamonUnlocked
+            ? res.notes
+            : res.notes.filter(n => !String(n.who || "").includes("大耳狗") && !String(n.text || "").includes("大耳狗"));
+          const bundle = {
+            date: today,
+            cityId: city.id,
+            realWeather: res.realWeather || null,
+            notes: safeNotes.slice(0, 6),
+            skits: Array.isArray(res.skits) ? res.skits.slice(0, 8) : [],
+            ownerReply: res.ownerReply || ""
+          };
+          state.dailyAiCache = bundle;
+          saveState();
+          return bundle;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function openChalkboardModal(skipAiRefresh = false) {
+      const today = getTodayStr();
+      const dt = new Date();
+      const wkDays = ["日", "一", "二", "三", "四", "五", "六"];
+      const dateStr = `${dt.getMonth() + 1}月${dt.getDate()}日 星期${wkDays[dt.getDay()]}`;
+      const city = getSelectedCityObj();
+      const wObj = COTTAGE_WEATHERS.find(x => x.id === (state.activeWeather || "none")) || COTTAGE_WEATHERS[0];
+      const fw = getTodayFoodWord();
+      const aiC = (state.dailyAiCache && state.dailyAiCache.date === today) ? state.dailyAiCache : null;
+      const wDesc = getChildFriendlyWeatherDesc(wObj, aiC && aiC.realWeather);
+
+      if (!state.chalkLikes || state.chalkLikes.date !== today) {
+        state.chalkLikes = { date: today, likedIds: [] };
+      }
+      const likedSet = new Set(state.chalkLikes.likedIds || []);
+      const activePets = (state.activeMiniPets || []).slice(0, getMaxActiveMiniPets()).map(pid => MINI_PETS.find(p => p.id === pid)).filter(Boolean);
+      const roomName = (typeof getActiveRoomName === "function") ? getActiveRoomName() : "溫馨小屋";
+      const didAdventureToday = state.daily && ((state.daily.clearCnt || 0) > 0 || (state.daily.specialClearsToday || 0) > 0);
+
+      const aiMap = new Map((aiC && Array.isArray(aiC.notes) ? aiC.notes : []).map(n => [n.id, n.text]));
+      const notes = [
+        {
+          id: "n_purin", who: "🍮 布丁狗", av: getHeroSkinImg("purin", state.activeSkin || "default"),
+          bg: "#fef9c3", bd: "#f59e0b",
+          text: aiMap.get("purin") || `早安！今天在「${roomName}」心情超好～你已經累計答對 ${state.totalCorrect || 0} 題囉！`
+        },
+        {
+          id: "n_pochacco", who: "🐾 帕恰狗", av: getHeroSkinImg("pochacco", state.activeSkin || "default"),
+          bg: "#e0f2fe", bd: "#0ea5e9",
+          text: aiMap.get("pochacco") || `「${getGradeMeta(CLOUD_GRADE).label}」冒險進度衝呀！${(state.winStreak || 0) >= 2 ? `連勝 ${state.winStreak} 場超帥的！` : "我隨時準備好陪你跑步衝關！"}`
+        }
+      ];
+      if (state.cinnamonUnlocked) {
+        notes.push({
+          id: "n_cinnamon", who: "☁️ 大耳狗", av: getHeroSkinImg("cinnamon", state.activeSkin || "default"),
+          bg: "#f0f9ff", bd: "#38bdf8",
+          text: aiMap.get("cinnamon") || `從雲端飛來「${roomName}」陪你！英文挑戰或星光塔需要幫忙隨時叫我喔～`
+        });
+      }
+      activePets.forEach(p => {
+        const nm = getMiniPetDisplayName(p);
+        let txt = aiMap.get(p.id);
+        if (!txt) {
+          if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～`;
+          else if (p.id === "pet_mint_hamster") txt = `遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
+          else if (p.id === "pet_chinchilla") txt = `咪嗚…（遞暖暖圍巾）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。`;
+          else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！`;
+          else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！`;
+          else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！`;
+        }
+        notes.push({
+          id: `n_${p.id}`, who: `${p.icon} ${nm}`, av: p.img,
+          bg: "#fdf2f8", bd: "#f472b6",
+          text: txt, isFoodDog: (p.id === "pet_hood_dog")
+        });
+      });
+
+      const ownerNoteObj = (state.chalkOwnerNote && state.chalkOwnerNote.date === today) ? state.chalkOwnerNote : null;
+      const presetMoods = ["🍮 今天元氣滿滿！", "⚔️ 要去打敗大魔王！", "🍜 想跟小汪吃好料！", "💤 休息一下再出發"];
+      const wrongCnt = (state.wrongBank || []).length;
+
+      showModal("🪧 小夥伴塗鴉留言板", `
+        <div class="space-y-2.5">
+          <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-amber-300 space-y-1">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap text-xs font-black">
+              <span class="text-amber-900">📅 ${dateStr}</span>
+              <div class="flex items-center gap-1">
+                <select id="sel-chalk-city" class="px-1.5 py-0.5 rounded-lg border border-sky-300 bg-white text-[11px] font-black text-sky-900">
+                  ${COTTAGE_CITIES.map(c => `<option value="${c.id}" ${c.id === city.id ? "selected" : ""}>📍 ${c.name}</option>`).join("")}
+                </select>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[11px] text-sky-800">${wDesc.realBadge}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-stone-600">
+              <span>🏠 基地特效：${wObj.icon} ${wObj.name}</span>
+              <span class="truncate text-pink-700">${wDesc.magicLine}</span>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-white border-2 border-pink-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs font-black text-pink-800">
+              <span>🌟 小主人的今日心情貼紙</span>
+              ${ownerNoteObj ? `<span class="text-[10px] text-emerald-700">✓ 已貼上</span>` : ""}
+            </div>
+            ${ownerNoteObj ? `
+              <div class="p-2 rounded-xl bg-pink-50 border border-pink-200 text-xs font-black text-pink-900 flex items-center justify-between gap-2">
+                <span>「${escapeHtmlSafe(ownerNoteObj.text)}」</span>
+                <button id="btn-chalk-clear-note" class="text-[10px] text-stone-400 hover:text-rose-600">重貼</button>
+              </div>
+              ${ownerNoteObj.reply ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">💬 ${escapeHtmlSafe(ownerNoteObj.reply)}</div>` : ""}
+            ` : `
+              <div class="flex flex-wrap gap-1">
+                ${presetMoods.map(m => `<button data-mood-txt="${m}" class="chalk-mood-pill px-2 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[10px] font-black text-pink-800">${m}</button>`).join("")}
+              </div>
+              <div class="flex gap-1.5 pt-0.5">
+                <input id="inp-chalk-owner" type="text" maxlength="28" placeholder="也可以自己寫一句給小夥伴..." class="flex-1 px-2.5 py-1 rounded-xl border border-pink-200 text-xs font-bold" />
+                <button id="btn-chalk-post" class="sanrio-btn px-3 py-1 rounded-xl bg-pink-500 text-white text-xs font-black shrink-0">貼上</button>
+              </div>
+            `}
+          </div>
+
+          <div class="p-2 rounded-xl border-2 ${didAdventureToday ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-stone-50 border-dashed border-stone-300 text-stone-600"} text-xs font-black flex items-center justify-between gap-2">
+            <span>${didAdventureToday ? `🌟 今日冒險戰報已解鎖！已破關 ${state.daily.clearCnt || 0} 場・答對 ${state.daily.correctCnt || 0} 題` : "🔒 今日先去外面闖 1 關，回來解鎖小夥伴戰報便條！"}</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-[#fdf6e7] border-[3px] border-[#d9a570] space-y-2 shadow-inner">
+            ${notes.map(n => {
+              const isLiked = likedSet.has(n.id);
+              return `
+                <div class="p-2.5 rounded-2xl border-2 shadow-xs flex items-start gap-2.5" style="background:${n.bg};border-color:${n.bd};">
+                  <img src="${n.av}" class="w-10 h-10 object-contain shrink-0 rounded-full bg-white/80 p-0.5 border" style="border-color:${n.bd};" alt="avatar" />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-black text-stone-800">${n.who}</span>
+                      <div class="flex items-center gap-1">
+                        ${n.isFoodDog ? `<button data-speak-food="${fw.en}" class="btn-chalk-food px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-800">🔊 ${fw.en}</button>` : ""}
+                        <button data-like-id="${n.id}" class="btn-chalk-like px-2 py-0.5 rounded-full border text-[10px] font-black ${isLiked ? "bg-rose-500 border-rose-600 text-white" : "bg-white border-pink-300 text-pink-700"}">${isLiked ? "💖 已讚" : "🤍 按讚"}</button>
+                      </div>
+                    </div>
+                    <div class="text-xs font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(n.text)}</div>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+
+          <div class="pt-0.5 space-y-1">
+            <div class="text-[11px] font-black text-stone-500 text-center">✨ 接下來想跟誰去冒險？（自己選一個吧！）</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-chalk-go-en" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-[11px] font-black">🐾 跟小汪：玩英文單字</button>
+              <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black">${wrongCnt > 0 ? `🐹 跟倉鼠：消滅錯題 (${wrongCnt})` : "🐹 跟倉鼠：打今日雙倍關"}</button>
+            </div>
+          </div>
+        </div>
+      `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+
+      const selCity = document.getElementById("sel-chalk-city");
+      if (selCity) selCity.addEventListener("change", async () => {
+        SFX.click();
+        state.weatherCity = selCity.value;
+        saveState();
+        await fetchDailyCottageAiBundle();
+        openChalkboardModal(true);
+      });
+
+      document.querySelectorAll(".btn-chalk-food").forEach(b => b.addEventListener("click", () => {
+        speakText(b.dataset.speakFood);
+      }));
+
+      document.querySelectorAll(".btn-chalk-like").forEach(b => b.addEventListener("click", () => {
+        const lid = b.dataset.likeId;
+        if (!likedSet.has(lid)) {
+          likedSet.add(lid);
+          state.chalkLikes.likedIds = Array.from(likedSet);
+          SFX.win();
+          if (likedSet.size >= notes.length && state.chalkLikeRewardDate !== today) {
+            state.chalkLikeRewardDate = today;
+            state.stars = (state.stars || 0) + 3;
+            renderHUD();
+          }
+          saveState();
+          openChalkboardModal(true);
+        }
+      }));
+
+      const postOwnerMood = async (txt) => {
+        const clean = String(txt || "").trim().slice(0, 28);
+        if (!clean) return;
+        SFX.win();
+        state.chalkOwnerNote = { date: today, text: clean, reply: "🍮 布丁狗：「收到！我們全體小夥伴一起幫你加油打氣喔！」" };
+        saveState();
+        openChalkboardModal(true);
+        const aiRes = await fetchDailyCottageAiBundle(clean);
+        if (aiRes && aiRes.ownerReply) {
+          state.chalkOwnerNote.reply = aiRes.ownerReply;
+          saveState();
+          openChalkboardModal(true);
+        }
+      };
+      document.querySelectorAll(".chalk-mood-pill").forEach(b => b.addEventListener("click", () => postOwnerMood(b.dataset.moodTxt)));
+      const pBtn = document.getElementById("btn-chalk-post");
+      if (pBtn) pBtn.addEventListener("click", () => postOwnerMood(document.getElementById("inp-chalk-owner")?.value));
+      const clrBtn = document.getElementById("btn-chalk-clear-note");
+      if (clrBtn) clrBtn.addEventListener("click", () => { SFX.click(); state.chalkOwnerNote = null; saveState(); openChalkboardModal(true); });
+
+      document.getElementById("btn-chalk-go-en").addEventListener("click", () => { SFX.click(); closeModal(); openSpellingLauncher(); });
+      document.getElementById("btn-chalk-go-chal").addEventListener("click", () => {
+        SFX.click(); closeModal();
+        if (wrongCnt > 0) startPurifyMode();
+      });
+
+      if (!skipAiRefresh && (!aiC || aiC.cityId !== city.id)) {
+        fetchDailyCottageAiBundle().then((res) => {
+          if (res && document.getElementById("sel-chalk-city")) {
+            openChalkboardModal(true);
+          }
+        });
+      }
+    }
     function openTitleAndFrameStudio(tab = "title") {
       if (!Array.isArray(state.ownedTitlePre)) state.ownedTitlePre = ["pre_1", "pre_2"];
       if (!Array.isArray(state.ownedTitleSuf)) state.ownedTitleSuf = ["suf_1", "suf_2"];
@@ -21724,6 +22263,24 @@
         });
       });
 
+      const accWishBtn = document.getElementById("btn-accept-souvenir");
+      if (accWishBtn) accWishBtn.addEventListener("click", () => {
+        SFX.click();
+        const w = ensurePetWishState(); w.accepted = true; saveState();
+        openShopAndCottageModal();
+        setTimeout(() => showCottageBubble(`🐾 耶！出發過 1 關就能帶回 ${w.itemEn} 囉！`), 60);
+      });
+      const goWishBtn = document.getElementById("btn-wish-go-map");
+      if (goWishBtn) goWishBtn.addEventListener("click", () => { SFX.click(); closeModal(); });
+      const clmWishBtn = document.getElementById("btn-claim-souvenir");
+      if (clmWishBtn) clmWishBtn.addEventListener("click", () => {
+        SFX.win();
+        const w = ensurePetWishState(); w.claimed = true;
+        state.stars = (state.stars || 0) + 3;
+        saveState(); renderHUD();
+        openShopAndCottageModal();
+        setTimeout(() => showCottageBubble(`🎉 謝謝小主人帶回 ${w.itemIcon} ${w.itemEn}！+3⭐！`), 60);
+      });
       const cbBtn = document.getElementById("btn-cottage-chalkboard");
       if (cbBtn) cbBtn.addEventListener("click", (e) => { e.stopPropagation(); SFX.click(); openChalkboardModal(); });
       const wBtn1 = document.getElementById("btn-cottage-weather");
@@ -21890,7 +22447,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.17";
+    const APP_VERSION = "v6.4.18";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21998,7 +22555,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.17"></script>
+  <script src="english_arcade.js?v=6.4.18"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
