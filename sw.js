@@ -1,4 +1,4 @@
-const APP_CACHE = "sanrio-rpg-app-v6-4-9";
+const APP_CACHE = "sanrio-rpg-app-v6-4-10";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const CORE_PRECACHE_URLS = [
   "./",

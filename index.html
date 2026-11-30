@@ -275,6 +275,13 @@
     .avatar-frame-starlight { box-shadow: 0 0 0 3px #7dd3fc, 0 0 12px rgba(56,189,248,0.85) !important; border-color: #0284c7 !important; }
     .avatar-frame-royal { box-shadow: 0 0 0 3px #fde047, 0 0 14px rgba(234,179,8,0.9) !important; border-color: #d97706 !important; }
     .avatar-frame-rainbow { animation: frameRainbow 3.2s linear infinite !important; border-color: #ffffff !important; }
+    .nameplate-default   { background: linear-gradient(90deg, #fffdf7, #fff5f9); border-color: #f9a8d4; }
+    .nameplate-sakura    { background: linear-gradient(90deg, #fff1f5, #ffe4ee); border-color: #f472b6; box-shadow: 0 0 6px rgba(244,114,182,0.22); }
+    .nameplate-starlight { background: linear-gradient(90deg, #f0f9ff, #e0f2fe); border-color: #38bdf8; box-shadow: 0 0 6px rgba(56,189,248,0.22); }
+    .nameplate-royal     { background: linear-gradient(90deg, #fffbeb, #fef3c7); border-color: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.24); }
+    .nameplate-rainbow   { background: linear-gradient(90deg, rgba(255,228,236,0.92), rgba(254,249,195,0.92), rgba(209,250,229,0.92), rgba(224,242,254,0.92)); border-color: #f472b6; box-shadow: 0 0 6px rgba(192,132,252,0.22); }
+    .hero-ground-shadow  { position:absolute; bottom:-3px; left:50%; transform:translateX(-50%); width:68%; height:10px; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(92,61,46,0.22) 0%, rgba(92,61,46,0) 72%); pointer-events:none; z-index:1; }
+    .hud-scale-text      { font-size: calc(0.84rem * var(--read-scale, 1)); }
     /* PWA Safe Area Insets */
     body {
       padding-top: env(safe-area-inset-top, 0px);
@@ -632,35 +639,42 @@
 <body class="pb-10">
 
   <!-- Top Navigation & Status Bar (3-Tier Mobile Game Header) -->
-  <header id="main-header" class="sticky top-0 z-30 border-b-4 border-pink-200 shadow-sm bg-cover bg-bottom" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.42)), url('./assets/header_bg.webp');">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2 space-y-2">
-      <!-- Tier 1: Top-Right Utility Row + Full-Width Title Banner -->
-      <div class="space-y-1">
-        <div class="flex items-center justify-end gap-1 sm:gap-1.5">
-          <button id="btn-home-font" class="sanrio-btn h-7 sm:h-8 px-2 sm:px-2.5 rounded-full border-2 border-amber-300 bg-amber-50/95 hover:bg-amber-100 text-amber-900 text-[11px] sm:text-xs font-black whitespace-nowrap shadow-sm flex items-center gap-0.5 shrink-0" title="全站護眼字體大小切換">🔤 標準</button>
-          <button id="btn-grade-switch" class="sanrio-btn h-7 sm:h-8 px-2 sm:px-3 rounded-full border-2 border-pink-300 bg-pink-100/95 hover:bg-pink-200 text-pink-900 text-[11px] sm:text-xs font-black whitespace-nowrap shadow-sm flex items-center gap-1 shrink-0">🎓 三年級 ▾</button>
-          <button id="btn-cloud-login" class="sanrio-btn h-7 sm:h-8 px-2 sm:px-3 rounded-full border-2 border-sky-300 bg-sky-100/95 hover:bg-sky-200 text-sky-900 text-[11px] sm:text-xs font-black whitespace-nowrap shadow-sm flex items-center gap-1 shrink-0">
+    <!-- Scrollable Top Brand & 2x2 Utility Bar (scrolls away cleanly when browsing map) -->
+  <div id="top-brand-bar" class="bg-cover bg-top border-b border-pink-200/70" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0.48)), url('./assets/header_bg.webp');">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 pt-2 pb-1.5 flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <h1 id="main-app-title" class="text-[15px] sm:text-xl font-black text-pink-600 leading-tight tracking-tight truncate">布丁狗＆帕恰狗的知識大冒險</h1>
+        <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/85 truncate mt-0.5">國・數・自・社・英 全科冒險</p>
+      </div>
+      <div class="flex flex-col items-end gap-1 shrink-0">
+        <div class="flex items-center gap-1">
+          <button id="btn-cloud-login" class="sanrio-btn h-7 px-2.5 rounded-full border-2 border-emerald-400 bg-emerald-50/95 hover:bg-emerald-100 text-emerald-900 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-1 max-w-[98px] truncate">
             ☁️ 雲端
           </button>
-          <button id="btn-sound" class="sanrio-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-amber-100 border-2 border-sky-200 text-amber-800 shadow-sm flex items-center justify-center text-sm sm:text-base shrink-0" title="音效開關">
+          <button id="btn-sound" class="sanrio-btn w-7 h-7 rounded-full bg-white/95 hover:bg-amber-100 border-2 border-sky-200 text-amber-800 shadow-xs flex items-center justify-center text-sm shrink-0" title="音效開關">
             🔊
           </button>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button id="hud-avatar-frame" title="點擊編輯稱號與發光頭像框" class="sanrio-btn w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/95 border-2 border-pink-300 shadow-sm flex items-center justify-center text-xl sm:text-2xl shrink-0">🐾</button>
-          <div class="min-w-0 flex-1">
-            <h1 id="main-app-title" class="text-[17px] sm:text-xl font-black text-pink-600 leading-tight tracking-tight truncate">布丁狗＆帕恰狗的知識大冒險</h1>
-            <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/85 whitespace-nowrap mt-0.5">國小三年級｜國・數・自・社・英</p>
-          </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-grade-switch" class="sanrio-btn h-7 px-2 rounded-full border-2 border-pink-300 bg-pink-100/95 hover:bg-pink-200 text-pink-900 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-0.5">🎓 三年級 ▾</button>
+          <button id="btn-home-font" class="sanrio-btn h-7 px-2 rounded-full border-2 border-amber-300 bg-amber-50/95 hover:bg-amber-100 text-amber-900 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-0.5" title="全站護眼字體大小切換">🔤 標準</button>
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- Tier 2: 32%:68% Stars + Custom Title Row -->
+  <!-- Sticky Compact Core Header (Stars + Glowing Avatar Nameplate + 4 Nav Buttons) -->
+  <header id="main-header" class="sticky top-0 z-30 border-b-4 border-pink-200 shadow-sm bg-cover bg-bottom" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0.52)), url('./assets/header_bg.webp');">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-1.5 space-y-1.5">
+      <!-- Tier 2: 30%:70% Scaled Stars + Combined Glowing Avatar-Nameplate -->
       <div class="flex items-center gap-2">
-        <div class="flex items-center justify-center gap-1.5 bg-amber-100/95 border-2 border-amber-300 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-amber-900 shadow-sm shrink-0 min-w-[32%]">
+        <div class="flex items-center justify-center gap-1.5 bg-amber-100/95 border-2 border-amber-300 rounded-full px-3 py-1 hud-scale-text font-black text-amber-900 shadow-sm shrink-0 min-w-[30%]">
           <span>⭐</span><span id="hud-stars">0</span>
         </div>
-        <button id="hud-custom-title" class="sanrio-btn flex-1 min-w-0 flex items-center justify-center bg-gradient-to-r from-amber-50 via-pink-50 to-white border-2 border-pink-300 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-pink-800 shadow-sm truncate">👑 元氣滿滿的小冒險家</button>
+        <div id="hud-nameplate" class="flex-1 min-w-0 flex items-center gap-2 rounded-full border-2 pl-1 pr-3 py-0.5 shadow-sm transition-all nameplate-default cursor-pointer">
+          <button id="hud-avatar-frame" type="button" title="點擊編輯稱號與發光頭像框" class="sanrio-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border-2 border-pink-300 shadow-sm flex items-center justify-center text-lg sm:text-xl shrink-0">🐾</button>
+          <button id="hud-custom-title" type="button" class="flex-1 min-w-0 text-center hud-scale-text font-black text-pink-800 truncate leading-tight">👑 元氣滿滿的小冒險家</button>
+        </div>
       </div>
 
       <!-- Tier 3: Clean 4-Column Navigation Bar -->
@@ -706,10 +720,10 @@
         <!-- Illustrated Curtain & Starry Podium Stage -->
         <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
           <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[88%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
-          <div class="relative flex items-end justify-center gap-1.5 sm:gap-5 pb-[16%] sm:pb-[13%] w-full">
-            <div id="home-partner2-stage" class="hidden relative shrink-0" style="width:5.2rem;height:5.2rem;"></div>
-            <div id="home-lead-stage" class="relative w-28 h-28 sm:w-36 sm:h-36 anim-hero-idle shrink-0"></div>
-            <div id="home-partner-stage" class="relative shrink-0" style="width:5.5rem;height:5.5rem;"></div>
+          <div class="relative flex items-end justify-center gap-1 sm:gap-5 pb-[9%] sm:pb-[8%] w-full">
+            <div id="home-partner2-stage" class="hidden relative shrink-0 mb-2 z-10" style="width:4.7rem;height:4.7rem;"></div>
+            <div id="home-lead-stage" class="relative w-[7.2rem] h-[7.2rem] sm:w-36 sm:h-36 anim-hero-idle shrink-0 z-20"></div>
+            <div id="home-partner-stage" class="relative shrink-0 mb-2 z-10" style="width:4.8rem;height:4.8rem;"></div>
           </div>
           <div id="home-mini-pets-row" class="absolute bottom-[2%] left-0 right-0 z-20 flex items-end justify-center gap-5 sm:gap-10 pointer-events-none"></div>
         </div>
@@ -762,11 +776,11 @@
           <!-- Scheme 1A: Stacked Full-Width Compact Mission Bars (Daily Quests + Honor Wardrobe) -->
           <div class="space-y-1.5">
             <button id="btn-home-daily-quests" type="button" class="sanrio-btn relative w-full px-3 py-1.5 rounded-2xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 hover:from-emerald-100 flex items-center justify-between gap-2 shadow-xs">
-              <div class="flex items-center gap-2 min-w-0 text-left">
+              <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
                 <span class="text-base shrink-0">📋</span>
-                <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-black text-emerald-900 whitespace-nowrap">每日委託</span>
-                  <span id="home-daily-sub" class="text-[11px] font-bold text-emerald-700 truncate">今日進度 0/4</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-black text-emerald-900 leading-tight">每日委託</div>
+                  <div id="home-daily-sub" class="text-[11px] font-bold text-emerald-700 truncate mt-0.5">今日進度 0/4</div>
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -821,12 +835,12 @@
       <!-- Interactive 2D Sanrio Map & Big-Font Stage List Dual View -->
       <div class="sanrio-card p-1 sm:p-2 overflow-hidden">
         <div class="flex items-center justify-between gap-2 px-1 pb-2 border-b border-pink-100 mb-2">
-          <div class="flex items-center gap-1 text-xs font-black text-stone-600 min-w-0 truncate">
-            <span>🗺️ 檢視方式：</span>
+          <div id="map-header-title" class="flex items-center gap-1 text-xs sm:text-sm font-black text-pink-700 min-w-0 truncate">
+            <span>🌸 國語・⭐ 數學</span>
           </div>
           <div class="inline-flex rounded-full bg-pink-50 border-2 border-pink-200 p-0.5 shrink-0">
-            <button id="btn-mapview-map" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap bg-pink-500 text-white">🗺️ 插畫地圖</button>
-            <button id="btn-mapview-list" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap text-pink-700">📋 大字列表</button>
+            <button id="btn-mapview-map" class="sanrio-btn px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap bg-pink-500 text-white">🗺️ 地圖</button>
+            <button id="btn-mapview-list" class="sanrio-btn px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap text-pink-700">📋 列表</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-2 text-xs sm:text-sm font-bold" id="map-subtitle-bar">
@@ -3761,7 +3775,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label class="block text-xs font-bold text-stone-700 mb-1">冒險暱稱</label>
-                  <input id="inp-cloud-user" type="text" maxlength="20" value="${cloudSession.username || ""}" placeholder="例如：小布丁" class="w-full px-3 py-2 rounded-xl border border-sky-300 text-sm font-bold bg-white" />
+                  <input id="inp-cloud-user" type="text" maxlength="20" value="${cloudSession.username || ""}" placeholder="建議 4 中字或 8 英字內（如：晴晴）" class="w-full px-3 py-2 rounded-xl border border-sky-300 text-sm font-bold bg-white" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-stone-700 mb-1">4 位數小密碼</label>
@@ -4381,12 +4395,12 @@
       const leadStage = document.getElementById("home-lead-stage");
       const partStage = document.getElementById("home-partner-stage");
       const part2Stage = document.getElementById("home-partner2-stage");
-      if (leadStage) leadStage.innerHTML = renderHeroLayersHtml(activeId, null, { mode: "lead" });
-      if (partStage) partStage.innerHTML = renderHeroLayersHtml(partnerId, null, { mode: "partner" });
+      if (leadStage) leadStage.innerHTML = `<div class="hero-ground-shadow"></div>` + renderHeroLayersHtml(activeId, null, { mode: "lead" });
+      if (partStage) partStage.innerHTML = `<div class="hero-ground-shadow"></div>` + renderHeroLayersHtml(partnerId, null, { mode: "partner" });
       if (part2Stage) {
         if (partner2Id) {
           part2Stage.classList.remove("hidden");
-          part2Stage.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
+          part2Stage.innerHTML = `<div class="hero-ground-shadow"></div>` + renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
         } else {
           part2Stage.classList.add("hidden");
           part2Stage.innerHTML = "";
@@ -4429,7 +4443,7 @@
         const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
         const bPerk = bondInfo.ultBonus > 0 ? `大招+${bondInfo.ultBonus}${bondInfo.starPct > 0 ? `・星+${bondInfo.starPct}%` : ""}` : ultReqTxt;
         const bProg = bondInfo.nextReq ? `${bondInfo.pts}/${bondInfo.nextReq}` : `滿級・再${bondInfo.toNextGift}點送禮`;
-        bondEl.textContent = `💗 星光友誼 Lv.${bondLv}・${bondInfo.title}（${bProg}｜${bPerk}）`;
+        bondEl.textContent = `💗 星光友誼 Lv.${bondLv}・${bondInfo.title}`;
       }
       const btnPurin = document.getElementById("select-purin");
       const btnPochacco = document.getElementById("select-pochacco");
@@ -4468,8 +4482,8 @@
         stgBgEl.style.backgroundImage = `url('${stgObj.img}')`;
       }
       const miniRow = document.getElementById("home-mini-pets-row");
-      if (miniRow && typeof getMiniPetBonuses === "function") {
-        const activeP = (getMiniPetBonuses().activePets || []).slice(0, 3);
+      if (miniRow && typeof getActivePetBonuses === "function") {
+        const activeP = (getActivePetBonuses().activePets || []).slice(0, 3);
         if (activeP.length === 0) {
           miniRow.innerHTML = "";
         } else {
@@ -4500,9 +4514,18 @@
       if (typeof buildTodayDailyQuests === "function") {
         ensureDaily();
         const dqList = buildTodayDailyQuests();
-        const dClaimed = (state.daily && state.daily.claimed) || {};
+        const dObj = state.daily || {};
+        const wObj = state.weekly || {};
+        const dClaimed = Array.isArray(dObj.claimed) ? dObj.claimed : [];
+        const dChests = Array.isArray(dObj.claimedChests) ? dObj.claimedChests : [];
+        const wClaimed = Array.isArray(wObj.claimed) ? wObj.claimed : [];
         const dqDone = dqList.filter(t => t.cur >= t.goal).length;
-        const dqReady = dqList.filter(t => t.cur >= t.goal && !dClaimed[t.id]).length;
+        const dqTaskReady = dqList.filter(t => t.cur >= t.goal && !dClaimed.includes(t.id)).length;
+        const dqScore = dqDone * 25;
+        const dqChestReady = [50, 75, 100].filter(sc => dqScore >= sc && !dChests.includes(sc)).length;
+        const wkList = (typeof buildWeeklyQuests === "function") ? buildWeeklyQuests() : [];
+        const dqWeekReady = wkList.filter(wq => wq.cur >= wq.goal && !wClaimed.includes(wq.id)).length;
+        const dqReady = dqTaskReady + dqChestReady + dqWeekReady;
         const dqSub = document.getElementById("home-daily-sub");
         const dqDot = document.getElementById("home-daily-dot");
         const dqCta = document.getElementById("home-daily-cta");
@@ -4779,23 +4802,27 @@
       t2.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 2 ? "bg-teal-500 border-teal-600 text-white" : "bg-white border-teal-300 text-teal-800 hover:bg-teal-50");
       t3.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 3 ? "bg-purple-500 border-purple-600 text-white" : "bg-white border-purple-300 text-purple-800 hover:bg-purple-50");
 
+      const mapHdrTitle = document.getElementById("map-header-title");
       if (w === 1) {
         mapImg.src = ASSETS.map1;
-        subBar.innerHTML = `<span class="text-pink-600">🌸 國語普通級（M1～M3）</span><span class="hidden sm:inline text-amber-700">👆 點擊地圖圓點或下方科目展開全部 9 關！</span><span class="text-sky-600">⭐ 數學普通級（S1～S3）</span>`;
+        if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-pink-600">🌸 國語</span><span class="text-stone-400">・</span><span class="text-sky-600">⭐ 數學</span>`;
+        subBar.innerHTML = "";
+        subBar.classList.add("hidden");
       } else if (w === 2) {
         mapImg.src = ASSETS.map2;
-        subBar.innerHTML = `<span class="text-emerald-600">🌿 自然普通級（N1～N3）</span><span class="text-amber-600">⛵ 社會普通級（H1～H3）</span><span class="text-purple-600">🪄 英文普通級（E1～E3）</span>`;
+        if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-emerald-600">🌿 自然</span><span class="text-stone-400">・</span><span class="text-amber-600">⛵ 社會</span><span class="text-stone-400">・</span><span class="text-purple-600">🪄 英文</span>`;
+        subBar.innerHTML = "";
+        subBar.classList.add("hidden");
       } else {
         mapImg.src = ASSETS.map3;
-        const w3Subjs = [["國語","🌸"],["數學","⭐"],["自然","🌿"],["社會","⛵"],["英文","🪄"]];
+        if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-purple-700">🌈 菁英・英雄・魔王</span>`;
+        subBar.classList.remove("hidden");
+        const w3Subjs = [["國語","🌸","國"],["數學","⭐","數"],["自然","🌿","自"],["社會","⛵","社"],["英文","🪄","英"]];
         subBar.innerHTML = `
-          <div class="w-full flex flex-wrap items-center justify-between gap-1.5">
-            <div class="flex flex-wrap gap-1">
-              ${w3Subjs.map(([s, ic]) => `
-                <button data-w3-subj="${s}" class="w3-subj-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black border-2 ${world3Subject === s ? "bg-purple-500 text-white border-purple-600" : "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"}">${ic} ${s}</button>
-              `).join("")}
-            </div>
-            <span class="text-[11px] font-bold text-purple-700">外圈：💠菁英(4~6) → 👑英雄(7~8) ｜ 中央：🐉魔王(9)</span>
+          <div class="w-full grid grid-cols-5 gap-1">
+            ${w3Subjs.map(([s, ic, sh]) => `
+              <button data-w3-subj="${s}" class="w3-subj-btn sanrio-btn py-1 px-1 rounded-full text-[11px] sm:text-xs font-black border-2 text-center whitespace-nowrap ${world3Subject === s ? "bg-purple-500 text-white border-purple-600" : "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"}">${ic}${sh}</button>
+            `).join("")}
           </div>
         `;
         subBar.querySelectorAll(".w3-subj-btn").forEach(b => {
@@ -4910,14 +4937,18 @@
               ${isLucky ? `<span class="absolute -top-2 -left-2 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥2x</span>` : ""}
             </div>
             <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border ${unlocked ? "bg-gradient-to-r from-purple-600 to-pink-500 text-white border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
-              👑 ${st.short}
+              👑 ${st.subject}魔王${mastery.stars > 0 ? ` ${"⭐".repeat(Math.min(3, mastery.stars))}` : ""}
             </span>
           `;
         } else {
+          const starBadgeHtml = mastery.stars > 0
+            ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1 rounded-full bg-white/95 border border-amber-300 text-[8px] sm:text-[9px] leading-tight whitespace-nowrap shadow-xs">${"⭐".repeat(Math.min(3, mastery.stars))}</span>`
+            : "";
           node.innerHTML = `
-            <div class="relative w-7 h-7 sm:w-10 sm:h-10 rounded-full ${bgCol} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-[10px] sm:text-sm">
-              ${cleared ? (mastery.stars >= 3 ? "👑" : "★") : (!unlocked ? "🔒" : (isW3Hero ? "👑" : (isW3Elite ? st.stageNum : (st.isBoss ? "👑" : st.id))))}
-              ${isLucky ? `<span class="absolute -top-2 -right-2.5 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥2x</span>` : ""}
+            <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
+              ${cleared ? (mastery.stars >= 3 ? "👑" : "✓") : (!unlocked ? "🔒" : (isW3Hero ? "👑" : (isW3Elite ? st.stageNum : (st.isBoss ? "👑" : st.stageNum || st.id))))}
+              ${starBadgeHtml}
+              ${isLucky ? `<span class="absolute -top-2 -right-3 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥2x</span>` : ""}
             </div>
             <span class="map-node-label mt-0.5 px-2 py-0.5 rounded-full font-black whitespace-nowrap">
               ${st.short}
@@ -8909,7 +8940,7 @@
         <div class="space-y-3 mt-2">
           ${oneClickBannerHtml}
           ${totalClaimableAll > 0 ? `
-            <button id="btn-daily-claim-all" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5 animate-pulse">
+            <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5">
               🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項：每日＋寶箱＋每週）
             </button>` : ""}
           <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
@@ -18150,8 +18181,35 @@
 
       const scrollToWorldMap = () => {
         const el = document.getElementById("world-map-section");
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        const hdr = document.getElementById("main-header");
+        if (!el) return;
+        const offset = (hdr ? hdr.offsetHeight : 96) + 8;
+        const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset);
+        window.scrollTo({ top: targetY, behavior: "smooth" });
       };
+      const npWrap = document.getElementById("hud-nameplate");
+      if (npWrap) npWrap.addEventListener("click", (e) => {
+        if (e.target && (e.target.id === "hud-avatar-frame" || e.target.id === "hud-custom-title")) return;
+        const avB = document.getElementById("hud-avatar-frame");
+        if (avB) avB.click();
+      });
+      const topBrandEl = document.getElementById("top-brand-bar");
+      const scrollTopBtn = document.getElementById("btn-scroll-top");
+      if (topBrandEl && scrollTopBtn) {
+        scrollTopBtn.addEventListener("click", () => {
+          SFX.click();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        if (typeof IntersectionObserver === "function") {
+          const ioTop = new IntersectionObserver((entries) => {
+            const outOfView = entries[0] && !entries[0].isIntersecting;
+            const homeVis = !document.getElementById("view-home")?.classList.contains("hidden");
+            const modalClosed = document.getElementById("modal-overlay")?.classList.contains("hidden");
+            scrollTopBtn.classList.toggle("hidden", !(outOfView && homeVis && modalClosed));
+          }, { threshold: 0.05 });
+          ioTop.observe(topBrandEl);
+        }
+      }
       document.getElementById("tab-world1").addEventListener("click", () => { SFX.click(); switchWorld(1); scrollToWorldMap(); });
       document.getElementById("tab-world2").addEventListener("click", () => { SFX.click(); switchWorld(2); scrollToWorldMap(); });
       document.getElementById("tab-world3").addEventListener("click", () => { SFX.click(); switchWorld(3); scrollToWorldMap(); });
@@ -20801,10 +20859,15 @@
     function renderTitleAndFrameHUD() {
       const titleEl = document.getElementById("hud-custom-title");
       if (titleEl) titleEl.textContent = getComposedTitleText();
+      const fr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
       const avEl = document.getElementById("hud-avatar-frame");
       if (avEl) {
-        const fr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
-        avEl.className = `sanrio-btn w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/95 border-2 border-pink-300 shadow-sm flex items-center justify-center text-xl sm:text-2xl shrink-0 ${fr.cls}`;
+        avEl.className = `sanrio-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border-2 border-pink-300 shadow-sm flex items-center justify-center text-lg sm:text-xl shrink-0 ${fr.cls}`;
+      }
+      const npEl = document.getElementById("hud-nameplate");
+      if (npEl) {
+        const npMap = { frame_default: "nameplate-default", frame_sakura: "nameplate-sakura", frame_starlight: "nameplate-starlight", frame_royal: "nameplate-royal", frame_rainbow: "nameplate-rainbow" };
+        npEl.className = `flex-1 min-w-0 flex items-center gap-2 rounded-full border-2 pl-1 pr-3 py-0.5 shadow-sm transition-all cursor-pointer ${npMap[fr.id] || "nameplate-default"}`;
       }
     }
 
@@ -21508,7 +21571,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.9";
+    const APP_VERSION = "v6.4.10";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21616,6 +21679,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.9"></script>
+  <script src="english_arcade.js?v=6.4.10"></script>
+  <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
