@@ -274,7 +274,7 @@
       top: -42%;
       z-index: 60;
       pointer-events: none;
-      animation: dreamPopFloat 3.6s ease-in-out forwards;
+      animation: dreamPopFloat 4.5s ease-in-out forwards;
     }
     @keyframes puffFade {
       0%   { transform: translate(-50%, 0px) scale(0.7); opacity: 0.95; }
@@ -643,11 +643,22 @@
     @keyframes sanrioStickerFloat {
       0%   { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.55) rotate(-8deg); }
       18%  { opacity: 1; transform: translate3d(calc(var(--dx, 0px) * 0.25), -10px, 0) scale(1.08) rotate(5deg); }
+      65%  { opacity: 1; transform: translate3d(calc(var(--dx, 0px) * 0.72), -34px, 0) scale(1.0) rotate(var(--rot, 8deg)); }
       100% { opacity: 0; transform: translate3d(var(--dx, 0px), -50px, 0) scale(0.92) rotate(var(--rot, 12deg)); }
     }
     .sanrio-sticker-fx {
       position: absolute; z-index: 82; width: 22px; height: 22px; pointer-events: none;
-      animation: sanrioStickerFloat 0.92s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+      animation: sanrioStickerFloat 1.35s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+    }
+    @keyframes cottageGentleFloat {
+      0%   { opacity: 0; transform: translate3d(-50%, 6px, 0) scale(0.65); }
+      16%  { opacity: 1; transform: translate3d(-50%, -4px, 0) scale(1.04); }
+      68%  { opacity: 1; transform: translate3d(calc(-50% + var(--sx, 0px) * 0.65), -26px, 0) scale(1.0); }
+      100% { opacity: 0; transform: translate3d(calc(-50% + var(--sx, 0px)), -44px, 0) scale(0.92); }
+    }
+    .cottage-gentle-fx {
+      position: absolute; z-index: 82; width: 24px; height: 24px; pointer-events: none;
+      animation: cottageGentleFloat 2.5s ease-out forwards;
     }
     @keyframes puddingArcFly {
       0%   { opacity: 1; transform: translate3d(0, 0, 0) scale(1.05) rotate(-8deg); }
@@ -9638,6 +9649,438 @@
       });
     }
 
+    let activeUtterance = null;
+    let cachedTtsVoices = [];
+    function warmTtsVoices() {
+      try {
+        if ("speechSynthesis" in window && window.speechSynthesis.getVoices) {
+          const v = window.speechSynthesis.getVoices();
+          if (v && v.length) cachedTtsVoices = v;
+        }
+      } catch (_) {}
+    }
+    if ("speechSynthesis" in window) {
+      warmTtsVoices();
+      try { window.speechSynthesis.onvoiceschanged = warmTtsVoices; } catch (_) {}
+    }
+
+    function pickBestTtsVoice(targetLang, isEn) {
+      warmTtsVoices();
+      const voices = cachedTtsVoices || [];
+      if (!voices.length) return null;
+      const tl = targetLang.toLowerCase();
+      const short = isEn ? "en" : "zh";
+      // Prefer localService voices on Android/iOS PWA so offline/standalone never hangs
+      return voices.find(v => v.localService && v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(tl))
+        || voices.find(v => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(tl))
+        || voices.find(v => v.localService && v.lang && v.lang.toLowerCase().startsWith(short))
+        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(short))
+        || null;
+    }
+
+    let _ttsDelayTimer = null;
+    function _wakeSpeakerForTts() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!window._ttsAudioCtx) window._ttsAudioCtx = new AC();
+        const ctx = window._ttsAudioCtx;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (e) {}
+    }
+    function _dispatchSafeTts(u) {
+      if (_ttsDelayTimer) { clearTimeout(_ttsDelayTimer); _ttsDelayTimer = null; }
+      _wakeSpeakerForTts();
+      const wasBusy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      if (wasBusy) {
+        window.speechSynthesis.cancel();
+      }
+      try { window.speechSynthesis.resume(); } catch (_) {}
+      activeUtterance = u;
+      u.onend = () => { activeUtterance = null; };
+      u.onerror = () => { activeUtterance = null; };
+      if (wasBusy) {
+        _ttsDelayTimer = setTimeout(() => {
+          _ttsDelayTimer = null;
+          try { window.speechSynthesis.speak(u); } catch (e) {}
+        }, 90);
+      } else {
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function speakText(text) {
+      if (!text) return;
+      state.ttsUses = (state.ttsUses || 0) + 1;
+      if (typeof markDailyAction === "function") markDailyAction("tts", 1);
+      saveState();
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
+      try {
+        const clean = String(text)
+          .replace(/（\s*　*\s*）/g, "什麼")
+          .replace(/_{2,}/g, "什麼")
+          .replace(/[🎉🛡️⚠️💥💡🔊⭐👑✨🔥📌📚📖🐾🍮🌈]/g, "")
+          .trim();
+        if (!clean) return;
+
+        const zhCount = (clean.match(/[\u4e00-\u9fff]/g) || []).length;
+        const enCount = (clean.match(/[A-Za-z]/g) || []).length;
+        const useEnglish = enCount >= 4 && (zhCount === 0 || enCount > zhCount * 1.5);
+
+        let speakStr = clean;
+        if (useEnglish && zhCount > 0) {
+          const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{2,}/g);
+          if (engMatch) speakStr = engMatch.join(" ").trim();
+        }
+
+        const finalStr = useEnglish ? (", " + speakStr) : speakStr;
+        const u = new SpeechSynthesisUtterance(finalStr);
+        const targetLang = useEnglish ? "en-US" : "zh-TW";
+        u.lang = targetLang;
+        u.rate = useEnglish ? getEnNormRate() : 0.95;
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+        const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
+        if (v) u.voice = v;
+        u.volume = 1.0;
+        _dispatchSafeTts(u);
+      } catch (e) {}
+    }
+
+    function buildTodayDailyQuests() {
+      ensureDaily();
+      const d = state.daily;
+      const dow = new Date().getDay(); // 0=Sun..6=Sat
+      const daySubjMap = { 1: "國語", 2: "數學", 3: "自然", 4: "社會", 5: "英文" };
+      const targetSubj = daySubjMap[dow] || "";
+
+      // Task 1: 暖身通關
+      const t1 = { id: "d1", icon: "⚔️", name: "完成任意 2 個冒險關卡", cur: Math.min(2, d.clearCnt), goal: 2, rewardStars: 30, rewardEgg: 0, rewardExp: 0, go: "map" };
+
+      // Task 2: 今日指定學科（週間）或今日雙倍關（週末）
+      const t2 = targetSubj
+        ? { id: "d2", icon: "📚", name: `今日【${targetSubj}日】完成 1 關${targetSubj}`, cur: Math.min(1, d.subjectClears[targetSubj] || 0), goal: 1, rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "subj:" + targetSubj }
+        : { id: "d2", icon: "🔥", name: "挑戰並通關 1 場「今日幸運雙倍關」", cur: Math.min(1, d.luckyClearsToday || 0), goal: 1, rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "map" };
+
+      // Task 3: 每日輪換趣味互動（可免費重骰 1 次）
+      const seedBase = Number(String(d.date || "").replace(/-/g, "")) || 1;
+      const t3Pool = [
+        { id: "d3_pet", icon: "🐾", name: "回冒險小屋摸摸寵物／互動收禮 1 次", cur: Math.min(1, d.petInteractToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "cottage" },
+        { id: "d3_perf", icon: "🛡️", name: "達成 1 次全對零失誤通關", cur: Math.min(1, d.perfectClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
+        { id: "d3_tts", icon: "🔊", name: "在戰鬥中使用「語音朗讀」2 次", cur: Math.min(2, d.ttsToday || 0), goal: 2, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
+        { id: "d3_purify", icon: "✨", name: ((state.wrongBank || []).length >= 3 ? "在錯題道場淨化 3 題錯題" : "在戰鬥中達成 1 次 3 連擊"), cur: ((state.wrongBank || []).length >= 3 ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: ((state.wrongBank || []).length >= 3 ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: ((state.wrongBank || []).length >= 3 ? "purify" : "map") }
+      ];
+      const t3Pick = t3Pool[(seedBase + (d.rerollSeed || 0)) % t3Pool.length];
+      const t3 = { ...t3Pick, id: "d3", canReroll: !d.rerollUsed && !d.claimedTasks.includes("d3") };
+
+      // Task 4: 進階挑戰（已解鎖菁英關則挑戰高階關，否則累計答對 15 題）
+      const hasEliteUnlocked = STAGES.some(s => (s.tier === "elite" || s.tier === "hero") && isStageUnlocked(s));
+      const t4 = hasEliteUnlocked
+        ? { id: "d4", icon: "🏆", name: "通關 1 場菁英／英雄／大魔王關卡", cur: Math.min(1, d.highTierClearsToday || 0), goal: 1, rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map" }
+        : { id: "d4", icon: "🌟", name: "今日累計答對 15 題冒險題目", cur: Math.min(15, d.correctCnt || 0), goal: 15, rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map" };
+
+      return [t1, t2, t3, t4];
+    }
+
+    function openDailyModal() {
+      ensureDaily();
+      const d = state.daily;
+      const w = state.weekly;
+      const tasks = buildTodayDailyQuests();
+      const doneCount = tasks.filter(t => t.cur >= t.goal).length;
+      const activityScore = doneCount * 25;
+      const stampCount = d.stampedDates.length;
+      const cyclePos = stampCount === 0 ? 0 : (((stampCount - 1) % 7) + 1);
+
+      // Sort daily tasks: ready-to-claim (2) -> in-progress (1) -> claimed (0)
+      const sortedTasks = [...tasks].sort((a, b) => {
+        const ra = d.claimedTasks.includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
+        const rb = d.claimedTasks.includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
+        return rb - ra;
+      });
+      const tasksHtml = sortedTasks.map(t => {
+        const done = t.cur >= t.goal;
+        const claimed = d.claimedTasks.includes(t.id);
+        const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp}EXP` : ""}`;
+        let rightHtml = `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-1 rounded-xl bg-white hover:bg-pink-100 border border-pink-300 text-pink-700 text-[11px] font-black whitespace-nowrap">➜ 前往</button>`;
+        if (claimed) {
+          rightHtml = `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-black whitespace-nowrap">✅ 已領</span>`;
+        } else if (done) {
+          rightHtml = `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-2.5 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap animate-pulse">🎁 領取</button>`;
+        }
+        return `
+          <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50/70 border-emerald-200 opacity-80" : (done ? "bg-amber-50 border-amber-400" : "bg-pink-50/40 border-pink-200")} flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-black text-stone-800">${t.icon} ${t.name}</div>
+              <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                <span class="text-[11px] font-black text-amber-700">${rwDesc}</span>
+                <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white border border-pink-200 text-stone-600">${t.cur} / ${t.goal}</span>
+                ${t.canReroll ? `<button id="btn-dq-reroll" class="text-[10px] font-black text-indigo-600 underline">🎲 免費換題(1次)</button>` : ""}
+              </div>
+            </div>
+            ${rightHtml}
+          </div>
+        `;
+      }).join("");
+
+      const chests = [
+        { score: 50, icon: "🥉", label: "50分銅箱", desc: "+40⭐" },
+        { score: 75, icon: "🥈", label: "75分銀箱", desc: "+60⭐ +🥚2" },
+        { score: 100, icon: "👑", label: "100分金箱", desc: "蓋章 +80⭐ +100EXP" }
+      ];
+      const chestsHtml = chests.map(c => {
+        const unlocked = activityScore >= c.score;
+        const claimed = d.claimedChests.includes(c.score);
+        return `
+          <button data-chest-score="${c.score}" ${(!unlocked || claimed) ? "disabled" : ""} class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-75" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm" : "bg-white border-stone-200 opacity-65")}">
+            <div class="text-lg">${claimed ? "✅" : c.icon}</div>
+            <div class="text-[11px] font-black text-stone-800">${c.label}</div>
+            <div class="text-[10px] font-bold ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : c.desc}</div>
+          </button>
+        `;
+      }).join("");
+
+      const stampsHtml = Array.from({ length: 7 }, (_, i) => {
+        const filled = i < cyclePos;
+        return `<div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl border-2 ${filled ? "bg-amber-200 border-amber-400" : "bg-stone-100 border-stone-200"} flex items-center justify-center text-lg">${filled ? "🐾" : (i === 4 || i === 6 ? "🎁" : i + 1)}</div>`;
+      }).join("");
+
+      const weeklyList = [
+        { id: "w1", icon: "📝", name: "本週累計答對 60 題", cur: Math.min(60, w.correctCnt || 0), goal: 60, desc: "+200 ⭐", stars: 200, egg: 0, item: false },
+        { id: "w2", icon: "🌈", name: "本週挑戰 3 種以上不同學科", cur: Math.min(3, (w.subjects || []).length), goal: 3, desc: "+150 ⭐ +🥚5", stars: 150, egg: 5, item: false },
+        { id: "w3", icon: "🔥", name: "本週上線闖關或打卡滿 4 天", cur: Math.min(4, (w.activeDays || []).length), goal: 4, desc: "+300 ⭐ +道具", stars: 300, egg: 0, item: true }
+      ];
+      const sortedWeekly = [...weeklyList].sort((a, b) => {
+        const ra = (w.claimed || []).includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
+        const rb = (w.claimed || []).includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
+        return rb - ra;
+      });
+      const weeklyHtml = sortedWeekly.map(wq => {
+        const done = wq.cur >= wq.goal;
+        const claimed = (w.claimed || []).includes(wq.id);
+        return `
+          <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50/70 border-emerald-200 opacity-80" : (done ? "bg-indigo-50 border-indigo-400" : "bg-white border-sky-200")} flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black text-stone-800">${wq.icon} ${wq.name}</div>
+              <div class="text-[11px] font-bold text-indigo-700 mt-0.5">${wq.desc}｜進度 ${wq.cur}/${wq.goal}</div>
+            </div>
+            ${claimed
+              ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-black shrink-0">✅ 已領</span>`
+              : (done
+                ? `<button data-wq-claim="${wq.id}" class="wq-claim-btn sanrio-btn px-2.5 py-1 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-[11px] font-black shrink-0">🎁 領大獎</button>`
+                : `<span class="px-2 py-1 rounded-xl bg-stone-100 text-stone-500 text-[10px] font-black shrink-0">進行中</span>`)}
+          </div>
+        `;
+      }).join("");
+
+      const claimableTaskCnt = tasks.filter(t => t.cur >= t.goal && !d.claimedTasks.includes(t.id)).length;
+      const projScore = Math.min(100, (d.claimedTasks.length + claimableTaskCnt) * 25);
+      const claimableChestCnt = [50, 75, 100].filter(sc => projScore >= sc && !d.claimedChests.includes(sc)).length;
+      const claimableWeeklyCnt = weeklyList.filter(wq => wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)).length;
+      const totalClaimableAll = claimableTaskCnt + claimableChestCnt + claimableWeeklyCnt;
+      const oneClickBannerHtml = window._lastDailyClaimSummary ? `<div class="p-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-900 text-center">${escapeHtmlSafe(window._lastDailyClaimSummary)}</div>` : "";
+      window._lastDailyClaimSummary = "";
+
+      showModal("📖 冒險手冊｜每日＆每週委託", `
+        ${getBookHubBar("daily")}
+        <div class="space-y-3 mt-2">
+          ${oneClickBannerHtml}
+          ${totalClaimableAll > 0 ? `
+            <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5">
+              🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項：每日＋寶箱＋每週）
+            </button>` : ""}
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
+            <div class="flex items-center justify-between text-xs font-black text-amber-950">
+              <span>⚡ 今日活躍度：${activityScore} / 100</span>
+              <span class="text-[11px] text-pink-700">100 分金箱自動蓋今日印章！</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-white border border-amber-200 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all" style="width:${activityScore}%;"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">${chestsHtml}</div>
+          </div>
+
+          <div class="space-y-2">${tasksHtml}</div>
+
+          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-2">
+            <div class="text-xs sm:text-sm font-black text-amber-900">🐾 7 日集點卡（累計 ${stampCount} 天｜第 5 天 +100⭐、第 7 天送週全勤禮包）</div>
+            <div class="flex flex-wrap justify-center gap-1.5">${stampsHtml}</div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-sky-50/80 border-2 border-sky-200 space-y-2">
+            <div class="flex items-center justify-between text-xs sm:text-sm font-black text-sky-900">
+              <span>🏆 每週大委託（每週一自動刷新）</span>
+              <span class="text-[10px] text-sky-700">本週起日 ${w.weekKey}</span>
+            </div>
+            <div class="space-y-1.5">${weeklyHtml}</div>
+          </div>
+        </div>
+      `, false, { closeLabel: "🗺️ 返回地圖" });
+
+      bindBookHubBar();
+
+      const claimAllDailyBtn = document.getElementById("btn-daily-claim-all");
+      if (claimAllDailyBtn) {
+        claimAllDailyBtn.addEventListener("click", () => {
+          let cnt = 0, sumStars = 0, sumEgg = 0, sumExp = 0, gotItem = 0, stampedNow = false;
+          // 1. Claim all completed daily tasks
+          tasks.forEach(t => {
+            if (t.cur >= t.goal && !d.claimedTasks.includes(t.id)) {
+              d.claimedTasks.push(t.id);
+              state.stars = (state.stars || 0) + (t.rewardStars || 0);
+              sumStars += (t.rewardStars || 0);
+              if (t.rewardEgg && typeof addPetEggProgress === "function") { addPetEggProgress(t.rewardEgg); sumEgg += t.rewardEgg; }
+              if (t.rewardExp) { grantExp(t.rewardExp); sumExp += t.rewardExp; }
+              cnt++;
+            }
+          });
+          // 2. Cascade: recompute activityScore and claim all newly unlocked chests (50/75/100) + auto-stamp!
+          const newScore = Math.min(100, d.claimedTasks.length * 25);
+          [50, 75, 100].forEach(sc => {
+            if (newScore >= sc && !d.claimedChests.includes(sc)) {
+              d.claimedChests.push(sc);
+              cnt++;
+              if (sc === 50) { state.stars += 40; sumStars += 40; }
+              else if (sc === 75) { state.stars += 60; sumStars += 60; if (typeof addPetEggProgress === "function") { addPetEggProgress(2); sumEgg += 2; } }
+              else if (sc === 100) {
+                state.stars += 80; sumStars += 80; grantExp(100); sumExp += 100;
+                if (!d.stampedDates.includes(d.date)) {
+                  d.stampedDates.push(d.date);
+                  if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
+                  stampedNow = true;
+                  const totalSt = d.stampedDates.length;
+                  if (totalSt % 7 === 5) { state.stars += 100; sumStars += 100; }
+                  if (totalSt % 7 === 0) {
+                    state.stars += 250; sumStars += 250;
+                    if (typeof addPetEggProgress === "function") { addPetEggProgress(5); sumEgg += 5; }
+                    if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
+                  }
+                }
+              }
+            }
+          });
+          // 3. Claim all completed weekly quests
+          weeklyList.forEach(wq => {
+            if (wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)) {
+              w.claimed.push(wq.id);
+              state.weeklyQuestsDone = (state.weeklyQuestsDone || 0) + 1;
+              state.stars += (wq.stars || 0); sumStars += (wq.stars || 0);
+              if (wq.egg && typeof addPetEggProgress === "function") { addPetEggProgress(wq.egg); sumEgg += wq.egg; }
+              if (wq.item && typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
+              cnt++;
+            }
+          });
+          if (cnt > 0) {
+            const parts = [];
+            if (sumStars > 0) parts.push(`+${sumStars} ⭐`);
+            if (sumExp > 0) parts.push(`+${sumExp} EXP`);
+            if (sumEgg > 0) parts.push(`🥚 孵蛋 +${sumEgg}`);
+            if (gotItem > 0) parts.push(`🎒 道具 +${gotItem}`);
+            if (stampedNow) parts.push("🐾 今日印章已蓋！");
+            window._lastDailyClaimSummary = `🎉 一鍵領完 ${cnt} 項獎勵！共獲得 ${parts.join("、")}`;
+            if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
+            saveState();
+            renderHUD();
+            SFX.win();
+            openDailyModal();
+          }
+        });
+      }
+
+      const rerollBtn = document.getElementById("btn-dq-reroll");
+      if (rerollBtn) {
+        rerollBtn.addEventListener("click", () => {
+          SFX.click();
+          d.rerollUsed = true;
+          d.rerollSeed = (d.rerollSeed || 0) + 1;
+          saveState();
+          openDailyModal();
+        });
+      }
+
+      document.querySelectorAll(".dq-go-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          SFX.click();
+          const go = btn.getAttribute("data-dq-go");
+          closeModal();
+          if (go === "cottage") openShopAndCottageModal();
+          else if (go === "purify") startPurifyMode();
+          else if (go && go.startsWith("subj:")) openSubjectStagesModal(go.slice(5));
+        });
+      });
+
+      document.querySelectorAll(".dq-claim-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tid = btn.getAttribute("data-dq-claim");
+          const t = tasks.find(x => x.id === tid);
+          if (!t || t.cur < t.goal || d.claimedTasks.includes(tid)) return;
+          d.claimedTasks.push(tid);
+          state.stars = (state.stars || 0) + t.rewardStars;
+          if (t.rewardEgg && typeof addPetEggProgress === "function") addPetEggProgress(t.rewardEgg);
+          if (t.rewardExp) grantExp(t.rewardExp);
+          saveState();
+          renderHUD();
+          SFX.win();
+          openDailyModal();
+        });
+      });
+
+      document.querySelectorAll(".dq-chest-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const sc = Number(btn.getAttribute("data-chest-score"));
+          if (activityScore < sc || d.claimedChests.includes(sc)) return;
+          d.claimedChests.push(sc);
+          if (sc === 50) {
+            state.stars += 40;
+          } else if (sc === 75) {
+            state.stars += 60;
+            if (typeof addPetEggProgress === "function") addPetEggProgress(2);
+          } else if (sc === 100) {
+            state.stars += 80;
+            grantExp(100);
+            if (!d.stampedDates.includes(d.date)) {
+              d.stampedDates.push(d.date);
+              if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
+              const totalSt = d.stampedDates.length;
+              if (totalSt % 7 === 5) state.stars += 100;
+              if (totalSt % 7 === 0) {
+                state.stars += 250;
+                if (typeof addPetEggProgress === "function") addPetEggProgress(5);
+                if (typeof grantRandomBattleItem === "function") grantRandomBattleItem();
+              }
+            }
+          }
+          if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
+          saveState();
+          renderHUD();
+          SFX.win();
+          openDailyModal();
+        });
+      });
+
+      document.querySelectorAll(".wq-claim-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const wid = btn.getAttribute("data-wq-claim");
+          const wq = weeklyList.find(x => x.id === wid);
+          if (!wq || wq.cur < wq.goal || w.claimed.includes(wid)) return;
+          w.claimed.push(wid);
+          state.weeklyQuestsDone = (state.weeklyQuestsDone || 0) + 1;
+          state.stars += wq.stars;
+          if (wq.egg && typeof addPetEggProgress === "function") addPetEggProgress(wq.egg);
+          if (wq.item && typeof grantRandomBattleItem === "function") grantRandomBattleItem();
+          if (typeof confetti === "function") confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
+          saveState();
+          renderHUD();
+          SFX.win();
+          openDailyModal();
+        });
+      });
+    }
+
     function calcDepthZ(bottomPct) {
       return Math.max(5, Math.min(58, Math.round(55 - bottomPct)));
     }
@@ -9703,7 +10146,7 @@
         sp.style.setProperty("--dx", Math.round(spread) + "px");
         sp.style.setProperty("--rot", (idx % 2 === 0 ? "-14deg" : "14deg"));
         stg.appendChild(sp);
-        setTimeout(() => { if (sp.parentNode) sp.remove(); }, 950);
+        setTimeout(() => { if (sp.parentNode) sp.remove(); }, 1380);
       });
     }
 
@@ -9921,17 +10364,15 @@
       const sRect = stg.getBoundingClientRect();
       const tRect = targetEl.getBoundingClientRect();
       const fx = document.createElement("span");
-      fx.className = extraCls || "sanrio-sticker-fx";
+      fx.className = extraCls || "cottage-gentle-fx";
       fx.innerHTML = SANRIO_STICKER_SVGS[svgKey];
       fx.style.left = Math.round(tRect.left - sRect.left + tRect.width * 0.5) + "px";
       fx.style.top = Math.round(tRect.top - sRect.top + 6) + "px";
       if (!extraCls) {
-        fx.style.setProperty("--sx", ((Math.random() - 0.5) * 26).toFixed(0) + "px");
-        fx.style.setProperty("--sy", (-24 - Math.random() * 14).toFixed(0) + "px");
-        fx.style.setProperty("--sr", ((Math.random() - 0.5) * 24).toFixed(0) + "deg");
+        fx.style.setProperty("--sx", ((Math.random() - 0.5) * 22).toFixed(0) + "px");
       }
       stg.appendChild(fx);
-      addCottageTimer(() => { if (fx.parentNode) fx.remove(); }, extraCls ? 3500 : 880);
+      addCottageTimer(() => { if (fx.parentNode) fx.remove(); }, extraCls ? 4500 : 2550);
     }
 
     function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 1400) {
@@ -22144,7 +22585,11 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       });
 
       document.querySelectorAll(".btn-chalk-food").forEach(b => b.addEventListener("click", () => {
-        speakText(b.dataset.speakFood);
+        const word = b.dataset.speakFood || "";
+        const orig = b.textContent;
+        b.textContent = "🔊 唸出中...";
+        speakText(word);
+        setTimeout(() => { if (b) b.textContent = orig; }, 1100);
       }));
 
       document.querySelectorAll(".btn-chalk-like").forEach(b => b.addEventListener("click", () => {
@@ -22678,7 +23123,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.19";
+    const APP_VERSION = "v6.4.21";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -22786,7 +23231,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.19"></script>
+  <script src="english_arcade.js?v=6.4.21"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
