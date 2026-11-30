@@ -1090,6 +1090,12 @@
       skin_camping_pochacco: "./assets/skin_camping_pochacco.webp",
       skin_festival_purin: "./assets/skin_festival_purin.webp",
       skin_festival_pochacco: "./assets/skin_festival_pochacco.webp",
+      skin_academy_cinnamon: "./assets/skin_academy_cinnamon.webp",
+      skin_beach_cinnamon: "./assets/skin_beach_cinnamon.webp",
+      skin_space_cinnamon: "./assets/skin_space_cinnamon.webp",
+      skin_yukata_cinnamon: "./assets/skin_yukata_cinnamon.webp",
+      skin_camping_cinnamon: "./assets/skin_camping_cinnamon.webp",
+      skin_festival_cinnamon: "./assets/skin_festival_cinnamon.webp",
       honor_furn_dessert: "./assets/honor_furn_dessert.webp",
       honor_art_sports: "./assets/honor_art_sports.webp",
       honor_art_royal: "./assets/honor_art_royal.webp",
@@ -1144,6 +1150,12 @@
       accWandPudding: "./assets/acc_wand_pudding.webp",
       accShieldCloud: "./assets/acc_shield_cloud.webp",
       accShieldKnight: "./assets/acc_shield_knight.webp",
+      accCinnamonSwordCloud: "./assets/acc_cinnamon_sword_cloud.webp",
+      accCinnamonSwordStar: "./assets/acc_cinnamon_sword_star.webp",
+      accCinnamonSwordRainbow: "./assets/acc_cinnamon_sword_rainbow.webp",
+      accCinnamonHat: "./assets/acc_cinnamon_hat.webp",
+      accCinnamonCape: "./assets/acc_cinnamon_cape.webp",
+      accCinnamonWings: "./assets/acc_cinnamon_wings.webp",
       accShieldStar: "./assets/acc_shield_star.webp"
     };
 
@@ -1183,7 +1195,7 @@
       },
       cinnamon: {
         id: "cinnamon",
-        name: "大耳狗｜雲端星光天使",
+        name: "大耳狗｜肉桂星劍士",
         short: "☁️ 大耳狗",
         perk: "隊長技：英文傷害 +20%｜無限塔/淨化 +10%｜大招 -1 連擊",
         bonusSubjects: ["英文"],
@@ -2482,8 +2494,14 @@
         pochacco_shield_star:   "top:47%; left:64%; width:39%; z-index:12;"
       },
       cinnamon: {
-        hat_crown:  "top:-12%; left:52%; width:42%; transform:translateX(-50%); z-index:12;",
-        hat_ribbon: "top:-16%; left:52%; width:52%; transform:translateX(-50%); z-index:12;"
+        hat_crown:              "top:-12%; left:52%; width:42%; transform:translateX(-50%); z-index:12;",
+        hat_ribbon:             "top:-16%; left:52%; width:52%; transform:translateX(-50%); z-index:12;",
+        cinnamon_hat:           "top:-14%; left:52%; width:46%; transform:translateX(-50%) rotate(4deg); z-index:12;",
+        cinnamon_cape:          "top:52%; left:50%; width:38%; transform:translateX(-50%); z-index:12;",
+        cinnamon_wings:         "top:24%; left:-14%; width:128%; z-index:1;",
+        cinnamon_sword_cloud:   "top:12%; left:62%; width:38%; transform:rotate(8deg); z-index:12;",
+        cinnamon_sword_star:    "top:10%; left:63%; width:38%; transform:rotate(8deg); z-index:12;",
+        cinnamon_sword_rainbow: "top:10%; left:61%; width:40%; transform:rotate(8deg); z-index:12;"
       }
     };
 
@@ -2504,6 +2522,14 @@
         yukata:   { hat: { dx: 3, dy: 6, scale: 0.92 }, wand: { dx: -4, dy: 3, scale: 0.92 }, chest: { dx: 1, dy: 2, scale: 0.92 }, wings: { dx: 0, dy: 2, scale: 0.92 } },
         camping:  { hat: { dx: 3, dy: 4, scale: 0.92 }, wand: { dx: -2, dy: 3, scale: 0.94 }, chest: { dx: 1, dy: 2, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } },
         festival: { hat: { dx: 0, dy: 5, scale: 0.94 }, wand: { dx: -4, dy: 2, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.92 }, wings: { dx: 0, dy: 2, scale: 0.92 } }
+      },
+      cinnamon: {
+        academy:  { hat: { dx: 0, dy: 2, scale: 0.96 }, wand: { dx: 2, dy: 4, scale: 0.96 }, chest: { dx: 0, dy: 2, scale: 0.95 }, wings: { dx: 0, dy: 2, scale: 0.96 } },
+        beach:    { hat: { dx: 0, dy: -4, scale: 0.92 }, wand: { dx: 3, dy: 5, scale: 0.94 }, chest: { dx: 0, dy: 4, scale: 0.94 }, wings: { dx: 0, dy: 3, scale: 0.94 } },
+        space:    { hat: { dx: 0, dy: 2, scale: 0.95 }, wand: { dx: 4, dy: 2, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } },
+        yukata:   { hat: { dx: -2, dy: 0, scale: 0.92 }, wand: { dx: 3, dy: 4, scale: 0.94 }, chest: { dx: 0, dy: 3, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } },
+        camping:  { hat: { dx: 0, dy: -5, scale: 0.92 }, wand: { dx: 3, dy: 4, scale: 0.94 }, chest: { dx: 0, dy: 3, scale: 0.94 }, wings: { dx: 0, dy: 3, scale: 0.94 } },
+        festival: { hat: { dx: -2, dy: -2, scale: 0.92 }, wand: { dx: 2, dy: 4, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } }
       }
     };
 
@@ -2541,7 +2567,7 @@
     function renderHeroLayersHtml(heroId, previewItem = null) {
       const activeSk = state.activeSkin || "default";
       const heroObj = HEROES[heroId] || HEROES.purin;
-      const skinBaseImg = (heroId === "cinnamon") ? ASSETS.cinnamon : ((typeof getHeroSkinImg === "function") ? getHeroSkinImg(heroId, activeSk) : heroObj.img);
+      const skinBaseImg = (typeof getHeroSkinImg === "function") ? getHeroSkinImg(heroId, activeSk) : heroObj.img;
       const eq = getHeroEquipObj(heroId);
       const active = { ...eq };
       let prevSlot = "";
@@ -2783,6 +2809,12 @@
       { id: "pochacco_shield_cloud", type: "wand", owner: "pochacco", name: "🐾 星光藍雲勇者圓盾", price: 1200, img: ASSETS.accShieldCloud, desc: "【持有即生效】開局護盾上限永久 +1 顆（打英雄級超實用）！" },
       { id: "pochacco_shield_knight", type: "wand", owner: "pochacco", name: "🐾 薄荷星月騎士徽章盾", price: 1400, img: ASSETS.accShieldKnight, desc: "【持有即生效】每場闖關免費額外 +1 次「💡 小精靈提示」！" },
       { id: "pochacco_shield_star", type: "wand", owner: "pochacco", name: "🐾 夢幻彩虹水晶星形盾", price: 1600, img: ASSETS.accShieldStar, desc: "【持有即生效】英雄級＆魔王關寶物掉率 +5%！（集齊 3 盾再多 +1 回護盾）" },
+      { id: "cinnamon_hat", type: "hat", owner: "cinnamon", name: "🎩 天空星劍士羽帽", price: 1200, img: ASSETS.accCinnamonHat, desc: "大耳狗專屬！【持有即生效】過關星星 +2%（集齊大耳狗 3 件飾品：每 4 連擊觸發 +8 劍氣追擊傷）" },
+      { id: "cinnamon_cape", type: "chest", owner: "cinnamon", name: "🧣 肉桂藍絲帶星披肩", price: 1350, img: ASSETS.accCinnamonCape, desc: "大耳狗專屬！【持有即生效】過關 EXP +2%（集齊大耳狗 3 件飾品：每 4 連擊觸發 +8 劍氣追擊傷）" },
+      { id: "cinnamon_wings", type: "wings", owner: "cinnamon", name: "🪽 雲端星光小光翼", price: 1650, img: ASSETS.accCinnamonWings, desc: "大耳狗專屬！【持有即生效】過關星星 +1%、EXP +1%（集齊大耳狗 3 件飾品：每 4 連擊觸發 +8 劍氣追擊傷）" },
+      { id: "cinnamon_sword_cloud", type: "wand", owner: "cinnamon", name: "☁️ 雲朵肉桂奶油劍", price: 1200, img: ASSETS.accCinnamonSwordCloud, desc: "大耳狗專屬！【持有即生效】全科答對攻擊力永久 +2！（集齊 3 劍：發動大招額外 +10 傷並 +3⭐）" },
+      { id: "cinnamon_sword_star", type: "wand", owner: "cinnamon", name: "⭐ 星光流雲細劍", price: 1450, img: ASSETS.accCinnamonSwordStar, desc: "大耳狗專屬！【持有即生效】錯題淨化＆無限塔獎勵星星永久 +5%！（集齊 3 劍：發動大招額外 +10 傷並 +3⭐）" },
+      { id: "cinnamon_sword_rainbow", type: "wand", owner: "cinnamon", name: "🌈 彩虹星穹聖劍", price: 1650, img: ASSETS.accCinnamonSwordRainbow, desc: "大耳狗專屬！【持有即生效】星星大招傷害永久 +15！（集齊 3 劍：發動大招額外 +10 傷並 +3⭐）" },
       { id: "furn_table", type: "furniture", owner: "room", name: "點心茶几＆星燈", price: 900, img: ASSETS.accTable, desc: "【持有即生效】EXP +2%！解鎖小屋摸摸樂每日 3 次 +3⭐（當日闖關後升級 +5⭐，每日上限 15⭐）", defLeft: 69, defBottom: 14, defWidth: 19 },
       { id: "furn_plush", type: "furniture", owner: "room", name: "巨型星星布丁抱枕", price: 950, img: ASSETS.accPlushPudding, desc: "【持有即生效】EXP +2%！2 號房下午茶派對特價 150⭐（原 200⭐）且默契額外 +2", defLeft: 5, defBottom: 10, defWidth: 18 },
       { id: "furn_sofa", type: "furniture", owner: "room", name: "布丁草莓沙發", price: 1050, img: ASSETS.accSofa, desc: "【持有即生效】EXP +3%！過關與小屋互動獲得雙星默契 +15%（集齊 3 件家具再 +3% 星星）", defLeft: 16, defBottom: 22, defWidth: 23 },
@@ -4258,7 +4290,7 @@
       if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.45 } });
       SFX.win();
       const storySpeech = "哇！天空的雲朵亮起來了，傳說中的雲端天使降臨啦！大耳狗說：嗨！謝謝你們這麼努力闖關，我是大耳狗，以後英文和星光無限塔就交給我來幫大家加油吧！";
-      showModal(isReplay ? "🎬 降臨紀念｜雲端星光天使・大耳狗" : "✨ 隱藏彩蛋觸發！雲端新夥伴降臨！", `
+      showModal(isReplay ? "🎬 降臨紀念｜肉桂星劍士・大耳狗" : "✨ 隱藏彩蛋觸發！雲端新夥伴降臨！", `
         <div class="space-y-3 text-center">
           <div class="rounded-2xl overflow-hidden border-2 border-sky-300 shadow-md bg-sky-50">
             <img src="./assets/cinnamon_cutscene.webp" alt="大耳狗從彩虹雲端降臨" class="w-full h-auto block object-cover" />
@@ -4918,6 +4950,11 @@
       const shieldSet = owned.includes("pochacco_shield_cloud") && owned.includes("pochacco_shield_knight") && owned.includes("pochacco_shield_star");
       if (shieldSet) healBonus += 1;
 
+      if (owned.includes("cinnamon_sword_cloud")) atkBonus += 2;
+      const cinnamonSpecialStarPct = owned.includes("cinnamon_sword_star") ? 5 : 0;
+      if (owned.includes("cinnamon_sword_rainbow")) ultBonus += 15;
+      const cinnamonSwordSet = owned.includes("cinnamon_sword_cloud") && owned.includes("cinnamon_sword_star") && owned.includes("cinnamon_sword_rainbow");
+
       const bgCnt = bgs.filter(id => id !== "bg_default").length;
       const hOwned = new Set(state.ownedHonorItems || []);
 
@@ -4942,10 +4979,12 @@
       // v5.5.0 8 件外觀飾品（持有即生效 + 條件觸發套裝）
       const purinAccCnt = ["purin_beret", "purin_bow", "purin_wings"].filter(id => owned.includes(id)).length;
       const pochaccoAccCnt = ["pochacco_goggles", "pochacco_bowtie", "pochacco_wings"].filter(id => owned.includes(id)).length;
+      const cinnamonAccCnt = ["cinnamon_hat", "cinnamon_cape", "cinnamon_wings"].filter(id => owned.includes(id)).length;
       const sharedHatCnt = ["hat_crown", "hat_ribbon"].filter(id => owned.includes(id)).length;
-      starPct += purinAccCnt * 2 + sharedHatCnt * 2;
+      starPct += purinAccCnt * 2 + sharedHatCnt * 2 + (owned.includes("cinnamon_hat") ? 2 : 0) + (owned.includes("cinnamon_wings") ? 1 : 0);
       const purinAccSet = purinAccCnt === 3;
       const pochaccoAccSet = pochaccoAccCnt === 3;
+      const cinnamonAccSet = cinnamonAccCnt === 3;
       const sharedHatSet = sharedHatCnt === 2;
 
       // v5.5.0 4 套星幣訂製榮譽造型（每套 +2% 星星，4 套齊每日知識 7 折扭蛋 +1 次）
@@ -4955,7 +4994,7 @@
       const gachaDiscountCap = honorSkinSet4 ? 4 : 3;
 
       const furnCnt = SHOP_ITEMS.filter(x => x.type === "furniture" && owned.includes(x.id)).length;
-      let expPct = furnExpPct + pochaccoAccCnt * 2 + bgCnt * 5;
+      let expPct = furnExpPct + pochaccoAccCnt * 2 + (owned.includes("cinnamon_cape") ? 2 : 0) + (owned.includes("cinnamon_wings") ? 1 : 0) + bgCnt * 5;
       if (hOwned.has("h_dessert")) expPct += 3;
       if (hOwned.has("h_pajama")) expPct += 5;
       if (hOwned.has("h_detective")) ultBonus += 10;
@@ -4973,7 +5012,7 @@
         wandSet, shieldSet, expPct, furnCnt, shopFurnCnt, bgCnt,
         cottageTouchStars, teaPartyDiscount, bondPct, combo3StarBonus, purifyStarBonus, eggBoostPct,
         furnSet3, furnSet6, wishDiscount,
-        purinAccCnt, purinAccSet, pochaccoAccCnt, pochaccoAccSet, sharedHatCnt, sharedHatSet,
+        purinAccCnt, purinAccSet, pochaccoAccCnt, pochaccoAccSet, cinnamonAccCnt, cinnamonAccSet, cinnamonSwordSet, cinnamonSpecialStarPct, sharedHatCnt, sharedHatSet,
         paidHonorSkinCnt, honorSkinSet4, gachaDiscountCap
       };
     }
@@ -6162,6 +6201,29 @@
             gearTrigTags.push(`🌸 音樂盒3連擊 +${cbNow.combo3StarBonus}⭐`);
           }
         }
+        if (battle.combo > 0 && battle.combo % 4 === 0 && cbNow.cinnamonAccSet) {
+          if (battle.mode !== "dungeon" && !(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
+            const halfHpC = Math.ceil(battle.monsterMaxHp * 0.5);
+            if (battle.isFinalBoss && battle.bossPhase === 1 && (battle.monsterHp - 8) <= halfHpC) {
+              battle.monsterHp = halfHpC;
+            } else {
+              battle.monsterHp = Math.max(0, battle.monsterHp - 8);
+            }
+          }
+          gearTrigTags.push("☁️ 肉桂劍氣4連擊 +8傷");
+        }
+        if (isUlt && cbNow.cinnamonSwordSet) {
+          if (battle.mode !== "dungeon" && !(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
+            const halfHpS = Math.ceil(battle.monsterMaxHp * 0.5);
+            if (battle.isFinalBoss && battle.bossPhase === 1 && (battle.monsterHp - 10) <= halfHpS) {
+              battle.monsterHp = halfHpS;
+            } else {
+              battle.monsterHp = Math.max(0, battle.monsterHp - 10);
+            }
+          }
+          state.stars = (state.stars || 0) + 3;
+          gearTrigTags.push("⚔️ 3劍大招 +10傷/+3⭐");
+        }
         if (battle.usedFreeHintThisQ && cbNow.pochaccoAccSet) {
           state.stars = (state.stars || 0) + 3;
           gearTrigTags.push("🐾 冒險直覺 +3⭐");
@@ -6680,7 +6742,8 @@
       const cbFinish = getCollectionBonuses();
       const petFinish = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { starPct: 0, expPct: 0, bondBonus: 0, walkNeed: 3, activePets: [] };
       const bondFinish = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { starPct: 0 };
-      let earnedStars = Math.round(rawStars * (1 + (tb.starPct + cbFinish.starPct + (petFinish.starPct || 0) + (bondFinish.starPct || 0)) / 100));
+      const cinnSpecPct = ((battle.mode === "purify" || battle.mode === "tower") && cbFinish.cinnamonSpecialStarPct) ? cbFinish.cinnamonSpecialStarPct : 0;
+      let earnedStars = Math.round(rawStars * (1 + (tb.starPct + cbFinish.starPct + cinnSpecPct + (petFinish.starPct || 0) + (bondFinish.starPct || 0)) / 100));
       const isRevStar = (battle.mode === "stage" && typeof isReviewMode === "function" && isReviewMode());
       if (isRevStar && typeof applyReviewStarRate === "function") {
         earnedStars = applyReviewStarRate(earnedStars);
@@ -9090,28 +9153,34 @@
         </div>
       ` : "");
 
-      const filteredShop = SHOP_ITEMS.filter(item => {
+      const hasCinnShop = !!(state && state.cinnamonUnlocked);
+      if (!hasCinnShop && shopTab === "cinnamon") shopTab = "all";
+      const visibleShopPool = hasCinnShop ? SHOP_ITEMS : SHOP_ITEMS.filter(item => item.owner !== "cinnamon");
+      const filteredShop = visibleShopPool.filter(item => {
         if (shopTab === "purin") return item.owner === "purin" || item.owner === "all";
         if (shopTab === "pochacco") return item.owner === "pochacco" || item.owner === "all";
+        if (shopTab === "cinnamon") return item.owner === "cinnamon" || item.owner === "all";
         if (shopTab === "room") return item.type === "furniture";
         if (shopTab === "bag" || shopTab === "bg") return false;
         return true;
       });
 
-      const shopTabsHtml = [
-        ["all", `全部 (${SHOP_ITEMS.length})`],
+      const shopTabList = [
+        ["all", `全部 (${visibleShopPool.length})`],
         ["purin", "🍮 布丁狗裝扮"],
         ["pochacco", "🐾 帕恰狗裝扮"],
+        ...(hasCinnShop ? [["cinnamon", "☁️ 大耳狗裝扮"]] : []),
         ["room", "🛋️ 小屋家具"],
         ["bg", "🎨 小屋場景"],
         ["bag", "🎒 道具與點心"]
-      ].map(([k, lbl]) => `
+      ];
+      const shopTabsHtml = shopTabList.map(([k, lbl]) => `
         <button data-shop-tab="${k}" class="shop-tab-btn px-2.5 py-1 rounded-full text-xs font-black border ${shopTab === k ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${lbl}</button>
       `).join("");
 
       const itemsHtml = filteredShop.map(item => {
         const owned = (state.ownedItems || []).includes(item.id);
-        const targetHero = item.owner === "purin" ? "purin" : (item.owner === "pochacco" ? "pochacco" : (shopTab === "pochacco" ? "pochacco" : (shopTab === "purin" ? "purin" : state.hero)));
+        const targetHero = (item.owner === "purin" || item.owner === "pochacco" || item.owner === "cinnamon") ? item.owner : ((shopTab === "purin" || shopTab === "pochacco" || shopTab === "cinnamon") ? shopTab : state.hero);
         const targetEq = item.type !== "furniture" ? getHeroEquipObj(targetHero) : null;
         const isEquipped = targetEq ? targetEq[item.type] === item.id : false;
         const isPlaced = (state.placedFurniture || []).includes(item.id);
@@ -9123,7 +9192,7 @@
             btnLabel = isPlaced ? "📦 收起家具" : "🏠 擺進小屋";
             btnClass = isPlaced ? "bg-stone-200 text-stone-700" : "bg-emerald-500 text-white";
           } else {
-            const who = targetHero === "purin" ? "布丁狗" : "帕恰狗";
+            const who = targetHero === "purin" ? "布丁狗" : (targetHero === "cinnamon" ? "大耳狗" : "帕恰狗");
             btnLabel = isEquipped ? `👕 卸下(${who})` : `✨ 穿戴(${who})`;
             btnClass = isEquipped ? "bg-stone-200 text-stone-700" : "bg-pink-500 text-white";
           }
@@ -9329,6 +9398,8 @@
               <div class="flex flex-wrap gap-1 pt-1 border-t border-pink-100 text-[10px] font-black">
                 <span class="px-2 py-0.5 rounded-full ${cbShop.purinAccSet ? "bg-amber-400 text-white" : "bg-amber-50 text-amber-800 border border-amber-200"}">🍮 布丁飾品 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓甜點連擊" : ""}</span>
                 <span class="px-2 py-0.5 rounded-full ${cbShop.pochaccoAccSet ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-800 border border-sky-200"}">🐾 帕恰飾品 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓首提示免費" : ""}</span>
+                ${hasCinnShop ? `<span class="px-2 py-0.5 rounded-full ${cbShop.cinnamonAccSet ? "bg-cyan-500 text-white" : "bg-cyan-50 text-cyan-800 border border-cyan-200"}">☁️ 大耳狗飾品 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓4連劍氣" : ""}</span>` : ""}
+                ${hasCinnShop && cbShop.cinnamonSwordSet ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500 text-white">⚔️ 3劍套裝 ✓大招+10傷/+3⭐</span>` : ""}
                 <span class="px-2 py-0.5 rounded-full ${cbShop.sharedHatSet ? "bg-pink-500 text-white" : "bg-pink-50 text-pink-800 border border-pink-200"}">👑 共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓全對+10⭐" : ""}</span>
                 <span class="px-2 py-0.5 rounded-full ${cbShop.furnSet6 ? "bg-emerald-500 text-white" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">🛋️ 家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓許願特價" : (cbShop.furnSet3 ? " ✓星星+3%" : "")}</span>
                 <span class="px-2 py-0.5 rounded-full ${cbShop.honorSkinSet4 ? "bg-purple-500 text-white" : "bg-purple-50 text-purple-800 border border-purple-200"}">👗 訂製造型 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓知識抽4次" : ""}</span>
@@ -20786,7 +20857,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.3";
+    const APP_VERSION = "v6.4.4";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -20894,6 +20965,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.3"></script>
+  <script src="english_arcade.js?v=6.4.4"></script>
 </body>
 </html>
