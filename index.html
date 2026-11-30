@@ -7675,6 +7675,7 @@
     let previewBgId = null;
     let cottageWalkTimers = [];
     let cottageWalkActive = false;
+    let cottagePartyUntil = 0;
 
     function addCottageTimer(fn, ms) {
       const id = setTimeout(() => {
@@ -7687,6 +7688,7 @@
 
     function stopCottageWalk() {
       cottageWalkActive = false;
+      cottagePartyUntil = 0;
       cottageWalkTimers.forEach(id => clearTimeout(id));
       cottageWalkTimers = [];
     }
@@ -9786,301 +9788,6 @@
       return [t1, t2, t3, t4];
     }
 
-    function openDailyModal() {
-      ensureDaily();
-      const d = state.daily;
-      const w = state.weekly;
-      const tasks = buildTodayDailyQuests();
-      const doneCount = tasks.filter(t => t.cur >= t.goal).length;
-      const activityScore = doneCount * 25;
-      const stampCount = d.stampedDates.length;
-      const cyclePos = stampCount === 0 ? 0 : (((stampCount - 1) % 7) + 1);
-
-      // Sort daily tasks: ready-to-claim (2) -> in-progress (1) -> claimed (0)
-      const sortedTasks = [...tasks].sort((a, b) => {
-        const ra = d.claimedTasks.includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
-        const rb = d.claimedTasks.includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
-        return rb - ra;
-      });
-      const tasksHtml = sortedTasks.map(t => {
-        const done = t.cur >= t.goal;
-        const claimed = d.claimedTasks.includes(t.id);
-        const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp}EXP` : ""}`;
-        let rightHtml = `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-1 rounded-xl bg-white hover:bg-pink-100 border border-pink-300 text-pink-700 text-[11px] font-black whitespace-nowrap">➜ 前往</button>`;
-        if (claimed) {
-          rightHtml = `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-black whitespace-nowrap">✅ 已領</span>`;
-        } else if (done) {
-          rightHtml = `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-2.5 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap animate-pulse">🎁 領取</button>`;
-        }
-        return `
-          <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50/70 border-emerald-200 opacity-80" : (done ? "bg-amber-50 border-amber-400" : "bg-pink-50/40 border-pink-200")} flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs sm:text-sm font-black text-stone-800">${t.icon} ${t.name}</div>
-              <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                <span class="text-[11px] font-black text-amber-700">${rwDesc}</span>
-                <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white border border-pink-200 text-stone-600">${t.cur} / ${t.goal}</span>
-                ${t.canReroll ? `<button id="btn-dq-reroll" class="text-[10px] font-black text-indigo-600 underline">🎲 免費換題(1次)</button>` : ""}
-              </div>
-            </div>
-            ${rightHtml}
-          </div>
-        `;
-      }).join("");
-
-      const chests = [
-        { score: 50, icon: "🥉", label: "50分銅箱", desc: "+40⭐" },
-        { score: 75, icon: "🥈", label: "75分銀箱", desc: "+60⭐ +🥚2" },
-        { score: 100, icon: "👑", label: "100分金箱", desc: "蓋章 +80⭐ +100EXP" }
-      ];
-      const chestsHtml = chests.map(c => {
-        const unlocked = activityScore >= c.score;
-        const claimed = d.claimedChests.includes(c.score);
-        return `
-          <button data-chest-score="${c.score}" ${(!unlocked || claimed) ? "disabled" : ""} class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-75" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm" : "bg-white border-stone-200 opacity-65")}">
-            <div class="text-lg">${claimed ? "✅" : c.icon}</div>
-            <div class="text-[11px] font-black text-stone-800">${c.label}</div>
-            <div class="text-[10px] font-bold ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : c.desc}</div>
-          </button>
-        `;
-      }).join("");
-
-      const stampsHtml = Array.from({ length: 7 }, (_, i) => {
-        const filled = i < cyclePos;
-        return `<div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl border-2 ${filled ? "bg-amber-200 border-amber-400" : "bg-stone-100 border-stone-200"} flex items-center justify-center text-lg">${filled ? "🐾" : (i === 4 || i === 6 ? "🎁" : i + 1)}</div>`;
-      }).join("");
-
-      const weeklyList = [
-        { id: "w1", icon: "📝", name: "本週累計答對 60 題", cur: Math.min(60, w.correctCnt || 0), goal: 60, desc: "+200 ⭐", stars: 200, egg: 0, item: false },
-        { id: "w2", icon: "🌈", name: "本週挑戰 3 種以上不同學科", cur: Math.min(3, (w.subjects || []).length), goal: 3, desc: "+150 ⭐ +🥚5", stars: 150, egg: 5, item: false },
-        { id: "w3", icon: "🔥", name: "本週上線闖關或打卡滿 4 天", cur: Math.min(4, (w.activeDays || []).length), goal: 4, desc: "+300 ⭐ +道具", stars: 300, egg: 0, item: true }
-      ];
-      const sortedWeekly = [...weeklyList].sort((a, b) => {
-        const ra = (w.claimed || []).includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
-        const rb = (w.claimed || []).includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
-        return rb - ra;
-      });
-      const weeklyHtml = sortedWeekly.map(wq => {
-        const done = wq.cur >= wq.goal;
-        const claimed = (w.claimed || []).includes(wq.id);
-        return `
-          <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50/70 border-emerald-200 opacity-80" : (done ? "bg-indigo-50 border-indigo-400" : "bg-white border-sky-200")} flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-black text-stone-800">${wq.icon} ${wq.name}</div>
-              <div class="text-[11px] font-bold text-indigo-700 mt-0.5">${wq.desc}｜進度 ${wq.cur}/${wq.goal}</div>
-            </div>
-            ${claimed
-              ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-black shrink-0">✅ 已領</span>`
-              : (done
-                ? `<button data-wq-claim="${wq.id}" class="wq-claim-btn sanrio-btn px-2.5 py-1 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-[11px] font-black shrink-0">🎁 領大獎</button>`
-                : `<span class="px-2 py-1 rounded-xl bg-stone-100 text-stone-500 text-[10px] font-black shrink-0">進行中</span>`)}
-          </div>
-        `;
-      }).join("");
-
-      const claimableTaskCnt = tasks.filter(t => t.cur >= t.goal && !d.claimedTasks.includes(t.id)).length;
-      const projScore = Math.min(100, (d.claimedTasks.length + claimableTaskCnt) * 25);
-      const claimableChestCnt = [50, 75, 100].filter(sc => projScore >= sc && !d.claimedChests.includes(sc)).length;
-      const claimableWeeklyCnt = weeklyList.filter(wq => wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)).length;
-      const totalClaimableAll = claimableTaskCnt + claimableChestCnt + claimableWeeklyCnt;
-      const oneClickBannerHtml = window._lastDailyClaimSummary ? `<div class="p-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-900 text-center">${escapeHtmlSafe(window._lastDailyClaimSummary)}</div>` : "";
-      window._lastDailyClaimSummary = "";
-
-      showModal("📖 冒險手冊｜每日＆每週委託", `
-        ${getBookHubBar("daily")}
-        <div class="space-y-3 mt-2">
-          ${oneClickBannerHtml}
-          ${totalClaimableAll > 0 ? `
-            <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5">
-              🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項：每日＋寶箱＋每週）
-            </button>` : ""}
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
-            <div class="flex items-center justify-between text-xs font-black text-amber-950">
-              <span>⚡ 今日活躍度：${activityScore} / 100</span>
-              <span class="text-[11px] text-pink-700">100 分金箱自動蓋今日印章！</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-white border border-amber-200 overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all" style="width:${activityScore}%;"></div>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5">${chestsHtml}</div>
-          </div>
-
-          <div class="space-y-2">${tasksHtml}</div>
-
-          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-2">
-            <div class="text-xs sm:text-sm font-black text-amber-900">🐾 7 日集點卡（累計 ${stampCount} 天｜第 5 天 +100⭐、第 7 天送週全勤禮包）</div>
-            <div class="flex flex-wrap justify-center gap-1.5">${stampsHtml}</div>
-          </div>
-
-          <div class="p-3 rounded-2xl bg-sky-50/80 border-2 border-sky-200 space-y-2">
-            <div class="flex items-center justify-between text-xs sm:text-sm font-black text-sky-900">
-              <span>🏆 每週大委託（每週一自動刷新）</span>
-              <span class="text-[10px] text-sky-700">本週起日 ${w.weekKey}</span>
-            </div>
-            <div class="space-y-1.5">${weeklyHtml}</div>
-          </div>
-        </div>
-      `, false, { closeLabel: "🗺️ 返回地圖" });
-
-      bindBookHubBar();
-
-      const claimAllDailyBtn = document.getElementById("btn-daily-claim-all");
-      if (claimAllDailyBtn) {
-        claimAllDailyBtn.addEventListener("click", () => {
-          let cnt = 0, sumStars = 0, sumEgg = 0, sumExp = 0, gotItem = 0, stampedNow = false;
-          // 1. Claim all completed daily tasks
-          tasks.forEach(t => {
-            if (t.cur >= t.goal && !d.claimedTasks.includes(t.id)) {
-              d.claimedTasks.push(t.id);
-              state.stars = (state.stars || 0) + (t.rewardStars || 0);
-              sumStars += (t.rewardStars || 0);
-              if (t.rewardEgg && typeof addPetEggProgress === "function") { addPetEggProgress(t.rewardEgg); sumEgg += t.rewardEgg; }
-              if (t.rewardExp) { grantExp(t.rewardExp); sumExp += t.rewardExp; }
-              cnt++;
-            }
-          });
-          // 2. Cascade: recompute activityScore and claim all newly unlocked chests (50/75/100) + auto-stamp!
-          const newScore = Math.min(100, d.claimedTasks.length * 25);
-          [50, 75, 100].forEach(sc => {
-            if (newScore >= sc && !d.claimedChests.includes(sc)) {
-              d.claimedChests.push(sc);
-              cnt++;
-              if (sc === 50) { state.stars += 40; sumStars += 40; }
-              else if (sc === 75) { state.stars += 60; sumStars += 60; if (typeof addPetEggProgress === "function") { addPetEggProgress(2); sumEgg += 2; } }
-              else if (sc === 100) {
-                state.stars += 80; sumStars += 80; grantExp(100); sumExp += 100;
-                if (!d.stampedDates.includes(d.date)) {
-                  d.stampedDates.push(d.date);
-                  if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
-                  stampedNow = true;
-                  const totalSt = d.stampedDates.length;
-                  if (totalSt % 7 === 5) { state.stars += 100; sumStars += 100; }
-                  if (totalSt % 7 === 0) {
-                    state.stars += 250; sumStars += 250;
-                    if (typeof addPetEggProgress === "function") { addPetEggProgress(5); sumEgg += 5; }
-                    if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
-                  }
-                }
-              }
-            }
-          });
-          // 3. Claim all completed weekly quests
-          weeklyList.forEach(wq => {
-            if (wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)) {
-              w.claimed.push(wq.id);
-              state.weeklyQuestsDone = (state.weeklyQuestsDone || 0) + 1;
-              state.stars += (wq.stars || 0); sumStars += (wq.stars || 0);
-              if (wq.egg && typeof addPetEggProgress === "function") { addPetEggProgress(wq.egg); sumEgg += wq.egg; }
-              if (wq.item && typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
-              cnt++;
-            }
-          });
-          if (cnt > 0) {
-            const parts = [];
-            if (sumStars > 0) parts.push(`+${sumStars} ⭐`);
-            if (sumExp > 0) parts.push(`+${sumExp} EXP`);
-            if (sumEgg > 0) parts.push(`🥚 孵蛋 +${sumEgg}`);
-            if (gotItem > 0) parts.push(`🎒 道具 +${gotItem}`);
-            if (stampedNow) parts.push("🐾 今日印章已蓋！");
-            window._lastDailyClaimSummary = `🎉 一鍵領完 ${cnt} 項獎勵！共獲得 ${parts.join("、")}`;
-            if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
-            saveState();
-            renderHUD();
-            SFX.win();
-            openDailyModal();
-          }
-        });
-      }
-
-      const rerollBtn = document.getElementById("btn-dq-reroll");
-      if (rerollBtn) {
-        rerollBtn.addEventListener("click", () => {
-          SFX.click();
-          d.rerollUsed = true;
-          d.rerollSeed = (d.rerollSeed || 0) + 1;
-          saveState();
-          openDailyModal();
-        });
-      }
-
-      document.querySelectorAll(".dq-go-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          SFX.click();
-          const go = btn.getAttribute("data-dq-go");
-          closeModal();
-          if (go === "cottage") openShopAndCottageModal();
-          else if (go === "purify") startPurifyMode();
-          else if (go && go.startsWith("subj:")) openSubjectStagesModal(go.slice(5));
-        });
-      });
-
-      document.querySelectorAll(".dq-claim-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const tid = btn.getAttribute("data-dq-claim");
-          const t = tasks.find(x => x.id === tid);
-          if (!t || t.cur < t.goal || d.claimedTasks.includes(tid)) return;
-          d.claimedTasks.push(tid);
-          state.stars = (state.stars || 0) + t.rewardStars;
-          if (t.rewardEgg && typeof addPetEggProgress === "function") addPetEggProgress(t.rewardEgg);
-          if (t.rewardExp) grantExp(t.rewardExp);
-          saveState();
-          renderHUD();
-          SFX.win();
-          openDailyModal();
-        });
-      });
-
-      document.querySelectorAll(".dq-chest-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const sc = Number(btn.getAttribute("data-chest-score"));
-          if (activityScore < sc || d.claimedChests.includes(sc)) return;
-          d.claimedChests.push(sc);
-          if (sc === 50) {
-            state.stars += 40;
-          } else if (sc === 75) {
-            state.stars += 60;
-            if (typeof addPetEggProgress === "function") addPetEggProgress(2);
-          } else if (sc === 100) {
-            state.stars += 80;
-            grantExp(100);
-            if (!d.stampedDates.includes(d.date)) {
-              d.stampedDates.push(d.date);
-              if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
-              const totalSt = d.stampedDates.length;
-              if (totalSt % 7 === 5) state.stars += 100;
-              if (totalSt % 7 === 0) {
-                state.stars += 250;
-                if (typeof addPetEggProgress === "function") addPetEggProgress(5);
-                if (typeof grantRandomBattleItem === "function") grantRandomBattleItem();
-              }
-            }
-          }
-          if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
-          saveState();
-          renderHUD();
-          SFX.win();
-          openDailyModal();
-        });
-      });
-
-      document.querySelectorAll(".wq-claim-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const wid = btn.getAttribute("data-wq-claim");
-          const wq = weeklyList.find(x => x.id === wid);
-          if (!wq || wq.cur < wq.goal || w.claimed.includes(wid)) return;
-          w.claimed.push(wid);
-          state.weeklyQuestsDone = (state.weeklyQuestsDone || 0) + 1;
-          state.stars += wq.stars;
-          if (wq.egg && typeof addPetEggProgress === "function") addPetEggProgress(wq.egg);
-          if (wq.item && typeof grantRandomBattleItem === "function") grantRandomBattleItem();
-          if (typeof confetti === "function") confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
-          saveState();
-          renderHUD();
-          SFX.win();
-          openDailyModal();
-        });
-      });
-    }
-
     function calcDepthZ(bottomPct) {
       return Math.max(5, Math.min(58, Math.round(55 - bottomPct)));
     }
@@ -10384,6 +10091,11 @@
       const scheduleStep = (key, delayMs) => {
         addCottageTimer(() => {
           if (!cottageWalkActive) return;
+          const now = Date.now();
+          if (now < cottagePartyUntil) {
+            scheduleStep(key, (cottagePartyUntil - now) + 450 + Math.random() * 900);
+            return;
+          }
           const el = document.getElementById(idMap[key]);
           if (!el) return;
 
@@ -10439,7 +10151,10 @@
             }, 920 + glideMs);
             addCottageTimer(() => {
               if (!cottageWalkActive) return;
-              if (inner) inner.classList.remove("cottage-flying");
+              if (inner) {
+                inner.classList.remove("cottage-flying");
+                if (Date.now() < cottagePartyUntil) inner.classList.add("cottage-party-dance");
+              }
               scheduleStep(key, 1900 + Math.random() * 2000);
             }, 1880 + glideMs);
             return;
@@ -10519,7 +10234,12 @@
 
           addCottageTimer(() => {
             if (!cottageWalkActive) return;
-            if (inner) inner.classList.remove("cottage-waddling");
+            if (inner) {
+              inner.classList.remove("cottage-waddling");
+              if (Date.now() < cottagePartyUntil && !inner.classList.contains("cottage-flying")) {
+                inner.classList.add("cottage-party-dance");
+              }
+            }
             for (const ok of otherKeys) {
               const ox = (cottagePos[ok] && cottagePos[ok].left) || 99;
               if (Math.abs(nextX - ox) < 19 && Math.random() < 0.45) {
@@ -10548,22 +10268,31 @@
       const schedulePartyLoop = () => {
         addCottageTimer(() => {
           if (!cottageWalkActive) return;
+          const partyDur = 7500;
+          cottagePartyUntil = Date.now() + partyDur;
           const els = Object.values(idMap).map(id => document.getElementById(id)).filter(Boolean);
-          els.forEach((hEl, i) => {
-            const inn = hEl.querySelector(".pet-inner");
-            if (inn && !inn.classList.contains("cottage-flying")) {
-              inn.classList.remove("cottage-nap");
-              hEl.dataset.eggState = "";
-              inn.classList.add("cottage-party-dance");
-              spawnFloatingCottageFx(hEl, i % 2 === 0 ? "notePink" : "noteSky");
-            }
-          });
+          const triggerPartyWave = (waveIdx) => {
+            if (!cottageWalkActive || Date.now() >= cottagePartyUntil) return;
+            els.forEach((hEl, i) => {
+              const inn = hEl.querySelector(".pet-inner");
+              if (inn && !inn.classList.contains("cottage-flying")) {
+                inn.classList.remove("cottage-nap", "cottage-spin-flip", "cottage-waddling");
+                hEl.dataset.eggState = "";
+                inn.classList.add("cottage-party-dance");
+                spawnFloatingCottageFx(hEl, (i + waveIdx) % 2 === 0 ? "notePink" : "noteSky");
+              }
+            });
+          };
+          triggerPartyWave(0);
+          addCottageTimer(() => triggerPartyWave(1), 2400);
+          addCottageTimer(() => triggerPartyWave(2), 4800);
           addCottageTimer(() => {
+            cottagePartyUntil = 0;
             els.forEach(hEl => {
               const inn = hEl.querySelector(".pet-inner");
               if (inn) inn.classList.remove("cottage-party-dance");
             });
-          }, 3400);
+          }, partyDur);
           schedulePartyLoop();
         }, 36000);
       };
@@ -11103,6 +10832,9 @@
             if (inner) {
               inner.classList.remove("cottage-waddling");
               inner.style.transform = `scaleX(${cottagePos[pkey].face})`;
+              if (Date.now() < cottagePartyUntil && !inner.classList.contains("cottage-flying")) {
+                inner.classList.add("cottage-party-dance");
+              }
             }
 
             if (moved) {
@@ -11114,7 +10846,11 @@
               const today = getTodayStr();
               if (!state.petTouch || state.petTouch.date !== today) state.petTouch = { date: today, count: 0 };
               const isCinnTapped = cottageRoleHeroes[pkey] === "cinnamon";
-              if (isCinnTapped && state.cinnamonDailyGiftDate !== today) {
+              if (Date.now() < cottagePartyUntil && !(isCinnTapped && state.cinnamonDailyGiftDate !== today)) {
+                spawnFloatingCottageFx(pEl, "heartPink");
+                spawnFloatingCottageFx(pEl, "noteSky");
+                showCottageBubble("🎵 大家一起唱！小夥伴們超開心～");
+              } else if (isCinnTapped && state.cinnamonDailyGiftDate !== today) {
                 state.cinnamonDailyGiftDate = today;
                 state.stars = (state.stars || 0) + 5;
                 state.bondExp = (state.bondExp || 0) + 1;
@@ -23123,7 +22859,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.21";
+    const APP_VERSION = "v6.4.22";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23231,7 +22967,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.21"></script>
+  <script src="english_arcade.js?v=6.4.22"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
