@@ -1,4 +1,4 @@
-const APP_CACHE = "sanrio-rpg-app-v6-4-12";
+const APP_CACHE = "sanrio-rpg-app-v6-4-13";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const CORE_PRECACHE_URLS = [
   "./",
@@ -81,7 +81,7 @@ self.addEventListener("fetch", (event) => {
       caches.open(ASSET_CACHE).then((cache) =>
         cache.match(req, { ignoreVary: true }).then((hit) => {
           if (hit) return hit;
-          return fetch(req).then((res) => {
+          return fetch(req, url.search ? { cache: "no-cache" } : undefined).then((res) => {
             if (res && res.status === 200 && res.type === "basic") {
               cache.put(req, res.clone()).catch(() => {});
             }
