@@ -2747,7 +2747,7 @@
     ];
 
     const COTTAGE_THEMES = [
-      { id: "bg_default",      name: "🏠 粉彩溫馨小屋",   shortIcon: "🏠", shortName: "主屋",     teaName: "🍰 溫馨下午茶派對", wishName: "🌠 小屋許願流星籤", price: 0,    img: ASSETS.cottageBg, desc: "經典的粉紅蕾絲窗簾與溫暖木質地板小屋。" },
+      { id: "bg_default",      name: "🏠 粉彩溫馨小屋",   shortIcon: "🏠", shortName: "溫馨小屋",     teaName: "🍰 溫馨下午茶派對", wishName: "🌠 小屋許願流星籤", price: 0,    img: ASSETS.cottageBg, desc: "經典的粉紅蕾絲窗簾與溫暖木質地板小屋。" },
       { id: "bg_dessert_cafe", name: "🍰 焦糖布丁甜點吧", shortIcon: "🍰", shortName: "甜點吧",   teaName: "🍰 焦糖下午茶派對", wishName: "🌠 甜點許願流星籤", price: 0, roomOnly: "room2", img: ASSETS.room_dessert_cafe, desc: "解鎖 2 號焦糖甜點吧附贈的專屬溫暖甜點咖啡廳背景！" },
       { id: "bg_star_balcony", name: "🔭 星夜觀星陽台",   shortIcon: "🔭", shortName: "觀星台",   teaName: "✨ 星夜下午茶派對", wishName: "🌠 觀星許願流星籤", price: 0, roomOnly: "room3", img: ASSETS.room_star_balcony, desc: "解鎖 3 號星夜觀星陽台附贈的專屬流星夜景背景！" },
       { id: "bg_camping",      name: "🏕️ 星空露營營地",   shortIcon: "🏕️", shortName: "星空營地", teaName: "🏕️ 營火野餐下午茶", wishName: "🌠 營地許願流星籤", price: 2000, img: "./assets/bg_camping.webp", desc: "夢幻紫藍星空、小帳篷與溫馨木棧板草地營地！" },
@@ -6100,11 +6100,11 @@
         btn.className = "sanrio-btn bg-orange-50 border-2 border-orange-200 text-orange-500 rounded-full px-3 py-1 text-xs font-black opacity-80 cursor-not-allowed";
       } else if (battle.answered) {
         btn.disabled = true;
-        btn.textContent = hasFreeHint ? `💡 免費提示 (${left})` : `💡 提示 (${left})`;
+        btn.textContent = `💡 提示 (${left})`;
         btn.className = "sanrio-btn bg-stone-100 border-2 border-stone-200 text-stone-400 rounded-full px-3 py-1 text-xs font-black opacity-75 cursor-not-allowed";
       } else {
         btn.disabled = false;
-        btn.textContent = hasFreeHint ? `🛡️ 免費提示 (${left})` : `💡 提示 (${left})`;
+        btn.textContent = hasFreeHint ? `🛡️ 提示 (${left})` : `💡 提示 (${left})`;
         btn.className = hasFreeHint
           ? "sanrio-btn bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 rounded-full px-3 py-1 text-xs font-black"
           : "sanrio-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 rounded-full px-3 py-1 text-xs font-black";
@@ -7015,6 +7015,7 @@
           </div>`;
       }
 
+      const hasBossChest = !!(battle.mode === "stage" && battle.stage && battle.stage.isBoss && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0);
       showModal("🎉 冒險勝利結算", `
         <div class="text-center space-y-3.5">
           ${(() => {
@@ -7031,13 +7032,11 @@
           </div>
           <div>
             <div class="text-xl font-black text-pink-600">${battle.stage.name} ${battle.mode === "stage" ? (isKilled ? "⚔️ 完美擊破！" : "🛡️ 成功擊退！") : "通關完成！"}</div>
-            <p class="text-sm text-stone-600 mt-1">
-              獲得 <strong class="text-amber-600">+${earnedStars} 顆星星</strong>
-              ${isRevStar ? `（複習 30%）` : ""}
-              ${tierMult > 1 ? `（${battle.stage.tier === "hero" ? "英雄 2.5x" : "菁英 1.5x"}）` : ""}
-              ${tb.starPct > 0 ? `（含寶物 +${tb.starPct}%）` : ""}
-              ${expRes.added > 0 ? `｜<strong class="text-pink-600">+${expRes.added} EXP</strong>` : ""}
-            </p>
+            <div class="flex items-center justify-center gap-2 mt-2 flex-wrap">
+              <span class="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-sm font-black">⭐ +${earnedStars} 星星</span>
+              ${expRes.added > 0 ? `<span class="px-3 py-1 rounded-full bg-pink-100 border border-pink-300 text-pink-700 text-sm font-black">✨ +${expRes.added} EXP</span>` : ""}
+            </div>
+            ${(isRevStar || tierMult > 1 || tb.starPct > 0) ? `<div class="text-[11px] font-bold text-stone-500 mt-1">${[isRevStar ? "複習 30%" : "", tierMult > 1 ? (battle.stage.tier === "hero" ? "英雄 2.5x" : "菁英 1.5x") : "", tb.starPct > 0 ? `寶物 +${tb.starPct}%` : ""].filter(Boolean).join(" ・ ")}</div>` : ""}
             ${expRes.levelsGained > 0 ? `<div class="mt-2 p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-950">🎉 勇者升級！Lv.${expRes.oldLevel} ➜ Lv.${expRes.newLevel}（${getTitleForLevel(expRes.newLevel)}），贈送升級賀禮 +${expRes.giftStars} ⭐！</div>` : ""}
             ${expRes.paragonChests > 0 ? `<div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-800">👑 晉升巔峰星階 ★${state.paragonStars || 1}（寶箱 ×${expRes.paragonChests}）！獲得 +${expRes.paragonChests * 150} ⭐、🥚 孵蛋 +${expRes.paragonChests * 3}、${(expRes.paragonItems || []).join("、")}！</div>` : ""}
           </div>
@@ -7048,7 +7047,7 @@
             <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-sm font-bold text-emerald-900">
               🏆 解鎖新成就：${newlyUnlocked.map(a => `${a.icon} ${a.title}`).join("、")}
             </div>` : ""}
-          ${(battle.mode === "stage" && battle.stage && battle.stage.isBoss && getBossChestQuotaLeft() > 0) ? `
+          ${hasBossChest ? `
             <div id="boss-chest-panel" class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-yellow-50 border-2 border-amber-300 space-y-2">
               <div class="flex items-center justify-between gap-2 text-xs font-black text-amber-900">
                 <span>🎁 Boss 幸運布丁箱（3 選 1 開大獎！）</span>
@@ -7064,8 +7063,8 @@
               </div>
               <div id="boss-chest-result" class="hidden text-xs font-black text-emerald-700 bg-white/90 rounded-xl px-2.5 py-1.5 border border-emerald-200"></div>
             </div>` : ""}
-          <button id="btn-win-back" class="sanrio-btn w-full py-2.5 rounded-2xl ${(isBossWin && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0) ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-pink-500 hover:bg-pink-600 text-white"} font-black text-base">
-            ${(isBossWin && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0) ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
+          <button id="btn-win-back" class="sanrio-btn w-full py-2.5 rounded-2xl ${hasBossChest ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-pink-500 hover:bg-pink-600 text-white"} font-black text-base">
+            ${hasBossChest ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
           </button>
         </div>
       `);
@@ -8025,8 +8024,8 @@
         btn.addEventListener("click", () => {
           SFX.click();
           const aid = btn.dataset.wallArt;
-          state.wallArt = (state.wallArt === aid) ? "" : aid;
-          saveState();
+          const curW = resolveWallArtObj(state.wallArt);
+          setActiveRoomWallArt((curW && curW.id === aid) ? "" : aid);
           openStarHubModal();
         });
       });
@@ -8034,32 +8033,7 @@
       document.querySelectorAll(".art-zoom-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           SFX.click();
-          const aid = btn.dataset.artId;
-          const a = ART_CARDS.find(x => x.id === aid);
-          if (!a) return;
-          const isWall = state.wallArt === a.id;
-          showModal(`${a.title}（${a.rarity} 珍藏卡）`, `
-            <div class="space-y-3 text-center">
-              <img referrerpolicy="no-referrer" src="${a.img}" alt="${a.title}" class="w-full rounded-2xl border-2 border-pink-200 shadow-md" />
-              <p class="text-sm font-bold text-stone-700 bg-pink-50/70 p-3 rounded-2xl border border-pink-200">📖 ${a.story}</p>
-              <div class="flex justify-center gap-2">
-                <button id="btn-zoom-wall" class="sanrio-btn px-4 py-2 rounded-xl text-xs font-black ${isWall ? "bg-stone-200 text-stone-700" : "bg-pink-500 text-white"}">${isWall ? "撤下小屋掛畫" : "🖼️ 掛在小屋牆上"}</button>
-                <button id="btn-zoom-back" class="sanrio-btn px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">↩️ 返回相簿</button>
-              </div>
-            </div>
-          `, false, { closeLabel: "↩️ 回相簿", onClose: () => { starHubTab = "art"; openStarHubModal(); } });
-          document.getElementById("btn-zoom-wall").addEventListener("click", () => {
-            SFX.click();
-            state.wallArt = isWall ? "" : a.id;
-            saveState();
-            starHubTab = "art";
-            openStarHubModal();
-          });
-          document.getElementById("btn-zoom-back").addEventListener("click", () => {
-            SFX.click();
-            starHubTab = "art";
-            openStarHubModal();
-          });
+          openArtGalleryModal(btn.dataset.artId, false);
         });
       });
 
@@ -9225,7 +9199,9 @@
       const previewBg = (typeof previewBgId !== "undefined" && previewBgId) ? COTTAGE_THEMES.find(x => x.id === previewBgId) : null;
       const curBgObj = previewBg || COTTAGE_THEMES.find(x => x.id === (state.activeBg || "bg_default")) || COTTAGE_THEMES[0];
       const activeBgUrl = curBgObj.img;
-      const wallArtObj = (state.wallArt && (state.ownedArts || []).includes(state.wallArt)) ? ART_CARDS.find(a => a.id === state.wallArt) : null;
+      const wallArtObj = resolveWallArtObj(state.wallArt);
+      const wallArtPos = getActiveRoomWallArtPos();
+      const wallArtW = WALL_ART_SIZE_WIDTH[wallArtPos.size] || 21;
 
       const displayFurnitureIds = [...(state.placedFurniture || [])];
       if (previewItem && previewItem.type === "furniture" && !displayFurnitureIds.includes(previewItem.id)) {
@@ -9282,7 +9258,7 @@
       ` : "");
 
       const hasCinnShop = !!(state && state.cinnamonUnlocked);
-      if (!hasCinnShop && shopTab === "cinnamon") shopTab = "all";
+      if (shopTab === "all" || shopTab === "furniture" || (!hasCinnShop && shopTab === "cinnamon")) shopTab = "room";
       const visibleShopPool = hasCinnShop ? SHOP_ITEMS : SHOP_ITEMS.filter(item => item.owner !== "cinnamon");
       const filteredShop = visibleShopPool.filter(item => {
         if (shopTab === "purin") return item.owner === "purin" || item.owner === "all";
@@ -9294,7 +9270,6 @@
       });
 
       const shopTabList = [
-        ["all", "全部"],
         ["purin", "🍮 布丁狗"],
         ["pochacco", "🐾 帕恰狗"],
         ...(hasCinnShop ? [["cinnamon", "☁️ 大耳狗"]] : []),
@@ -9303,7 +9278,7 @@
         ["bag", "🎒 道具"]
       ];
       const shopTabsHtml = shopTabList.map(([k, lbl]) => `
-        <button data-shop-tab="${k}" class="shop-tab-btn px-2.5 py-1 rounded-full text-xs font-black border ${shopTab === k ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${lbl}</button>
+        <button data-shop-tab="${k}" class="shop-tab-btn py-1.5 px-1.5 rounded-full text-xs font-black border text-center whitespace-nowrap ${shopTab === k ? "bg-pink-500 text-white border-pink-600 shadow-xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${lbl}</button>
       `).join("");
 
       const isHeroTab = (shopTab === "purin" || shopTab === "pochacco" || shopTab === "cinnamon");
@@ -9344,10 +9319,8 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-              <button data-preview-id="${item.id}" class="shop-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPreviewing ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">
-                ${isPreviewing ? "👁️ 預覽中" : "👁️ 預覽"}
-              </button>
-              <button data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black ${btnClass}">${btnLabel}</button>
+              ${!owned ? `<button data-preview-id="${item.id}" class="shop-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPreviewing ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">${isPreviewing ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
+              <button data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${btnClass}">${btnLabel}</button>
             </div>
           </div>
         `;
@@ -9377,7 +9350,18 @@
           ${accsList.map(renderShopCard).join("")}
         `;
       } else {
-        itemsHtml = filteredShop.map(renderShopCard).join("");
+        const ownedList = filteredShop.filter(it => (state.ownedItems || []).includes(it.id));
+        const unownedList = filteredShop.filter(it => !(state.ownedItems || []).includes(it.id));
+        const furnCtrlBar = (shopTab === "room") ? `
+          <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
+            <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border ${furnLocked ? "bg-emerald-500 border-emerald-600 text-white" : "bg-sky-500 border-sky-600 text-white"}">${furnLocked ? "🔒 鎖定中" : "🔓 佈置中"}</button>
+            ${!furnLocked ? `<button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1">↺ 重設位置</button>` : ""}
+            <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 ml-auto">${wallArtObj ? "🖼️ 更換掛畫" : "🖼️ 掛上畫作"}</button>
+          </div>
+        ` : "";
+        itemsHtml = furnCtrlBar
+          + ownedList.map(renderShopCard).join("")
+          + (unownedList.length ? `<div class="text-xs font-black text-amber-800 px-1 pt-2">✨ 逛逛還沒買的新品</div>` + unownedList.map(renderShopCard).join("") : "");
       }
 
       const ownedBgs = state.ownedBgs || ["bg_default"];
@@ -9389,8 +9373,8 @@
       const roomSignCardHtml = signUnlocked ? `
         <div class="p-3 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-pink-50/90 to-amber-50/80 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-black text-pink-900">✏️ 秘密基地門牌（目前：${curRoomDisp.icon} ${curRoomDisp.name}）</span>
-            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">永久免費改名</span>
+            <span class="text-xs font-black text-pink-900 truncate">✏️ 秘密門牌・${curRoomDisp.icon} ${curRoomDisp.name}</span>
+            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">✓ 免費改名</span>
           </div>
           <div class="flex flex-wrap gap-1">
             ${ROOM_SIGN_ICONS.map(ic => `
@@ -9406,14 +9390,17 @@
       ` : `
         <div class="p-3 rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50/90 to-pink-50/70 flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-xs font-black text-amber-900">✏️ 秘密基地門牌（目前自動跟隨場景：${curRoomDisp.icon} ${curRoomDisp.name}）</div>
+            <div class="text-xs font-black text-amber-900">✏️ 秘密門牌・${curRoomDisp.icon} ${curRoomDisp.name}</div>
             <div class="text-[11px] text-stone-600">解鎖一次，3 間基地永久免費自訂可愛名字與圖示！</div>
           </div>
           <button id="btn-unlock-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl ${(state.stars || 0) >= ROOM_SIGN_UNLOCK_COST ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-stone-200 text-stone-500"} text-xs font-black shrink-0">⭐ ${ROOM_SIGN_UNLOCK_COST} 解鎖</button>
         </div>
       `;
-      const bgThemesHtml = roomSignCardHtml + COTTAGE_THEMES.map(bg => {
-        const owned = ownedBgs.includes(bg.id) || (bg.price === 0 && !bg.honorOnly && !bg.roomOnly);
+      const isBgOwned = (bg) => ownedBgs.includes(bg.id) || (bg.price === 0 && !bg.honorOnly && !bg.roomOnly);
+      const ownedBgList = COTTAGE_THEMES.filter(isBgOwned);
+      const unownedBgList = COTTAGE_THEMES.filter(bg => !isBgOwned(bg));
+      const renderBgCard = (bg) => {
+        const owned = isBgOwned(bg);
         const active = (state.activeBg || "bg_default") === bg.id;
         const isPrev = previewBg && previewBg.id === bg.id;
         return `
@@ -9426,12 +9413,15 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-              <button data-preview-bg="${bg.id}" class="bg-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPrev ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">${isPrev ? "👁️ 預覽中" : "👁️ 預覽"}</button>
+              ${!owned ? `<button data-preview-bg="${bg.id}" class="bg-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPrev ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">${isPrev ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
               <button data-bg-id="${bg.id}" class="bg-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${active ? "bg-emerald-500 text-white" : (owned ? "bg-pink-500 text-white" : ((bg.honorOnly || bg.roomOnly) ? "bg-stone-200 text-stone-500" : "bg-amber-400 text-amber-950"))}">${active ? "✓ 使用中" : (owned ? "🏡 套用場景" : (bg.honorOnly ? "🔒 榮譽通行證訂製" : (bg.roomOnly ? (bg.roomOnly === "room2" ? "🔒 擴建 2 號房解鎖" : "🔒 擴建 3 號房解鎖") : `⭐ ${bg.price} 購買`)))}</button>
             </div>
           </div>
         `;
-      }).join("");
+      };
+      const bgThemesHtml = roomSignCardHtml
+        + ownedBgList.map(renderBgCard).join("")
+        + (unownedBgList.length ? `<div class="text-xs font-black text-amber-800 px-1 pt-2">✨ 逛逛還沒買的新場景</div>` + unownedBgList.map(renderBgCard).join("") : "");
 
       const cbShop = getCollectionBonuses();
       const hasPlaced = (state.placedFurniture || []).length > 0;
@@ -9513,7 +9503,7 @@
                 <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
                 ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
                 ${wallArtObj ? `
-                  <div id="cottage-wall-frame" title="點擊欣賞：${wallArtObj.title}" class="absolute top-[11%] right-[14%] w-[21%] aspect-[4/3] z-[4] rounded-lg border-[3px] border-amber-200 bg-white p-0.5 shadow-md cursor-pointer">
+                  <div id="cottage-wall-frame" title="${furnLocked ? "點擊欣賞：" + wallArtObj.title : "點擊欣賞・按住拖曳移動位置"}" style="left:${wallArtPos.left}%; top:${wallArtPos.top}%; width:${wallArtW}%; touch-action:none;" class="absolute aspect-[4/3] z-[12] rounded-lg border-[3px] border-amber-200 bg-white p-0.5 shadow-md ${furnLocked ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}">
                     <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" class="w-full h-full object-cover rounded-[4px] pointer-events-none" />
                   </div>
                 ` : ""}
@@ -9558,12 +9548,6 @@
             <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
             <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
             <button id="btn-open-title-studio" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black whitespace-nowrap shrink-0">👑 稱號</button>
-            ${hasPlaced ? `
-              <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1.5 text-[11px] font-black whitespace-nowrap shrink-0 border ${furnLocked ? "bg-emerald-500 border-emerald-600 text-white" : "bg-sky-500 border-sky-600 text-white"}">
-                ${furnLocked ? "🔒 鎖定中" : "🔓 佈置中"}
-              </button>
-              ${!furnLocked ? `<button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1.5 text-[11px] font-black whitespace-nowrap shrink-0">↩️ 還原</button>` : ""}
-            ` : ""}
           </div>
 
           ${cottageRoomExtrasHtml}
@@ -9601,7 +9585,7 @@
               </div>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5">${shopTabsHtml}</div>
+          <div class="grid grid-cols-3 gap-1.5">${shopTabsHtml}</div>
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
         </div>
       `, true, { closeLabel: "🗺️ 返回地圖" });
@@ -9804,11 +9788,48 @@
 
       const wallFrame = document.getElementById("cottage-wall-frame");
       if (wallFrame && wallArtObj) {
-        wallFrame.addEventListener("click", (e) => {
+        wallFrame.addEventListener("pointerdown", (e) => {
           e.stopPropagation();
-          SFX.click();
-          starHubTab = "art";
-          openStarHubModal();
+          if (state.furnitureLocked) {
+            SFX.click();
+            openArtGalleryModal(wallArtObj.id, true);
+            return;
+          }
+          const stg = document.getElementById("cottage-stage");
+          if (!stg) return;
+          e.preventDefault();
+          const rect = stg.getBoundingClientRect();
+          const curP = getActiveRoomWallArtPos();
+          const startX = e.clientX, startY = e.clientY;
+          let moved = false;
+          wallFrame.setPointerCapture(e.pointerId);
+          const onMove = (ev) => {
+            const dx = ((ev.clientX - startX) / rect.width) * 100;
+            const dy = ((ev.clientY - startY) / rect.height) * 100;
+            if (Math.abs(ev.clientX - startX) > 6 || Math.abs(ev.clientY - startY) > 6) moved = true;
+            if (!moved) return;
+            const nl = Math.max(3, Math.min(97 - wallArtW, Math.round((curP.left + dx) * 10) / 10));
+            const nt = Math.max(4, Math.min(48, Math.round((curP.top + dy) * 10) / 10));
+            wallFrame.style.left = `${nl}%`;
+            wallFrame.style.top = `${nt}%`;
+            wallFrame._nl = nl;
+            wallFrame._nt = nt;
+          };
+          const onUp = () => {
+            wallFrame.removeEventListener("pointermove", onMove);
+            wallFrame.removeEventListener("pointerup", onUp);
+            wallFrame.removeEventListener("pointercancel", onUp);
+            if (moved && typeof wallFrame._nl === "number") {
+              setActiveRoomWallArtPos({ left: wallFrame._nl, top: wallFrame._nt });
+              SFX.click();
+            } else {
+              SFX.click();
+              openArtGalleryModal(wallArtObj.id, true);
+            }
+          };
+          wallFrame.addEventListener("pointermove", onMove);
+          wallFrame.addEventListener("pointerup", onUp);
+          wallFrame.addEventListener("pointercancel", onUp);
         });
       }
 
@@ -10246,6 +10267,13 @@
         });
       }
 
+      const openWallGalBtn = document.getElementById("btn-open-wall-gallery");
+      if (openWallGalBtn) {
+        openWallGalBtn.addEventListener("click", () => {
+          SFX.click();
+          openArtGalleryModal(wallArtObj ? wallArtObj.id : "", true);
+        });
+      }
       const resetFurnBtn = document.getElementById("btn-reset-furn");
       if (resetFurnBtn) {
         resetFurnBtn.addEventListener("click", (e) => {
@@ -16448,7 +16476,7 @@
         <button data-guide-tab="${k}" class="guide-tab-btn px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${guideTab === k ? "bg-sky-500 text-white border-sky-600 shadow-sm" : "bg-white text-stone-700 border-sky-200 hover:bg-sky-50"}">${lbl}</button>
       `).join("");
 
-      showModal("📘 布丁狗的冒險小百科＆攻略", `
+      showModal("📘 冒險小百科＆攻略", `
         <div class="space-y-3">
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${tabBtns}</div>
           <div class="flex justify-end">
@@ -17257,7 +17285,8 @@
             const isEq = activeSk === t.skinKey;
             actionBtn = `<button data-pick-skin="${t.skinKey}" class="skin-pick-btn sanrio-btn px-2.5 py-1 rounded-xl ${isEq ? "bg-emerald-500 text-white" : "bg-pink-500 text-white"} font-black text-[11px] whitespace-nowrap">${isEq ? "✓ 穿著中" : "👗 換裝"}</button>`;
           } else if (t.type === "art") {
-            const isHung = state.wallArt === ASSETS[t.imgKey];
+            const curHArt = resolveWallArtObj(state.wallArt);
+            const isHung = !!(curHArt && (curHArt.id === t.imgKey || curHArt.img === ASSETS[t.imgKey]));
             actionBtn = `<button data-hang-art="${t.imgKey}" class="honor-hang-btn sanrio-btn px-2.5 py-1 rounded-xl ${isHung ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"} font-black text-[11px] whitespace-nowrap">${isHung ? "✓ 已掛小屋" : "🖼️ 掛小屋"}</button>`;
           } else if (t.type === "bg") {
             const isUsed = (state.activeBg || "bg_default") === "bg_pajama";
@@ -17284,7 +17313,7 @@
       }).join("");
 
       const pct = Math.min(100, Math.round((eff / 135) * 100));
-      showModal("🌟 榮譽通行證＆造型衣櫃", `
+      showModal("🌟 榮譽＆造型衣櫃", `
         <div class="space-y-3">
           <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 space-y-1.5">
             <div class="flex items-center justify-between text-xs font-black">
@@ -17350,8 +17379,9 @@
       document.querySelectorAll(".honor-hang-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           SFX.click();
-          state.wallArt = ASSETS[btn.dataset.hangArt];
-          saveState();
+          const curHArt = resolveWallArtObj(state.wallArt);
+          const key = btn.dataset.hangArt;
+          setActiveRoomWallArt((curHArt && curHArt.id === key) ? "" : key);
           openHonorPassModal();
         });
       });
@@ -17829,7 +17859,7 @@
       }
 
       // Unified Single Green Card: displays countdown while locked, transforms into clickable bright-green button at 00:00!
-      showModal("👀 布丁狗護眼休息時間", `
+      showModal("👀 護眼休息時間", `
         <div class="text-center space-y-3.5 py-2">
           <div class="text-5xl">🍮🌿👀</div>
           <div class="text-base sm:text-lg font-black text-emerald-800">已經認真冒險 ${intervalMin} 分鐘囉！</div>
@@ -20185,7 +20215,7 @@
         `;
       }).join("");
 
-      showModal("🥚 神秘星光寵物蛋孵育所", `
+      showModal("🥚 星光寵物蛋屋", `
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-full">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
@@ -20415,12 +20445,128 @@
       state.activeWeather = rm.weather || "none";
     }
 
+    const WALL_ART_SIZE_WIDTH = { sm: 17, md: 21, lg: 26 };
+
+    function getAllOwnedWallArts() {
+      const list = [];
+      const ownedArts = state.ownedArts || [];
+      ART_CARDS.forEach(a => {
+        if (ownedArts.includes(a.id)) list.push({ id: a.id, title: a.title, rarity: a.rarity, img: a.img, story: a.story });
+      });
+      const hOwned = new Set(state.ownedHonorItems || []);
+      HONOR_PASS_TIERS.filter(t => t.type === "art" && hOwned.has(t.id) && t.imgKey && ASSETS[t.imgKey]).forEach(t => {
+        list.push({ id: t.imgKey, title: formatSquadText(t.title), rarity: "SSR", img: ASSETS[t.imgKey], story: t.desc });
+      });
+      return list;
+    }
+
+    function resolveWallArtObj(artKey) {
+      if (!artKey) return null;
+      const list = getAllOwnedWallArts();
+      return list.find(x => x.id === artKey || x.img === artKey) || null;
+    }
+
+    function setActiveRoomWallArt(artKey) {
+      ensureCottageRooms();
+      state.wallArt = artKey || "";
+      saveLegacyStateIntoActiveRoom();
+      saveState();
+    }
+
+    function getActiveRoomWallArtPos() {
+      ensureCottageRooms();
+      const rid = state.activeRoomId || "room1";
+      const rm = state.cottageRooms && state.cottageRooms[rid];
+      const p = (rm && rm.wallArtPos) ? rm.wallArtPos : {};
+      return {
+        left: typeof p.left === "number" ? p.left : 65,
+        top: typeof p.top === "number" ? p.top : 11,
+        size: WALL_ART_SIZE_WIDTH[p.size] ? p.size : "md"
+      };
+    }
+
+    function setActiveRoomWallArtPos(patch) {
+      ensureCottageRooms();
+      const rid = state.activeRoomId || "room1";
+      const cur = getActiveRoomWallArtPos();
+      state.cottageRooms[rid].wallArtPos = { ...cur, ...patch };
+      saveState();
+    }
+
+    function openArtGalleryModal(startKey = "", fromCottage = true) {
+      const list = getAllOwnedWallArts();
+      const modalOpts = fromCottage
+        ? { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() }
+        : { closeLabel: "↩️ 回相簿", onClose: () => { starHubTab = "art"; openStarHubModal(); } };
+      if (!list.length) {
+        showModal("🖼️ 收藏畫作畫廊", `
+          <div class="space-y-3 text-center py-2">
+            <div class="text-4xl">🎨</div>
+            <p class="text-sm font-bold text-stone-600">目前還沒有收藏插畫，去「🌟 星星樂園 → 插畫扭蛋」抽一張掛在小屋吧！</p>
+            <button id="btn-gallery-go-gacha" class="sanrio-btn px-4 py-2 rounded-xl bg-pink-500 text-white text-xs font-black">🎨 前往插畫扭蛋</button>
+          </div>
+        `, true, modalOpts);
+        const gg = document.getElementById("btn-gallery-go-gacha");
+        if (gg) gg.addEventListener("click", () => { SFX.click(); starHubTab = "art"; openStarHubModal(); });
+        return;
+      }
+      const curWallObj = resolveWallArtObj(state.wallArt);
+      let idx = list.findIndex(x => x.id === startKey || x.img === startKey);
+      if (idx < 0 && curWallObj) idx = list.findIndex(x => x.id === curWallObj.id);
+      if (idx < 0) idx = 0;
+      const a = list[idx];
+      const isHung = !!(curWallObj && curWallObj.id === a.id);
+      const pos = getActiveRoomWallArtPos();
+      const prevKey = list[(idx - 1 + list.length) % list.length].id;
+      const nextKey = list[(idx + 1) % list.length].id;
+      showModal(`${a.title}`, `
+        <div class="space-y-2.5 text-center">
+          <div class="flex items-center justify-between text-xs font-black px-1">
+            <span class="text-pink-700">🖼️ 第 ${idx + 1} / ${list.length} 張・【${a.rarity}】</span>
+            ${isHung ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px]">✓ 小屋展示中</span>` : `<span class="text-[10px] text-stone-400">未掛上目前房間</span>`}
+          </div>
+          <img referrerpolicy="no-referrer" src="${a.img}" alt="${a.title}" class="w-full rounded-2xl border-2 border-pink-200 shadow-md" />
+          <p class="text-xs font-bold text-stone-700 bg-pink-50/70 p-2.5 rounded-2xl border border-pink-200 leading-snug">📖 ${a.story}</p>
+          <div class="flex items-center justify-center gap-1.5 text-[11px] font-black">
+            <span class="text-stone-500">📐 畫框大小：</span>
+            ${[["sm","小"],["md","中"],["lg","大"]].map(([sk, sl]) => `
+              <button type="button" data-wall-size="${sk}" class="wall-size-btn sanrio-btn px-2.5 py-1 rounded-full border ${pos.size === sk ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-stone-600 border-stone-200"}">${sl}</button>
+            `).join("")}
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button id="btn-gal-prev" type="button" class="sanrio-btn py-2 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black whitespace-nowrap">⬅️ 上一張</button>
+            <button id="btn-gal-toggle" type="button" class="sanrio-btn py-2 px-1.5 rounded-xl text-xs font-black whitespace-nowrap ${isHung ? "bg-stone-200 text-stone-700" : "bg-pink-500 hover:bg-pink-600 text-white"}">${isHung ? "📦 撤下掛畫" : (curWallObj ? "🖼️ 掛上這張" : "🖼️ 掛回牆上")}</button>
+            <button id="btn-gal-next" type="button" class="sanrio-btn py-2 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black whitespace-nowrap">下一張 ➡️</button>
+          </div>
+        </div>
+      `, false, modalOpts);
+      const prevBtn = document.getElementById("btn-gal-prev");
+      const nextBtn = document.getElementById("btn-gal-next");
+      const togBtn = document.getElementById("btn-gal-toggle");
+      if (prevBtn) prevBtn.addEventListener("click", () => { SFX.click(); openArtGalleryModal(prevKey, fromCottage); });
+      if (nextBtn) nextBtn.addEventListener("click", () => { SFX.click(); openArtGalleryModal(nextKey, fromCottage); });
+      if (togBtn) togBtn.addEventListener("click", () => {
+        SFX.click();
+        setActiveRoomWallArt(isHung ? "" : a.id);
+        openArtGalleryModal(a.id, fromCottage);
+      });
+      document.querySelectorAll(".wall-size-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          setActiveRoomWallArtPos({ size: b.dataset.wallSize });
+          openArtGalleryModal(a.id, fromCottage);
+        });
+      });
+    }
+
     function saveLegacyStateIntoActiveRoom() {
       ensureCottageRooms();
       const rid = state.activeRoomId || "room1";
+      const prevPos = (state.cottageRooms[rid] && state.cottageRooms[rid].wallArtPos) ? state.cottageRooms[rid].wallArtPos : undefined;
       state.cottageRooms[rid] = {
         activeBg: state.activeBg || "bg_default",
         wallArt: state.wallArt || "",
+        wallArtPos: prevPos,
         placedFurniture: Array.isArray(state.placedFurniture) ? [...state.placedFurniture] : [],
         furniturePos: state.furniturePos ? JSON.parse(JSON.stringify(state.furniturePos)) : {},
         weather: state.activeWeather || "none"
@@ -20471,7 +20617,7 @@
     function buildCottageRoomTabsHtml() {
       ensureCottageRooms();
       const cur = state.activeRoomId || "room1";
-      const shortNames = { room1: "主屋", room2: "甜點吧", room3: "觀星台" };
+      const shortNames = { room1: "溫馨小屋", room2: "甜點吧", room3: "觀星台" };
       return `
         <div class="flex items-end gap-1 px-2 relative z-[3] -mb-[1px]">
           ${COTTAGE_ROOM_DEFS.map(rm => {
@@ -20631,7 +20777,7 @@
           </div>
         `;
       }).join("");
-      showModal("🔮 小屋天氣魔法球", `
+      showModal("🔮 天氣魔法球", `
         <div class="space-y-3">
           <div class="flex items-center justify-between text-xs font-black">
             <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">⭐ ${(state.stars || 0).toLocaleString()}</span>
@@ -20677,7 +20823,7 @@
         ...(state.cinnamonUnlocked ? [{ who: "☁️ 大耳狗", text: "從雲端飛來加入大家真是太開心了！英文挑戰和星光無限塔交給我準沒錯！" }] : []),
         ...petNotes.map(p => ({ who: `${p.icon} ${getMiniPetDisplayName(p)}`, text: p.quote }))
       ];
-      showModal("🪧 雙星小屋留言小黑板", `
+      showModal("🪧 小夥伴留言板", `
         <div class="space-y-2.5">
           <div class="p-3.5 rounded-2xl bg-emerald-950 border-4 border-amber-700 text-amber-50 space-y-2.5 shadow-inner">
             ${msgs.map(m => `<div class="p-2.5 rounded-xl bg-white/10 border border-white/15"><div class="text-xs font-black text-amber-300">${m.who}</div><div class="text-xs sm:text-sm font-bold mt-0.5 leading-relaxed">${m.text}</div></div>`).join("")}
@@ -21151,7 +21297,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.6";
+    const APP_VERSION = "v6.4.7";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21259,6 +21405,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.6"></script>
+  <script src="english_arcade.js?v=6.4.7"></script>
 </body>
 </html>
