@@ -1212,7 +1212,10 @@
       accCinnamonHat: "./assets/acc_cinnamon_hat.webp",
       accCinnamonCape: "./assets/acc_cinnamon_cape.webp",
       accCinnamonWings: "./assets/acc_cinnamon_wings.webp",
-      accShieldStar: "./assets/acc_shield_star.webp"
+      accShieldStar: "./assets/acc_shield_star.webp",
+      bulletinWood: "./assets/bulletin_wood.webp",
+      bulletinCandy: "./assets/bulletin_candy.webp",
+      bulletinStar: "./assets/bulletin_star.webp"
     };
 
 
@@ -4549,11 +4552,7 @@
         const dqTaskReady = dqList.filter(t => t.cur >= t.goal && !dClaimed.includes(t.id)).length;
         const dqScore = dqDone * 25;
         const dqChestReady = [50, 75, 100].filter(sc => dqScore >= sc && !dChests.includes(sc)).length;
-        const wkList = [
-          { id: "w1", cur: Math.min(60, wObj.correctCnt || 0), goal: 60 },
-          { id: "w2", cur: Math.min(3, (wObj.subjects || []).length), goal: 3 },
-          { id: "w3", cur: Math.min(4, (wObj.activeDays || []).length), goal: 4 }
-        ];
+        const wkList = (typeof buildWeeklyQuests === "function") ? buildWeeklyQuests().quests : [];
         const dqWeekReady = wkList.filter(wq => wq.cur >= wq.goal && !wClaimed.includes(wq.id)).length;
         const dqReady = dqTaskReady + dqChestReady + dqWeekReady;
         const dqSub = document.getElementById("home-daily-sub");
@@ -8675,35 +8674,65 @@
       const today = getTodayStr();
       if (!state.daily || state.daily.date !== today) {
         const oldStamps = (state.daily && Array.isArray(state.daily.stampedDates)) ? state.daily.stampedDates : [];
+        const oldCrowns = (state.daily && Array.isArray(state.daily.crownDates)) ? state.daily.crownDates : [];
         state.daily = {
-          date: today, clearCnt: 0, correctCnt: 0, combo3Cnt: 0, stampedDates: oldStamps,
+          date: today, clearCnt: 0, correctCnt: 0, combo3Cnt: 0,
+          stampedDates: oldStamps, crownDates: oldCrowns,
           claimedTasks: [], claimedChests: [], rerollUsed: false, rerollSeed: 0,
           subjectClears: {}, perfectClearsToday: 0, purifyToday: 0, petInteractToday: 0,
-          ttsToday: 0, highTierClearsToday: 0, luckyClearsToday: 0
+          ttsToday: 0, highTierClearsToday: 0, luckyClearsToday: 0, specialClearsToday: 0
         };
       } else {
         if (!Array.isArray(state.daily.stampedDates)) state.daily.stampedDates = [];
+        if (!Array.isArray(state.daily.crownDates)) state.daily.crownDates = [];
         if (!Array.isArray(state.daily.claimedTasks)) state.daily.claimedTasks = [];
         if (!Array.isArray(state.daily.claimedChests)) state.daily.claimedChests = [];
         if (!state.daily.subjectClears || typeof state.daily.subjectClears !== "object") state.daily.subjectClears = {};
-        ["perfectClearsToday","purifyToday","petInteractToday","ttsToday","highTierClearsToday","luckyClearsToday","rerollSeed"].forEach(k => {
+        ["perfectClearsToday","purifyToday","petInteractToday","ttsToday","highTierClearsToday","luckyClearsToday","specialClearsToday","rerollSeed"].forEach(k => {
           if (typeof state.daily[k] !== "number") state.daily[k] = 0;
         });
       }
       const wk = getWeekKey();
       if (!state.weekly || state.weekly.weekKey !== wk) {
-        state.weekly = { weekKey: wk, correctCnt: 0, subjects: [], activeDays: [], claimed: [] };
+        state.weekly = {
+          weekKey: wk, correctCnt: 0, subjects: [], modes: [], activeDays: [], claimed: [],
+          dailyTasksDone: 0, petInteract: 0, eggProgress: 0, perfectClears: 0,
+          purifyCnt: 0, combo3Cnt: 0, specialPlays: 0, themeSeed: 0, themeRerolled: false
+        };
       } else {
-        if (!Array.isArray(state.weekly.subjects)) state.weekly.subjects = [];
-        if (!Array.isArray(state.weekly.activeDays)) state.weekly.activeDays = [];
-        if (!Array.isArray(state.weekly.claimed)) state.weekly.claimed = [];
+        ["subjects","modes","activeDays","claimed"].forEach(k => {
+          if (!Array.isArray(state.weekly[k])) state.weekly[k] = [];
+        });
+        ["correctCnt","dailyTasksDone","petInteract","eggProgress","perfectClears","purifyCnt","combo3Cnt","specialPlays","themeSeed"].forEach(k => {
+          if (typeof state.weekly[k] !== "number") state.weekly[k] = 0;
+        });
+        if (typeof state.weekly.themeRerolled !== "boolean") state.weekly.themeRerolled = false;
       }
     }
 
     function markDailyAction(type, n = 1) {
       ensureDaily();
-      if (type === "petInteract") state.daily.petInteractToday += n;
-      else if (type === "tts") state.daily.ttsToday += n;
+      const today = getTodayStr();
+      if (type === "petInteract") {
+        state.daily.petInteractToday += n;
+        state.weekly.petInteract += n;
+        if (!state.weekly.activeDays.includes(today)) state.weekly.activeDays.push(today);
+      } else if (type === "tts") {
+        state.daily.ttsToday += n;
+      }
+    }
+
+    function recordSpecialPlayProgress(modeKey = "special", correctDelta = 0) {
+      ensureDaily();
+      const today = getTodayStr();
+      state.daily.specialClearsToday = (state.daily.specialClearsToday || 0) + 1;
+      state.weekly.specialPlays = (state.weekly.specialPlays || 0) + 1;
+      if (!state.weekly.activeDays.includes(today)) state.weekly.activeDays.push(today);
+      if (modeKey && !state.weekly.modes.includes(modeKey)) state.weekly.modes.push(modeKey);
+      if (correctDelta > 0) {
+        state.daily.correctCnt = (state.daily.correctCnt || 0) + correctDelta;
+        state.weekly.correctCnt = (state.weekly.correctCnt || 0) + correctDelta;
+      }
     }
 
     function syncDailyProgress(isCorrect, isCombo3, isClear = false, meta = null) {
@@ -8712,162 +8741,224 @@
       if (isCorrect) {
         state.daily.correctCnt += 1;
         state.weekly.correctCnt = (state.weekly.correctCnt || 0) + 1;
-        if (meta && meta.isPurify) state.daily.purifyToday += 1;
+        if (meta && meta.isPurify) {
+          state.daily.purifyToday += 1;
+          state.weekly.purifyCnt = (state.weekly.purifyCnt || 0) + 1;
+        }
       }
-      if (isCombo3) state.daily.combo3Cnt += 1;
+      if (isCombo3) {
+        state.daily.combo3Cnt += 1;
+        state.weekly.combo3Cnt = (state.weekly.combo3Cnt || 0) + 1;
+      }
       if (isClear) {
         state.daily.clearCnt += 1;
         if (!state.weekly.activeDays.includes(today)) state.weekly.activeDays.push(today);
+        const modeTag = (meta && meta.isPurify) ? "purify" : "stage";
+        if (!state.weekly.modes.includes(modeTag)) state.weekly.modes.push(modeTag);
         if (meta) {
           if (meta.subject && ["國語","數學","自然","社會","英文"].includes(meta.subject)) {
             state.daily.subjectClears[meta.subject] = (state.daily.subjectClears[meta.subject] || 0) + 1;
             if (!state.weekly.subjects.includes(meta.subject)) state.weekly.subjects.push(meta.subject);
           }
-          if (meta.isPerfect) state.daily.perfectClearsToday += 1;
+          if (meta.isPerfect) {
+            state.daily.perfectClearsToday += 1;
+            state.weekly.perfectClears = (state.weekly.perfectClears || 0) + 1;
+          }
           if (meta.isHighTier) state.daily.highTierClearsToday += 1;
           if (meta.isLuckyDouble) state.daily.luckyClearsToday += 1;
         }
       }
     }
 
-    let activeUtterance = null;
-    let cachedTtsVoices = [];
-    function warmTtsVoices() {
-      try {
-        if ("speechSynthesis" in window && window.speechSynthesis.getVoices) {
-          const v = window.speechSynthesis.getVoices();
-          if (v && v.length) cachedTtsVoices = v;
-        }
-      } catch (_) {}
-    }
-    if ("speechSynthesis" in window) {
-      warmTtsVoices();
-      try { window.speechSynthesis.onvoiceschanged = warmTtsVoices; } catch (_) {}
-    }
-
-    function pickBestTtsVoice(targetLang, isEn) {
-      warmTtsVoices();
-      const voices = cachedTtsVoices || [];
-      if (!voices.length) return null;
-      const tl = targetLang.toLowerCase();
-      const short = isEn ? "en" : "zh";
-      // Prefer localService voices on Android/iOS PWA so offline/standalone never hangs
-      return voices.find(v => v.localService && v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(tl))
-        || voices.find(v => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(tl))
-        || voices.find(v => v.localService && v.lang && v.lang.toLowerCase().startsWith(short))
-        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(short))
-        || null;
-    }
-
-    let _ttsDelayTimer = null;
-    function _wakeSpeakerForTts() {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!window._ttsAudioCtx) window._ttsAudioCtx = new AC();
-        const ctx = window._ttsAudioCtx;
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
-        const buf = ctx.createBuffer(1, 1, 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.start(0);
-      } catch (e) {}
-    }
-    function _dispatchSafeTts(u) {
-      if (_ttsDelayTimer) { clearTimeout(_ttsDelayTimer); _ttsDelayTimer = null; }
-      _wakeSpeakerForTts();
-      const wasBusy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
-      if (wasBusy) {
-        window.speechSynthesis.cancel();
+    function applyDailyStampReward(isCrownUpgrade = false) {
+      const d = state.daily;
+      const w = state.weekly;
+      const today = d.date;
+      const msgs = [];
+      let sumStars = 0, sumEgg = 0, gotItem = 0;
+      if (isCrownUpgrade && !d.crownDates.includes(today)) {
+        d.crownDates.push(today);
+        msgs.push("👑 升級閃亮皇冠章！");
       }
-      try { window.speechSynthesis.resume(); } catch (_) {}
-      activeUtterance = u;
-      u.onend = () => { activeUtterance = null; };
-      u.onerror = () => { activeUtterance = null; };
-      if (wasBusy) {
-        _ttsDelayTimer = setTimeout(() => {
-          _ttsDelayTimer = null;
-          try { window.speechSynthesis.speak(u); } catch (e) {}
-        }, 90);
-      } else {
-        window.speechSynthesis.speak(u);
-      }
-    }
-
-    function speakText(text) {
-      if (!text) return;
-      state.ttsUses = (state.ttsUses || 0) + 1;
-      if (typeof markDailyAction === "function") markDailyAction("tts", 1);
-      saveState();
-      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-      try {
-        const clean = String(text)
-          .replace(/（\s*　*\s*）/g, "什麼")
-          .replace(/_{2,}/g, "什麼")
-          .replace(/[🎉🛡️⚠️💥💡🔊⭐👑✨🔥📌📚📖🐾🍮🌈]/g, "")
-          .trim();
-        if (!clean) return;
-
-        const zhCount = (clean.match(/[\u4e00-\u9fff]/g) || []).length;
-        const enCount = (clean.match(/[A-Za-z]/g) || []).length;
-        const useEnglish = enCount >= 4 && (zhCount === 0 || enCount > zhCount * 1.5);
-
-        let speakStr = clean;
-        if (useEnglish && zhCount > 0) {
-          const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{2,}/g);
-          if (engMatch) speakStr = engMatch.join(" ").trim();
+      if (!d.stampedDates.includes(today)) {
+        d.stampedDates.push(today);
+        if (!w.activeDays.includes(today)) w.activeDays.push(today);
+        const totalStamps = d.stampedDates.length;
+        msgs.push(isCrownUpgrade ? "👑 今日皇冠印章已蓋！" : "🐾 今日乖寶寶印章已蓋！");
+        if (totalStamps % 7 === 5) {
+          state.stars += 100; sumStars += 100;
+          msgs.push("🎉 集點第 5 天加贈 +100 ⭐！");
         }
-
-        const finalStr = useEnglish ? (", " + speakStr) : speakStr;
-        const u = new SpeechSynthesisUtterance(finalStr);
-        const targetLang = useEnglish ? "en-US" : "zh-TW";
-        u.lang = targetLang;
-        u.rate = useEnglish ? getEnNormRate() : 0.95;
-        const isAndroid = /Android/i.test(navigator.userAgent || "");
-        const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
-        if (v) u.voice = v;
-        u.volume = 1.0;
-        _dispatchSafeTts(u);
-      } catch (e) {}
+        if (totalStamps % 7 === 0) {
+          state.stars += 250; sumStars += 250;
+          if (typeof addPetEggProgress === "function") { addPetEggProgress(5); sumEgg += 5; }
+          if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem += 1; }
+          msgs.push("🎊 7 天全勤大禮包：+250 ⭐、孵蛋 +5、隨機道具！");
+        }
+      }
+      return { sumStars, sumEgg, gotItem, msgs };
     }
 
     function buildTodayDailyQuests() {
       ensureDaily();
       const d = state.daily;
-      const dow = new Date().getDay(); // 0=Sun..6=Sat
+      const dow = new Date().getDay();
       const daySubjMap = { 1: "國語", 2: "數學", 3: "自然", 4: "社會", 5: "英文" };
+      const daySubjIcons = { "國語": "🌸", "數學": "⭐", "自然": "🌿", "社會": "⛵", "英文": "🪄" };
       const targetSubj = daySubjMap[dow] || "";
+      const gNum = (typeof getGradeMeta === "function") ? getGradeMeta(CLOUD_GRADE).num : 4;
+      const isLowGrade = gNum <= 2;
 
-      // Task 1: 暖身通關
-      const t1 = { id: "d1", icon: "⚔️", name: "完成任意 2 個冒險關卡", cur: Math.min(2, d.clearCnt), goal: 2, rewardStars: 30, rewardEgg: 0, rewardExp: 0, go: "map" };
+      const t1 = {
+        id: "d1", hero: "purin", accent: "#f59e0b", avBg: "#fef3c7",
+        name: "熱身小冒險：過關任意 2 場",
+        cur: Math.min(2, d.clearCnt), goal: 2,
+        rewardStars: 30, rewardEgg: 0, rewardExp: 0, go: "map"
+      };
 
-      // Task 2: 今日指定學科（週間）或今日雙倍關（週末）
       const t2 = targetSubj
-        ? { id: "d2", icon: "📚", name: `今日【${targetSubj}日】完成 1 關${targetSubj}`, cur: Math.min(1, d.subjectClears[targetSubj] || 0), goal: 1, rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "subj:" + targetSubj }
-        : { id: "d2", icon: "🔥", name: "挑戰並通關 1 場「今日幸運雙倍關」", cur: Math.min(1, d.luckyClearsToday || 0), goal: 1, rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "map" };
+        ? {
+            id: "d2", hero: "pochacco", accent: "#0ea5e9", avBg: "#e0f2fe",
+            name: `今日${daySubjIcons[targetSubj] || ""}${targetSubj}日：過關 1 場${targetSubj}`,
+            cur: Math.min(1, d.subjectClears[targetSubj] || 0), goal: 1,
+            rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "subj:" + targetSubj
+          }
+        : {
+            id: "d2", hero: "pochacco", accent: "#0ea5e9", avBg: "#e0f2fe",
+            name: "週末雙倍樂：過關 1 場幸運雙倍關",
+            cur: Math.min(1, d.luckyClearsToday || 0), goal: 1,
+            rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "map"
+          };
 
-      // Task 3: 每日輪換趣味互動（可免費重骰 1 次）
       const seedBase = Number(String(d.date || "").replace(/-/g, "")) || 1;
+      const hasWrongs = (state.wrongBank || []).length >= 3;
+      const funTask = isLowGrade
+        ? { id: "d3_tts", name: "請布丁狗唸 1 次題目或單字", cur: Math.min(1, d.ttsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" }
+        : { id: "d3_special", name: "玩 1 場特別挑戰小遊戲", cur: Math.min(1, d.specialClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "special" };
+
       const t3Pool = [
-        { id: "d3_pet", icon: "🐾", name: "回冒險小屋摸摸寵物／互動收禮 1 次", cur: Math.min(1, d.petInteractToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "cottage" },
-        { id: "d3_perf", icon: "🛡️", name: "達成 1 次全對零失誤通關", cur: Math.min(1, d.perfectClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
-        { id: "d3_tts", icon: "🔊", name: "在戰鬥中使用「語音朗讀」2 次", cur: Math.min(2, d.ttsToday || 0), goal: 2, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
-        { id: "d3_purify", icon: "✨", name: ((state.wrongBank || []).length >= 3 ? "在錯題道場淨化 3 題錯題" : "在戰鬥中達成 1 次 3 連擊"), cur: ((state.wrongBank || []).length >= 3 ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: ((state.wrongBank || []).length >= 3 ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: ((state.wrongBank || []).length >= 3 ? "purify" : "map") }
+        funTask,
+        { id: "d3_pet", name: "回小屋摸摸寵物互動 1 次", cur: Math.min(1, d.petInteractToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "cottage" },
+        { id: "d3_perf", name: "達成 1 次全對零失誤過關", cur: Math.min(1, d.perfectClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
+        { id: "d3_purify", name: (hasWrongs ? "在錯題道場消滅 3 題錯題" : "在戰鬥中打出 1 次 3 連擊"), cur: (hasWrongs ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: (hasWrongs ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: (hasWrongs ? "purify" : "map") }
       ];
       const t3Pick = t3Pool[(seedBase + (d.rerollSeed || 0)) % t3Pool.length];
-      const t3 = { ...t3Pick, id: "d3", canReroll: !d.rerollUsed && !d.claimedTasks.includes("d3") };
+      const t3 = {
+        ...t3Pick, id: "d3",
+        hero: state.cinnamonUnlocked ? "cinnamon" : "purin",
+        accent: "#ec4899", avBg: "#fce7f3",
+        canReroll: !d.rerollUsed && !d.claimedTasks.includes("d3")
+      };
 
-      // Task 4: 進階挑戰（已解鎖菁英關則挑戰高階關，否則累計答對 15 題）
       const hasEliteUnlocked = STAGES.some(s => (s.tier === "elite" || s.tier === "hero") && isStageUnlocked(s));
+      const t4Done = hasEliteUnlocked ? ((d.highTierClearsToday || 0) >= 1 || (d.correctCnt || 0) >= 10) : ((d.correctCnt || 0) >= 10);
       const t4 = hasEliteUnlocked
-        ? { id: "d4", icon: "🏆", name: "通關 1 場菁英／英雄／大魔王關卡", cur: Math.min(1, d.highTierClearsToday || 0), goal: 1, rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map" }
-        : { id: "d4", icon: "🌟", name: "今日累計答對 15 題冒險題目", cur: Math.min(15, d.correctCnt || 0), goal: 15, rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map" };
+        ? {
+            id: "d4", hero: "captain", accent: "#8b5cf6", avBg: "#ede9fe",
+            name: "打贏 1 關菁英以上 或 答對 10 題",
+            cur: t4Done ? 1 : 0, goal: 1,
+            progLabel: (d.highTierClearsToday || 0) >= 1 ? "菁英已破關 ✓" : `答對 ${Math.min(10, d.correctCnt || 0)}/10 題`,
+            progRatio: t4Done ? 1 : Math.min(0.95, (d.correctCnt || 0) / 10),
+            rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "world3"
+          }
+        : {
+            id: "d4", hero: "captain", accent: "#8b5cf6", avBg: "#ede9fe",
+            name: "答題小高手：今日累計答對 10 題",
+            cur: Math.min(10, d.correctCnt || 0), goal: 10,
+            rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map"
+          };
 
       return [t1, t2, t3, t4];
     }
 
-    function openDailyModal() {
+    function getWeeklyThemePool() {
+      ensureDaily();
+      const w = state.weekly;
+      const subjN = (w.subjects || []).length;
+      const modeN = (w.modes || []).length;
+      const petN = w.petInteract || 0;
+      const eggN = w.eggProgress || 0;
+      const perfN = w.perfectClears || 0;
+      const purN = w.purifyCnt || 0;
+      const spN = w.specialPlays || 0;
+      const dqN = w.dailyTasksDone || 0;
+      return [
+        {
+          key: "explore", badge: "🌈 多元探險週",
+          name: "本週驚喜：多元探險週",
+          sub: `體驗 3 種學科(${Math.min(3, subjN)}/3) 或 3 種玩法(${Math.min(3, modeN)}/3)`,
+          cur: (subjN >= 3 || modeN >= 3) ? 1 : 0, goal: 1,
+          progRatio: Math.min(1, Math.max(subjN / 3, modeN / 3)),
+          progText: subjN >= modeN ? `${Math.min(3, subjN)}/3 學科` : `${Math.min(3, modeN)}/3 玩法`
+        },
+        {
+          key: "cottage", badge: "🐾 小屋暖心週",
+          name: "本週驚喜：小屋暖心週",
+          sub: `摸寵物互動 3 次(${Math.min(3, petN)}/3) 或 孵蛋 +6(${Math.min(6, eggN)}/6)`,
+          cur: (petN >= 3 || eggN >= 6) ? 1 : 0, goal: 1,
+          progRatio: Math.min(1, Math.max(petN / 3, eggN / 6)),
+          progText: (eggN / 6) >= (petN / 3) ? `孵蛋 ${Math.min(6, eggN)}/6` : `互動 ${Math.min(3, petN)}/3`
+        },
+        {
+          key: "precision", badge: "🛡️ 閃耀精準週",
+          name: "本週驚喜：閃耀精準週",
+          sub: `全對零失誤 2 次(${Math.min(2, perfN)}/2) 或 消滅 5 錯題(${Math.min(5, purN)}/5)`,
+          cur: (perfN >= 2 || purN >= 5) ? 1 : 0, goal: 1,
+          progRatio: Math.min(1, Math.max(perfN / 2, purN / 5)),
+          progText: (purN / 5) >= (perfN / 2) ? `淨化 ${Math.min(5, purN)}/5` : `零失誤 ${Math.min(2, perfN)}/2`
+        },
+        {
+          key: "arcade", badge: "🎮 遊樂場派對週",
+          name: "本週驚喜：遊樂場派對週",
+          sub: `玩 2 場特別挑戰(${Math.min(2, spN)}/2) 或 解 6 個每日任務(${Math.min(6, dqN)}/6)`,
+          cur: (spN >= 2 || dqN >= 6) ? 1 : 0, goal: 1,
+          progRatio: Math.min(1, Math.max(spN / 2, dqN / 6)),
+          progText: (spN / 2) >= (dqN / 6) ? `小遊戲 ${Math.min(2, spN)}/2` : `任務 ${Math.min(6, dqN)}/6`
+        }
+      ];
+    }
+
+    function buildWeeklyQuests() {
+      ensureDaily();
+      const w = state.weekly;
+      const wkNum = Number(String(w.weekKey || "").replace(/\D/g, "")) || 0;
+      const pool = getWeeklyThemePool();
+      const picked = pool[(wkNum + (w.themeSeed || 0)) % pool.length];
+      const daysN = (w.activeDays || []).length;
+      const dqN = w.dailyTasksDone || 0;
+      return {
+        themeBadge: picked.badge,
+        quests: [
+          {
+            id: "w1", hero: "purin", accent: "#f59e0b", avBg: "#fef3c7",
+            name: "本週知識累積王", sub: "全模式累計答對 50 題（主線/小遊戲皆算）",
+            cur: Math.min(50, w.correctCnt || 0), goal: 50,
+            progRatio: Math.min(1, (w.correctCnt || 0) / 50), progText: `${Math.min(50, w.correctCnt || 0)}/50`,
+            desc: "+200 ⭐", stars: 200, egg: 0, item: false, canSwapTheme: false
+          },
+          {
+            id: "w2", hero: state.cinnamonUnlocked ? "cinnamon" : "purin", accent: "#8b5cf6", avBg: "#ede9fe",
+            name: picked.name, sub: picked.sub,
+            cur: picked.cur, goal: picked.goal,
+            progRatio: picked.progRatio, progText: picked.progText,
+            desc: "+150 ⭐ +🥚5", stars: 150, egg: 5, item: false,
+            canSwapTheme: !w.themeRerolled && !(w.claimed || []).includes("w2")
+          },
+          {
+            id: "w3", hero: "pochacco", accent: "#0ea5e9", avBg: "#e0f2fe",
+            name: "本週勤學星光獎", sub: `上線滿 3 天(${Math.min(3, daysN)}/3) 或 完成 8 每日任務(${Math.min(8, dqN)}/8)`,
+            cur: (daysN >= 3 || dqN >= 8) ? 1 : 0, goal: 1,
+            progRatio: Math.min(1, Math.max(daysN / 3, dqN / 8)),
+            progText: (daysN / 3) >= (dqN / 8) ? `${Math.min(3, daysN)}/3 天` : `${Math.min(8, dqN)}/8 任務`,
+            desc: "+300 ⭐ +道具", stars: 300, egg: 0, item: true, canSwapTheme: false
+          }
+        ]
+      };
+    }
+
+    let _dailyModalTab = "";
+
+    function openDailyModal(forcedTab = null) {
       ensureDaily();
       const d = state.daily;
       const w = state.weekly;
@@ -8876,142 +8967,307 @@
       const activityScore = doneCount * 25;
       const stampCount = d.stampedDates.length;
       const cyclePos = stampCount === 0 ? 0 : (((stampCount - 1) % 7) + 1);
+      const dow = new Date().getDay();
+      const isWeekend = (dow === 0 || dow === 6);
+      const stampChestScore = isWeekend ? 50 : 75;
 
-      // Sort daily tasks: ready-to-claim (2) -> in-progress (1) -> claimed (0)
-      const sortedTasks = [...tasks].sort((a, b) => {
-        const ra = d.claimedTasks.includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
-        const rb = d.claimedTasks.includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
-        return rb - ra;
-      });
-      const tasksHtml = sortedTasks.map(t => {
-        const done = t.cur >= t.goal;
-        const claimed = d.claimedTasks.includes(t.id);
-        const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp}EXP` : ""}`;
-        let rightHtml = `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-1 rounded-xl bg-white hover:bg-pink-100 border border-pink-300 text-pink-700 text-[11px] font-black whitespace-nowrap">➜ 前往</button>`;
-        if (claimed) {
-          rightHtml = `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-black whitespace-nowrap">✅ 已領</span>`;
-        } else if (done) {
-          rightHtml = `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-2.5 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap animate-pulse">🎁 領取</button>`;
-        }
-        return `
-          <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50/70 border-emerald-200 opacity-80" : (done ? "bg-amber-50 border-amber-400" : "bg-pink-50/40 border-pink-200")} flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs sm:text-sm font-black text-stone-800">${t.icon} ${t.name}</div>
-              <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                <span class="text-[11px] font-black text-amber-700">${rwDesc}</span>
-                <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white border border-pink-200 text-stone-600">${t.cur} / ${t.goal}</span>
-                ${t.canReroll ? `<button id="btn-dq-reroll" class="text-[10px] font-black text-indigo-600 underline">🎲 免費換題(1次)</button>` : ""}
-              </div>
-            </div>
-            ${rightHtml}
-          </div>
-        `;
-      }).join("");
-
-      const chests = [
-        { score: 50, icon: "🥉", label: "50分銅箱", desc: "+40⭐" },
-        { score: 75, icon: "🥈", label: "75分銀箱", desc: "+60⭐ +🥚2" },
-        { score: 100, icon: "👑", label: "100分金箱", desc: "蓋章 +80⭐ +100EXP" }
-      ];
-      const chestsHtml = chests.map(c => {
-        const unlocked = activityScore >= c.score;
-        const claimed = d.claimedChests.includes(c.score);
-        return `
-          <button data-chest-score="${c.score}" ${(!unlocked || claimed) ? "disabled" : ""} class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-75" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm" : "bg-white border-stone-200 opacity-65")}">
-            <div class="text-lg">${claimed ? "✅" : c.icon}</div>
-            <div class="text-[11px] font-black text-stone-800">${c.label}</div>
-            <div class="text-[10px] font-bold ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : c.desc}</div>
-          </button>
-        `;
-      }).join("");
-
-      const stampsHtml = Array.from({ length: 7 }, (_, i) => {
-        const filled = i < cyclePos;
-        return `<div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl border-2 ${filled ? "bg-amber-200 border-amber-400" : "bg-stone-100 border-stone-200"} flex items-center justify-center text-lg">${filled ? "🐾" : (i === 4 || i === 6 ? "🎁" : i + 1)}</div>`;
-      }).join("");
-
-      const weeklyList = [
-        { id: "w1", icon: "📝", name: "本週累計答對 60 題", cur: Math.min(60, w.correctCnt || 0), goal: 60, desc: "+200 ⭐", stars: 200, egg: 0, item: false },
-        { id: "w2", icon: "🌈", name: "本週挑戰 3 種以上不同學科", cur: Math.min(3, (w.subjects || []).length), goal: 3, desc: "+150 ⭐ +🥚5", stars: 150, egg: 5, item: false },
-        { id: "w3", icon: "🔥", name: "本週上線闖關或打卡滿 4 天", cur: Math.min(4, (w.activeDays || []).length), goal: 4, desc: "+300 ⭐ +道具", stars: 300, egg: 0, item: true }
-      ];
-      const sortedWeekly = [...weeklyList].sort((a, b) => {
-        const ra = (w.claimed || []).includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
-        const rb = (w.claimed || []).includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
-        return rb - ra;
-      });
-      const weeklyHtml = sortedWeekly.map(wq => {
-        const done = wq.cur >= wq.goal;
-        const claimed = (w.claimed || []).includes(wq.id);
-        return `
-          <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50/70 border-emerald-200 opacity-80" : (done ? "bg-indigo-50 border-indigo-400" : "bg-white border-sky-200")} flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-black text-stone-800">${wq.icon} ${wq.name}</div>
-              <div class="text-[11px] font-bold text-indigo-700 mt-0.5">${wq.desc}｜進度 ${wq.cur}/${wq.goal}</div>
-            </div>
-            ${claimed
-              ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-[11px] font-black shrink-0">✅ 已領</span>`
-              : (done
-                ? `<button data-wq-claim="${wq.id}" class="wq-claim-btn sanrio-btn px-2.5 py-1 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-[11px] font-black shrink-0">🎁 領大獎</button>`
-                : `<span class="px-2 py-1 rounded-xl bg-stone-100 text-stone-500 text-[10px] font-black shrink-0">進行中</span>`)}
-          </div>
-        `;
-      }).join("");
-
+      const weeklyBuilt = buildWeeklyQuests();
+      const weeklyList = weeklyBuilt.quests;
       const claimableTaskCnt = tasks.filter(t => t.cur >= t.goal && !d.claimedTasks.includes(t.id)).length;
       const projScore = Math.min(100, (d.claimedTasks.length + claimableTaskCnt) * 25);
       const claimableChestCnt = [50, 75, 100].filter(sc => projScore >= sc && !d.claimedChests.includes(sc)).length;
       const claimableWeeklyCnt = weeklyList.filter(wq => wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)).length;
       const totalClaimableAll = claimableTaskCnt + claimableChestCnt + claimableWeeklyCnt;
-      const oneClickBannerHtml = window._lastDailyClaimSummary ? `<div class="p-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-900 text-center">${escapeHtmlSafe(window._lastDailyClaimSummary)}</div>` : "";
+      const dailyTabBadge = claimableTaskCnt + claimableChestCnt;
+
+      if (forcedTab) _dailyModalTab = forcedTab;
+      else if (!_dailyModalTab) _dailyModalTab = (dailyTabBadge === 0 && claimableWeeklyCnt > 0) ? "weekly" : "today";
+      const curTab = _dailyModalTab === "weekly" ? "weekly" : "today";
+
+      // Scheme 1 + 2 Hybrid Banner selection (weekday=wood, weekend=candy, weekly=star, or user-chosen override)
+      const stylePref = state.dailyBulletinStyle || "auto";
+      const activeBoardKey = stylePref === "auto"
+        ? (curTab === "weekly" ? "star" : (isWeekend ? "candy" : "wood"))
+        : stylePref;
+      const boardMeta = {
+        wood:  { img: ASSETS.bulletinWood,  corkBg: "#fdf6e7", corkBorder: "#d9a570", dotCol: "#ead9be", label: "森系木屋" },
+        candy: { img: ASSETS.bulletinCandy, corkBg: "#fff1f5", corkBorder: "#f472b6", dotCol: "#fbcfe8", label: "粉彩糖果" },
+        star:  { img: ASSETS.bulletinStar,  corkBg: "#f5f3ff", corkBorder: "#a78bfa", dotCol: "#ddd6fe", label: "星光學院" }
+      }[activeBoardKey] || { img: ASSETS.bulletinWood, corkBg: "#fdf6e7", corkBorder: "#d9a570", dotCol: "#ead9be", label: "森系木屋" };
+
+      const getAvatarUrl = (heroKey) => {
+        if (heroKey === "captain") return (typeof getHeroSkinImg === "function") ? getHeroSkinImg(state.hero || "purin", state.activeSkin || "default") : HEROES[state.hero || "purin"].img;
+        if (heroKey === "cinnamon") return (typeof getHeroSkinImg === "function") ? getHeroSkinImg("cinnamon", state.activeSkin || "default") : HEROES.cinnamon.img;
+        if (heroKey === "pochacco") return (typeof getHeroSkinImg === "function") ? getHeroSkinImg("pochacco", state.activeSkin || "default") : HEROES.pochacco.img;
+        return (typeof getHeroSkinImg === "function") ? getHeroSkinImg("purin", state.activeSkin || "default") : HEROES.purin.img;
+      };
+
+      const totalCorrectAll = state.totalCorrect || 0;
+      const nextMilestone = totalCorrectAll < 100 ? 100 : (Math.ceil((totalCorrectAll + 1) / 100) * 100);
+      const capId = state.hero || "purin";
+      const capName = HEROES[capId] ? HEROES[capId].name.split("｜")[0] : "布丁狗";
+      const capImg = getAvatarUrl("captain");
+
+      let bannerLeftHtml = `<img src="${capImg}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow shrink-0" alt="${capName}" />`;
+      let bannerRightHtml = "";
+      if (curTab === "today") {
+        if (doneCount >= 4) {
+          bannerLeftHtml = `
+            <div class="flex items-end -space-x-2 shrink-0">
+              <img src="${getAvatarUrl("purin")}" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow z-10" alt="布丁狗" />
+              ${state.cinnamonUnlocked ? `<img src="${getAvatarUrl("cinnamon")}" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow z-20 -translate-y-1" alt="大耳狗" />` : ""}
+              <img src="${getAvatarUrl("pochacco")}" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow z-10" alt="帕恰狗" />
+            </div>`;
+          bannerRightHtml = `
+            <div class="text-[11px] font-black text-amber-700">🎉 今日 4 個任務全制霸！</div>
+            <div class="text-xs sm:text-sm font-black text-pink-700 leading-snug">哇！已累計答對 ${totalCorrectAll.toLocaleString()} 題！</div>
+            <div class="text-[11px] font-bold text-stone-600 leading-snug">再答對 ${nextMilestone - totalCorrectAll} 題就突破 ${nextMilestone} 題大關！</div>`;
+        } else {
+          const needStampTasks = Math.max(0, (isWeekend ? 2 : 3) - doneCount);
+          const tipLine = needStampTasks > 0
+            ? `再解 ${needStampTasks} 個任務就能蓋${isWeekend ? "週末輕鬆" : "今日"}印章喔！`
+            : `今日印章條件已達成 ✓！衝 4/4 可升級👑皇冠章`;
+          bannerRightHtml = `
+            <div class="text-[11px] font-black text-amber-700">${capName}隊長來打氣：</div>
+            <div class="text-xs sm:text-sm font-black text-pink-700 leading-snug">已累計答對 ${totalCorrectAll.toLocaleString()} 題囉！</div>
+            <div class="text-[11px] font-bold text-stone-600 leading-snug">${tipLine}</div>`;
+        }
+      } else {
+        const leftTo5 = ((5 - (stampCount % 7)) + 7) % 7;
+        const stampTip = leftTo5 === 0
+          ? "下次蓋章就能帶走第 5 天 +100⭐ 驚喜禮！"
+          : `累計不歸零！再集 ${leftTo5} 天領 +100⭐`;
+        bannerLeftHtml = `<img src="${getAvatarUrl("pochacco")}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow shrink-0" alt="帕恰狗" />`;
+        bannerRightHtml = `
+          <span class="inline-block px-2 py-0.5 rounded-full bg-violet-100 border border-violet-300 text-violet-800 text-[10px] font-black">${weeklyBuilt.themeBadge}</span>
+          <div class="text-xs sm:text-sm font-black text-indigo-800 leading-snug mt-0.5">已累積 ${stampCount} 個乖寶寶印章！</div>
+          <div class="text-[11px] font-bold text-stone-600 leading-snug">${stampTip}</div>`;
+      }
+
+      const oneClickBannerHtml = window._lastDailyClaimSummary
+        ? `<div class="p-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-900 text-center">${escapeHtmlSafe(window._lastDailyClaimSummary)}</div>`
+        : "";
       window._lastDailyClaimSummary = "";
 
-      showModal("📖 冒險手冊｜每日＆每週委託", `
-        ${getBookHubBar("daily")}
-        <div class="space-y-3 mt-2">
-          ${oneClickBannerHtml}
-          ${totalClaimableAll > 0 ? `
-            <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5">
-              🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項：每日＋寶箱＋每週）
-            </button>` : ""}
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
-            <div class="flex items-center justify-between text-xs font-black text-amber-950">
-              <span>⚡ 今日活躍度：${activityScore} / 100</span>
-              <span class="text-[11px] text-pink-700">100 分金箱自動蓋今日印章！</span>
+      let bodyHtml = "";
+      if (curTab === "today") {
+        const chests = [
+          { score: 50,  req: "完成 2 個", icon: "🥉", label: isWeekend ? "銅箱+蓋章" : "銅寶箱", desc: isWeekend ? "+40⭐+蓋章" : "+40⭐" },
+          { score: 75,  req: "完成 3 個", icon: "🥈", label: isWeekend ? "銀寶箱" : "銀箱+蓋章", desc: isWeekend ? "+60⭐+🥚2" : "+60⭐+🥚2+章" },
+          { score: 100, req: "完成 4 個", icon: "👑", label: "金箱皇冠章", desc: "+80⭐+100EXP" }
+        ];
+        const chestsHtml = chests.map(c => {
+          const unlocked = activityScore >= c.score;
+          const claimed = d.claimedChests.includes(c.score);
+          return `
+            <button data-chest-score="${c.score}" ${(!unlocked || claimed) ? "disabled" : ""}
+              class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-75" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm animate-pulse" : "bg-white border-stone-200 opacity-70")}">
+              <div class="text-[10px] font-black text-amber-800">${c.req}</div>
+              <div class="text-lg leading-tight my-0.5">${claimed ? "✅" : c.icon}</div>
+              <div class="text-[11px] font-black text-stone-800">${c.label}</div>
+              <div class="text-[10px] font-bold ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : (unlocked ? "點此開箱!" : c.desc)}</div>
+            </button>`;
+        }).join("");
+
+        const sortedTasks = [...tasks].sort((a, b) => {
+          const ra = d.claimedTasks.includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
+          const rb = d.claimedTasks.includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
+          return rb - ra;
+        });
+
+        const tasksHtml = sortedTasks.map(t => {
+          const done = t.cur >= t.goal;
+          const claimed = d.claimedTasks.includes(t.id);
+          if (claimed) {
+            return `
+              <div class="px-3 py-2 rounded-xl bg-emerald-50/90 border-2 border-emerald-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${getAvatarUrl(t.hero)}" class="w-6 h-6 object-contain shrink-0 opacity-85" alt="hero" />
+                  <span class="text-xs font-black text-emerald-900 truncate">✅ ${t.name}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black shrink-0">已領</span>
+              </div>`;
+          }
+          const pct = t.progRatio !== undefined ? Math.round(t.progRatio * 100) : Math.min(100, Math.round((t.cur / Math.max(1, t.goal)) * 100));
+          const progTxt = t.progLabel || `${t.cur} / ${t.goal}`;
+          const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp}EXP` : ""}`;
+          const rightHtml = done
+            ? `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black whitespace-nowrap shadow animate-pulse">🎁 領取</button>`
+            : `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-2 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">前往 ➜</button>`;
+          return `
+            <div class="relative p-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-amber-50 border-amber-400 shadow-sm" : "bg-white border-amber-200/80 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
+              <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${t.accent};"></div>
+              <div class="absolute top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-amber-900/40 shadow-xs" style="background:${t.accent};"></div>
+              <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-2" style="background:${t.avBg};border-color:${t.accent};">
+                <img src="${getAvatarUrl(t.hero)}" class="w-9 h-9 object-contain" alt="委託小夥伴" />
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug">${t.name}</div>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden border border-stone-200">
+                    <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${done ? "#10b981" : t.accent};"></div>
+                  </div>
+                  <span class="text-[10px] font-black text-stone-500 shrink-0">${progTxt}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-900">${rwDesc}</span>
+                  ${t.canReroll ? `<button id="btn-dq-reroll" class="px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-[10px] font-black text-indigo-700">🎲 換一題</button>` : ""}
+                </div>
+              </div>
+              ${rightHtml}
+            </div>`;
+        }).join("");
+
+        bodyHtml = `
+          <div class="p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300 space-y-2 shadow-xs">
+            <div class="flex items-center justify-between gap-1 text-xs font-black">
+              <span class="text-amber-900">⭐ 今日完成 ${doneCount} / 4 個任務</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full ${isWeekend ? "bg-pink-100 text-pink-700" : "bg-sky-100 text-sky-800"}">${isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！"}</span>
             </div>
-            <div class="w-full h-2.5 rounded-full bg-white border border-amber-200 overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all" style="width:${activityScore}%;"></div>
+            <div class="w-full h-2.5 rounded-full bg-amber-50 border border-amber-200 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-rose-500 transition-all" style="width:${activityScore}%;"></div>
             </div>
             <div class="grid grid-cols-3 gap-1.5">${chestsHtml}</div>
           </div>
+          <div class="space-y-2">${tasksHtml}</div>`;
+      } else {
+        const themeStamps = [
+          { icon: "🍮", lbl: "布丁" },
+          { icon: "🐾", lbl: "帕恰" },
+          { icon: state.cinnamonUnlocked ? "☁️" : "⭐", lbl: state.cinnamonUnlocked ? "大耳" : "星星" },
+          { icon: "🎀", lbl: "蝴蝶" },
+          { icon: "💰", lbl: "100⭐" },
+          { icon: "🌈", lbl: "彩虹" },
+          { icon: "🎁", lbl: "大禮包" }
+        ];
+        const todayCrown = d.stampedDates.includes(d.date) && d.crownDates.includes(d.date);
+        const stampsHtml = themeStamps.map((ts, i) => {
+          const filled = i < cyclePos;
+          const isCrownDay = filled && i === (cyclePos - 1) && todayCrown;
+          const isBonus = (i === 4 || i === 6);
+          return `
+            <div class="p-1 rounded-xl border-2 text-center ${isCrownDay ? "bg-gradient-to-b from-yellow-200 to-amber-300 border-amber-500 shadow-sm" : (filled ? "bg-amber-200 border-amber-400" : (isBonus ? "bg-rose-50 border-rose-300" : "bg-stone-50 border-stone-200"))}">
+              <div class="text-base leading-none">${isCrownDay ? "👑" : (filled ? ts.icon : (isBonus ? "🎁" : i + 1))}</div>
+              <div class="text-[9px] font-black mt-0.5 ${filled || isBonus ? "text-amber-900" : "text-stone-400"}">${ts.lbl}</div>
+            </div>`;
+        }).join("");
 
-          <div class="space-y-2">${tasksHtml}</div>
+        const sortedWeekly = [...weeklyList].sort((a, b) => {
+          const ra = (w.claimed || []).includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
+          const rb = (w.claimed || []).includes(b.id) ? 0 : (b.cur >= b.goal ? 2 : 1);
+          return rb - ra;
+        });
 
-          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-2">
-            <div class="text-xs sm:text-sm font-black text-amber-900">🐾 7 日集點卡（累計 ${stampCount} 天｜第 5 天 +100⭐、第 7 天送週全勤禮包）</div>
-            <div class="flex flex-wrap justify-center gap-1.5">${stampsHtml}</div>
+        const weeklyHtml = sortedWeekly.map(wq => {
+          const done = wq.cur >= wq.goal;
+          const claimed = (w.claimed || []).includes(wq.id);
+          if (claimed) {
+            return `
+              <div class="px-3 py-2 rounded-xl bg-emerald-50/90 border-2 border-emerald-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-emerald-900 truncate">✅ ${wq.name}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black shrink-0">已領</span>
+              </div>`;
+          }
+          const pct = Math.min(100, Math.round((wq.progRatio || 0) * 100));
+          return `
+            <div class="relative p-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-indigo-50 border-indigo-400 shadow-sm" : "bg-white border-purple-200 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
+              <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${wq.accent};"></div>
+              <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-2" style="background:${wq.avBg};border-color:${wq.accent};">
+                <img src="${getAvatarUrl(wq.hero)}" class="w-9 h-9 object-contain" alt="每週委託" />
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight">${wq.name}</div>
+                <div class="text-[11px] font-bold text-stone-500 leading-snug">${wq.sub}</div>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden border border-stone-200">
+                    <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${done ? "#10b981" : wq.accent};"></div>
+                  </div>
+                  <span class="text-[10px] font-black text-stone-600 shrink-0">${wq.progText}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-900">${wq.desc}</span>
+                  ${wq.canSwapTheme ? `<button id="btn-wq-reroll" class="px-2 py-0.5 rounded-full bg-purple-50 hover:bg-purple-100 border border-purple-300 text-[10px] font-black text-purple-700">🎲 換主題</button>` : ""}
+                </div>
+              </div>
+              ${done
+                ? `<button data-wq-claim="${wq.id}" class="wq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black shrink-0 shadow animate-pulse">🎁 領大獎</button>`
+                : `<span class="px-2 py-1 rounded-xl bg-stone-100 text-stone-500 text-[10px] font-black shrink-0">進行中</span>`}
+            </div>`;
+        }).join("");
+
+        bodyHtml = `
+          <div class="p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300 space-y-2 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-black text-amber-900">🐾 7 日乖寶寶集點簿</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-900">累計 ${stampCount} 天不歸零</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${stampsHtml}</div>
+            <div class="text-[10px] font-bold text-stone-500 text-center">平日 3 任務蓋章｜週末 2 任務蓋章｜4 任務升級👑皇冠章</div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1 text-xs font-black text-purple-900">
+              <span>🏆 每週大委託（全模式自動累積）</span>
+              <span class="text-[10px] text-purple-600">週一刷新・${w.weekKey}</span>
+            </div>
+            ${weeklyHtml}
+          </div>`;
+      }
+
+      showModal("📖 冒險手冊｜每日＆每週委託", `
+        ${getBookHubBar("daily")}
+        <div class="space-y-2.5 mt-2">
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-pink-50 border-2 border-pink-200">
+            <button id="dq-tab-today" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 ${curTab === "today" ? "bg-pink-500 text-white shadow-sm" : "bg-white/80 text-pink-800"}">
+              <span>📋 今日委託 (${doneCount}/4)</span>
+              ${dailyTabBadge > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${dailyTabBadge}</span>` : ""}
+            </button>
+            <button id="dq-tab-weekly" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 ${curTab === "weekly" ? "bg-violet-500 text-white shadow-sm" : "bg-white/80 text-violet-900"}">
+              <span>🏆 集點＆每週</span>
+              ${claimableWeeklyCnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${claimableWeeklyCnt}</span>` : ""}
+            </button>
           </div>
 
-          <div class="p-3 rounded-2xl bg-sky-50/80 border-2 border-sky-200 space-y-2">
-            <div class="flex items-center justify-between text-xs sm:text-sm font-black text-sky-900">
-              <span>🏆 每週大委託（每週一自動刷新）</span>
-              <span class="text-[10px] text-sky-700">本週起日 ${w.weekKey}</span>
+          <div class="relative w-full rounded-2xl overflow-hidden border-2 shadow-sm" style="border-color:${boardMeta.corkBorder};aspect-ratio:21/9;background-image:url('${boardMeta.img}');background-size:100% 100%;">
+            <button id="btn-cycle-bulletin" class="sanrio-btn absolute top-2 right-2 z-20 px-2 py-0.5 rounded-full bg-white/95 border border-amber-400 text-[10px] font-black text-amber-900 shadow-xs">🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}</button>
+            <div class="absolute inset-0 flex items-center justify-center gap-2.5 px-[13%] py-2">
+              ${bannerLeftHtml}
+              <div class="min-w-0 flex-1 text-left">${bannerRightHtml}</div>
             </div>
-            <div class="space-y-1.5">${weeklyHtml}</div>
+          </div>
+
+          <div class="p-2.5 rounded-2xl border-[3px] space-y-2.5 shadow-inner" style="background-color:${boardMeta.corkBg};border-color:${boardMeta.corkBorder};background-image:radial-gradient(${boardMeta.dotCol} 1.5px, transparent 1.5px);background-size:18px 18px;">
+            ${oneClickBannerHtml}
+            ${totalClaimableAll > 0 ? `
+              <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5">
+                🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項）
+              </button>` : ""}
+            ${bodyHtml}
           </div>
         </div>
       `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
 
+      document.getElementById("dq-tab-today").addEventListener("click", () => { SFX.click(); openDailyModal("today"); });
+      document.getElementById("dq-tab-weekly").addEventListener("click", () => { SFX.click(); openDailyModal("weekly"); });
+      document.getElementById("btn-cycle-bulletin").addEventListener("click", () => {
+        SFX.click();
+        const order = ["auto", "wood", "candy", "star"];
+        const nxt = order[(order.indexOf(state.dailyBulletinStyle || "auto") + 1) % order.length];
+        state.dailyBulletinStyle = nxt;
+        saveState();
+        openDailyModal(curTab);
+      });
+
       const claimAllDailyBtn = document.getElementById("btn-daily-claim-all");
       if (claimAllDailyBtn) {
         claimAllDailyBtn.addEventListener("click", () => {
-          let cnt = 0, sumStars = 0, sumEgg = 0, sumExp = 0, gotItem = 0, stampedNow = false;
-          // 1. Claim all completed daily tasks
+          let cnt = 0, sumStars = 0, sumEgg = 0, sumExp = 0, gotItem = 0;
+          const extraMsgs = [];
           tasks.forEach(t => {
             if (t.cur >= t.goal && !d.claimedTasks.includes(t.id)) {
               d.claimedTasks.push(t.id);
+              w.dailyTasksDone = (w.dailyTasksDone || 0) + 1;
               state.stars = (state.stars || 0) + (t.rewardStars || 0);
               sumStars += (t.rewardStars || 0);
               if (t.rewardEgg && typeof addPetEggProgress === "function") { addPetEggProgress(t.rewardEgg); sumEgg += t.rewardEgg; }
@@ -9019,7 +9275,6 @@
               cnt++;
             }
           });
-          // 2. Cascade: recompute activityScore and claim all newly unlocked chests (50/75/100) + auto-stamp!
           const newScore = Math.min(100, d.claimedTasks.length * 25);
           [50, 75, 100].forEach(sc => {
             if (newScore >= sc && !d.claimedChests.includes(sc)) {
@@ -9027,24 +9282,14 @@
               cnt++;
               if (sc === 50) { state.stars += 40; sumStars += 40; }
               else if (sc === 75) { state.stars += 60; sumStars += 60; if (typeof addPetEggProgress === "function") { addPetEggProgress(2); sumEgg += 2; } }
-              else if (sc === 100) {
-                state.stars += 80; sumStars += 80; grantExp(100); sumExp += 100;
-                if (!d.stampedDates.includes(d.date)) {
-                  d.stampedDates.push(d.date);
-                  if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
-                  stampedNow = true;
-                  const totalSt = d.stampedDates.length;
-                  if (totalSt % 7 === 5) { state.stars += 100; sumStars += 100; }
-                  if (totalSt % 7 === 0) {
-                    state.stars += 250; sumStars += 250;
-                    if (typeof addPetEggProgress === "function") { addPetEggProgress(5); sumEgg += 5; }
-                    if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem++; }
-                  }
-                }
+              else if (sc === 100) { state.stars += 80; sumStars += 80; grantExp(100); sumExp += 100; }
+              if (sc >= stampChestScore) {
+                const stRes = applyDailyStampReward(sc === 100);
+                sumStars += stRes.sumStars; sumEgg += stRes.sumEgg; gotItem += stRes.gotItem;
+                stRes.msgs.forEach(m => { if (!extraMsgs.includes(m)) extraMsgs.push(m); });
               }
             }
           });
-          // 3. Claim all completed weekly quests
           weeklyList.forEach(wq => {
             if (wq.cur >= wq.goal && !(w.claimed || []).includes(wq.id)) {
               w.claimed.push(wq.id);
@@ -9061,13 +9306,13 @@
             if (sumExp > 0) parts.push(`+${sumExp} EXP`);
             if (sumEgg > 0) parts.push(`🥚 孵蛋 +${sumEgg}`);
             if (gotItem > 0) parts.push(`🎒 道具 +${gotItem}`);
-            if (stampedNow) parts.push("🐾 今日印章已蓋！");
-            window._lastDailyClaimSummary = `🎉 一鍵領完 ${cnt} 項獎勵！共獲得 ${parts.join("、")}`;
+            extraMsgs.forEach(m => parts.push(m));
+            window._lastDailyClaimSummary = `🎉 一鍵領完 ${cnt} 項獎勵！${parts.join("、")}`;
             if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
             saveState();
             renderHUD();
             SFX.win();
-            openDailyModal();
+            openDailyModal(curTab);
           }
         });
       }
@@ -9079,7 +9324,17 @@
           d.rerollUsed = true;
           d.rerollSeed = (d.rerollSeed || 0) + 1;
           saveState();
-          openDailyModal();
+          openDailyModal("today");
+        });
+      }
+      const wRerollBtn = document.getElementById("btn-wq-reroll");
+      if (wRerollBtn) {
+        wRerollBtn.addEventListener("click", () => {
+          SFX.click();
+          w.themeRerolled = true;
+          w.themeSeed = (w.themeSeed || 0) + 1;
+          saveState();
+          openDailyModal("weekly");
         });
       }
 
@@ -9090,7 +9345,12 @@
           closeModal();
           if (go === "cottage") openShopAndCottageModal();
           else if (go === "purify") startPurifyMode();
-          else if (go && go.startsWith("subj:")) openSubjectStagesModal(go.slice(5));
+          else if (go === "special") openSpecialHubModal();
+          else if (go === "world3") {
+            switchWorld(3);
+            const ms = document.getElementById("world-map-section");
+            if (ms) ms.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (go && go.startsWith("subj:")) openSubjectStagesModal(go.slice(5));
         });
       });
 
@@ -9100,13 +9360,14 @@
           const t = tasks.find(x => x.id === tid);
           if (!t || t.cur < t.goal || d.claimedTasks.includes(tid)) return;
           d.claimedTasks.push(tid);
+          w.dailyTasksDone = (w.dailyTasksDone || 0) + 1;
           state.stars = (state.stars || 0) + t.rewardStars;
           if (t.rewardEgg && typeof addPetEggProgress === "function") addPetEggProgress(t.rewardEgg);
           if (t.rewardExp) grantExp(t.rewardExp);
           saveState();
           renderHUD();
           SFX.win();
-          openDailyModal();
+          openDailyModal("today");
         });
       });
 
@@ -9115,31 +9376,20 @@
           const sc = Number(btn.getAttribute("data-chest-score"));
           if (activityScore < sc || d.claimedChests.includes(sc)) return;
           d.claimedChests.push(sc);
-          if (sc === 50) {
-            state.stars += 40;
-          } else if (sc === 75) {
-            state.stars += 60;
-            if (typeof addPetEggProgress === "function") addPetEggProgress(2);
-          } else if (sc === 100) {
-            state.stars += 80;
-            grantExp(100);
-            if (!d.stampedDates.includes(d.date)) {
-              d.stampedDates.push(d.date);
-              if (!w.activeDays.includes(d.date)) w.activeDays.push(d.date);
-              const totalSt = d.stampedDates.length;
-              if (totalSt % 7 === 5) state.stars += 100;
-              if (totalSt % 7 === 0) {
-                state.stars += 250;
-                if (typeof addPetEggProgress === "function") addPetEggProgress(5);
-                if (typeof grantRandomBattleItem === "function") grantRandomBattleItem();
-              }
-            }
+          let extraMsg = "";
+          if (sc === 50) { state.stars += 40; extraMsg = "銅寶箱 +40 ⭐"; }
+          else if (sc === 75) { state.stars += 60; if (typeof addPetEggProgress === "function") addPetEggProgress(2); extraMsg = "銀寶箱 +60 ⭐、孵蛋 +2"; }
+          else if (sc === 100) { state.stars += 80; grantExp(100); extraMsg = "金寶箱 +80 ⭐、+100 EXP"; }
+          if (sc >= stampChestScore) {
+            const stRes = applyDailyStampReward(sc === 100);
+            if (stRes.msgs.length) extraMsg += "｜" + stRes.msgs.join(" ");
           }
-          if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
+          window._lastDailyClaimSummary = `🎁 開啟成功！獲得 ${extraMsg}`;
+          if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.6 } });
           saveState();
           renderHUD();
           SFX.win();
-          openDailyModal();
+          openDailyModal("today");
         });
       });
 
@@ -9153,11 +9403,11 @@
           state.stars += wq.stars;
           if (wq.egg && typeof addPetEggProgress === "function") addPetEggProgress(wq.egg);
           if (wq.item && typeof grantRandomBattleItem === "function") grantRandomBattleItem();
-          if (typeof confetti === "function") confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
+          window._lastDailyClaimSummary = `🏆 領取每週大獎「${wq.name}」：${wq.desc}！`;
           saveState();
           renderHUD();
           SFX.win();
-          openDailyModal();
+          openDailyModal("weekly");
         });
       });
     }
@@ -10984,6 +11234,7 @@
 
     function finishTowerBattle(reason = "defeat") {
       clearBattleReadLock();
+      if (typeof recordSpecialPlayProgress === "function" && battle && (battle.towerFloor || 1) > 1) recordSpecialPlayProgress("tower", 0);
       SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: reason === "summit" ? 110 : 60, spread: 70, origin: { y: 0.55 } });
 
@@ -16369,6 +16620,7 @@
       state.stars += totalStars;
       grantExp(totalExp);
       state.monopolyClears = (state.monopolyClears || 0) + 1;
+      if (typeof recordSpecialPlayProgress === "function") recordSpecialPlayProgress("monopoly", st.correctCount || 0);
       saveState();
       renderHUD();
       SFX.win();
@@ -17466,6 +17718,7 @@
     function applySpecialQuotaStars(rawStars) {
       const left = getSpecialFullQuotaLeft();
       state.dailySpecialPlays.count = (state.dailySpecialPlays.count || 0) + 1;
+      if (typeof recordSpecialPlayProgress === "function") recordSpecialPlayProgress("special", 0);
       return left > 0 ? rawStars : Math.max(2, Math.round(rawStars * 0.2));
     }
 
@@ -20250,6 +20503,7 @@
 
     function addPetEggProgress(delta = 1) {
       if (!state || !state.petEgg) return;
+      if (delta > 0 && typeof ensureDaily === "function") { ensureDaily(); state.weekly.eggProgress = (state.weekly.eggProgress || 0) + delta; }
       const t = state.petEgg.target || 15;
       if ((state.petEgg.progress || 0) < t) {
         state.petEgg.progress = Math.min(t, (state.petEgg.progress || 0) + Math.max(1, Number(delta || 1)));
@@ -21636,7 +21890,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.16";
+    const APP_VERSION = "v6.4.17";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21744,7 +21998,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.16"></script>
+  <script src="english_arcade.js?v=6.4.17"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
