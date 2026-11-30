@@ -2747,14 +2747,43 @@
     ];
 
     const COTTAGE_THEMES = [
-      { id: "bg_default", name: "🏠 粉彩溫馨小屋", price: 0,    img: ASSETS.cottageBg, desc: "經典的粉紅蕾絲窗簾與溫暖木質地板小屋。" },
-      { id: "bg_dessert_cafe", name: "🍰 焦糖布丁甜點吧", price: 0, roomOnly: "room2", img: ASSETS.room_dessert_cafe, desc: "解鎖 2 號焦糖甜點吧附贈的專屬溫暖甜點咖啡廳背景！" },
-      { id: "bg_star_balcony", name: "🔭 星夜觀星陽台", price: 0, roomOnly: "room3", img: ASSETS.room_star_balcony, desc: "解鎖 3 號星夜觀星陽台附贈的專屬流星夜景背景！" },
-      { id: "bg_camping", name: "🏕️ 星空露營營地", price: 2000, img: "./assets/bg_camping.webp", desc: "夢幻紫藍星空、小帳篷與溫馨木棧板草地營地！" },
-      { id: "bg_seaside", name: "🏖️ 海邊甜點咖啡廳", price: 2500, img: "./assets/bg_seaside.webp", desc: "陽光閃耀的藍海露台，隨時吹海風吃下午茶！" },
-      { id: "bg_pajama", name: "🌙 星夜雲朵睡衣派對", price: 0, honorOnly: true, img: ASSETS.honor_bg_pajama, desc: "星夜雲朵與暖黃串燈的夢幻睡衣派對小屋！（榮譽通行證限定，持有 +5% EXP）" },
-      { id: "bg_sakura",  name: "🌸 櫻花和風茶室", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
+      { id: "bg_default",      name: "🏠 粉彩溫馨小屋",   shortIcon: "🏠", shortName: "主屋",     teaName: "🍰 溫馨下午茶派對", wishName: "🌠 小屋許願流星籤", price: 0,    img: ASSETS.cottageBg, desc: "經典的粉紅蕾絲窗簾與溫暖木質地板小屋。" },
+      { id: "bg_dessert_cafe", name: "🍰 焦糖布丁甜點吧", shortIcon: "🍰", shortName: "甜點吧",   teaName: "🍰 焦糖下午茶派對", wishName: "🌠 甜點許願流星籤", price: 0, roomOnly: "room2", img: ASSETS.room_dessert_cafe, desc: "解鎖 2 號焦糖甜點吧附贈的專屬溫暖甜點咖啡廳背景！" },
+      { id: "bg_star_balcony", name: "🔭 星夜觀星陽台",   shortIcon: "🔭", shortName: "觀星台",   teaName: "✨ 星夜下午茶派對", wishName: "🌠 觀星許願流星籤", price: 0, roomOnly: "room3", img: ASSETS.room_star_balcony, desc: "解鎖 3 號星夜觀星陽台附贈的專屬流星夜景背景！" },
+      { id: "bg_camping",      name: "🏕️ 星空露營營地",   shortIcon: "🏕️", shortName: "星空營地", teaName: "🏕️ 營火野餐下午茶", wishName: "🌠 營地許願流星籤", price: 2000, img: "./assets/bg_camping.webp", desc: "夢幻紫藍星空、小帳篷與溫馨木棧板草地營地！" },
+      { id: "bg_seaside",      name: "🏖️ 海邊甜點咖啡廳", shortIcon: "🏖️", shortName: "海邊咖啡", teaName: "🏖️ 海風下午茶派對", wishName: "🌠 海濱許願流星籤", price: 2500, img: "./assets/bg_seaside.webp", desc: "陽光閃耀的藍海露台，隨時吹海風吃下午茶！" },
+      { id: "bg_pajama",       name: "🌙 星夜雲朵睡衣派對", shortIcon: "🌙", shortName: "睡衣派對", teaName: "🌙 雲朵睡衣茶會", wishName: "🌠 夢境許願流星籤", price: 0, honorOnly: true, img: ASSETS.honor_bg_pajama, desc: "星夜雲朵與暖黃串燈的夢幻睡衣派對小屋！（榮譽通行證限定，持有 +5% EXP）" },
+      { id: "bg_sakura",       name: "🌸 櫻花和風茶室",   shortIcon: "🌸", shortName: "櫻花茶室", teaName: "🌸 櫻花和風茶會",   wishName: "🌠 櫻夜許願流星籤", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
     ];
+    const ROOM_SIGN_ICONS = ["🏠", "🍰", "🔭", "🌸", "🏖️", "🏕️", "🌙", "⭐", "🍮", "🎀"];
+    const ROOM_SIGN_UNLOCK_COST = 500;
+    function getThemeMetaForBg(bgId) {
+      const t = COTTAGE_THEMES.find(x => x.id === bgId) || COTTAGE_THEMES[0];
+      const parts = String(t.name || "🏠 小屋").trim().split(/\s+/);
+      const fallbackIcon = parts.length > 1 ? parts[0] : "🏠";
+      const fallbackText = (parts.length > 1 ? parts.slice(1).join("") : parts[0]).slice(0, 4);
+      return {
+        shortIcon: t.shortIcon || fallbackIcon,
+        shortName: t.shortName || fallbackText,
+        teaName: t.teaName || "🍰 辦下午茶派對",
+        wishName: t.wishName || "🌠 許願流星籤"
+      };
+    }
+    function getRoomActiveBgId(roomId) {
+      ensureCottageRooms();
+      if ((state.activeRoomId || "room1") === roomId) return state.activeBg || "bg_default";
+      const rmObj = state.cottageRooms && state.cottageRooms[roomId];
+      const def = COTTAGE_ROOM_DEFS.find(x => x.id === roomId);
+      return (rmObj && rmObj.activeBg) || (def && def.defaultBg) || "bg_default";
+    }
+    function getRoomTabDisplay(roomId) {
+      const custom = state && state.cottageRoomNames && state.cottageRoomNames[roomId];
+      if (custom && custom.text) {
+        return { icon: custom.icon || "🏠", name: custom.text, isCustom: true };
+      }
+      const meta = getThemeMetaForBg(getRoomActiveBgId(roomId));
+      return { icon: meta.shortIcon, name: meta.shortName, isCustom: false };
+    }
 
     const MINI_PETS = [
       {
@@ -9352,7 +9381,38 @@
       }
 
       const ownedBgs = state.ownedBgs || ["bg_default"];
-      const bgThemesHtml = COTTAGE_THEMES.map(bg => {
+      const curRoomIdForSign = state.activeRoomId || "room1";
+      const curRoomDisp = getRoomTabDisplay(curRoomIdForSign);
+      const signUnlocked = !!(state && state.cottageSignUnlocked);
+      const curSignObj = (state.cottageRoomNames && state.cottageRoomNames[curRoomIdForSign]) || { icon: curRoomDisp.icon, text: curRoomDisp.isCustom ? curRoomDisp.name : "" };
+      const pickedSignIcon = window._draftRoomSignIcon || curSignObj.icon || "🏠";
+      const roomSignCardHtml = signUnlocked ? `
+        <div class="p-3 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-pink-50/90 to-amber-50/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-pink-900">✏️ 秘密基地門牌（目前：${curRoomDisp.icon} ${curRoomDisp.name}）</span>
+            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">永久免費改名</span>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${ROOM_SIGN_ICONS.map(ic => `
+              <button type="button" data-sign-icon="${ic}" class="room-sign-icon-btn w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${pickedSignIcon === ic ? "bg-pink-500 border-pink-600 shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}">${ic}</button>
+            `).join("")}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="input-room-sign-name" type="text" maxlength="5" value="${(curSignObj.text || "").replace(/"/g, "&quot;")}" placeholder="輸入 1~5 字基地名（留空跟隨場景）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
+            <button id="btn-save-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black shrink-0">💾 套用</button>
+            ${curRoomDisp.isCustom ? `<button id="btn-reset-room-sign" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原跟隨場景名">🔄</button>` : ""}
+          </div>
+        </div>
+      ` : `
+        <div class="p-3 rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50/90 to-pink-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-amber-900">✏️ 秘密基地門牌（目前自動跟隨場景：${curRoomDisp.icon} ${curRoomDisp.name}）</div>
+            <div class="text-[11px] text-stone-600">解鎖一次，3 間基地永久免費自訂可愛名字與圖示！</div>
+          </div>
+          <button id="btn-unlock-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl ${(state.stars || 0) >= ROOM_SIGN_UNLOCK_COST ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-stone-200 text-stone-500"} text-xs font-black shrink-0">⭐ ${ROOM_SIGN_UNLOCK_COST} 解鎖</button>
+        </div>
+      `;
+      const bgThemesHtml = roomSignCardHtml + COTTAGE_THEMES.map(bg => {
         const owned = ownedBgs.includes(bg.id) || (bg.price === 0 && !bg.honorOnly && !bg.roomOnly);
         const active = (state.activeBg || "bg_default") === bg.id;
         const isPrev = previewBg && previewBg.id === bg.id;
@@ -10111,6 +10171,64 @@
           state.equipPureMode[ph] = !state.equipPureMode[ph];
           saveState();
           renderHUD();
+          openShopAndCottageModal();
+        });
+      }
+      const unlockSignBtn = document.getElementById("btn-unlock-room-sign");
+      if (unlockSignBtn) {
+        unlockSignBtn.addEventListener("click", () => {
+          if ((state.stars || 0) < ROOM_SIGN_UNLOCK_COST) {
+            SFX.hit();
+            showCottageBubble(`⚠️ 解鎖秘密基地門牌需要 ${ROOM_SIGN_UNLOCK_COST} ⭐ 喔！`);
+            return;
+          }
+          state.stars -= ROOM_SIGN_UNLOCK_COST;
+          state.cottageSignUnlocked = true;
+          window._draftRoomSignIcon = "";
+          saveState();
+          renderHUD();
+          SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
+          openShopAndCottageModal();
+        });
+      }
+      document.querySelectorAll(".room-sign-icon-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          SFX.click();
+          window._draftRoomSignIcon = btn.getAttribute("data-sign-icon") || "🏠";
+          document.querySelectorAll(".room-sign-icon-btn").forEach(b => {
+            const on = b === btn;
+            b.className = `room-sign-icon-btn w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${on ? "bg-pink-500 border-pink-600 shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}`;
+          });
+        });
+      });
+      const saveSignBtn = document.getElementById("btn-save-room-sign");
+      if (saveSignBtn) {
+        saveSignBtn.addEventListener("click", () => {
+          SFX.win();
+          const ridNow = state.activeRoomId || "room1";
+          const inp = document.getElementById("input-room-sign-name");
+          const txt = inp ? inp.value.trim().slice(0, 5) : "";
+          if (!state.cottageRoomNames || typeof state.cottageRoomNames !== "object") state.cottageRoomNames = {};
+          if (!txt) {
+            delete state.cottageRoomNames[ridNow];
+          } else {
+            const ic = window._draftRoomSignIcon || (state.cottageRoomNames[ridNow] && state.cottageRoomNames[ridNow].icon) || getRoomTabDisplay(ridNow).icon || "🏠";
+            state.cottageRoomNames[ridNow] = { icon: ic, text: txt };
+          }
+          window._draftRoomSignIcon = "";
+          saveState();
+          openShopAndCottageModal();
+        });
+      }
+      const resetSignBtn = document.getElementById("btn-reset-room-sign");
+      if (resetSignBtn) {
+        resetSignBtn.addEventListener("click", () => {
+          SFX.click();
+          const ridNow = state.activeRoomId || "room1";
+          if (state.cottageRoomNames) delete state.cottageRoomNames[ridNow];
+          window._draftRoomSignIcon = "";
+          saveState();
           openShopAndCottageModal();
         });
       }
@@ -20359,7 +20477,8 @@
           ${COTTAGE_ROOM_DEFS.map(rm => {
             const unlocked = state.unlockedRooms.includes(rm.id);
             const active = cur === rm.id;
-            const label = unlocked ? `${rm.icon} ${shortNames[rm.id] || rm.name}` : `🔒 ${shortNames[rm.id] || rm.name}`;
+            const disp = getRoomTabDisplay(rm.id);
+            const label = unlocked ? `${disp.icon} ${disp.name}` : `🔒 ${shortNames[rm.id] || rm.name}`;
             return `
               <button data-pick-room="${rm.id}" class="pick-room-btn flex-1 border-2 border-b-0 rounded-t-xl px-1.5 text-center whitespace-nowrap text-[11px] sm:text-xs font-black ${active ? "bg-pink-500 text-white border-pink-500 py-1.5 shadow-sm" : (unlocked ? "bg-pink-50/90 text-pink-800 border-pink-200 py-1" : "bg-amber-50/90 text-amber-800 border-amber-200 py-1")}">
                 ${label}
@@ -20441,9 +20560,9 @@
       const teaCost = cbRm.teaPartyDiscount ? 150 : 200;
       const wishCost = cbRm.wishDiscount ? 200 : 300;
       if (rid === "room2") {
-        roomActionBtn = `<button id="btn-room-teaparty" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-400 text-white text-xs font-black shadow-sm whitespace-nowrap">${state.teaPartyBuff ? "🍰 元氣+10%EXP生效中!" : `🍰 辦下午茶派對 (${teaCost}⭐)`}</button>`;
+        roomActionBtn = `<button id="btn-room-teaparty" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-400 text-white text-xs font-black shadow-sm whitespace-nowrap">${state.teaPartyBuff ? "🍰 元氣+10%EXP生效中!" : `${getThemeMetaForBg(state.activeBg || "bg_default").teaName} (${teaCost}⭐)`}</button>`;
       } else if (rid === "room3") {
-        roomActionBtn = `<button id="btn-room-wishstar" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-black shadow-sm whitespace-nowrap">${wishedToday ? "🌠 今日已許願完成" : `🌠 許願流星籤 (${wishCost}⭐)`}</button>`;
+        roomActionBtn = `<button id="btn-room-wishstar" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-black shadow-sm whitespace-nowrap">${wishedToday ? "🌠 今日已許願完成" : `${getThemeMetaForBg(state.activeBg || "bg_default").wishName} (${wishCost}⭐)`}</button>`;
       } else {
         roomActionBtn = `<button id="btn-cottage-weather-bar" class="sanrio-btn py-2 px-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black whitespace-nowrap">🔮 天氣魔法球</button>`;
       }
@@ -20818,6 +20937,7 @@
     function bindCottageRoomAndExtrasEvents() {
       document.querySelectorAll(".pick-room-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+          window._draftRoomSignIcon = "";
           const rid = btn.getAttribute("data-pick-room");
           const def = COTTAGE_ROOM_DEFS.find(r => r.id === rid);
           if (!def) return;
@@ -21031,7 +21151,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.5";
+    const APP_VERSION = "v6.4.6";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21139,6 +21259,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.5"></script>
+  <script src="english_arcade.js?v=6.4.6"></script>
 </body>
 </html>
