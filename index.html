@@ -9919,17 +9919,60 @@
 
     // ====== v6.4.18: 6 PET PERSONALITIES + FOOD ENGLISH WORDS + 3-TIER DIALOGUE + SOUVENIR WISH ======
     const FOOD_ENGLISH_MENU = [
+      { en: "rice", zh: "米飯", icon: "🍚" },
+      { en: "noodles", zh: "麵", icon: "🍜" },
       { en: "beef noodles", zh: "牛肉麵", icon: "🍜" },
-      { en: "strawberry cake", zh: "草莓蛋糕", icon: "🍰" },
-      { en: "apple pie", zh: "蘋果派", icon: "🥧" },
-      { en: "milk tea", zh: "奶茶", icon: "🧋" },
       { en: "fried rice", zh: "蛋炒飯", icon: "🍚" },
+      { en: "bread", zh: "麵包", icon: "🍞" },
+      { en: "toast", zh: "吐司", icon: "🍞" },
+      { en: "sandwich", zh: "三明治", icon: "🥪" },
+      { en: "hamburger", zh: "漢堡", icon: "🍔" },
+      { en: "pizza", zh: "披薩", icon: "🍕" },
+      { en: "hot dog", zh: "熱狗", icon: "🌭" },
+      { en: "dumplings", zh: "水餃", icon: "🥟" },
       { en: "corn soup", zh: "玉米濃湯", icon: "🥣" },
-      { en: "pudding", zh: "焦糖布丁", icon: "🍮" }
+      { en: "apple", zh: "蘋果", icon: "🍎" },
+      { en: "banana", zh: "香蕉", icon: "🍌" },
+      { en: "orange", zh: "柳橙", icon: "🍊" },
+      { en: "watermelon", zh: "西瓜", icon: "🍉" },
+      { en: "grapes", zh: "葡萄", icon: "🍇" },
+      { en: "apple pie", zh: "蘋果派", icon: "🥧" },
+      { en: "strawberry cake", zh: "草莓蛋糕", icon: "🍰" },
+      { en: "cookie", zh: "餅乾", icon: "🍪" },
+      { en: "ice cream", zh: "冰淇淋", icon: "🍨" },
+      { en: "pudding", zh: "焦糖布丁", icon: "🍮" },
+      { en: "water", zh: "水", icon: "💧" },
+      { en: "milk", zh: "牛奶", icon: "🥛" },
+      { en: "milk tea", zh: "奶茶", icon: "🧋" },
+      { en: "juice", zh: "果汁", icon: "🧃" },
+      { en: "hot chocolate", zh: "熱可可", icon: "☕" }
+    ];
+    const HAMSTER_DAILY_ENGLISH = [
+      { en: "Good morning!", zh: "早安！" },
+      { en: "How are you?", zh: "你好嗎？" },
+      { en: "You can do it!", zh: "你可以的！" },
+      { en: "Good job!", zh: "做得好！" },
+      { en: "Let's go!", zh: "出發吧！" },
+      { en: "Have a nice day!", zh: "祝你有美好的一天！" }
+    ];
+    const CHINCHILLA_DAILY_ENGLISH = [
+      { en: "Thank you!", zh: "謝謝你！" },
+      { en: "You're welcome.", zh: "不客氣。" },
+      { en: "Excuse me.", zh: "不好意思。" },
+      { en: "Take care!", zh: "小心保重！" },
+      { en: "Sweet dreams!", zh: "祝好夢！" },
+      { en: "Nice to meet you!", zh: "很高興認識你！" }
     ];
     function getTodayFoodWord() {
       const d = Number(String(getTodayStr()).replace(/-/g, "")) || 1;
       return FOOD_ENGLISH_MENU[d % FOOD_ENGLISH_MENU.length];
+    }
+    function getRandomFoodWord() {
+      return FOOD_ENGLISH_MENU[Math.floor(Math.random() * FOOD_ENGLISH_MENU.length)];
+    }
+    function getTodayPetEnglish(list) {
+      const d = Number(String(getTodayStr()).replace(/-/g, "")) || 1;
+      return list[d % list.length];
     }
     const COTTAGE_CITIES = [
       { id: "new_taipei", name: "新北", lat: 25.012, lon: 121.465 },
@@ -9956,28 +9999,31 @@
     function getPetDynamicLine(pet) {
       const nm = getMiniPetDisplayName(pet);
       const fw = getTodayFoodWord();
+      const rf = getRandomFoodWord();
       const lv = (state.ownedMiniPets && state.ownedMiniPets[pet.id]) || 1;
       const wObj = COTTAGE_WEATHERS.find(x => x.id === (state.activeWeather || "none")) || COTTAGE_WEATHERS[0];
+      const wEnMap = { sunny: "It's sunny today!", rainy: "It's rainy today!", cherry: "Look at the flowers!", star: "Look at the stars!", rainbow: "I see a rainbow!", snow: "It's snowy today!" };
+      const wEn = wEnMap[wObj.id] || "Have a cozy day!";
       const streak = state.winStreak || 0;
       const tot = state.totalCorrect || 0;
       const pools = {
         pet_hood_dog: [
-          `好想跟主人一起吃熱騰騰的 ${fw.en}！`,
-          `我最愛 beef noodles 了！你喜歡什麼？`,
+          `好想跟主人一起吃熱騰騰的 ${fw.en}（${fw.zh}）！`,
+          `今天好想點一份 ${rf.icon} ${rf.en}（${rf.zh}）來吃，汪！`,
           `去闖 1 關回來就一起吃 ${fw.en} 吧！`,
-          `聞起來好像 ${fw.icon} ${fw.zh} 的香味喔～`
+          `肚子餓了嗎？英文「${rf.zh}」就是 ${rf.en} 喔！`
         ],
         pet_mint_hamster: [
-          `答錯沒關係喔，我陪你慢慢看一定行！`,
-          `今天累計答對 ${tot} 題了，超佩服你！`,
-          `呼呼～不管什麼難題，我都會陪著你！`,
-          `小汪又在想牛肉麵了，真拿牠沒辦法～`
+          `Good morning! 答錯沒關係，我陪你慢慢看一定行！`,
+          `You can do it!（你可以的！）今天已經累計答對 ${tot} 題囉！`,
+          `Good job! 呼呼～不管什麼難題，我都會陪著你！`,
+          `How are you? 今天精神還不錯嗎？Let's go!`
         ],
         pet_chinchilla: [
-          `咪嗚…（輕輕點頭）你今天好棒。`,
-          `…嗯！我最喜歡跟倉鼠和小汪在一起了。`,
-          `（遞上暖暖圍巾）累了就休息一下喔…`,
-          `咪嗚～${wObj.name}的基地好舒服。`
+          `Thank you!（謝謝你）每次有你來小屋我都好開心。`,
+          `Take care!（小心保重）累了就先披上暖暖圍巾休息喔…`,
+          `咪嗚～ ${wEn} 在基地裡好舒服。`,
+          `Sweet dreams!（祝好夢）有空再來跟我們聊聊天。`
         ],
         pet_berry_cat: [
           `哼、才不是在等你！鈴鐺剛響了代表要掉寶喔！`,
@@ -10031,19 +10077,23 @@
         }
       }
 
+      const rf1 = getRandomFoodWord();
+      const rf2 = getRandomFoodWord();
       if (petById.pet_hood_dog && petById.pet_mint_hamster) {
         const dog = petById.pet_hood_dog.name, ham = petById.pet_mint_hamster.name;
-        skits.push([`🐾 ${dog}：我想吃 beef noodles 跟 ${fw.en}！`, `🐹 ${ham}：哈哈～先玩 1 關再去吃好不好！`]);
-        skits.push([`🐾 ${dog}：這塊餅乾英語叫 cookie 喔！`, `🐹 ${ham}：哇～${dog}不愧是美食英文小博士！`]);
+        skits.push([`🐾 ${dog}：我想吃 ${rf1.en}（${rf1.zh}）跟 ${fw.en}！`, `🐹 ${ham}：You can do it! 先玩 1 關再去吃好不好！`]);
+        skits.push([`🐾 ${dog}：這個「${rf2.zh}」英語叫 ${rf2.en} 喔！`, `🐹 ${ham}：Good job! ${dog}不愧是美食英文小博士！`]);
       }
       if (petById.pet_mint_hamster && petById.pet_chinchilla) {
         const ham = petById.pet_mint_hamster.name, chi = petById.pet_chinchilla.name;
-        skits.push([`🐹 ${ham}：有時候題目比較難，慢慢想沒關係！`, `💜 ${chi}：咪嗚…（點頭）我們都會陪著你。`]);
-        skits.push([`🐹 ${ham}：${chi}的圍巾看起來好暖和呀！`, `💜 ${chi}：…嗯，留一半給${ham}跟小汪！`]);
+        skits.push([`🐹 ${ham}：How are you today?（今天好嗎？）`, `💜 ${chi}：I'm happy! 因為有主人陪我們玩！`]);
+        skits.push([`🐹 ${ham}：${chi}的圍巾看起來好暖和呀！`, `💜 ${chi}：Thank you!（謝謝）留一半給${ham}跟小汪！`]);
+        skits.push([`💜 ${chi}：剛才謝謝你幫我整理小屋，Thank you!`, `🐹 ${ham}：You're welcome!（不客氣）我們是好朋友嘛～`]);
       }
       if (petById.pet_hood_dog && petById.pet_chinchilla) {
         const dog = petById.pet_hood_dog.name, chi = petById.pet_chinchilla.name;
-        skits.push([`🐾 ${dog}：${chi}！肚子餓了嗎？一起吃 ${fw.en}！`, `💜 ${chi}：咪嗚！（開心晃大尾巴）`]);
+        skits.push([`💜 ${chi}：遞給你一份 ${rf1.icon} ${rf1.en}～ Here you are!`, `🐾 ${dog}：Thank you!（謝謝）好好吃，汪！`]);
+        skits.push([`🐾 ${dog}：${chi}！肚子餓了嗎？一起吃 ${fw.en}！`, `💜 ${chi}：Yummy!（好吃）開心晃大尾巴～`]);
       }
       if (petById.pet_berry_cat && petById.pet_mint_hamster) {
         const cat = petById.pet_berry_cat.name, ham = petById.pet_mint_hamster.name;
@@ -22218,10 +22268,16 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       activePets.forEach(p => {
         const nm = getMiniPetDisplayName(p);
         let txt = aiMap.get(p.id);
+        const hamEn = getTodayPetEnglish(HAMSTER_DAILY_ENGLISH);
+        const chiEn = getTodayPetEnglish(CHINCHILLA_DAILY_ENGLISH);
+        let speakPhrase = "";
+        if (p.id === "pet_hood_dog") speakPhrase = fw.en;
+        else if (p.id === "pet_mint_hamster") speakPhrase = hamEn.en;
+        else if (p.id === "pet_chinchilla") speakPhrase = chiEn.en;
         if (!txt) {
           if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～`;
-          else if (p.id === "pet_mint_hamster") txt = `遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
-          else if (p.id === "pet_chinchilla") txt = `咪嗚…（遞暖暖圍巾）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。`;
+          else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
+          else if (p.id === "pet_chinchilla") txt = `咪嗚… ${chiEn.en}（${chiEn.zh}）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。`;
           else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！`;
           else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！`;
           else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！`;
@@ -22229,7 +22285,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
         notes.push({
           id: `n_${p.id}`, who: `${p.icon} ${nm}`, av: p.img,
           bg: "#fdf2f8", bd: "#f472b6",
-          text: txt, isFoodDog: (p.id === "pet_hood_dog")
+          text: txt, speakPhrase
         });
       });
 
@@ -22288,10 +22344,10 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
                 <div class="p-2.5 rounded-2xl border-2 shadow-xs flex items-start gap-2.5" style="background:${n.bg};border-color:${n.bd};">
                   <img src="${n.av}" class="w-10 h-10 object-contain shrink-0 rounded-full bg-white/80 p-0.5 border" style="border-color:${n.bd};" alt="avatar" />
                   <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center justify-between gap-1 flex-wrap">
                       <span class="text-xs font-black text-stone-800">${n.who}</span>
-                      <div class="flex items-center gap-1">
-                        ${n.isFoodDog ? `<button data-speak-food="${fw.en}" class="btn-chalk-food px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-800">🔊 ${fw.en}</button>` : ""}
+                      <div class="flex items-center gap-1 flex-wrap">
+                        ${n.speakPhrase ? `<button data-speak-food="${escapeHtmlSafe(n.speakPhrase)}" class="btn-chalk-food px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-800">🔊 ${escapeHtmlSafe(n.speakPhrase)}</button>` : ""}
                         <button data-like-id="${n.id}" class="btn-chalk-like px-2 py-0.5 rounded-full border text-[10px] font-black ${isLiked ? "bg-rose-500 border-rose-600 text-white" : "bg-white border-pink-300 text-pink-700"}">${isLiked ? "💖 已讚" : "🤍 按讚"}</button>
                       </div>
                     </div>
@@ -22859,7 +22915,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.22";
+    const APP_VERSION = "v6.4.23";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -22967,7 +23023,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.22"></script>
+  <script src="english_arcade.js?v=6.4.23"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
