@@ -718,12 +718,12 @@
       <!-- Compact Enlarged Dual-Hero Showcase Card (with Curtain Stage & Progress Strip) -->
       <div class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95">
         <!-- Illustrated Curtain & Starry Podium Stage -->
-        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
+        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('./assets/stage_default.webp?v=2'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
           <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[88%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
-          <div id="home-heroes-row" class="relative flex items-end justify-center gap-0 sm:gap-3 w-full" style="padding-bottom:15%;">
-            <div id="home-partner2-stage" class="hidden relative shrink-0 mb-1.5 z-10 -mr-1.5 sm:mr-0" style="width:4.5rem;height:4.5rem;"></div>
-            <div id="home-lead-stage" class="relative w-[6.9rem] h-[6.9rem] sm:w-36 sm:h-36 anim-hero-idle shrink-0 z-20"></div>
-            <div id="home-partner-stage" class="relative shrink-0 mb-1.5 z-10 -ml-1.5 sm:ml-0" style="width:4.6rem;height:4.6rem;"></div>
+          <div id="home-heroes-row" class="absolute inset-0 pointer-events-none">
+            <div id="home-partner2-stage" class="hidden absolute z-10" style="width:22%;aspect-ratio:1/1;left:13.5%;bottom:32%;"></div>
+            <div id="home-lead-stage" class="absolute anim-hero-idle z-20" style="width:32.5%;aspect-ratio:1/1;left:33.75%;bottom:25%;"></div>
+            <div id="home-partner-stage" class="absolute z-10" style="width:22%;aspect-ratio:1/1;left:64.5%;bottom:32%;"></div>
           </div>
           <div id="home-mini-pets-row" class="absolute bottom-[2%] left-0 right-0 z-20 flex items-end justify-center gap-5 sm:gap-10 pointer-events-none"></div>
         </div>
@@ -2807,17 +2807,17 @@
       { id: "bg_sakura",       name: "🌸 櫻花和風茶室",   shortIcon: "🌸", shortName: "櫻花茶室", teaName: "🌸 櫻花和風茶會",   wishName: "🌠 櫻夜許願流星籤", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
     ];
     const HOME_STAGES = [
-      { id: "stage_default", reqLv: 1,   standBottom: 15, icon: "🎀", name: "粉紅星光布幕舞台", img: "https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp", desc: "經典粉紅蕾絲窗簾與夢幻星空大舞台" },
-      { id: "stage_lv10",    reqLv: 10,  standBottom: 23, icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp",  desc: "Lv.10 解鎖！陽光藍天與金黃花海露天舞台" },
-      { id: "stage_lv20",    reqLv: 20,  standBottom: 22, icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp",  desc: "Lv.20 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
-      { id: "stage_lv30",    reqLv: 30,  standBottom: 26, icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp",  desc: "Lv.30 解鎖！彩虹拱門與奶油花車大遊行" },
-      { id: "stage_lv40",    reqLv: 40,  standBottom: 22, icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp",  desc: "Lv.40 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
-      { id: "stage_lv50",    reqLv: 50,  standBottom: 22, icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp",  desc: "Lv.50 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
-      { id: "stage_lv60",    reqLv: 60,  standBottom: 22, icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp",  desc: "Lv.60 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
-      { id: "stage_lv70",    reqLv: 70,  standBottom: 21, icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp",  desc: "Lv.70 解鎖！夢幻北極光與冰晶雪花圓台" },
-      { id: "stage_lv80",    reqLv: 80,  standBottom: 20, icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp",  desc: "Lv.80 解鎖！行駛在銀河雲海的星空月台" },
-      { id: "stage_lv90",    reqLv: 90,  standBottom: 22, icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp",  desc: "Lv.90 解鎖！雲海之上的彩虹極光水晶圓環" },
-      { id: "stage_lv100",   reqLv: 100, standBottom: 20, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp", desc: "Lv.100 滿等終極榮耀！金色星座與流星雨" }
+      { id: "stage_default", reqLv: 1,   leadBottom: 25, partnerBottom: 31, icon: "🎀", name: "粉紅星光布幕舞台", img: "./assets/stage_default.webp?v=2", desc: "經典粉紅蕾絲窗簾與夢幻星空大舞台" },
+      { id: "stage_lv10",    reqLv: 10,  leadBottom: 26, partnerBottom: 34, icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp?v=2",  desc: "Lv.10 解鎖！陽光藍天與金黃花海露天舞台" },
+      { id: "stage_lv20",    reqLv: 20,  leadBottom: 26, partnerBottom: 33, icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp?v=2",  desc: "Lv.20 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
+      { id: "stage_lv30",    reqLv: 30,  leadBottom: 36, partnerBottom: 42, icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp?v=2",  desc: "Lv.30 解鎖！彩虹拱門與奶油花車大遊行" },
+      { id: "stage_lv40",    reqLv: 40,  leadBottom: 26, partnerBottom: 33, icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp?v=2",  desc: "Lv.40 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
+      { id: "stage_lv50",    reqLv: 50,  leadBottom: 27, partnerBottom: 34, icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp?v=2",  desc: "Lv.50 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
+      { id: "stage_lv60",    reqLv: 60,  leadBottom: 26, partnerBottom: 32, icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp?v=2",  desc: "Lv.60 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
+      { id: "stage_lv70",    reqLv: 70,  leadBottom: 26, partnerBottom: 32, icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp?v=2",  desc: "Lv.70 解鎖！夢幻北極光與冰晶雪花圓台" },
+      { id: "stage_lv80",    reqLv: 80,  leadBottom: 25, partnerBottom: 31, icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp?v=2",  desc: "Lv.80 解鎖！行駛在銀河雲海的星空月台" },
+      { id: "stage_lv90",    reqLv: 90,  leadBottom: 27, partnerBottom: 34, icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp?v=2",  desc: "Lv.90 解鎖！雲海之上的彩虹極光水晶圓環" },
+      { id: "stage_lv100",   reqLv: 100, leadBottom: 26, partnerBottom: 32, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp?v=2", desc: "Lv.100 滿等終極榮耀！金色星座與流星雨" }
     ];
     function getActiveHomeStageObj() {
       const lv = (state && state.level) ? state.level : 1;
@@ -4397,15 +4397,33 @@
       const part2Stage = document.getElementById("home-partner2-stage");
       const renderStageHero = (hid, mode) => {
         const inner = renderHeroLayersHtml(hid, null, { mode });
-        return hid === "cinnamon"
-          ? `<div class="hero-ground-shadow" style="bottom:2px;"></div><div class="relative w-full h-full" style="transform:translateY(13%);">${inner}</div>`
-          : `<div class="hero-ground-shadow"></div>` + inner;
+        if (hid === "cinnamon") {
+          const isLead = mode === "lead";
+          const tf = isLead ? "translateY(-9%) scale(1.22)" : "translateY(-24%) scale(1.06)";
+          const shStyle = isLead ? "bottom:-2px;width:48%;opacity:0.65;" : "bottom:-2px;width:46%;opacity:0.6;";
+          return `<div class="hero-ground-shadow" style="${shStyle}"></div><div class="relative w-full h-full" style="transform:${tf};transform-origin:center bottom;">${inner}</div>`;
+        }
+        return `<div class="hero-ground-shadow"></div>` + inner;
       };
-      if (leadStage) leadStage.innerHTML = renderStageHero(activeId, "lead");
-      if (partStage) partStage.innerHTML = renderStageHero(partnerId, "partner");
+      const stgCur = (typeof getActiveHomeStageObj === "function") ? getActiveHomeStageObj() : { leadBottom: 25, partnerBottom: 32 };
+      const leadB = stgCur.leadBottom || 25;
+      const partB = stgCur.partnerBottom || 32;
+      const isCinnLead = activeId === "cinnamon";
+      if (leadStage) {
+        leadStage.style.bottom = `${leadB}%`;
+        leadStage.style.left = partner2Id ? "33.75%" : "29%";
+        leadStage.innerHTML = renderStageHero(activeId, "lead");
+      }
+      if (partStage) {
+        partStage.style.bottom = `${partB}%`;
+        partStage.style.left = partner2Id ? (isCinnLead ? "66.5%" : "64.5%") : "62%";
+        partStage.innerHTML = renderStageHero(partnerId, "partner");
+      }
       if (part2Stage) {
         if (partner2Id) {
           part2Stage.classList.remove("hidden");
+          part2Stage.style.bottom = `${partB}%`;
+          part2Stage.style.left = isCinnLead ? "11.5%" : "13.5%";
           part2Stage.innerHTML = renderStageHero(partner2Id, "partner");
         } else {
           part2Stage.classList.add("hidden");
@@ -4487,7 +4505,7 @@
       if (stgBgEl && typeof getActiveHomeStageObj === "function") {
         const stgObj = getActiveHomeStageObj();
         stgBgEl.style.backgroundImage = `url('${stgObj.img}')`;
-        if (hRowEl) hRowEl.style.paddingBottom = `${stgObj.standBottom || 15}%`;
+        
       }
       const miniRow = document.getElementById("home-mini-pets-row");
       if (miniRow && typeof getActivePetBonuses === "function") {
@@ -21580,7 +21598,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.11";
+    const APP_VERSION = "v6.4.12";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21688,7 +21706,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.11"></script>
+  <script src="english_arcade.js?v=6.4.12"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
