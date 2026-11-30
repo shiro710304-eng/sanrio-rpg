@@ -131,6 +131,11 @@
       50% { transform: translate(-50%, -115%); }
     }
 
+    @keyframes floatWeaponOrb {
+      0%, 100% { transform: rotate(var(--rot, 0deg)) translateY(0px); }
+      50% { transform: rotate(var(--rot, 0deg)) translateY(-3.5px); }
+    }
+    .anim-float-weapon { animation: floatWeaponOrb 2.8s ease-in-out infinite; will-change: transform; }
     .anim-hero-idle { animation: heroIdle 2.4s ease-in-out infinite; }
     .anim-monster-idle { animation: monsterIdle 2.6s ease-in-out infinite; }
     @keyframes auraPulse {
@@ -2494,14 +2499,14 @@
         pochacco_shield_star:   "top:47%; left:64%; width:39%; z-index:12;"
       },
       cinnamon: {
-        hat_crown:              "top:-12%; left:52%; width:42%; transform:translateX(-50%); z-index:12;",
-        hat_ribbon:             "top:-16%; left:52%; width:52%; transform:translateX(-50%); z-index:12;",
-        cinnamon_hat:           "top:-14%; left:52%; width:46%; transform:translateX(-50%) rotate(4deg); z-index:12;",
-        cinnamon_cape:          "top:52%; left:50%; width:38%; transform:translateX(-50%); z-index:12;",
-        cinnamon_wings:         "top:24%; left:-14%; width:128%; z-index:1;",
-        cinnamon_sword_cloud:   "top:12%; left:62%; width:38%; transform:rotate(8deg); z-index:12;",
-        cinnamon_sword_star:    "top:10%; left:63%; width:38%; transform:rotate(8deg); z-index:12;",
-        cinnamon_sword_rainbow: "top:10%; left:61%; width:40%; transform:rotate(8deg); z-index:12;"
+        hat_crown:              "top:8%; left:51%; width:36%; transform:translateX(-50%); z-index:12;",
+        hat_ribbon:             "top:4%; left:51%; width:44%; transform:translateX(-50%) rotate(-3deg); z-index:12;",
+        cinnamon_hat:           "top:5%; left:52%; width:40%; transform:translateX(-50%) rotate(3deg); z-index:12;",
+        cinnamon_cape:          "top:55%; left:50%; width:30%; transform:translateX(-50%); z-index:12;",
+        cinnamon_wings:         "top:25%; left:-14%; width:128%; z-index:1;",
+        cinnamon_sword_cloud:   "top:6%; left:72%; width:30%; --rot:10deg; z-index:2;",
+        cinnamon_sword_star:    "top:6%; left:72%; width:30%; --rot:10deg; z-index:2;",
+        cinnamon_sword_rainbow: "top:6%; left:72%; width:30%; --rot:10deg; z-index:2;"
       }
     };
 
@@ -2524,14 +2529,52 @@
         festival: { hat: { dx: 0, dy: 5, scale: 0.94 }, wand: { dx: -4, dy: 2, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.92 }, wings: { dx: 0, dy: 2, scale: 0.92 } }
       },
       cinnamon: {
-        academy:  { hat: { dx: 0, dy: 2, scale: 0.96 }, wand: { dx: 2, dy: 4, scale: 0.96 }, chest: { dx: 0, dy: 2, scale: 0.95 }, wings: { dx: 0, dy: 2, scale: 0.96 } },
-        beach:    { hat: { dx: 0, dy: -4, scale: 0.92 }, wand: { dx: 3, dy: 5, scale: 0.94 }, chest: { dx: 0, dy: 4, scale: 0.94 }, wings: { dx: 0, dy: 3, scale: 0.94 } },
-        space:    { hat: { dx: 0, dy: 2, scale: 0.95 }, wand: { dx: 4, dy: 2, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } },
-        yukata:   { hat: { dx: -2, dy: 0, scale: 0.92 }, wand: { dx: 3, dy: 4, scale: 0.94 }, chest: { dx: 0, dy: 3, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } },
-        camping:  { hat: { dx: 0, dy: -5, scale: 0.92 }, wand: { dx: 3, dy: 4, scale: 0.94 }, chest: { dx: 0, dy: 3, scale: 0.94 }, wings: { dx: 0, dy: 3, scale: 0.94 } },
-        festival: { hat: { dx: -2, dy: -2, scale: 0.92 }, wand: { dx: 2, dy: 4, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.94 } }
+        academy:  { hat: { dx: -1, dy: -2, scale: 0.96 }, wand: { dx: 0, dy: 0, scale: 0.96 }, chest: { dx: 0, dy: 1, scale: 0.94 }, wings: { dx: 0, dy: 2, scale: 0.96 } },
+        beach:    { hat: { dx: -1, dy: -7, scale: 0.92 }, wand: { dx: 0, dy: 0, scale: 0.94 }, chest: { dx: 0, dy: 3, scale: 0.92 }, wings: { dx: 0, dy: 5, scale: 0.95 } },
+        space:    { hat: { dx: -1, dy: -2, scale: 0.96 }, wand: { dx: 0, dy: 0, scale: 0.95 }, chest: { dx: 0, dy: 1, scale: 0.92 }, wings: { dx: 0, dy: 2, scale: 0.96 } },
+        yukata:   { hat: { dx: -3, dy: -2, scale: 0.92 }, wand: { dx: 0, dy: 0, scale: 0.95 }, chest: { dx: 0, dy: 2, scale: 0.92 }, wings: { dx: 0, dy: 3, scale: 0.95 } },
+        camping:  { hat: { dx: -1, dy: -7, scale: 0.92 }, wand: { dx: 0, dy: 0, scale: 0.94 }, chest: { dx: 0, dy: 2, scale: 0.92 }, wings: { dx: 0, dy: 5, scale: 0.95 } },
+        festival: { hat: { dx: -2, dy: -3, scale: 0.92 }, wand: { dx: 0, dy: 0, scale: 0.95 }, chest: { dx: 0, dy: 2, scale: 0.92 }, wings: { dx: 0, dy: 4, scale: 0.95 } }
       }
     };
+
+    // v6.4.5-beta 部位級智慧防撞矩陣：造型本身已畫帽或主題衣領時自動避讓（wings 與浮游武器永遠保留）
+    const SKIN_CONFLICT_SLOTS = {
+      purin:    { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
+      pochacco: { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
+      cinnamon: { academy: ["chest"], beach: ["hat", "chest"], space: ["chest"], yukata: ["hat", "chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] }
+    };
+
+    function formatSquadText(str) {
+      if (!str || !(state && state.cinnamonUnlocked)) return str || "";
+      return String(str).replace(/雙犬/g, "三犬");
+    }
+
+    function isSlotAvoidedBySkin(heroId, slot, skinKey) {
+      if (!skinKey || skinKey === "default") return false;
+      if (state && state.equipSmartAvoid === false) return false;
+      const list = SKIN_CONFLICT_SLOTS[heroId] && SKIN_CONFLICT_SLOTS[heroId][skinKey];
+      return Array.isArray(list) && list.includes(slot);
+    }
+
+    // 縮小浮游武器安全弧線座標（z-index:2 在角色身後不遮臉，依 1 / 2 / 3 把自動分布）
+    function getFloatWeaponArcStyle(heroId, idx, total) {
+      const sideRight = (heroId !== "purin");
+      if (total <= 1) {
+        return sideRight
+          ? { top: 4, left: 74, width: 30, rot: 12, delay: 0 }
+          : { top: 4, left: -6, width: 30, rot: -16, delay: 0 };
+      }
+      if (total === 2) {
+        return idx === 0
+          ? { top: 6, left: -8, width: 27, rot: -16, delay: 0 }
+          : { top: 6, left: 79, width: 27, rot: 14, delay: 0.7 };
+      }
+      // total === 3: 背光三聖器扇形星陣（左肩・頭後中上・右肩）
+      if (idx === 0) return { top: 10, left: -9, width: 25, rot: -20, delay: 0 };
+      if (idx === 1) return { top: -6, left: 37.5, width: 24, rot: 0, delay: 0.55 };
+      return { top: 10, left: 82, width: 25, rot: 18, delay: 1.1 };
+    }
 
     function getEquipStyle(heroId, itemId, skinKey = null) {
       const heroMap = HERO_EQUIP_ANCHORS[heroId] || HERO_EQUIP_ANCHORS.purin;
@@ -2553,45 +2596,75 @@
     function getHeroEquipObj(heroId) {
       if (!state.heroEquip) {
         state.heroEquip = {
-          purin: { hat: state.equippedHat || "", wand: state.equippedWand || "", chest: "", wings: "" },
-          pochacco: { hat: "", wand: "", chest: "", wings: "" }
+          purin: { hat: state.equippedHat || "", wand: state.equippedWand || "", wands: state.equippedWand ? [state.equippedWand] : [], chest: "", wings: "" },
+          pochacco: { hat: "", wand: "", wands: [], chest: "", wings: "" }
         };
       }
-      if (!state.heroEquip[heroId]) state.heroEquip[heroId] = { hat: "", wand: "", chest: "", wings: "" };
-      if (heroId === "pochacco" && (state.heroEquip.pochacco.wand === "wand_star" || state.heroEquip.pochacco.wand === "wand_lollipop")) {
-        state.heroEquip.pochacco.wand = "";
+      if (!state.heroEquip[heroId]) state.heroEquip[heroId] = { hat: "", wand: "", wands: [], chest: "", wings: "" };
+      const eq = state.heroEquip[heroId];
+      if (heroId === "pochacco" && (eq.wand === "wand_star" || eq.wand === "wand_lollipop")) {
+        eq.wand = "";
       }
-      return state.heroEquip[heroId];
+      if (!Array.isArray(eq.wands)) {
+        eq.wands = eq.wand ? [eq.wand] : [];
+      }
+      if (heroId === "pochacco") {
+        eq.wands = eq.wands.filter(id => id !== "wand_star" && id !== "wand_lollipop");
+      }
+      eq.wands = [...new Set(eq.wands.filter(Boolean))].slice(0, 3);
+      eq.wand = eq.wands[0] || "";
+      return eq;
     }
 
-    function renderHeroLayersHtml(heroId, previewItem = null) {
+    function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
       const activeSk = state.activeSkin || "default";
       const heroObj = HEROES[heroId] || HEROES.purin;
       const skinBaseImg = (typeof getHeroSkinImg === "function") ? getHeroSkinImg(heroId, activeSk) : heroObj.img;
+      const isPure = !!(state && state.equipPureMode && state.equipPureMode[heroId]);
       const eq = getHeroEquipObj(heroId);
       const active = { ...eq };
+      let activeWands = [...(eq.wands || [])];
       let prevSlot = "";
+      let prevWandId = "";
       if (previewItem && previewItem.type !== "furniture") {
         const appliesTo = previewItem.owner === "all" ? state.hero : previewItem.owner;
         if (appliesTo === heroId) {
-          active[previewItem.type] = previewItem.id;
-          prevSlot = previewItem.type;
+          if (previewItem.type === "wand") {
+            if (!activeWands.includes(previewItem.id)) activeWands = [...activeWands, previewItem.id].slice(-3);
+            prevWandId = previewItem.id;
+          } else {
+            active[previewItem.type] = previewItem.id;
+            prevSlot = previewItem.type;
+          }
         }
       }
+      if (isPure && !prevSlot && !prevWandId) {
+        return `<img referrerpolicy="no-referrer" src="${skinBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${heroObj.short}" />`;
+      }
+      const maxWands = (opts && opts.mode === "partner") ? 1 : 3;
+      const shownWands = activeWands.slice(0, maxWands);
+      const floatWandsHtml = shownWands.map((wid, idx) => {
+        const it = SHOP_ITEMS.find(x => x.id === wid);
+        if (!it) return "";
+        const arc = getFloatWeaponArcStyle(heroId, idx, shownWands.length);
+        const isP = prevWandId === wid;
+        return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${arc.top}%; left:${arc.left}%; width:${arc.width}%; z-index:2; --rot:${arc.rot}deg; animation-delay:${arc.delay}s;" class="object-contain sprite-cutout pointer-events-none anim-float-weapon ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
+      }).join("");
       const makeLayer = (slot) => {
         const iid = active[slot];
         if (!iid) return "";
+        const isP = prevSlot === slot;
+        if (!isP && isSlotAvoidedBySkin(heroId, slot, activeSk)) return "";
         const it = SHOP_ITEMS.find(x => x.id === iid);
         if (!it) return "";
-        const isP = prevSlot === slot;
         return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; ${getEquipStyle(heroId, it.id, activeSk)}" class="object-contain sprite-cutout pointer-events-none ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
       };
       return `
         ${makeLayer("wings")}
-        <img referrerpolicy="no-referrer" src="${skinBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${HEROES[heroId].short}" />
+        ${floatWandsHtml}
+        <img referrerpolicy="no-referrer" src="${skinBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${heroObj.short}" />
         ${makeLayer("hat")}
         ${makeLayer("chest")}
-        ${makeLayer("wand")}
       `;
     }
 
@@ -4168,12 +4241,12 @@
       const leadStage = document.getElementById("home-lead-stage");
       const partStage = document.getElementById("home-partner-stage");
       const part2Stage = document.getElementById("home-partner2-stage");
-      if (leadStage) leadStage.innerHTML = renderHeroLayersHtml(activeId);
-      if (partStage) partStage.innerHTML = renderHeroLayersHtml(partnerId);
+      if (leadStage) leadStage.innerHTML = renderHeroLayersHtml(activeId, null, { mode: "lead" });
+      if (partStage) partStage.innerHTML = renderHeroLayersHtml(partnerId, null, { mode: "partner" });
       if (part2Stage) {
         if (partner2Id) {
           part2Stage.classList.remove("hidden");
-          part2Stage.innerHTML = renderHeroLayersHtml(partner2Id);
+          part2Stage.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
         } else {
           part2Stage.classList.add("hidden");
           part2Stage.innerHTML = "";
@@ -5571,14 +5644,14 @@
       const leadId = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
       const lead = HEROES[leadId];
       const partnerId = leadId === "purin" ? "pochacco" : "purin";
-      document.getElementById("battle-hero-layers").innerHTML = renderHeroLayersHtml(leadId);
-      document.getElementById("battle-partner-layers").innerHTML = renderHeroLayersHtml(partnerId);
+      document.getElementById("battle-hero-layers").innerHTML = renderHeroLayersHtml(leadId, null, { mode: "lead" });
+      document.getElementById("battle-partner-layers").innerHTML = renderHeroLayersHtml(partnerId, null, { mode: "partner" });
       const p2Wrap = document.getElementById("partner2-wrap");
       const p2Layers = document.getElementById("battle-partner2-layers");
       if (p2Wrap && p2Layers) {
         if (state.cinnamonUnlocked) {
           const partner2Id = leadId === "cinnamon" ? "pochacco" : "cinnamon";
-          p2Layers.innerHTML = renderHeroLayersHtml(partner2Id);
+          p2Layers.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
           const isFly = partner2Id === "cinnamon";
           p2Wrap.className = `absolute left-0 sm:left-3 ${isFly ? "top-0.5 sm:top-1.5 anim-cloud-float" : "top-6 sm:top-8"} w-[50px] h-[50px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none`;
         } else {
@@ -9178,19 +9251,27 @@
         <button data-shop-tab="${k}" class="shop-tab-btn px-2.5 py-1 rounded-full text-xs font-black border ${shopTab === k ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${lbl}</button>
       `).join("");
 
-      const itemsHtml = filteredShop.map(item => {
+      const isHeroTab = (shopTab === "purin" || shopTab === "pochacco" || shopTab === "cinnamon");
+      const activeSkNow = state.activeSkin || "default";
+      const renderShopCard = (item) => {
         const owned = (state.ownedItems || []).includes(item.id);
-        const targetHero = (item.owner === "purin" || item.owner === "pochacco" || item.owner === "cinnamon") ? item.owner : ((shopTab === "purin" || shopTab === "pochacco" || shopTab === "cinnamon") ? shopTab : state.hero);
+        const targetHero = (item.owner === "purin" || item.owner === "pochacco" || item.owner === "cinnamon") ? item.owner : (isHeroTab ? shopTab : state.hero);
         const targetEq = item.type !== "furniture" ? getHeroEquipObj(targetHero) : null;
-        const isEquipped = targetEq ? targetEq[item.type] === item.id : false;
+        const isWand = item.type === "wand";
+        const isEquipped = targetEq ? (isWand ? (targetEq.wands || []).includes(item.id) : targetEq[item.type] === item.id) : false;
         const isPlaced = (state.placedFurniture || []).includes(item.id);
         const isPreviewing = previewItemId === item.id;
+        const avoidedNote = (owned && isEquipped && !isWand && item.type !== "furniture" && isSlotAvoidedBySkin(targetHero, item.type, activeSkNow))
+          ? `<div class="text-[10px] font-bold text-amber-700 mt-0.5">🛡️ 主題造型防撞暫隱外觀（數值照常生效）</div>` : "";
         let btnLabel = item.honorOnly ? "🔒 榮譽通行證訂製" : `⭐ ${item.price} 購買`;
         let btnClass = item.honorOnly ? "bg-stone-200 text-stone-500" : "bg-amber-400 hover:bg-amber-500 text-amber-950";
         if (owned) {
           if (item.type === "furniture") {
             btnLabel = isPlaced ? "📦 收起家具" : "🏠 擺進小屋";
             btnClass = isPlaced ? "bg-stone-200 text-stone-700" : "bg-emerald-500 text-white";
+          } else if (isWand) {
+            btnLabel = isEquipped ? "✨ 浮游中" : "⚔️ 開啟浮游";
+            btnClass = isEquipped ? "bg-indigo-500 text-white" : "bg-white border border-indigo-300 text-indigo-700";
           } else {
             const who = targetHero === "purin" ? "布丁狗" : (targetHero === "cinnamon" ? "大耳狗" : "帕恰狗");
             btnLabel = isEquipped ? `👕 卸下(${who})` : `✨ 穿戴(${who})`;
@@ -9203,7 +9284,8 @@
               <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${item.img}" class="w-12 h-12 object-contain shrink-0 bg-white rounded-xl p-1 border border-pink-100" alt="${item.name}" />
               <div class="min-w-0">
                 <div class="text-sm font-black">${item.name}</div>
-                <div class="text-[11px] text-stone-600">${item.desc}</div>
+                <div class="text-[11px] text-stone-600">${formatSquadText(item.desc)}</div>
+                ${avoidedNote}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 ml-auto">
@@ -9214,7 +9296,34 @@
             </div>
           </div>
         `;
-      }).join("");
+      };
+
+      let itemsHtml = "";
+      if (isHeroTab) {
+        const heroEqCur = getHeroEquipObj(shopTab);
+        const wandCnt = (heroEqCur.wands || []).length;
+        const smartOn = state.equipSmartAvoid !== false;
+        const pureOn = !!(state.equipPureMode && state.equipPureMode[shopTab]);
+        const weaponsList = filteredShop.filter(x => x.type === "wand").sort((a, b) => a.price - b.price);
+        const slotOrd = { wings: 1, chest: 2, hat: 3 };
+        const accsList = filteredShop.filter(x => x.type !== "wand").sort((a, b) => {
+          const ao = (a.owner === "all" ? 4 : (slotOrd[a.type] || 5));
+          const bo = (b.owner === "all" ? 4 : (slotOrd[b.type] || 5));
+          return ao - bo || a.price - b.price;
+        });
+        itemsHtml = `
+          <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
+            <button id="btn-toggle-smart-avoid" class="sanrio-btn px-2.5 py-1 rounded-full border ${smartOn ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300"}">🛡️ 造型防撞：${smartOn ? "開" : "關"}</button>
+            <button id="btn-toggle-pure-mode" data-pure-hero="${shopTab}" class="sanrio-btn px-2.5 py-1 rounded-full border ${pureOn ? "bg-violet-500 text-white border-violet-600" : "bg-white text-stone-600 border-stone-300"}">👁️ 純淨立繪：${pureOn ? "開（隱藏疊圖）" : "關"}</button>
+          </div>
+          <div class="text-xs font-black text-indigo-800 px-1 pt-1">⚔️ 浮游武器（可同時開 1～3 把｜目前 ${wandCnt}/3）</div>
+          ${weaponsList.map(renderShopCard).join("")}
+          <div class="text-xs font-black text-pink-800 px-1 pt-2">🎀 飾品與共用頭飾</div>
+          ${accsList.map(renderShopCard).join("")}
+        `;
+      } else {
+        itemsHtml = filteredShop.map(renderShopCard).join("");
+      }
 
       const ownedBgs = state.ownedBgs || ["bg_default"];
       const bgThemesHtml = COTTAGE_THEMES.map(bg => {
@@ -9957,6 +10066,28 @@
           openShopAndCottageModal();
         });
       });
+      const smartAvoidBtn = document.getElementById("btn-toggle-smart-avoid");
+      if (smartAvoidBtn) {
+        smartAvoidBtn.addEventListener("click", () => {
+          SFX.click();
+          state.equipSmartAvoid = (state.equipSmartAvoid === false) ? true : false;
+          saveState();
+          renderHUD();
+          openShopAndCottageModal();
+        });
+      }
+      const pureModeBtn = document.getElementById("btn-toggle-pure-mode");
+      if (pureModeBtn) {
+        pureModeBtn.addEventListener("click", () => {
+          SFX.click();
+          const ph = pureModeBtn.getAttribute("data-pure-hero");
+          if (!state.equipPureMode || typeof state.equipPureMode !== "object") state.equipPureMode = {};
+          state.equipPureMode[ph] = !state.equipPureMode[ph];
+          saveState();
+          renderHUD();
+          openShopAndCottageModal();
+        });
+      }
 
       const stageEl = document.getElementById("cottage-stage");
       const lockFurnBtn = document.getElementById("btn-toggle-furn-lock");
@@ -10105,7 +10236,12 @@
               state.placedFurniture.push(id);
             } else {
               const eq = getHeroEquipObj(targetHero);
-              eq[item.type] = id;
+              if (item.type === "wand") {
+                if (!eq.wands.includes(id)) eq.wands = [...eq.wands, id].slice(-3);
+                eq.wand = eq.wands[0] || "";
+              } else {
+                eq[item.type] = id;
+              }
             }
             previewItemId = null;
             SFX.win();
@@ -10115,7 +10251,13 @@
               else state.placedFurniture.push(id);
             } else {
               const eq = getHeroEquipObj(targetHero);
-              eq[item.type] = eq[item.type] === id ? "" : id;
+              if (item.type === "wand") {
+                if (eq.wands.includes(id)) eq.wands = eq.wands.filter(x => x !== id);
+                else eq.wands = [...eq.wands, id].slice(-3);
+                eq.wand = eq.wands[0] || "";
+              } else {
+                eq[item.type] = eq[item.type] === id ? "" : id;
+              }
             }
             previewItemId = null;
           }
@@ -16891,10 +17033,12 @@
       if (!t) return;
       let visualHtml = `<div class="text-6xl py-4">🔍✨</div>`;
       if (t.type === "skin") {
+        const showCinnPrev = !!(state && state.cinnamonUnlocked);
         visualHtml = `
-          <div class="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-gradient-to-b from-pink-50 to-amber-50 border-2 border-pink-200">
-            <div class="text-center"><img src="${ASSETS["skin_" + t.skinKey + "_purin"]}" class="w-32 h-32 mx-auto object-contain drop-shadow" /><div class="text-xs font-black text-amber-800 mt-1">🍮 布丁狗</div></div>
-            <div class="text-center"><img src="${ASSETS["skin_" + t.skinKey + "_pochacco"]}" class="w-32 h-32 mx-auto object-contain drop-shadow" /><div class="text-xs font-black text-sky-800 mt-1">🐾 帕恰狗</div></div>
+          <div class="grid ${showCinnPrev ? "grid-cols-3 gap-2 p-3" : "grid-cols-2 gap-3 p-4"} rounded-2xl bg-gradient-to-b from-pink-50 to-amber-50 border-2 border-pink-200">
+            <div class="text-center"><img src="${ASSETS["skin_" + t.skinKey + "_purin"]}" class="${showCinnPrev ? "w-24 h-24" : "w-32 h-32"} mx-auto object-contain drop-shadow" /><div class="text-xs font-black text-amber-800 mt-1">🍮 布丁狗</div></div>
+            <div class="text-center"><img src="${ASSETS["skin_" + t.skinKey + "_pochacco"]}" class="${showCinnPrev ? "w-24 h-24" : "w-32 h-32"} mx-auto object-contain drop-shadow" /><div class="text-xs font-black text-sky-800 mt-1">🐾 帕恰狗</div></div>
+            ${showCinnPrev ? `<div class="text-center"><img src="${ASSETS["skin_" + t.skinKey + "_cinnamon"]}" class="w-24 h-24 mx-auto object-contain drop-shadow" /><div class="text-xs font-black text-cyan-800 mt-1">☁️ 大耳狗</div></div>` : ""}
           </div>`;
       } else if (t.imgKey && ASSETS[t.imgKey]) {
         visualHtml = `<img src="${ASSETS[t.imgKey]}" class="w-full max-h-64 object-contain rounded-2xl border-2 border-pink-200 bg-white shadow-sm" />`;
@@ -16902,7 +17046,7 @@
       showModal(`👁️ 預覽｜${t.theme}`, `
         <div class="space-y-3 text-center">
           ${visualHtml}
-          <div class="text-base font-black text-pink-800">${t.title}</div>
+          <div class="text-base font-black text-pink-800">${formatSquadText(t.title)}</div>
           <p class="text-xs text-stone-600">${t.desc}</p>
           <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">
             解鎖條件：有效主線星達 ${t.req} ★ ｜ ${t.cost === 0 ? "🎁 達標免費領取" : `✨ 達標後 ${t.cost.toLocaleString()} ⭐ 訂製`}
@@ -16920,18 +17064,21 @@
       const activeSk = state.activeSkin || "default";
       const skinTiers = HONOR_PASS_TIERS.filter(t => t.type === "skin");
 
+      const hasCinnHonor = !!(state && state.cinnamonUnlocked);
+      const wThumbCls = hasCinnHonor ? "h-9 w-9 object-contain" : "h-11 w-11 object-contain";
       const wardrobeHtml = `
         <div class="p-3 rounded-2xl bg-pink-50/80 border-2 border-pink-200 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-black text-pink-900">👗 雙犬主題造型衣櫃</span>
+            <span class="text-xs font-black text-pink-900">👗 ${hasCinnHonor ? "三犬" : "雙犬"}主題造型衣櫃</span>
             ${_cottageSubReturn ? "" : `<button id="btn-wardrobe-to-cottage" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm">🏠 前往冒險小屋 ➜</button>`}
             <span class="text-[10px] font-bold text-stone-500 whitespace-nowrap">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button data-pick-skin="default" class="skin-pick-btn sanrio-btn p-2 rounded-xl border-2 text-center ${activeSk === "default" ? "border-pink-500 bg-white ring-2 ring-pink-200" : "border-stone-200 bg-white/80"}">
-              <div class="flex justify-center gap-1 h-12 items-center">
-                <img src="${ASSETS.purin}" class="h-11 w-11 object-contain" />
-                <img src="${ASSETS.pochacco}" class="h-11 w-11 object-contain" />
+              <div class="flex justify-center gap-0.5 h-12 items-center">
+                <img src="${ASSETS.purin}" class="${wThumbCls}" />
+                <img src="${ASSETS.pochacco}" class="${wThumbCls}" />
+                ${hasCinnHonor ? `<img src="${ASSETS.cinnamon}" class="${wThumbCls}" />` : ""}
               </div>
               <div class="text-[11px] font-black text-stone-800 mt-1">⭐ 預設冒險裝</div>
             </button>
@@ -16941,8 +17088,9 @@
               return `
                 <button data-pick-skin="${t.skinKey}" ${hasItem ? "" : "disabled"} class="skin-pick-btn sanrio-btn p-2 rounded-xl border-2 text-center ${isEq ? "border-pink-500 bg-white ring-2 ring-pink-200" : (hasItem ? "border-amber-300 bg-white hover:bg-amber-50" : "border-stone-200 bg-stone-100/80 opacity-65")}">
                   <div class="flex justify-center gap-0.5 h-12 items-center ${hasItem ? "" : "grayscale contrast-50 opacity-55"}">
-                    <img src="${ASSETS["skin_" + t.skinKey + "_purin"]}" class="h-11 w-11 object-contain" />
-                    <img src="${ASSETS["skin_" + t.skinKey + "_pochacco"]}" class="h-11 w-11 object-contain" />
+                    <img src="${ASSETS["skin_" + t.skinKey + "_purin"]}" class="${wThumbCls}" />
+                    <img src="${ASSETS["skin_" + t.skinKey + "_pochacco"]}" class="${wThumbCls}" />
+                    ${hasCinnHonor ? `<img src="${ASSETS["skin_" + t.skinKey + "_cinnamon"]}" class="${wThumbCls}" />` : ""}
                   </div>
                   <div class="text-[11px] font-black ${hasItem ? "text-pink-900" : "text-stone-500"} mt-1 truncate">${t.theme}</div>
                   <div class="text-[10px] font-bold ${isEq ? "text-pink-600" : (hasItem ? "text-emerald-600" : "text-stone-400")}">${isEq ? "✓ 穿著中" : (hasItem ? "點擊換裝" : (unlocked.has(t.id) ? `待訂製 ${t.cost}⭐` : `需 ${t.req} ★`))}</div>
@@ -16979,7 +17127,7 @@
             <div class="flex items-center gap-2 min-w-0">
               <div class="w-9 h-9 rounded-xl ${isQual ? "bg-amber-100 text-amber-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] flex items-center justify-center shrink-0">${t.req}★</div>
               <div class="min-w-0">
-                <div class="text-xs font-black ${isQual ? "text-stone-900" : "text-stone-500"} truncate">${t.theme}｜${t.title}</div>
+                <div class="text-xs font-black ${isQual ? "text-stone-900" : "text-stone-500"} truncate">${t.theme}｜${formatSquadText(t.title)}</div>
                 <div class="text-[10px] text-stone-500 truncate">${t.cost === 0 ? "🎁 達標免費" : `✨ 達標 ${t.cost}⭐ 訂製`}・${t.desc}</div>
               </div>
             </div>
@@ -20857,7 +21005,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.4";
+    const APP_VERSION = "v6.4.5-beta";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -20965,6 +21113,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.4"></script>
+  <script src="english_arcade.js?v=6.4.5-beta"></script>
 </body>
 </html>
