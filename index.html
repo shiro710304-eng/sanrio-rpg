@@ -649,23 +649,18 @@
         <div class="flex items-center gap-2.5">
           <button id="hud-avatar-frame" title="點擊編輯稱號與發光頭像框" class="sanrio-btn w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/95 border-2 border-pink-300 shadow-sm flex items-center justify-center text-xl sm:text-2xl shrink-0">🐾</button>
           <div class="min-w-0 flex-1">
-            <h1 class="text-base sm:text-xl font-black text-pink-600 leading-tight tracking-tight whitespace-nowrap">布丁狗＆帕恰狗的知識大冒險</h1>
-            <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-              <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/85 whitespace-nowrap">國小三年級｜國・數・自・社・英</p>
-              <button id="hud-custom-title" class="sanrio-btn px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-100 to-pink-100 border border-pink-300 text-[10px] sm:text-[11px] font-black text-pink-800 whitespace-nowrap shadow-xs">👑 元氣滿滿的小冒險家</button>
-            </div>
+            <h1 id="main-app-title" class="text-[17px] sm:text-xl font-black text-pink-600 leading-tight tracking-tight truncate">布丁狗＆帕恰狗的知識大冒險</h1>
+            <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/85 whitespace-nowrap mt-0.5">國小三年級｜國・數・自・社・英</p>
           </div>
         </div>
       </div>
 
-      <!-- Tier 2: Dedicated Status Bar (Stars & Adventure Level on Same Row) -->
-      <div class="grid grid-cols-2 gap-2">
-        <div class="flex items-center justify-center gap-1.5 bg-amber-100/95 border-2 border-amber-300 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-amber-900 shadow-sm">
+      <!-- Tier 2: 32%:68% Stars + Custom Title Row -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center justify-center gap-1.5 bg-amber-100/95 border-2 border-amber-300 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-amber-900 shadow-sm shrink-0 min-w-[32%]">
           <span>⭐</span><span id="hud-stars">0</span>
         </div>
-        <div class="flex items-center justify-center gap-1.5 bg-white/95 border-2 border-pink-300 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-pink-700 shadow-sm truncate">
-          <span>🏅</span><span id="hud-lv" class="truncate">Lv.1 見習勇者</span>
-        </div>
+        <button id="hud-custom-title" class="sanrio-btn flex-1 min-w-0 flex items-center justify-center bg-gradient-to-r from-amber-50 via-pink-50 to-white border-2 border-pink-300 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-pink-800 shadow-sm truncate">👑 元氣滿滿的小冒險家</button>
       </div>
 
       <!-- Tier 3: Clean 4-Column Navigation Bar -->
@@ -709,21 +704,26 @@
       <!-- Compact Enlarged Dual-Hero Showcase Card (with Curtain Stage & Progress Strip) -->
       <div class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95">
         <!-- Illustrated Curtain & Starry Podium Stage -->
-        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" style="background-image:url('https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp'); background-size:cover; background-position:center bottom;">
-          <div class="relative flex items-end justify-center gap-1.5 sm:gap-5 pb-[10%] sm:pb-[6%] w-full">
+        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
+          <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[88%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
+          <div class="relative flex items-end justify-center gap-1.5 sm:gap-5 pb-[16%] sm:pb-[13%] w-full">
             <div id="home-partner2-stage" class="hidden relative shrink-0" style="width:5.2rem;height:5.2rem;"></div>
             <div id="home-lead-stage" class="relative w-28 h-28 sm:w-36 sm:h-36 anim-hero-idle shrink-0"></div>
             <div id="home-partner-stage" class="relative shrink-0" style="width:5.5rem;height:5.5rem;"></div>
           </div>
+          <div id="home-mini-pets-row" class="absolute bottom-[2%] left-0 right-0 z-20 flex items-end justify-center gap-5 sm:gap-10 pointer-events-none"></div>
         </div>
 
-        <!-- Hero Info + Single-line Perk & Bond + Switcher + EXP -->
-        <div class="space-y-1.5 text-center sm:text-left">
+        <!-- Hero Info + Switcher + Level/EXP + Dual Mission Bars (1A) + 3 Labeled Pills -->
+        <div class="space-y-2 text-center sm:text-left">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
             <div class="min-w-0">
-              <div id="active-hero-name" class="text-base sm:text-lg font-black text-stone-800 leading-tight">布丁狗｜星光魔導士</div>
+              <div class="flex items-center justify-center sm:justify-start gap-1.5 flex-wrap">
+                <div id="active-hero-name" class="text-base sm:text-lg font-black text-stone-800 leading-tight">布丁狗｜星光魔導士</div>
+                <button id="btn-replay-cinnamon-cg" class="hidden sanrio-btn px-2 py-0.5 rounded-full border text-[10px] font-black bg-sky-50 border-sky-300 text-sky-700 whitespace-nowrap">🎬 降臨紀念</button>
+              </div>
               <div id="active-hero-perk" class="text-[11px] sm:text-xs text-amber-800/85 font-bold truncate">隊長技：國語＆社會攻擊加成（語文文化專家）</div>
-              <div id="active-hero-bond" class="text-[11px] font-bold text-pink-600 truncate">💞 星光友誼 Lv.1（0 點｜5 連擊合體大招）</div>
+              <div id="active-hero-bond" class="text-[11px] font-bold text-pink-600 truncate">💗 星光友誼 Lv.1</div>
             </div>
             <div class="flex flex-col items-center sm:items-end gap-1.5 shrink-0">
               <div class="flex flex-wrap justify-center sm:justify-end gap-1.5">
@@ -737,40 +737,67 @@
                   ☁️ ？？？
                 </button>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button id="btn-toggle-autocaptain" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black bg-white border-pink-200 text-pink-700">✨ 自動派最佳隊長：OFF</button>
-                <button id="btn-replay-cinnamon-cg" class="hidden sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black bg-sky-50 border-sky-300 text-sky-700">🎬 降臨紀念</button>
+              <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                <button id="btn-toggle-autocaptain" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black bg-white border-pink-200 text-pink-700 whitespace-nowrap">⚡ 自動派最佳隊長：OFF</button>
+                <button id="btn-open-stage-picker" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black bg-violet-50 hover:bg-violet-100 border-violet-300 text-violet-800 whitespace-nowrap">🎭 換舞台</button>
               </div>
             </div>
-          <button id="btn-open-honor-pass" class="sanrio-btn w-full mt-2 px-3 py-2 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-pink-50 to-violet-50 hover:from-amber-100 hover:to-violet-100 flex items-center justify-between gap-2 shadow-sm">
-            <div class="flex items-center gap-2 min-w-0 text-left">
-              <span class="text-lg shrink-0">👗</span>
-              <div class="min-w-0">
-                <div id="honor-home-title" class="text-xs font-black text-pink-800 truncate">🌟 榮譽通行證＆造型衣櫃</div>
-                <div id="honor-home-sub" class="text-[10px] font-bold text-amber-800 truncate">有效主線星 0 ★｜滿 10 ★ 解鎖學院風</div>
-              </div>
-            </div>
-            <span class="text-[11px] font-black text-pink-700 shrink-0 whitespace-nowrap">衣櫃 ➜</span>
-          </button>
           </div>
-          <div>
-            <div class="flex items-center justify-between text-[11px] font-black text-amber-800">
-              <span id="hud-exp-label">EXP 0 / 60（等級增傷 +0）</span>
-              <span id="hud-exp-pct">0%</span>
+
+          <!-- Merged Level + EXP Card right below Captain Switcher -->
+          <div class="p-2 rounded-2xl bg-gradient-to-r from-amber-50/90 to-pink-50/70 border border-amber-200 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs font-black">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="truncate text-pink-700">🏅 <span id="hud-lv">Lv.1 見習勇者</span></span>
+                <span id="hud-lv-atk" class="px-1.5 py-0.5 rounded-full bg-amber-200/90 text-amber-950 text-[10px] whitespace-nowrap shrink-0">⚔️ 攻+0</span>
+              </div>
+              <span id="hud-exp-label" class="text-[11px] text-amber-800 whitespace-nowrap shrink-0">EXP 0 / 60</span>
+              <span id="hud-exp-pct" class="hidden">0%</span>
             </div>
-            <div class="w-full h-2 bg-amber-100 rounded-full overflow-hidden border border-amber-200 mt-0.5">
+            <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-amber-200">
               <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 to-pink-400 transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
-          <div class="pt-1.5 border-t border-pink-100 grid grid-cols-3 gap-1.5 text-[11px] sm:text-xs font-black text-stone-700">
-            <button id="hud-stat-cleared" type="button" class="sanrio-btn py-1 px-1.5 rounded-xl bg-pink-50/80 hover:bg-pink-100 border border-pink-200 text-center whitespace-nowrap">
-              📌 <span id="hud-cleared" class="text-pink-600">0</span>/45
+
+          <!-- Scheme 1A: Stacked Full-Width Compact Mission Bars (Daily Quests + Honor Wardrobe) -->
+          <div class="space-y-1.5">
+            <button id="btn-home-daily-quests" type="button" class="sanrio-btn relative w-full px-3 py-1.5 rounded-2xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 hover:from-emerald-100 flex items-center justify-between gap-2 shadow-xs">
+              <div class="flex items-center gap-2 min-w-0 text-left">
+                <span class="text-base shrink-0">📋</span>
+                <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-black text-emerald-900 whitespace-nowrap">每日委託</span>
+                  <span id="home-daily-sub" class="text-[11px] font-bold text-emerald-700 truncate">今日進度 0/4</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span id="home-daily-dot" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">1</span>
+                <span id="home-daily-cta" class="text-[11px] font-black text-emerald-700 whitespace-nowrap">任務 ➜</span>
+              </div>
             </button>
-            <button id="hud-stat-treasures" type="button" class="sanrio-btn py-1 px-1.5 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200 text-center whitespace-nowrap">
-              💎 <span id="hud-treasures" class="text-amber-600">0</span>/<span id="hud-treasures-total">100</span>
+            <button id="btn-open-honor-pass" class="sanrio-btn w-full px-3 py-1.5 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-pink-50 to-violet-50 hover:from-amber-100 hover:to-violet-100 flex items-center justify-between gap-2 shadow-xs">
+              <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                <span class="text-base shrink-0">👗</span>
+                <div class="min-w-0 flex-1">
+                  <div id="honor-home-title" class="text-xs font-black text-pink-800 truncate">下一套：🎓 學院風</div>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <div class="w-16 h-1.5 rounded-full bg-white border border-amber-200 overflow-hidden shrink-0"><div id="honor-home-bar" class="h-full bg-gradient-to-r from-amber-400 to-pink-400" style="width:0%"></div></div>
+                    <div id="honor-home-sub" class="text-[10px] font-bold text-amber-800 truncate">再收集 10 ★ 就解鎖！</div>
+                  </div>
+                </div>
+              </div>
+              <span class="text-[11px] font-black text-pink-700 shrink-0 whitespace-nowrap">換裝 ➜</span>
             </button>
-            <button id="hud-stat-ach" type="button" class="sanrio-btn relative py-1 px-1.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200 text-center whitespace-nowrap">
-              🏆 <span id="hud-ach" class="text-emerald-700">0</span>/<span id="hud-ach-total">36</span>
+          </div>
+
+          <div class="pt-1 border-t border-pink-100 grid grid-cols-3 gap-1.5 text-[11px] sm:text-xs font-black text-stone-700">
+            <button id="hud-stat-cleared" type="button" class="sanrio-btn py-1 px-1 rounded-xl bg-pink-50/80 hover:bg-pink-100 border border-pink-200 text-center whitespace-nowrap">
+              📌 關卡 <span id="hud-cleared" class="text-pink-600">0</span>/45
+            </button>
+            <button id="hud-stat-treasures" type="button" class="sanrio-btn py-1 px-1 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200 text-center whitespace-nowrap">
+              💎 寶物 <span id="hud-treasures" class="text-amber-600">0</span>/<span id="hud-treasures-total">100</span>
+            </button>
+            <button id="hud-stat-ach" type="button" class="sanrio-btn relative py-1 px-1 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200 text-center whitespace-nowrap">
+              🏆 成就 <span id="hud-ach" class="text-emerald-700">0</span>/<span id="hud-ach-total">36</span>
               <span id="hud-ach-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white animate-ping"></span>
             </button>
           </div>
@@ -792,7 +819,7 @@
         </div>
 
       <!-- Interactive 2D Sanrio Map & Big-Font Stage List Dual View -->
-      <div class="sanrio-card p-2 sm:p-3 overflow-hidden">
+      <div class="sanrio-card p-1 sm:p-2 overflow-hidden">
         <div class="flex items-center justify-between gap-2 px-1 pb-2 border-b border-pink-100 mb-2">
           <div class="flex items-center gap-1 text-xs font-black text-stone-600 min-w-0 truncate">
             <span>🗺️ 檢視方式：</span>
@@ -811,7 +838,7 @@
         <!-- Big-Font Card List View (Scheme B) -->
         <div id="map-big-list" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 pb-1"></div>
 
-        <div class="relative w-full min-h-[225px] sm:min-h-0 aspect-video rounded-2xl overflow-hidden border-2 border-pink-200 bg-pink-50 select-none" id="map-container">
+        <div class="relative w-full min-h-[225px] sm:min-h-0 aspect-[4/3] rounded-2xl overflow-hidden border-2 border-pink-200 bg-pink-50 select-none" id="map-container">
           <img referrerpolicy="no-referrer" id="map-bg-img" src="./assets/map1.webp" alt="三麗鷗RPG冒險地圖" class="w-full h-full object-cover block" />
 
           <!-- Floating Hero Marker on Map -->
@@ -1081,7 +1108,7 @@
   <script>
     // ====== 1. ASSETS & HEROES ======
     const ASSETS = {
-      map1: "./assets/map1.webp",
+      map1: "./assets/map1.webp?v=3",
       monopolyBoard: "./assets/monopoly_board.webp",
       skin_academy_purin: "./assets/skin_academy_purin.webp",
       skin_academy_pochacco: "./assets/skin_academy_pochacco.webp",
@@ -1114,8 +1141,8 @@
       room_star_balcony: "./assets/room_star_balcony.webp",
       honor_bg_pajama: "./assets/honor_bg_pajama.webp",
       honor_art_concert: "./assets/honor_art_concert.webp",
-      map2: "./assets/map2.webp?v=2",
-      map3: "./assets/map3.webp",
+      map2: "./assets/map2.webp?v=3",
+      map3: "./assets/map3.webp?v=3",
       purin: "./assets/purin.webp",
       pochacco: "./assets/pochacco.webp",
       cinnamon: "./assets/cinnamon.webp",
@@ -1136,6 +1163,16 @@
       boss4: "./assets/boss4.webp",
       boss5: "./assets/boss3.webp",
       cottageBg: "./assets/cottage_bg.webp",
+      stage_lv10: "./assets/stage_lv10.webp",
+      stage_lv20: "./assets/stage_lv20.webp",
+      stage_lv30: "./assets/stage_lv30.webp",
+      stage_lv40: "./assets/stage_lv40.webp",
+      stage_lv50: "./assets/stage_lv50.webp",
+      stage_lv60: "./assets/stage_lv60.webp",
+      stage_lv70: "./assets/stage_lv70.webp",
+      stage_lv80: "./assets/stage_lv80.webp",
+      stage_lv90: "./assets/stage_lv90.webp",
+      stage_lv100: "./assets/stage_lv100.webp",
       accSofa: "./assets/furn_sofa.webp",
       accBookshelf: "./assets/furn_bookshelf.webp",
       accTable: "./assets/furn_table.webp",
@@ -2755,6 +2792,59 @@
       { id: "bg_pajama",       name: "🌙 星夜雲朵睡衣派對", shortIcon: "🌙", shortName: "睡衣派對", teaName: "🌙 雲朵睡衣茶會", wishName: "🌠 夢境許願流星籤", price: 0, honorOnly: true, img: ASSETS.honor_bg_pajama, desc: "星夜雲朵與暖黃串燈的夢幻睡衣派對小屋！（榮譽通行證限定，持有 +5% EXP）" },
       { id: "bg_sakura",       name: "🌸 櫻花和風茶室",   shortIcon: "🌸", shortName: "櫻花茶室", teaName: "🌸 櫻花和風茶會",   wishName: "🌠 櫻夜許願流星籤", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
     ];
+    const HOME_STAGES = [
+      { id: "stage_default", reqLv: 1,   icon: "🎀", name: "粉紅星光布幕舞台", img: "https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp", desc: "經典粉紅蕾絲窗簾與夢幻星空大舞台" },
+      { id: "stage_lv10",    reqLv: 10,  icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp",  desc: "Lv.10 解鎖！陽光藍天與金黃花海露天舞台" },
+      { id: "stage_lv20",    reqLv: 20,  icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp",  desc: "Lv.20 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
+      { id: "stage_lv30",    reqLv: 30,  icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp",  desc: "Lv.30 解鎖！彩虹拱門與奶油花車大遊行" },
+      { id: "stage_lv40",    reqLv: 40,  icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp",  desc: "Lv.40 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
+      { id: "stage_lv50",    reqLv: 50,  icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp",  desc: "Lv.50 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
+      { id: "stage_lv60",    reqLv: 60,  icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp",  desc: "Lv.60 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
+      { id: "stage_lv70",    reqLv: 70,  icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp",  desc: "Lv.70 解鎖！夢幻北極光與冰晶雪花圓台" },
+      { id: "stage_lv80",    reqLv: 80,  icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp",  desc: "Lv.80 解鎖！行駛在銀河雲海的星空月台" },
+      { id: "stage_lv90",    reqLv: 90,  icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp",  desc: "Lv.90 解鎖！雲海之上的彩虹極光水晶圓環" },
+      { id: "stage_lv100",   reqLv: 100, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp", desc: "Lv.100 滿等終極榮耀！金色星座與流星雨" }
+    ];
+    function getActiveHomeStageObj() {
+      const lv = (state && state.level) ? state.level : 1;
+      const curId = (state && state.activeHomeStage) || "stage_default";
+      const found = HOME_STAGES.find(s => s.id === curId && lv >= s.reqLv);
+      return found || HOME_STAGES[0];
+    }
+    function openHomeStagePickerModal() {
+      const lv = (state && state.level) ? state.level : 1;
+      const cur = getActiveHomeStageObj();
+      const cardsHtml = HOME_STAGES.map(st => {
+        const unlocked = lv >= st.reqLv;
+        const active = cur.id === st.id;
+        return `
+          <button type="button" data-home-stage="${st.id}" ${unlocked ? "" : "disabled"} class="home-stage-pick-btn sanrio-btn w-full p-2 rounded-2xl border-2 text-left flex items-center gap-2.5 ${active ? "border-pink-500 bg-pink-50 ring-2 ring-pink-200" : (unlocked ? "border-amber-200 bg-white hover:bg-amber-50" : "border-stone-200 bg-stone-100/80 opacity-65")}">
+            <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${st.img}" class="w-20 h-14 object-cover rounded-xl border border-pink-200 shrink-0 ${unlocked ? "" : "grayscale contrast-50"}" alt="${st.name}" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${st.icon} ${st.name}</div>
+              <div class="text-[10px] font-bold text-stone-500 leading-snug mt-0.5">${st.desc}</div>
+            </div>
+            <span class="px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 ${active ? "bg-emerald-500 text-white" : (unlocked ? "bg-pink-500 text-white" : "bg-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : `🔒 Lv.${st.reqLv}`)}</span>
+          </button>
+        `;
+      }).join("");
+      showModal("🎭 登場大舞台（每 10 級解鎖）", `
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-pink-700 bg-pink-50 border border-pink-200 rounded-xl px-3 py-1.5">目前等級：<strong>Lv.${lv}</strong>（已解鎖 ${HOME_STAGES.filter(s => lv >= s.reqLv).length} / ${HOME_STAGES.length} 座舞台）</div>
+          <div class="space-y-2">${cardsHtml}</div>
+        </div>
+      `);
+      document.querySelectorAll(".home-stage-pick-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          SFX.win();
+          state.activeHomeStage = btn.dataset.homeStage;
+          saveState();
+          renderHUD();
+          closeModal();
+        });
+      });
+    }
     const ROOM_SIGN_ICONS = ["🏠", "🍰", "🔭", "🌸", "🏖️", "🏕️", "🌙", "⭐", "🍮", "🎀"];
     const ROOM_SIGN_UNLOCK_COST = 500;
     function getThemeMetaForBg(bgId) {
@@ -4245,14 +4335,18 @@
           const pExp = state.paragonExp || 0;
           const pStars = state.paragonStars || 0;
           const pct = Math.min(100, Math.round((pExp / PARAGON_STEP_EXP) * 100));
-          expLbl.textContent = `✨ 巔峰星階 ★${pStars}（${pExp}/${PARAGON_STEP_EXP} EXP｜增傷封頂 +${atkB}）`;
+          const lvAtkEl = document.getElementById("hud-lv-atk");
+          if (lvAtkEl) lvAtkEl.textContent = `⚔️ 攻+${atkB}`;
+          expLbl.textContent = `★${pStars} ${pExp}/${PARAGON_STEP_EXP}`;
           expPctEl.textContent = `${pct}%`;
           expBarEl.style.width = `${pct}%`;
         } else {
+          const lvAtkEl = document.getElementById("hud-lv-atk");
+          if (lvAtkEl) lvAtkEl.textContent = `⚔️ 攻+${atkB}`;
           const need = expToNextLevel(curLv);
           const curE = state.exp || 0;
           const pct = Math.min(100, Math.round((curE / need) * 100));
-          expLbl.textContent = `EXP ${curE} / ${need}（等級增傷 +${atkB}）`;
+          expLbl.textContent = `EXP ${curE} / ${need}`;
           expPctEl.textContent = `${pct}%`;
           expBarEl.style.width = `${pct}%`;
         }
@@ -4362,10 +4456,66 @@
       }
       if (btnAuto) {
         const autoOn = !!state.autoCaptain;
-        btnAuto.textContent = autoOn ? "✨ 自動派最佳隊長：ON" : "✨ 自動派最佳隊長：OFF";
+        btnAuto.textContent = autoOn ? "⚡ 自動派最佳隊長：ON" : "⚡ 自動派最佳隊長：OFF";
         btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black " + (autoOn ? "bg-pink-500 text-white border-pink-600 shadow-xs" : "bg-white border-pink-200 text-pink-700");
       }
-      if (btnReplay) btnReplay.classList.toggle("hidden", !hasCinn);
+      if (btnReplay) btnReplay.classList.toggle("hidden", !(hasCinn && activeId === "cinnamon"));
+      const appTitleEl = document.getElementById("main-app-title");
+      if (appTitleEl) appTitleEl.textContent = hasCinn ? "布丁狗＆小夥伴的知識大冒險" : "布丁狗＆帕恰狗的知識大冒險";
+      const stgBgEl = document.getElementById("home-hero-stage-bg");
+      if (stgBgEl && typeof getActiveHomeStageObj === "function") {
+        const stgObj = getActiveHomeStageObj();
+        stgBgEl.style.backgroundImage = `url('${stgObj.img}')`;
+      }
+      const miniRow = document.getElementById("home-mini-pets-row");
+      if (miniRow && typeof getMiniPetBonuses === "function") {
+        const activeP = (getMiniPetBonuses().activePets || []).slice(0, 3);
+        if (activeP.length === 0) {
+          miniRow.innerHTML = "";
+        } else {
+          miniRow.innerHTML = activeP.map((p, pi) => `
+            <button type="button" data-home-pet-id="${p.id}" class="home-mini-pet-btn pointer-events-auto relative w-10 h-10 sm:w-12 sm:h-12 transition-transform active:scale-90 anim-hero-idle" style="animation-delay:${pi * 0.45}s;" title="點擊聽 ${p.name} 加油！">
+              <img referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="w-full h-full object-contain sprite-cutout" />
+            </button>
+          `).join("");
+          miniRow.querySelectorAll(".home-mini-pet-btn").forEach(pb => {
+            pb.addEventListener("click", (e) => {
+              e.stopPropagation();
+              SFX.click();
+              const pet = MINI_PETS.find(x => x.id === pb.dataset.homePetId);
+              if (!pet) return;
+              const lv = (state.ownedMiniPets && state.ownedMiniPets[pet.id]) || 1;
+              const line = lv >= 5 ? (pet.maxQuote || pet.quote) : pet.quote;
+              const bub = document.getElementById("home-pet-bubble");
+              if (bub) {
+                bub.textContent = `${pet.icon} ${line}`;
+                bub.classList.remove("hidden");
+                clearTimeout(window._homePetBubTmr);
+                window._homePetBubTmr = setTimeout(() => bub.classList.add("hidden"), 2800);
+              }
+            });
+          });
+        }
+      }
+      if (typeof buildTodayDailyQuests === "function") {
+        ensureDaily();
+        const dqList = buildTodayDailyQuests();
+        const dClaimed = (state.daily && state.daily.claimed) || {};
+        const dqDone = dqList.filter(t => t.cur >= t.goal).length;
+        const dqReady = dqList.filter(t => t.cur >= t.goal && !dClaimed[t.id]).length;
+        const dqSub = document.getElementById("home-daily-sub");
+        const dqDot = document.getElementById("home-daily-dot");
+        const dqCta = document.getElementById("home-daily-cta");
+        if (dqSub) dqSub.textContent = dqReady > 0 ? `有 ${dqReady} 項獎勵可以領！` : (dqDone >= dqList.length ? "今日任務全部完成 ✓" : `今日進度 ${dqDone}/${dqList.length}`);
+        if (dqDot) {
+          dqDot.classList.toggle("hidden", dqReady <= 0);
+          dqDot.textContent = String(dqReady);
+        }
+        if (dqCta) {
+          dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "任務 ➜";
+          dqCta.className = dqReady > 0 ? "px-2 py-0.5 rounded-full bg-pink-500 text-white text-[11px] font-black whitespace-nowrap" : "text-[11px] font-black text-emerald-700 whitespace-nowrap";
+        }
+      }
     }
 
     // ====== ☁️ HIDDEN EASTER EGG: 3-TRACK BOSS-TIER UNLOCK + 16:9 STORYBOOK CUTSCENE ======
@@ -4667,17 +4817,17 @@
 
       // Clean non-overlapping display coordinates for World 1 (6 nodes) & World 3 (6 nodes per subject)
       const w1Coords = {
-        M1: [16, 76], M2: [33, 47], M3: [17, 19],
-        S1: [67, 19], S2: [83, 47], S3: [67, 76]
+        M1: [16, 76], M2: [31, 48], M3: [35, 22],
+        S1: [65, 23], S2: [85, 48], S3: [67, 77]
       };
       const w3SlotCoords = {
-        4: [16, 74], 5: [17, 21], 6: [67, 19],
-        7: [83, 51], 8: [68, 79], 9: [48, 51]
+        4: [14, 66], 5: [21, 20], 6: [67, 17],
+        7: [84, 52], 8: [60, 81], 9: [47, 45]
       };
       const w2Coords = {
-        N1: [14, 81], N2: [24, 48], N3: [14, 15],
-        H1: [47, 81], H2: [57, 48], H3: [47, 15],
-        E1: [80, 81], E2: [88, 48], E3: [80, 15]
+        N1: [17, 77], N2: [24, 49], N3: [19, 21],
+        H1: [48, 75], H2: [55, 53], H3: [51, 32],
+        E1: [81, 78], E2: [87, 50], E3: [83, 22]
       };
       const getNodePos = (st) => {
         if (w === 1 && w1Coords[st.id]) return w1Coords[st.id];
@@ -4716,7 +4866,7 @@
           const m = getStageMasteryInfo(st.id);
           const b = document.createElement("button");
           b.className = `sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${claimed2x ? "bg-emerald-50 border-emerald-300 text-emerald-700" : (unlocked ? "bg-white hover:bg-amber-100 border-rose-300 text-rose-700" : "bg-stone-100 border-stone-200 text-stone-500")}`;
-          b.textContent = `${claimed2x ? "✅ 已領2x" : (unlocked ? "🔥 2x" : "🔒")} ${st.subject}${st.id} ${st.short} (${m.count}/${m.total})`;
+          b.innerHTML = `${claimed2x ? "✅" : (unlocked ? "🔥" : "🔒")} ${st.subject}・${st.short} <span class="text-[10px] opacity-75">${m.count}/${m.total}</span> ${claimed2x ? "" : `<span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">2x</span>`}`;
           b.addEventListener("click", () => {
             SFX.click();
             if (!unlocked) {
@@ -4841,33 +4991,37 @@
 
       // Render 5 Subject Cards -> clicking opens centered Stage Picker Modal (zero scrolling!)
       const allSubjects = ["國語", "數學", "自然", "社會", "英文"];
-      const subjectBar = document.createElement("div");
-      subjectBar.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2";
-
-      allSubjects.forEach((subj) => {
-        const subjStages = STAGES.filter(s => s.subject === subj);
+      const subjectWrap = document.createElement("div");
+      subjectWrap.className = "space-y-2";
+      const row1 = document.createElement("div");
+      row1.className = "grid grid-cols-2 gap-2";
+      const row2 = document.createElement("div");
+      row2.className = "grid grid-cols-3 gap-2";
+      ["國語", "數學", "自然", "社會", "英文"].forEach((subj, si) => {
+        const subStages = STAGES.filter(s => s.subject === subj);
+        const clearedCnt = subStages.filter(s => state.clearedStages.includes(s.id)).length;
+        const pctS = Math.round((clearedCnt / Math.max(1, subStages.length)) * 100);
         const stStyle = subjectStyle[subj] || subjectStyle["國語"];
-        const clearedCnt = subjStages.filter(s => state.clearedStages.includes(s.id)).length;
-        const totalQs = subjStages.reduce((acc, s) => acc + s.questions.length, 0);
-
         const subjBtn = document.createElement("button");
-        subjBtn.className = `sanrio-btn p-2.5 sm:p-3 rounded-2xl border-2 flex flex-col justify-between text-left ${stStyle.card}`;
+        subjBtn.className = `sanrio-btn p-2 sm:p-2.5 rounded-2xl border-2 flex flex-col justify-between text-left ${stStyle.card}`;
         subjBtn.innerHTML = `
-          <div class="flex items-center justify-between w-full">
-            <span class="text-xl sm:text-2xl">${stStyle.icon}</span>
-            <span class="text-[11px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${stStyle.badge}">選關 ➜</span>
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span class="text-sm sm:text-base font-black whitespace-nowrap">${stStyle.icon} ${subj}</span>
+            <span class="text-[11px] font-black text-stone-600 whitespace-nowrap">${clearedCnt}/9</span>
           </div>
-          <div class="text-sm sm:text-base font-black mt-1">${subj}科（9關）</div>
-          <div class="text-[11px] text-stone-600 font-bold">通關 ${clearedCnt}/9・${totalQs}題</div>
+          <div class="w-full h-1.5 rounded-full bg-white/90 border border-stone-200/80 overflow-hidden mt-1.5">
+            <div class="h-full rounded-full ${stStyle.node}" style="width:${pctS}%"></div>
+          </div>
         `;
         subjBtn.addEventListener("click", () => {
           SFX.click();
           openSubjectStagesModal(subj);
         });
-        subjectBar.appendChild(subjBtn);
+        (si < 2 ? row1 : row2).appendChild(subjBtn);
       });
-
-      cardsGrid.appendChild(subjectBar);
+      subjectWrap.appendChild(row1);
+      subjectWrap.appendChild(row2);
+      cardsGrid.appendChild(subjectWrap);
     }
 
     function openSubjectStagesModal(subj, activeTier = null) {
@@ -17217,11 +17371,20 @@
         }
       });
       const nextTier = HONOR_PASS_TIERS.find(t => !state.unlockedHonorTiers.includes(t.id));
+      const titleEl = document.getElementById("honor-home-title");
+      const barEl = document.getElementById("honor-home-bar");
       const subEl = document.getElementById("honor-home-sub");
+      if (titleEl) {
+        titleEl.textContent = nextTier ? `下一套：${nextTier.theme}` : `👑 全 12 階榮譽造型已解鎖！`;
+      }
+      if (barEl) {
+        const pctH = nextTier ? Math.min(100, Math.round((eff / Math.max(1, nextTier.req)) * 100)) : 100;
+        barEl.style.width = `${pctH}%`;
+      }
       if (subEl) {
         subEl.textContent = nextTier
-          ? `有效主線星 ${eff} ★｜再 ${Math.max(0, nextTier.req - eff)} ★ 解鎖【${nextTier.theme}】`
-          : `有效主線星 ${eff} ★｜👑 全 12 階榮譽資格已解鎖！`;
+          ? `再收集 ${Math.max(0, nextTier.req - eff)} ★ 就解鎖！`
+          : `點擊自由換裝與訂製專屬造型！`;
       }
       return { eff, newly, nextTier };
     }
@@ -17985,9 +18148,17 @@
       renderMap();
       syncCloudQuestions(true);
 
-      document.getElementById("tab-world1").addEventListener("click", () => { SFX.click(); switchWorld(1); });
-      document.getElementById("tab-world2").addEventListener("click", () => { SFX.click(); switchWorld(2); });
-      document.getElementById("tab-world3").addEventListener("click", () => { SFX.click(); switchWorld(3); });
+      const scrollToWorldMap = () => {
+        const el = document.getElementById("world-map-section");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      document.getElementById("tab-world1").addEventListener("click", () => { SFX.click(); switchWorld(1); scrollToWorldMap(); });
+      document.getElementById("tab-world2").addEventListener("click", () => { SFX.click(); switchWorld(2); scrollToWorldMap(); });
+      document.getElementById("tab-world3").addEventListener("click", () => { SFX.click(); switchWorld(3); scrollToWorldMap(); });
+      const stagePickBtn = document.getElementById("btn-open-stage-picker");
+      if (stagePickBtn) stagePickBtn.addEventListener("click", () => { SFX.click(); openHomeStagePickerModal(); });
+      const homeDailyBtn = document.getElementById("btn-home-daily-quests");
+      if (homeDailyBtn) homeDailyBtn.addEventListener("click", () => { SFX.click(); openDailyModal(); });
 
       document.getElementById("select-purin").addEventListener("click", () => {
         SFX.click(); _autoCapPrevHero = null; state.hero = "purin"; saveState(); renderHUD();
@@ -21337,7 +21508,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.8";
+    const APP_VERSION = "v6.4.9";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21445,6 +21616,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.8"></script>
+  <script src="english_arcade.js?v=6.4.9"></script>
 </body>
 </html>
