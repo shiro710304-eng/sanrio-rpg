@@ -643,7 +643,7 @@
   <div id="top-brand-bar" class="bg-cover bg-top border-b border-pink-200/70" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0.48)), url('./assets/header_bg.webp');">
     <div class="max-w-6xl mx-auto px-3 sm:px-5 pt-2 pb-1.5 flex items-center justify-between gap-2">
       <div class="min-w-0 flex-1">
-        <h1 id="main-app-title" class="text-[15px] sm:text-xl font-black text-pink-600 leading-tight tracking-tight truncate">布丁狗＆帕恰狗的知識大冒險</h1>
+        <h1 id="main-app-title" class="text-[18px] sm:text-2xl font-black text-pink-600 leading-tight tracking-tight truncate">布丁狗＆帕恰狗的知識大冒險</h1>
         <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/85 truncate mt-0.5">國・數・自・社・英 全科冒險</p>
       </div>
       <div class="flex flex-col items-end gap-1 shrink-0">
@@ -720,10 +720,10 @@
         <!-- Illustrated Curtain & Starry Podium Stage -->
         <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
           <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[88%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
-          <div class="relative flex items-end justify-center gap-1 sm:gap-5 pb-[9%] sm:pb-[8%] w-full">
-            <div id="home-partner2-stage" class="hidden relative shrink-0 mb-2 z-10" style="width:4.7rem;height:4.7rem;"></div>
-            <div id="home-lead-stage" class="relative w-[7.2rem] h-[7.2rem] sm:w-36 sm:h-36 anim-hero-idle shrink-0 z-20"></div>
-            <div id="home-partner-stage" class="relative shrink-0 mb-2 z-10" style="width:4.8rem;height:4.8rem;"></div>
+          <div id="home-heroes-row" class="relative flex items-end justify-center gap-0 sm:gap-3 w-full" style="padding-bottom:15%;">
+            <div id="home-partner2-stage" class="hidden relative shrink-0 mb-1.5 z-10 -mr-1.5 sm:mr-0" style="width:4.5rem;height:4.5rem;"></div>
+            <div id="home-lead-stage" class="relative w-[6.9rem] h-[6.9rem] sm:w-36 sm:h-36 anim-hero-idle shrink-0 z-20"></div>
+            <div id="home-partner-stage" class="relative shrink-0 mb-1.5 z-10 -ml-1.5 sm:ml-0" style="width:4.6rem;height:4.6rem;"></div>
           </div>
           <div id="home-mini-pets-row" class="absolute bottom-[2%] left-0 right-0 z-20 flex items-end justify-center gap-5 sm:gap-10 pointer-events-none"></div>
         </div>
@@ -2807,17 +2807,17 @@
       { id: "bg_sakura",       name: "🌸 櫻花和風茶室",   shortIcon: "🌸", shortName: "櫻花茶室", teaName: "🌸 櫻花和風茶會",   wishName: "🌠 櫻夜許願流星籤", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
     ];
     const HOME_STAGES = [
-      { id: "stage_default", reqLv: 1,   icon: "🎀", name: "粉紅星光布幕舞台", img: "https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp", desc: "經典粉紅蕾絲窗簾與夢幻星空大舞台" },
-      { id: "stage_lv10",    reqLv: 10,  icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp",  desc: "Lv.10 解鎖！陽光藍天與金黃花海露天舞台" },
-      { id: "stage_lv20",    reqLv: 20,  icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp",  desc: "Lv.20 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
-      { id: "stage_lv30",    reqLv: 30,  icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp",  desc: "Lv.30 解鎖！彩虹拱門與奶油花車大遊行" },
-      { id: "stage_lv40",    reqLv: 40,  icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp",  desc: "Lv.40 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
-      { id: "stage_lv50",    reqLv: 50,  icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp",  desc: "Lv.50 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
-      { id: "stage_lv60",    reqLv: 60,  icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp",  desc: "Lv.60 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
-      { id: "stage_lv70",    reqLv: 70,  icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp",  desc: "Lv.70 解鎖！夢幻北極光與冰晶雪花圓台" },
-      { id: "stage_lv80",    reqLv: 80,  icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp",  desc: "Lv.80 解鎖！行駛在銀河雲海的星空月台" },
-      { id: "stage_lv90",    reqLv: 90,  icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp",  desc: "Lv.90 解鎖！雲海之上的彩虹極光水晶圓環" },
-      { id: "stage_lv100",   reqLv: 100, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp", desc: "Lv.100 滿等終極榮耀！金色星座與流星雨" }
+      { id: "stage_default", reqLv: 1,   standBottom: 15, icon: "🎀", name: "粉紅星光布幕舞台", img: "https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp", desc: "經典粉紅蕾絲窗簾與夢幻星空大舞台" },
+      { id: "stage_lv10",    reqLv: 10,  standBottom: 23, icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp",  desc: "Lv.10 解鎖！陽光藍天與金黃花海露天舞台" },
+      { id: "stage_lv20",    reqLv: 20,  standBottom: 22, icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp",  desc: "Lv.20 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
+      { id: "stage_lv30",    reqLv: 30,  standBottom: 26, icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp",  desc: "Lv.30 解鎖！彩虹拱門與奶油花車大遊行" },
+      { id: "stage_lv40",    reqLv: 40,  standBottom: 22, icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp",  desc: "Lv.40 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
+      { id: "stage_lv50",    reqLv: 50,  standBottom: 22, icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp",  desc: "Lv.50 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
+      { id: "stage_lv60",    reqLv: 60,  standBottom: 22, icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp",  desc: "Lv.60 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
+      { id: "stage_lv70",    reqLv: 70,  standBottom: 21, icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp",  desc: "Lv.70 解鎖！夢幻北極光與冰晶雪花圓台" },
+      { id: "stage_lv80",    reqLv: 80,  standBottom: 20, icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp",  desc: "Lv.80 解鎖！行駛在銀河雲海的星空月台" },
+      { id: "stage_lv90",    reqLv: 90,  standBottom: 22, icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp",  desc: "Lv.90 解鎖！雲海之上的彩虹極光水晶圓環" },
+      { id: "stage_lv100",   reqLv: 100, standBottom: 20, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp", desc: "Lv.100 滿等終極榮耀！金色星座與流星雨" }
     ];
     function getActiveHomeStageObj() {
       const lv = (state && state.level) ? state.level : 1;
@@ -4395,12 +4395,18 @@
       const leadStage = document.getElementById("home-lead-stage");
       const partStage = document.getElementById("home-partner-stage");
       const part2Stage = document.getElementById("home-partner2-stage");
-      if (leadStage) leadStage.innerHTML = `<div class="hero-ground-shadow"></div>` + renderHeroLayersHtml(activeId, null, { mode: "lead" });
-      if (partStage) partStage.innerHTML = `<div class="hero-ground-shadow"></div>` + renderHeroLayersHtml(partnerId, null, { mode: "partner" });
+      const renderStageHero = (hid, mode) => {
+        const inner = renderHeroLayersHtml(hid, null, { mode });
+        return hid === "cinnamon"
+          ? `<div class="hero-ground-shadow" style="bottom:2px;"></div><div class="relative w-full h-full" style="transform:translateY(13%);">${inner}</div>`
+          : `<div class="hero-ground-shadow"></div>` + inner;
+      };
+      if (leadStage) leadStage.innerHTML = renderStageHero(activeId, "lead");
+      if (partStage) partStage.innerHTML = renderStageHero(partnerId, "partner");
       if (part2Stage) {
         if (partner2Id) {
           part2Stage.classList.remove("hidden");
-          part2Stage.innerHTML = `<div class="hero-ground-shadow"></div>` + renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
+          part2Stage.innerHTML = renderStageHero(partner2Id, "partner");
         } else {
           part2Stage.classList.add("hidden");
           part2Stage.innerHTML = "";
@@ -4477,9 +4483,11 @@
       const appTitleEl = document.getElementById("main-app-title");
       if (appTitleEl) appTitleEl.textContent = hasCinn ? "布丁狗＆小夥伴的知識大冒險" : "布丁狗＆帕恰狗的知識大冒險";
       const stgBgEl = document.getElementById("home-hero-stage-bg");
+      const hRowEl = document.getElementById("home-heroes-row");
       if (stgBgEl && typeof getActiveHomeStageObj === "function") {
         const stgObj = getActiveHomeStageObj();
         stgBgEl.style.backgroundImage = `url('${stgObj.img}')`;
+        if (hRowEl) hRowEl.style.paddingBottom = `${stgObj.standBottom || 15}%`;
       }
       const miniRow = document.getElementById("home-mini-pets-row");
       if (miniRow && typeof getActivePetBonuses === "function") {
@@ -4941,8 +4949,9 @@
             </span>
           `;
         } else {
-          const starBadgeHtml = mastery.stars > 0
-            ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1 rounded-full bg-white/95 border border-amber-300 text-[8px] sm:text-[9px] leading-tight whitespace-nowrap shadow-xs">${"⭐".repeat(Math.min(3, mastery.stars))}</span>`
+          const sCnt = Math.min(3, mastery.stars || 0);
+          const starBadgeHtml = sCnt > 0
+            ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-amber-950/90 border border-amber-300 text-amber-300 text-[9px] sm:text-[10px] leading-tight whitespace-nowrap shadow-sm tracking-tight">${"⭐".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
             : "";
           node.innerHTML = `
             <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
@@ -5868,7 +5877,7 @@
     function openBattleView() {
       closeModal(true);
       const hdr = document.getElementById("main-header");
-      if (hdr) hdr.classList.add("hidden");
+      if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
       document.getElementById("view-map").classList.add("hidden");
       document.getElementById("view-battle").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -7344,7 +7353,7 @@
       const hwClr = document.getElementById("hero-wrap"); if (hwClr) hwClr.classList.remove("hero-combo-aura");
       if (typeof cleanupCoopAndOnline === "function") cleanupCoopAndOnline();
       const hdr = document.getElementById("main-header");
-      if (hdr) hdr.classList.remove("hidden");
+      if (hdr) hdr.classList.remove("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.remove("hidden");
       document.getElementById("view-battle").classList.add("hidden");
       document.getElementById("view-coop").classList.add("hidden");
       const splitOv = document.getElementById("coop-split-overlay");
@@ -11600,7 +11609,7 @@
       };
 
       const hdr = document.getElementById("main-header");
-      if (hdr) hdr.classList.add("hidden");
+      if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
       document.getElementById("view-map").classList.add("hidden");
       document.getElementById("view-battle").classList.add("hidden");
       document.getElementById("view-coop").classList.remove("hidden");
@@ -13098,7 +13107,7 @@
       };
 
       const hdr = document.getElementById("main-header");
-      if (hdr) hdr.classList.add("hidden");
+      if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
       document.getElementById("view-map").classList.add("hidden");
       document.getElementById("view-battle").classList.add("hidden");
       document.getElementById("view-coop").classList.remove("hidden");
@@ -17330,7 +17339,7 @@
         bonusLogs: []
       };
       const hdr = document.getElementById("main-header");
-      if (hdr) hdr.classList.add("hidden");
+      if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
       document.getElementById("view-map").classList.add("hidden");
       document.getElementById("view-battle").classList.remove("hidden");
       openBattleView();
@@ -18203,7 +18212,7 @@
         if (typeof IntersectionObserver === "function") {
           const ioTop = new IntersectionObserver((entries) => {
             const outOfView = entries[0] && !entries[0].isIntersecting;
-            const homeVis = !document.getElementById("view-home")?.classList.contains("hidden");
+            const homeVis = !document.getElementById("view-map")?.classList.contains("hidden");
             const modalClosed = document.getElementById("modal-overlay")?.classList.contains("hidden");
             scrollTopBtn.classList.toggle("hidden", !(outOfView && homeVis && modalClosed));
           }, { threshold: 0.05 });
@@ -21571,7 +21580,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.10";
+    const APP_VERSION = "v6.4.11";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21679,7 +21688,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.10"></script>
+  <script src="english_arcade.js?v=6.4.11"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
