@@ -1,9 +1,10 @@
-const APP_CACHE = "sanrio-rpg-app-v6-4-13";
+const APP_CACHE = "sanrio-rpg-app-v6-4-14";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
+const BANK_CACHE = "sanrio-rpg-banks-v1";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./english_arcade.js?v=6.4.3",
+  "./english_arcade.js?v=6.4.14",
   "./manifest.json"
 ];
 
@@ -28,7 +29,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== APP_CACHE && k !== ASSET_CACHE)
+            .filter((k) => k !== APP_CACHE && k !== ASSET_CACHE && k !== BANK_CACHE)
             .map((k) => caches.delete(k))
         )
       )
@@ -43,7 +44,7 @@ self.addEventListener("message", (event) => {
         .then((keys) =>
           Promise.all(
             keys
-              .filter((k) => k !== ASSET_CACHE)
+              .filter((k) => k !== ASSET_CACHE && k !== BANK_CACHE)
               .map((k) => caches.delete(k))
           )
         )
@@ -75,7 +76,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Permanent Cache-First for same-origin local images (ignoreVary avoids GitHub Pages Vary misses)
+  // Permanent Cache-First for same-origin local images
   if (isLocalAsset) {
     event.respondWith(
       caches.open(ASSET_CACHE).then((cache) =>
@@ -93,8 +94,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App shell (HTML / JS): Network-first with ETag 304 validation ("no-cache") instead of re-downloading 1.14MB ("no-store")
-  const fetchOpts = (isHtmlNav || isBankJs) ? { cache: "no-cache" } : undefined;
+  // Dedicated permanent BANK_CACHE for grade question banks (Network-first with instant fallback, never wiped on UI bumps)
+  if (isBankJs) {
+    const cleanKey = url.origin + url.pathname;
+    event.respondWith(
+      caches.open(BANK_CACHE).then((cache) =>
+        fetch(req, { cache: "no-cache" })
+          .then((res) => {
+            if (res && res.status === 200 && res.type === "basic") {
+              cache.put(cleanKey, res.clone()).catch(() => {});
+              return res;
+            }
+            return cache.match(cleanKey, { ignoreVary: true }).then((hit) => hit || res);
+          })
+          .catch(() => cache.match(cleanKey, { ignoreVary: true }))
+      )
+    );
+    return;
+  }
+
+  // App shell (HTML / JS): Network-first with ETag 304 validation ("no-cache")
+  const fetchOpts = isHtmlNav ? { cache: "no-cache" } : undefined;
   event.respondWith(
     fetch(req, fetchOpts)
       .then((res) => {

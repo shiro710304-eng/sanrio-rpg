@@ -10757,7 +10757,11 @@
       return prepareQuestion(chosen);
     }
 
-    function startTowerMode() {
+    async function startTowerMode() {
+      if (!Array.isArray(STAGES) || STAGES.length === 0) {
+        const ok = await switchActiveGrade((state && state.activeGrade) || CLOUD_GRADE || "G4", false, true);
+        if (!ok || !Array.isArray(STAGES) || STAGES.length === 0) return;
+      }
       const td = ensureTowerDaily();
       const leftTickets = Math.max(0, TOWER_DAILY_TICKETS - (td.runs || 0));
       const claimedMs = state.towerMilestonesClaimed || [];
@@ -17751,20 +17755,35 @@
       }
     }
 
-    function loadGradeScript(code) {
+    function loadGradeScript(code, maxRetries = 3) {
       return new Promise((resolve, reject) => {
         if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
           resolve(window.SANRIO_BANKS[code]);
           return;
         }
-        const s = document.createElement("script");
-        s.src = `./banks/bank_${code.toLowerCase()}.js`;
-        s.onload = () => {
-          if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) resolve(window.SANRIO_BANKS[code]);
-          else reject(new Error(`題庫 ${code} 格式異常`));
+        let attempt = 0;
+        const tryOnce = () => {
+          attempt += 1;
+          const s = document.createElement("script");
+          const base = `./banks/bank_${code.toLowerCase()}.js`;
+          s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+          s.onload = () => {
+            if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
+              resolve(window.SANRIO_BANKS[code]);
+            } else {
+              try { s.remove(); } catch (e) {}
+              if (attempt < maxRetries) setTimeout(tryOnce, 650 * attempt);
+              else reject(new Error(`題庫 ${code} 格式異常`));
+            }
+          };
+          s.onerror = () => {
+            try { s.remove(); } catch (e) {}
+            if (attempt < maxRetries) setTimeout(tryOnce, 650 * attempt);
+            else reject(new Error(`網路暫時不穩，未能載入 ${code} 題庫檔（./banks/bank_${code.toLowerCase()}.js）`));
+          };
+          document.head.appendChild(s);
         };
-        s.onerror = () => reject(new Error(`尚未找到 ${code} 題庫檔（./banks/bank_${code.toLowerCase()}.js）`));
-        document.head.appendChild(s);
+        tryOnce();
       });
     }
 
@@ -17822,7 +17841,22 @@
         return true;
       } catch (err) {
         if (!silent) {
-          showModal("⚠️ 年級題庫載入提示", `<div class="text-sm text-stone-700 leading-relaxed">${err.message}<br/>請確認 <code>banks/</code> 資料夾已與 <code>index.html</code> 一併上傳。</div>`);
+          showModal("⚠️ 年級題庫載入提示", `<div class="text-sm text-stone-700 leading-relaxed">${err.message}<br/>請檢查網路後點下方按鈕重試。</div>`);
+        } else if (STAGES.length === 0) {
+          const mapWrap = document.getElementById("map-nodes-layer") || document.getElementById("map-list-view");
+          if (mapWrap) {
+            const oldBtn = document.getElementById("btn-retry-grade-bank");
+            if (oldBtn) oldBtn.remove();
+            const wrap = document.createElement("div");
+            wrap.id = "btn-retry-grade-bank";
+            wrap.className = "absolute inset-0 z-30 flex items-center justify-center bg-white/75 p-4";
+            wrap.innerHTML = `<button type="button" class="sanrio-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-black text-sm shadow-lg">📶 題庫載入中斷，點此立即重試！</button>`;
+            wrap.querySelector("button").addEventListener("click", () => {
+              wrap.remove();
+              switchActiveGrade(code, false, true);
+            });
+            mapWrap.appendChild(wrap);
+          }
         }
         return false;
       }
@@ -21598,7 +21632,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.13";
+    const APP_VERSION = "v6.4.14";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21706,7 +21740,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.13"></script>
+  <script src="english_arcade.js?v=6.4.14"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
