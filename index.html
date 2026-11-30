@@ -9891,11 +9891,14 @@
     }
     function showCottageBubble(msg) {
       const b = document.getElementById("cottage-pet-bubble");
-      if (!b) return;
-      b.textContent = msg;
+      if (!b) return 2400;
+      const txt = String(msg || "");
+      b.textContent = txt;
       b.classList.remove("hidden");
+      const dur = Math.max(2400, Math.min(4000, 1500 + txt.length * 70));
       clearTimeout(window._cottageBubbleTimer);
-      window._cottageBubbleTimer = setTimeout(() => { if (b) b.classList.add("hidden"); }, 2200);
+      window._cottageBubbleTimer = setTimeout(() => { if (b) b.classList.add("hidden"); }, dur);
+      return dur;
     }
 
     function getFurnCoords(item) {
@@ -10047,12 +10050,12 @@
     }
 
     function runCottageBubbleRelay(line1, line2 = null) {
-      showCottageBubble(line1);
+      const dur1 = showCottageBubble(line1) || 2400;
       if (line2) {
         addCottageTimer(() => {
           if (!cottageWalkActive) return;
           showCottageBubble(line2);
-        }, 2350);
+        }, dur1 + 150);
       }
     }
 
@@ -10659,7 +10662,7 @@
             <div id="cottage-room-tabs-wrap" class="${cottagePolaroidMode ? "hidden" : ""}">${roomTabsHtml}</div>
             <div id="cottage-polaroid-shell" class="relative ${cottagePolaroidMode ? "cottage-polaroid-on" : ""}">
               <div id="cottage-stage" class="relative w-full cottage-stage-32 overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none">
-                <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-full px-3.5 py-1 text-xs font-black text-pink-600 shadow-lg whitespace-nowrap max-w-[92%] truncate"></div>
+                <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs font-black text-pink-600 shadow-lg w-max max-w-[70%] sm:max-w-[78%] text-center leading-snug break-words"></div>
                 <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
                 ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
                 ${wallArtObj ? `
@@ -22915,7 +22918,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.23";
+    const APP_VERSION = "v6.4.24";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23023,7 +23026,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.23"></script>
+  <script src="english_arcade.js?v=6.4.24"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
