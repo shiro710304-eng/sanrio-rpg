@@ -908,9 +908,12 @@
         </div>
 
         <!-- Daily Lucky 2x Stages (Compact strip tucked right below map) -->
-        <div id="daily-lucky-bar" class="mt-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-pink-50 border border-rose-200 space-y-1.5">
-          <div class="text-xs font-black text-rose-600">🔥 今日幸運雙倍關（2x 星星＆EXP）：</div>
-          <div id="daily-lucky-buttons" class="flex flex-wrap gap-1.5"></div>
+        <div id="daily-lucky-bar" class="mt-2.5 p-2 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-pink-50 border border-rose-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-xs sm:text-sm font-black text-rose-700">🎰 今日幸運 2 倍轉轉樂</span>
+            <button id="btn-spin-daily-slot" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full text-[11px] font-black shadow-xs"></button>
+          </div>
+          <div id="daily-lucky-buttons" class="relative w-full mx-auto overflow-hidden rounded-xl" style="aspect-ratio:960/460;background-image:url('./assets/lucky_slot_machine.webp');background-size:100% 100%;"></div>
         </div>
 
         <div id="stage-cards-grid" class="mt-3 space-y-2.5"></div>
@@ -1257,7 +1260,8 @@
       accShieldStar: "./assets/acc_shield_star.webp",
       bulletinWood: "./assets/bulletin_wood.webp",
       bulletinCandy: "./assets/bulletin_candy.webp",
-      bulletinStar: "./assets/bulletin_star.webp"
+      bulletinStar: "./assets/bulletin_star.webp",
+      luckySlot: "./assets/lucky_slot_machine.webp"
     };
 
 
@@ -4761,51 +4765,102 @@
     function ensureDailyDoubleState() {
       const today = getTodayStr();
       if (!state.dailyDouble || typeof state.dailyDouble !== "object" || state.dailyDouble.date !== today) {
-        state.dailyDouble = { date: today, claimed: [] };
+        state.dailyDouble = { date: today, claimed: [], pickedByGrade: {}, rerolledByGrade: {} };
       }
       if (!Array.isArray(state.dailyDouble.claimed)) state.dailyDouble.claimed = [];
+      if (!state.dailyDouble.pickedByGrade || typeof state.dailyDouble.pickedByGrade !== "object") state.dailyDouble.pickedByGrade = {};
+      if (!state.dailyDouble.rerolledByGrade || typeof state.dailyDouble.rerolledByGrade !== "object") state.dailyDouble.rerolledByGrade = {};
       return state.dailyDouble;
     }
 
-    function getDailyBonusStages() {
-      const today = getTodayStr();
-      let seed = 0;
-      for (let i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) % 1000003;
-      const normals = STAGES.filter(s => s.tier === "normal");
-      const elites = STAGES.filter(s => s.tier === "elite");
-      const heroes = STAGES.filter(s => s.tier === "hero");
-      const hasHeroUnlocked = heroes.some(s => isStageUnlocked(s));
-      const pick = (arr, n, offset) => {
-        const res = [];
-        const copy = [...arr];
-        let s = seed + offset * 97;
-        for (let i = 0; i < n && copy.length > 0; i++) {
-          s = (s * 48271) % 2147483647;
-          const idx = s % copy.length;
-          res.push(copy.splice(idx, 1)[0].id);
+    function computeSmartDailyBonusStages(salt = 0) {
+      const unlocked = STAGES.filter(s => isStageUnlocked(s));
+      const pool = unlocked.length >= 3 ? unlocked : STAGES;
+      // Compute subject cleared counts to prefer under-played subjects
+      const subjClearedCnt = {};
+      ["國語", "數學", "自然", "社會", "英文"].forEach(sub => {
+        subjClearedCnt[sub] = STAGES.filter(s => s.subject === sub && (state.clearedStages || []).includes(s.id)).length;
+      });
+      const rankedWeak = pool.map(s => {
+        const m = getStageMasteryInfo(s.id);
+        const starNum = Math.min(3, m.stars || 0);
+        const ratio = m.total > 0 ? (m.count / m.total) : 0;
+        const sc = subjClearedCnt[s.subject] || 0;
+        // Lower score = higher priority (unmastered + low question ratio + less-played subject)
+        const priority = (starNum < 3 ? 0 : 100) + starNum * 20 + ratio * 15 + sc * 1.5;
+        return { s, starNum, priority };
+      }).sort((a, b) => a.priority - b.priority);
+
+      const picked = [];
+      const usedSubjs = new Set();
+      // Slots 1 & 2: prioritize 2 different subjects with < 3 stars or lowest progress
+      const offsetStart = (salt % Math.max(1, Math.min(4, rankedWeak.length)));
+      const rotated = [...rankedWeak.slice(offsetStart), ...rankedWeak.slice(0, offsetStart)];
+      for (const item of rotated) {
+        if (picked.length >= 2) break;
+        if (!usedSubjs.has(item.s.subject)) {
+          picked.push(item.s.id);
+          usedSubjs.add(item.s.subject);
         }
-        return res;
-      };
-      if (hasHeroUnlocked) {
-        return [...pick(normals, 1, 1), ...pick(elites, 1, 2), ...pick(heroes, 1, 3)];
       }
-      return [...pick(normals, 2, 1), ...pick(elites, 1, 2)];
+      // Slot 3: prefer an unlocked elite/hero stage from another subject, else next available
+      const remaining = pool.filter(s => !picked.includes(s.id));
+      const highPref = remaining.filter(s => (s.tier === "elite" || s.tier === "hero") && !usedSubjs.has(s.subject));
+      const diffSubjPref = remaining.filter(s => !usedSubjs.has(s.subject));
+      const slot3Pool = highPref.length ? highPref : (diffSubjPref.length ? diffSubjPref : remaining);
+      if (slot3Pool.length > 0) {
+        const idx3 = (salt + Math.floor(Math.random() * slot3Pool.length)) % slot3Pool.length;
+        picked.push(slot3Pool[idx3].id);
+      }
+      while (picked.length < 3 && pool.length > picked.length) {
+        const nxt = pool.find(s => !picked.includes(s.id));
+        if (!nxt) break;
+        picked.push(nxt.id);
+      }
+      return picked;
+    }
+
+    function hasSpunDailySlotToday() {
+      const dd = ensureDailyDoubleState();
+      const arr = dd.pickedByGrade[CLOUD_GRADE];
+      return Array.isArray(arr) && arr.length > 0;
+    }
+
+    function getDailyBonusStages() {
+      const dd = ensureDailyDoubleState();
+      const arr = dd.pickedByGrade[CLOUD_GRADE];
+      if (Array.isArray(arr) && arr.length > 0) return arr;
+      return [];
+    }
+
+    function spinDailyBonusStages(isReroll = false) {
+      const dd = ensureDailyDoubleState();
+      const salt = isReroll ? (Math.floor(Math.random() * 50) + 1) : 0;
+      const picked = computeSmartDailyBonusStages(salt);
+      dd.pickedByGrade[CLOUD_GRADE] = picked;
+      if (isReroll) dd.rerolledByGrade[CLOUD_GRADE] = true;
+      saveState();
+      return picked;
     }
 
     function isDailyDoubleClaimed(stageId) {
       const dd = ensureDailyDoubleState();
-      return dd.claimed.includes(stageId);
+      const gKey = `${CLOUD_GRADE}_${stageId}`;
+      return dd.claimed.includes(gKey);
     }
 
     function isDailyDoubleAvailable(stageId) {
       const dd = ensureDailyDoubleState();
-      if (dd.claimed.length >= 3) return false;
+      const prefix = `${CLOUD_GRADE}_`;
+      const gradeClaimedCount = dd.claimed.filter(k => String(k).startsWith(prefix)).length;
+      if (gradeClaimedCount >= 3) return false;
       return getDailyBonusStages().includes(stageId) && !isDailyDoubleClaimed(stageId);
     }
 
     function markDailyDoubleClaimed(stageId) {
       const dd = ensureDailyDoubleState();
-      if (!dd.claimed.includes(stageId)) dd.claimed.push(stageId);
+      const gKey = `${CLOUD_GRADE}_${stageId}`;
+      if (!dd.claimed.includes(gKey)) dd.claimed.push(gKey);
     }
 
     function getStageMasteryInfo(stageId) {
@@ -4953,28 +5008,131 @@
       };
 
       const luckyIds = getDailyBonusStages();
+      const ddState = ensureDailyDoubleState();
+      const spunToday = hasSpunDailySlotToday();
+      const rerolledToday = !!(ddState.rerolledByGrade && ddState.rerolledByGrade[CLOUD_GRADE]);
+      const anyClaimedToday = luckyIds.some(lid => isDailyDoubleClaimed(lid));
+      const spinBtn = document.getElementById("btn-spin-daily-slot");
       const luckyBtnWrap = document.getElementById("daily-lucky-buttons");
+
+      const SLOT_WINDOWS = [
+        { left: "13.33%", top: "36.52%", width: "19.90%", height: "41.52%" },
+        { left: "35.10%", top: "36.52%", width: "19.90%", height: "41.52%" },
+        { left: "56.98%", top: "36.52%", width: "19.90%", height: "41.52%" }
+      ];
+      const slotBgMap = {
+        "國語": { bg: "#fce7f3", col: "#db2777", icon: "🌸" },
+        "數學": { bg: "#e0f2fe", col: "#0284c7", icon: "⭐" },
+        "自然": { bg: "#dcfce7", col: "#059669", icon: "🌿" },
+        "社會": { bg: "#fef3c7", col: "#d97706", icon: "⛵" },
+        "英文": { bg: "#ede9fe", col: "#7c3aed", icon: "🪄" }
+      };
+
+      if (spinBtn) {
+        if (!spunToday) {
+          spinBtn.disabled = false;
+          spinBtn.textContent = "🎰 拉一下開抽!";
+          spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black shadow animate-pulse whitespace-nowrap";
+        } else if (!rerolledToday && !anyClaimedToday) {
+          spinBtn.disabled = false;
+          spinBtn.textContent = "🎲 重轉 (剩1次)";
+          spinBtn.className = "sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap";
+        } else {
+          spinBtn.disabled = true;
+          spinBtn.textContent = "✨ 星星＆經驗 ×2";
+          spinBtn.className = "px-2.5 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700 text-[10px] font-black whitespace-nowrap";
+        }
+      }
+
       if (luckyBtnWrap) {
-        luckyBtnWrap.innerHTML = "";
-        luckyIds.forEach(lid => {
-          const st = STAGES.find(s => s.id === lid);
-          if (!st) return;
-          const unlocked = isStageUnlocked(st);
-          const claimed2x = isDailyDoubleClaimed(st.id);
-          const m = getStageMasteryInfo(st.id);
-          const b = document.createElement("button");
-          b.className = `sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${claimed2x ? "bg-emerald-50 border-emerald-300 text-emerald-700" : (unlocked ? "bg-white hover:bg-amber-100 border-rose-300 text-rose-700" : "bg-stone-100 border-stone-200 text-stone-500")}`;
-          b.innerHTML = `${claimed2x ? "✅" : (unlocked ? "🔥" : "🔒")} ${st.subject}・${st.short} <span class="text-[10px] opacity-75">${m.count}/${m.total}</span> ${claimed2x ? "" : `<span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">2x</span>`}`;
-          b.addEventListener("click", () => {
+        const triggerSlotSpin = (isReroll) => {
+          if (window._slotSpinning) return;
+          window._slotSpinning = true;
+          SFX.click();
+          const finalIds = spinDailyBonusStages(isReroll);
+          const poolIcons = ["🌸 國語", "⭐ 數學", "🌿 自然", "⛵ 社會", "🪄 英文"];
+          const slotEls = Array.from(luckyBtnWrap.querySelectorAll(".slot-reel-btn"));
+          let tick = 0;
+          const iv = setInterval(() => {
+            tick += 1;
             SFX.click();
-            if (!unlocked) {
-              showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><div class="text-4xl">🛡️</div><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
-              return;
+            slotEls.forEach((el, idx) => {
+              const stopAt = (idx + 1) * 5;
+              if (tick < stopAt) {
+                const rnd = poolIcons[(tick + idx * 2) % poolIcons.length].split(" ");
+                el.innerHTML = `<div class="text-base leading-none">${rnd[0]}</div><div class="text-[11px] font-black text-pink-700 mt-0.5">轉動中...</div>`;
+              } else if (tick === stopAt) {
+                SFX.win();
+              }
+            });
+            if (tick >= 16) {
+              clearInterval(iv);
+              window._slotSpinning = false;
+              if (typeof confetti === "function") confetti({ particleCount: 35, spread: 55, origin: { y: 0.65 } });
+              renderMap();
             }
-            startStage(st.id);
-          });
+          }, 85);
+        };
+        if (spinBtn) spinBtn.onclick = () => triggerSlotSpin(spunToday);
+
+        luckyBtnWrap.innerHTML = "";
+        SLOT_WINDOWS.forEach((win, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "slot-reel-btn absolute rounded-lg flex flex-col items-center justify-between p-1 sm:p-1.5 text-center transition-transform active:scale-95 overflow-hidden";
+          b.style.left = win.left;
+          b.style.top = win.top;
+          b.style.width = win.width;
+          b.style.height = win.height;
+
+          if (!spunToday) {
+            const pColors = ["#fef3c7", "#fce7f3", "#e0f2fe"];
+            const pBorders = ["#f59e0b", "#ec4899", "#0ea5e9"];
+            b.style.background = pColors[i % 3];
+            b.innerHTML = `
+              <span class="text-[10px] font-black" style="color:${pBorders[i % 3]};">2x 幸運</span>
+              <span class="text-lg sm:text-xl leading-none">🎁</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-white text-[9px] sm:text-[10px] font-black shadow-xs whitespace-nowrap" style="color:${pBorders[i % 3]};">點拉桿!</span>
+            `;
+            b.addEventListener("click", () => triggerSlotSpin(false));
+          } else {
+            const lid = luckyIds[i];
+            const st = STAGES.find(s => s.id === lid);
+            if (st) {
+              const sc = slotBgMap[st.subject] || slotBgMap["國語"];
+              const claimed2x = isDailyDoubleClaimed(st.id);
+              const m = getStageMasteryInfo(st.id);
+              const sCnt = Math.min(3, m.stars || 0);
+              const badgeTxt = claimed2x ? "已領 2x ✓" : (sCnt === 0 ? "未拿星・衝!" : (sCnt < 3 ? `還差 ${3 - sCnt} 星` : "滿星雙倍!"));
+              b.style.background = claimed2x ? "#ecfdf5" : sc.bg;
+              b.innerHTML = `
+                <span class="text-[9px] sm:text-[10px] font-black leading-none whitespace-nowrap" style="color:${claimed2x ? "#059669" : sc.col};">${sc.icon} ${st.subject}</span>
+                <span class="text-[11px] sm:text-xs font-black text-stone-800 leading-tight line-clamp-1">${st.short}</span>
+                <span class="px-1.5 py-[1px] rounded-full bg-white text-[8px] sm:text-[9px] font-black shadow-xs whitespace-nowrap" style="color:${claimed2x ? "#059669" : sc.col};">${badgeTxt}</span>
+              `;
+              b.addEventListener("click", () => {
+                SFX.click();
+                if (!isStageUnlocked(st)) {
+                  showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-2"><div class="text-4xl">🔒</div><div class="text-sm font-black text-stone-700">請先過關前一關，就能挑戰「${st.name}」並領 2x 獎勵！</div></div>`);
+                } else {
+                  startStage(st.id);
+                }
+              });
+            }
+          }
           luckyBtnWrap.appendChild(b);
         });
+
+        // Invisible clickable star lever hotspot on the right side of the machine
+        if (!spunToday || (!rerolledToday && !anyClaimedToday)) {
+          const lever = document.createElement("button");
+          lever.type = "button";
+          lever.title = "點拉桿開抽！";
+          lever.className = "absolute cursor-pointer";
+          lever.style.cssText = "left:84%;top:22%;width:15%;height:62%;background:transparent;border:none;";
+          lever.addEventListener("click", () => triggerSlotSpin(spunToday));
+          luckyBtnWrap.appendChild(lever);
+        }
       }
 
       worldStages.forEach((st) => {
@@ -8034,6 +8192,16 @@
 
         contentHtml = `
           <div class="space-y-3">
+            ${unownedArts.length === 0 ? `
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-violet-50 border-2 border-amber-300 text-center space-y-2.5 shadow-sm">
+              <div class="text-3xl">👑🖼️✨</div>
+              <div class="text-base font-black text-amber-900">三麗鷗夢幻畫廊｜全套鑑賞模式</div>
+              <p class="text-xs font-bold text-pink-700 leading-snug">🎉 太厲害了！${ownedArts.length} / ${ART_CARDS.length} 張珍藏繪本插畫全收集完畢，已自動收起抽獎不浪費星星！</p>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="btn-art-slideshow" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-500 text-white font-black text-xs shadow">🎬 幻燈片聽故事</button>
+                <button id="btn-art-random-hang" class="sanrio-btn p-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow">🎲 隨機換小屋掛畫</button>
+              </div>
+            </div>` : `
             <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
               <div class="text-3xl">🎨🖼️✨</div>
               <div class="text-base font-black text-pink-900">夢幻插畫扭蛋機（已收集 ${ownedArts.length} / ${ART_CARDS.length} 張）</div>
@@ -8041,11 +8209,9 @@
               ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs">🎲 隨機 500⭐</button>
-                <button id="btn-art-gacha-2500" ${unownedArts.length === 0 ? "disabled" : ""} class="sanrio-btn p-2.5 rounded-2xl font-black text-xs ${unownedArts.length === 0 ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-amber-400 to-rose-400 text-white"}">
-                  ${unownedArts.length === 0 ? "👑 已集滿全套！" : "🌟 必中新 2,500⭐"}
-                </button>
+                <button id="btn-art-gacha-2500" class="sanrio-btn p-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-amber-400 to-rose-400 text-white">🌟 必中新 2,500⭐</button>
               </div>
-            </div>
+            </div>` }
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${[
                 { n: 4, reward: 500, icon: "🎁", title: "收集 4 張插畫大獎" },
@@ -8274,6 +8440,17 @@
         openStarHubModal();
       };
 
+      const artSlideBtn = document.getElementById("btn-art-slideshow");
+      if (artSlideBtn) artSlideBtn.addEventListener("click", () => { SFX.click(); openArtSlideshowModal(0); });
+      const artRandHangBtn = document.getElementById("btn-art-random-hang");
+      if (artRandHangBtn) artRandHangBtn.addEventListener("click", () => {
+        SFX.win();
+        const pool = ART_CARDS.filter(a => a.id !== (state.wallArt || ""));
+        const pick = (pool.length ? pool : ART_CARDS)[Math.floor(Math.random() * (pool.length || ART_CARDS.length))];
+        if (typeof setActiveRoomWallArt === "function") setActiveRoomWallArt(pick.id);
+        else { state.wallArt = pick.id; saveState(); }
+        openStarHubModal();
+      });
       const a500 = document.getElementById("btn-art-gacha-500");
       if (a500) a500.addEventListener("click", () => doArtGacha(500, false));
       const a2500 = document.getElementById("btn-art-gacha-2500");
@@ -9827,7 +10004,7 @@
             return;
           }
 
-          if (heroType === "purin" && lastAction[key] !== "nap" && Math.random() < 0.30) {
+          if (heroType === "purin" && lastAction[key] !== "nap" && Math.random() < 0.16) {
             lastAction[key] = "nap";
             el.dataset.eggState = "napping";
             if (inner) {
@@ -9835,13 +10012,15 @@
               inner.classList.add("cottage-nap");
             }
             spawnFloatingCottageFx(el, "dreamPudding", "cottage-dream-bubble");
-            addCottageTimer(() => { if (cottageWalkActive && el.dataset.eggState === "napping") spawnFloatingCottageFx(el, "sleepZ"); }, 1400);
+            addCottageTimer(() => { if (cottageWalkActive && el.dataset.eggState === "napping") spawnFloatingCottageFx(el, "sleepZ"); }, 1600);
+            addCottageTimer(() => { if (cottageWalkActive && el.dataset.eggState === "napping") spawnFloatingCottageFx(el, "sleepZ"); }, 3900);
+            addCottageTimer(() => { if (cottageWalkActive && el.dataset.eggState === "napping") spawnFloatingCottageFx(el, "dreamPudding", "cottage-dream-bubble"); }, 4600);
             addCottageTimer(() => {
               if (!cottageWalkActive) return;
               el.dataset.eggState = "";
               if (inner) inner.classList.remove("cottage-nap");
               scheduleStep(key, 1200 + Math.random() * 1400);
-            }, 3900);
+            }, 7500);
             return;
           }
 
@@ -10312,9 +10491,9 @@
               return `<button id="btn-claim-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-white text-xs font-black shadow flex items-center justify-between gap-2 animate-pulse"><span>🎒 帶回 ${wish.itemIcon} ${wish.itemEn} 給${escapeHtmlSafe(dogNm)}！</span><span class="px-2 py-0.5 rounded-full bg-white text-rose-600 text-[10px]">領 +3⭐</span></button>`;
             }
             if (wish.accepted) {
-              return `<div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-900 flex items-center justify-between gap-2"><span>🎒 ${escapeHtmlSafe(dogNm)}的小心願：過 1 關帶回 ${wish.itemIcon} ${wish.itemEn}</span><button id="btn-wish-go-map" class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[10px]">⚔️ 出發</button></div>`;
+              return `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2.5"><div class="min-w-0 flex-1 text-left"><div class="text-[11px] font-black text-amber-900">🎒 ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">過 1 關帶回 ${wish.itemIcon} ${wish.itemEn}</div></div><button id="btn-wish-go-map" class="sanrio-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-black shadow-xs">⚔️ 出發</button></div>`;
             }
-            return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black flex items-center justify-between gap-2"><span>${dogPet.icon} ${escapeHtmlSafe(dogNm)}：「想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？」</span><span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-white text-[10px]">好呀!</span></button>`;
+            return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 flex items-center justify-between gap-2.5 text-left"><div class="min-w-0 flex-1"><div class="text-[11px] font-black text-amber-900">${dogPet.icon} ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？</div></div><span class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-amber-400 text-white text-xs font-black">好呀!</span></button>`;
           })()}
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
@@ -21371,7 +21550,59 @@
       saveState();
     }
 
-    function openArtGalleryModal(startKey = "", fromCottage = true) {
+        let _artSlideTimer = null;
+    function openArtSlideshowModal(startIdx = 0) {
+      if (_artSlideTimer) { clearInterval(_artSlideTimer); _artSlideTimer = null; }
+      const list = ART_CARDS.filter(a => (state.ownedArtCards || []).includes(a.id));
+      if (list.length === 0) return;
+      let idx = Math.max(0, startIdx % list.length);
+      let autoPlay = true;
+
+      const renderSlide = () => {
+        const a = list[idx];
+        showModal(`🎬 繪本畫廊鑑賞（${idx + 1} / ${list.length}）`, `
+          <div class="space-y-3 text-center">
+            <div class="relative rounded-2xl overflow-hidden border-4 border-amber-200 bg-white shadow-md">
+              <img src="${a.img}" class="w-full aspect-[4/3] object-cover" alt="${a.title}" />
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-400 text-white text-[10px] font-black shadow">${a.rarity}</span>
+            </div>
+            <div class="text-base font-black text-pink-800">${a.title}</div>
+            <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed px-2">${a.story || ""}</p>
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <button id="btn-sl-prev" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black">⬅️ 上一張</button>
+              <button id="btn-sl-speak" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊 聽故事</button>
+              <button id="btn-sl-auto" class="sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-emerald-500 text-white" : "bg-stone-100 text-stone-600"} text-xs font-black">${autoPlay ? "⏸️ 輪播中" : "▶️ 自動輪播"}</button>
+              <button id="btn-sl-next" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black">下一張 ➡️</button>
+            </div>
+          </div>
+        `, false, { closeLabel: "🎨 回畫廊", onClose: () => { if (_artSlideTimer) { clearInterval(_artSlideTimer); _artSlideTimer = null; } openStarHubModal(); } });
+
+        document.getElementById("btn-sl-prev").addEventListener("click", () => { SFX.click(); idx = (idx - 1 + list.length) % list.length; renderSlide(); });
+        document.getElementById("btn-sl-next").addEventListener("click", () => { SFX.click(); idx = (idx + 1) % list.length; renderSlide(); });
+        document.getElementById("btn-sl-speak").addEventListener("click", () => { speakText(`${a.title}。${a.story || ""}`); });
+        document.getElementById("btn-sl-auto").addEventListener("click", () => {
+          SFX.click();
+          autoPlay = !autoPlay;
+          if (!autoPlay && _artSlideTimer) { clearInterval(_artSlideTimer); _artSlideTimer = null; }
+          else if (autoPlay) startTimer();
+          renderSlide();
+        });
+      };
+      const startTimer = () => {
+        if (_artSlideTimer) clearInterval(_artSlideTimer);
+        _artSlideTimer = setInterval(() => {
+          if (!autoPlay || document.getElementById("modal-overlay")?.classList.contains("hidden")) {
+            clearInterval(_artSlideTimer); _artSlideTimer = null; return;
+          }
+          idx = (idx + 1) % list.length;
+          renderSlide();
+        }, 5000);
+      };
+      renderSlide();
+      startTimer();
+    }
+
+function openArtGalleryModal(startKey = "", fromCottage = true) {
       const list = getAllOwnedWallArts();
       const modalOpts = fromCottage
         ? { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() }
@@ -21841,9 +22072,9 @@
                 <span class="px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[11px] text-sky-800">${wDesc.realBadge}</span>
               </div>
             </div>
-            <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-stone-600">
-              <span>🏠 基地特效：${wObj.icon} ${wObj.name}</span>
-              <span class="truncate text-pink-700">${wDesc.magicLine}</span>
+            <div class="pt-1 border-t border-amber-200/70 space-y-0.5 text-[11px] font-bold">
+              <div class="text-stone-700">🏠 基地特效：${wObj.icon} ${wObj.name}</div>
+              <div class="text-pink-700 leading-snug">${wDesc.magicLine}</div>
             </div>
           </div>
 
@@ -21859,8 +22090,8 @@
               </div>
               ${ownerNoteObj.reply ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">💬 ${escapeHtmlSafe(ownerNoteObj.reply)}</div>` : ""}
             ` : `
-              <div class="flex flex-wrap gap-1">
-                ${presetMoods.map(m => `<button data-mood-txt="${m}" class="chalk-mood-pill px-2 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[10px] font-black text-pink-800">${m}</button>`).join("")}
+              <div class="grid grid-cols-2 gap-1.5">
+                ${presetMoods.map(m => `<button data-mood-txt="${m}" class="chalk-mood-pill px-2 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[11px] font-black text-pink-800 text-center">${m}</button>`).join("")}
               </div>
               <div class="flex gap-1.5 pt-0.5">
                 <input id="inp-chalk-owner" type="text" maxlength="28" placeholder="也可以自己寫一句給小夥伴..." class="flex-1 px-2.5 py-1 rounded-xl border border-pink-200 text-xs font-bold" />
@@ -21870,7 +22101,7 @@
           </div>
 
           <div class="p-2 rounded-xl border-2 ${didAdventureToday ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-stone-50 border-dashed border-stone-300 text-stone-600"} text-xs font-black flex items-center justify-between gap-2">
-            <span>${didAdventureToday ? `🌟 今日冒險戰報已解鎖！已破關 ${state.daily.clearCnt || 0} 場・答對 ${state.daily.correctCnt || 0} 題` : "🔒 今日先去外面闖 1 關，回來解鎖小夥伴戰報便條！"}</span>
+            <span>${didAdventureToday ? `🌟 今日冒險戰報已解鎖！已破關 ${state.daily.clearCnt || 0} 場・答對 ${state.daily.correctCnt || 0} 題` : "🔒 先闖 1 關，解鎖今日小夥伴戰報！"}</span>
           </div>
 
           <div class="p-2.5 rounded-2xl bg-[#fdf6e7] border-[3px] border-[#d9a570] space-y-2 shadow-inner">
@@ -22447,7 +22678,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.18";
+    const APP_VERSION = "v6.4.19";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -22555,7 +22786,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.18"></script>
+  <script src="english_arcade.js?v=6.4.19"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
