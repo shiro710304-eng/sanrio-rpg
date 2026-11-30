@@ -4879,7 +4879,7 @@
       };
       const w2Coords = {
         N1: [17, 77], N2: [24, 49], N3: [19, 21],
-        H1: [48, 75], H2: [55, 53], H3: [51, 32],
+        H1: [48, 77], H2: [55, 50], H3: [51, 22],
         E1: [81, 78], E2: [87, 50], E3: [83, 22]
       };
       const getNodePos = (st) => {
@@ -4975,7 +4975,7 @@
             <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
               ${cleared ? (mastery.stars >= 3 ? "👑" : "✓") : (!unlocked ? "🔒" : (isW3Hero ? "👑" : (isW3Elite ? st.stageNum : (st.isBoss ? "👑" : st.stageNum || st.id))))}
               ${starBadgeHtml}
-              ${isLucky ? `<span class="absolute -top-2 -right-3 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥2x</span>` : ""}
+              ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-rose-500 border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap">🔥2x</span>` : ""}
             </div>
             <span class="map-node-label mt-0.5 px-2 py-0.5 rounded-full font-black whitespace-nowrap">
               ${st.short}
@@ -21632,7 +21632,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.14";
+    const APP_VERSION = "v6.4.15";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21740,7 +21740,7 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.14"></script>
+  <script src="english_arcade.js?v=6.4.15"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
