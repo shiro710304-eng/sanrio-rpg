@@ -723,7 +723,7 @@
             <div class="min-w-0">
               <div id="active-hero-name" class="text-base sm:text-lg font-black text-stone-800 leading-tight">布丁狗｜星光魔導士</div>
               <div id="active-hero-perk" class="text-[11px] sm:text-xs text-amber-800/85 font-bold truncate">隊長技：國語＆社會攻擊加成（語文文化專家）</div>
-              <div id="active-hero-bond" class="text-[11px] font-bold text-pink-600 truncate">💞 雙星默契 Lv.1（0 點｜5 連擊合體大招）</div>
+              <div id="active-hero-bond" class="text-[11px] font-bold text-pink-600 truncate">💞 星光友誼 Lv.1（0 點｜5 連擊合體大招）</div>
             </div>
             <div class="flex flex-col items-center sm:items-end gap-1.5 shrink-0">
               <div class="flex flex-wrap justify-center sm:justify-end gap-1.5">
@@ -2353,8 +2353,8 @@
       { id: "a38", cat: "收集養成", tier: "bronze", reward: 100, icon: "🛍️", title: "初次購物", desc: "在星星商店購買 1 件裝扮或家具", check: s => ((s.ownedItems || []).length >= 1) },
       { id: "a39", cat: "收集養成", tier: "silver", reward: 250, icon: "🏠", title: "溫馨設計師", desc: "在星星商店購買 5 件以上商品", check: s => ((s.ownedItems || []).length >= 5) },
       { id: "a40", cat: "收集養成", tier: "gold", reward: 500, icon: "🏡", title: "夢幻小屋大師", desc: "買齊星星商店全部 10 件商品", check: s => ((s.ownedItems || []).length >= 10) },
-      { id: "a41", cat: "收集養成", tier: "bronze", reward: 100, icon: "💞", title: "默契拍檔", desc: "雙星默契累積達 20 點", check: s => ((s.bondExp || 0) >= 20) },
-      { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "雙星默契累積達 60 點（Lv.5 滿級）", check: s => ((s.bondExp || 0) >= 60) },
+      { id: "a41", cat: "收集養成", tier: "bronze", reward: 100, icon: "💞", title: "默契拍檔", desc: "星光友誼累積達 20 點", check: s => ((s.bondExp || 0) >= 20) },
+      { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "星光友誼累積達 60 點（Lv.5 滿級）", check: s => ((s.bondExp || 0) >= 60) },
       { id: "a43", cat: "習慣複習", tier: "bronze", reward: 100, icon: "🔮", title: "錯題淨化初體驗", desc: "在錯題道場成功淨化 1 題", check: s => (s.purifiedCount >= 1) },
       { id: "a44", cat: "習慣複習", tier: "silver", reward: 250, icon: "✨", title: "迷霧清道夫", desc: "累計在錯題道場淨化 10 題", check: s => (s.purifiedCount >= 10) },
       { id: "a45", cat: "習慣複習", tier: "gold", reward: 500, icon: "🌟", title: "錯題終結者", desc: "累計在錯題道場淨化 30 題", check: s => (s.purifiedCount >= 30) },
@@ -2924,7 +2924,7 @@
       { id: "cinnamon_sword_rainbow", type: "wand", owner: "cinnamon", name: "🌈 彩虹星穹聖劍", price: 1650, img: ASSETS.accCinnamonSwordRainbow, desc: "大耳狗專屬！【持有即生效】星星大招傷害永久 +15！（集齊 3 劍：發動大招額外 +10 傷並 +3⭐）" },
       { id: "furn_table", type: "furniture", owner: "room", name: "點心茶几＆星燈", price: 900, img: ASSETS.accTable, desc: "【持有即生效】EXP +2%！解鎖小屋摸摸樂每日 3 次 +3⭐（當日闖關後升級 +5⭐，每日上限 15⭐）", defLeft: 69, defBottom: 14, defWidth: 19 },
       { id: "furn_plush", type: "furniture", owner: "room", name: "巨型星星布丁抱枕", price: 950, img: ASSETS.accPlushPudding, desc: "【持有即生效】EXP +2%！2 號房下午茶派對特價 150⭐（原 200⭐）且默契額外 +2", defLeft: 5, defBottom: 10, defWidth: 18 },
-      { id: "furn_sofa", type: "furniture", owner: "room", name: "布丁草莓沙發", price: 1050, img: ASSETS.accSofa, desc: "【持有即生效】EXP +3%！過關與小屋互動獲得雙星默契 +15%（集齊 3 件家具再 +3% 星星）", defLeft: 16, defBottom: 22, defWidth: 23 },
+      { id: "furn_sofa", type: "furniture", owner: "room", name: "布丁草莓沙發", price: 1050, img: ASSETS.accSofa, desc: "【持有即生效】EXP +3%！過關與小屋互動獲得星光友誼 +15%（集齊 3 件家具再 +3% 星星）", defLeft: 16, defBottom: 22, defWidth: 23 },
       { id: "furn_plant", type: "furniture", owner: "room", name: "櫻花盆栽＆星光音樂盒", price: 1250, img: ASSETS.accPlantMusicbox, desc: "【持有即生效】EXP +3%！戰鬥每達成 3 連擊額外 +1⭐（集齊 3 件家具再 +3% 星星）", defLeft: 57, defBottom: 24, defWidth: 17 },
       { id: "furn_bookshelf", type: "furniture", owner: "room", name: "粉彩小屋書架", price: 1350, img: ASSETS.accBookshelf, desc: "【持有即生效】EXP +4%！錯題淨化每答對 1 題額外 +2⭐（集齊 6 件家具享許願特價）", defLeft: 40, defBottom: 27, defWidth: 19 },
       { id: "furn_bed", type: "furniture", owner: "room", name: "雲朵彩虹小床", price: 1800, img: ASSETS.accBedCloud, desc: "【持有即生效】EXP +5%！答對時 15% 機率寵物孵蛋雙倍進度（集齊 6 件家具享許願 200⭐）", defLeft: 72, defBottom: 26, defWidth: 24 }
@@ -4182,17 +4182,29 @@
 
     // ====== 4. RENDER HUD & WORLD MAP ======
     const BOND_LEVELS = [
-      { lv: 1,  req: 0,    ultBonus: 0,  starPct: 0, snackRebate: 0 },
-      { lv: 2,  req: 20,   ultBonus: 4,  starPct: 0, snackRebate: 0 },
-      { lv: 3,  req: 60,   ultBonus: 8,  starPct: 0, snackRebate: 0 },
-      { lv: 4,  req: 120,  ultBonus: 12, starPct: 1, snackRebate: 0 },
-      { lv: 5,  req: 220,  ultBonus: 16, starPct: 2, snackRebate: 0 },
-      { lv: 6,  req: 360,  ultBonus: 20, starPct: 2, snackRebate: 5 },
-      { lv: 7,  req: 550,  ultBonus: 24, starPct: 3, snackRebate: 5 },
-      { lv: 8,  req: 800,  ultBonus: 28, starPct: 3, snackRebate: 5 },
-      { lv: 9,  req: 1100, ultBonus: 32, starPct: 4, snackRebate: 5 },
-      { lv: 10, req: 1500, ultBonus: 40, starPct: 5, snackRebate: 5 }
+      { lv: 1,  req: 0,    ultBonus: 0,  starPct: 0,  snackRebate: 0,  title: "🌱 初見小鄰居" },
+      { lv: 2,  req: 20,   ultBonus: 4,  starPct: 0,  snackRebate: 0,  title: "🌱 初見小鄰居" },
+      { lv: 3,  req: 60,   ultBonus: 8,  starPct: 0,  snackRebate: 0,  title: "🍪 分餅乾玩伴" },
+      { lv: 4,  req: 120,  ultBonus: 12, starPct: 1,  snackRebate: 0,  title: "🍪 分餅乾玩伴" },
+      { lv: 5,  req: 220,  ultBonus: 16, starPct: 2,  snackRebate: 0,  title: "🍮 午茶小麻吉" },
+      { lv: 6,  req: 360,  ultBonus: 20, starPct: 2,  snackRebate: 5,  title: "🍮 午茶小麻吉" },
+      { lv: 7,  req: 550,  ultBonus: 24, starPct: 3,  snackRebate: 5,  title: "🎈 冒險好拍檔" },
+      { lv: 8,  req: 800,  ultBonus: 28, starPct: 3,  snackRebate: 5,  title: "🎈 冒險好拍檔" },
+      { lv: 9,  req: 1100, ultBonus: 32, starPct: 4,  snackRebate: 5,  title: "🌈 秘密基地團" },
+      { lv: 10, req: 1500, ultBonus: 40, starPct: 5,  snackRebate: 5,  title: "🌈 秘密基地團" },
+      { lv: 11, req: 1900, ultBonus: 42, starPct: 5,  snackRebate: 5,  title: "☁️ 雲朵黏踢踢" },
+      { lv: 12, req: 2350, ultBonus: 44, starPct: 6,  snackRebate: 5,  title: "☁️ 雲朵黏踢踢" },
+      { lv: 13, req: 2850, ultBonus: 46, starPct: 6,  snackRebate: 5,  title: "💫 心有靈犀星" },
+      { lv: 14, req: 3350, ultBonus: 48, starPct: 7,  snackRebate: 5,  title: "💫 心有靈犀星" },
+      { lv: 15, req: 3900, ultBonus: 50, starPct: 7,  snackRebate: 8,  title: "🎀 夢幻死黨王" },
+      { lv: 16, req: 4600, ultBonus: 52, starPct: 8,  snackRebate: 8,  title: "🎀 夢幻死黨王" },
+      { lv: 17, req: 5350, ultBonus: 54, starPct: 8,  snackRebate: 8,  title: "👑 奇蹟星光團" },
+      { lv: 18, req: 6150, ultBonus: 56, starPct: 9,  snackRebate: 8,  title: "👑 奇蹟星光團" },
+      { lv: 19, req: 7050, ultBonus: 58, starPct: 9,  snackRebate: 8,  title: "💖 永遠的星光摯友" },
+      { lv: 20, req: 8000, ultBonus: 60, starPct: 10, snackRebate: 10, title: "💖 永遠的星光摯友" }
     ];
+    const BOND_MAX_REQ = 8000;
+    const BOND_OVERFLOW_STAR_GIFT = 50;
     function getBondInfo(expVal) {
       const pts = Math.max(0, Number(expVal) || 0);
       let cur = BOND_LEVELS[0];
@@ -4203,8 +4215,8 @@
           nextReq = (i + 1 < BOND_LEVELS.length) ? BOND_LEVELS[i + 1].req : null;
         }
       }
-      const overflowCount = pts >= 1500 ? Math.floor((pts - 1500) / 200) : 0;
-      const toNextGift = pts >= 1500 ? (200 - ((pts - 1500) % 200)) : 0;
+      const overflowCount = pts >= BOND_MAX_REQ ? Math.floor((pts - BOND_MAX_REQ) / 200) : 0;
+      const toNextGift = pts >= BOND_MAX_REQ ? (200 - ((pts - BOND_MAX_REQ) % 200)) : 0;
       return { ...cur, pts, nextReq, overflowCount, toNextGift };
     }
 
@@ -4292,10 +4304,16 @@
 
       const bondInfo = getBondInfo(state.bondExp || 0);
       const bondLv = bondInfo.lv;
+      if (typeof state.lastSeenBondTitle === "string" && state.lastSeenBondTitle && state.lastSeenBondTitle !== bondInfo.title && bondLv > 1) {
+        state.pendingBondBubble = `🎉 我們的星光友誼升級成「${bondInfo.title}」囉！`;
+      }
+      state.lastSeenBondTitle = bondInfo.title;
       if (bondInfo.overflowCount > (state.bondOverflowClaimed || 0)) {
         const diffGifts = bondInfo.overflowCount - (state.bondOverflowClaimed || 0);
         state.bondOverflowClaimed = bondInfo.overflowCount;
-        state.stars = (state.stars || 0) + diffGifts * 30;
+        const giftStars = diffGifts * BOND_OVERFLOW_STAR_GIFT;
+        state.stars = (state.stars || 0) + giftStars;
+        state.pendingBondBubble = `🎁 星光友誼滿級送禮啦！送你 +${giftStars} ⭐，謝謝一直陪我們冒險！`;
       }
       const newlySync = syncAchievements();
       const unclaimedCnt = getUnclaimedAchievements().length;
@@ -4317,7 +4335,7 @@
         const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
         const bPerk = bondInfo.ultBonus > 0 ? `大招+${bondInfo.ultBonus}${bondInfo.starPct > 0 ? `・星+${bondInfo.starPct}%` : ""}` : ultReqTxt;
         const bProg = bondInfo.nextReq ? `${bondInfo.pts}/${bondInfo.nextReq}` : `滿級・再${bondInfo.toNextGift}點送禮`;
-        bondEl.textContent = `💞 ${hasCinn ? "三星" : "雙星"}默契 Lv.${bondLv}（${bProg}｜${bPerk}）`;
+        bondEl.textContent = `💗 星光友誼 Lv.${bondLv}・${bondInfo.title}（${bProg}｜${bPerk}）`;
       }
       const btnPurin = document.getElementById("select-purin");
       const btnPochacco = document.getElementById("select-pochacco");
@@ -7078,7 +7096,7 @@
         const chestPrizes = shuffle([
           { type: "stars", icon: "⭐", label: `+${chestStarAmt} 星星`, apply: () => { state.stars = (state.stars || 0) + chestStarAmt; } },
           { type: "egg", icon: "🥚", label: "+2 孵蛋進度", apply: () => { if (typeof addPetEggProgress === "function") addPetEggProgress(2); } },
-          { type: "bond", icon: "💗", label: "+5 雙星默契", apply: () => { state.bondExp = (state.bondExp || 0) + 5; } }
+          { type: "bond", icon: "💗", label: "+5 星光友誼", apply: () => { state.bondExp = (state.bondExp || 0) + 5; } }
         ]);
         let chestPicked = false;
         chestPanel.querySelectorAll(".boss-chest-btn").forEach(btn => {
@@ -7992,7 +8010,7 @@
           state.stars += 150;
           state.bondExp = (state.bondExp || 0) + 5;
           SFX.click();
-          lastArtGachaMsg = `✨ 抽中重複插畫「${pick.title}」，轉化為 +150 ⭐ 碎片＆+5 雙星默契！`;
+          lastArtGachaMsg = `✨ 抽中重複插畫「${pick.title}」，轉化為 +150 ⭐ 碎片＆+5 星光友誼！`;
         }
         saveState();
         renderHUD();
@@ -9229,7 +9247,7 @@
         <div class="space-y-2.5">
           <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="text-sm font-black text-amber-900">🍮 餵食小屋小點心（立即 +3 雙星默契＆+20 EXP）</div>
+              <div class="text-sm font-black text-amber-900">🍮 餵食小屋小點心（立即 +3 星光友誼＆+20 EXP）</div>
               <div class="text-xs text-stone-600">布丁狗與帕恰狗最愛吃甜甜的焦糖布丁與草莓蛋糕！</div>
             </div>
             <div class="flex gap-1.5">
@@ -9554,17 +9572,33 @@
 
           <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
             <div class="flex items-center justify-between gap-2">
-              <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">✨ 默契 Lv.${bInfoNow.lv}（${state.bondExp || 0}）｜攻+${cbShop.atkBonus}・必殺+${cbShop.ultBonus}・星+${cbShop.starPct}%</div>
+              <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">💗 星光友誼 Lv.${bInfoNow.lv}・${bInfoNow.title}</div>
               <span id="cottage-bonus-arrow" class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
             </div>
-            <div id="cottage-bonus-detail" class="${cottageBonusOpen ? "" : "hidden"} mt-2 pt-2 border-t border-pink-200/70 space-y-1.5">
-              <div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-amber-900">
-                <span>⚔️ 攻擊 +${cbShop.atkBonus}</span>
-                <span>🌟 合體技 +${cbShop.ultBonus}</span>
-                <span>🛡️ 開局護盾 +${cbShop.startShieldBonus}</span>
-                <span>💡 提示 +${cbShop.hintBonus}</span>
-                <span>⭐ 星星 +${cbShop.starPct}%</span>
-                <span>🏡 經驗 +${cbShop.expPct}%</span>
+            <div id="cottage-bonus-detail" class="${cottageBonusOpen ? "" : "hidden"} mt-2 pt-2 border-t border-pink-200/70 space-y-2">
+              ${(() => {
+                const prevReq = bInfoNow.req || 0;
+                const pctB = bInfoNow.nextReq ? Math.min(100, Math.max(0, Math.round(((bInfoNow.pts - prevReq) / Math.max(1, bInfoNow.nextReq - prevReq)) * 100))) : 100;
+                const progLabel = bInfoNow.nextReq ? `${bInfoNow.pts} / ${bInfoNow.nextReq}` : `滿級！再 ${bInfoNow.toNextGift} 點送 +${BOND_OVERFLOW_STAR_GIFT}⭐`;
+                return `
+                  <div class="p-2 rounded-xl bg-white/80 border border-pink-200/80 space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                      <span class="font-black text-pink-700">${bInfoNow.title}（Lv.${bInfoNow.lv}）</span>
+                      <span class="font-bold text-stone-500">${progLabel}</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-pink-100 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-pink-400 to-amber-400" style="width:${pctB}%"></div>
+                    </div>
+                    <div class="text-[10px] font-bold text-pink-800">✨ 友誼祝福：大招 +${bInfoNow.ultBonus} 傷・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}</div>
+                  </div>`;
+              })()}
+              <div class="flex flex-wrap gap-1.5 text-[10px] font-black text-amber-900">
+                <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">⚔️ 攻+${cbShop.atkBonus}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">🌟 大招+${cbShop.ultBonus}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">🛡️ 護盾+${cbShop.startShieldBonus}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">💡 提示+${cbShop.hintBonus}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">⭐ 星+${cbShop.starPct}%</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">🏡 經驗+${cbShop.expPct}%</span>
                 ${cbShop.cottageTouchStars ? (() => {
                   const td = getTodayStr();
                   const usedT = (state.petTouch && state.petTouch.date === td) ? (state.petTouch.count || 0) : 0;
@@ -9592,6 +9626,12 @@
 
       bindHomeHubBar();
       startCottageWalk();
+      if (state && state.pendingBondBubble) {
+        const bMsg = state.pendingBondBubble;
+        state.pendingBondBubble = "";
+        saveState();
+        setTimeout(() => { if (typeof showCottageBubble === "function") showCottageBubble(bMsg); }, 450);
+      }
 
 
 
@@ -9736,7 +9776,7 @@
                   renderHUD();
                   const pillEl = document.getElementById("cottage-touch-pill");
                   if (pillEl && cbT.cottageTouchStars) pillEl.textContent = `💕 今日互動 ${state.petTouch.count}/3（+${tStar}⭐/次）`;
-                  showCottageBubble(`💕 ${quote}（雙星默契 +${1 + sofaBond}${sofaBond ? "・沙發加成" : ""}${tStar > 0 ? `・茶几 +${tStar}⭐` : ""}）`);
+                  showCottageBubble(`💕 ${quote}（星光友誼 +${1 + sofaBond}${sofaBond ? "・沙發加成" : ""}${tStar > 0 ? `・茶几 +${tStar}⭐` : ""}）`);
                 } else {
                   showCottageBubble(`🐾 ${quote}`);
                 }
@@ -15987,7 +16027,7 @@
         monoState.stamped[tile.idx] = true;
         monoState.log = purinBonus
           ? "🍮 在布丁下午茶站休息！獲得 +10 ⭐（🍮 布丁狗加碼 +5 ⭐）、+15 EXP！"
-          : "🍮 在布丁下午茶站休息！獲得 +10 ⭐、+15 EXP 與 +2 雙星默契！";
+          : "🍮 在布丁下午茶站休息！獲得 +10 ⭐、+15 EXP 與 +2 星光友誼！";
         SFX.attack();
         renderMonopolyBoard();
         return;
@@ -16418,7 +16458,7 @@
                   <div>🐹 倉鼠：多拿星星</div>
                   <div>💜 龍貓：幫打怪＋孵蛋</div>
                   <div>🐱 小貓：更容易掉寶</div>
-                  <div>🐥 小鴨：多拿雙星默契</div>
+                  <div>🐥 小鴨：多拿星光友誼</div>
                   <div>🦄 獨角獸：增加攻擊力</div>
                 </div>
               </div>
@@ -20003,7 +20043,7 @@
         expPct += 8;
         bondBonus += 2;
       } else if (has("pet_hood_dog") && has("pet_berry_cat")) {
-        synergy = { icon: "✨", name: "貓狗好朋友", desc: "每場通關額外 +3 雙星默契！" };
+        synergy = { icon: "✨", name: "貓狗好朋友", desc: "每場通關額外 +3 星光友誼！" };
         bondBonus += 3;
       } else if (has("pet_mint_hamster") && has("pet_cloud_duck")) {
         synergy = { icon: "🍬", name: "點心尋寶隊", desc: "散步叼寶獲得星星 +30%！" };
@@ -21193,7 +21233,7 @@
           saveState(); renderHUD(); SFX.win();
           if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
           openShopAndCottageModal();
-          setTimeout(() => showCottageBubble("🍰 乾杯！雙星默契 +5，下一場戰鬥 EXP +10%！"), 90);
+          setTimeout(() => showCottageBubble("🍰 乾杯！星光友誼 +5，下一場戰鬥 EXP +10%！"), 90);
         });
       }
 
@@ -21210,7 +21250,7 @@
           const fortunes = [
             { f: "🌟 大吉｜今日靈感大爆發，難題都能迎刃而解！", gift: "🍬 雙倍幸運糖 ×1", fn: () => { addBagItemWithCap("item_candy", "🍬 雙倍幸運糖"); } },
             { f: "✨ 上吉｜星光守護著你，連擊手感超級順！", gift: "🛡️ 黃金備用盾 ×1", fn: () => { addBagItemWithCap("item_shield", "🛡️ 黃金備用盾"); } },
-            { f: "🌈 幸運｜雙星與小跟班今天特別黏你喔！", gift: "💕 雙星默契 +12", fn: () => { state.bondExp = (state.bondExp || 0) + 12; } }
+            { f: "🌈 幸運｜雙星與小跟班今天特別黏你喔！", gift: "💕 星光友誼 +12", fn: () => { state.bondExp = (state.bondExp || 0) + 12; } }
           ];
           const pick = fortunes[Math.floor(Math.random() * fortunes.length)];
           pick.fn();
@@ -21297,7 +21337,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.7";
+    const APP_VERSION = "v6.4.8";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21405,6 +21445,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.7"></script>
+  <script src="english_arcade.js?v=6.4.8"></script>
 </body>
 </html>
