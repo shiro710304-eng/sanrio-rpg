@@ -2538,7 +2538,7 @@
       }
     };
 
-    // v6.4.5-beta 部位級智慧防撞矩陣：造型本身已畫帽或主題衣領時自動避讓（wings 與浮游武器永遠保留）
+    // v6.4.5 部位級智慧防撞矩陣：造型本身已畫帽或主題衣領時自動避讓（wings 與浮游武器永遠保留）
     const SKIN_CONFLICT_SLOTS = {
       purin:    { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
       pochacco: { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
@@ -2570,7 +2570,12 @@
           ? { top: 6, left: -8, width: 27, rot: -16, delay: 0 }
           : { top: 6, left: 79, width: 27, rot: 14, delay: 0.7 };
       }
-      // total === 3: 背光三聖器扇形星陣（左肩・頭後中上・右肩）
+      // total === 3: 背光三聖器扇形星陣（布丁狗專屬高拱避開圓頭，其餘雙犬維持標準弧線）
+      if (heroId === "purin") {
+        if (idx === 0) return { top: 6, left: -12, width: 25, rot: -22, delay: 0 };
+        if (idx === 1) return { top: -18, left: 37.5, width: 24, rot: 0, delay: 0.55 };
+        return { top: 6, left: 85, width: 25, rot: 20, delay: 1.1 };
+      }
       if (idx === 0) return { top: 10, left: -9, width: 25, rot: -20, delay: 0 };
       if (idx === 1) return { top: -6, left: 37.5, width: 24, rot: 0, delay: 0.55 };
       return { top: 10, left: 82, width: 25, rot: 18, delay: 1.1 };
@@ -6953,16 +6958,20 @@
 
       if (dropRes.dropped && dropRes.isNew) {
         const r = dropRes.item;
+        const rarityNameCls = r.rarity === "legendary" ? "text-rose-600" : (r.rarity === "rare" ? "text-violet-700" : "text-amber-950");
         dropHtml = `${extraBonusHtml}
-          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm font-bold text-amber-900">
-            ${dropRes.firstBossGuarantee ? "👑 大魔王首通必掉！" : "🎁 幸運掉寶！"}獲得【${r.subject}・${rarityLabel[r.rarity]}】${r.icon} ${r.name}<br/>
-            <span class="text-xs font-medium text-amber-800">${r.desc}</span>
+          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 space-y-1">
+            <div class="text-xs font-black text-amber-800">${dropRes.firstBossGuarantee ? "👑 大魔王首通必掉！" : "🎁 幸運掉寶！"}・【${r.subject}・${rarityLabel[r.rarity]}】</div>
+            <div class="text-base font-black ${rarityNameCls} leading-snug">${r.icon} ${r.name}</div>
+            <div class="text-xs font-medium text-amber-800">${r.desc}</div>
           </div>`;
       } else if (dropRes.dropped && !dropRes.isNew) {
         const r = dropRes.item;
         dropHtml = `${extraBonusHtml}
-          <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 text-sm font-bold text-sky-900">
-            ♻️ 掉落重複【${rarityLabel[r.rarity]}】「${r.icon} ${r.name}」，換成 <strong class="text-amber-600">+${dropRes.dupStars || 40} ⭐</strong>${dropRes.extraEgg ? " ＋ 🥚 孵蛋 +1" : ""}！<br/>
+          <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 text-sky-900 space-y-1">
+            <div class="text-xs font-bold text-sky-800">♻️ 重複寶物【${rarityLabel[r.rarity]}】・換成 <strong class="text-amber-600">+${dropRes.dupStars || 40} ⭐</strong></div>
+            <div class="text-sm font-black text-sky-950 leading-snug">${r.icon} ${r.name}</div>
+            <div class="text-[11px] text-sky-700">${dropRes.extraEgg ? " ＋ 🥚 孵蛋 +1" : ""}！<br/>
             <span class="text-xs font-medium text-sky-700">${dropRes.poolFull ? "（✨ 本科此分級寶物已全收齊，改換星星回饋！）" : `（重複保底進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
           </div>`;
       } else if (dropRes.skippedPurify) {
@@ -7019,20 +7028,23 @@
               <div id="boss-chest-grid" class="grid grid-cols-3 gap-2">
                 ${[0, 1, 2].map(ci => `
                   <button type="button" data-chest-idx="${ci}" class="boss-chest-btn sanrio-btn py-2.5 px-1.5 rounded-2xl bg-white hover:bg-amber-100 border-2 border-amber-300 flex flex-col items-center gap-1 shadow-xs">
-                    <span class="text-2xl sm:text-3xl">🍮</span>
+                    <span class="boss-chest-emoji text-2xl sm:text-3xl animate-bounce">🍮</span>
                     <span class="text-[11px] font-black text-amber-900">布丁箱 ${ci + 1}</span>
                   </button>
                 `).join("")}
               </div>
               <div id="boss-chest-result" class="hidden text-xs font-black text-emerald-700 bg-white/90 rounded-xl px-2.5 py-1.5 border border-emerald-200"></div>
             </div>` : ""}
-          <button id="btn-win-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-base">
-            回到冒險地圖
+          <button id="btn-win-back" class="sanrio-btn w-full py-2.5 rounded-2xl ${(isBossWin && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0) ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-pink-500 hover:bg-pink-600 text-white"} font-black text-base">
+            ${(isBossWin && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0) ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
           </button>
         </div>
       `);
 
       const chestPanel = document.getElementById("boss-chest-panel");
+      let bossChestPicked = !chestPanel;
+      let bossChestSkipArmed = false;
+      const winBackBtn = document.getElementById("btn-win-back");
       if (chestPanel) {
         const chestStarAmt = (typeof applyReviewStarRate === "function" && isRevStar) ? applyReviewStarRate(15) : 15;
         const chestPrizes = shuffle([
@@ -7066,19 +7078,33 @@
                 b.innerHTML = `<span class="text-xl">${p.icon}</span><span class="text-[10px] font-bold text-stone-600">${p.label}</span><span class="text-[9px] text-stone-400">未選中</span>`;
               }
             });
+            bossChestPicked = true;
             const resEl = document.getElementById("boss-chest-result");
             if (resEl) {
               resEl.textContent = `🎉 恭喜開出「${winPrize.icon} ${winPrize.label}」！已自動收入背包！`;
               resEl.classList.remove("hidden");
             }
+            if (winBackBtn) {
+              winBackBtn.className = "sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-base";
+              winBackBtn.textContent = "回到冒險地圖";
+            }
           });
         });
       }
 
-      document.getElementById("btn-win-back").addEventListener("click", () => {
-        closeModal();
-        backToMap();
-      });
+      if (winBackBtn) {
+        winBackBtn.addEventListener("click", () => {
+          if (chestPanel && !bossChestPicked && !bossChestSkipArmed) {
+            bossChestSkipArmed = true;
+            SFX.click();
+            winBackBtn.textContent = "略過寶箱・再點一次回地圖";
+            chestPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+          closeModal();
+          backToMap();
+        });
+      }
     }
 
     function backToMap() {
@@ -9239,13 +9265,13 @@
       });
 
       const shopTabList = [
-        ["all", `全部 (${visibleShopPool.length})`],
-        ["purin", "🍮 布丁狗裝扮"],
-        ["pochacco", "🐾 帕恰狗裝扮"],
-        ...(hasCinnShop ? [["cinnamon", "☁️ 大耳狗裝扮"]] : []),
-        ["room", "🛋️ 小屋家具"],
-        ["bg", "🎨 小屋場景"],
-        ["bag", "🎒 道具與點心"]
+        ["all", "全部"],
+        ["purin", "🍮 布丁狗"],
+        ["pochacco", "🐾 帕恰狗"],
+        ...(hasCinnShop ? [["cinnamon", "☁️ 大耳狗"]] : []),
+        ["room", "🛋️ 家具"],
+        ["bg", "🎨 場景"],
+        ["bag", "🎒 道具"]
       ];
       const shopTabsHtml = shopTabList.map(([k, lbl]) => `
         <button data-shop-tab="${k}" class="shop-tab-btn px-2.5 py-1 rounded-full text-xs font-black border ${shopTab === k ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${lbl}</button>
@@ -21005,7 +21031,7 @@
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.5-beta";
+    const APP_VERSION = "v6.4.5";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -21113,6 +21139,6 @@
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.5-beta"></script>
+  <script src="english_arcade.js?v=6.4.5"></script>
 </body>
 </html>
