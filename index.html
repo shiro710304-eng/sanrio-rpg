@@ -169,6 +169,47 @@
       line-height: 1;
     }
     .monster-boss-glow { animation: bossPulse 2.2s ease-in-out infinite; }
+    .monster-enraged .monster-aura-glow { animation-duration: 1.05s !important; filter: hue-rotate(-18deg) saturate(1.35); }
+    .monster-enraged .monster-magic-ring-cw { animation-duration: 4.5s !important; }
+    .monster-enraged .monster-magic-ring-ccw { animation-duration: 3.4s !important; }
+    .monster-enraged #battle-monster-img { filter: drop-shadow(0 0 18px rgba(244,63,94,0.85)); }
+    @keyframes petBoopSquish {
+      0%   { transform: scale(1, 1); }
+      30%  { transform: scale(1.14, 0.86) translateY(3px); }
+      65%  { transform: scale(0.94, 1.1) translateY(-7px); }
+      100% { transform: scale(1, 1); }
+    }
+    .pet-boop-squish { animation: petBoopSquish 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .chalk-cork-board {
+      background-color: #f9edd6;
+      background-image: radial-gradient(rgba(180, 123, 68, 0.14) 1.2px, transparent 1.2px);
+      background-size: 14px 14px;
+      border: 4px solid #c68b53;
+      box-shadow: inset 0 0 0 2px #ebd0a7, inset 0 3px 10px rgba(120, 72, 24, 0.15);
+    }
+    .chalk-note-card {
+      position: relative;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .chalk-note-tilt-0 { transform: rotate(-1.05deg); }
+    .chalk-note-tilt-1 { transform: rotate(0.95deg); }
+    .chalk-note-tilt-2 { transform: rotate(-0.65deg); }
+    .chalk-note-card.is-liked,
+    .chalk-note-card:hover { transform: rotate(0deg) translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.08); }
+    .chalk-note-pin::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, var(--pin-color, #f472b6) 45%, #be185d 100%);
+      border: 1.5px solid rgba(255,255,255,0.9);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+      z-index: 4;
+    }
     /* v5.1.0 Scheme B Vector Weather (Sakura, Starlight, Snow, Bubble) + Cinnamoroll Flight */
     .cottage-weather-ambient { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
     .cottage-weather-back { position: absolute; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
@@ -2585,7 +2626,8 @@
       click: () => playTone(660, 0.07, "sine", 0.09),
       attack: () => { playTone(523, 0.08, "triangle", 0.13, 0); playTone(784, 0.12, "triangle", 0.14, 0.06); },
       hit: () => { playTone(220, 0.12, "sawtooth", 0.09, 0); playTone(165, 0.16, "sawtooth", 0.08, 0.08); },
-      win: () => { playTone(523, 0.11, "triangle", 0.13, 0); playTone(659, 0.11, "triangle", 0.13, 0.1); playTone(784, 0.13, "triangle", 0.14, 0.2); playTone(1046, 0.24, "triangle", 0.15, 0.32); }
+      win: () => { playTone(523, 0.11, "triangle", 0.13, 0); playTone(659, 0.11, "triangle", 0.13, 0.1); playTone(784, 0.13, "triangle", 0.14, 0.2); playTone(1046, 0.24, "triangle", 0.15, 0.32); },
+      petBoop: () => { playTone(587, 0.06, "sine", 0.055, 0); playTone(880, 0.09, "sine", 0.05, 0.055); }
     };
 
     const SAVE_KEY = "sanrio_unified_rpg_save_v1";
@@ -3207,35 +3249,47 @@
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(defaultState));
     }
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem("sanrio_g4_rpg_save_v1");
-        if (raw) {
-          const merged = compactSaveData({ ...cloneDefaultState(), ...JSON.parse(raw) });
-          // v3.5 無痛遷移：若舊存檔 Lv.50 且累積了舊版 paragonExp，自動轉入 Lv.50 -> Lv.51+ 繼續升級
-          if (merged.level >= 50 && merged.level < 100 && (merged.paragonExp || 0) > 0) {
-            merged.exp = (merged.exp || 0) + merged.paragonExp;
-            merged.paragonExp = 0;
-            while (merged.level < 100) {
-              const need = merged.level <= 30 ? (60 + (merged.level - 1) * 20)
-                : (merged.level <= 60 ? (660 + (merged.level - 30) * 45) : (2010 + (merged.level - 60) * 80));
-              if (merged.exp >= need) {
-                merged.exp -= need;
-                merged.level += 1;
-              } else break;
-            }
-            if (merged.level >= 100 && merged.exp > 0) {
-              merged.paragonExp = merged.exp;
-              merged.exp = 0;
-            }
-          }
-          if (!Array.isArray(merged.equippedTreasures)) merged.equippedTreasures = [];
-          if (!merged.dailyDouble || typeof merged.dailyDouble !== "object") merged.dailyDouble = { date: "", claimed: [] };
-          if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
-          return merged;
+    const SAVE_SCHEMA_VERSION = 2;
+    function migrateSave(data) {
+      const merged = compactSaveData({ ...cloneDefaultState(), ...(data || {}) });
+      // v3.5 無痛遷移：若舊存檔 Lv.50 且累積了舊版 paragonExp，自動轉入 Lv.50 -> Lv.51+ 繼續升級
+      if (merged.level >= 50 && merged.level < 100 && (merged.paragonExp || 0) > 0) {
+        merged.exp = (merged.exp || 0) + merged.paragonExp;
+        merged.paragonExp = 0;
+        while (merged.level < 100) {
+          const need = merged.level <= 30 ? (60 + (merged.level - 1) * 20)
+            : (merged.level <= 60 ? (660 + (merged.level - 30) * 45) : (2010 + (merged.level - 60) * 80));
+          if (merged.exp >= need) {
+            merged.exp -= need;
+            merged.level += 1;
+          } else break;
         }
-      } catch (e) {}
-      return cloneDefaultState();
+        if (merged.level >= 100 && merged.exp > 0) {
+          merged.paragonExp = merged.exp;
+          merged.exp = 0;
+        }
+      }
+      if (!Array.isArray(merged.equippedTreasures)) merged.equippedTreasures = [];
+      if (!merged.dailyDouble || typeof merged.dailyDouble !== "object") merged.dailyDouble = { date: "", claimed: [] };
+      if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
+      merged.schemaVersion = SAVE_SCHEMA_VERSION;
+      return merged;
+    }
+
+    function loadState() {
+      let raw = "";
+      try {
+        raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem("sanrio_g4_rpg_save_v1") || "";
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return migrateSave(parsed);
+        }
+      } catch (e) {
+        try {
+          if (raw) localStorage.setItem(SAVE_KEY + "_corrupt_backup", raw);
+        } catch (_) {}
+      }
+      return migrateSave({});
     }
 
     // ====== SHORT HASH MASTERY & CLOUD QUESTION BANK (V3) ======
@@ -3674,10 +3728,36 @@
       return await res.json();
     }
 
+    let _cloudPushingNow = false;
+    function updateCloudSyncBadge() {
+      const clBtn = document.getElementById("btn-cloud-login");
+      if (!clBtn) return;
+      if (cloudSession && cloudSession.loggedIn) {
+        if (_cloudPushingNow) {
+          clBtn.textContent = "🔄 同步中";
+          clBtn.title = "雲端存檔同步中...";
+          clBtn.className = "sanrio-btn h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-2 border-amber-400 bg-amber-100/95 hover:bg-amber-200 text-amber-900 text-xs font-black whitespace-nowrap shadow-sm";
+        } else if (cloudMeta && cloudMeta.pendingSync) {
+          clBtn.textContent = `⏳ ${cloudSession.username}`;
+          clBtn.title = "已存本機，待連線補傳雲端";
+          clBtn.className = "sanrio-btn h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-2 border-amber-400 bg-amber-50/95 hover:bg-amber-100 text-amber-900 text-xs font-black whitespace-nowrap shadow-sm";
+        } else {
+          clBtn.textContent = `☁️ ${cloudSession.username}`;
+          clBtn.title = "已與雲端同步";
+          clBtn.className = "sanrio-btn h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-2 border-emerald-400 bg-emerald-100/95 hover:bg-emerald-200 text-emerald-900 text-xs font-black whitespace-nowrap shadow-sm";
+        }
+      } else {
+        clBtn.textContent = "☁️ 雲端";
+        clBtn.title = "登入或管理雲端存檔";
+        clBtn.className = "sanrio-btn h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-2 border-sky-300 bg-sky-100/95 hover:bg-sky-200 text-sky-900 text-xs font-black whitespace-nowrap shadow-sm";
+      }
+    }
+
     function scheduleCloudPush() {
       if (!cloudSession.loggedIn || !getActiveCloudUrl()) return;
       cloudMeta.pendingSync = true;
       saveCloudMeta();
+      updateCloudSyncBadge();
       if (cloudWriteLockedUntilResolved) return;
       if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
       cloudSyncTimer = setTimeout(() => { pushToCloud(true); }, 1200);
@@ -3686,6 +3766,8 @@
     async function pushToCloud(silent = true) {
       if (!cloudSession.loggedIn || !getActiveCloudUrl()) return false;
       if (cloudWriteLockedUntilResolved && silent) return false;
+      _cloudPushingNow = true;
+      updateCloudSyncBadge();
       try {
         if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
         if (!state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
@@ -3708,6 +3790,8 @@
         if (!res || !res.ok) {
           cloudMeta.pendingSync = true;
           saveCloudMeta();
+          _cloudPushingNow = false;
+          updateCloudSyncBadge();
           const reason = (res && res.error) ? res.error : "後端回傳失敗（請確認 Apps Script 已透過「建立新版本」重新部署）";
           if (!silent) throw new Error(reason);
           return false;
@@ -3715,10 +3799,14 @@
         cloudMeta.lastSyncAt = Date.now();
         cloudMeta.pendingSync = false;
         saveCloudMeta();
+        _cloudPushingNow = false;
+        updateCloudSyncBadge();
         return true;
       } catch (e) {
         cloudMeta.pendingSync = true;
         saveCloudMeta();
+        _cloudPushingNow = false;
+        updateCloudSyncBadge();
         if (!silent) throw e;
         return false;
       }
@@ -4389,16 +4477,7 @@
       if (typeof syncHonorUnlocks === "function") syncHonorUnlocks();
       document.getElementById("hud-stars").textContent = state.stars;
       if (typeof renderTitleAndFrameHUD === "function") renderTitleAndFrameHUD();
-      const clBtn = document.getElementById("btn-cloud-login");
-      if (clBtn) {
-        if (cloudSession && cloudSession.loggedIn) {
-          clBtn.textContent = `☁️ ${cloudSession.username}`;
-          clBtn.className = "sanrio-btn h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-2 border-emerald-400 bg-emerald-100/95 hover:bg-emerald-200 text-emerald-900 text-xs font-black whitespace-nowrap shadow-sm";
-        } else {
-          clBtn.textContent = "☁️ 雲端";
-          clBtn.className = "sanrio-btn h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-2 border-sky-300 bg-sky-100/95 hover:bg-sky-200 text-sky-900 text-xs font-black whitespace-nowrap shadow-sm";
-        }
-      }
+      if (typeof updateCloudSyncBadge === "function") updateCloudSyncBadge();
       document.getElementById("hud-lv").textContent = getLevelInfo();
       const curLv = state.level || 1;
       const expLbl = document.getElementById("hud-exp-label");
@@ -6020,7 +6099,10 @@
       const partLayer = document.getElementById("monster-particles-layer");
       if (!wrap || !auraLayer || !partLayer) return;
 
-      const isFinalBoss = mode === "stage" && stage && (stage.isFinalBoss || Number(stage.stageNum) === 9 || (stage.tier === "hero" && stage.isBoss));
+      const isFinalBoss = stage && (
+        (mode === "stage" && (stage.isFinalBoss || Number(stage.stageNum) === 9 || (stage.tier === "hero" && stage.isBoss)))
+        || ((mode === "tower" || mode === "dungeon") && !!stage.isBoss)
+      );
       const visualTier = isFinalBoss ? "finalBoss"
         : ((mode === "stage" && stage && stage.tier === "hero") || mode === "dungeon" ? "hero"
         : ((mode === "stage" && stage && stage.tier === "elite") || mode === "tower" ? "elite" : "normal"));
@@ -6039,10 +6121,12 @@
         "數學": { glow: "rgba(56,189,248,0.58)", ring1: "#0284c7", ring2: "#7dd3fc", particles: ["✦", "◈", "⚙️", "✦", "◈", "✨"] },
         "自然": { glow: "rgba(52,211,153,0.58)", ring1: "#059669", ring2: "#6ee7b7", particles: ["🍃", "✨", "🌿", "🍃", "🌱", "✨"] },
         "社會": { glow: "rgba(251,191,36,0.58)", ring1: "#d97706", ring2: "#fcd34d", particles: ["⭐", "🧭", "✦", "⭐", "✨", "🧭"] },
-        "英文": { glow: "rgba(168,85,247,0.58)", ring1: "#7c3aed", ring2: "#d8b4fe", particles: ["✧", "🪄", "✨", "✧", "⭐", "🪄"] }
+        "英文": { glow: "rgba(168,85,247,0.58)", ring1: "#7c3aed", ring2: "#d8b4fe", particles: ["✧", "🪄", "✨", "✧", "⭐", "🪄"] },
+        "錯題淨化": { glow: "rgba(45,212,191,0.58)", ring1: "#0d9488", ring2: "#99f6e4", particles: ["🫧", "✨", "🌿", "🫧", "💫", "✨"] },
+        "綜合": { glow: "rgba(251,146,60,0.56)", ring1: "#ea580c", ring2: "#fdba74", particles: ["🌟", "🔮", "✨", "🌟", "💫", "🔮"] }
       };
-      const subj = (stage && stage.subject) ? stage.subject : "英文";
-      const th = themes[subj] || themes["英文"];
+      const subj = (stage && stage.subject) ? stage.subject : (mode === "purify" ? "錯題淨化" : "綜合");
+      const th = themes[subj] || (mode === "purify" ? themes["錯題淨化"] : themes["綜合"]);
 
       if (img) {
         img.style.setProperty("--aura-color", th.glow);
@@ -6050,7 +6134,7 @@
       }
 
       if (visualTier === "normal") {
-        auraLayer.innerHTML = "";
+        auraLayer.innerHTML = `<div class="monster-aura-glow w-[104%] h-[104%] rounded-full opacity-45" style="background: radial-gradient(circle, ${th.glow} 0%, rgba(255,255,255,0) 68%);"></div>`;
         partLayer.innerHTML = "";
         return;
       }
@@ -6071,8 +6155,8 @@
         partLayer.innerHTML = `
           <span class="monster-fx-particle text-xs sm:text-base" style="top: -4%; left: -8%; animation-delay: 0s;">${th.particles[0]}</span>
           <span class="monster-fx-particle text-xs sm:text-base" style="top: 2%; right: -8%; animation-delay: 0.6s;">${th.particles[1]}</span>
-          <span class="monster-fx-particle text-xs sm:text-sm" style="bottom: 18%; left: -12%; animation-delay: 1.2s;">${th.particles[2]}</span>
-          <span class="monster-fx-particle text-xs sm:text-sm" style="bottom: 22%; right: -12%; animation-delay: 1.7s;">${th.particles[3]}</span>
+          <span class="monster-fx-particle text-xs sm:text-sm" style="bottom: 18%; left: -6%; animation-delay: 1.2s;">${th.particles[2]}</span>
+          <span class="monster-fx-particle text-xs sm:text-sm" style="bottom: 22%; right: -6%; animation-delay: 1.7s;">${th.particles[3]}</span>
         `;
       } else {
         // finalBoss: 雙層反向旋轉魔法陣 ＋ 6 顆科目屬性微粒
@@ -6084,8 +6168,8 @@
         partLayer.innerHTML = `
           <span class="monster-fx-particle text-sm sm:text-base" style="top: -6%; left: -8%; animation-delay: 0s;">${th.particles[0]}</span>
           <span class="monster-fx-particle text-sm sm:text-base" style="top: -4%; right: -8%; animation-delay: 0.45s;">${th.particles[1]}</span>
-          <span class="monster-fx-particle text-xs sm:text-sm" style="top: 38%; left: -14%; animation-delay: 0.9s;">${th.particles[2]}</span>
-          <span class="monster-fx-particle text-xs sm:text-sm" style="top: 40%; right: -14%; animation-delay: 1.35s;">${th.particles[3]}</span>
+          <span class="monster-fx-particle text-xs sm:text-sm" style="top: 38%; left: -6%; animation-delay: 0.9s;">${th.particles[2]}</span>
+          <span class="monster-fx-particle text-xs sm:text-sm" style="top: 40%; right: -6%; animation-delay: 1.35s;">${th.particles[3]}</span>
           <span class="monster-fx-particle text-xs sm:text-sm" style="bottom: 10%; left: -6%; animation-delay: 1.75s;">${th.particles[4]}</span>
           <span class="monster-fx-particle text-xs sm:text-sm" style="bottom: 12%; right: -6%; animation-delay: 2.1s;">${th.particles[5]}</span>
         `;
@@ -6456,6 +6540,8 @@
     function renderBattleStatus() {
       const pct = Math.max(0, Math.round((battle.monsterHp / battle.monsterMaxHp) * 100));
       document.getElementById("battle-monster-hp-bar").style.width = pct + "%";
+      const mWrapEl = document.getElementById("monster-wrap");
+      if (mWrapEl) mWrapEl.classList.toggle("monster-enraged", pct > 0 && pct <= 35);
       const shieldTag = (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)
         ? ` 🛡️水晶護罩(${battle.bossShieldHits}連擊破)` : (battle.bossShieldBroken ? " 💥已破罩" : "");
       const resTag = battle.subjectResonance ? " ✨共鳴" : "";
@@ -9866,7 +9952,10 @@
       noteSky: `<svg viewBox="0 0 28 28" width="22" height="22"><path d="M12 21 V6 C16 7 20 9 20 12" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/><circle cx="9.5" cy="20.5" r="3.8" fill="#7DD3FC" stroke="#FFFFFF" stroke-width="1.6"/></svg>`,
       sleepZ: `<svg viewBox="0 0 36 28" width="28" height="22"><text x="3" y="22" font-size="14" font-weight="900" fill="#C084FC" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">z</text><text x="16" y="15" font-size="16" font-weight="900" fill="#A78BFA" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">Z</text></svg>`,
       puffCream: `<svg viewBox="0 0 32 24" width="24" height="18"><path d="M8 19 C4 19 3 14 6 12 C6 8 11 6 15 8 C19 6 25 8 25 12 C28 13 28 19 23 19 Z" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2" stroke-linejoin="round"/></svg>`,
-      dreamPudding: `<svg viewBox="0 0 64 46" width="54" height="39"><circle cx="16" cy="40" r="2.8" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/><circle cx="23" cy="34" r="4" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/><path d="M16 28 C10 28 8 22 12 18 C11 12 17 7 24 9 C28 4 38 4 42 9 C49 7 55 13 53 19 C57 22 55 28 48 28 Z" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="2" stroke-linejoin="round"/><path d="M27 24 C26 24 26 20 28 16 C29 14 31 13 33 13 C35 13 37 14 38 16 C40 20 40 24 39 24 Z" fill="#FDE047" stroke="#92400E" stroke-width="1.2"/><path d="M28.5 16 C29.5 14 31 13 33 13 C35 13 36.5 14 37.5 16 C36 17 34.5 16 33 17 C31.5 16 30 17 28.5 16 Z" fill="#B45309"/><circle cx="33" cy="11.5" r="1.6" fill="#FB7185"/><text x="45" y="15" font-size="10" font-weight="900" fill="#A855F7">z</text></svg>`
+      dreamPudding: `<svg viewBox="0 0 64 46" width="54" height="39"><circle cx="16" cy="40" r="2.8" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/><circle cx="23" cy="34" r="4" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/><path d="M16 28 C10 28 8 22 12 18 C11 12 17 7 24 9 C28 4 38 4 42 9 C49 7 55 13 53 19 C57 22 55 28 48 28 Z" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="2" stroke-linejoin="round"/><path d="M27 24 C26 24 26 20 28 16 C29 14 31 13 33 13 C35 13 37 14 38 16 C40 20 40 24 39 24 Z" fill="#FDE047" stroke="#92400E" stroke-width="1.2"/><path d="M28.5 16 C29.5 14 31 13 33 13 C35 13 36.5 14 37.5 16 C36 17 34.5 16 33 17 C31.5 16 30 17 28.5 16 Z" fill="#B45309"/><circle cx="33" cy="11.5" r="1.6" fill="#FB7185"/><text x="45" y="15" font-size="10" font-weight="900" fill="#A855F7">z</text></svg>`,
+bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,4 11,6 18 C4 25,12 26,18 18 Z" fill="#f472b6" stroke="#db2777" stroke-width="2"/><path d="M18 18 C24 10,32 11,30 18 C32 25,24 26,18 18 Z" fill="#f472b6" stroke="#db2777" stroke-width="2"/><circle cx="18" cy="18" r="4" fill="#fbcfe8" stroke="#db2777" stroke-width="2"/></svg>`,
+      flowerPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="9" r="5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.6"/><circle cx="26.5" cy="15" r="5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.6"/><circle cx="23" cy="25" r="5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.6"/><circle cx="13" cy="25" r="5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.6"/><circle cx="9.5" cy="15" r="5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.6"/><circle cx="18" cy="18" r="4.5" fill="#fde047" stroke="#eab308" stroke-width="1.5"/></svg>`,
+      candyMint: `<svg viewBox="0 0 36 36" class="w-full h-full"><polygon points="4,13 11,18 4,23" fill="#a7f3d0" stroke="#10b981" stroke-width="1.6"/><polygon points="32,13 25,18 32,23" fill="#a7f3d0" stroke="#10b981" stroke-width="1.6"/><rect x="10" y="11" width="16" height="14" rx="7" fill="#6ee7b7" stroke="#059669" stroke-width="1.8"/><path d="M14 14 Q18 12 22 14" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`
     };
 
     function spawnSanrioStickers(targetEl, who = "purin") {
@@ -9882,7 +9971,7 @@
         purin: ["pudding", "heartPink", "starGold"],
         pochacco: ["pawBlue", "starSky", "heartPink"],
         cinnamon: ["cloudBlush", "heartSky", "starGold"],
-        minipet: ["heartPink", "starGold"]
+        minipet: ["heartPink", "starGold", "bowPink", "flowerPink", "candyMint"]
       };
       const pool = sets[who] || sets.purin;
       const sRect = stg.getBoundingClientRect();
@@ -10071,6 +10160,12 @@
       const wObj = COTTAGE_WEATHERS.find(x => x.id === (state.activeWeather || "none")) || COTTAGE_WEATHERS[0];
       const wEnMap = { sunny: "It's sunny today!", rainy: "It's rainy today!", cherry: "Look at the flowers!", star: "Look at the stars!", rainbow: "I see a rainbow!", snow: "It's snowy today!" };
       const wEn = wEnMap[wObj.id] || "Have a cozy day!";
+      const bgObj = (typeof COTTAGE_THEMES !== "undefined") ? COTTAGE_THEMES.find(b => b.id === state.activeBg) : null;
+      const bgName = bgObj ? bgObj.name : "溫馨小屋";
+      const bgHint = (bgName.includes("海") || bgName.includes("沙灘")) ? "聽得到海浪聲好涼快喔！"
+        : ((bgName.includes("雪") || bgName.includes("冬")) ? "雪地場景好夢幻，記得多穿一點喔～"
+        : ((bgName.includes("星") || bgName.includes("夜")) ? "在星空房間看星星超浪漫！" : `在「${bgName}」跟大家在一起好開心！`));
+      const bInfo = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, title: "初見面小夥伴" };
       const streak = state.winStreak || 0;
       const tot = state.totalCorrect || 0;
       const pools = {
@@ -10108,6 +10203,10 @@
           `夜空星星正在閃爍，夢想一定會實現～`
         ]
       };
+      if (pools[pet.id]) {
+        pools[pet.id].push(`${bgHint}（Lv.${bInfo.lv} ${bInfo.title}最棒了！）`);
+        if (lv >= 5) pools[pet.id].push(`👑 我已經滿等囉！今天也會全力守護主人！`);
+      }
       if (lv >= 5 && Math.random() < 0.25 && pet.maxQuote) return `${pet.icon} ${nm}：${pet.maxQuote}`;
       const list = pools[pet.id] || [pet.quote];
       return `${pet.icon} ${nm}：${list[Math.floor(Math.random() * list.length)]}`;
@@ -10870,6 +10969,63 @@
         }, 36000);
       };
       schedulePartyLoop();
+
+      const scheduleMiniPetLoop = () => {
+        addCottageTimer(() => {
+          if (!cottageWalkActive) return;
+          const mEls = Array.from(document.querySelectorAll(".cottage-minipet"));
+          mEls.forEach((mEl, idx) => {
+            if (!cottageWalkActive) return;
+            const curL = parseFloat(mEl.style.left) || (20 + idx * 24);
+            const curB = parseFloat(mEl.style.bottom) || 5;
+            const goRight = curL < 16 ? true : (curL > 74 ? false : Math.random() < 0.5);
+            const step = 8 + Math.random() * 6;
+            const nextL = Math.max(6, Math.min(84, Math.round((curL + (goRight ? step : -step)) * 10) / 10));
+            const nextB = Math.max(2, Math.min(11, Math.round((2 + Math.random() * 9) * 10) / 10));
+            const dir = nextL >= curL ? 1 : -1;
+            mEl.style.transition = "left 1.4s ease-in-out, bottom 1.4s ease-in-out";
+            mEl.style.left = nextL + "%";
+            mEl.style.bottom = nextB + "%";
+            mEl.style.zIndex = calcDepthZ(nextB);
+            const mImg = mEl.querySelector("img");
+            if (mImg) mImg.style.transform = `scaleX(${dir})`;
+
+            addCottageTimer(() => {
+              if (!cottageWalkActive) return;
+              const nearKey = ["lead", "partner", "third"].find(k => {
+                const dEl = document.getElementById(idMap[k]);
+                return dEl && cottagePos[k] && Math.abs(nextL - cottagePos[k].left) < 14;
+              });
+              if (nearKey && Math.random() < 0.65) {
+                const dEl = document.getElementById(idMap[nearKey]);
+                const pid = mEl.getAttribute("data-minipet-id");
+                const pObj = MINI_PETS.find(x => x.id === pid);
+                const pNm = pObj ? getMiniPetDisplayName(pObj) : "小夥伴";
+                const hType = cottageRoleHeroes[nearKey] || "purin";
+                const hNm = hType === "cinnamon" ? "大耳狗" : (hType === "pochacco" ? "帕恰狗" : "布丁狗");
+                spawnFloatingCottageFx(mEl, "heartPink");
+                if (dEl) {
+                  spawnFloatingCottageFx(dEl, "noteSky");
+                  dEl.classList.remove("cottage-boing");
+                  void dEl.offsetWidth;
+                  dEl.classList.add("cottage-boing");
+                }
+                const bub = document.getElementById("cottage-pet-bubble");
+                if (bub && bub.classList.contains("hidden") && !cottagePolaroidMode && (!window._cottageLastUserInteractAt || (Date.now() - window._cottageLastUserInteractAt) > 6000)) {
+                  const greetLines = [
+                    `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}老大！剛才我也有幫忙加油喔！`,
+                    `${pObj ? pObj.icon : "🐾"} ${pNm}開心地跑來跟${hNm}磨蹭打招呼～`,
+                    `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}！待會一起吃點心好不好？`
+                  ];
+                  showCottageBubble(greetLines[Math.floor(Math.random() * greetLines.length)]);
+                }
+              }
+            }, 1450);
+          });
+          scheduleMiniPetLoop();
+        }, 7500 + Math.random() * 4500);
+      };
+      scheduleMiniPetLoop();
     }
 
     let shopTab = "furniture";
@@ -11941,7 +12097,14 @@
       document.querySelectorAll(".cottage-minipet").forEach(el => {
         el.addEventListener("click", (e) => {
           e.stopPropagation();
-          SFX.click();
+          window._cottageLastUserInteractAt = Date.now();
+          if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+          const imgEl = el.querySelector("img");
+          if (imgEl) {
+            imgEl.classList.remove("pet-boop-squish");
+            void imgEl.offsetWidth;
+            imgEl.classList.add("pet-boop-squish");
+          }
           const pid = el.getAttribute("data-minipet-id");
           const pet = MINI_PETS.find(x => x.id === pid);
           if (!pet) return;
@@ -22769,7 +22932,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       const today = getTodayStr();
       const city = getSelectedCityObj();
       const cache = state.dailyAiCache;
-      if (!forceReplyNote && cache && cache.date === today && cache.cityId === city.id && Array.isArray(cache.notes)) {
+      if (!forceReplyNote && cache && cache.date === today && cache.cityId === city.id && Array.isArray(cache.notes) && cache.notes.length > 0) {
         return cache;
       }
       const apiUrl = getActiveCloudUrl();
@@ -22840,23 +23003,27 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       const didAdventureToday = state.daily && ((state.daily.clearCnt || 0) > 0 || (state.daily.specialClearsToday || 0) > 0);
 
       const aiMap = new Map((aiC && Array.isArray(aiC.notes) ? aiC.notes : []).map(n => [n.id, n.text]));
+      const bInfoCb = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, title: "初見面小夥伴" };
+      const bondNoteLine = bInfoCb.lv >= 8
+        ? `傳說中的「${bInfoCb.title}」集合！不管幾年級我們永遠同隊！`
+        : (bInfoCb.lv >= 4 ? `我們「${bInfoCb.title}」已經默契滿分囉，一個眼神就懂！` : `剛搬進「${roomName}」，以後我們就是最鐵的好朋友囉！`);
       const notes = [
         {
           id: "n_purin", who: "🍮 布丁狗", av: getHeroSkinImg("purin", state.activeSkin || "default"),
-          bg: "#fef9c3", bd: "#f59e0b",
-          text: aiMap.get("purin") || `早安！今天在「${roomName}」心情超好～你已經累計答對 ${state.totalCorrect || 0} 題囉！`
+          bg: "#fef9c3", bd: "#f59e0b", pin: "#f59e0b",
+          text: aiMap.get("purin") || `早安！今天在「${roomName}」心情超好～${bondNoteLine}（已累計答對 ${state.totalCorrect || 0} 題！）`
         },
         {
           id: "n_pochacco", who: "🐾 帕恰狗", av: getHeroSkinImg("pochacco", state.activeSkin || "default"),
-          bg: "#e0f2fe", bd: "#0ea5e9",
-          text: aiMap.get("pochacco") || `「${getGradeMeta(CLOUD_GRADE).label}」冒險進度衝呀！${(state.winStreak || 0) >= 2 ? `連勝 ${state.winStreak} 場超帥的！` : "我隨時準備好陪你跑步衝關！"}`
+          bg: "#e0f2fe", bd: "#0ea5e9", pin: "#0ea5e9",
+          text: aiMap.get("pochacco") || `「${getGradeMeta(CLOUD_GRADE).label}」冒險衝呀！${(state.winStreak || 0) >= 2 ? `連勝 ${state.winStreak} 場超帥的！` : "我隨時準備好陪你跑步衝關！"}`
         }
       ];
       if (state.cinnamonUnlocked) {
         notes.push({
           id: "n_cinnamon", who: "☁️ 大耳狗", av: getHeroSkinImg("cinnamon", state.activeSkin || "default"),
-          bg: "#f0f9ff", bd: "#38bdf8",
-          text: aiMap.get("cinnamon") || `從雲端飛來「${roomName}」陪你！英文挑戰或星光塔需要幫忙隨時叫我喔～`
+          bg: "#f0f9ff", bd: "#38bdf8", pin: "#38bdf8",
+          text: aiMap.get("cinnamon") || `從雲端飛來「${roomName}」陪你！星光友誼 Lv.${bInfoCb.lv} 的祝福送給你喔～`
         });
       }
       activePets.forEach(p => {
@@ -22868,13 +23035,15 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
         if (p.id === "pet_hood_dog") speakPhrase = fw.en;
         else if (p.id === "pet_mint_hamster") speakPhrase = hamEn.en;
         else if (p.id === "pet_chinchilla") speakPhrase = chiEn.en;
+        const pLv = (state.ownedMiniPets && state.ownedMiniPets[p.id]) || 1;
+        const pStageTag = pLv >= 5 ? "（👑 滿等皇家夥伴）" : (pLv >= 3 ? "（⚡ 3連擊好麻吉）" : "（🥚 新孵出小跟班）");
         if (!txt) {
-          if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～`;
-          else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
-          else if (p.id === "pet_chinchilla") txt = `咪嗚… ${chiEn.en}（${chiEn.zh}）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。`;
-          else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！`;
-          else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！`;
-          else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！`;
+          if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～ ${pStageTag}`;
+          else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！ ${pStageTag}`;
+          else if (p.id === "pet_chinchilla") txt = `咪嗚… ${chiEn.en}（${chiEn.zh}）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。 ${pStageTag}`;
+          else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！ ${pStageTag}`;
+          else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！ ${pStageTag}`;
+          else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！ ${pStageTag}`;
         }
         notes.push({
           id: `n_${p.id}`, who: `${p.icon} ${nm}`, av: p.img,
@@ -22931,11 +23100,13 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
             <span>${didAdventureToday ? `🌟 今日冒險戰報已解鎖！已破關 ${state.daily.clearCnt || 0} 場・答對 ${state.daily.correctCnt || 0} 題` : "🔒 先闖 1 關，解鎖今日小夥伴戰報！"}</span>
           </div>
 
-          <div class="p-2.5 rounded-2xl bg-[#fdf6e7] border-[3px] border-[#d9a570] space-y-2 shadow-inner">
-            ${notes.map(n => {
+          <div class="chalk-cork-board p-3 rounded-2xl space-y-3">
+            ${notes.map((n, nIdx) => {
               const isLiked = likedSet.has(n.id);
+              const tiltCls = `chalk-note-tilt-${nIdx % 3}`;
+              const pinCol = n.pin || n.bd || "#f472b6";
               return `
-                <div class="p-2.5 rounded-2xl border-2 shadow-xs flex items-start gap-2.5" style="background:${n.bg};border-color:${n.bd};">
+                <div class="chalk-note-card chalk-note-pin ${tiltCls} ${isLiked ? "is-liked" : ""} p-2.5 pt-3 rounded-2xl border-2 shadow-sm flex items-start gap-2.5 mx-0.5" style="background:${n.bg};border-color:${n.bd};--pin-color:${pinCol};">
                   <img src="${n.av}" class="w-10 h-10 object-contain shrink-0 rounded-full bg-white/80 p-0.5 border" style="border-color:${n.bd};" alt="avatar" />
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex items-center justify-between gap-1 flex-wrap">
@@ -23523,7 +23694,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.26";
+    const APP_VERSION = "v6.4.27";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23623,6 +23794,12 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
           if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
         }
       });
+      window.addEventListener("pagehide", () => {
+        if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
+      });
+      window.addEventListener("online", () => {
+        if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
+      });
     }
     window.addEventListener("load", () => {
       setTimeout(() => { if (typeof checkCloudNewerOnStartup === "function") checkCloudNewerOnStartup(); }, 1500);
@@ -23631,7 +23808,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.26"></script>
+  <script src="english_arcade.js?v=6.4.27"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
