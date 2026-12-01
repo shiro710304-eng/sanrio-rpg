@@ -737,7 +737,8 @@
           <span>特別挑戰</span>
           <span id="hud-wrong-count" class="hidden absolute -top-1.5 -right-1 bg-purple-600 text-white text-[10px] px-1.5 rounded-full shadow">0</span>
         </button>
-        <button id="btn-hub-home" class="sanrio-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 rounded-2xl py-1.5 px-1 text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5">
+        <button id="btn-hub-home" class="relative sanrio-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 rounded-2xl py-1.5 px-1 text-[11px] sm:text-sm font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5">
+          <span id="home-wish-gift-dot" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black shadow animate-bounce">🎁</span>
           <span class="text-base sm:text-lg leading-none">🏠</span>
           <span>小屋樂園</span>
         </button>
@@ -4620,6 +4621,12 @@
           dqDot.classList.toggle("hidden", dqReady <= 0);
           dqDot.textContent = String(dqReady);
         }
+        const wishDot = document.getElementById("home-wish-gift-dot");
+        if (wishDot) {
+          const wObj = state && state.cottageSouvenirWish;
+          const hasGift = !!(wObj && wObj.date === getTodayStr() && wObj.fulfilled && !wObj.claimed);
+          wishDot.classList.toggle("hidden", !hasGift);
+        }
         if (dqCta) {
           dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "任務 ➜";
           dqCta.className = dqReady > 0 ? "px-2 py-0.5 rounded-full bg-pink-500 text-white text-[11px] font-black whitespace-nowrap" : "text-[11px] font-black text-emerald-700 whitespace-nowrap";
@@ -7475,6 +7482,8 @@
       }
 
       const hasBossChest = !!(battle.mode === "stage" && battle.stage && battle.stage.isBoss && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0);
+      const justFulfilledWish = (typeof fulfillSouvenirWishIfPending === "function") ? fulfillSouvenirWishIfPending() : false;
+      saveState();
       showModal("🎉 冒險勝利結算", `
         <div class="text-center space-y-3.5">
           ${(() => {
@@ -7522,12 +7531,32 @@
               </div>
               <div id="boss-chest-result" class="hidden text-xs font-black text-emerald-700 bg-white/90 rounded-xl px-2.5 py-1.5 border border-emerald-200"></div>
             </div>` : ""}
+          ${(() => {
+            if (!justFulfilledWish || !state.cottageSouvenirWish) return "";
+            const w = state.cottageSouvenirWish;
+            const wNm = (typeof getSouvenirWishPetName === "function") ? getSouvenirWishPetName(w.petId) : "小夥伴";
+            return `
+              <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-300 flex items-center justify-between gap-2 text-left shadow-xs">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-black text-amber-900">🎒 伴手禮任務達成！</div>
+                  <div class="text-[11px] font-bold text-stone-700 mt-0.5">已經買到${escapeHtmlSafe(wNm)}喜歡的 ${w.itemIcon} ${escapeHtmlSafe(w.itemEn)}（${escapeHtmlSafe(w.itemZh)}）囉！回小屋送給牠吧！</div>
+                </div>
+                <button type="button" id="btn-win-go-cottage" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap shadow-xs">🏠 回小屋送禮</button>
+              </div>`;
+          })()}
           <button id="btn-win-back" class="sanrio-btn w-full py-2.5 rounded-2xl ${hasBossChest ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-pink-500 hover:bg-pink-600 text-white"} font-black text-base">
             ${hasBossChest ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
           </button>
         </div>
       `);
 
+      const winCottageBtn = document.getElementById("btn-win-go-cottage");
+      if (winCottageBtn) winCottageBtn.addEventListener("click", () => {
+        SFX.click();
+        closeModal();
+        backToMap();
+        openShopAndCottageModal();
+      });
       const chestPanel = document.getElementById("boss-chest-panel");
       let bossChestPicked = !chestPanel;
       let bossChestSkipArmed = false;
@@ -8970,9 +8999,12 @@
     }
 
     function fulfillSouvenirWishIfPending() {
-      if (state && state.cottageSouvenirWish && !state.cottageSouvenirWish.fulfilled) {
-        state.cottageSouvenirWish.fulfilled = true;
+      const w = (typeof ensurePetWishState === "function") ? ensurePetWishState() : (state && state.cottageSouvenirWish);
+      if (w && !w.fulfilled) {
+        w.fulfilled = true;
+        return true;
       }
+      return false;
     }
 
     function recordSpecialPlayProgress(modeKey = "special", correctDelta = 0) {
@@ -10081,12 +10113,18 @@
       return `${pet.icon} ${nm}：${list[Math.floor(Math.random() * list.length)]}`;
     }
 
-    function runCottageBubbleRelay(line1, line2 = null) {
+    function runCottageBubbleRelay(line1, line2 = null, line3 = null) {
       const dur1 = showCottageBubble(line1) || 2400;
       if (line2) {
         addCottageTimer(() => {
           if (!cottageWalkActive) return;
-          showCottageBubble(line2);
+          const dur2 = showCottageBubble(line2) || 2400;
+          if (line3) {
+            addCottageTimer(() => {
+              if (!cottageWalkActive) return;
+              showCottageBubble(line3);
+            }, dur2 + 150);
+          }
         }, dur1 + 150);
       }
     }
@@ -10126,7 +10164,7 @@
       const streak = state.winStreak || 0;
       const threeDogPool = [];
       const petPool = [];
-      const pushSkit = (pool, id, l1, l2, tags = []) => { pool.push({ id, l1, l2, tags }); };
+      const pushSkit = (pool, id, l1, l2, tags = [], l3 = null) => { pool.push({ id, l1, l2, l3, tags }); };
 
       // === ① 三狗純舒壓日常 + 無厘頭耍寶 + 互動小引導 (70 組) ===
       const dogPure = [
@@ -10384,6 +10422,9 @@
         pushSkit(petPool, "pp_dh2", `🐾 ${dog}：這道「${rf2.zh}」英語叫 ${rf2.en} 喔！`, `🐹 ${ham}：Good job! ${dog}不愧是美食英文小博士！`);
         pushSkit(petPool, "pp_dh3", `🐹 ${ham}：How are you? ${dog}今天精神好嗎？`, `🐾 ${dog}：I'm great! 聞到點心味就有精神，汪！`);
         pushSkit(petPool, "pp_dh4", `🐾 ${dog}：${ham}，你的臉頰圓圓的像小麻糬！`, `🐹 ${ham}：哼！裡面可是裝了我的寶貝葵花籽耶！`);
+        pushSkit(petPool, "pp_dh5", `🐾 ${dog}：${ham}，妳今天怎麼圓滾滾的？是不是偷偷藏了點心吃呀？`, `🐹 ${ham}：才沒有偷吃咧！好吃的東西一定要找${dog}一起吃，分著吃才香呀～`, ["pet"], `🐾 ${dog}：嗚哇～${ham}最好了！（開心原地轉圈，尾巴跟耳朵都搖成小電扇啦 💕）`);
+        pushSkit(petPool, "pp_dh6", `🐾 ${dog}：咦？${ham}妳的臉頰怎麼鼓成兩顆小麻糬？是不是偷吃沒揪！`, `🐹 ${ham}：哼！這是我特地幫你留的份啦！跟${dog}一起吃，餅乾才會變甜一倍喔～`, ["pet"], `🐾 ${dog}：真、真的嗎？心裡突然暖呼呼的，比吃到十碗牛肉麵還幸福，汪！✨`);
+        pushSkit(petPool, "pp_dh7", `🐾 ${dog}：${ham}～妳走起路來像一顆小湯圓耶，是不是又偷偷加餐了？`, `🐹 ${ham}：哪有！再好吃的東西，沒有${dog}在旁邊陪我吃就少一味嘛！`, ["pet"], `🐾 ${dog}：嘿嘿～聽完這句我整個人都飽了！（滿足地抱緊小肚肚笑瞇了眼 😊）`);
       }
       if (petById.pet_mint_hamster && petById.pet_chinchilla) {
         const ham = petById.pet_mint_hamster.name, chi = petById.pet_chinchilla.name;
@@ -10592,7 +10633,7 @@
       }
 
       const chosen = build260CottageSkits(ctx, petById, fw, rf1, rf2);
-      if (chosen) runCottageBubbleRelay(chosen.l1, chosen.l2);
+      if (chosen) runCottageBubbleRelay(chosen.l1, chosen.l2, chosen.l3 || null);
     }
 
     function spawnFloatingCottageFx(targetEl, svgKey, extraCls = "") {
@@ -11399,7 +11440,39 @@
 
             if (moved) {
               SFX.click();
-              showCottageBubble("✨ 哇～放到新位置囉！");
+              const COTTAGE_DRAG_COMMON = [
+                "✨ 哇～飛高高！這個新位置風景好棒喔！",
+                "😆 咻——剛才好像在坐雲霄飛車一樣好好玩！",
+                "😜 喂～小主人突然把我提起來，嚇我一跳啦！",
+                "🌟 這裡軟綿綿的剛剛好，謝謝幫我換位子！",
+                "🧐 換個角度看小屋，感覺家具都變新鮮了耶！"
+              ];
+              const COTTAGE_DRAG_HERO = {
+                purin: [
+                  "🍮 哎呀！剛才差點睡著就被提起來了啦～（揉眼睛）",
+                  "🍮 嘿嘿，這個新角落離點心櫃好近喔，我喜歡！",
+                  "🍮 軟綿綿空降成功！貝雷帽沒有掉下來對吧？",
+                  "🍮 哼哼～要把我放在最舒服的地方才可以喔！",
+                  "🍮 換到這邊曬太陽，感覺自己快融化成布丁了～"
+                ],
+                pochacco: [
+                  "🐾 哇嗚！剛才在半空中的視野好像小超人！",
+                  "🐾 嘿咻！降落一百分！要不要再飛一次？",
+                  "🐾 喂喂～人家正準備要跑步，怎麼被抓起來了啦！",
+                  "🐾 這個新起跑點不錯耶，隨時可以衝刺！",
+                  "🐾 剛剛懸空的時候，我的腳腳還在空中踩了兩下呢！"
+                ],
+                cinnamon: [
+                  "☁️ 哇～就算不用自己拍耳朵也能飛起來耶！",
+                  "☁️ 輕飄飄地降落在這裡囉，好像踩在雲朵上一樣～",
+                  "☁️ 呼～小主人的手心比微風還要溫暖呢！",
+                  "☁️ 哎呀，肉桂捲尾巴差點轉歪掉了啦～（鼓臉頰）",
+                  "☁️ 從這個高度看過去，基地的每個人都好可愛！"
+                ]
+              };
+              const dHero = cottageRoleHeroes[pkey] || "purin";
+              const dPool = (COTTAGE_DRAG_HERO[dHero] && Math.random() < 0.70) ? COTTAGE_DRAG_HERO[dHero] : COTTAGE_DRAG_COMMON;
+              showCottageBubble(dPool[Math.floor(Math.random() * dPool.length)]);
             } else {
               SFX.click();
               spawnSanrioStickers(pEl, cottageRoleHeroes[pkey] || "purin");
@@ -23450,7 +23523,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.25";
+    const APP_VERSION = "v6.4.26";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23558,7 +23631,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.25"></script>
+  <script src="english_arcade.js?v=6.4.26"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
