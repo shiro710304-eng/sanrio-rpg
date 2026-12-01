@@ -1101,6 +1101,10 @@
               <span id="battle-lucky-prize-tag" class="shrink-0 px-2 py-0.5 rounded-full bg-white/90 text-amber-800 text-[11px]">+8⭐</span>
             </div>
             <h3 id="q-text" class="text-base sm:text-xl font-black text-stone-800 leading-relaxed w-full">題目載入中...</h3>
+            <div id="q-tts-bar" class="hidden mt-2 flex items-center gap-2 flex-wrap">
+              <button id="btn-q-tts-normal" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 聽發音</button>
+              <button id="btn-q-tts-slow" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速跟讀</button>
+            </div>
           </div>
 
           <div id="battle-confident-bar" class="hidden mb-2.5">
@@ -6671,7 +6675,20 @@
       renderConfidentBetUI();
 
       document.getElementById("q-tag").textContent = q.tag;
-      document.getElementById("q-text").textContent = q.q;
+      document.getElementById("q-text").textContent = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(q.q) : q.q;
+      const qTtsBar = document.getElementById("q-tts-bar");
+      if (qTtsBar) {
+        if (q.ttsWord) {
+          qTtsBar.classList.remove("hidden");
+          const bNorm = document.getElementById("btn-q-tts-normal");
+          const bSlow = document.getElementById("btn-q-tts-slow");
+          const speakW = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(q.ttsWord) : q.ttsWord;
+          if (bNorm) bNorm.onclick = () => { if (typeof speakText === "function") speakText(speakW, "en-US", 0.92); if (typeof markDailyAction === "function") markDailyAction("tts", 1); };
+          if (bSlow) bSlow.onclick = () => { if (typeof speakText === "function") speakText(speakW, "en-US", 0.65); if (typeof markDailyAction === "function") markDailyAction("tts", 1); };
+        } else {
+          qTtsBar.classList.add("hidden");
+        }
+      }
       const safeHintTxt = getSafeBattleHint(q);
       const hintBoxEl = document.getElementById("q-hint-box");
       hintBoxEl.classList.add("hidden");
@@ -7288,6 +7305,7 @@
           </div>
           <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 錯題淨化道場」（目前 ${wrongBankCnt} 題），先把觀念看懂再回來挑戰，一定能順利拿滿星！</p>
           <div class="flex flex-wrap justify-center gap-2 pt-2">
+            ${(battle && battle.stage && battle.stage.subject === "英文") ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-black text-xs sm:text-sm">🏫 先去練功房看秘笈</button>` : ""}
             ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 text-white font-black text-xs sm:text-sm">✨ 去淨化錯題</button>` : ""}
             <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-pink-500 text-white font-black text-xs sm:text-sm">🔄 重新挑戰本關</button>
             <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>
@@ -7302,6 +7320,12 @@
         if (stageId) startStage(stageId);
         else if (dgId) startDungeonBattle(dgId);
         else backToMap();
+      });
+      const dojoNpBtn = document.getElementById("btn-np-dojo");
+      if (dojoNpBtn) dojoNpBtn.addEventListener("click", () => {
+        const sNum = Math.min(6, Math.max(1, Number(battle && battle.stage && battle.stage.stageNum) || 1));
+        SFX.click(); closeModal(); backToMap();
+        if (typeof openEnglishDojoModal === "function") openEnglishDojoModal(sNum);
       });
       document.getElementById("btn-np-map").addEventListener("click", () => { SFX.click(); closeModal(); backToMap(); });
     }
@@ -8846,7 +8870,7 @@
             wrongIdx = Math.floor(Math.random() * state.wrongBank.length);
             pickedQ = state.wrongBank[wrongIdx];
           } else {
-            const allQ = STAGES.flatMap(s => (s.questions || []).map(q => ({ ...q, subject: s.subject })));
+            const allQ = STAGES.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
             pickedQ = allQ[Math.floor(Math.random() * allQ.length)];
           }
           if (!pickedQ) return;
@@ -8948,7 +8972,7 @@
           const tName = btn.getAttribute("data-train-name") || "特訓升級";
           if (state.stars < examCost) { btn.textContent = "⭐ 星星不足"; return; }
           SFX.click();
-          const allQ = shuffle(STAGES.flatMap(s => (s.questions || []).map(q => ({ ...q, subject: s.subject })))).slice(0, 3);
+          const allQ = shuffle(STAGES.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })))).slice(0, 3);
           if (allQ.length < 3) return;
           let idx = 0, correct = 0;
           const renderExamQ = () => {
@@ -13002,9 +13026,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       let raw = [];
       srcStages.forEach(s => {
         if (tierFilter && s.tier !== tierFilter) return;
-        (s.questions || []).forEach(q => raw.push({ ...q, subject: s.subject, tier: s.tier || "normal" }));
+        (s.questions || []).filter(q => !q.listenOnly).forEach(q => raw.push({ ...q, subject: s.subject, tier: s.tier || "normal" }));
       });
-      if (raw.length < 8) raw = srcStages.flatMap(s => (s.questions || []).map(q => ({ ...q, subject: s.subject, tier: s.tier || "normal" })));
+      if (raw.length < 8) raw = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, tier: s.tier || "normal" })));
       if (opts.shortOnly) {
         const shortOnes = raw.filter(q => cleanMiniPrompt(q.q).length <= 45);
         if (shortOnes.length >= 12) raw = shortOnes;
@@ -16317,6 +16341,363 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       });
     }
 
+
+    // ====== v6.5.0: ZERO-SPOILER HERO STORY RESOLVER & ENGLISH DOJO (星光英文練功房) ======
+    function resolveHeroStoryText(txt) {
+      if (typeof txt !== "string") return txt;
+      const cinOk = !!(state && state.cinnamonUnlocked);
+      return txt
+        .replace(/\{\{CIN_EN\}\}/g, cinOk ? "Cinnamoroll" : "Momo")
+        .replace(/\{\{CIN_ZH\}\}/g, cinOk ? "大耳狗" : "雲朵好友");
+    }
+
+    function resolveHeroStoryInStages(stageList) {
+      if (!Array.isArray(stageList)) return;
+      stageList.forEach(st => {
+        if (Array.isArray(st.questions)) {
+          st.questions.forEach(q => {
+            if (q.q) q.q = resolveHeroStoryText(q.q);
+            if (q.hint) q.hint = resolveHeroStoryText(q.hint);
+            if (q.explain) q.explain = resolveHeroStoryText(q.explain);
+            if (q.ttsWord) q.ttsWord = resolveHeroStoryText(q.ttsWord);
+            if (Array.isArray(q.opts)) q.opts = q.opts.map(resolveHeroStoryText);
+          });
+        }
+        if (st.lesson) {
+          if (Array.isArray(st.lesson.sampleDialog)) {
+            st.lesson.sampleDialog.forEach(d => {
+              if (d.spk) d.spk = resolveHeroStoryText(d.spk);
+              if (d.en) d.en = resolveHeroStoryText(d.en);
+              if (d.zh) d.zh = resolveHeroStoryText(d.zh);
+            });
+          }
+          if (Array.isArray(st.lesson.warmup)) {
+            st.lesson.warmup.forEach(w => {
+              if (w.q) w.q = resolveHeroStoryText(w.q);
+              if (w.hint) w.hint = resolveHeroStoryText(w.hint);
+              if (w.ttsWord) w.ttsWord = resolveHeroStoryText(w.ttsWord);
+              if (Array.isArray(w.opts)) w.opts = w.opts.map(resolveHeroStoryText);
+            });
+          }
+        }
+      });
+    }
+
+    function ensureEnglishDojoState() {
+      if (!state.englishDojo || typeof state.englishDojo !== "object") {
+        state.englishDojo = { progress: {}, pocket: [], spokenWords: [], dailyReward: { date: "", count: 0 }, warmupStageId: "" };
+      }
+      if (!state.englishDojo.progress) state.englishDojo.progress = {};
+      if (!Array.isArray(state.englishDojo.pocket)) state.englishDojo.pocket = [];
+      if (!Array.isArray(state.englishDojo.spokenWords)) state.englishDojo.spokenWords = [];
+      const today = getTodayStr();
+      if (!state.englishDojo.dailyReward || state.englishDojo.dailyReward.date !== today) {
+        state.englishDojo.dailyReward = { date: today, count: 0 };
+      }
+      return state.englishDojo;
+    }
+
+    function getDojoTreeBadge(gradeCode, stageId) {
+      const dj = ensureEnglishDojoState();
+      const key = `${gradeCode}_${stageId}`;
+      const clears = dj.progress[key] || 0;
+      const stageCleared = (state.clearedStages || []).includes(stageId);
+      if (stageCleared && clears >= 1) return { icon: "🌟", label: "精通", cls: "bg-amber-100 text-amber-800 border-amber-300" };
+      if (clears >= 3) return { icon: "🌷", label: "開花", cls: "bg-pink-100 text-pink-800 border-pink-300" };
+      if (clears >= 1) return { icon: "🌱", label: "萌芽", cls: "bg-emerald-100 text-emerald-800 border-emerald-300" };
+      return { icon: "🌰", label: "種子", cls: "bg-stone-100 text-stone-600 border-stone-300" };
+    }
+
+    let _dojoMaskMode = "none"; // "none" | "hideZh" | "hideEn"
+    let _dojoHideDlgZh = false;
+
+    function openEnglishDojoModal(stageNumOrTab = 1) {
+      const dj = ensureEnglishDojoState();
+      const enStages = (STAGES || []).filter(s => s.subject === "英文" && s.lesson && Number(s.stageNum) >= 1 && Number(s.stageNum) <= 6)
+        .sort((a, b) => Number(a.stageNum) - Number(b.stageNum));
+
+      if (!enStages.length) {
+        showModal("🏫 星光英文練功房", `<div class="p-4 text-center text-sm font-bold text-stone-600">正在載入本年級英文練功房教材，請稍候再試一次喔！</div>`, false, { closeLabel: "← 返回", onClose: () => openSpecialHubModal() });
+        return;
+      }
+
+      const isPocketTab = (stageNumOrTab === "pocket");
+      const activeSt = isPocketTab ? enStages[0] : (enStages.find(s => Number(s.stageNum) === Number(stageNumOrTab)) || enStages[0]);
+      const gLabel = getGradeMeta(CLOUD_GRADE).label;
+      const remDaily = Math.max(0, 2 - (dj.dailyReward.count || 0));
+
+      const unitPills = enStages.map(st => {
+        const b = getDojoTreeBadge(CLOUD_GRADE, st.id);
+        const active = !isPocketTab && st.id === activeSt.id;
+        return `<button data-dojo-unit="${st.stageNum}" class="dojo-unit-btn sanrio-btn px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-black flex items-center gap-1 whitespace-nowrap ${active ? "bg-sky-500 border-sky-600 text-white shadow-sm" : "bg-white border-sky-200 text-sky-900 hover:bg-sky-50"}">
+          <span>${b.icon}</span><span>${st.stageNum}. ${escapeHtmlSafe(st.short)}</span>
+        </button>`;
+      }).join("");
+
+      const pocketBtn = `<button data-dojo-unit="pocket" class="dojo-unit-btn sanrio-btn px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-black flex items-center gap-1 whitespace-nowrap ${isPocketTab ? "bg-amber-500 border-amber-600 text-white shadow-sm" : "bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100"}">
+        <span>⭐ 生字口袋 (${dj.pocket.length})</span>
+      </button>`;
+
+      let bodyHtml = "";
+      if (isPocketTab) {
+        if (!dj.pocket.length) {
+          bodyHtml = `<div class="p-5 rounded-2xl bg-amber-50/70 border-2 border-amber-200 text-center space-y-2">
+            <div class="text-3xl">⭐📘</div>
+            <div class="text-sm font-black text-amber-900">生字小口袋目前是空的喔！</div>
+            <div class="text-xs font-bold text-stone-600">在 1–6 關的單字卡上點一下「☆ 收藏」，覺得難記的字就會收進來陪你複習！</div>
+          </div>`;
+        } else {
+          bodyHtml = `<div class="space-y-2">
+            <div class="text-xs font-black text-amber-900">⭐ 我的生字小口袋（共 ${dj.pocket.length} 字，點擊喇叭隨時複習！）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${dj.pocket.map((w, idx) => `
+                <div class="p-2.5 rounded-2xl bg-white border-2 border-amber-200 flex items-center justify-between gap-2 shadow-xs">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-black text-stone-800">${w.icon || "🔤"} <span class="text-sky-600">${escapeHtmlSafe(w.onset || "")}</span><span class="text-rose-500">${escapeHtmlSafe(w.rime || w.en)}</span></div>
+                    <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(w.zh)} <span class="text-[10px] text-stone-400">(${escapeHtmlSafe(w.phonics || w.en)})</span></div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button data-dojo-say="${escapeHtmlSafe(w.en)}" data-rate="0.9" class="btn-dojo-say px-2 py-1 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                    <button data-dojo-say="${escapeHtmlSafe(w.en)}" data-rate="0.65" class="btn-dojo-say px-2 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
+                    <button data-pocket-del="${idx}" class="btn-pocket-del px-2 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-xs font-black">✕</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>`;
+        }
+      } else {
+        const les = activeSt.lesson;
+        const badge = getDojoTreeBadge(CLOUD_GRADE, activeSt.id);
+        const clears = dj.progress[`${CLOUD_GRADE}_${activeSt.id}`] || 0;
+        const pocketSet = new Set(dj.pocket.map(x => x.en));
+        const spokenSet = new Set(dj.spokenWords || []);
+
+        const vocabCards = (les.vocab || []).map(v => {
+          const isSaved = pocketSet.has(v.en);
+          const isSpoken = spokenSet.has(v.en);
+          const showEn = _dojoMaskMode !== "hideEn";
+          const showZh = _dojoMaskMode !== "hideZh";
+          const coloredWord = (v.onset && v.rime && (v.onset + v.rime).toLowerCase() === v.en.toLowerCase())
+            ? `<span class="text-sky-600">${escapeHtmlSafe(v.onset)}</span><span class="text-rose-500">${escapeHtmlSafe(v.rime)}</span>`
+            : `<span class="text-sky-700">${escapeHtmlSafe(v.en)}</span>`;
+          return `
+            <div class="p-2.5 rounded-2xl bg-white border-2 ${isSpoken ? "border-emerald-300 bg-emerald-50/30" : "border-sky-100"} shadow-xs space-y-1.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm sm:text-base font-black leading-tight">${v.icon || "🔤"} ${showEn ? coloredWord : `<span class="px-2 py-0.5 rounded bg-stone-200 text-stone-500 text-xs">點喇叭猜英文</span>`}</div>
+                  <div class="text-xs font-bold text-stone-700 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-stone-400">（已遮中文）</span>`} <span class="text-[10px] font-semibold text-stone-400">${showEn ? `[${escapeHtmlSafe(v.phonics)}]` : ""}</span></div>
+                </div>
+                <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket shrink-0 px-1.5 py-0.5 rounded-full border text-[11px] font-black ${isSaved ? "bg-amber-400 border-amber-500 text-white" : "bg-white border-stone-200 text-stone-400"}">${isSaved ? "⭐" : "☆"}</button>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.92" class="btn-dojo-say px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 唸</button>
+                <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.62" class="btn-dojo-say px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🐢 慢</button>
+                <button data-dojo-spoke="${escapeHtmlSafe(v.en)}" class="btn-dojo-spoke px-2 py-0.5 rounded-full border text-[11px] font-black ${isSpoken ? "bg-emerald-500 border-emerald-600 text-white" : "bg-pink-50 border-pink-300 text-pink-700"}">${isSpoken ? "🗣️ 已開口⭐" : "🗣️ 我唸完囉"}</button>
+              </div>
+            </div>`;
+        }).join("");
+
+        const dlgHtml = (les.sampleDialog || []).map(d => `
+          <div class="p-2 rounded-xl bg-white/90 border border-pink-200 flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] font-black text-pink-700">${escapeHtmlSafe(d.spk)}</div>
+              <div class="text-xs sm:text-sm font-black text-stone-800 mt-0.5">${escapeHtmlSafe(d.en)}</div>
+              ${_dojoHideDlgZh ? "" : `<div class="text-[11px] font-bold text-stone-500 mt-0.5">${escapeHtmlSafe(d.zh)}</div>`}
+            </div>
+            <button data-dojo-say="${escapeHtmlSafe(d.en)}" data-rate="0.88" class="btn-dojo-say shrink-0 px-2 py-1 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+          </div>
+        `).join("");
+
+        const warmupHtml = (les.warmup || []).map((w, wi) => `
+          <div id="dojo-wu-${wi}" class="p-2.5 rounded-2xl bg-white border-2 border-emerald-200 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs sm:text-sm font-black text-stone-800">Q${wi + 1}. ${escapeHtmlSafe(w.q)}</div>
+              ${w.ttsWord ? `<button data-dojo-say="${escapeHtmlSafe(w.ttsWord)}" data-rate="0.88" class="btn-dojo-say shrink-0 px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black">🔊</button>` : ""}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              ${w.opts.map((opt, oi) => `<button data-wu-idx="${wi}" data-opt-idx="${oi}" class="btn-dojo-wu sanrio-btn py-1.5 px-2.5 rounded-xl border-2 border-stone-200 bg-stone-50 hover:bg-sky-50 text-xs font-black text-stone-800 text-left">${escapeHtmlSafe(opt)}</button>`).join("")}
+            </div>
+            <div id="dojo-wu-fb-${wi}" class="hidden text-xs font-bold px-2 py-1 rounded-xl"></div>
+          </div>
+        `).join("");
+
+        bodyHtml = `
+          <div class="space-y-3">
+            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-sky-50 via-white to-pink-50 border-2 border-sky-200 flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div class="text-sm font-black text-sky-900">第 ${activeSt.stageNum} 關：${escapeHtmlSafe(activeSt.short)}</div>
+                <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(les.subtitle || "")}</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full border text-[11px] font-black ${badge.cls}">${badge.icon} ${badge.label} (練過 ${clears} 次)</span>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-2xl bg-amber-50/90 border-2 border-amber-200 space-y-1 text-xs font-bold text-stone-700">
+              <div><strong class="text-sky-700">🔤 拆音秘訣：</strong>${escapeHtmlSafe(les.phonicsRule || "")}</div>
+              <div><strong class="text-rose-600">💡 白話口訣：</strong>${escapeHtmlSafe(les.grammarTip || "")}</div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="text-xs font-black text-sky-900">Step 1｜🔊 藍紅拆音翻翻字卡（點「我唸完囉」練開口！）</div>
+                <div class="flex items-center gap-1">
+                  <button id="btn-dojo-mask-none" class="px-2 py-0.5 rounded-full text-[10px] font-black border ${_dojoMaskMode === "none" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-stone-300"}">全顯示</button>
+                  <button id="btn-dojo-mask-zh" class="px-2 py-0.5 rounded-full text-[10px] font-black border ${_dojoMaskMode === "hideZh" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-stone-300"}">遮中文</button>
+                  <button id="btn-dojo-mask-en" class="px-2 py-0.5 rounded-full text-[10px] font-black border ${_dojoMaskMode === "hideEn" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-stone-300"}">盲聽</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${vocabCards}</div>
+            </div>
+
+            <div class="p-2.5 rounded-2xl bg-pink-50/80 border-2 border-pink-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-black text-pink-800">Step 2｜💬 三狗生活小劇場（點喇叭聽整句！）</div>
+                <button id="btn-dojo-toggle-dlg" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-[10px] font-black text-pink-700">${_dojoHideDlgZh ? "👀 顯示中文" : "🙈 先遮中文猜猜"}</button>
+              </div>
+              ${dlgHtml}
+            </div>
+
+            <div class="p-2.5 rounded-2xl bg-emerald-50/80 border-2 border-emerald-200 space-y-2">
+              <div class="text-xs font-black text-emerald-900">Step 3｜🎯 零扣血 3 題暖身（答錯不扣血，全過領元氣獎＋實戰 EXP +15%！）</div>
+              ${warmupHtml}
+              <div id="dojo-wu-complete" class="hidden p-3 rounded-2xl bg-gradient-to-r from-amber-100 via-pink-50 to-sky-100 border-2 border-amber-300 text-center space-y-2">
+                <div id="dojo-wu-reward-txt" class="text-xs sm:text-sm font-black text-amber-900"></div>
+                <button id="btn-dojo-go-battle" class="sanrio-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-black text-sm shadow">⚔️ 前往挑戰「${escapeHtmlSafe(activeSt.short)}」（熱身 EXP +15%！）</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      showModal(`🏫 星光英文練功房｜${gLabel}`, `
+        <div class="space-y-3">
+          <div class="relative rounded-2xl overflow-hidden border-2 border-sky-200 shadow-xs">
+            <img src="./assets/english_dojo_banner.webp" alt="星光英文練功房" class="w-full aspect-[21/9] object-cover" />
+            <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-white/90 border border-sky-200 text-[11px] font-black text-sky-900 whitespace-nowrap shadow-xs">
+              🌱 今日練功元氣獎剩餘 ${remDaily}/2 次（+15⭐・+1🥚）
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">${unitPills}${pocketBtn}</div>
+          ${bodyHtml}
+        </div>
+      `, false, { closeLabel: "← 返回", onClose: () => openSpecialHubModal() });
+
+      // Bind unit switching
+      document.querySelectorAll(".dojo-unit-btn").forEach(b => b.addEventListener("click", () => {
+        SFX.click();
+        const u = b.dataset.dojoUnit;
+        openEnglishDojoModal(u === "pocket" ? "pocket" : Number(u));
+      }));
+
+      // Bind TTS buttons
+      document.querySelectorAll(".btn-dojo-say").forEach(b => b.addEventListener("click", () => {
+        const w = b.dataset.dojoSay || "";
+        const r = Number(b.dataset.rate) || 0.9;
+        if (typeof speakText === "function") speakText(w, "en-US", r);
+        if (typeof markDailyAction === "function") markDailyAction("tts", 1);
+      }));
+
+      // Bind Pocket delete
+      document.querySelectorAll(".btn-pocket-del").forEach(b => b.addEventListener("click", () => {
+        SFX.click();
+        const idx = Number(b.dataset.pocketDel);
+        if (!isNaN(idx)) { dj.pocket.splice(idx, 1); saveState(); openEnglishDojoModal("pocket"); }
+      }));
+
+      if (!isPocketTab) {
+        const les = activeSt.lesson;
+        // Mask toggles
+        const mNone = document.getElementById("btn-dojo-mask-none");
+        const mZh = document.getElementById("btn-dojo-mask-zh");
+        const mEn = document.getElementById("btn-dojo-mask-en");
+        if (mNone) mNone.onclick = () => { SFX.click(); _dojoMaskMode = "none"; openEnglishDojoModal(activeSt.stageNum); };
+        if (mZh) mZh.onclick = () => { SFX.click(); _dojoMaskMode = "hideZh"; openEnglishDojoModal(activeSt.stageNum); };
+        if (mEn) mEn.onclick = () => { SFX.click(); _dojoMaskMode = "hideEn"; openEnglishDojoModal(activeSt.stageNum); };
+
+        const tDlg = document.getElementById("btn-dojo-toggle-dlg");
+        if (tDlg) tDlg.onclick = () => { SFX.click(); _dojoHideDlgZh = !_dojoHideDlgZh; openEnglishDojoModal(activeSt.stageNum); };
+
+        // Pocket toggle
+        document.querySelectorAll(".btn-dojo-pocket").forEach(b => b.addEventListener("click", () => {
+          SFX.click();
+          const en = b.dataset.pocketEn;
+          const vObj = (les.vocab || []).find(x => x.en === en);
+          if (!vObj) return;
+          const idx = dj.pocket.findIndex(x => x.en === en);
+          if (idx >= 0) dj.pocket.splice(idx, 1);
+          else dj.pocket.unshift({ en: vObj.en, zh: vObj.zh, phonics: vObj.phonics, onset: vObj.onset, rime: vObj.rime, icon: vObj.icon });
+          saveState();
+          openEnglishDojoModal(activeSt.stageNum);
+        }));
+
+        // Spoken encouragement
+        document.querySelectorAll(".btn-dojo-spoke").forEach(b => b.addEventListener("click", () => {
+          const en = b.dataset.dojoSpoke;
+          if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+          if (!dj.spokenWords.includes(en)) {
+            dj.spokenWords.push(en);
+            if (dj.spokenWords.length > 250) dj.spokenWords.shift();
+            saveState();
+          }
+          b.textContent = "🗣️ 已開口⭐";
+          b.className = "btn-dojo-spoke px-2 py-0.5 rounded-full border text-[11px] font-black bg-emerald-500 border-emerald-600 text-white";
+        }));
+
+        // Zero-HP 3-question warmup
+        const wuDoneSet = new Set();
+        const wuTotal = (les.warmup || []).length;
+        document.querySelectorAll(".btn-dojo-wu").forEach(b => b.addEventListener("click", () => {
+          const wi = Number(b.dataset.wuIdx);
+          const oi = Number(b.dataset.optIdx);
+          const wObj = (les.warmup || [])[wi];
+          if (!wObj || wuDoneSet.has(wi)) return;
+          const fb = document.getElementById(`dojo-wu-fb-${wi}`);
+          if (oi === wObj.ans) {
+            SFX.win();
+            wuDoneSet.add(wi);
+            b.className = "btn-dojo-wu sanrio-btn py-1.5 px-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-xs font-black text-emerald-900 text-left";
+            if (fb) {
+              fb.className = "text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800";
+              fb.textContent = "✅ 答對了！布丁狗幫你拍拍手～";
+            }
+            if (wuDoneSet.size >= wuTotal) {
+              const pKey = `${CLOUD_GRADE}_${activeSt.id}`;
+              dj.progress[pKey] = (dj.progress[pKey] || 0) + 1;
+              dj.warmupStageId = `${CLOUD_GRADE}_${activeSt.id}`;
+              let rTxt = `🌟 暖身完成！本關已累積練功 ${dj.progress[pKey]} 次，下一場挑戰獲得 EXP +15% 熱身加成！`;
+              if ((dj.dailyReward.count || 0) < 2) {
+                dj.dailyReward.count = (dj.dailyReward.count || 0) + 1;
+                state.stars = (state.stars || 0) + 15;
+                state.bondExp = (state.bondExp || 0) + 2;
+                if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+                rTxt = `🎉 練功元氣達成！獲得 +15⭐、孵蛋 +1、友誼 +2，且挑戰本關 EXP +15%！`;
+              }
+              saveState();
+              renderHUD();
+              const compBox = document.getElementById("dojo-wu-complete");
+              const rEl = document.getElementById("dojo-wu-reward-txt");
+              if (rEl) rEl.textContent = rTxt;
+              if (compBox) compBox.classList.remove("hidden");
+              const goBtn = document.getElementById("btn-dojo-go-battle");
+              if (goBtn) goBtn.onclick = () => {
+                SFX.click();
+                closeModal(true);
+                startStage(activeSt.id);
+              };
+            }
+          } else {
+            if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+            b.className = "btn-dojo-wu sanrio-btn py-1.5 px-2.5 rounded-xl border-2 border-rose-300 bg-rose-50 text-xs font-black text-rose-700 text-left";
+            if (fb) {
+              fb.className = "text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900";
+              fb.textContent = `💡 沒關係不扣血！小提示：${wObj.hint || "再試試看另一個選項喔！"}`;
+            }
+          }
+        }));
+      }
+    }
+
     function openSpecialHubModal() {
       const wrongCnt = (state.wrongBank || []).length;
       const bestFloor = state.bestTowerFloor || 0;
@@ -16341,7 +16722,20 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <span class="text-xs font-black text-fuchsia-700 shrink-0 whitespace-nowrap">進入 ➜</span>
           </button>
 
-          <button id="hub-go-vocab-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-indigo-50 to-purple-50 hover:from-sky-100 hover:to-purple-100 flex items-center justify-between gap-2 shadow-sm">
+                    <button id="hub-go-en-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-amber-50 to-pink-50 hover:from-sky-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm mb-2">
+            <div class="flex items-center gap-2.5 text-left min-w-0">
+              <span class="text-2xl sm:text-3xl shrink-0">🏫</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-black text-sky-900 whitespace-nowrap">星光英文練功房</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white whitespace-nowrap">對應 1–6 關教學</span>
+                </div>
+                <div class="text-[11px] font-bold text-stone-600 truncate">藍紅拆音字卡＋三狗小劇場＋零扣血暖身，練完再戰 EXP +15%！</div>
+              </div>
+            </div>
+            <span class="text-xs font-black text-sky-700 shrink-0 whitespace-nowrap">練功 ➜</span>
+          </button>
+<button id="hub-go-vocab-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-indigo-50 to-purple-50 hover:from-sky-100 hover:to-purple-100 flex items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2.5 text-left min-w-0">
               <span class="text-2xl sm:text-3xl shrink-0">📘</span>
               <div class="min-w-0">
@@ -16410,6 +16804,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       `, false, { closeLabel: "🗺️ 返回地圖" });
       document.getElementById("hub-go-dungeon").addEventListener("click", () => { SFX.click(); openDungeonHub(); });
       document.getElementById("hub-go-vocab-dojo").addEventListener("click", () => { SFX.click(); openVocabDojoHub(); });
+            const dojoHubBtn = document.getElementById("hub-go-en-dojo"); if (dojoHubBtn) dojoHubBtn.addEventListener("click", () => { SFX.click(); openEnglishDojoModal(1); });
       document.getElementById("hub-go-purify").addEventListener("click", () => { SFX.click(); closeModal(); startPurifyMode(); });
       document.getElementById("hub-go-tower").addEventListener("click", () => { SFX.click(); closeModal(); startTowerMode(); });
       document.getElementById("hub-go-tf").addEventListener("click", () => { SFX.click(); openTfLauncher(); });
@@ -16457,7 +16852,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     function startTfGame(subj) {
       stopTfTimer();
       const srcStages = subj === "全五科" ? STAGES : STAGES.filter(s => s.subject === subj);
-      const rawAll = srcStages.flatMap(s => s.questions.map(q => ({ ...q, subject: s.subject })));
+      const rawAll = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
       const filtered = rawAll.filter(q => !isDoubleNegativeQuestion(q.q));
       const pool = shuffle(filtered.length >= 10 ? filtered : rawAll);
       tfState = {
@@ -17981,7 +18376,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const isDouble = tile.type === "double";
       const isRainbow = tile.type === "rainbow";
       const srcStages = tile.subj ? STAGES.filter(s => s.subject === tile.subj) : STAGES;
-      const pool = srcStages.flatMap(s => s.questions.map(q => ({ ...q, subject: s.subject })));
+      const pool = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
       const q = pool[Math.floor(Math.random() * pool.length)];
       const rewardStar = isDouble ? 20 : (isRainbow ? 15 : 10);
       const rewardExp = isDouble ? 25 : 15;
@@ -18120,7 +18515,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const isAll = !subj || subj === "全科" || subj === "全五科" || subj === "數學";
       let srcStages = isAll ? STAGES.filter(s => s.subject !== "數學") : STAGES.filter(s => s.subject === subj);
       if (!srcStages.length) srcStages = STAGES.filter(s => s.subject !== "數學");
-      const rawPool = seededShuffle(srcStages.flatMap(s => s.questions), rng);
+      const rawPool = seededShuffle(srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly)), rng);
       const pairs = [];
       const usedA = new Set();
       const usedQ = new Set();
@@ -19505,6 +19900,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const bank = await loadGradeScript(code);
         CLOUD_GRADE = code;
         STAGES = bank.buildStages(ASSETS);
+        if (typeof resolveHeroStoryInStages === "function") resolveHeroStoryInStages(STAGES);
         const SUBJECT_MONSTER_MAP = {
           "國語": { baseName: "墨水史萊姆", img: ASSETS.slime, bossName: "花墨・彩虹水晶龍" },
           "數學": { baseName: "時鐘機器人", img: ASSETS.robot, bossName: "星算・彩虹水晶龍" },
@@ -23592,7 +23988,11 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       const teaBtn = document.getElementById("btn-room-teaparty");
       if (teaBtn) {
         teaBtn.addEventListener("click", () => {
-          if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% EXP 吧！"); return; }
+          if (state.englishDojo && state.englishDojo.warmupStageId === `${CLOUD_GRADE}_${battle.stage.id}`) {
+        state.englishDojo.warmupStageId = "";
+        grantExp(Math.max(5, Math.round((battle.stage.isBoss ? 25 : 15) * 0.15)));
+      }
+      if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% EXP 吧！"); return; }
           const cbTea = getCollectionBonuses();
           const teaCostNow = cbTea.teaPartyDiscount ? 150 : 200;
           if ((state.stars || 0) < teaCostNow) { showCottageBubble(`⚠️ 辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
@@ -23707,7 +24107,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.29";
+    const APP_VERSION = "v6.5.0";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23821,7 +24221,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.29"></script>
+  <script src="english_arcade.js?v=6.5.0"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
