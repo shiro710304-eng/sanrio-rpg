@@ -189,13 +189,15 @@
     }
     .chalk-note-card {
       position: relative;
+      border-radius: 22px 18px 24px 16px / 18px 24px 16px 22px;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.62), 0 4px 10px -2px rgba(120,72,24,0.13);
       transition: transform 0.22s ease, box-shadow 0.22s ease;
     }
-    .chalk-note-tilt-0 { transform: rotate(-1.05deg); }
-    .chalk-note-tilt-1 { transform: rotate(0.95deg); }
-    .chalk-note-tilt-2 { transform: rotate(-0.65deg); }
+    .chalk-note-tilt-0 { transform: rotate(-1.05deg); border-radius: 24px 18px 22px 16px / 18px 24px 16px 22px; }
+    .chalk-note-tilt-1 { transform: rotate(0.95deg);  border-radius: 18px 24px 17px 23px / 22px 16px 24px 18px; }
+    .chalk-note-tilt-2 { transform: rotate(-0.65deg); border-radius: 21px 23px 18px 24px / 17px 21px 23px 18px; }
     .chalk-note-card.is-liked,
-    .chalk-note-card:hover { transform: rotate(0deg) translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.08); }
+    .chalk-note-card:hover { transform: rotate(0deg) translateY(-2px); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.75), 0 7px 16px -3px rgba(120,72,24,0.18); }
     .chalk-note-pin::before {
       content: "";
       position: absolute;
@@ -1201,7 +1203,7 @@
   </main>
 
   <!-- MODAL -->
-  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-1 sm:p-4">
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-1 sm:p-4 overscroll-none" style="touch-action:none;">
     <div id="modal-card" class="sanrio-card w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
       <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b-2 border-pink-100 bg-pink-50/70">
         <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -1213,7 +1215,7 @@
           <button id="modal-close" class="w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0">✕</button>
         </div>
       </div>
-      <div id="modal-body" class="p-3 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3"></div>
+      <div id="modal-body" class="p-3 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3 overscroll-contain" style="-webkit-overflow-scrolling:touch; touch-action:pan-y;"></div>
     </div>
   </div>
 
@@ -7784,6 +7786,8 @@
           backSpBtn.classList.add("hidden");
         }
       }
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
       const ov = document.getElementById("modal-overlay");
       const card = document.getElementById("modal-card");
       if (ov) {
@@ -7866,6 +7870,8 @@
       previewBgId = null;
       selectedFurnId = null;
       document.getElementById("modal-overlay").classList.add("hidden");
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
     }
 
     let dexFilter = "全部";
@@ -23036,17 +23042,17 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
         else if (p.id === "pet_mint_hamster") speakPhrase = hamEn.en;
         else if (p.id === "pet_chinchilla") speakPhrase = chiEn.en;
         const pLv = (state.ownedMiniPets && state.ownedMiniPets[p.id]) || 1;
-        const pStageTag = pLv >= 5 ? "（👑 滿等皇家夥伴）" : (pLv >= 3 ? "（⚡ 3連擊好麻吉）" : "（🥚 新孵出小跟班）");
+        const pBadge = pLv >= 5 ? "👑 Lv.5" : `Lv.${pLv}`;
         if (!txt) {
-          if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～ ${pStageTag}`;
-          else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！ ${pStageTag}`;
-          else if (p.id === "pet_chinchilla") txt = `咪嗚… ${chiEn.en}（${chiEn.zh}）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。 ${pStageTag}`;
-          else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！ ${pStageTag}`;
-          else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！ ${pStageTag}`;
-          else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！ ${pStageTag}`;
+          if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～`;
+          else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
+          else if (p.id === "pet_chinchilla") txt = `咪嗚… ${chiEn.en}（${chiEn.zh}）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。`;
+          else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！`;
+          else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！`;
+          else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！`;
         }
         notes.push({
-          id: `n_${p.id}`, who: `${p.icon} ${nm}`, av: p.img,
+          id: `n_${p.id}`, who: `${p.icon} ${nm}`, lvBadge: pBadge, av: p.img,
           bg: "#fdf2f8", bd: "#f472b6",
           text: txt, speakPhrase
         });
@@ -23106,14 +23112,14 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
               const tiltCls = `chalk-note-tilt-${nIdx % 3}`;
               const pinCol = n.pin || n.bd || "#f472b6";
               return `
-                <div class="chalk-note-card chalk-note-pin ${tiltCls} ${isLiked ? "is-liked" : ""} p-2.5 pt-3 rounded-2xl border-2 shadow-sm flex items-start gap-2.5 mx-0.5" style="background:${n.bg};border-color:${n.bd};--pin-color:${pinCol};">
-                  <img src="${n.av}" class="w-10 h-10 object-contain shrink-0 rounded-full bg-white/80 p-0.5 border" style="border-color:${n.bd};" alt="avatar" />
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex items-center justify-between gap-1 flex-wrap">
-                      <span class="text-xs font-black text-stone-800">${n.who}</span>
+                <div class="chalk-note-card chalk-note-pin ${tiltCls} ${isLiked ? "is-liked" : ""} p-3 pt-3.5 border-2 flex items-start gap-2.5 mx-0.5" style="background:${n.bg};border-color:${n.bd};--pin-color:${pinCol};">
+                  <img src="${n.av}" class="w-10 h-10 object-contain shrink-0 rounded-full bg-white/85 p-0.5 border" style="border-color:${n.bd};" alt="avatar" />
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex items-center justify-between gap-x-1.5 gap-y-1.5 flex-wrap">
+                      <span class="text-xs font-black text-stone-800 inline-flex items-center gap-1">${n.who}${n.lvBadge ? `<span class="px-1.5 py-0.5 rounded-full bg-white/85 border border-pink-200 text-[10px] font-black text-pink-600 leading-none">${n.lvBadge}</span>` : ""}</span>
                       <div class="flex items-center gap-1 flex-wrap">
-                        ${n.speakPhrase ? `<button data-speak-food="${escapeHtmlSafe(n.speakPhrase)}" class="btn-chalk-food px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-800">🔊 ${escapeHtmlSafe(n.speakPhrase)}</button>` : ""}
-                        <button data-like-id="${n.id}" class="btn-chalk-like px-2 py-0.5 rounded-full border text-[10px] font-black ${isLiked ? "bg-rose-500 border-rose-600 text-white" : "bg-white border-pink-300 text-pink-700"}">${isLiked ? "💖 已讚" : "🤍 按讚"}</button>
+                        ${n.speakPhrase ? `<button data-speak-food="${escapeHtmlSafe(n.speakPhrase)}" class="btn-chalk-food whitespace-nowrap px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-800">🔊 ${escapeHtmlSafe(n.speakPhrase)}</button>` : ""}
+                        <button data-like-id="${n.id}" class="btn-chalk-like whitespace-nowrap px-2 py-0.5 rounded-full border text-[10px] font-black ${isLiked ? "bg-rose-500 border-rose-600 text-white" : "bg-white border-pink-300 text-pink-700"}">${isLiked ? "💖 已讚" : "🤍 按讚"}</button>
                       </div>
                     </div>
                     <div class="text-xs font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(n.text)}</div>
@@ -23124,10 +23130,17 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
 
           <div class="pt-0.5 space-y-1">
             <div class="text-[11px] font-black text-stone-500 text-center">✨ 接下來想跟誰去冒險？（自己選一個吧！）</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-chalk-go-en" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-[11px] font-black">🐾 跟小汪：玩英文單字</button>
-              <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black">${wrongCnt > 0 ? `🐹 跟倉鼠：消滅錯題 (${wrongCnt})` : "🐹 跟倉鼠：打今日雙倍關"}</button>
-            </div>
+            ${(() => {
+              const dogObj = MINI_PETS.find(x => x.id === "pet_hood_dog");
+              const hamObj = MINI_PETS.find(x => x.id === "pet_mint_hamster");
+              const dogLabel = (dogObj && state.ownedMiniPets && state.ownedMiniPets.pet_hood_dog > 0) ? getMiniPetDisplayName(dogObj) : "帕恰狗";
+              const hamLabel = (hamObj && state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0) ? getMiniPetDisplayName(hamObj) : "布丁狗";
+              const hamIcon = (hamObj && state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0) ? "🐹" : "🍮";
+              return `<div class="grid grid-cols-2 gap-2">
+                <button id="btn-chalk-go-en" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-[11px] font-black">🐾 跟${escapeHtmlSafe(dogLabel)}：玩英文單字</button>
+                <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black">${wrongCnt > 0 ? `${hamIcon} 跟${escapeHtmlSafe(hamLabel)}：消滅錯題 (${wrongCnt})` : `${hamIcon} 跟${escapeHtmlSafe(hamLabel)}：打今日雙倍關`}</button>
+              </div>`;
+            })()}
           </div>
         </div>
       `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
@@ -23694,7 +23707,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.28";
+    const APP_VERSION = "v6.4.29";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23808,7 +23821,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.28"></script>
+  <script src="english_arcade.js?v=6.4.29"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
