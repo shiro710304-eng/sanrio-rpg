@@ -3243,13 +3243,14 @@
       winStreak: 0
     };
 
+    const SAVE_SCHEMA_VERSION = 2;
+    let _cloudPushingNow = false;
     let state = loadState();
     let battle = null;
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(defaultState));
     }
-    const SAVE_SCHEMA_VERSION = 2;
     function migrateSave(data) {
       const merged = compactSaveData({ ...cloneDefaultState(), ...(data || {}) });
       // v3.5 無痛遷移：若舊存檔 Lv.50 且累積了舊版 paragonExp，自動轉入 Lv.50 -> Lv.51+ 繼續升級
@@ -3728,7 +3729,6 @@
       return await res.json();
     }
 
-    let _cloudPushingNow = false;
     function updateCloudSyncBadge() {
       const clBtn = document.getElementById("btn-cloud-login");
       if (!clBtn) return;
@@ -23694,7 +23694,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.27";
+    const APP_VERSION = "v6.4.28";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23808,7 +23808,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.27"></script>
+  <script src="english_arcade.js?v=6.4.28"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
