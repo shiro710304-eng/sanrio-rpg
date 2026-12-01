@@ -6598,6 +6598,7 @@
         if (dlg) dlg.classList.add("hidden");
       }
 
+      if (battle) battle.qShownAt = Date.now();
       const optsEl = document.getElementById("q-options");
       const allShortOpts = q.shuffledOpts.every(t => String(t).length <= 7);
       optsEl.className = allShortOpts ? "grid grid-cols-2 gap-2 sm:gap-2.5" : "grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5";
@@ -6660,6 +6661,11 @@
       const q = battle.questions[battle.qIndex];
       const isCorrect = chosenIdx === q.correctIdx;
       battle.lastWrong = !isCorrect;
+      if (!isCorrect && battle.qShownAt && (Date.now() - battle.qShownAt) < 2000) {
+        battle._fastWrongStreak = (battle._fastWrongStreak || 0) + 1;
+      } else if (isCorrect) {
+        battle._fastWrongStreak = 0;
+      }
       const optionButtons = document.querySelectorAll("#q-options button");
 
       optionButtons.forEach((b, i) => {
@@ -7126,6 +7132,7 @@
 
     function finishHeroDefeat() {
       state.winStreak = 0;
+      state.justReturnedFromBattle = { result: "tough", fastWrong: (battle && (battle._fastWrongStreak || 0) >= 2), at: Date.now() };
       saveState();
       const st = battle.stage;
       showModal("💔 英雄級挑戰失敗", `
@@ -7266,11 +7273,19 @@
         const correctQ = Math.max(0, totalQ - (battle.wrongCount || 0));
         const minPass = Math.ceil(totalQ * 0.66);
         if (correctQ < minPass) {
+          state.justReturnedFromBattle = { result: "tough", fastWrong: (battle && (battle._fastWrongStreak || 0) >= 2), at: Date.now() };
           finishStageNotPassed();
           return;
         }
       }
       SFX.win();
+      state.justReturnedFromBattle = {
+        result: "win",
+        streak: (state.winStreak || 0) + 1,
+        wrongCnt: battle ? (battle.wrongCount || 0) : 0,
+        fastWrong: (battle && (battle._fastWrongStreak || 0) >= 2),
+        at: Date.now()
+      };
       if (typeof confetti === "function") {
         confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
       }
@@ -9990,11 +10005,28 @@
       const cid = (state && state.weatherCity) || "new_taipei";
       return COTTAGE_CITIES.find(c => c.id === cid) || COTTAGE_CITIES[0];
     }
+    function resolveSouvenirWishPetId() {
+      const owned = Object.keys(state.ownedMiniPets || {}).filter(id => state.ownedMiniPets[id] > 0);
+      if (!owned.length) return "pochacco";
+      const active = (state.activeMiniPets || []).filter(id => state.ownedMiniPets && state.ownedMiniPets[id] > 0);
+      if (active.includes("pet_hood_dog")) return "pet_hood_dog";
+      if (active.length) return active[0];
+      if (owned.includes("pet_hood_dog")) return "pet_hood_dog";
+      return owned[0];
+    }
+    function getSouvenirWishPetName(petId) {
+      if (petId === "pochacco") return "帕恰狗";
+      const p = MINI_PETS.find(x => x.id === petId);
+      return p ? getMiniPetDisplayName(p) : "帕恰狗";
+    }
     function ensurePetWishState() {
       const today = getTodayStr();
       const fw = getTodayFoodWord();
+      const targetPetId = resolveSouvenirWishPetId();
       if (!state.cottageSouvenirWish || state.cottageSouvenirWish.date !== today) {
-        state.cottageSouvenirWish = { date: today, petId: "pet_hood_dog", itemEn: fw.en, itemZh: fw.zh, itemIcon: fw.icon, accepted: false, fulfilled: false, claimed: false };
+        state.cottageSouvenirWish = { date: today, petId: targetPetId, itemEn: fw.en, itemZh: fw.zh, itemIcon: fw.icon, accepted: false, fulfilled: false, claimed: false };
+      } else if (state.cottageSouvenirWish.petId !== "pochacco" && !(state.ownedMiniPets && state.ownedMiniPets[state.cottageSouvenirWish.petId] > 0)) {
+        state.cottageSouvenirWish.petId = targetPetId;
       }
       return state.cottageSouvenirWish;
     }
@@ -10059,9 +10091,486 @@
       }
     }
 
+    function getCottageMoodContext() {
+      const today = getTodayStr();
+      const note = (state.chalkOwnerNote && state.chalkOwnerNote.date === today && state.chalkOwnerNote.text) ? state.chalkOwnerNote.text : "";
+      const lowKeywords = ["累", "煩", "難過", "生氣", "哭", "考不好", "不想", "討厭", "壓力", "討抱", "低落"];
+      const noteLow = lowKeywords.some(k => note.includes(k));
+      const ret = state.justReturnedFromBattle;
+      const recentRet = (ret && ret.at && (Date.now() - ret.at) < 600000) ? ret : null;
+      const retTough = !!(recentRet && (recentRet.result === "tough" || recentRet.result === "retreat" || recentRet.fastWrong));
+      const retWin = !!(recentRet && recentRet.result === "win");
+      const hr = new Date().getHours();
+      const isNight = (hr >= 21 || hr < 7);
+      const comfortShown = window._cottageComfortShownCount || 0;
+      const inCottageMs = Date.now() - (window._cottageEnteredAt || Date.now());
+      const idleMs = Date.now() - (window._cottageLastUserInteractAt || Date.now());
+      const didHomeCare = (state.lastPurinWakeDate === today || state.chalkLikeRewardDate === today);
+      return {
+        isLowMood: (noteLow || retTough) && comfortShown < 2,
+        noteLow,
+        retTough,
+        retWin,
+        recentRet,
+        isNight,
+        inCottageMs,
+        idleMs,
+        didHomeCare
+      };
+    }
+
+    function build260CottageSkits(ctx, petById, fw, rf1, rf2) {
+      const cinOk = !!state.cinnamonUnlocked;
+      const wId = state.activeWeather || "none";
+      const hasFurn = (state.placedFurniture || []).length >= 3;
+      const streak = state.winStreak || 0;
+      const threeDogPool = [];
+      const petPool = [];
+      const pushSkit = (pool, id, l1, l2, tags = []) => { pool.push({ id, l1, l2, tags }); };
+
+      // === ① 三狗純舒壓日常 + 無厘頭耍寶 + 互動小引導 (70 組) ===
+      const dogPure = [
+        ["🍮 布丁狗：今天的沙發好像特別軟…", "🐾 帕恰狗：那是因為你剛剛又在上面滾了兩圈吧！"],
+        ["🐾 帕恰狗：我剛剛數了天上的雲，一共有七朵！", "🍮 布丁狗：第八朵被我誤看成棉花糖了啦～"],
+        ["🍮 布丁狗：咦？我的貝雷帽不見了！", "🐾 帕恰狗：哈哈！它一直好端端戴在你頭上喔！"],
+        ["🐾 帕恰狗：你看！我會單腳站著轉圈圈！", "🍮 布丁狗：轉太快會變小陀螺喔，慢一點啦～"],
+        ["🍮 布丁狗：肚子咕嚕咕嚕叫了…", "🐾 帕恰狗：剛才明明才吃過點心耶！"],
+        ["🐾 帕恰狗：我發現地板有一塊陽光特別暖！", "🍮 布丁狗：那塊歸我睡午覺，旁邊那塊留給你～"],
+        ["🍮 布丁狗：為什麼我的耳朵左右邊一樣軟呢？", "🐾 帕恰狗：因為兩邊都裝滿了布丁的幸福感呀！"],
+        ["🐾 帕恰狗：要不要來比賽誰眨眼睛比較慢？", "🍮 布丁狗：我…（閉上眼睛睡著了）"],
+        ["🍮 布丁狗：剛才好像聽到窗外有小鳥在唱歌。", "🐾 帕恰狗：牠們一定是在稱讚我們小屋很溫馨！"],
+        ["🐾 帕恰狗：我剛才追自己的尾巴轉了三圈！", "🍮 布丁狗：結果頭暈暈的對不對，快坐下休息～"],
+        ["🍮 布丁狗：如果下雨天不能出門，在屋裡發呆也很棒。", "🐾 帕恰狗：我們還可以一起排排坐看窗外！"],
+        ["🐾 帕恰狗：猜猜看我左手藏了什麼？", "🍮 布丁狗：一定是藏了一顆沒分給我的小餅乾！"],
+        ["🍮 布丁狗：今天想當一顆靜靜不動的焦糖布丁…", "🐾 帕恰狗：那我就在旁邊當守護布丁的小衛兵！"],
+        ["🐾 帕恰狗：剛才風吹過來，我的耳朵差點飛起來！", "🍮 布丁狗：還好你有抓緊地板，不然就要飛去外太空了～"],
+        ["🍮 布丁狗：點一下我的肚子看看會發生什麼事？", "🐾 帕恰狗：嘿嘿，小主人快試試看布丁狗的軟肚子！"],
+        ["🐾 帕恰狗：好想跟小主人擊掌喔！點一下我吧～", "🍮 布丁狗：擊掌完記得也摸摸我的頭喔！"],
+        ["🍮 布丁狗：如果家具擺成迷宮，我們會不會迷路？", "🐾 帕恰狗：不會啦，跟著點心的香味走就找得到出口！"],
+        ["🐾 帕恰狗：我覺得今天的小屋亮晶晶的！", "🍮 布丁狗：因為小主人把這裡整理得超溫暖呀～"],
+        ["🍮 布丁狗：剛才夢到我們在海邊吃香蕉冰…", "🐾 帕恰狗：哇！那我也要分一口才行！"],
+        ["🐾 帕恰狗：你覺得我跑得比較快，還是雲飄得比較快？", "🍮 布丁狗：風大的時候雲會贏，沒風的時候你一定贏！"],
+        ["🍮 布丁狗：偷偷告訴你，我最喜歡軟綿綿的抱枕。", "🐾 帕恰狗：我也喜歡！靠在一起超舒服的～"],
+        ["🐾 帕恰狗：今天有記得喝溫開水嗎？", "🍮 布丁狗：有喔！喝完水肚子暖暖的超舒服！"],
+        ["🍮 布丁狗：我把最喜歡的點心偷偷留了一半。", "🐾 帕恰狗：是留給我的嗎？還是留給小主人的？"],
+        ["🐾 帕恰狗：跳高高！差一點點就摸到天花板了！", "🍮 布丁狗：小心別撞到頭喔，落地要站穩～"],
+        ["🍮 布丁狗：有時候什麼都不做、放空一下，也是超棒的行程。", "🐾 帕恰狗：對呀！發呆冠軍就是我們兩個！"],
+        ["🐾 帕恰狗：我剛才好像看到一隻隱形蝴蝶飛過去！", "🍮 布丁狗：真的嗎？牠是不是停在你的鼻子上？"],
+        ["🍮 布丁狗：如果可以選一種魔法，你想要哪一種？", "🐾 帕恰狗：我想要一秒變出十根香蕉冰淇淋的魔法！"],
+        ["🐾 帕恰狗：等一下我們來玩躲貓貓好不好？", "🍮 布丁狗：好呀，但我這麼圓會不會一下就被找到？"],
+        ["🍮 布丁狗：今天的小屋安靜得剛剛好。", "🐾 帕恰狗：聽得到我們輕輕呼吸的聲音呢～"],
+        ["🐾 帕恰狗：小主人拖動我們換位子的時候，好像在坐雲霄飛車！", "🍮 布丁狗：對呀！輕輕飛起來超好玩的～"],
+        ["🍮 布丁狗：我想把這份悠閒的心情存進小豬撲滿裡。", "🐾 帕恰狗：那我們每天都能拿出快樂來用！"],
+        ["🐾 帕恰狗：剛才地板滑滑的，我差點演出一個大劈腿！", "🍮 布丁狗：還好你有練過體操，姿勢一百分～"],
+        ["🍮 布丁狗：今天不想趕時間，慢慢走就好。", "🐾 帕恰狗：好喔！我也陪你用散步的速度走～"],
+        ["🐾 帕恰狗：為什麼布丁狗的帽子永遠不會掉下來？", "🍮 布丁狗：這是秘密！大概是因為它也很喜歡我吧～"],
+        ["🍮 布丁狗：小主人今天看起來很棒喔！", "🐾 帕恰狗：對呀，每次看到他進小屋我就覺得好安心！"],
+        ["🐾 帕恰狗：我剛才練習了一個超帥氣的空翻！", "🍮 布丁狗：我有看到喔！落地時還帶出一陣小旋風～"],
+        ["🍮 布丁狗：如果雲朵可以吃，不知道是什麼口味？", "🐾 帕恰狗：一定是香草牛奶口味的棉花糖！"],
+        ["🐾 帕恰狗：今天心情好嗎？我們隨時都在這裡陪你喔！", "🍮 布丁狗：對呀，想聊天的時候隨時點我們一下～"],
+        ["🍮 布丁狗：剛才打了一個大呵欠，結果眼角冒出一顆小淚珠。", "🐾 帕恰狗：那是幸福的瞌睡蟲在跟你打招呼啦！"],
+        ["🐾 帕恰狗：你看！我們兩個站在一起剛好一黃一白！", "🍮 布丁狗：就像香草冰淇淋配焦糖布丁一樣搭！"],
+        ["🍮 布丁狗：如果太專心看螢幕，記得眨眨眼睛喔。", "🐾 帕恰狗：看一看遠方的窗外再回來跟我們玩！"],
+        ["🐾 帕恰狗：今天屋頂上的風好像在吹口哨耶！", "🍮 布丁狗：牠一定是在幫我們伴奏啦～"],
+        ["🍮 布丁狗：我剛剛想到一個冷笑話，但講到一半自己忘記了。", "🐾 帕恰狗：哈哈，看你一臉呆呆的就已經很好笑了！"],
+        ["🐾 帕恰狗：我把快樂折成小紙飛機射給小主人！", "🍮 布丁狗：咻～精準降落在心裡囉！"],
+        ["🍮 布丁狗：這間小屋越來越有家的感覺了。", "🐾 帕恰狗：因為有我們大家一起住呀！"],
+        ["🐾 帕恰狗：我剛剛發明了一個新舞步叫「抖耳朵搖擺舞」！", "🍮 布丁狗：等等…我的耳朵太重了搖不起來啦！"],
+        ["🍮 布丁狗：如果把所有抱枕疊起來，能不能蓋成一座小城堡？", "🐾 帕恰狗：可以！而且是摔進去完全不會痛的軟軟城堡！"],
+        ["🐾 帕恰狗：剛才窗邊有片落葉飄下來，我以為是餅乾差點咬下去！", "🍮 布丁狗：哈哈！你跟小汪一樣愛吃耶！"],
+        ["🍮 布丁狗：今天想挑戰「一分鐘不眨眼」…", "🐾 帕恰狗：才三秒鐘你的眼睛就瞇成一條線了啦！"],
+        ["🐾 帕恰狗：你看！我可以把小星星頂在頭上五秒鐘！", "🍮 布丁狗：哇～平衡感太好了吧！"],
+        ["🍮 布丁狗：如果世界上有一種雲叫「焦糖雲」，我一定每天仰望天空。", "🐾 帕恰狗：那下雨的時候不就會下甜甜的糖漿雨？"],
+        ["🐾 帕恰狗：剛才在桌腳邊發現一顆好圓好光滑的小石子！", "🍮 布丁狗：送給小主人當今天的幸運石好不好？"],
+        ["🍮 布丁狗：有時候坐在地板上發呆，時間過得特別慢好舒服。", "🐾 帕恰狗：這叫做「幸福暫停鍵」喔！"],
+        ["🐾 帕恰狗：猜猜看今天誰最先起床？", "🍮 布丁狗：一定不是我…我賴床賴了十分鐘才滾起來～"],
+        ["🍮 布丁狗：如果我戴兩頂貝雷帽會不會看起來更聰明？", "🐾 帕恰狗：會看起來像一個雙層焦糖布丁！"],
+        ["🐾 帕恰狗：我剛才對著鏡子比了個鬼臉，自己被自己嚇一跳！", "🍮 布丁狗：哈哈，你怎麼連自己都嚇得到啦！"],
+        ["🍮 布丁狗：小主人來摸摸我們的時候，頭頂都暖呼呼的。", "🐾 帕恰狗：像被太陽輕輕抱住一樣！"],
+        ["🐾 帕恰狗：要是我們能變小鑽進茶杯裡泡澡一定很有趣！", "🍮 布丁狗：我要泡溫溫的焦糖牛奶浴～"],
+        ["🍮 布丁狗：剛剛風吹動窗簾，我以為有人在跟我揮手。", "🐾 帕恰狗：我也常常對著樹葉招手呢！"],
+        ["🐾 帕恰狗：來比賽誰能先把臉頰鼓得像包子！", "🍮 布丁狗：這題我不用比賽就已經先贏一半了吧？"],
+        ["🍮 布丁狗：今天的小點心盤子擦得好亮喔，可以當鏡子照了！", "🐾 帕恰狗：因為布丁狗每次都舔得乾乾淨淨嘛～"],
+        ["🐾 帕恰狗：我剛才在心裡偷偷幫小主人放了一場煙火！", "🍮 布丁狗：砰砰！雖然看不見，但心裡亮晶晶的！"],
+        ["🍮 布丁狗：如果這間小屋是一艘太空船，我們要飛去哪裡？", "🐾 帕恰狗：飛去只有週末跟點心的快樂星球！"],
+        ["🐾 帕恰狗：剛才打噴嚏把前面的灰塵全部吹飛了！哈啾！", "🍮 布丁狗：哇～這招叫作帕恰狗空氣清淨機嗎？"],
+        ["🍮 布丁狗：點一下我或是帕恰狗，看看我們會冒出什麼可愛貼紙！", "🐾 帕恰狗：每次冒出來的貼紙都不太一樣喔～"],
+        ["🐾 帕恰狗：我剛才練習用兩隻耳朵一起拍手！", "🍮 布丁狗：啪嗒啪嗒～聽起來像蝴蝶在拍翅膀！"],
+        ["🍮 布丁狗：如果把煩惱寫在沙子上，海浪一來就會全部沖走。", "🐾 帕恰狗：那我就負責在旁邊幫你踩平沙子！"],
+        ["🐾 帕恰狗：今天覺得自己跑起來像一陣風！呼～", "🍮 布丁狗：小心別跑太快把我的帽子吹飛囉！"],
+        ["🍮 布丁狗：偶爾在房間裡慢慢散步，也能發現平時沒注意的小角落。", "🐾 帕恰狗：對呀，換個角度看世界常常會有驚喜！"],
+        ["🐾 帕恰狗：我把今天的開心折成一顆星星放進口袋裡！", "🍮 布丁狗：等一下分一半給來找我們的小主人吧！"]
+      ];
+      dogPure.forEach((p, i) => pushSkit(threeDogPool, `dp_${i}`, p[0], p[1], ["normal"]));
+
+      if (cinOk) {
+        const cinPure = [
+          ["☁️ 大耳狗：剛才飛過屋頂時，看到一朵長得像布丁的雲！", "🍮 布丁狗：真的嗎？快幫我留一口，別讓風吹散了！"],
+          ["☁️ 大耳狗：我的大耳朵今天差點被風吹成螺旋槳～", "🐾 帕恰狗：哈哈！這樣你就能載我們一起兜風了！"],
+          ["🍮 布丁狗：大耳狗的毛摸起來跟棉花糖一樣軟。", "☁️ 大耳狗：那是因為我每天都曬很多溫柔的太陽呀～"],
+          ["🐾 帕恰狗：大耳狗在半空中轉圈圈超帥的！", "☁️ 大耳狗：你也可以喔，只是跳起來要小心別跌倒～"],
+          ["☁️ 大耳狗：我帶了一點肉桂捲的香氣回小屋囉。", "🍮 布丁狗：哇！難怪剛剛覺得空氣甜絲絲的！"],
+          ["☁️ 大耳狗：有時候從高空往下看，小屋看起來像一顆小糖果。", "🐾 帕恰狗：裡面還住著全世界最可愛的三隻小狗！"],
+          ["🍮 布丁狗：大耳狗飛累了記得下來喝口茶喔。", "☁️ 大耳狗：謝謝布丁狗，這杯茶暖呼呼的！"],
+          ["☁️ 大耳狗：點一下我正在飛的樣子，我會跟你打招呼喔！", "🐾 帕恰狗：小主人快趁大耳狗飛起來的時候點他！"],
+          ["🐾 帕恰狗：大耳狗，你的尾巴捲捲的好可愛喔！", "☁️ 大耳狗：嘿嘿，這可是肉桂捲造型的招牌喔～"],
+          ["☁️ 大耳狗：今天的天空藍藍的，看了心情都變好。", "🍮 布丁狗：而且還有大耳狗陪我們，幸福加倍！"],
+          ["☁️ 大耳狗：剛才雲端上有小精靈託我帶祝福給小主人。", "🐾 帕恰狗：他說小主人今天一定會有好事發生對吧！"],
+          ["🍮 布丁狗：三個人排排坐一起唱歌的時候最熱鬧了！", "☁️ 大耳狗：下次還要一起開更大場的演唱會喔！"],
+          ["☁️ 大耳狗：我喜歡安靜地飄在大家旁邊守護大家。", "🐾 帕恰狗：有你在空中巡邏，我們覺得超安心的！"],
+          ["🍮 布丁狗：大耳狗耳朵這麼大，冬天應該不會冷吧？", "☁️ 大耳狗：可以當作隨身小圍巾喔，分你蓋一半！"],
+          ["🐾 帕恰狗：大耳狗我們來比誰先摸到天花板的星星！", "☁️ 大耳狗：這局我輕輕拍一下耳朵就贏了喔～"],
+          ["☁️ 大耳狗：小屋裡亮亮的燈光，從雲端一眼就看得到。", "🍮 布丁狗：那是我們等你回家的訊號燈呀！"],
+          ["☁️ 大耳狗：如果遇到風很大的日子，記得抓緊夢想喔！", "🐾 帕恰狗：還有抓緊布丁狗的手！"],
+          ["🍮 布丁狗：大耳狗的聲音總是輕輕柔柔的。", "☁️ 大耳狗：因為怕吵到正在睡午覺的布丁狗呀～"],
+          ["🐾 帕恰狗：我們三個組成「三狗快樂小隊」吧！", "☁️ 大耳狗：好呀！隊長今天想要先發呆還是先散步？"],
+          ["☁️ 大耳狗：偷偷在雲上寫了小主人的名字呢。", "🍮 布丁狗：哇，連天空都知道他是我們最好的朋友！"],
+          ["☁️ 大耳狗：等一下我們一起喝熱可可聊聊天吧！", "🐾 帕恰狗：我還要配一塊熱騰騰的餅乾！"],
+          ["🍮 布丁狗：有大耳狗在，小屋的氣氛變得好夢幻。", "☁️ 大耳狗：大家在一起的地方就是最夢幻的基地！"],
+          ["🐾 帕恰狗：大耳狗剛才飛過去的時候帶過一陣香香的風！", "☁️ 大耳狗：那是剛剛經過花園沾到的花香味喔～"],
+          ["☁️ 大耳狗：今天也謝謝小主人來看我們。", "🍮 布丁狗：能每天在小屋見面真的很棒！"],
+          ["☁️ 大耳狗：如果累了就閉上眼睛聽聽微風的聲音吧。", "🐾 帕恰狗：我們就在旁邊安靜地陪著你～"]
+        ];
+        cinPure.forEach((p, i) => pushSkit(threeDogPool, `dc_${i}`, p[0], p[1], ["normal"]));
+      }
+
+      // === ② 三狗角色英文輕融入 (45 組) ===
+      const dogEnglish = [
+        ["🍮 布丁狗：今天的小屋好 cozy（溫暖舒適）喔～", "🐾 帕恰狗：對呀，待在這裡整個人都鬆下來了！"],
+        ["🍮 布丁狗：好想蓋著小毯子來個短短的 nap（小睡）…", "🐾 帕恰狗：睡醒再跟我說你夢到了什麼好吃的！"],
+        ["🍮 布丁狗：大家一起坐著 relax（放鬆）一下吧！", "🐾 帕恰狗：深呼吸一口氣，肩膀放輕鬆～"],
+        ["🍮 布丁狗：這塊點心聞起來好 sweet（甜甜的）喔！", "🐾 帕恰狗：連空氣都變得甜滋滋的了！"],
+        ["🍮 布丁狗：眼皮重重的，有點 sleepy（想睡覺）了…", "🐾 帕恰狗：那就先靠在沙發上瞇一下吧！"],
+        ["🍮 布丁狗：我的抱枕摸起來好 soft（軟綿綿）喔。", "🐾 帕恰狗：跟布丁狗的臉頰一樣軟乎乎的！"],
+        ["🍮 布丁狗：今天把頭靠在 pillow（枕頭）上發呆最棒了。", "🐾 帕恰狗：你根本是枕頭代言人吧！"],
+        ["🍮 布丁狗：這條小 blanket（毯子）蓋起來好暖和。", "🐾 帕恰狗：我也想鑽進去取暖一秒鐘！"],
+        ["🍮 布丁狗：偶爾當一隻 lazy（懶洋洋）的小狗也不錯呀。", "🐾 帕恰狗：只要開心，懶洋洋一整天也很可愛！"],
+        ["🍮 布丁狗：有大家在，心裡覺得好 warm（溫暖）喔。", "🐾 帕恰狗：這就是秘密基地最棒的魔法！"],
+        ["🍮 布丁狗：我們一起 snuggle（窩在一起）取暖吧！", "🐾 帕恰狗：貼緊緊的！好有安全感喔～"],
+        ["🍮 布丁狗：剛才做了一個好棒的 dream（夢）喔！", "🐾 帕恰狗：一定又是夢到跟小主人一起去野餐對不對！"],
+        ["🍮 布丁狗：今天的焦糖 pudding（布丁）特別滑順！", "🐾 帕恰狗：看你吃得一臉滿足我也好開心！"],
+        ["🍮 布丁狗：剛烤好的點心真的好 yummy（好吃）！", "🐾 帕恰狗：下次還要跟小主人一起分享！"],
+        ["🍮 布丁狗：慢慢來，不需要 hurry（急忙）喔。", "🐾 帕恰狗：對呀！照自己的步調走最舒服！"],
+        ["🐾 帕恰狗：來！先一起 stretch（伸展）一下手臂！", "🍮 布丁狗：嗯～拉一拉筋骨果然清醒多了！"],
+        ["🐾 帕恰狗：窗外吹進來的空氣好 fresh（清新）喔！", "🍮 布丁狗：深呼吸一口，整個人都神清氣爽！"],
+        ["🐾 帕恰狗：今天感覺是個超 sunny（晴朗）的好日子！", "🍮 布丁狗：就算外面下雨，你在的時候心裡也是晴天！"],
+        ["🐾 帕恰狗：我每天早上都會在原地 jog（慢跑）十步！", "🍮 布丁狗：我在旁邊幫你鼓掌就是最好的運動了～"],
+        ["🐾 帕恰狗：好想在草地上輕鬆地 walk（散步）喔！", "🍮 布丁狗：那我們就用最慢的速度散步吧！"],
+        ["🐾 帕恰狗：睡飽飽之後覺得充滿了 energy（活力）！", "🍮 布丁狗：把這份活力分一點給正在看我們的小主人！"],
+        ["🐾 帕恰狗：看我原地 jump（跳躍）！嘿咻！", "🍮 布丁狗：跳得好高！小心落地要穩穩的喔～"],
+        ["🐾 帕恰狗：假日時最喜歡去 park（公園）追蝴蝶了！", "🍮 布丁狗：那我就負責在樹蔭下的野餐墊等你們！"],
+        ["🐾 帕恰狗：大家一起為彼此 cheer（歡呼加油）吧！", "🍮 布丁狗：耶～今天的小夥伴們最棒了！"],
+        ["🐾 帕恰狗：小主人今天看起來特別 lucky（幸運）喔！", "🍮 布丁狗：因為有我們幫他集滿了好運氣呀！"],
+        ["🐾 帕恰狗：這顆小星星亮晶晶的好 shiny（閃亮）！", "🍮 布丁狗：跟小主人努力時候的眼神一樣亮！"],
+        ["🐾 帕恰狗：好想去未知的草叢 explore（探索）一下！", "🍮 布丁狗：記得有好玩的新發現要回來告訴我喔～"],
+        ["🐾 帕恰狗：小主人其實是一個很 brave（勇敢）的冒險家！", "🍮 布丁狗：對呀，每次都能從頭堅持到最後呢！"],
+        ["🐾 帕恰狗：最喜歡香蕉口味的 ice cream（冰淇淋）了！", "🍮 布丁狗：冰冰涼涼的，夏天吃一定超爽快！"],
+        ["🐾 帕恰狗：我們隨時準備好為你 smile（微笑）喔！", "🍮 布丁狗：希望看到我們的時候你也會跟著笑出來～"],
+        ["🍮 布丁狗：泡一杯熱茶配一點 honey（蜂蜜）最療癒了。", "🐾 帕恰狗：喝完喉嚨暖呼呼的！"],
+        ["🐾 帕恰狗：今天微風吹起來真 gentle（溫柔），好適合散步。", "🍮 布丁狗：我們就慢慢走到窗邊看風景吧！"],
+        ["🍮 布丁狗：希望你今天的心裡像晴天一樣 bright（明亮）！", "🐾 帕恰狗：如果有烏雲，我們幫你一起吹散！"],
+        ["🐾 帕恰狗：偶爾在日記寫下一件 happy（開心）的小事很棒喔！", "🍮 布丁狗：比如今天在小屋看到我們對吧～"],
+        ["🍮 布丁狗：這個角落安靜又 safe（安全），是我最愛的秘密據點。", "🐾 帕恰狗：也是專屬於小主人的安全基地！"]
+      ];
+      dogEnglish.forEach((p, i) => pushSkit(threeDogPool, `de_${i}`, p[0], p[1], ["en"]));
+
+      if (cinOk) {
+        const cinEnglish = [
+          ["☁️ 大耳狗：吹到一陣好溫柔的 breeze（微風）喔～", "🍮 布丁狗：連耳朵都被風輕輕梳順了！"],
+          ["☁️ 大耳狗：天上的雲看起來好 fluffy（蓬鬆軟綿）！", "🐾 帕恰狗：好像剛打發好的鮮奶油喔！"],
+          ["☁️ 大耳狗：我最喜歡坐在這朵軟軟的 cloud（雲朵）上了。", "🍮 布丁狗：感覺比彈簧床還要舒服十倍！"],
+          ["☁️ 大耳狗：雨停之後說不定會看到 rainbow（彩虹）喔！", "🐾 帕恰狗：七種顏色掛在天空一定超級漂亮！"],
+          ["☁️ 大耳狗：小屋裡現在好 peaceful（平靜祥和）呀～", "🍮 布丁狗：讓人忍不住想靜靜喝一杯熱茶。"],
+          ["☁️ 大耳狗：對待自己也要用最 gentle（溫柔）的方式喔。", "🐾 帕恰狗：對呀，不要對自己太嚴格！"],
+          ["☁️ 大耳狗：輕輕地 float（飄浮）在半空中真自在。", "🍮 布丁狗：看得我也好想借一對翅膀飛起來看看！"],
+          ["☁️ 大耳狗：今天的 sky（天空）像洗過一樣乾淨。", "🐾 帕恰狗：好想把這片藍藍的天空畫下來！"],
+          ["☁️ 大耳狗：經過小巷的 bakery（麵包店）時香味飄好遠～", "🍮 布丁狗：那我們等一下也來烤點小點心吧！"],
+          ["☁️ 大耳狗：剛泡好的熱茶加了一點點 cinnamon（肉桂）喔。", "🐾 帕恰狗：聞起來香香暖暖的，好特別的味道！"],
+          ["☁️ 大耳狗：晚上的 starry（繁星點點的）夜空好療癒。", "🍮 布丁狗：每一顆星星都在對我們眨眼睛呢～"],
+          ["☁️ 大耳狗：聽見微風在耳邊輕輕地 whisper（輕聲細語）。", "🐾 帕恰狗：它在說今天的小主人最可愛了對吧！"],
+          ["☁️ 大耳狗：這裡好 quiet（安靜），連心跳聲都聽得到。", "🍮 布丁狗：安靜放空的時光真的好珍貴呀～"],
+          ["☁️ 大耳狗：遠方的 horizon（地平線）閃著金色的光。", "🐾 帕恰狗：看起來就像明天的希望一樣閃亮！"],
+          ["☁️ 大耳狗：希望小主人今天的心情也像雲一樣 light（輕盈）。", "🍮 布丁狗：把重重的煩惱全部放下來交給我們！"]
+        ];
+        cinEnglish.forEach((p, i) => pushSkit(threeDogPool, `dce_${i}`, p[0], p[1], ["en"]));
+      }
+
+      // === ③ 三狗 × 6 隻小寵物混搭日常 (75 組: 三狗帶寵物進 threeDogPool, 小寵物之間進 petPool) ===
+      if (petById.pet_hood_dog) {
+        const dog = petById.pet_hood_dog.name;
+        const hdMix = [
+          [`🐾 ${dog}：我想吃 ${rf1.en}（${rf1.zh}）跟 ${fw.en}！`, `🍮 布丁狗：看你這麼餓，我這塊小餅乾先分你一半！`],
+          [`🍮 布丁狗：${dog}的棕白小帽帽看起來好暖喔～`, `🐾 ${dog}：嘿嘿！這是跟布丁狗同款的溫暖帽帽，汪！`],
+          [`🐾 帕恰狗：${dog}！我們一起去院子跑兩圈好不好？`, `🐾 ${dog}：好呀！跑完回來再吃一份 ${rf2.icon} ${rf2.en}！`],
+          [`🐾 ${dog}：這個「${rf2.zh}」的英文叫做 ${rf2.en} 喔！`, `🐾 帕恰狗：哇！${dog}根本是我們的美食小百科！`],
+          [`🐾 ${dog}：聞起來好像有剛出爐點心的香味…`, `🍮 布丁狗：被你發現了！我剛把點心藏在盤子後面～`],
+          [`🐾 帕恰狗：${dog}鼻子好靈喔，什麼東西藏起來都逃不過！`, `🐾 ${dog}：只要跟吃有關的事，我永遠都是第一名！`],
+          [`🐾 ${dog}：主人剛剛有誇獎我嗎？尾巴停不下來啦！`, `🍮 布丁狗：有喔，大家都很喜歡這麼有精神的 ${dog}！`]
+        ];
+        hdMix.forEach((p, i) => pushSkit(threeDogPool, `mhd_${i}`, p[0], p[1], ["pet"]));
+        if (cinOk) {
+          pushSkit(threeDogPool, "mhd_c1", `☁️ 大耳狗：${dog}想不想試試肉桂捲配 ${fw.en}？`, `🐾 ${dog}：聽起來超讚的！我先流口水囉，汪！`, ["pet"]);
+        }
+      }
+      if (petById.pet_mint_hamster) {
+        const ham = petById.pet_mint_hamster.name;
+        const hmMix = [
+          [`🐹 ${ham}：Good morning! 今天也請多指教喔！`, `🍮 布丁狗：${ham}每天都這麼有禮貌，讓人心情好好～`],
+          [`🐹 ${ham}：我覺得布丁狗圓滾滾的跟我好像！`, `🍮 布丁狗：哈哈！我們都是圓圓可愛系的代表！`],
+          [`🐾 帕恰狗：${ham}跑起來小小隻的像一顆薄荷糖球！`, `🐹 ${ham}：嘿嘿～我跑起來可是不會輸給帕恰狗的喔！`],
+          [`🐹 ${ham}：You can do it! 慢慢來沒關係喔～`, `🐾 帕恰狗：聽了 ${ham}的鼓勵，整個人都安心下來了！`],
+          [`🐹 ${ham}：我把瓜子收在兩邊臉頰裡，鼓鼓的可愛嗎？`, `🍮 布丁狗：超可愛！好像塞了兩顆小麻糬～`],
+          [`🐹 ${ham}：Good job! 主人每天都有很認真照顧我們耶。`, `🐾 帕恰狗：我們也要每天幫主人打氣！`],
+          [`🍮 布丁狗：${ham}的薄荷色緞帶今天綁得好整齊！`, `🐹 ${ham}：謝謝隊長！這是特別為主人綁的喔～`]
+        ];
+        hmMix.forEach((p, i) => pushSkit(threeDogPool, `mhm_${i}`, p[0], p[1], ["pet"]));
+        if (cinOk) {
+          pushSkit(threeDogPool, "mhm_c1", `☁️ 大耳狗：${ham}要不要搭我的雲朵電梯看看高空？`, `🐹 ${ham}：哇！從上面看基地好像小娃娃屋喔！`, ["pet"]);
+        }
+      }
+      if (petById.pet_chinchilla) {
+        const chi = petById.pet_chinchilla.name;
+        const chMix = [
+          [`💜 ${chi}：咪嗚…（輕輕遞出暖暖小圍巾）`, `🍮 布丁狗：哇～${chi}的圍巾好軟好暖喔，謝謝你！`],
+          [`🐾 帕恰狗：${chi}的大尾巴好像一朵紫色的雲！`, `💜 ${chi}：…嗯，帕恰狗冷的時候可以借你蓋喔。`],
+          [`💜 ${chi}：Thank you!（謝謝）今天大家都很溫柔…`, `🍮 布丁狗：因為小屋裡有 ${chi}在，氣氛特別安詳呢～`],
+          [`💜 ${chi}：咪嗚… Take care!（小心保重）記得多喝水喔。`, `🐾 帕恰狗：收到！我現在就去喝一大口！`],
+          [`💜 ${chi}：安靜待在角落看大家玩，就覺得好幸福。`, `🍮 布丁狗：隨時都可以靠過來一起曬太陽喔～`],
+          [`💜 ${chi}：Sweet dreams! 祝大家每天都有甜甜的美夢。`, `🐾 帕恰狗：有 ${chi}祝福，今晚一定一覺到天亮！`]
+        ];
+        chMix.forEach((p, i) => pushSkit(threeDogPool, `mch_${i}`, p[0], p[1], ["pet"]));
+        if (cinOk) {
+          pushSkit(threeDogPool, "mch_c1", `☁️ 大耳狗：我幫 ${chi}擋住刺眼的陽光囉！`, `💜 ${chi}：咪嗚！（開心輕輕搖晃大尾巴）`, ["pet"]);
+        }
+      }
+      if (petById.pet_berry_cat) {
+        const cat = petById.pet_berry_cat.name;
+        const bcMix = [
+          [`🐱 ${cat}：哼、我才不是故意坐在布丁狗旁邊的！`, `🍮 布丁狗：知道啦～我也最喜歡 ${cat}坐在我旁邊喔～`],
+          [`🐱 ${cat}：你看！我剛剛在沙發底下找到一顆亮晶晶石頭！`, `🐾 帕恰狗：哇！${cat}的尋寶雷達果然名不虛傳！`],
+          [`🐱 ${cat}：我的草莓帽是不是全基地最可愛的？`, `🍮 布丁狗：是是是，跟我的貝雷帽並列第一名喔！`],
+          [`🐱 ${cat}：Lucky! 今天鈴鐺響得好清脆，一定有好事！`, `🐾 帕恰狗：小主人今天一定會超順心的！`],
+          [`🐱 ${cat}：帕恰狗跑那麼快，小心別踩到我的尾巴喔！`, `🐾 帕恰狗：哈哈抱歉抱歉！我有特別繞過去啦～`]
+        ];
+        bcMix.forEach((p, i) => pushSkit(threeDogPool, `mbc_${i}`, p[0], p[1], ["pet"]));
+      }
+      if (petById.pet_cloud_duck) {
+        const duck = petById.pet_cloud_duck.name;
+        const cdMix = [
+          [`🐤 ${duck}：呱呱！我今天是小屋的首席啦啦隊長！`, `🐾 帕恰狗：太好了！那我們一起跳一段應援舞吧！`],
+          [`🐤 ${duck}：拍拍翅膀～感覺自己都要浮起來了呱！`, `🍮 布丁狗：小心別拍太用力撞到水果籃喔～`],
+          [`🐤 ${duck}：Happy! 看到大家笑嘻嘻的我就好開心呱！`, `🐾 帕恰狗：${duck}的笑聲聽起來最有元氣了！`],
+          [`🐤 ${duck}：呱！有人想聽我用鴨子語唱小星星嗎？`, `🍮 布丁狗：呱呱呱～感覺節奏超級可愛！`],
+          [`🐤 ${duck}：如果今天下雨，我最喜歡踩水坑了呱！`, `🐾 帕恰狗：我也想一起去，但回來要記得擦乾腳腳喔！`]
+        ];
+        cdMix.forEach((p, i) => pushSkit(threeDogPool, `mcd_${i}`, p[0], p[1], ["pet"]));
+      }
+      if (petById.pet_star_unicorn) {
+        const uni = petById.pet_star_unicorn.name;
+        const suMix = [
+          [`🦄 ${uni}：✨ 我的小角感應到今天會有閃亮亮的好心情！`, `🍮 布丁狗：哇～${uni}的占卜每次都好準喔！`],
+          [`🦄 ${uni}：Starlight! 每一顆小星星都在保護小主人喔。`, `🐾 帕恰狗：加上我們三隻小狗，防護力一百倍！`],
+          [`🦄 ${uni}：夜空的銀河像不像一條閃閃發光的緞帶？`, `🍮 布丁狗：好想把它當成禮物綁在小屋上喔～`],
+          [`🦄 ${uni}：Magic! 願望只要放在心裡慢慢照顧，就會發芽。`, `🐾 帕恰狗：我們都會陪小主人一起等願望發芽！`],
+          [`🦄 ${uni}：我幫小屋灑了一點溫柔的星塵～`, `🍮 布丁狗：難怪覺得今天房間閃閃發光呢！`]
+        ];
+        suMix.forEach((p, i) => pushSkit(threeDogPool, `msu_${i}`, p[0], p[1], ["pet"]));
+      }
+
+      // 小寵物之間的互動 (petPool - 40% 權重)
+      if (petById.pet_hood_dog && petById.pet_mint_hamster) {
+        const dog = petById.pet_hood_dog.name, ham = petById.pet_mint_hamster.name;
+        pushSkit(petPool, "pp_dh1", `🐾 ${dog}：我想吃 ${rf1.en}（${rf1.zh}）跟 ${fw.en}！`, `🐹 ${ham}：哈哈～等一下去吃好不好！`);
+        pushSkit(petPool, "pp_dh2", `🐾 ${dog}：這道「${rf2.zh}」英語叫 ${rf2.en} 喔！`, `🐹 ${ham}：Good job! ${dog}不愧是美食英文小博士！`);
+        pushSkit(petPool, "pp_dh3", `🐹 ${ham}：How are you? ${dog}今天精神好嗎？`, `🐾 ${dog}：I'm great! 聞到點心味就有精神，汪！`);
+        pushSkit(petPool, "pp_dh4", `🐾 ${dog}：${ham}，你的臉頰圓圓的像小麻糬！`, `🐹 ${ham}：哼！裡面可是裝了我的寶貝葵花籽耶！`);
+      }
+      if (petById.pet_mint_hamster && petById.pet_chinchilla) {
+        const ham = petById.pet_mint_hamster.name, chi = petById.pet_chinchilla.name;
+        pushSkit(petPool, "pp_hc1", `🐹 ${ham}：How are you today?（今天好嗎？）`, `💜 ${chi}：I'm happy! 因為有主人陪我們玩！`);
+        pushSkit(petPool, "pp_hc2", `🐹 ${ham}：${chi}的圍巾看起來好暖和呀！`, `💜 ${chi}：Thank you! 留一半給 ${ham}跟大家！`);
+        pushSkit(petPool, "pp_hc3", `💜 ${chi}：謝謝你陪我整理基地，Thank you!`, `🐹 ${ham}：You're welcome!（不客氣）我們是好朋友嘛～`);
+        pushSkit(petPool, "pp_hc4", `🐹 ${ham}：不管遇到什麼事，慢慢呼吸就沒事囉！`, `💜 ${chi}：咪嗚…（輕輕點頭）我們一起陪著你。`);
+      }
+      if (petById.pet_hood_dog && petById.pet_chinchilla) {
+        const dog = petById.pet_hood_dog.name, chi = petById.pet_chinchilla.name;
+        pushSkit(petPool, "pp_dc1", `💜 ${chi}：遞給你一份 ${rf1.icon} ${rf1.en}～ Here you are!`, `🐾 ${dog}：Thank you!（謝謝）好好吃，汪！`);
+        pushSkit(petPool, "pp_dc2", `🐾 ${dog}：${chi}！肚子餓了嗎？一起吃 ${fw.en}！`, `💜 ${chi}：Yummy!（好吃）開心晃大尾巴～`);
+        pushSkit(petPool, "pp_dc3", `🐾 ${dog}：今天風涼涼的，要蓋好小毯子喔～`, `💜 ${chi}：咪嗚… ${dog}其實好貼心呢。`);
+      }
+      if (petById.pet_berry_cat && petById.pet_mint_hamster) {
+        const cat = petById.pet_berry_cat.name, ham = petById.pet_mint_hamster.name;
+        pushSkit(petPool, "pp_bh1", `🐱 ${cat}：我的草莓帽比你的緞帶可愛對吧？`, `🐹 ${ham}：兩個都超可愛！我們一起幫主人加油～`);
+        pushSkit(petPool, "pp_bh2", `🐹 ${ham}：${cat}剛才抓的亮晶晶玻璃珠好美喔！`, `🐱 ${cat}：哼、既然你這麼誠實，借你看三秒鐘！`);
+      }
+      if (petById.pet_cloud_duck && petById.pet_star_unicorn) {
+        const duck = petById.pet_cloud_duck.name, uni = petById.pet_star_unicorn.name;
+        pushSkit(petPool, "pp_du1", `🐤 ${duck}：呱！${uni}的角角在晚上會發光耶！`, `🦄 ${uni}：這樣大家半夜起床上廁所就不會怕黑囉～`);
+      }
+      if (petById.pet_berry_cat && petById.pet_cloud_duck) {
+        const cat = petById.pet_berry_cat.name, duck = petById.pet_cloud_duck.name;
+        pushSkit(petPool, "pp_bd1", `🐤 ${duck}：呱呱！我幫 ${cat}伴舞好不好？`, `🐱 ${cat}：好吧～看在你這麼熱情，准許你當伴舞小隊長！`);
+      }
+      if (petById.pet_hood_dog && petById.pet_cloud_duck) {
+        const dog = petById.pet_hood_dog.name, duck = petById.pet_cloud_duck.name;
+        pushSkit(petPool, "pp_dd1", `🐾 ${dog}：${duck}喜歡吃麵包還是 ${fw.en}？`, `🐤 ${duck}：呱！只要是跟大家一起吃我都喜歡！`);
+      }
+      if (petById.pet_star_unicorn && petById.pet_chinchilla) {
+        const uni = petById.pet_star_unicorn.name, chi = petById.pet_chinchilla.name;
+        pushSkit(petPool, "pp_uc1", `🦄 ${uni}：今晚的星星排成一顆愛心的形狀耶！`, `💜 ${chi}：咪嗚…一定是送給小主人的祝福。`);
+      }
+
+      // === ④ 心理學情境彩蛋：低落安撫 / 凱旋迎賓 / 尊重自主出門 / 天氣夜語 / 行為回饋 (70 組量級設計) ===
+      const comfortPool = [
+        ["🍮 布丁狗：今天辛苦你了，不用勉強笑也沒關係喔。", "🐾 帕恰狗：靠在我們旁邊待一會兒，想休息多久都可以！"],
+        ["🍮 布丁狗：如果覺得心裡悶悶的，來抱一下我的軟肚子吧。", "🐾 帕恰狗：我的耳朵也可以借你揉一揉喔～"],
+        ["🐾 帕恰狗：就算剛才卡住了也沒關係！連我跑步都會絆倒呀。", "🍮 布丁狗：先拍拍灰塵，在這裡 relax（放鬆）一下吧！"],
+        ["🍮 布丁狗：今天累了嗎？把重重的書包在心裡先放下來喔。", "🐾 帕恰狗：在小屋裡什麼都不用管，只要發呆就好！"],
+        ["🐾 帕恰狗：不開心或想發脾氣的時候，躲進秘密基地最安全了。", "🍮 布丁狗：我們嘴巴很緊，永遠站在你這邊喔！"],
+        ["🍮 布丁狗：你已經比昨天更努力了，不用拿分數跟別人比。", "🐾 帕恰狗：在我們心裡，你一直都是最棒的隊長！"],
+        ["🍮 布丁狗：深呼吸～吸氣…吐氣…有沒有覺得肩膀輕了一點？", "🐾 帕恰狗：我們陪你慢慢來，一點都不急喔！"],
+        ["🍮 布丁狗：有時候不想寫題目、只想摸摸我們，完全沒關係喔。", "🐾 帕恰狗：基地的大門永遠為你敞開！"],
+        ["🐾 帕恰狗：我把今天的快樂分一半給你！", "🍮 布丁狗：另一半我也留給你，這樣就不會孤單了～"],
+        ["🍮 布丁狗：如果眼睛酸酸的，閉上眼睛休息十秒鐘吧。", "🐾 帕恰狗：我在旁邊幫你數一到十，慢慢休息喔～"],
+        ["🐾 帕恰狗：就算今天什麼進度都不想推也沒關係喔！", "🍮 布丁狗：能平平安安來小屋看看我們就很棒了～"],
+        ["🍮 布丁狗：有時候大人也不一定全懂你的辛苦，但我們懂喔。", "🐾 帕恰狗：在這裡可以盡情當個輕鬆的小朋友！"],
+        ["🐾 帕恰狗：考卷或題目只是紙上的遊戲，不代表你的全部喔！", "🍮 布丁狗：小主人的善良跟努力才是最珍貴的寶物～"],
+        ["🍮 布丁狗：想哭或想生氣都是很正常的感覺，不用忍著。", "🐾 帕恰狗：我們就在旁邊安靜借你靠著，不打擾你！"],
+        ["🐾 帕恰狗：慢慢喝口水，等心跳平靜下來我們再決定下一步。", "🍮 布丁狗：不急不急，今天還有好多時間呢！"],
+        ["🍮 布丁狗：就算今天只完成一件小小小事，也值得拍拍手！", "🐾 帕恰狗：拍手拍手！你真的很棒喔～"]
+      ];
+      if (cinOk) {
+        comfortPool.push(
+          ["☁️ 大耳狗：把不開心的雲朵全部吹走吧！呼～", "🍮 布丁狗：剩下軟綿綿的雲留給你當靠枕喔。"],
+          ["☁️ 大耳狗：不管遇到什麼委屈，在天空下面都有我們陪你。", "🐾 帕恰狗：抱抱！明天一定會放晴的！"]
+        );
+      }
+      if (petById.pet_mint_hamster) {
+        const ham = petById.pet_mint_hamster.name;
+        comfortPool.push([`🐹 ${ham}：累了就停下來喘口氣，${ham}一直都在這裡喔。`, "🍮 布丁狗：我們一起安靜陪著主人。"]);
+      }
+      if (petById.pet_chinchilla) {
+        const chi = petById.pet_chinchilla.name;
+        comfortPool.push([`💜 ${chi}：咪嗚…（輕輕替你披上暖暖圍巾）`, "🐾 帕恰狗：難過或累的時候，好好被抱一下吧～"]);
+      }
+
+      const winPool = [
+        ["🐾 帕恰狗：🎉 歡迎凱旋回來！剛才冒險的背影超級帥！", "🍮 布丁狗：快過來休息一下，我們一直都在等你回來呢～"],
+        ["🍮 布丁狗：帶回滿滿的星光了耶！好替你開心喔～", "🐾 帕恰狗：不愧是我們的小隊長！"],
+        ["🐾 帕恰狗：今天又多認識好多新知識了對吧？", "🍮 布丁狗：腦袋辛苦了，現在回小屋好好放鬆發呆吧！"],
+        ["🍮 布丁狗：剛剛從外面帶回來的微風聞起來好自由喔～", "🐾 帕恰狗：每次跟小主人一起出門都覺得好充實！"],
+        ["🐾 帕恰狗：打完一場回來喝口水、伸個懶腰最舒服了！", "🍮 布丁狗：小屋永遠幫你留著最軟的位子喔～"],
+        ["🍮 布丁狗：恭喜又完成一次小冒險！來領一個空氣擊掌吧！", "🐾 帕恰狗：啪！太有默契了！"],
+        ...(streak >= 2 ? [[`🐾 帕恰狗：哇！已經 ${streak} 連勝了耶，好 brave（勇敢）喔！`, "🍮 布丁狗：太厲害了，我要送你一個大大的愛心抱抱！"]] : [])
+      ];
+
+      const inviteOutPool = [
+        ["🐾 帕恰狗：在小屋 stretch（伸展）完好有活力！", "🍮 布丁狗：想繼續在這裡發呆，還是要帶我們去散步 1 關都可以喔～"],
+        ["🍮 布丁狗：睡飽飽也吃飽飽了～聽說外面有閃亮星星耶。", "🐾 帕恰狗：等你準備好想出門時，隨時叫我們出發！"],
+        ["🐾 帕恰狗：外面的風景好像在招手呢！", "🍮 布丁狗：不過想多待在小屋陪我們聊聊天也完全沒問題喔～"],
+        ["🍮 布丁狗：如果待會想出門逛逛，記得帶我們一起去冒險喔！", "🐾 帕恰狗：我們隨時都穿好鞋子準備好了！"],
+        ["🐾 帕恰狗：不管你決定留在這裡休息，還是去挑戰新關卡…", "🍮 布丁狗：我們都會百分之百支持你喔！"],
+        ["🍮 布丁狗：聽說外面有些關卡藏著亮晶晶的小寶物呢！", "🐾 帕恰狗：有興趣的話隨時出發，沒心情就繼續窩在小屋～"],
+        ["🐾 帕恰狗：我已經做好熱身操啦！隨時可以陪你去晃一關～", "🍮 布丁狗：等小主人點頭我們就一起出門！"],
+        ["🍮 布丁狗：如果待會兒出去散步 1 關，回來再繼續聊新故事好不好？", "🐾 帕恰狗：好主意！約定好要回來小屋找我們喔～"],
+        ...(cinOk ? [["☁️ 大耳狗：剛在窗邊看到遠方有漂亮的 rainbow（彩虹）呢！", "🐾 帕恰狗：想不想等一下一起飛出去看看？由你決定喔～"]] : [])
+      ];
+
+      const envPool = [
+        ...(wId === "rainy" ? [
+          ["🍮 布丁狗：外面正在滴答滴答下雨，小屋裡特別溫暖。", "🐾 帕恰狗：聽著雨聲發呆其實好放鬆喔～"],
+          ["🐾 帕恰狗：下雨天的秘密基地像一個小樹洞！", "🍮 布丁狗：有什麼小秘密都可以跟我們說喔～"]
+        ] : []),
+        ...(wId === "cherry" ? [
+          ["🍮 布丁狗：粉紅色的櫻花花瓣飄進來了耶！", "🐾 帕恰狗：好浪漫喔，像在下粉紅雪一樣～"]
+        ] : []),
+        ...(wId === "snow" ? [
+          ["🍮 布丁狗：外面下雪了，快點靠在一起取暖吧！", "🐾 帕恰狗：雖然冷冷的，但小屋裡心暖呼呼的！"]
+        ] : []),
+        ...(wId === "star" ? [
+          ["🍮 布丁狗：夜空星星閃啊閃，今晚一定會做好夢！", "🐾 帕恰狗：我們一起看星星看累了再睡覺吧～"]
+        ] : []),
+        ...(hasFurn ? [
+          ["🐾 帕恰狗：房間裡的家具擺得好好看喔！", "🍮 布丁狗：在這麼用心佈置的小屋裡 walk（散步）好幸福！"]
+        ] : []),
+        ...(ctx.didHomeCare ? [
+          ["🍮 布丁狗：今天基地被照顧得無微不至耶～", "🐾 帕恰狗：謝謝主人的愛心，我們都感受到了！"]
+        ] : []),
+        ...(ctx.isNight ? [
+          ["🍮 布丁狗：夜深了還來看我們呀…辛苦了一天呢 🌙", "🐾 帕恰狗：等一下玩完記得早點去 nap（睡覺）喔，晚安～"],
+          ["🍮 布丁狗：夜晚的小屋安安靜靜的，最適合輕聲聊天。", "🐾 帕恰狗：我們陪你放鬆一下就準備休息吧！"]
+        ] : []),
+        ["🍮 布丁狗：不管外面世界多忙，這扇門後面永遠安靜又溫暖。", "🐾 帕恰狗：隨時歡迎回家發呆充電喔！"],
+        ["🐾 帕恰狗：今天有喝夠水、伸伸懶腰了嗎？", "🍮 布丁狗：照顧好自己比什麼都重要呢～"],
+        ["🍮 布丁狗：就算什麼話都不說，只是看著大家走來走去也很療癒。", "🐾 帕恰狗：我們隨時都在你身邊陪著你！"],
+        ["🐾 帕恰狗：每次看到小主人打開小屋，我的尾巴就會自己搖起來！", "🍮 布丁狗：我也是！耳朵都要跟著開心晃動了～"],
+        ["🍮 布丁狗：如果今天遇到討厭的事，就把它留在小屋門外吧！", "🐾 帕恰狗：門裡面只有點心、暖陽跟好朋友！"],
+        ["🐾 帕恰狗：猜猜我們最喜歡誰來基地玩？", "🍮 布丁狗：不用猜！當然是一直陪著我們的小主人呀！"],
+        ["🍮 布丁狗：今天的天空不管什麼顏色，有你在就是最棒的風景。", "🐾 帕恰狗：對呀！明天也要一起開開心心的喔～"],
+        ["🐾 帕恰狗：要不要試著把家具重新擺一個新造型？", "🍮 布丁狗：不管你怎麼擺，我們都覺得超好看！"],
+        ["🍮 布丁狗：剛才聞到一陣烤麵包的香味，差點以為是夢。", "🐾 帕恰狗：那是幸福基地的日常味道啦～"],
+        ["🐾 帕恰狗：今天也辛苦啦！給自己一個大大的擁抱吧！", "🍮 布丁狗：我們也一起抱住你！暖呼呼的～"]
+      ];
+
+      // 依心理學情境權重決定挑選哪個池：
+      // 1) 低落/挫折僅在前 2 次給予溫柔接住，之後自然淡出回平常陪玩！
+      if (ctx.isLowMood && comfortPool.length && Math.random() < 0.72) {
+        window._cottageComfortShownCount = (window._cottageComfortShownCount || 0) + 1;
+        const pick = comfortPool[Math.floor(Math.random() * comfortPool.length)];
+        return { id: "cmf_" + pick[0].slice(0, 12), l1: pick[0], l2: pick[1] };
+      }
+
+      // 2) 若剛贏關回來且有連勝/凱旋感，首輪偶爾帶入凱旋台詞
+      if (ctx.retWin && winPool.length && Math.random() < 0.35) {
+        const pick = winPool[Math.floor(Math.random() * winPool.length)];
+        return { id: "win_" + pick[0].slice(0, 12), l1: pick[0], l2: pick[1] };
+      }
+
+      // 3) 若在小屋靜默發呆 > 2 分鐘，偶爾給一句安靜陪伴台詞
+      if (ctx.idleMs > 120000 && Math.random() < 0.35) {
+        return {
+          id: "idle_cozy",
+          l1: "🍮 布丁狗：在這裡安靜放空也很棒喔…",
+          l2: "🐾 帕恰狗：我們就在旁邊靜靜地陪著你～"
+        };
+      }
+
+      // 4) 待滿 3 分鐘後，保留上限 <= 18% 的尊重自主出門邀請
+      if ((ctx.inCottageMs > 180000 || ctx.didHomeCare) && inviteOutPool.length && Math.random() < 0.16) {
+        const pick = inviteOutPool[Math.floor(Math.random() * inviteOutPool.length)];
+        return { id: "inv_" + pick[0].slice(0, 12), l1: pick[0], l2: pick[1] };
+      }
+
+      // 5) 環境/夜語彩蛋併入 threeDogPool
+      envPool.forEach((p, i) => pushSkit(threeDogPool, `env_${i}`, p[0], p[1], ["env"]));
+
+      // 6) 60% 三狗主導權重 vs 40% 小寵物互動權重
+      const recent = window._recentCottageSkitIds || [];
+      const pickFrom = (arr) => {
+        const fresh = arr.filter(x => !recent.includes(x.id));
+        const src = fresh.length ? fresh : arr;
+        return src[Math.floor(Math.random() * src.length)];
+      };
+      let chosen = null;
+      if (petPool.length > 0 && Math.random() >= 0.60) {
+        chosen = pickFrom(petPool);
+      } else {
+        chosen = pickFrom(threeDogPool);
+      }
+      if (chosen) {
+        recent.push(chosen.id);
+        if (recent.length > 25) recent.shift();
+        window._recentCottageSkitIds = recent;
+      }
+      return chosen;
+    }
+
     function triggerRandomCottageSkit() {
       const bub = document.getElementById("cottage-pet-bubble");
       if (!bub || !bub.classList.contains("hidden") || cottagePolaroidMode) return;
+      // 尊重孩子專注與心流：若剛拖曳或手動點寵物 < 12 秒，先退讓不搶戲
+      if (window._cottageLastUserInteractAt && (Date.now() - window._cottageLastUserInteractAt) < 12000) return;
+
       const activeIds = (state.activeMiniPets || []).slice(0, getMaxActiveMiniPets());
       const petById = {};
       activeIds.forEach(id => {
@@ -10069,10 +10578,12 @@
         if (p) petById[id] = { p, name: getMiniPetDisplayName(p) };
       });
       const fw = getTodayFoodWord();
-      const skits = [];
+      const rf1 = getRandomFoodWord();
+      const rf2 = getRandomFoodWord();
+      const ctx = getCottageMoodContext();
 
       const aiC = state.dailyAiCache;
-      if (aiC && aiC.date === getTodayStr() && Array.isArray(aiC.skits) && aiC.skits.length > 0 && Math.random() < 0.5) {
+      if (!ctx.isLowMood && aiC && aiC.date === getTodayStr() && Array.isArray(aiC.skits) && aiC.skits.length > 0 && Math.random() < 0.25) {
         const pickAi = aiC.skits[Math.floor(Math.random() * aiC.skits.length)];
         if (pickAi && pickAi.l1) {
           runCottageBubbleRelay(pickAi.l1, pickAi.l2 || null);
@@ -10080,42 +10591,8 @@
         }
       }
 
-      const rf1 = getRandomFoodWord();
-      const rf2 = getRandomFoodWord();
-      if (petById.pet_hood_dog && petById.pet_mint_hamster) {
-        const dog = petById.pet_hood_dog.name, ham = petById.pet_mint_hamster.name;
-        skits.push([`🐾 ${dog}：我想吃 ${rf1.en}（${rf1.zh}）跟 ${fw.en}！`, `🐹 ${ham}：You can do it! 先玩 1 關再去吃好不好！`]);
-        skits.push([`🐾 ${dog}：這個「${rf2.zh}」英語叫 ${rf2.en} 喔！`, `🐹 ${ham}：Good job! ${dog}不愧是美食英文小博士！`]);
-      }
-      if (petById.pet_mint_hamster && petById.pet_chinchilla) {
-        const ham = petById.pet_mint_hamster.name, chi = petById.pet_chinchilla.name;
-        skits.push([`🐹 ${ham}：How are you today?（今天好嗎？）`, `💜 ${chi}：I'm happy! 因為有主人陪我們玩！`]);
-        skits.push([`🐹 ${ham}：${chi}的圍巾看起來好暖和呀！`, `💜 ${chi}：Thank you!（謝謝）留一半給${ham}跟小汪！`]);
-        skits.push([`💜 ${chi}：剛才謝謝你幫我整理小屋，Thank you!`, `🐹 ${ham}：You're welcome!（不客氣）我們是好朋友嘛～`]);
-      }
-      if (petById.pet_hood_dog && petById.pet_chinchilla) {
-        const dog = petById.pet_hood_dog.name, chi = petById.pet_chinchilla.name;
-        skits.push([`💜 ${chi}：遞給你一份 ${rf1.icon} ${rf1.en}～ Here you are!`, `🐾 ${dog}：Thank you!（謝謝）好好吃，汪！`]);
-        skits.push([`🐾 ${dog}：${chi}！肚子餓了嗎？一起吃 ${fw.en}！`, `💜 ${chi}：Yummy!（好吃）開心晃大尾巴～`]);
-      }
-      if (petById.pet_berry_cat && petById.pet_mint_hamster) {
-        const cat = petById.pet_berry_cat.name, ham = petById.pet_mint_hamster.name;
-        skits.push([`🐱 ${cat}：我的草莓帽比你的緞帶可愛對吧？`, `🐹 ${ham}：兩個都超可愛！我們一起幫主人加油～`]);
-      }
-      if (petById.pet_hood_dog) {
-        const dog = petById.pet_hood_dog.name;
-        skits.push([`🍮 布丁狗：剛夢到超大焦糖布丁！`, `🐾 ${dog}：加一份 ${fw.en} 一定更讚，汪！`]);
-      }
-      const today = getTodayStr();
-      const didAllHome = state.lastPurinWakeDate === today && state.chalkLikeRewardDate === today;
-      if (didAllHome) {
-        skits.push([`🍮 布丁狗：基地點心都吃飽囉～出去冒險 1 關吧！`, `🐾 帕恰狗：打完關卡再帶新故事回來聊喔！`]);
-      }
-      if (skits.length === 0) {
-        skits.push([`🍮 布丁狗：基地好舒服呀～你想去哪一關玩？`, `🐾 帕恰狗：我隨時準備好陪你出發囉！`]);
-      }
-      const chosen = skits[Math.floor(Math.random() * skits.length)];
-      runCottageBubbleRelay(chosen[0], chosen[1]);
+      const chosen = build260CottageSkits(ctx, petById, fw, rf1, rf2);
+      if (chosen) runCottageBubbleRelay(chosen.l1, chosen.l2);
     }
 
     function spawnFloatingCottageFx(targetEl, svgKey, extraCls = "") {
@@ -10309,14 +10786,16 @@
       scheduleStep("partner", partnerDelay);
       if (document.getElementById("cottage-pet-third")) scheduleStep("third", thirdDelay);
 
-      const scheduleSkitLoop = () => {
+      const scheduleSkitLoop = (isFirst = false) => {
+        const idleMs = Date.now() - (window._cottageLastUserInteractAt || Date.now());
+        const nextMs = isFirst ? 8000 : (idleMs > 120000 ? (36000 + Math.random() * 6000) : (24000 + Math.random() * 4000));
         addCottageTimer(() => {
           if (!cottageWalkActive) return;
           triggerRandomCottageSkit();
-          scheduleSkitLoop();
-        }, 15000);
+          scheduleSkitLoop(false);
+        }, nextMs);
       };
-      scheduleSkitLoop();
+      scheduleSkitLoop(true);
 
       const schedulePartyLoop = () => {
         addCottageTimer(() => {
@@ -10707,8 +11186,7 @@
           </div>
           ${(() => {
             const wish = ensurePetWishState();
-            const dogPet = MINI_PETS.find(x => x.id === wish.petId) || MINI_PETS[0];
-            const dogNm = getMiniPetDisplayName(dogPet);
+            const dogNm = getSouvenirWishPetName(wish.petId);
             if (wish.claimed) return "";
             if (wish.fulfilled) {
               return `<button id="btn-claim-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-white text-xs font-black shadow flex items-center justify-between gap-2 animate-pulse"><span>🎒 帶回 ${wish.itemIcon} ${wish.itemEn} 給${escapeHtmlSafe(dogNm)}！</span><span class="px-2 py-0.5 rounded-full bg-white text-rose-600 text-[10px]">領 +3⭐</span></button>`;
@@ -10783,6 +11261,34 @@
       `, true, { closeLabel: "🗺️ 返回地圖" });
 
       bindHomeHubBar();
+      window._cottageEnteredAt = Date.now();
+      window._cottageLastUserInteractAt = Date.now();
+      window._cottageSessionTouchCount = 0;
+      window._cottageComfortShownCount = 0;
+      if (state.justReturnedFromBattle && state.justReturnedFromBattle.at && (Date.now() - state.justReturnedFromBattle.at) < 600000 && !state.pendingBondBubble) {
+        const retInfo = state.justReturnedFromBattle;
+        delete state.justReturnedFromBattle;
+        saveState();
+        setTimeout(() => {
+          if (!cottageWalkActive) return;
+          ["cottage-pet-lead", "cottage-pet-partner", "cottage-pet-third"].forEach((pid, idx) => {
+            const pEl = document.getElementById(pid);
+            if (pEl) spawnFloatingCottageFx(pEl, (retInfo.result === "win" && idx % 2 === 1) ? "starGold" : "heartPink");
+          });
+          if (retInfo.result === "win") {
+            const msg = retInfo.streak >= 2
+              ? `🎉 歡迎凱旋！已經 ${retInfo.streak} 連勝了好帥氣～快進來休息一下！`
+              : "🎉 歡迎回來！剛才的冒險辛苦了，摸摸我們放鬆一下吧～";
+            showCottageBubble(msg);
+          } else {
+            window._cottageComfortShownCount = 1;
+            const msg = retInfo.fastWrong
+              ? "🫂 歡迎回來～是不是有點累了？先放慢腳步跟我們靠在一起吧！"
+              : "🫂 歡迎回來～剛才那關辛苦你了，先來我旁邊 relax（放鬆）一下喔！";
+            showCottageBubble(msg);
+          }
+        }, 450);
+      }
       startCottageWalk();
       if (state && state.pendingBondBubble) {
         const bMsg = state.pendingBondBubble;
@@ -10840,6 +11346,7 @@
           let moved = false;
 
           try { pEl.setPointerCapture(e.pointerId); } catch (_) {}
+          window._cottageLastUserInteractAt = Date.now();
           pEl.classList.add("pet-dragging");
           pEl.style.zIndex = 68;
           const inner = pEl.querySelector(".pet-inner");
@@ -10945,7 +11452,14 @@
                   if (pillEl && cbT.cottageTouchStars) pillEl.textContent = `💕 今日互動 ${state.petTouch.count}/3（+${tStar}⭐/次）`;
                   showCottageBubble(`💕 ${quote}（星光友誼 +${1 + sofaBond}${sofaBond ? "・沙發加成" : ""}${tStar > 0 ? `・茶几 +${tStar}⭐` : ""}）`);
                 } else {
-                  showCottageBubble(`🐾 ${quote}`);
+                  window._cottageSessionTouchCount = (window._cottageSessionTouchCount || 0) + 1;
+                  if (window._cottageSessionTouchCount >= 5 && (window._cottageSessionTouchCount - 5) % 3 === 0) {
+                    spawnFloatingCottageFx(pEl, "heartPink");
+                    spawnFloatingCottageFx(pEl, "heartPink");
+                    showCottageBubble("💕 （輕輕靠在你手心）不管發生什麼事，我們永遠站在你這邊喔！");
+                  } else {
+                    showCottageBubble(`🐾 ${quote}`);
+                  }
                 }
               }
             }
@@ -19274,6 +19788,10 @@
       });
       document.getElementById("btn-back-map").addEventListener("click", () => {
         SFX.click();
+        if (battle && !battle.answered && !battle.finished) {
+          state.justReturnedFromBattle = { result: "retreat", fastWrong: ((battle._fastWrongStreak || 0) >= 2), at: Date.now() };
+          saveState();
+        }
         const fromSpec = battle && (battle.mode === "purify" || battle.mode === "tower" || battle.mode === "dungeon");
         backToMap();
         if (fromSpec && typeof openSpecialHubModal === "function") openSpecialHubModal();
@@ -22293,7 +22811,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       });
 
       const ownerNoteObj = (state.chalkOwnerNote && state.chalkOwnerNote.date === today) ? state.chalkOwnerNote : null;
-      const presetMoods = ["🍮 今天元氣滿滿！", "⚔️ 要去打敗大魔王！", "🍜 想跟小汪吃好料！", "💤 休息一下再出發"];
+      const presetMoods = ["🍮 今天元氣滿滿！", "⚔️ 要去打敗大魔王！", "🍜 想跟小汪吃好料！", "💤 休息一下再出發", "🫂 今天有點累／想討抱抱"];
       const wrongCnt = (state.wrongBank || []).length;
 
       showModal("🪧 小夥伴塗鴉留言板", `
@@ -22747,10 +23265,24 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (clmWishBtn) clmWishBtn.addEventListener("click", () => {
         SFX.win();
         const w = ensurePetWishState(); w.claimed = true;
+        const wNm = getSouvenirWishPetName(w.petId);
         state.stars = (state.stars || 0) + 3;
         saveState(); renderHUD();
         openShopAndCottageModal();
-        setTimeout(() => showCottageBubble(`🎉 謝謝小主人帶回 ${w.itemIcon} ${w.itemEn}！+3⭐！`), 60);
+        setTimeout(() => {
+          ["cottage-pet-lead", "cottage-pet-partner", "cottage-pet-third"].forEach((pid, idx) => {
+            const pEl = document.getElementById(pid);
+            if (pEl) spawnFloatingCottageFx(pEl, idx % 2 === 0 ? "heartPink" : "noteSky");
+          });
+          if (typeof runCottageBubbleRelay === "function") {
+            runCottageBubbleRelay(
+              `🎉 ${wNm}：謝謝小主人帶回 ${w.itemIcon} ${w.itemEn}（+3⭐）！太棒了～`,
+              `🍮 布丁狗：大家都分到一口，感覺好 sweet（甜甜的）好幸福呀！`
+            );
+          } else {
+            showCottageBubble(`🎉 謝謝小主人帶回 ${w.itemIcon} ${w.itemEn}！+3⭐！`);
+          }
+        }, 80);
       });
       const cbBtn = document.getElementById("btn-cottage-chalkboard");
       if (cbBtn) cbBtn.addEventListener("click", (e) => { e.stopPropagation(); SFX.click(); openChalkboardModal(); });
@@ -22918,7 +23450,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.4.24";
+    const APP_VERSION = "v6.4.25";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -23026,7 +23558,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.4.24"></script>
+  <script src="english_arcade.js?v=6.4.25"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
