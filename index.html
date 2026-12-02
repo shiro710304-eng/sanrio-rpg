@@ -2627,7 +2627,7 @@
 
     let soundMuted = false;
     let audioCtx = null;
-    function playTone(freq, dur = 0.12, type = "sine", vol = 0.12, delay = 0) {
+    function playTone(freq, dur = 0.11, type = "sine", vol = 0.08, delay = 0) {
       if (soundMuted) return;
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -2637,22 +2637,27 @@
         const t0 = audioCtx.currentTime + delay;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = type;
+        // Smooth warm sine/triangle + 8ms attack ramp prevents iPhone speaker click/shrill transients
+        osc.type = (type === "sawtooth" || type === "square") ? "sine" : type;
         osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(vol, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        const safeVol = Math.min(0.09, vol * 0.68);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(safeVol, t0 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.03, dur));
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(t0);
-        osc.stop(t0 + dur);
+        osc.stop(t0 + Math.max(0.03, dur) + 0.01);
       } catch (e) {}
     }
     const SFX = {
-      click: () => playTone(660, 0.07, "sine", 0.09),
-      attack: () => { playTone(523, 0.08, "triangle", 0.13, 0); playTone(784, 0.12, "triangle", 0.14, 0.06); },
-      hit: () => { playTone(220, 0.12, "sawtooth", 0.09, 0); playTone(165, 0.16, "sawtooth", 0.08, 0.08); },
-      win: () => { playTone(523, 0.11, "triangle", 0.13, 0); playTone(659, 0.11, "triangle", 0.13, 0.1); playTone(784, 0.13, "triangle", 0.14, 0.2); playTone(1046, 0.24, "triangle", 0.15, 0.32); },
-      petBoop: () => { playTone(587, 0.06, "sine", 0.055, 0); playTone(880, 0.09, "sine", 0.05, 0.055); }
+      click: () => playTone(460, 0.065, "sine", 0.07),
+      correct: () => { playTone(440, 0.08, "sine", 0.085, 0); playTone(587, 0.11, "sine", 0.09, 0.065); },
+      wrong: () => { playTone(210, 0.11, "sine", 0.075, 0); playTone(165, 0.14, "sine", 0.065, 0.08); },
+      attack: () => { playTone(440, 0.08, "sine", 0.09, 0); playTone(587, 0.12, "sine", 0.095, 0.06); },
+      hit: () => { playTone(195, 0.11, "sine", 0.08, 0); playTone(145, 0.15, "sine", 0.07, 0.08); },
+      win: () => { playTone(440, 0.10, "sine", 0.085, 0); playTone(554, 0.10, "sine", 0.085, 0.09); playTone(659, 0.12, "sine", 0.09, 0.18); playTone(880, 0.22, "sine", 0.095, 0.28); },
+      petBoop: () => { playTone(494, 0.06, "sine", 0.055, 0); playTone(659, 0.085, "sine", 0.05, 0.055); }
     };
 
     const SAVE_KEY = "sanrio_unified_rpg_save_v1";
@@ -5392,7 +5397,7 @@
               <div class="map-big-title font-black text-stone-900 break-words">${st.short}</div>
               <div class="map-big-meta font-bold text-stone-600 flex items-center justify-between">
                 <span>${st.subject}${st.isBoss ? "・大魔王" : ""}</span>
-                <span>${mastery.count}/${mastery.total} 題</span>
+                <span class="text-amber-500 tracking-tight">${"⭐".repeat(Math.min(3, mastery.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mastery.stars || 0)))}</span>
               </div>
             `;
             card.addEventListener("click", () => {
@@ -5541,7 +5546,7 @@
                 </div>
                 <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-bold ${mInfo.stars >= 3 ? "text-emerald-700" : "text-amber-800"}">
                   <span class="leading-snug">${nextHint}</span>
-                  <span class="text-[11px] sm:text-xs font-black text-stone-500 whitespace-nowrap shrink-0">${mInfo.count}/${mInfo.total} 題</span>
+                  <span class="text-xs font-black text-amber-500 whitespace-nowrap shrink-0">${"⭐".repeat(Math.min(3, mInfo.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mInfo.stars || 0)))}</span>
                 </div>
               </div>
             ` : `
@@ -6057,28 +6062,56 @@
       const dynCount = st.subject === "數學" ? (isFinalBoss ? 3 : 2) : 0;
       const wantStatic = totalWanted - dynCount;
       const usedCores = new Set();
-      let picked = [];
+      // v6.6.6 Scheme 2 Interleaved Tiered Draw (easy -> mid -> hard -> easy -> mid -> hard)
+      const flatCandidates = [];
       for (const b of buckets) {
         for (const q of b) {
           const core = normalizeQCore(q.q);
           if (usedCores.has(core)) continue;
           usedCores.add(core);
-          picked.push(q);
-          if (picked.length >= wantStatic) break;
+          flatCandidates.push(q);
         }
-        if (picked.length >= wantStatic) break;
       }
-      if (st.subject === "數學") {
-        const dyn = [];
-        for (let tries = 0; tries < 32 && dyn.length < dynCount; tries++) {
+      if (st.subject === "數學" && dynCount > 0) {
+        for (let tries = 0, addedD = 0; tries < 32 && addedD < dynCount; tries++) {
           const cand = generateDynamicMathQuestion(st.id);
           const core = normalizeQCore(cand.q);
           if (!usedCores.has(core)) {
             usedCores.add(core);
-            dyn.push(cand);
+            cand.tier = cand.tier || "mid";
+            flatCandidates.push(cand);
+            addedD++;
           }
         }
-        picked = shuffle([...picked, ...dyn]);
+      }
+      const tierPool = {
+        easy: flatCandidates.filter(q => q.tier === "easy"),
+        mid:  flatCandidates.filter(q => !q.tier || q.tier === "mid"),
+        hard: flatCandidates.filter(q => q.tier === "hard")
+      };
+      const hasTierVariety = tierPool.easy.length > 0 && tierPool.hard.length > 0;
+      let picked = [];
+      if (hasTierVariety) {
+        const pattern = isFinalBoss
+          ? ["easy", "mid", "hard", "mid", "easy", "mid", "mid", "hard"]
+          : ["easy", "mid", "hard", "easy", "mid", "hard"];
+        const usedSet = new Set();
+        const takeFrom = (t) => {
+          const arr = tierPool[t] || [];
+          for (const q of arr) {
+            if (!usedSet.has(q)) { usedSet.add(q); return q; }
+          }
+          for (const q of flatCandidates) {
+            if (!usedSet.has(q)) { usedSet.add(q); return q; }
+          }
+          return null;
+        };
+        for (const t of pattern) {
+          const item = takeFrom(t);
+          if (item) picked.push(item);
+        }
+      } else {
+        picked = flatCandidates.slice(0, totalWanted);
       }
       const newRecent = [...picked.map(q => qHash(normalizeQCore(q.q))), ...(state.recentAsked[st.id] || [])];
       state.recentAsked[st.id] = Array.from(new Set(newRecent)).slice(0, 12);
@@ -7119,6 +7152,13 @@
               funRewardTags.push(`🌟 黃金幸運題達成！過關領 +${lStars}⭐`);
             }
           }
+        }
+        if (battle.mode === "stage" && q && q.tier === "hard") {
+          const hStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(5) : 5;
+          battle.bonusStars = (battle.bonusStars || 0) + hStars;
+          if (!battle.bonusLogs) battle.bonusLogs = [];
+          battle.bonusLogs.push(`⚡ 素養爆擊：+${hStars} ⭐`);
+          funRewardTags.push(`⚡ 素養爆擊！額外 +${hStars}⭐`);
         }
         let isSuperJackpot = false;
         if (wasConfident) {
@@ -11586,7 +11626,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🪧</button>
                 <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🔮</button>
                 <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
-                <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /><span id="cottage-pocket-cnt" class="${(typeof getMagicChestTotalCount === "function" ? getMagicChestTotalCount() : (ensureEnglishDojoState().pocket || []).length) > 0 ? "" : "hidden"} absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-white text-white text-[10px] font-black flex items-center justify-center shadow">${typeof formatChestBadgeText === "function" ? formatChestBadgeText(getMagicChestTotalCount()) : (ensureEnglishDojoState().pocket || []).length}</span></button>
+                <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /></button>
               <div id="cottage-pet-lead" data-hero-id="${leadId}" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
                 <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
                   ${renderHeroLayersHtml(leadId, previewItem)}
@@ -16307,9 +16347,18 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const mastPts = rates.map((r, i) => pt(i, (r.mastVal / 100) * R).map(n => n.toFixed(1)).join(",")).join(" ");
 
       // 3. 弱點處方箋（反查對應關卡，一鍵直達特訓）
+      const LEGACY_TAG_STAGE_MAP = {
+        "修辭法": "M7", "形近字": "M7", "成語應用": "M8", "標點符號": "M7", "破音字": "M9",
+        "閱讀理解": "M8", "四則運算": "S3", "角度與三角形": "S1", "面積與體積": "S5",
+        "地震與防災": "N2", "水生植物": "N3", "電路": "N6", "家鄉地圖": "H2"
+      };
       const findStageForTag = (tag) => {
         const t = String(tag || "").trim();
         if (!t) return null;
+        if (LEGACY_TAG_STAGE_MAP[t]) {
+          const mapped = STAGES.find(s => s.id === LEGACY_TAG_STAGE_MAP[t]);
+          if (mapped) return mapped;
+        }
         return STAGES.find(s => (s.short && s.short.includes(t)) || (s.name && s.name.includes(t)) || (Array.isArray(s.questions) && s.questions.some(q => q.tag === t))) || null;
       };
       const weakTags = Object.entries(state.tagMistakes || {}).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -16318,12 +16367,14 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         ? weakTags.map(([tag, c]) => {
             const st = findStageForTag(tag);
             const canLaunch = st && isStageUnlocked(st);
+            const fallbackStage = STAGES.find(s => isStageUnlocked(s));
+            const targetId = canLaunch ? st.id : (wrongCnt > 0 ? "__PURIFY__" : (fallbackStage ? fallbackStage.id : ""));
             return `
               <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-rose-50 border border-rose-200">
                 <div class="text-xs font-black text-rose-800 truncate">⚠️ ${tag} <span class="text-[11px] font-bold text-rose-600">（錯 ${c} 次）</span></div>
-                ${canLaunch
-                  ? `<button data-drill-stage="${st.id}" class="btn-radar-drill sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap">⚔️ 特訓 ${st.id}</button>`
-                  : `<span class="text-[10px] font-bold text-stone-400 shrink-0">${st ? "🔒 尚未解鎖" : "錯題本複習"}</span>`}
+                ${targetId
+                  ? `<button data-drill-stage="${targetId}" class="btn-radar-drill sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black">${targetId === "__PURIFY__" ? "🔮 淨化錯題" : "🎯 立刻特訓"}</button>`
+                  : `<span class="text-[10px] font-bold text-stone-400 shrink-0">🔒 尚未解鎖</span>`}
               </div>`;
           }).join("")
         : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 text-center">🌟 目前沒有明顯弱點單元，表現超穩！</div>`;
@@ -17775,7 +17826,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               </div>
               <button id="btn-zh-open-chest" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-2xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-800 text-[11px] font-black flex items-center gap-1">
                 <img src="${ASSETS.iconMagicChest}" alt="寶箱" class="w-5 h-5 object-contain" />
-                <span>寶箱(<span data-chest-cnt>${chestLabel}</span>)</span>
+                <span>寶箱</span>
               </button>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
@@ -28119,7 +28170,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.5";
+    const APP_VERSION = "v6.6.6";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -28233,7 +28284,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.5"></script>
+  <script src="english_arcade.js?v=6.6.6"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
