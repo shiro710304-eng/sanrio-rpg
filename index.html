@@ -7260,6 +7260,18 @@
         if (usedBarrier) {
           fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-sky-300 bg-sky-50 space-y-3";
           fbText.innerHTML = `<div class="font-black text-sky-700">🛡️ 首錯守護結界發動！免扣生命與護盾並保留 ${battle.combo} 連擊！</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+        } else if (isFinalBossHit && battle.shields <= 0) {
+          fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 space-y-3";
+          fbText.innerHTML = `<div class="font-black text-rose-700">🌋 大魔王終極一擊！生命歸零了…</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+        } else if (isFinalBossHit) {
+          fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-300 bg-amber-50 space-y-3";
+          const vmB = getBattleVitalMeta(battle);
+          const bossFbHead = bossGutsSaved
+            ? `🛡️ 大魔王 ${bossRollDmg} 點超重擊！但狗狗奮力撐住保底剩 ❤️1！`
+            : (bossRollDmg === 2
+                ? `🍮 呼～狗狗勉強避開要害！只受 2 點傷害（剩 ❤️${vmB.hp}${vmB.shield > 0 ? ` 🛡️${vmB.shield}` : ""}）`
+                : `🌋 大魔王重擊！受到 ${bossRollDmg} 點傷害（剩 ❤️${vmB.hp}${vmB.shield > 0 ? ` 🛡️${vmB.shield}` : ""}）`);
+          fbText.innerHTML = `<div class="font-black text-rose-600">${bossFbHead}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
         } else if (isHeroHard && battle.shields <= 0) {
           fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 space-y-3";
           fbText.innerHTML = `<div class="font-black text-rose-700">💥 英雄級生命歸零！挑戰失敗…</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
@@ -7269,6 +7281,42 @@
         } else {
           fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50 space-y-3";
           fbText.innerHTML = `<div class="font-black ${battle._lastWrongHadShield ? "text-sky-600" : "text-rose-600"}">${battle._lastWrongHadShield ? "🛡️ 護盾擋住了攻擊！" : "💔 小隊受到攻擊！"}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+        }
+      }
+
+      // v6.5.6 Single-player English Battle -> Active "收進魔法口袋" button (never in 2P/coop/online)
+      if ((battle.mode === "stage" || battle.mode === "purify" || battle.mode === "tower") && battle.stage && battle.stage.subject === "英文" && typeof findEnglishPocketCandidate === "function") {
+        const cand = findEnglishPocketCandidate(q);
+        if (cand && cand.en) {
+          const djB = (typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
+          const alreadyIn = !!(djB && Array.isArray(djB.pocketWords) && djB.pocketWords.includes(cand.en));
+          const pBtnWrap = document.createElement("div");
+          pBtnWrap.className = "mt-2 pt-2 border-t border-amber-200/70 flex items-center justify-between gap-2 flex-wrap";
+          pBtnWrap.innerHTML = `
+            <button type="button" id="btn-battle-add-pocket" class="sanrio-btn px-3 py-1 rounded-full text-xs font-black border-2 ${alreadyIn ? "bg-amber-400 border-amber-500 text-white" : "bg-white hover:bg-amber-50 border-amber-300 text-amber-900"}">
+              ${alreadyIn ? `⭐「${escapeHtmlSafe(cand.en)}」已在口袋裡` : `🎒 把「${escapeHtmlSafe(cand.en)}」收進口袋`}
+            </button>
+            <span id="battle-pocket-tip" class="text-[11px] font-bold text-amber-800"></span>`;
+          fbText.appendChild(pBtnWrap);
+          const pBtn = pBtnWrap.querySelector("#btn-battle-add-pocket");
+          const pTip = pBtnWrap.querySelector("#battle-pocket-tip");
+          if (pBtn && djB) {
+            pBtn.onclick = () => {
+              if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+              const idxP = djB.pocketWords.indexOf(cand.en);
+              if (idxP >= 0) {
+                if (pTip) pTip.textContent = "已在魔法口袋裡囉，回小屋就能一起玩！";
+                return;
+              }
+              djB.pocketWords.push(cand.en);
+              if (!djB.pocketCustomMap || typeof djB.pocketCustomMap !== "object") djB.pocketCustomMap = {};
+              djB.pocketCustomMap[cand.en] = { en: cand.en, zh: cand.zh || "", icon: cand.icon || "🔤", phonics: cand.phonics || "" };
+              saveState();
+              pBtn.className = "sanrio-btn px-3 py-1 rounded-full text-xs font-black border-2 bg-amber-400 border-amber-500 text-white";
+              pBtn.textContent = `⭐「${cand.en}」已收進口袋！`;
+              if (pTip) pTip.textContent = djB.pocketWords.length > 20 ? "🍮 口袋快滿出來囉，記得回小屋收服幾個字！" : `目前口袋 ${djB.pocketWords.length} 字`;
+            };
+          }
         }
       }
 
@@ -10151,6 +10199,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       return state.cottageSnack;
     }
     function showCottageBubble(msg) {
+      if (window._cottageCompanionQuizActive) return 0;
       const b = document.getElementById("cottage-pet-bubble");
       if (!b) return 2400;
       const txt = String(msg || "");
@@ -10836,6 +10885,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     }
 
     function triggerRandomCottageSkit() {
+      if (window._cottageCompanionQuizActive) return;
       const bub = document.getElementById("cottage-pet-bubble");
       if (!bub || !bub.classList.contains("hidden") || cottagePolaroidMode) return;
       // 尊重孩子專注與心流：若剛拖曳或手動點寵物 < 12 秒，先退讓不搶戲
@@ -11141,7 +11191,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   dEl.classList.add("cottage-boing");
                 }
                 const bub = document.getElementById("cottage-pet-bubble");
-                if (bub && bub.classList.contains("hidden") && !cottagePolaroidMode && (!window._cottageLastUserInteractAt || (Date.now() - window._cottageLastUserInteractAt) > 6000)) {
+                if (bub && bub.classList.contains("hidden") && !cottagePolaroidMode && !window._cottageCompanionQuizActive && (!window._cottageLastUserInteractAt || (Date.now() - window._cottageLastUserInteractAt) > 6000)) {
                   const greetLines = [
                     `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}老大！剛才我也有幫忙加油喔！`,
                     `${pObj ? pObj.icon : "🐾"} ${pNm}開心地跑來跟${hNm}磨蹭打招呼～`,
@@ -11488,6 +11538,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🪧</button>
                 <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🔮</button>
                 <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
+                <button id="btn-cottage-pocket" title="打開魔法生字口袋" aria-label="魔法生字口袋" class="sanrio-btn absolute bottom-2 right-2 z-[65] px-2.5 py-1 rounded-full bg-amber-400/95 hover:bg-amber-500 border-2 border-white text-amber-950 text-[11px] font-black shadow-md flex items-center gap-1 ${cottagePolaroidMode ? "hidden" : ""}"><span>🎒 魔法口袋</span><span id="cottage-pocket-cnt" class="px-1.5 py-0.2 rounded-full bg-white text-amber-800 text-[10px]">${(ensureEnglishDojoState().pocketWords || []).length}</span></button>
               <div id="cottage-pet-lead" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
                 <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
                   ${renderHeroLayersHtml(leadId, previewItem)}
@@ -11511,6 +11562,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               </div>
             </div>
           </div>
+          <div id="cottage-companion-quiz-host" class="hidden"></div>
+          <div id="cottage-lower-wrap" class="space-y-3">
           ${(() => {
             const wish = ensurePetWishState();
             const dogNm = getSouvenirWishPetName(wish.petId);
@@ -11584,9 +11637,17 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>
           <div class="grid grid-cols-3 gap-1.5">${shopTabsHtml}</div>
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
+          </div>
         </div>
-      `, true, { closeLabel: "🗺️ 返回地圖" });
+      `, true, { closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; } });
 
+      window._cottageCompanionQuizActive = false;
+      const btnCotPocket = document.getElementById("btn-cottage-pocket");
+      if (btnCotPocket) btnCotPocket.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        SFX.click();
+        if (typeof openMagicPocketModal === "function") openMagicPocketModal({ fromCottage: true });
+      });
       bindHomeHubBar();
       window._cottageEnteredAt = Date.now();
       window._cottageLastUserInteractAt = Date.now();
@@ -16557,6 +16618,566 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       openEnglishDojoModal(stageNum, false);
     }
 
+
+    // ====== 🎒 v6.5.6 魔法生字口袋 ＋ 布丁狗一起玩 ＋ 小屋活背景伴讀引擎 ======
+    function getAllDojoVocabIndex() {
+      if (window._allDojoVocabIdxCache) return window._allDojoVocabIdxCache;
+      const map = new Map();
+      const addList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(v => {
+          if (!v || !v.en) return;
+          const k = String(v.en).trim().toLowerCase();
+          if (k && !map.has(k)) map.set(k, { en: String(v.en).trim(), zh: String(v.zh || "").trim(), icon: v.icon || "🔤", phonics: v.phonics || "" });
+        });
+      };
+      if (typeof ENGLISH_DOJO_LESSONS === "object" && ENGLISH_DOJO_LESSONS) {
+        Object.values(ENGLISH_DOJO_LESSONS).forEach(les => {
+          if (!les) return;
+          addList(les.vocab);
+          addList(les.extraVocab);
+        });
+      }
+      if (typeof PHONICS_DICT === "object" && PHONICS_DICT) {
+        Object.keys(PHONICS_DICT).forEach(k => {
+          const lw = k.toLowerCase();
+          if (!map.has(lw)) map.set(lw, { en: lw, zh: "", icon: "🔤", phonics: (PHONICS_DICT[k] && PHONICS_DICT[k][0]) || "" });
+        });
+      }
+      window._allDojoVocabIdxCache = map;
+      return map;
+    }
+
+    function findEnglishPocketCandidate(q) {
+      if (!q) return null;
+      const idx = getAllDojoVocabIndex();
+      const opts = Array.isArray(q.opts) ? q.opts : [];
+      const ansText = (typeof q.ans === "number" && opts[q.ans] !== undefined) ? String(opts[q.ans]).trim() : "";
+      const qStr = String(q.q || "");
+      const tryMatch = (raw) => {
+        const clean = String(raw || "").trim().replace(/^[A-D][.．、\s]+/, "").replace(/[?!.,'"]+$/g, "").trim();
+        if (!clean || clean.length < 2 || clean.length > 26) return null;
+        if (!/^[A-Za-z][A-Za-z\s'-]*$/.test(clean)) return null;
+        const hit = idx.get(clean.toLowerCase());
+        if (hit && hit.zh) return hit;
+        return null;
+      };
+      // 1. Direct answer match against Dojo 576 vocab
+      const h1 = tryMatch(ansText);
+      if (h1) return h1;
+      // 2. Quoted or English phrase inside question stem
+      const enChunks = qStr.match(/[A-Za-z][A-Za-z\s'-]{1,24}/g) || [];
+      for (const ch of enChunks) {
+        const h2 = tryMatch(ch);
+        if (h2) return h2;
+      }
+      // 3. Single words inside question stem (skip tiny grammar words)
+      const skipW = new Set(["what","where","when","who","how","does","have","has","this","that","these","those","your","their","there","here","with","from","into","going","will","would","could","should","about","which","they","them","were","been","very","some","many","much","more","most","than","then","only","also","just","like","look","choose","answer","mean","word","english","chinese"]);
+      const words = qStr.match(/[A-Za-z]{3,}/g) || [];
+      for (const w of words) {
+        if (skipW.has(w.toLowerCase())) continue;
+        const h3 = tryMatch(w);
+        if (h3) return h3;
+      }
+      return null;
+    }
+
+    function getPocketVocabObjects() {
+      const dj = ensureEnglishDojoState();
+      if (!dj.pocketMastery || typeof dj.pocketMastery !== "object") dj.pocketMastery = {};
+      if (!dj.pocketCustomMap || typeof dj.pocketCustomMap !== "object") dj.pocketCustomMap = {};
+      const idx = getAllDojoVocabIndex();
+      return (dj.pocketWords || []).map(w => {
+        const key = String(w || "").trim();
+        const found = idx.get(key.toLowerCase()) || dj.pocketCustomMap[key];
+        return found ? { ...found, en: found.en || key } : { en: key, zh: "（自收生字）", icon: "⭐", phonics: "" };
+      });
+    }
+
+    function buildClozeChallenge(wordObj) {
+      const w = String(wordObj.en || "").trim();
+      if (!w || w.includes(" ") || w.length < 4 || !/^[A-Za-z]+$/.test(w)) return null;
+      const lw = w.toLowerCase();
+      // Pick a 2-letter vowel/digraph chunk if possible, else middle 1-2 letters
+      const patterns = ["ch","sh","th","ph","wh","ee","ea","oo","ai","ay","oa","ou","ow","ar","er","ir","or","ur","ck","ng","ing"];
+      let pos = -1, len = 2;
+      for (const p of patterns) {
+        const i = lw.indexOf(p);
+        if (i >= 0 && i + p.length <= lw.length) { pos = i; len = p.length; break; }
+      }
+      if (pos < 0) {
+        pos = Math.max(1, Math.floor((lw.length - 1) / 2));
+        len = lw.length >= 6 ? 2 : 1;
+      }
+      const targetChunk = lw.slice(pos, pos + len);
+      const masked = w.slice(0, pos) + "_".repeat(len) + w.slice(pos + len);
+      const pool2 = ["ch","sh","th","ee","ea","oo","ai","oa","ar","er","or","ck","al","en","et","el","an","in","un","it","at"];
+      const pool1 = ["a","e","i","o","u","c","k","t","p","b","d","m","n","r","s","l"];
+      const pool = len >= 2 ? pool2 : pool1;
+      const dists = pool.filter(x => x !== targetChunk && x.length === len).sort(() => Math.random() - 0.5).slice(0, 2);
+      const opts = [targetChunk, ...dists].sort(() => Math.random() - 0.5);
+      return { masked, targetChunk, opts };
+    }
+
+    function pickCompanionQuizRoster() {
+      const dogs = [
+        { id: "purin", name: "布丁狗", img: ASSETS.avatarPurin, ring: "border-amber-400", greet: "🍮 布丁狗：「我拿好單字卡片啦，一起來玩吧！」" },
+        { id: "pochacco", name: "帕恰狗", img: ASSETS.avatarPochacco, ring: "border-emerald-400", greet: "🐾 帕恰狗：「熱身完畢！跟我一起玩猜字遊戲！」" }
+      ];
+      if (state && state.cinnamonUnlocked) {
+        dogs.push({ id: "cinnamon", name: "大耳狗", img: ASSETS.avatarCinnamon, ring: "border-sky-400", greet: "☁️ 大耳狗：「從雲端飛下來陪你玩單字囉～」" });
+      }
+      const pets = [];
+      const ownedMini = (state && Array.isArray(state.ownedPets)) ? state.ownedPets : [];
+      if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
+        MINI_PETS.forEach(p => {
+          if (ownedMini.includes(p.id) && p.img) {
+            pets.push({
+              id: "pet_" + p.id, name: p.name, img: p.img, ring: "border-pink-400", isPet: true,
+              handover: `✨ ${p.name}舉手：「狗狗先去喝口水，這題換我這個小老師陪你玩！」`
+            });
+          }
+        });
+      }
+      return { dogs, pets };
+    }
+
+    function openPurinPlayQuizModal(opts = {}) {
+      const words = Array.isArray(opts.words) ? opts.words.filter(v => v && v.en) : [];
+      if (!words.length) return;
+      const gradeNum = Number(opts.grade || (typeof CLOUD_GRADE === "number" ? CLOUD_GRADE : 4));
+      const isPocket = opts.mode === "pocket";
+      const inCottage = !!opts.inCottage;
+      const dj = ensureEnglishDojoState();
+      if (!dj.pocketMastery || typeof dj.pocketMastery !== "object") dj.pocketMastery = {};
+
+      const roster = pickCompanionQuizRoster();
+      let curPartner = inCottage
+        ? roster.dogs[Math.floor(Math.random() * roster.dogs.length)]
+        : roster.dogs[0]; // Purin in Dojo
+      let solvedCount = 0;
+      let streakCount = 0;
+      let sinceSwap = 0;
+      let handoverMsg = "";
+      let lastWordEn = "";
+      let livePool = [...words];
+
+      const mountQuizInto = (container, closeFn) => {
+        const renderQuestion = () => {
+          if (!livePool.length) {
+            container.innerHTML = `
+              <div class="p-5 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-xl text-center space-y-3">
+                <div class="text-5xl">🎉👑</div>
+                <div class="text-lg font-black text-amber-900">魔法口袋全清空！</div>
+                <div class="text-sm font-bold text-stone-600">太神啦！你把口袋裡的難字全部收服畢業囉！</div>
+                <button id="btn-pq-empty-close" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 text-white text-base font-black shadow">✨ 開心收工</button>
+              </div>`;
+            const ec = container.querySelector("#btn-pq-empty-close");
+            if (ec) ec.onclick = closeFn;
+            return;
+          }
+
+          // Pick target (avoid repeating same word back-to-back if >1 word)
+          const cands = livePool.length > 1 ? livePool.filter(x => x.en !== lastWordEn) : livePool;
+          const target = cands[Math.floor(Math.random() * cands.length)] || livePool[0];
+          lastWordEn = target.en;
+
+          // Build distractors from livePool + global Dojo vocab if pocket has <3 words
+          let distractorPool = livePool.filter(x => x.en !== target.en && x.zh && x.zh !== target.zh);
+          if (distractorPool.length < 2) {
+            const allArr = Array.from(getAllDojoVocabIndex().values()).filter(x => x.en !== target.en && x.zh && x.zh !== target.zh);
+            distractorPool = distractorPool.concat(allArr.sort(() => Math.random() - 0.5).slice(0, 6));
+          }
+          const others = distractorPool.sort(() => Math.random() - 0.5).slice(0, 2);
+
+          // Choose question type by grade
+          const types = ["listen_zh"];
+          if (gradeNum >= 2 && target.zh && target.zh !== "（自收生字）") types.push("zh_to_en");
+          const cloze = (gradeNum >= 3) ? buildClozeChallenge(target) : null;
+          if (cloze) types.push("cloze");
+          const qType = types[Math.floor(Math.random() * types.length)];
+
+          let promptHtml = "";
+          let optsHtml = "";
+          let autoSpeak = false;
+          if (qType === "listen_zh") {
+            autoSpeak = true;
+            const qOpts = [target, ...others].sort(() => Math.random() - 0.5);
+            promptHtml = `<div class="text-sm font-bold text-stone-700">${curPartner.name}剛剛小聲唸了一個字，猜猜看是什麼意思？</div>`;
+            optsHtml = qOpts.map(o => `<button type="button" data-ok="${o.en === target.en ? "1" : "0"}" class="btn-play-opt sanrio-btn py-3 px-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-base font-black text-stone-800 shadow-xs">${escapeHtmlSafe(o.zh || o.en)}</button>`).join("");
+          } else if (qType === "zh_to_en") {
+            const qOpts = [target, ...others].sort(() => Math.random() - 0.5);
+            promptHtml = `
+              <div class="text-sm font-bold text-stone-700">${curPartner.name}想找這張英文小卡片，幫我指出來吧！</div>
+              <div class="inline-block px-4 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-lg font-black text-amber-950">${target.icon || "✨"} ${escapeHtmlSafe(target.zh)}</div>`;
+            optsHtml = qOpts.map(o => `<button type="button" data-ok="${o.en === target.en ? "1" : "0"}" class="btn-play-opt sanrio-btn py-3 px-4 rounded-2xl bg-white hover:bg-sky-50 border-2 border-sky-300 text-base font-black text-sky-950 shadow-xs">${escapeHtmlSafe(o.en)}</button>`).join("");
+          } else {
+            autoSpeak = true;
+            promptHtml = `
+              <div class="text-sm font-bold text-stone-700">哎呀！這個字掉了拼圖，幫${curPartner.name}拼回去！</div>
+              <div class="space-y-1">
+                <div class="text-xs font-black text-stone-500">${target.icon || "🔤"} ${escapeHtmlSafe(target.zh)}</div>
+                <div class="inline-block px-4 py-1 rounded-2xl bg-violet-100 border-2 border-violet-300 text-xl font-black tracking-widest text-violet-950">${escapeHtmlSafe(cloze.masked)}</div>
+              </div>`;
+            optsHtml = `<div class="grid grid-cols-3 gap-2">${cloze.opts.map(ch => `<button type="button" data-ok="${ch === cloze.targetChunk ? "1" : "0"}" class="btn-play-opt sanrio-btn py-3 px-2 rounded-2xl bg-white hover:bg-violet-50 border-2 border-violet-300 text-lg font-black text-violet-950 shadow-xs">${escapeHtmlSafe(ch)}</button>`).join("")}</div>`;
+          }
+
+          const curStars = isPocket ? Math.min(3, dj.pocketMastery[target.en] || 0) : 0;
+          const masteryPill = isPocket ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[11px] font-black text-amber-900">收服進度 ${"⭐".repeat(curStars)}${"☆".repeat(3 - curStars)}</span>` : "";
+
+          container.innerHTML = `
+            <div class="rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-xl p-4 space-y-3 text-center">
+              ${handoverMsg ? `<div class="px-3 py-1.5 rounded-2xl bg-pink-100 border border-pink-300 text-xs font-black text-pink-800 animate-pulse">${escapeHtmlSafe(handoverMsg)}</div>` : ""}
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-12 h-12 rounded-full bg-white border-2 ${curPartner.ring} overflow-hidden shadow-sm shrink-0"><img src="${curPartner.img}" alt="${curPartner.name}" class="w-full h-full object-cover" /></div>
+                  <div class="text-left min-w-0">
+                    <div class="text-sm sm:text-base font-black text-amber-900 truncate">🍮 跟${curPartner.name}一起玩！</div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[11px] font-bold text-stone-500">已玩 ${solvedCount} 題</span>
+                      ${masteryPill}
+                    </div>
+                  </div>
+                </div>
+                <button id="btn-play-exit-top" type="button" class="px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-300 text-[11px] font-black text-stone-600 shrink-0">${inCottage ? "🏡 回小屋" : "🐾 休息"}</button>
+              </div>
+              <div class="space-y-1.5 py-0.5">${promptHtml}</div>
+              <div class="flex items-center justify-center gap-2">
+                <button id="btn-play-say" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 聽發音</button>
+                <button id="btn-play-slow" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速聽</button>
+              </div>
+              <div class="grid grid-cols-1 gap-2">${optsHtml}</div>
+              <div id="play-q-fb" class="text-sm font-black text-amber-900 min-h-[20px]"></div>
+              <div id="play-q-grad" class="hidden p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1.5">
+                <div class="text-xs font-black text-emerald-900">🏆 集滿 ⭐⭐⭐ 收服成功！要讓「${escapeHtmlSafe(target.en)}」光榮畢業移出口袋嗎？</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="btn-play-grad-yes" type="button" class="sanrio-btn py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-black">🎓 畢業移出！</button>
+                  <button id="btn-play-grad-keep" type="button" class="sanrio-btn py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-black">留在口袋</button>
+                </div>
+              </div>
+              <div id="play-q-actions" class="hidden grid grid-cols-2 gap-2 pt-1">
+                <button id="btn-play-next" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-sm font-black shadow">🎲 再玩一題！</button>
+                <button id="btn-play-done" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 text-sm font-black">${inCottage ? "🏡 玩夠囉，回小屋" : (isPocket ? "🎒 先收起口袋" : "🐾 玩夠囉，先休息")}</button>
+              </div>
+            </div>`;
+
+          if (autoSpeak) setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 120);
+          container.querySelector("#btn-play-exit-top").onclick = closeFn;
+          container.querySelector("#btn-play-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); };
+          container.querySelector("#btn-play-slow").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); };
+
+          let solved = false;
+          const cheers = [
+            `🎉 哇！你跟${curPartner.name}超有默契！`,
+            `🍮 好耶！${curPartner.name}開心得轉圈圈啦！`,
+            `✨ 太厲害了！${curPartner.name}給你一個超級擊掌！`
+          ];
+          container.querySelectorAll(".btn-play-opt").forEach(btn => btn.onclick = () => {
+            if (solved) return;
+            const fb = container.querySelector("#play-q-fb");
+            if (btn.getAttribute("data-ok") === "1") {
+              solved = true;
+              solvedCount += 1;
+              streakCount += 1;
+              sinceSwap += 1;
+              SFX.win();
+              if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
+              btn.classList.add("bg-emerald-100", "border-emerald-500", "text-emerald-900");
+              let fbMsg = `${cheers[Math.floor(Math.random() * cheers.length)]}（${target.en}＝${target.zh}）`;
+              if (qType === "zh_to_en" && typeof speakText === "function") speakText(target.en, "en-US", 0.88);
+
+              // Pocket mastery +1 star
+              if (isPocket) {
+                const newSt = Math.min(3, (dj.pocketMastery[target.en] || 0) + 1);
+                dj.pocketMastery[target.en] = newSt;
+                if (inCottage && newSt === 3) {
+                  state.bondExp = (state.bondExp || 0) + 1;
+                }
+                saveState();
+                if (newSt >= 3) {
+                  const gradBox = container.querySelector("#play-q-grad");
+                  if (gradBox) gradBox.classList.remove("hidden");
+                  const gYes = container.querySelector("#btn-play-grad-yes");
+                  const gKeep = container.querySelector("#btn-play-grad-keep");
+                  if (gYes) gYes.onclick = () => {
+                    SFX.win();
+                    dj.pocketWords = (dj.pocketWords || []).filter(x => x !== target.en);
+                    delete dj.pocketMastery[target.en];
+                    livePool = livePool.filter(x => x.en !== target.en);
+                    saveState();
+                    const cntBadge = document.getElementById("cottage-pocket-cnt");
+                    if (cntBadge) cntBadge.textContent = String(dj.pocketWords.length);
+                    if (gradBox) gradBox.innerHTML = `<div class="text-xs font-black text-emerald-700">🎓 「${escapeHtmlSafe(target.en)}」已光榮畢業！${inCottage ? "（星光友誼 +1 💗）" : ""}</div>`;
+                    if (livePool.length === 0 && typeof confetti === "function") {
+                      confetti({ particleCount: 90, spread: 85, origin: { y: 0.5 } });
+                    }
+                  };
+                  if (gKeep) gKeep.onclick = () => { if (gradBox) gradBox.classList.add("hidden"); };
+                }
+              }
+
+              // Easter Egg 1: Cottage Companion 5-streak celebration (max 2/day bond bonus)
+              if (inCottage && streakCount > 0 && streakCount % 5 === 0) {
+                const todayK = (typeof getTodayDateStr === "function") ? getTodayDateStr() : "";
+                if (!dj.cottageBonusDate || dj.cottageBonusDate !== todayK) { dj.cottageBonusDate = todayK; dj.cottageBonusCnt = 0; }
+                let eggNote = "✨ 哇！連對 5 題！小屋小夥伴幫你開慶功派對！";
+                if ((dj.cottageBonusCnt || 0) < 2) {
+                  dj.cottageBonusCnt = (dj.cottageBonusCnt || 0) + 1;
+                  state.bondExp = (state.bondExp || 0) + 1;
+                  saveState();
+                  eggNote = "✨ 連對 5 題慶功派對！小夥伴歡呼送你 +1 星光友誼💗！";
+                }
+                fbMsg = eggNote;
+                if (typeof confetti === "function") confetti({ particleCount: 75, spread: 80, origin: { y: 0.35 } });
+                ["cottage-pet-lead", "cottage-pet-partner", "cottage-pet-third"].forEach(pid => {
+                  const pEl = document.getElementById(pid);
+                  if (pEl && typeof spawnFloatingCottageFx === "function") spawnFloatingCottageFx(pEl, "heartPink");
+                });
+              }
+
+              if (fb) fb.textContent = fbMsg;
+              const acts = container.querySelector("#play-q-actions");
+              if (acts) acts.classList.remove("hidden");
+              container.querySelector("#btn-play-done").onclick = closeFn;
+              container.querySelector("#btn-play-next").onclick = () => {
+                SFX.click();
+                handoverMsg = "";
+                // Cottage companion swap logic: starting after 3 solved Qs, 45% chance each Q (100% by 5th without swap)
+                if (inCottage && solvedCount >= 3) {
+                  const shouldSwap = (sinceSwap >= 5) || (Math.random() < 0.45);
+                  if (shouldSwap) {
+                    const usePet = roster.pets.length > 0 && Math.random() < 0.28;
+                    const pool = usePet ? roster.pets : roster.dogs.filter(d => d.id !== curPartner.id);
+                    if (pool.length) {
+                      const prev = curPartner;
+                      curPartner = pool[Math.floor(Math.random() * pool.length)];
+                      sinceSwap = 0;
+                      if (curPartner.isPet) {
+                        handoverMsg = curPartner.handover;
+                      } else if (prev.id === "purin" && curPartner.id === "pochacco") {
+                        handoverMsg = "🍮 布丁狗：「我突然好想吃布丁…帕恰狗快幫我代班！」🐾 帕恰狗接棒啦！";
+                      } else if (prev.id === "pochacco" && curPartner.id === "purin") {
+                        handoverMsg = "🐾 帕恰狗：「我先去跑兩圈熱身！布丁狗換你陪玩～」🍮 布丁狗滾進場囉！";
+                      } else if (curPartner.id === "cinnamon") {
+                        handoverMsg = "☁️ 大耳狗從雲端降落：「呼呼～我也想聽你唸英文，換我來陪你玩！」";
+                      } else {
+                        handoverMsg = `✨ ${prev.name}先去喝口水，換${curPartner.name}接棒陪你玩單字！`;
+                      }
+                    }
+                  }
+                }
+                renderQuestion();
+              };
+            } else {
+              streakCount = 0;
+              if (typeof SFX.petBoop === "function") SFX.petBoop();
+              btn.classList.add("bg-rose-50", "border-rose-300", "text-rose-400", "opacity-75");
+              if (fb) fb.textContent = `💡 差一點點！${curPartner.name}再偷偷唸慢一點給你聽喔～`;
+              setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); }, 250);
+            }
+          });
+        };
+        renderQuestion();
+      };
+
+      if (inCottage) {
+        const stageEl = document.getElementById("cottage-stage");
+        const lowerWrap = document.getElementById("cottage-lower-wrap");
+        const hostEl = document.getElementById("cottage-companion-quiz-host");
+        if (stageEl && lowerWrap && hostEl) {
+          window._cottageCompanionQuizActive = true;
+          const bub = document.getElementById("cottage-pet-bubble");
+          if (bub) bub.classList.add("hidden");
+          ["btn-cottage-chalkboard", "btn-cottage-weather", "btn-cottage-polaroid", "btn-cottage-pocket"].forEach(id => {
+            const b = document.getElementById(id); if (b) b.classList.add("hidden");
+          });
+          stageEl.dataset.prevHeight = stageEl.style.height || "";
+          stageEl.style.height = "155px";
+          stageEl.classList.add("pointer-events-none");
+          lowerWrap.classList.add("hidden");
+          hostEl.classList.remove("hidden");
+          const exitCottageQuiz = () => {
+            window._cottageCompanionQuizActive = false;
+            stageEl.style.height = stageEl.dataset.prevHeight || "";
+            stageEl.classList.remove("pointer-events-none");
+            ["btn-cottage-chalkboard", "btn-cottage-weather", "btn-cottage-polaroid", "btn-cottage-pocket"].forEach(id => {
+              const b = document.getElementById(id); if (b) b.classList.remove("hidden");
+            });
+            hostEl.classList.add("hidden");
+            hostEl.innerHTML = "";
+            lowerWrap.classList.remove("hidden");
+            const cntBadge = document.getElementById("cottage-pocket-cnt");
+            if (cntBadge) cntBadge.textContent = String((ensureEnglishDojoState().pocketWords || []).length);
+          };
+          mountQuizInto(hostEl, exitCottageQuiz);
+          return;
+        }
+      }
+
+      // Standard enlarged popup modal (Dojo / Special Challenge)
+      const oldOv = document.getElementById("dojo-play-quiz-overlay");
+      if (oldOv) oldOv.remove();
+      const ov = document.createElement("div");
+      ov.id = "dojo-play-quiz-overlay";
+      ov.className = "fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-3";
+      const box = document.createElement("div");
+      box.className = "w-[94vw] max-w-md";
+      ov.appendChild(box);
+      document.body.appendChild(ov);
+      const closeOv = () => {
+        if (ov && ov.parentNode) ov.remove();
+        if (typeof opts.onClose === "function") opts.onClose();
+      };
+      mountQuizInto(box, closeOv);
+    }
+
+    function openMagicPocketModal(opts = {}) {
+      const fromCottage = !!opts.fromCottage;
+      const dj = ensureEnglishDojoState();
+      if (!dj.pocketMastery || typeof dj.pocketMastery !== "object") dj.pocketMastery = {};
+      const oldOv = document.getElementById("magic-pocket-overlay");
+      if (oldOv) oldOv.remove();
+
+      let pocketRadioTimer = null;
+      const stopPocketRadio = () => {
+        if (pocketRadioTimer) { clearTimeout(pocketRadioTimer); pocketRadioTimer = null; }
+      };
+
+      const ov = document.createElement("div");
+      ov.id = "magic-pocket-overlay";
+      ov.className = "fixed inset-0 z-[9998] bg-black/45 flex items-end sm:items-center justify-center p-2 sm:p-4";
+      document.body.appendChild(ov);
+
+      const closePocket = () => {
+        stopPocketRadio();
+        if (ov && ov.parentNode) ov.remove();
+        const cntBadge = document.getElementById("cottage-pocket-cnt");
+        if (cntBadge) cntBadge.textContent = String((ensureEnglishDojoState().pocketWords || []).length);
+        const dojoPocketBtn = document.getElementById("btn-dojo-open-magic-pocket");
+        if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 口袋(${(ensureEnglishDojoState().pocketWords || []).length})`;
+      };
+
+      const renderPocket = () => {
+        const list = getPocketVocabObjects();
+        const overCap = list.length > 20;
+        ov.innerHTML = `
+          <div class="w-full max-w-md max-h-[84vh] flex flex-col rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-gradient-to-r from-amber-200 via-yellow-100 to-pink-100 border-b-2 border-dashed border-amber-300 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base font-black text-amber-950 truncate">🎒 布丁魔法生字口袋</div>
+                  <div class="text-[11px] font-bold text-amber-800">${list.length ? `裝了 ${list.length} 顆待收服的單字寶石！` : "口袋空空的，好棒！"}</div>
+                </div>
+              </div>
+              <button id="btn-mp-close" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-amber-300 text-amber-900 text-xs font-black shrink-0">收起口袋</button>
+            </div>
+            <div class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
+              ${overCap ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-black text-rose-700">🍮 布丁狗提醒：口袋裝超過 20 個字囉！先玩幾題收服畢業吧～</div>` : ""}
+              ${list.length ? `
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="btn-mp-play" type="button" class="sanrio-btn py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-400 text-white text-xs font-black shadow">🍮 ${fromCottage ? "小屋伴讀一起玩！" : "布丁狗一起玩！"}</button>
+                  <button id="btn-mp-radio" type="button" class="sanrio-btn py-2 px-2 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">📻 口袋連唸</button>
+                </div>
+                <div class="space-y-1.5">
+                  ${list.map((v, i) => {
+                    const st = Math.min(3, dj.pocketMastery[v.en] || 0);
+                    return `
+                      <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row p-2.5 rounded-2xl bg-white border-2 ${st >= 3 ? "border-emerald-300 bg-emerald-50/40" : "border-amber-200"} flex items-center justify-between gap-2">
+                        <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word min-w-0 flex-1 cursor-pointer">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-base">${v.icon || "🔤"}</span>
+                            <span class="text-sm sm:text-base font-black text-stone-800">${escapeHtmlSafe(v.en)}</span>
+                            <span class="text-[11px] font-black text-amber-600">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>
+                          </div>
+                          <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(v.zh)}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-btn-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                          <button type="button" data-mp-slow="${escapeHtmlSafe(v.en)}" class="mp-btn-slow w-8 h-8 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
+                          <button type="button" data-mp-del="${escapeHtmlSafe(v.en)}" title="移出口袋" class="mp-btn-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+                        </div>
+                      </div>`;
+                  }).join("")}
+                </div>
+              ` : `
+                <div class="py-8 text-center space-y-2">
+                  <div class="text-4xl">🎉🎒</div>
+                  <div class="text-sm font-black text-amber-900">口袋清空！你把難字全都收服啦！</div>
+                  <div class="text-xs font-bold text-stone-500">在英文練功房或冒險答題時點「⭐ 收進口袋」，單字就會飛進這裡喔～</div>
+                </div>
+              `}
+            </div>
+          </div>`;
+
+        ov.querySelector("#btn-mp-close").onclick = closePocket;
+        ov.onclick = (ev) => { if (ev.target === ov) closePocket(); };
+        const playBtn = ov.querySelector("#btn-mp-play");
+        if (playBtn) playBtn.onclick = () => {
+          SFX.click();
+          stopPocketRadio();
+          if (ov && ov.parentNode) ov.remove();
+          openPurinPlayQuizModal({
+            words: list,
+            grade: (typeof CLOUD_GRADE === "number" ? CLOUD_GRADE : 4),
+            mode: "pocket",
+            inCottage: fromCottage,
+            onClose: () => {
+              const dojoPocketBtn = document.getElementById("btn-dojo-open-magic-pocket");
+              if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 口袋(${(ensureEnglishDojoState().pocketWords || []).length})`;
+            }
+          });
+        };
+        const radioBtn = ov.querySelector("#btn-mp-radio");
+        if (radioBtn) radioBtn.onclick = () => {
+          SFX.click();
+          if (pocketRadioTimer) {
+            stopPocketRadio();
+            radioBtn.textContent = "📻 口袋連唸";
+            ov.querySelectorAll(".mp-row").forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
+            return;
+          }
+          const rows = Array.from(ov.querySelectorAll(".mp-row"));
+          if (!rows.length) return;
+          radioBtn.textContent = "⏹️ 停止連唸";
+          let idx = 0;
+          const next = () => {
+            if (idx >= rows.length || !document.getElementById("magic-pocket-overlay")) {
+              stopPocketRadio();
+              radioBtn.textContent = "📻 口袋連唸";
+              rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
+              return;
+            }
+            rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
+            const r = rows[idx];
+            r.classList.add("ring-2", "ring-pink-400");
+            const w = r.getAttribute("data-mp-en") || "";
+            if (w && typeof speakText === "function") speakText(w, "en-US", 0.88);
+            idx += 1;
+            pocketRadioTimer = setTimeout(next, 1900);
+          };
+          next();
+        };
+        ov.querySelectorAll(".mp-tap-word, .mp-btn-say").forEach(el => el.onclick = () => {
+          const w = el.getAttribute("data-mp-say") || "";
+          if (w && typeof speakText === "function") speakText(w, "en-US", 0.88);
+        });
+        ov.querySelectorAll(".mp-btn-slow").forEach(el => el.onclick = () => {
+          const w = el.getAttribute("data-mp-slow") || "";
+          if (w && typeof speakText === "function") speakText(w, "en-US", 0.48);
+        });
+        ov.querySelectorAll(".mp-btn-del").forEach(el => el.onclick = () => {
+          SFX.click();
+          const w = el.getAttribute("data-mp-del") || "";
+          dj.pocketWords = (dj.pocketWords || []).filter(x => x !== w);
+          delete dj.pocketMastery[w];
+          saveState();
+          renderPocket();
+        });
+      };
+      renderPocket();
+    }
+
     function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       const dj = ensureEnglishDojoState();
       const activeGrade = _dojoPortalGrade || CLOUD_GRADE;
@@ -16666,7 +17287,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const spokenPct = vocabList.length ? Math.round((unitSpokenCnt / vocabList.length) * 100) : 0;
 
         const stepTabBtn = (key, label) => `<button data-dojo-step="${key}" class="btn-dojo-step sanrio-btn flex-1 py-2 px-1.5 rounded-xl border-2 text-xs font-black whitespace-nowrap ${_dojoStepTab === key ? "bg-pink-500 border-pink-600 text-white shadow-sm" : "bg-white border-pink-200 text-pink-800 hover:bg-pink-50"}">${label}</button>`;
-        const stepBar = `<div class="grid grid-cols-3 gap-1.5">${stepTabBtn("cards", "① 字卡與發音")}${stepTabBtn("theater", "② 劇場與文法")}${stepTabBtn("warmup", "③ 暖身 3 題")}</div>`;
+        const stepBar = `
+        <div class="flex items-center gap-1.5">
+          <div class="grid grid-cols-3 gap-1 flex-1 min-w-0">${stepTabBtn("cards", "① 字卡發音")}${stepTabBtn("theater", "② 劇場文法")}${stepTabBtn("warmup", "③ 暖身3題")}</div>
+          <button id="btn-dojo-open-magic-pocket" type="button" class="sanrio-btn shrink-0 px-2.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 border-2 border-amber-500 text-amber-950 text-[11px] font-black shadow-xs whitespace-nowrap">🎒 口袋(${(dj.pocketWords || []).length})</button>
+        </div>`;
 
         let tabContent = "";
         if (_dojoStepTab === "cards") {
@@ -16973,12 +17598,20 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-dojo-deck-core" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black ${_dojoVocabDeck === "core" ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-900"}">⭐ 核心必背（${coreVocab.length} 字）</button>
                 <button id="btn-dojo-deck-extra" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black ${_dojoVocabDeck === "extra" ? "bg-violet-500 border-violet-600 text-white shadow-xs" : "bg-white border-violet-200 text-violet-900"}">🌈 課本延伸（${extraVocab.length} 字）</button>
               </div>` : ""}
-              <div class="space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-black text-emerald-800">
-                  <span>🗣️ 開口練讀：${unitSpokenCnt} / ${vocabList.length}</span>
-                  <span>${spokenPct}%</span>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <div class="flex items-center justify-between text-[11px] font-black text-emerald-800">
+                      <span>🗣️ 開口練讀：${unitSpokenCnt} / ${vocabList.length}</span>
+                      <span>${spokenPct}%</span>
+                    </div>
+                    <div class="text-[11px] font-bold text-amber-800 leading-tight">🍮 慢慢聽、大聲唸，也可點右邊跟布丁狗一起玩！</div>
+                  </div>
+                  <button id="btn-dojo-play-purin" type="button" class="sanrio-btn shrink-0 pl-1 pr-2.5 py-1 rounded-full bg-gradient-to-r from-amber-300 to-yellow-200 hover:from-amber-400 hover:to-yellow-300 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-xs flex items-center gap-1.5 whitespace-nowrap">
+                    <span class="w-6 h-6 rounded-full bg-white border border-amber-400 overflow-hidden shrink-0 inline-flex items-center justify-center"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></span>
+                    <span>一起玩！</span>
+                  </button>
                 </div>
-                <div class="text-[11px] font-bold text-amber-800">🍮 慢慢聽、大聲唸，布丁狗會隨時抽考唷！</div>
                 <div class="w-full h-2 rounded-full bg-emerald-100 overflow-hidden"><div class="h-full bg-emerald-400 transition-all" style="width:${spokenPct}%;"></div></div>
               </div>
 
@@ -17014,7 +17647,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <div class="text-sm font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(d.en)}</div>
                 ${_dojoHideDlgZh ? "" : `<div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(d.zh)}</div>`}
               </div>`;
-            return `<div class="flex items-start gap-2.5 ${av.side === "right" ? "flex-row-reverse" : ""}">${avBubble}${bubbleBox}</div>`;
+            return `<div id="dojo-dlg-row-${di}" data-dlg-en="${escapeHtmlSafe(d.en)}" class="dojo-dlg-row rounded-2xl p-0.5 transition-all flex items-start gap-2.5 ${av.side === "right" ? "flex-row-reverse" : ""}">${avBubble}${bubbleBox}</div>`;
           }).join("");
 
           // 3-Dog Grammar Coach (Purin makes common mistake -> Pochacco coaches -> kid fixes it)
@@ -17063,10 +17696,10 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           tabContent = `
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-1.5">
-                <div class="text-xs font-black text-pink-800 whitespace-nowrap truncate">🎬 布丁小劇場開演！點我聽</div>
+                <button id="btn-dojo-theater-play" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap">🎬 開演！</button>
                 <button id="btn-dojo-toggle-dlg" class="px-2.5 py-1 rounded-full bg-white border border-pink-300 text-[11px] font-black text-pink-700 shrink-0 whitespace-nowrap">${_dojoHideDlgZh ? "👀 顯示中文" : "🙈 遮中文"}</button>
               </div>
-              <div class="space-y-2.5">${comicRows}</div>
+              <div id="dojo-theater-rows" class="space-y-2.5">${comicRows}</div>
               ${bugsHtml}
               ${swapStageHtml}
               <button id="btn-dojo-next-to-wu" class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow-xs">看懂文法與對話了！前往 ③ 暖身 3 題 ➜</button>
@@ -17357,31 +17990,27 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             if (oldOv) oldOv.remove();
             const ov = document.createElement("div");
             ov.id = "dojo-purin-quiz-overlay";
-            ov.className = "fixed inset-0 z-[9999] bg-black/45 flex items-center justify-center p-4";
+            ov.className = "fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-3";
             ov.innerHTML = `
-              <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl p-4 space-y-3 text-center relative">
-                <button id="btn-dojo-pq-x" type="button" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-black">✕</button>
-                <div class="flex items-center justify-center gap-2 pt-1">
-                  <img src="${ASSETS.purin}" alt="布丁狗" class="w-12 h-12 object-contain" />
-                  <div class="text-left">
-                    <div class="text-sm font-black text-amber-900">🍮 布丁狗突擊抽考！</div>
-                    <div class="text-[11px] font-bold text-stone-600">剛唸過的字裡，我現在唸哪一個？</div>
-                  </div>
+              <div class="w-[94vw] max-w-md rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl p-5 space-y-3.5 text-center relative">
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="w-20 h-20 rounded-full bg-white border-4 border-amber-300 overflow-hidden shadow-md animate-bounce"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
+                  <div class="text-lg font-black text-amber-900">🍮 布丁狗突擊抽考！</div>
+                  <div class="text-sm font-bold text-stone-600">剛唸過的字裡，布丁狗現在唸的是哪一個？</div>
                 </div>
-                <div class="flex items-center justify-center gap-2">
-                  <button id="btn-dojo-pq-say" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 再聽一次</button>
-                  <button id="btn-dojo-pq-slow" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速聽</button>
+                <div class="flex items-center justify-center gap-2.5">
+                  <button id="btn-dojo-pq-say" type="button" class="sanrio-btn px-4 py-2 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-sm font-black">🔊 再聽一次</button>
+                  <button id="btn-dojo-pq-slow" type="button" class="sanrio-btn px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-sm font-black">🐢 慢速聽</button>
                 </div>
-                <div class="grid grid-cols-1 gap-2 pt-1">
-                  ${qOpts.map(o => `<button type="button" data-pq-en="${escapeHtmlSafe(o.en)}" class="btn-pq-opt sanrio-btn py-2.5 px-3 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-sm font-black text-stone-800">${escapeHtmlSafe(o.zh)}</button>`).join("")}
+                <div class="grid grid-cols-1 gap-2.5 pt-1">
+                  ${qOpts.map(o => `<button type="button" data-pq-en="${escapeHtmlSafe(o.en)}" class="btn-pq-opt sanrio-btn py-3.5 px-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-base font-black text-stone-800 shadow-xs">${escapeHtmlSafe(o.zh)}</button>`).join("")}
                 </div>
-                <div id="dojo-pq-fb" class="text-xs font-black text-amber-900 min-h-[18px]"></div>
-                <button id="btn-dojo-pq-done" type="button" class="hidden sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-black shadow">✨ 繼續練功</button>
+                <div id="dojo-pq-fb" class="text-sm font-black text-amber-900 min-h-[22px]"></div>
+                <button id="btn-dojo-pq-done" type="button" class="hidden sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-base font-black shadow">✨ 繼續練功</button>
               </div>`;
             document.body.appendChild(ov);
             setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 120);
             const closeOv = () => { if (ov && ov.parentNode) ov.remove(); };
-            document.getElementById("btn-dojo-pq-x").onclick = closeOv;
             document.getElementById("btn-dojo-pq-done").onclick = closeOv;
             document.getElementById("btn-dojo-pq-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); };
             document.getElementById("btn-dojo-pq-slow").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); };
@@ -17392,15 +18021,16 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               if (qb.dataset.pqEn === target.en) {
                 pqSolved = true;
                 SFX.win();
-                if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
-                qb.className = "btn-pq-opt sanrio-btn py-2.5 px-3 rounded-2xl bg-emerald-100 border-2 border-emerald-500 text-sm font-black text-emerald-900";
+                if (typeof confetti === "function") confetti({ particleCount: 60, spread: 70, origin: { y: 0.55 } });
+                qb.className = "btn-pq-opt sanrio-btn py-3.5 px-4 rounded-2xl bg-emerald-100 border-2 border-emerald-500 text-base font-black text-emerald-900 shadow-xs";
                 if (fb) fb.textContent = `🎉 真的有聽懂耶！就是「${target.en}（${target.zh}）」！`;
                 const doneBtn = document.getElementById("btn-dojo-pq-done");
                 if (doneBtn) doneBtn.classList.remove("hidden");
               } else {
                 if (typeof SFX.petBoop === "function") SFX.petBoop();
-                qb.className = "btn-pq-opt sanrio-btn py-2.5 px-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-sm font-black text-rose-500 opacity-75";
-                if (fb) fb.textContent = "💡 差一點點！點「🐢 慢速聽」再仔細聽一次看看～";
+                qb.className = "btn-pq-opt sanrio-btn py-3.5 px-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-base font-black text-rose-400 opacity-75";
+                if (fb) fb.textContent = "💡 差一點點！布丁狗再偷偷唸慢一點給你聽喔～";
+                setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); }, 260);
               }
             });
           }
@@ -17467,6 +18097,63 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           }
         }));
 
+        // v6.5.6 Bind "布丁狗一起玩", "魔法口袋", and "🎬 開演！" sequential Theater playback
+        const stopTheaterPlay = () => {
+          window._dojoTheaterPlaying = false;
+          if (window._dojoTheaterTimer) { clearTimeout(window._dojoTheaterTimer); window._dojoTheaterTimer = null; }
+          document.querySelectorAll(".dojo-dlg-row").forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
+          const tp = document.getElementById("btn-dojo-theater-play");
+          if (tp) { tp.textContent = "🎬 開演！"; tp.className = "sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap"; }
+        };
+        stopTheaterPlay();
+        const btnTheaterPlay = document.getElementById("btn-dojo-theater-play");
+        if (btnTheaterPlay) {
+          btnTheaterPlay.onclick = () => {
+            SFX.click();
+            if (window._dojoTheaterPlaying) { stopTheaterPlay(); return; }
+            const rows = Array.from(document.querySelectorAll(".dojo-dlg-row"));
+            if (!rows.length) return;
+            window._dojoTheaterPlaying = true;
+            btnTheaterPlay.textContent = "⏹️ 停演";
+            btnTheaterPlay.className = "sanrio-btn px-3 py-1.5 rounded-full bg-rose-500 text-white text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap animate-pulse";
+            let ri = 0;
+            const playRow = () => {
+              if (!window._dojoTheaterPlaying || ri >= rows.length || !document.getElementById("dojo-dlg-row-0")) {
+                stopTheaterPlay();
+                return;
+              }
+              rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
+              const r = rows[ri];
+              r.classList.add("ring-2", "ring-pink-400", "bg-pink-50/70");
+              const avEl = document.getElementById(`dojo-av-${ri}`);
+              if (avEl) { avEl.classList.add("animate-bounce"); setTimeout(() => avEl.classList.remove("animate-bounce"), 950); }
+              const lineEn = r.getAttribute("data-dlg-en") || "";
+              if (lineEn && typeof speakText === "function") speakText(lineEn, "en-US", 0.88);
+              // Estimate natural duration by word count + 0.9s pause
+              const wordCnt = Math.max(3, lineEn.split(/\s+/).filter(Boolean).length);
+              const waitMs = Math.min(5800, Math.max(2200, wordCnt * 420 + 950));
+              ri += 1;
+              window._dojoTheaterTimer = setTimeout(playRow, waitMs);
+            };
+            playRow();
+          };
+        }
+        const btnPlayPurin = document.getElementById("btn-dojo-play-purin");
+        if (btnPlayPurin) btnPlayPurin.onclick = () => {
+          SFX.click();
+          stopDojoListRadio();
+          if (typeof openPurinPlayQuizModal === "function") {
+            openPurinPlayQuizModal({ words: vocabList, grade: gNum, mode: "dojo" });
+          }
+        };
+        const btnOpenMagicPocket = document.getElementById("btn-dojo-open-magic-pocket");
+        if (btnOpenMagicPocket) btnOpenMagicPocket.onclick = () => {
+          SFX.click();
+          stopDojoListRadio();
+          stopTheaterPlay();
+          if (typeof openMagicPocketModal === "function") openMagicPocketModal({ fromCottage: false, returnStageNum: activeSt.stageNum });
+        };
+
         // Zero-HP 3-question warmup
         const wuDoneSet = new Set();
         const wuTotal = (les.warmup || []).length;
@@ -17530,7 +18217,16 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const spRem = (typeof getSpecialFullQuotaLeft === "function") ? getSpecialFullQuotaLeft() : 3;
       showModal("⚔️ 特別挑戰中心", `
         <div class="space-y-3">
-          <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-900"><span>⚡ 今日特別挑戰滿星額度</span><span class="px-2 py-0.5 rounded-full bg-amber-400 text-white">剩餘 ${spRem} / 3 場（第 4 場起 20% 練習星）</span></div>
+          <div class="px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-200 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-amber-900">⚡ 今日滿星挑戰</span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-xs font-black text-amber-800">
+                <span>${"⭐".repeat(Math.max(0, Math.min(3, spRem)))}${"☆".repeat(Math.max(0, 3 - Math.min(3, spRem)))}</span>
+                <span>還剩 ${spRem} 次</span>
+              </span>
+            </div>
+            <div class="text-[11px] font-bold text-amber-800/90 leading-snug">${spRem > 0 ? "今天前 3 場星星拿滿滿，第 4 場起也能繼續免費練功拿小星星喔！" : "🎉 今日 3 場滿星全拿完啦！現在是輕鬆練功時間（一樣有小星星唷）"}</div>
+          </div>
           <button id="hub-go-dungeon" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-pink-50 to-amber-50 hover:from-fuchsia-100 hover:to-amber-100 flex items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2.5 text-left min-w-0">
               <span class="text-2xl sm:text-3xl shrink-0">📜</span>
@@ -17552,8 +18248,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-black text-sky-900 whitespace-nowrap">星光英文練功房</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white whitespace-nowrap">對應 1–6 關教學</span>
+                  <span id="hub-sp-pocket-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 whitespace-nowrap">🎒 口袋 ${(ensureEnglishDojoState().pocketWords || []).length}</span>
                 </div>
-                <div class="text-[11px] font-bold text-stone-600 truncate">藍紅拆音字卡＋三狗小劇場＋零扣血暖身，練完再戰 EXP +15%！</div>
+                <div class="text-[11px] font-bold text-stone-600 truncate">拆音字卡＋布丁小劇場＋零扣血暖身，練完再戰 EXP +15%！</div>
               </div>
             </div>
             <span class="text-xs font-black text-sky-700 shrink-0 whitespace-nowrap">練功 ➜</span>
@@ -17627,7 +18324,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       `, false, { closeLabel: "🗺️ 返回地圖" });
       document.getElementById("hub-go-dungeon").addEventListener("click", () => { SFX.click(); openDungeonHub(); });
       document.getElementById("hub-go-vocab-dojo").addEventListener("click", () => { SFX.click(); openVocabDojoHub(); });
-            const dojoHubBtn = document.getElementById("hub-go-en-dojo"); if (dojoHubBtn) dojoHubBtn.addEventListener("click", () => { SFX.click(); openEnglishDojoModal(1); });
+            const spPocketPill = document.getElementById("hub-sp-pocket-pill");
+      if (spPocketPill) spPocketPill.addEventListener("click", (ev) => { ev.stopPropagation(); SFX.click(); if (typeof openMagicPocketModal === "function") openMagicPocketModal({ fromCottage: false }); });
+      const dojoHubBtn = document.getElementById("hub-go-en-dojo"); if (dojoHubBtn) dojoHubBtn.addEventListener("click", () => { SFX.click(); openEnglishDojoModal(1); });
       document.getElementById("hub-go-purify").addEventListener("click", () => { SFX.click(); closeModal(); startPurifyMode(); });
       document.getElementById("hub-go-tower").addEventListener("click", () => { SFX.click(); closeModal(); startTowerMode(); });
       document.getElementById("hub-go-tf").addEventListener("click", () => { SFX.click(); openTfLauncher(); });
@@ -24233,16 +24932,21 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       const bInfoCb = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, title: "初見面小夥伴" };
       const rw = aiC && aiC.realWeather ? aiC.realWeather : null;
       const rwStr = rw ? `${city.name}今天 ${rw.tempC}°C（${rw.label}）` : `${city.name}今天天氣好舒服`;
+      const todayClearsCb = (state.daily && (state.daily.clearCnt || 0)) || 0;
+      const todayRightCb = (state.daily && (state.daily.correctCnt || 0)) || 0;
+      const moodStickerTxt = (state.cottageMoodNote && state.cottageMoodNote.date === todayStr && state.cottageMoodNote.text) ? String(state.cottageMoodNote.text) : "";
       const rwPurin = rw
         ? (rw.label.includes("雨") ? `${rwStr}，外面滴答下雨，窩在「${roomName}」喝熱可可最棒了！`
-          : (rw.tempC <= 21 ? `${rwStr}涼涼的！好適合蓋著小毯子吃焦糖布丁喔～` : `${rwStr}暖洋洋的！今天「${bInfoCb.title}」也一起加油！`))
-        : `早安！今天在「${roomName}」心情超好～（已累計答對 ${state.totalCorrect || 0} 題！）`;
-      const rwPochacco = rw && rw.label.includes("雨")
-        ? `雖然${city.name}在下雨，但在「${roomName}」做伸展操一樣超有活力！`
-        : `${rwStr}！「${getGradeMeta(CLOUD_GRADE).label}」冒險衝呀！${(state.winStreak || 0) >= 2 ? `連勝 ${state.winStreak} 場超帥的！` : "我隨時準備好陪你跑步衝關！"}`;
-      const rwCinn = rw
-        ? `從${city.name} ${rw.tempC}°C 的雲端飛來「${roomName}」陪你！星光友誼 Lv.${bInfoCb.lv} 祝福送給你～`
-        : `從雲端飛來「${roomName}」陪你！星光友誼 Lv.${bInfoCb.lv} 的祝福送給你喔～`;
+          : (rw.tempC <= 21 ? `${rwStr}涼涼的！記得加件小外套，配焦糖布丁最暖心～` : `${rwStr}暖洋洋的！記得多喝水，今天「${bInfoCb.title}」也一起加油！`))
+        : `早安！今天在「${roomName}」心情超好～記得多喝水一起快樂冒險！`;
+      const rwPochacco = (state.winStreak || 0) >= 2
+        ? `「${getGradeMeta(CLOUD_GRADE).label}」冒險超猛的！已經連勝 ${state.winStreak} 場啦，我隨時準備好陪你繼續衝關！`
+        : (todayClearsCb > 0
+            ? `今天已經破關 ${todayClearsCb} 場、答對 ${todayRightCb} 題超帥的！等等要不要再跟我去跑一關？`
+            : `「${getGradeMeta(CLOUD_GRADE).label}」元氣滿滿！我已經在門口熱身好了，隨時陪你跑步衝關！`);
+      const rwCinn = moodStickerTxt
+        ? `剛剛看到你的心情貼紙，我從軟綿綿的雲端飛來「${roomName}」靜靜陪你！星光友誼 Lv.${bInfoCb.lv} 永遠罩你～`
+        : `從軟綿綿的雲端飛來「${roomName}」陪你囉！星光友誼 Lv.${bInfoCb.lv} 的閃亮祝福送給你～`;
       const notes = [
         {
           id: "n_purin", who: "🍮 布丁狗", av: getHeroSkinImg("purin", state.activeSkin || "default"),
@@ -25090,7 +25794,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.5";
+    const APP_VERSION = "v6.5.6";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -25204,7 +25908,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.5"></script>
+  <script src="english_arcade.js?v=6.5.6"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
