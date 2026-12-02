@@ -10232,10 +10232,12 @@
       saveState();
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
       try {
-        const clean = String(text)
+        let clean = String(text)
           .replace(/（\s*　*\s*）/g, "什麼")
-          .replace(/_{2,}/g, "什麼")
-          .replace(/[🎉🛡️⚠️💥💡🔊⭐👑✨🔥📌📚📖🐾🍮🌈]/g, "")
+          .replace(/[＿_]{2,}/g, "什麼")
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+          .replace(/[【】〈〉《》「」『』]/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
         if (!clean) return;
 
@@ -10256,6 +10258,31 @@
           if (engMatch) speakStr = engMatch.join(" ").trim();
         }
 
+        if (!useEnglish) {
+          // 1. Math fractions & operators (prevent "3/5" being read as "March 5th"!)
+          speakStr = speakStr
+            .replace(/(\d+)\s*又\s*(\d+)\s*\/\s*(\d+)/g, "$1又$3分之$2")
+            .replace(/(\d+)\s*\/\s*(\d+)/g, "$2分之$1")
+            .replace(/\s*[×]\s*/g, "乘以")
+            .replace(/\s*[÷]\s*/g, "除以")
+            .replace(/\s*[＝=]\s*/g, "等於");
+          // 2. Taiwan MOE polyphone & standard pronunciation TTS map (display text stays untouched!)
+          const ZH_TTS_FIX_LIST = [
+            ["穿著", "穿卓"], ["著陸", "卓陸"], ["沉著", "沉卓"], ["衣著", "衣卓"],
+            ["一暴十寒", "一曝十寒"], ["暴露", "曝露"], ["提防", "低防"], ["龜裂", "軍裂"],
+            ["埋怨", "蠻怨"], ["參差不齊", "村疵不齊"], ["血泊", "血坡"], ["湖泊", "湖坡"],
+            ["背書包", "杯書包"], ["背著", "杯著"], ["盛飯", "成飯"], ["盛水", "成水"],
+            ["負荷", "負賀"], ["露臉", "漏臉"], ["露一手", "漏一手"], ["繫鞋帶", "記鞋帶"],
+            ["繫領帶", "記領帶"], ["屏息", "丙息"], ["屏氣凝神", "丙氣凝神"],
+            ["果實累累", "果實雷雷"], ["累贅", "雷贅"], ["薄片", "雹片"], ["薄紙", "雹紙"],
+            ["和麵", "貨麵"], ["攪和", "攪貨"], ["差一點", "岔一點"], ["差不多", "岔不多"],
+            ["出差", "出拆"], ["郵差", "郵拆"], ["便宜", "駢宜"], ["倒數", "道數"],
+            ["垃圾", "樂色"], ["高麗菜", "高梨菜"], ["主角", "主決"], ["角色", "決色"]
+          ];
+          for (const [srcW, ttsW] of ZH_TTS_FIX_LIST) {
+            if (speakStr.includes(srcW)) speakStr = speakStr.split(srcW).join(ttsW);
+          }
+        }
         const finalStr = useEnglish ? (", " + speakStr) : speakStr;
         const u = new SpeechSynthesisUtterance(finalStr);
         const targetLang = useEnglish ? "en-US" : "zh-TW";
@@ -11800,8 +11827,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <button id="btn-cottage-quick-snack" type="button" class="${snkBtnCls}">${snkLabel}</button>
             <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
             <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
-            <button id="btn-open-title-studio" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black whitespace-nowrap shrink-0">👑 稱號</button>
-            <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0">🍮 查生字</button>
+            <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0">📖 小字典</button>
           </div>
 
           ${cottageRoomExtrasHtml}
@@ -16391,7 +16417,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           <button id="sw-book-daily" class="${bCls} ${activeKey === 'daily' ? 'bg-rose-500 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'}"><span>📅</span><span>每日委託</span></button>
           <button id="sw-book-dex" class="${bCls} ${activeKey === 'dex' ? 'bg-sky-500 text-white border-sky-600' : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'}"><span>📖</span><span>圖鑑 ${(state.treasures||[]).length}/${TREASURES.length}</span></button>
           <button id="sw-book-ach" class="${bCls} relative ${activeKey === 'ach' ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}"><span>🏆</span><span>成就 ${(state.achievements||[]).length}/${ACHIEVEMENTS.length}</span>${unc > 0 ? `<span class="absolute -top-1.5 -right-1 bg-rose-500 text-white text-[9px] px-1 rounded-full">${unc}</span>` : ""}</button>
-          <button id="sw-book-radar" class="${bCls} ${activeKey === 'radar' ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'}"><span>📊</span><span>戰力備份</span></button>
+          <button id="sw-book-radar" class="${bCls} ${activeKey === 'radar' ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'}"><span>📊</span><span>成長紀錄</span></button>
         </div>`;
     }
     function bindBookHubBar() {
@@ -16485,7 +16511,12 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#f472b6" stroke-width="1" opacity="0.5"/>
                 <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="900" fill="#5c3d2e">${s}</text>`;
       }).join("");
-      const accPts = rates.map((r, i) => pt(i, (r.accVal / 100) * R).map(n => n.toFixed(1)).join(",")).join(" ");
+      // Monotonic exploration score (only grows as child answers more correctly; never drops on hard stages!)
+      const accPts = rates.map((r, i) => {
+        const okCnt = r.ok || 0;
+        const expVal = okCnt > 0 ? Math.min(100, Math.max(18, Math.round((okCnt / 60) * 100))) : 8;
+        return pt(i, (expVal / 100) * R).map(n => n.toFixed(1)).join(",");
+      }).join(" ");
       const mastPts = rates.map((r, i) => pt(i, (r.mastVal / 100) * R).map(n => n.toFixed(1)).join(",")).join(" ");
 
       // 3. 弱點處方箋（反查對應關卡，一鍵直達特訓）
@@ -16592,8 +16623,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const SELF_GOAL_KEY = "sanrio_daily_self_goal_v1";
       const SELF_GOALS = [
         { id: "g1", label: "🌸 輕鬆玩 1 關" },
-        { id: "g2", label: "📒 逛逛寶箱小詞本" },
-        { id: "g3", label: "⭐ 挑一關拿滿三星" }
+        { id: "g2", label: "📒 逛逛寶箱" },
+        { id: "g3", label: "⭐ 挑戰滿三星" }
       ];
       const GOAL_PICK_LINES = [
         "好棒的決定！自己定下的小目標，做起來最有動力喔！",
@@ -16620,10 +16651,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const rateRows = rates.map(r => `
         <div class="p-1.5 rounded-xl bg-white border border-pink-100 text-center">
           <div class="text-[11px] font-black text-stone-700">${r.subj}</div>
-          <div class="text-xs sm:text-sm font-black text-pink-600">${r.tot > 0 ? r.acc + "%" : "未作答"}</div>
-          <div class="text-[10px] font-bold text-sky-700">${r.starsSum}/${r.maxStars}★</div>
+          <div class="text-xs sm:text-sm font-black text-amber-500">${r.starsSum}/${r.maxStars}★</div>
+          <div class="text-[10px] font-bold text-pink-600">${r.ok > 0 ? "答對" + r.ok + "題" : "探索中"}</div>
         </div>
       `).join("");
+      const parentAccSummary = rates.map(r => `${r.subj} ${r.tot > 0 ? r.acc + "%" : "未作答"}`).join("｜");
 
       showModal("📖 冒險手冊｜成長紀錄與設定", `
         ${getBookHubBar("radar")}
@@ -16686,6 +16718,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <span class="px-2 py-0.5 rounded-full bg-white border border-amber-200">星星 +${tb.starPct + cb.starPct + (petR.starPct || 0)}%</span>
                 <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200">普通 ${simNormal.label} / 魔王 ${simBoss.label}</span>
               </div>
+              <div class="p-2 rounded-xl bg-white border border-amber-200 text-[11px] font-bold text-stone-700">🎯 各科準度參考：${parentAccSummary}</div>
               <div class="space-y-1">
                 <div class="text-[11px] font-black text-stone-600">五科作答比重：</div>
                 ${shareBarHtml}
@@ -28404,7 +28437,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.7";
+    const APP_VERSION = "v6.6.8";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -28518,7 +28551,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.7"></script>
+  <script src="english_arcade.js?v=6.6.8"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
