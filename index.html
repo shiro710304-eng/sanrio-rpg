@@ -367,8 +367,10 @@
     .nameplate-rainbow   { background: linear-gradient(90deg, rgba(255,228,236,0.92), rgba(254,249,195,0.92), rgba(209,250,229,0.92), rgba(224,242,254,0.92)); border-color: #f472b6; box-shadow: 0 0 6px rgba(192,132,252,0.22); }
     .hero-ground-shadow  { position:absolute; bottom:-3px; left:50%; transform:translateX(-50%); width:68%; height:10px; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(92,61,46,0.22) 0%, rgba(92,61,46,0) 72%); pointer-events:none; z-index:1; }
     .hud-scale-text      { font-size: calc(0.84rem * var(--read-scale, 1)); }
-    @keyframes partnerPopIn { 0% { opacity:0; transform:scale(0.72) translateY(12px); } 60% { opacity:1; transform:scale(1.08) translateY(-3px); } 100% { opacity:1; transform:scale(1) translateY(0); } }
-    .anim-partner-pop    { animation: partnerPopIn 0.55s cubic-bezier(0.22,1,0.36,1) both; }
+    @keyframes partnerPopIn { 0% { opacity:0; transform:scale(0.70) translateY(14px); } 60% { opacity:1; transform:scale(1.07) translateY(-3px); } 100% { opacity:1; transform:scale(1) translateY(0); } }
+    @keyframes partnerHopOut { 0% { opacity:1; transform:scale(1) translateY(0); } 100% { opacity:0; transform:scale(0.74) translateY(-12px); } }
+    .anim-partner-pop    { animation: partnerPopIn 0.60s cubic-bezier(0.22,1,0.36,1) both; }
+    .anim-partner-exit   { animation: partnerHopOut 0.42s ease-in forwards; }
     #cottage-stage [data-hero-id], #cottage-stage [data-minipet-id] { transition: opacity 0.65s ease-in-out; }
     /* PWA Safe Area Insets */
     body {
@@ -1220,6 +1222,7 @@
           <span id="modal-star-pill" class="hidden whitespace-nowrap bg-amber-100 border-2 border-amber-300 text-amber-900 rounded-full px-2.5 py-0.5 text-xs sm:text-sm font-black shadow-sm">⭐ 0</span>
           <button id="modal-back-special" class="hidden sanrio-btn shrink-0 px-3 py-1 rounded-full bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">← 返回</button>
           <button id="modal-close" class="w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0">✕</button>
+          <button id="modal-extra-action" type="button" class="hidden sanrio-btn px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap shrink-0"></button>
         </div>
       </div>
       <div id="modal-body" class="p-3 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3 overscroll-contain" style="-webkit-overflow-scrolling:touch; touch-action:pan-y;"></div>
@@ -7925,6 +7928,20 @@
           closeBtn.className = "w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0";
         }
         closeBtn.classList.toggle("hidden", modalLockedClose);
+      }
+      const extraBtnEl = document.getElementById("modal-extra-action");
+      if (extraBtnEl) {
+        if (opts && opts.extraBtn && opts.extraBtn.label) {
+          extraBtnEl.textContent = opts.extraBtn.label;
+          extraBtnEl.classList.remove("hidden");
+          extraBtnEl.onclick = () => {
+            if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+            if (typeof opts.extraBtn.onClick === "function") opts.extraBtn.onClick();
+          };
+        } else {
+          extraBtnEl.classList.add("hidden");
+          extraBtnEl.onclick = null;
+        }
       }
       const backSpBtn = document.getElementById("modal-back-special");
       if (backSpBtn) {
@@ -16982,7 +16999,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               ${actionBtnsHtml}
             </div>`;
 
-          if (autoSpeak) setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 120);
+          if (autoSpeak) setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, handoverMsg ? 260 : 120);
           container.querySelector("#btn-play-exit-top").onclick = closeFn;
           container.querySelector("#btn-play-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); };
           container.querySelector("#btn-play-slow").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); };
@@ -17066,19 +17083,25 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               const acts = container.querySelector("#play-q-actions");
               if (acts) acts.classList.remove("hidden");
               const doneBtnEl = container.querySelector("#btn-play-done"); if (doneBtnEl) doneBtnEl.onclick = closeFn;
-              container.querySelector("#btn-play-next").onclick = () => {
+              const nextBtnEl = container.querySelector("#btn-play-next");
+              let nextClicked = false;
+              nextBtnEl.onclick = () => {
+                if (nextClicked) return;
+                nextClicked = true;
                 SFX.click();
                 handoverMsg = "";
-                // Cottage companion swap logic: starting after 3 solved Qs, 45% chance each Q (100% by 5th without swap)
-                if (inCottage && solvedCount >= 3) {
-                  const shouldSwap = (sinceSwap >= 5) || (Math.random() < 0.45);
-                  if (shouldSwap) {
+                // Golden Companion Swap Rhythm: min 2 full Qs with current partner; after Q3=35%, Q4=65%, Q5+=100%
+                let willSwap = false;
+                if (inCottage && sinceSwap >= 3) {
+                  const swapChance = sinceSwap >= 5 ? 1.0 : (sinceSwap === 4 ? 0.65 : 0.35);
+                  if (Math.random() < swapChance) {
                     const usePet = roster.pets.length > 0 && Math.random() < 0.28;
                     const pool = usePet ? roster.pets : roster.dogs.filter(d => d.id !== curPartner.id);
                     if (pool.length) {
                       const prev = curPartner;
                       curPartner = pool[Math.floor(Math.random() * pool.length)];
                       sinceSwap = 0;
+                      willSwap = true;
                       if (curPartner.isPet) {
                         handoverMsg = curPartner.handover;
                       } else if (prev.id === "purin" && curPartner.id === "pochacco") {
@@ -17093,7 +17116,20 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     }
                   }
                 }
-                renderQuestion();
+                if (willSwap) {
+                  // Beat 1 (0..440ms): outgoing partner hops away smoothly + room cross-fade + bottom toast appears
+                  const psNow = container.querySelector("#play-partner-stage");
+                  if (psNow) psNow.classList.add("anim-partner-exit");
+                  nextBtnEl.disabled = true;
+                  nextBtnEl.textContent = "✨ 小夥伴換班中…";
+                  syncCottageHoppingPartner(curPartner);
+                  showCottageHandoverToast(handoverMsg);
+                  setTimeout(() => {
+                    renderQuestion();
+                  }, 440);
+                } else {
+                  renderQuestion();
+                }
               };
             } else {
               streakCount = 0;
@@ -17227,27 +17263,39 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   <span class="text-[11px] font-bold text-stone-500">💡 點單字發音${mpHideZh ? "＋偷看中文" : ""}，集滿 ⭐⭐⭐ 畢業！</span>
                   <button id="btn-mp-mask-zh" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${mpHideZh ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${mpHideZh ? "👀 顯示中文" : "🙈 遮中文自測"}</button>
                 </div>
-                <div class="space-y-1.5">
-                  ${list.map((v, i) => {
+                <div class="space-y-2">
+                  ${[...list].sort((a, b) => {
+                    const sa = (dj.pocketMastery[a.en] || 0) >= 3 ? 1 : 0;
+                    const sb = (dj.pocketMastery[b.en] || 0) >= 3 ? 1 : 0;
+                    return sa - sb;
+                  }).map((v, i) => {
                     const st = Math.min(3, dj.pocketMastery[v.en] || 0);
-                    const sylTag = getPocketMiniSyllables(v.en, v.phonics);
+                    const isMastered = st >= 3;
+                    const rawSyl = getPocketMiniSyllables(v.en, v.phonics).replace(/^[👏🎵]\s*/, "");
                     const showZh = !mpHideZh || mpPeekSet.has(v.en);
-                    const cardTint = st >= 3 ? "border-emerald-300 bg-emerald-50/50" : (st >= 1 ? "border-amber-300 bg-amber-50/60" : "border-amber-200 bg-white");
+                    const cardTint = isMastered ? "border-emerald-300 bg-emerald-50/45" : (st >= 1 ? "border-amber-300 bg-amber-50/55" : "border-amber-200 bg-white");
+                    const statusRight = isMastered
+                      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black whitespace-nowrap shrink-0">🎓 已收服</span>`
+                      : `<span class="text-xs font-black text-amber-500 tracking-tight whitespace-nowrap shrink-0">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>`;
                     return `
-                      <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row p-2.5 rounded-2xl border-2 ${cardTint} flex items-center justify-between gap-2">
-                        <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word min-w-0 flex-1 cursor-pointer">
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-base">${v.icon || "🔤"}</span>
-                            <span class="text-base font-black text-stone-800">${escapeHtmlSafe(v.en)}</span>
-                            ${sylTag ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.2 rounded-md">${escapeHtmlSafe(sylTag)}</span>` : ""}
-                            <span class="text-[11px] font-black text-amber-600">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>${st >= 3 ? `<span class="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800">🎓 已收服</span>` : ""}
+                      <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row px-3 py-2.5 rounded-2xl border-2 ${cardTint} space-y-1.5">
+                        <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word flex items-center justify-between gap-2 cursor-pointer">
+                          <div class="flex items-baseline gap-1.5 min-w-0 truncate">
+                            <span class="text-base leading-none shrink-0">${v.icon || "🔤"}</span>
+                            <span class="text-base font-black text-stone-800 truncate">${escapeHtmlSafe(v.en)}</span>
+                            ${rawSyl ? `<span class="text-[11px] font-bold text-slate-400 truncate">${escapeHtmlSafe(rawSyl)}</span>` : ""}
                           </div>
-                          <div class="text-xs font-bold text-stone-600 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-100/80 px-1.5 py-0.2 rounded">🙈 點卡片偷看中文</span>`}</div>
+                          ${statusRight}
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                          <button type="button" data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-btn-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
-                          <button type="button" data-mp-slow="${escapeHtmlSafe(v.en)}" class="mp-btn-slow w-8 h-8 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
-                          <button type="button" data-mp-del="${escapeHtmlSafe(v.en)}" title="移出口袋" class="mp-btn-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+                        <div class="flex items-center justify-between gap-2">
+                          <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word text-xs sm:text-sm font-bold text-stone-600 truncate cursor-pointer flex-1 min-w-0">
+                            ${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg text-xs">🙈 點卡片偷看</span>`}
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-btn-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                            <button type="button" data-mp-slow="${escapeHtmlSafe(v.en)}" class="mp-btn-slow w-8 h-8 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
+                            <button type="button" data-mp-del="${escapeHtmlSafe(v.en)}" title="移出口袋" class="mp-btn-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+                          </div>
                         </div>
                       </div>`;
                   }).join("")}
@@ -17348,7 +17396,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         .sort((a, b) => Number(a.stageNum) - Number(b.stageNum));
 
       if (!enStages.length) {
-        showModal("🏫 星光英文練功房", `<div class="p-4 text-center text-sm font-bold text-stone-600">正在載入英文練功房教材，請稍候再試一次喔！</div>`, false, { closeLabel: "← 返回", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); } });
+        showModal("🏫 星光英文練功房", `<div class="p-4 text-center text-sm font-bold text-stone-600">正在載入英文練功房教材，請稍候再試一次喔！</div>`, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
         return;
       }
 
@@ -17380,9 +17428,10 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       ];
       const portals = allPortals.filter(p => Number(p.g.slice(1)) < Number(mainMeta.num || 4));
       const activePortalObj = _dojoPortalGrade ? allPortals.find(p => p.g === _dojoPortalGrade) : null;
+      const shortGLabel = String(gLabel || "").replace(/^國小/, "");
       const modalHeaderTitle = activePortalObj
-        ? `🏫 星光英文練功房｜${activePortalObj.label}`
-        : `🏫 星光英文練功房｜${gLabel}`;
+        ? `🏫 英文練功房｜${activePortalObj.label}`
+        : `🏫 英文練功房｜${shortGLabel}`;
       const portalBar = portals.length ? `
         <div class="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-100 via-purple-50 to-pink-100 border-2 border-indigo-300 shadow-xs space-y-1.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -17913,7 +17962,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           <div class="grid grid-cols-3 gap-1.5">${unitPills}</div>
           ${bodyHtml}
         </div>
-      `, false, { closeLabel: "← 返回", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); } });
+      `, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
 
       // Portal buttons (never changes main CLOUD_GRADE)
       document.querySelectorAll(".btn-dojo-portal").forEach(b => b.addEventListener("click", () => {
@@ -25953,7 +26002,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.9";
+    const APP_VERSION = "v6.5.10";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -26067,7 +26116,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.9"></script>
+  <script src="english_arcade.js?v=6.5.10"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
