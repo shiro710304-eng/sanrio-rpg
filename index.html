@@ -737,6 +737,131 @@
       background: #ffffff; border-radius: 16px; border: 2px solid #fbcfe8;
       box-shadow: 0 10px 24px rgba(236,72,153,0.15);
     }
+
+    /* === v6.6.9 Party Battle FX (Tug / Boss / Bomb / Territory / VS / Race) === */
+    .tug-rope-twisted {
+      background-image: repeating-linear-gradient(
+        -55deg,
+        #f59e0b 0px, #f59e0b 8px,
+        #fef08a 8px, #fef08a 14px,
+        #d97706 14px, #d97706 20px
+      );
+      box-shadow: inset 0 2px 4px rgba(120,53,15,0.35), 0 2px 6px rgba(217,119,6,0.28);
+    }
+    @keyframes tugRopeStrain {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      25% { transform: translateY(-1.5px) scaleY(0.92); }
+      65% { transform: translateY(1.5px) scaleY(1.06); }
+    }
+    .tug-rope-strain { animation: tugRopeStrain 0.34s ease-out; }
+    @keyframes tugSweatPanic {
+      0%, 100% { transform: translate(0, 0) rotate(var(--tug-tilt, 0deg)); }
+      25% { transform: translate(-2.5px, -1px) rotate(calc(var(--tug-tilt, 0deg) - 4deg)); }
+      75% { transform: translate(2.5px, 1px) rotate(calc(var(--tug-tilt, 0deg) + 4deg)); }
+    }
+    .tug-sweat-panic { animation: tugSweatPanic 0.24s infinite; }
+    @keyframes tugZonePulse {
+      0%, 100% { box-shadow: inset 0 0 0 2px rgba(244,63,94,0.45), 0 0 10px rgba(244,63,94,0.35); filter: brightness(1); }
+      50% { box-shadow: inset 0 0 0 3px rgba(244,63,94,0.95), 0 0 22px rgba(251,191,36,0.9); filter: brightness(1.12); }
+    }
+    .tug-zone-pulse { animation: tugZonePulse 0.65s ease-in-out infinite; }
+    @keyframes tugDustPop {
+      0% { opacity: 0.95; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(var(--dx, 18px), -14px) scale(1.35); }
+    }
+    .tug-dust-pop { animation: tugDustPop 0.52s ease-out forwards; }
+    .tug-spring-move { transition: left 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* Boss High-Impact Combat FX */
+    @keyframes bossHitFlash {
+      0% { transform: translateX(0) scale(1); filter: brightness(1); }
+      18% { transform: translateX(10px) rotate(7deg) scale(0.92); filter: brightness(2.35) saturate(1.4); }
+      45% { transform: translateX(-8px) rotate(-5deg) scale(1.04); filter: brightness(1.5); }
+      75% { transform: translateX(4px) rotate(2deg) scale(0.98); filter: brightness(1.1); }
+      100% { transform: translateX(0) scale(1); filter: brightness(1); }
+    }
+    .boss-hit-flash { animation: bossHitFlash 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes bossUltShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-6px, -3px); }
+      35% { transform: translate(6px, 3px); }
+      55% { transform: translate(-5px, 2px); }
+      75% { transform: translate(4px, -2px); }
+    }
+    .boss-ult-shake { animation: bossUltShake 0.45s ease-out; }
+    @keyframes bossSlashArc {
+      0% { opacity: 0; transform: translate(-40%, -30%) rotate(-32deg) scaleX(0.2); }
+      35% { opacity: 1; transform: translate(0%, 0%) rotate(-32deg) scaleX(1.15); }
+      100% { opacity: 0; transform: translate(35%, 25%) rotate(-32deg) scaleX(0.4); }
+    }
+    .boss-slash-arc {
+      background: linear-gradient(90deg, transparent 0%, #fef08a 30%, #ffffff 50%, #f472b6 75%, transparent 100%);
+      box-shadow: 0 0 16px #fde047, 0 0 28px #ec4899;
+      animation: bossSlashArc 0.42s ease-out forwards;
+    }
+    @keyframes bossShockwave {
+      0% { opacity: 0.95; transform: scale(0.35); border-width: 6px; }
+      100% { opacity: 0; transform: scale(2.15); border-width: 1px; }
+    }
+    .boss-shockwave { animation: bossShockwave 0.58s ease-out forwards; }
+    @keyframes dmgFloatPop {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.5); }
+      25% { opacity: 1; transform: translate(-50%, -14px) scale(1.22); }
+      75% { opacity: 1; transform: translate(-50%, -28px) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(0.95); }
+    }
+    .dmg-float-pop { animation: dmgFloatPop 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes shieldShimmer {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(56,189,248,0.55), inset 0 0 18px rgba(125,211,252,0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(14,165,233,0.85), inset 0 0 28px rgba(186,230,253,0.9); }
+    }
+    .boss-shield-aura { animation: shieldShimmer 1.1s ease-in-out infinite; }
+
+    /* Bomb Heartbeat & Throw FX */
+    @keyframes bombBeatSlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    @keyframes bombBeatMid { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.18) rotate(-5deg); } }
+    @keyframes bombBeatPanic {
+      0%, 100% { transform: scale(1.06) rotate(-8deg); filter: drop-shadow(0 0 10px rgba(244,63,94,0.9)); }
+      50% { transform: scale(1.26) rotate(8deg); filter: drop-shadow(0 0 18px rgba(239,68,68,1)); }
+    }
+    .bomb-beat-slow { display: inline-block; animation: bombBeatSlow 1.15s ease-in-out infinite; }
+    .bomb-beat-mid { display: inline-block; animation: bombBeatMid 0.58s ease-in-out infinite; }
+    .bomb-beat-panic { display: inline-block; animation: bombBeatPanic 0.26s ease-in-out infinite; }
+    @keyframes bombFlyPass {
+      0% { transform: translateY(0) scale(0.75) rotate(-18deg); opacity: 0.5; }
+      50% { transform: translateY(-12px) scale(1.22) rotate(12deg); opacity: 1; }
+      100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    }
+    .bomb-fly-pass { animation: bombFlyPass 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* Territory Stamp & Threat FX */
+    @keyframes terrStampPop {
+      0% { transform: scale(1.42) rotate(-8deg); }
+      55% { transform: scale(0.92) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .terr-stamp-pop { animation: terrStampPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes terrListenGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(245,158,11,0.65), 0 0 10px rgba(251,191,36,0.45); }
+      50% { box-shadow: 0 0 0 4px rgba(244,63,94,0.9), 0 0 18px rgba(251,191,36,0.85); }
+    }
+    .terr-listen-glow { animation: terrListenGlow 0.85s ease-in-out infinite; }
+
+    /* FEVER Rainbow Glow & Confetti */
+    @keyframes feverRainbowRing {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(244,114,182,0.75), 0 0 18px rgba(251,191,36,0.6); border-color: #f472b6; }
+      33% { box-shadow: 0 0 0 3px rgba(251,191,36,0.85), 0 0 20px rgba(56,189,248,0.6); border-color: #f59e0b; }
+      66% { box-shadow: 0 0 0 3px rgba(56,189,248,0.85), 0 0 20px rgba(167,139,250,0.65); border-color: #38bdf8; }
+    }
+    .fever-rainbow-ring { animation: feverRainbowRing 1.3s linear infinite; }
+    @keyframes confettiFall {
+      0% { opacity: 1; transform: translateY(-10vh) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(95vh) rotate(520deg); }
+    }
+    .party-confetti-piece {
+      position: fixed; top: 0; z-index: 9999; pointer-events: none;
+      animation: confettiFall var(--dur, 1.5s) ease-in forwards;
+    }
   </style>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
@@ -2657,8 +2782,40 @@
       attack: () => { playTone(440, 0.08, "sine", 0.09, 0); playTone(587, 0.12, "sine", 0.095, 0.06); },
       hit: () => { playTone(195, 0.11, "sine", 0.08, 0); playTone(145, 0.15, "sine", 0.07, 0.08); },
       win: () => { playTone(440, 0.10, "sine", 0.085, 0); playTone(554, 0.10, "sine", 0.085, 0.09); playTone(659, 0.12, "sine", 0.09, 0.18); playTone(880, 0.22, "sine", 0.095, 0.28); },
-      petBoop: () => { playTone(494, 0.06, "sine", 0.055, 0); playTone(659, 0.085, "sine", 0.05, 0.055); }
+      petBoop: () => { playTone(494, 0.06, "sine", 0.055, 0); playTone(659, 0.085, "sine", 0.05, 0.055); },
+      tugPull: (isDouble = false) => {
+        playTone(isDouble ? 392 : 330, 0.075, "triangle", 0.08, 0);
+        playTone(isDouble ? 587 : 466, 0.11, "sine", 0.09, 0.055);
+        if (isDouble) playTone(784, 0.14, "sine", 0.09, 0.11);
+      },
+      bossCrit: () => {
+        playTone(220, 0.10, "triangle", 0.10, 0);
+        playTone(523, 0.11, "sine", 0.095, 0.06);
+        playTone(659, 0.12, "sine", 0.095, 0.13);
+        playTone(880, 0.18, "sine", 0.10, 0.20);
+      },
+      bombPass: () => { playTone(380, 0.06, "sine", 0.075, 0); playTone(620, 0.09, "sine", 0.08, 0.05); },
+      stamp: () => { playTone(260, 0.07, "triangle", 0.085, 0); playTone(520, 0.10, "sine", 0.08, 0.045); }
     };
+    function spawnPartyConfetti(count = 26) {
+      try {
+        const emojis = ["🎉", "✨", "⭐", "🍮", "🎀", "🌈", "💖"];
+        const frag = document.createDocumentFragment();
+        const nodes = [];
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("div");
+          el.className = "party-confetti-piece text-lg sm:text-xl select-none";
+          el.textContent = emojis[i % emojis.length];
+          el.style.left = `${4 + Math.random() * 92}vw`;
+          el.style.setProperty("--dur", `${1.15 + Math.random() * 0.85}s`);
+          el.style.animationDelay = `${Math.random() * 0.28}s`;
+          frag.appendChild(el);
+          nodes.push(el);
+        }
+        document.body.appendChild(frag);
+        setTimeout(() => nodes.forEach(n => n.remove()), 2300);
+      } catch (e) {}
+    }
 
     const SAVE_KEY = "sanrio_unified_rpg_save_v1";
     const HERO_EQUIP_ANCHORS = {
@@ -13224,7 +13381,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       { id: "tug",        icon: "🪢", name: "星光拔河賽", desc: "大布丁即時互拉！" },
       { id: "tf_pk",      icon: "⚡", name: "是非快打 60秒PK", desc: "比分拉鋸＋FEVER" },
       { id: "math_pk",    icon: "🧮", name: "數學心算 60秒PK", desc: "大鍵盤＋5連擊加分" },
-      { id: "boss",       icon: "🤝", name: "協力打超級魔王", desc: "200HP＋半血合擊破盾" },
+      { id: "boss",       icon: "🤝", name: "協力打超級魔王", desc: "2,000HP＋爽感爆擊破盾" },
       { id: "bomb",       icon: "💣", name: "接力傳炸彈", desc: "傳炸彈＋隊友加油+1秒" },
       { id: "match_race", icon: "🃏", name: "知識配對競速賽", desc: "3盤連連看比誰先清空" },
       { id: "spell_pk",   icon: "🎧", name: "英文聽力拼字PK", desc: "8題搶分＋Phonics不卡關" }
@@ -13234,7 +13391,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       tug:        "💡 玩法：快答題把中間巨無霸布丁狗拉向自己！2連擊可 2 倍大力拉，答錯會階梯冰凍 1.5～7 秒（連錯越凍越久，答對歸零）喔～",
       tf_pk:      "💡 玩法：60秒內快速判斷答案對不對！每 5 連擊觸發 FEVER 時間 +3 秒，看誰答對最多題！",
       math_pk:    "💡 玩法：60秒心算大對決！用數字鍵盤算出答案，每 5 連擊額外送 +1 神算獎勵分！",
-      boss:       "💡 玩法：兩人合作打倒 200 HP 彩虹水晶龍！打到半血會出現水晶護盾，需兩人各答對 1 題聯手破盾！",
+      boss:       "💡 玩法：兩人合作打倒 2,000 HP 彩虹水晶龍！普攻 -200、4連擊合體爆擊 -450，半血護盾聯手破盾再炸 -350 HP！",
       bomb:       "💡 玩法：炸彈傳到你手上時快答對傳給對方！等待的人可以點「📣 加油」幫隊友引信 +1 秒喔！",
       match_race: "💡 玩法：總共 3 盤（15 組）精簡配對卡！先點左邊再點右邊消除，看誰最快全部清空奪冠！",
       spell_pk:   "💡 玩法：共 8 題英文聽音與拼字！5 秒內答對得 2 分、一般 1 分；不會可按「💡 自然發音提示」或「⏭️ 略過」絕不卡關！"
@@ -13345,8 +13502,10 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
     function getCoopPrefs() {
       if (!state.coopPrefs || typeof state.coopPrefs !== "object") {
-        state.coopPrefs = { subject: "全五科", p1Name: "布丁狗", p2Name: "帕恰狗", handicap: false, faceToFace: true };
+        state.coopPrefs = { subject: "全五科", p1Name: "布丁狗", p2Name: "帕恰狗", handicap: false, faceToFace: true, tugBo3: false, bombGoal: 12 };
       }
+      if (typeof state.coopPrefs.tugBo3 !== "boolean") state.coopPrefs.tugBo3 = false;
+      if (state.coopPrefs.bombGoal !== 12 && state.coopPrefs.bombGoal !== 18) state.coopPrefs.bombGoal = 12;
       return state.coopPrefs;
     }
 
@@ -13462,29 +13621,134 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     }
 
     // Giant Pompompurin Tug-of-War Arena HTML Helper (Scheme A: 88px pop-out in 180°, 104px in Side-by-Side & Online)
-    function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit = false) {
-      const pos = Math.max(-4, Math.min(4, Number(ropePos) || 0));
-      const pct = Math.max(13, Math.min(87, 50 + pos * 9.0));
-      const tilt = pos < 0 ? "-11deg" : (pos > 0 ? "11deg" : "0deg");
-      const scaleCss = burstMsg ? "scale(1.08)" : "scale(1)";
-      const trackH = isSplit ? "h-[90px]" : "h-[116px]";
+    function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit = false, maxSteps = 6, lastPullDir = 0) {
+      const steps = Math.max(4, Number(maxSteps) || 6);
+      const pos = Math.max(-steps, Math.min(steps, Number(ropePos) || 0));
+      const pct = Math.max(12, Math.min(88, 50 + (pos / steps) * 38));
+      const isMatchPoint = Math.abs(pos) >= (steps - 1) && Math.abs(pos) < steps;
+      const mpLeft = isMatchPoint && pos < 0;
+      const mpRight = isMatchPoint && pos > 0;
+      const tilt = pos < 0 ? "-12deg" : (pos > 0 ? "12deg" : "0deg");
+      const scaleCss = burstMsg ? "scale(1.1)" : (isMatchPoint ? "scale(1.04)" : "scale(1)");
+      const trackH = isSplit ? "h-[92px]" : "h-[118px]";
       const spriteBox = isSplit ? 92 : 108;
       const spriteHalf = Math.round(spriteBox / 2);
-      const spriteCls = isSplit ? "w-[88px] h-[88px]" : "w-[104px] h-[104px]";
+      const spriteCls = isSplit ? "w-[86px] h-[86px]" : "w-[102px] h-[102px]";
       const burstPos = isSplit ? "-top-2" : "-top-1";
+      const cheerText = burstMsg || (isMatchPoint ? "🔥 賽末點！" : (pos === 0 ? "" : (Math.abs(pos) >= Math.ceil(steps / 2) ? "💦 撐住呀！" : "")));
+      const cheerCls = burstMsg
+        ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white"
+        : (isMatchPoint ? "bg-rose-600 text-white animate-pulse" : "bg-amber-100 text-amber-900 border border-amber-300");
+      // Subtle step tick marks along rope
+      const ticks = [];
+      for (let t = -(steps - 1); t <= (steps - 1); t++) {
+        if (t === 0) continue;
+        const tPct = 50 + (t / steps) * 38;
+        ticks.push(`<span class="absolute top-1/2 -translate-y-1/2 w-1 h-2.5 rounded-full bg-white/75" style="left:${tPct.toFixed(1)}%;"></span>`);
+      }
+      const dustHtml = lastPullDir !== 0 ? `
+        <span class="tug-dust-pop absolute bottom-2 ${lastPullDir < 0 ? 'right-0' : 'left-0'} text-sm z-20" style="--dx:${lastPullDir < 0 ? '20px' : '-20px'};">💨</span>
+        <span class="tug-dust-pop absolute top-3 ${lastPullDir < 0 ? 'left-0' : 'right-0'} text-xs z-20" style="--dx:${lastPullDir < 0 ? '-14px' : '14px'};">${burstMsg ? '🔥' : '✨'}</span>` : "";
       return `
         <div class="relative ${trackH} rounded-2xl overflow-visible flex items-center select-none my-0.5">
           <!-- Clipped Track Background -->
-          <div class="absolute inset-0 rounded-2xl bg-gradient-to-r from-amber-100 via-white to-sky-100 border-2 border-pink-300 overflow-hidden flex items-center px-2 shadow-inner">
-            <div class="absolute left-0 inset-y-0 w-10 bg-amber-200/80 border-r-2 border-dashed border-amber-400 flex flex-col items-center justify-center text-[10px] font-black text-amber-900 leading-tight"><span>🍮</span><span>終點</span></div>
-            <div class="absolute right-0 inset-y-0 w-10 bg-sky-200/80 border-l-2 border-dashed border-sky-400 flex flex-col items-center justify-center text-[10px] font-black text-sky-900 leading-tight"><span>🐾</span><span>終點</span></div>
-            <div class="absolute left-1/2 inset-y-0 w-0.5 bg-rose-400/70 -translate-x-1/2"></div>
-            <div class="w-full h-3.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-300 to-sky-400 border border-amber-600/40 shadow-inner"></div>
+          <div class="absolute inset-0 rounded-2xl bg-gradient-to-r from-amber-100 via-white to-sky-100 border-2 ${isMatchPoint ? 'border-rose-400' : 'border-pink-300'} overflow-hidden flex items-center px-2 shadow-inner">
+            <div class="absolute left-0 inset-y-0 w-10 ${mpLeft ? 'bg-rose-200/90 border-rose-500 tug-zone-pulse' : 'bg-amber-200/80 border-amber-400'} border-r-2 border-dashed flex flex-col items-center justify-center text-[10px] font-black ${mpLeft ? 'text-rose-900' : 'text-amber-900'} leading-tight"><span>${mpLeft ? '🔥' : '🍮'}</span><span>終點</span></div>
+            <div class="absolute right-0 inset-y-0 w-10 ${mpRight ? 'bg-rose-200/90 border-rose-500 tug-zone-pulse' : 'bg-sky-200/80 border-sky-400'} border-l-2 border-dashed flex flex-col items-center justify-center text-[10px] font-black ${mpRight ? 'text-rose-900' : 'text-sky-900'} leading-tight"><span>${mpRight ? '🔥' : '🐾'}</span><span>終點</span></div>
+            <div class="absolute left-1/2 inset-y-0 w-0.5 bg-rose-400/75 -translate-x-1/2"></div>
+            <div class="relative w-full h-4 rounded-full tug-rope-twisted border border-amber-700/45 ${lastPullDir !== 0 ? 'tug-rope-strain' : ''}">
+              ${ticks.join("")}
+            </div>
           </div>
           <!-- Pop-out Giant Pompompurin Layer -->
-          <div class="absolute inset-y-0 flex flex-col items-center justify-center transition-all duration-300 pointer-events-none z-10" style="left:calc(${pct}% - ${spriteHalf}px); width:${spriteBox}px;">
-            ${burstMsg ? `<div class="absolute ${burstPos} whitespace-nowrap px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black shadow-md animate-bounce z-20">${escapeHtmlSafe(burstMsg)}</div>` : ""}
-            <img src="./assets/purin.webp" class="${spriteCls} object-contain drop-shadow-lg transition-transform duration-300" style="transform:rotate(${tilt}) ${scaleCss};" alt="巨無霸拔河布丁" />
+          <div class="absolute inset-y-0 flex flex-col items-center justify-center tug-spring-move pointer-events-none z-10" style="left:calc(${pct}% - ${spriteHalf}px); width:${spriteBox}px;">
+            ${cheerText ? `<div class="absolute ${burstPos} whitespace-nowrap px-2 py-0.5 rounded-full ${cheerCls} text-[10px] font-black shadow-md z-20">${escapeHtmlSafe(cheerText)}</div>` : ""}
+            ${isMatchPoint ? `<span class="absolute top-3 ${pos < 0 ? 'right-1' : 'left-1'} text-sm animate-bounce z-20">💦</span>` : ""}
+            ${dustHtml}
+            <img src="./assets/purin.webp" class="${spriteCls} object-contain drop-shadow-lg transition-transform duration-300 ${isMatchPoint ? 'tug-sweat-panic' : ''}" style="--tug-tilt:${tilt}; transform:rotate(${tilt}) ${scaleCss};" alt="巨無霸拔河布丁" />
+            <span class="absolute bottom-0.5 text-xs drop-shadow z-20">🎀</span>
+          </div>
+        </div>`;
+    }
+
+    function getTerritoryThreatSet(board) {
+      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const threat = new Set();
+      for (const [a, b, c] of lines) {
+        const vals = [board[a], board[b], board[c]];
+        [1, 2].forEach(p => {
+          if (vals.filter(v => v === p).length === 2) {
+            const idx = vals.findIndex(v => v !== p);
+            const tileIdx = [a, b, c][idx];
+            if (tileIdx >= 0) threat.add(tileIdx);
+          }
+        });
+      }
+      return threat;
+    }
+
+    function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p1Label, p2Label, lastHitObj = null) {
+      const safeMax = Math.max(1, Number(maxHp) || 1800);
+      const safeHp = Math.max(0, Number(hp) || 0);
+      const pct = Math.max(0, Math.min(100, Math.round((safeHp / safeMax) * 100)));
+      const orbFilled = (Number(combo) || 0) % 4;
+      const freshHit = lastHitObj && (Date.now() - (lastHitObj.ts || 0) < 1200);
+      const isBig = freshHit && (lastHitObj.isUlt || lastHitObj.isBreak);
+      const orbs = [0,1,2,3].map(i => `<span class="inline-block w-3 h-3 rounded-full border ${i < orbFilled ? 'bg-amber-400 border-amber-600 shadow-xs scale-110' : 'bg-white/70 border-purple-300'}"></span>`).join("");
+      return `
+        <div class="relative rounded-2xl border-2 ${shieldActive ? 'border-sky-400 bg-gradient-to-br from-sky-100 via-indigo-50 to-purple-100' : 'border-purple-300 bg-gradient-to-br from-purple-100 via-pink-50 to-amber-50'} p-3 overflow-hidden shadow-inner ${isBig ? 'boss-ult-shake' : ''}">
+          <div class="flex items-center justify-between gap-2 text-xs font-black mb-1.5">
+            <span class="text-purple-900">🐉 彩虹水晶龍</span>
+            <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-sky-500 text-white animate-pulse' : 'bg-rose-500 text-white'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} HP</span>
+          </div>
+          <div class="h-3.5 rounded-full bg-white/90 border border-purple-300 overflow-hidden shadow-inner mb-2">
+            <div class="h-full transition-all duration-300 ${shieldActive ? 'bg-gradient-to-r from-sky-400 to-indigo-500' : (pct <= 30 ? 'bg-gradient-to-r from-rose-500 to-orange-400' : 'bg-gradient-to-r from-purple-500 via-pink-500 to-rose-400')}" style="width:${pct}%"></div>
+          </div>
+          <div class="relative flex items-center justify-center py-1 min-h-[104px]">
+            ${isBig ? `<div class="boss-shockwave absolute w-24 h-24 rounded-full border-amber-400 pointer-events-none"></div>` : ""}
+            <div class="relative inline-flex items-center justify-center ${shieldActive ? 'rounded-full p-2 bg-sky-200/40 boss-shield-aura' : ''}">
+              <img src="./assets/dragon.webp" class="w-24 h-24 object-contain drop-shadow-lg ${freshHit ? 'boss-hit-flash' : ''}" alt="彩虹水晶龍" />
+              ${shieldActive ? `<span class="absolute -top-1 -right-2 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black shadow">🛡️ 護盾</span>` : ""}
+              ${freshHit ? `<div class="boss-slash-arc absolute w-28 h-2.5 rounded-full pointer-events-none"></div>` : ""}
+            </div>
+            ${freshHit ? `<div class="dmg-float-pop absolute left-1/2 top-5 whitespace-nowrap font-black pointer-events-none z-20 drop-shadow-md ${isBig ? 'text-2xl sm:text-3xl text-amber-500' : 'text-xl text-rose-600'}" style="text-shadow:0 2px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff;">${escapeHtmlSafe(lastHitObj.label || ('-' + lastHitObj.dmg))}</div>` : ""}
+          </div>
+          ${shieldActive ? `
+            <div class="mt-1 p-2 rounded-xl bg-white/90 border border-sky-300 text-center text-[11px] font-black text-sky-900 space-y-0.5">
+              <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾爆擊 -${safeMax >= 2000 ? 350 : 300} HP！）</div>
+              <div>${escapeHtmlSafe(p1Label)}：${p1Hit ? '✅ 已破盾' : '⚔️ 待擊破'} ｜ ${escapeHtmlSafe(p2Label)}：${p2Hit ? '✅ 已破盾' : '⚔️ 待擊破'}</div>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between text-[11px] font-black text-purple-800 pt-0.5">
+              <span class="flex items-center gap-1">🌟 合體大招充能：${orbs}</span>
+              <span class="text-rose-600">滿4擊爆擊 -450！</span>
+            </div>
+          `}
+        </div>`;
+    }
+
+    function buildMiniRaceTrackHtml(myName, myVal, oppName, oppVal, maxVal, unitLabel = "") {
+      const m = Math.max(1, Number(maxVal) || 15);
+      const myPct = Math.max(4, Math.min(92, Math.round((Math.min(m, Number(myVal) || 0) / m) * 88) + 4));
+      const oppPct = Math.max(4, Math.min(92, Math.round((Math.min(m, Number(oppVal) || 0) / m) * 88) + 4));
+      return `
+        <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-sky-50 border-2 border-pink-200 space-y-1.5 text-[11px] font-black">
+          <div class="flex items-center justify-between">
+            <span class="text-amber-900 truncate">🍮 ${escapeHtmlSafe(myName)}：${myVal}${unitLabel}</span>
+            <span class="text-pink-600">🏁 衝刺賽道</span>
+            <span class="text-sky-900 truncate">🐾 ${escapeHtmlSafe(oppName)}：${oppVal}${unitLabel}</span>
+          </div>
+          <div class="space-y-1">
+            <div class="relative h-6 rounded-full bg-amber-100/80 border border-amber-300 overflow-hidden flex items-center px-2">
+              <div class="h-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 transition-all duration-300" style="width:${myPct}%"></div>
+              <img src="./assets/avatar_purin.webp" class="w-5 h-5 rounded-full border border-white shadow absolute top-0.5 transition-all duration-300" style="left:calc(${myPct}% - 10px);" alt="我方" />
+              <span class="absolute right-1.5 text-[10px]">🏁</span>
+            </div>
+            <div class="relative h-6 rounded-full bg-sky-100/80 border border-sky-300 overflow-hidden flex items-center px-2">
+              <div class="h-2 rounded-full bg-gradient-to-r from-sky-300 to-sky-500 transition-all duration-300" style="width:${oppPct}%"></div>
+              <img src="./assets/avatar_pochacco.webp" class="w-5 h-5 rounded-full border border-white shadow absolute top-0.5 transition-all duration-300" style="left:calc(${oppPct}% - 10px);" alt="對手" />
+              <span class="absolute right-1.5 text-[10px]">🏁</span>
+            </div>
           </div>
         </div>`;
     }
@@ -13545,34 +13809,42 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button data-local-mode="tug" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-1">
-                <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-500 text-white">巨無霸布丁狗！</span></div>
+              <div data-local-mode="tug" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-1.5 cursor-pointer">
+                <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-500 text-white">熱血拔河特效！</span></div>
                 <div class="text-sm font-black text-pink-900">面對面拔河大作戰</div>
-                <p class="text-[11px] text-stone-600 leading-snug">手機平放桌面，倒數 3-2-1 後把大布丁拉過來！2連擊雙倍拉扯、答錯階梯冰凍 1.5～7 秒（連錯越久、答對歸零）。獎勵 +30⭐（勝+10⭐）</p>
-              </button>
+                <p class="text-[11px] text-stone-600 leading-snug">麻花繩索＋賽末點緊張抖動！2連擊雙倍拉扯、答錯階梯冰凍。${prefs.tugBo3 ? '🏆 3戰2勝總獎勵 +50⭐' : '獎勵 +30⭐（勝+10⭐）'}</p>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${!prefs.tugBo3 ? 'bg-pink-500 text-white border-pink-600 shadow-xs' : 'bg-white text-pink-700 border-pink-200'}">⚡ 1場決勝（6格）</button>
+                  <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.tugBo3 ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : 'bg-white text-amber-800 border-amber-200'}">🏆 3戰2勝（5格）</button>
+                </div>
+              </div>
 
               <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left space-y-1">
-                <div class="flex items-center justify-between"><span class="text-xl">🏁</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white">隨機先手搶地</span></div>
+                <div class="flex items-center justify-between"><span class="text-xl">🏁</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white">⚠️ 聽牌警戒！</span></div>
                 <div class="text-sm font-black text-emerald-900">3×3 策略奪地戰</div>
-                <p class="text-[11px] text-stone-600 leading-snug">連成一條線就贏！每人 2 張搶地券可挑戰英雄題搶地，含 🛡️守護盾格 與 ⚡再來一回合！+40⭐</p>
+                <p class="text-[11px] text-stone-600 leading-snug">連成一條線就贏！新增聽牌閃光警戒與蓋章動畫，每人 2 張搶地券挑戰英雄題！+40⭐</p>
               </button>
 
-              <button data-local-mode="bomb" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-1">
-                <div class="flex items-center justify-between"><span class="text-xl">💣</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">3-2-1緊張拆彈</span></div>
+              <div data-local-mode="bomb" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-1.5 cursor-pointer">
+                <div class="flex items-center justify-between"><span class="text-xl">💣</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">📣 隊友加油+1秒</span></div>
                 <div class="text-sm font-black text-orange-900">星光接力傳炸彈</div>
-                <p class="text-[11px] text-stone-600 leading-snug">隨機先手＋大字火線倒數！答對立刻傳給對方，合力接力 12 次完美拆彈！獎勵 +30⭐ / +45 EXP</p>
-              </button>
+                <p class="text-[11px] text-stone-600 leading-snug">心跳加速引信＋隊友加油按鈕！答對傳給對方合力拆彈！獎勵 +30⭐ / +45 EXP</p>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 12 ? 'bg-orange-500 text-white border-orange-600 shadow-xs' : 'bg-white text-orange-800 border-orange-200'}">🌱 輕鬆 12 次</button>
+                  <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 18 ? 'bg-rose-500 text-white border-rose-600 shadow-xs' : 'bg-white text-rose-700 border-rose-200'}">🔥 極限 18 次</button>
+                </div>
+              </div>
 
               <button data-local-mode="boss" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 text-left space-y-1">
-                <div class="flex items-center justify-between"><span class="text-xl">🤝</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-600 text-white">180 HP 強化</span></div>
-                <div class="text-sm font-black text-purple-900">協力打大魔王（強化版）</div>
-                <p class="text-[11px] text-stone-600 leading-snug">隨機先手輪流攻擊，每累計 4 連擊發動「🌟雙人合體大招」爆擊 40 血！獎勵 +40⭐ / +60 EXP</p>
+                <div class="flex items-center justify-between"><span class="text-xl">🤝</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-600 text-white">1,800 HP 爆擊！</span></div>
+                <div class="text-sm font-black text-purple-900">協力打大魔王（爽感強化）</div>
+                <p class="text-[11px] text-stone-600 leading-snug">高倍率傷害 -200、4連擊「🌟雙人合體大招 -450」＋半血水晶護盾聯手破盾！+40⭐</p>
               </button>
 
               <button data-local-mode="vs" class="cp-local-btn sanrio-btn sm:col-span-2 p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-indigo-50 text-left flex items-center justify-between gap-2">
                 <div class="space-y-0.5">
-                  <div class="text-sm font-black text-sky-900">⚡ 60 秒雙人搶答賽（雙向正向比分＋紅燈倒數）</div>
-                  <p class="text-[11px] text-stone-600">雙邊同時開放搶答，60 秒內比誰答對最多題！獎勵 +30⭐（勝+10⭐）</p>
+                  <div class="text-sm font-black text-sky-900">⚡ 60 秒雙人搶答賽（最後 15 秒 🔥 2× 雙倍逆轉！）</div>
+                  <p class="text-[11px] text-stone-600">雙邊同時開放搶答，尾盤 15 秒每題 2 分！連擊火焰加持！獎勵 +30⭐（勝+10⭐）</p>
                 </div>
                 <span class="shrink-0 text-xs font-black px-3 py-1.5 rounded-xl bg-sky-500 text-white">開戰 ➜</span>
               </button>
@@ -13612,6 +13884,20 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         }
         document.getElementById("cp-toggle-handicap").addEventListener("click", () => { SFX.click(); prefs.handicap = !prefs.handicap; saveState(); openCoopLauncher("local"); });
         document.getElementById("cp-toggle-face").addEventListener("click", () => { SFX.click(); prefs.faceToFace = !prefs.faceToFace; saveState(); openCoopLauncher("local"); });
+        document.querySelectorAll(".cp-tug-bo3-btn").forEach(b => {
+          b.addEventListener("click", (ev) => {
+            ev.stopPropagation(); SFX.click();
+            prefs.tugBo3 = (b.dataset.tugBo3 === "1");
+            saveState(); openCoopLauncher("local");
+          });
+        });
+        document.querySelectorAll(".cp-bomb-goal-btn").forEach(b => {
+          b.addEventListener("click", (ev) => {
+            ev.stopPropagation(); SFX.click();
+            prefs.bombGoal = Number(b.dataset.bombGoal) === 18 ? 18 : 12;
+            saveState(); openCoopLauncher("local");
+          });
+        });
         document.querySelectorAll(".cp-local-btn").forEach(b => b.addEventListener("click", () => {
           SFX.click();
           if (p1In) prefs.p1Name = p1In.value.trim() || "布丁狗";
@@ -13770,18 +14056,22 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const p2Name = prefs.p2Name || "帕恰狗";
       const firstName = firstTurn === 1 ? `${p1Icon} ${p1Name}` : `${p2Icon} ${p2Name}`;
 
+      const tugBo3 = !!prefs.tugBo3;
+      const tugMaxSteps = tugBo3 ? 5 : 6;
+      const bombGoal = prefs.bombGoal === 18 ? 18 : 12;
       coop = {
         subMode, subj: prefs.subject, p1Name, p2Name, p1Icon, p2Icon,
         handicap: !!prefs.handicap, faceToFace: !!prefs.faceToFace,
         pool, heroPool, idx: 0, heroIdx: 0,
         p1: 0, p2: 0, p1Streak: 0, p2Streak: 0, teamCombo: 0,
-        bossHp: 180, bossMaxHp: 180,
+        bossHp: 1800, bossMaxHp: 1800,
+        bossShieldActive: false, bossShieldDone: false, bossShieldP1: false, bossShieldP2: false, bossLastHit: null,
         turn: firstTurn, firstTurnBanner: `🎲 隨機抽籤：由 ${firstName} 先攻！`,
         timeLeft: subMode === "vs" ? 60 : (subMode === "bomb" ? 12 : 0),
-        bombMaxTime: 12, bombPasses: 0, bombGoal: 12,
-        ropePos: 0, lastBurstMsg: "",
+        bombMaxTime: 12, bombPasses: 0, bombGoal, bombCheerUsedPass: -1, bombJustPassed: false,
+        ropePos: 0, tugMaxSteps, tugBo3, tugRound: 1, tugWins: { p1: 0, p2: 0 }, lastBurstMsg: "", lastPullDir: 0,
         frozen: { 1: false, 2: false }, freezeLeftMs: { 1: 0, 2: 0 }, wrongStreak: { 1: 0, 2: 0 }, wrongTried: { 1: [], 2: [] }, handicapLockP2: false, _handicapAppliedIdx: -1,
-        board: Array(9).fill(0), locks: Array(9).fill(false), bonusTiles,
+        board: Array(9).fill(0), locks: Array(9).fill(false), bonusTiles, lastClaimedTile: -1,
         stealsLeft: { 1: 2, 2: 2 }, activeTile: null, activeTileIsSteal: false, activeQ: null,
         wrongList: [], locked: false, timerId: null
       };
@@ -13802,7 +14092,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       if (p1Z) p1Z.textContent = `${p1Icon} ${coop.p1Name} 作答區`;
       if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
 
-      const titles = { tug: "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（180 HP）", vs: "⚡ 60 秒雙人搶答賽" };
+      const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（1,800 HP）", vs: "⚡ 60 秒雙人搶答賽" };
       document.getElementById("coop-title").textContent = titles[subMode] || "雙人派對";
       document.getElementById("coop-mode-badge").textContent = `🎮 同機雙人｜${coop.subj}`;
 
@@ -13870,44 +14160,52 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         });
         return;
       }
-      document.getElementById("coop-timer-box").textContent = "🤝 4連擊放合體技";
+      document.getElementById("coop-dynamic-arena").classList.remove("hidden");
+      document.getElementById("coop-standard-body").classList.remove("hidden");
+      document.getElementById("coop-timer-box").textContent = "🤝 4連擊爆擊 -450";
       renderCoopState(coop.firstTurnBanner);
     }
 
     function updateSplitTimersDOM() {
       if (!coop) return;
+      const isRush = coop.timeLeft <= 15;
       const urgent = coop.timeLeft <= 10;
       const pct = Math.max(0, Math.round((coop.timeLeft / 60) * 100));
       [1, 2].forEach(p => {
         const el = document.getElementById(`split-timer-p${p}`);
         if (el) {
-          el.textContent = `⏱️ ${coop.timeLeft}`;
-          el.className = `px-3 py-0.5 rounded-full font-black text-base shadow-sm transition-all ${urgent ? 'bg-rose-500 text-white animate-pulse scale-110' : 'bg-pink-500 text-white'}`;
+          el.textContent = isRush ? `🔥 2×｜${coop.timeLeft}` : `⏱️ ${coop.timeLeft}`;
+          el.className = `px-3 py-0.5 rounded-full font-black text-base shadow-sm transition-all ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}`;
         }
         const bar = document.getElementById(`split-tbar-p${p}`);
         if (bar) {
           bar.style.width = `${pct}%`;
-          bar.className = `h-full transition-all duration-500 ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-pink-500'}`;
+          bar.className = `h-full transition-all duration-500 ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-amber-400 to-pink-500'}`;
         }
       });
+      if (coop.timeLeft === 15) {
+        const cEl = document.getElementById("split-center-msg");
+        if (cEl) cEl.textContent = "🔥 最後 15 秒！每題雙倍 2 分決勝時刻！";
+      }
     }
 
     function updateSideBySideVsTimerBar() {
       if (!coop || coop.subMode !== "vs") return;
+      const isRush = coop.timeLeft <= 15;
       const urgent = coop.timeLeft <= 10;
       const pct = Math.max(0, Math.round((coop.timeLeft / 60) * 100));
       const tb = document.getElementById("coop-timer-box");
-      if (tb) tb.textContent = `⏱️ ${coop.timeLeft}s`;
+      if (tb) tb.textContent = isRush ? `🔥2× ${coop.timeLeft}s` : `⏱️ ${coop.timeLeft}s`;
       const dyn = document.getElementById("coop-dynamic-arena");
       if (dyn) {
         dyn.innerHTML = `
-          <div class="p-2.5 rounded-2xl border-2 ${urgent ? 'bg-rose-50 border-rose-400 animate-pulse' : 'bg-amber-50 border-amber-300'} space-y-1.5">
+          <div class="p-2.5 rounded-2xl border-2 ${isRush ? 'bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-rose-400 fever-rainbow-ring' : 'bg-amber-50 border-amber-300'} space-y-1.5">
             <div class="flex items-center justify-between text-sm font-black">
-              <span class="text-amber-900">${coop.p1Icon || "🍮"} ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分</span>
-              <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-500 text-white text-lg' : 'bg-pink-500 text-white text-base'}">⏱️ ${coop.timeLeft} 秒</span>
-              <span class="text-sky-900">${coop.p2Icon || "🐾"} ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分</span>
+              <span class="text-amber-900">${coop.p1Icon || "🍮"} ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分${coop.p1Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p1Streak}連</span>` : ''}</span>
+              <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-600 text-white text-lg animate-pulse' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white text-base' : 'bg-pink-500 text-white text-base')}">${isRush ? '🔥 2× ' : '⏱️ '}${coop.timeLeft} 秒</span>
+              <span class="text-sky-900">${coop.p2Icon || "🐾"} ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分${coop.p2Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p2Streak}連</span>` : ''}</span>
             </div>
-            <div class="h-2.5 rounded-full bg-white overflow-hidden border border-pink-200"><div class="h-full ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-pink-400 to-amber-400'} transition-all" style="width:${pct}%"></div></div>
+            <div class="h-2.5 rounded-full bg-white overflow-hidden border border-pink-200"><div class="h-full ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-pink-400 to-amber-400'} transition-all" style="width:${pct}%"></div></div>
           </div>`;
       }
     }
@@ -13978,7 +14276,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const myScore = isP2 ? coop.p2 : coop.p1;
         const oppScore = isP2 ? coop.p1 : coop.p2;
         const myStreak = isP2 ? coop.p2Streak : coop.p1Streak;
-        const myPullNeed = isP2 ? (4 - Math.max(0, coop.ropePos)) : (4 - Math.max(0, -coop.ropePos));
+        const tugSteps = coop.tugMaxSteps || 6;
+        const myPullNeed = isP2 ? Math.max(0, tugSteps - coop.ropePos) : Math.max(0, tugSteps + coop.ropePos);
         const frozen = !!coop.frozen[player];
         const hLock = isP2 && coop.handicapLockP2;
         const disabled = frozen || hLock || coop.locked;
@@ -14001,8 +14300,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>` : `
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-1.5 text-xs font-black">
-              <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}分${myScore > oppScore ? ' 👑' : ''}</span>
-              <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-rose-500 text-white animate-pulse scale-110' : 'bg-pink-500 text-white'}">⏱️ ${coop.timeLeft}</span>
+              <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}分${myScore > oppScore ? ' 👑' : ''}${myStreak >= 3 ? ` 🔥${myStreak}` : ''}</span>
+              <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (coop.timeLeft <= 15 ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}">${coop.timeLeft <= 15 ? '🔥 2×｜' : '⏱️ '}${coop.timeLeft}</span>
               <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}分${oppScore > myScore ? ' 👑' : ''}</span>
             </div>
             <div class="h-1.5 rounded-full bg-white/80 overflow-hidden"><div id="split-tbar-p${player}" class="h-full ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-pink-500'} transition-all duration-500" style="width:${pct}%"></div></div>
@@ -14031,16 +14330,22 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>`;
       };
 
+      const bo3Badge = (isTug && coop.tugBo3)
+        ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black shadow-xs">第${coop.tugRound}局 🍮${'●'.repeat(coop.tugWins.p1)}${'○'.repeat(2 - coop.tugWins.p1)}:${'●'.repeat(coop.tugWins.p2)}${'○'.repeat(2 - coop.tugWins.p2)}🐾</span>`
+        : "";
       const centerBar = isTug ? `
         <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-50 to-sky-100 border-y-2 border-pink-300 px-2 py-1 space-y-1">
           <div class="flex items-center justify-between gap-1 text-[11px] font-black px-1">
-            <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '🪢 巨無霸布丁拔河大戰！')}</span>
+            <div class="flex items-center gap-1 min-w-0">
+              ${bo3Badge}
+              <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '🪢 巨無霸布丁拔河大戰！')}</span>
+            </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btn-split-font" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10px] font-black">${fc.label}</button>
               <button id="btn-split-exit" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-400 text-amber-900 text-[10px] font-black">⏸️ 暫停</button>
             </div>
           </div>
-          ${renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg, true)}
+          ${renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg, true, coop.tugMaxSteps || 6, coop.lastPullDir || 0)}
         </div>` : `
         <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-100 to-sky-100 border-y-2 border-pink-300 px-3 py-1.5 flex items-center justify-between text-xs font-black">
           <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '⚡ 60 秒雙向大搶答！')}</span>
@@ -14096,13 +14401,24 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       document.getElementById("coop-p2-score").textContent = `${coop.p2} 分`;
       if (coop.subMode === "boss") {
         document.getElementById("coop-boss-bar").style.width = Math.max(0, Math.round((coop.bossHp / coop.bossMaxHp) * 100)) + "%";
-        document.getElementById("coop-center-label").textContent = `Boss HP ${coop.bossHp}/${coop.bossMaxHp}（合擊 ${coop.teamCombo % 4}/4）`;
-      } else if (coop.subMode === "tug") {
-        const pct = Math.max(6, Math.min(94, 50 + coop.ropePos * 10.5));
-        document.getElementById("coop-boss-bar").style.width = pct + "%";
-        document.getElementById("coop-center-label").textContent = `🪢 拉鋸：${coop.ropePos < 0 ? coop.p1Name + "領先 " + (-coop.ropePos) : (coop.ropePos > 0 ? coop.p2Name + "領先 " + coop.ropePos : "勢均力敵")}`;
+        document.getElementById("coop-center-label").textContent = coop.bossShieldActive
+          ? `🛡️ 半血護盾啟動！雙方各答 1 題破盾！`
+          : `🐉 魔王 HP ${coop.bossHp.toLocaleString()}/${coop.bossMaxHp.toLocaleString()}（合擊 ${coop.teamCombo % 4}/4）`;
         const dyn = document.getElementById("coop-dynamic-arena");
-        if (dyn) dyn.innerHTML = renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg);
+        if (dyn) dyn.innerHTML = renderCoopBossStageHtml(
+          coop.bossHp, coop.bossMaxHp, coop.teamCombo, coop.bossShieldActive,
+          coop.bossShieldP1, coop.bossShieldP2,
+          `${coop.p1Icon || "🍮"} ${coop.p1Name}`, `${coop.p2Icon || "🐾"} ${coop.p2Name}`,
+          coop.bossLastHit
+        );
+      } else if (coop.subMode === "tug") {
+        const tSteps = coop.tugMaxSteps || 6;
+        const pct = Math.max(6, Math.min(94, 50 + (coop.ropePos / tSteps) * 44));
+        document.getElementById("coop-boss-bar").style.width = pct + "%";
+        const bo3Txt = coop.tugBo3 ? `🏆第${coop.tugRound}局(${coop.tugWins.p1}-${coop.tugWins.p2})｜` : "";
+        document.getElementById("coop-center-label").textContent = `${bo3Txt}🪢 拉鋸：${coop.ropePos < 0 ? coop.p1Name + "領先 " + (-coop.ropePos) + "/" + tSteps : (coop.ropePos > 0 ? coop.p2Name + "領先 " + coop.ropePos + "/" + tSteps : "平手")}`;
+        const dyn = document.getElementById("coop-dynamic-arena");
+        if (dyn) dyn.innerHTML = renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg, false, tSteps, coop.lastPullDir || 0);
       } else if (coop.subMode === "vs") {
         updateSideBySideVsTimerBar();
         document.getElementById("coop-center-label").textContent = `第 ${coop.idx + 1} 題`;
@@ -14205,39 +14521,112 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
       if (idx === q.correctIdx) {
         coop.locked = true;
-        SFX.attack();
-        if (player === 1) { coop.p1 += 1; coop.p1Streak += 1; coop.p2Streak = 0; }
-        else { coop.p2 += 1; coop.p2Streak += 1; coop.p1Streak = 0; }
+        const ptsAdd = (coop.subMode === "vs" && coop.timeLeft <= 15) ? 2 : 1;
+        if (player === 1) { coop.p1 += ptsAdd; coop.p1Streak += 1; coop.p2Streak = 0; }
+        else { coop.p2 += ptsAdd; coop.p2Streak += 1; coop.p1Streak = 0; }
         if (coop.wrongStreak) coop.wrongStreak[player] = 0;
 
         let msg = `🎉 ${pName} 答對！`;
         coop.lastBurstMsg = "";
+        coop.lastPullDir = 0;
+        const tSteps = coop.tugMaxSteps || 6;
+
         if (coop.subMode === "tug") {
           const streak = player === 1 ? coop.p1Streak : coop.p2Streak;
           const pull = streak >= 2 ? 2 : 1;
-          coop.ropePos = Math.max(-4, Math.min(4, coop.ropePos + (player === 1 ? -pull : pull)));
+          SFX.tugPull(pull >= 2);
+          coop.lastPullDir = player === 1 ? -1 : 1;
+          coop.ropePos = Math.max(-tSteps, Math.min(tSteps, coop.ropePos + (player === 1 ? -pull : pull)));
           coop.lastBurstMsg = streak >= 2 ? "🔥 大力拉 ×2！" : "";
           msg = streak >= 2 ? `🔥 ${pName} ${streak}連擊雙倍拉扯！` : `🪢 ${pName} 拉近一步！`;
         } else if (coop.subMode === "boss") {
-          coop.teamCombo += 1;
-          const isUlt = coop.teamCombo % 4 === 0;
-          coop.bossHp = Math.max(0, coop.bossHp - (isUlt ? 40 : 20));
-          coop.turn = coop.turn === 1 ? 2 : 1;
-          msg = isUlt ? `🌟 雙人合體大招！爆擊 -40 HP！` : `⚔️ ${pName} 造成 -20 HP！${q.explain || ""}`;
-          if (isUlt) SFX.win();
+          if (coop.bossShieldActive) {
+            if (player === 1) coop.bossShieldP1 = true; else coop.bossShieldP2 = true;
+            if (coop.bossShieldP1 && coop.bossShieldP2) {
+              SFX.bossCrit();
+              coop.bossShieldActive = false;
+              coop.bossShieldDone = true;
+              coop.bossHp = Math.max(0, coop.bossHp - 300);
+              coop.bossLastHit = { dmg: 300, isBreak: true, label: "🛡️ 破盾 -300!!", ts: Date.now() };
+              msg = `💥 雙人聯手擊碎水晶護盾！爆擊 -300 HP！`;
+            } else {
+              SFX.attack();
+              coop.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
+              msg = `🛡️ ${pName} 擊裂水晶護盾！換隊友補上一擊破盾！`;
+            }
+            coop.turn = coop.turn === 1 ? 2 : 1;
+          } else {
+            coop.teamCombo += 1;
+            const isUlt = coop.teamCombo % 4 === 0;
+            const dmg = isUlt ? 450 : 200;
+            let nextHp = Math.max(0, coop.bossHp - dmg);
+            if (!coop.bossShieldDone && nextHp <= 900 && nextHp > 0) {
+              nextHp = 900;
+              coop.bossShieldActive = true;
+              coop.bossShieldP1 = false;
+              coop.bossShieldP2 = false;
+              SFX.bossCrit();
+              coop.bossLastHit = { dmg, isUlt: true, label: `-${dmg} 🛡️護盾!`, ts: Date.now() };
+              msg = `🛡️ 魔王半血張開水晶護盾！兩人各答對 1 題聯手破盾！`;
+            } else {
+              if (isUlt) SFX.bossCrit(); else SFX.attack();
+              coop.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
+              msg = isUlt ? `🌟 雙人合體大招！超高爆擊 -${dmg} HP！` : `⚔️ ${pName} 造成 -${dmg} HP！${q.explain || ""}`;
+            }
+            coop.bossHp = nextHp;
+            coop.turn = coop.turn === 1 ? 2 : 1;
+          }
+          renderCoopState(msg);
         } else {
-          msg = `🎉 ${pName} 搶答成功！`;
+          SFX.attack();
+          msg = ptsAdd >= 2 ? `🔥 ${pName} 尾盤雙倍搶答 +2 分！` : `🎉 ${pName} 搶答成功 +1 分！`;
         }
 
         if (isSplit) renderFaceToFaceSplit(msg);
-        else { const fb = document.getElementById("coop-feedback"); if (fb) fb.textContent = msg; }
+        else if (coop.subMode !== "boss") { const fb = document.getElementById("coop-feedback"); if (fb) fb.textContent = msg; }
 
         setTimeout(() => {
           if (!coop) return;
           coop.locked = false;
-          if (coop.subMode === "boss" && coop.bossHp <= 0) finishCoopGame("boss_clear");
-          else if (coop.subMode === "tug" && Math.abs(coop.ropePos) >= 4) finishCoopGame(coop.ropePos <= -4 ? "p1" : "p2");
-          else { coop.idx += 1; coop.wrongTried = { 1: [], 2: [] }; if (isSplit) renderFaceToFaceSplit(); else renderCoopState(); }
+          coop.lastPullDir = 0;
+          if (coop.subMode === "boss" && coop.bossHp <= 0) {
+            spawnPartyConfetti(28);
+            finishCoopGame("boss_clear");
+          } else if (coop.subMode === "tug" && Math.abs(coop.ropePos) >= tSteps) {
+            const rWinner = coop.ropePos <= -tSteps ? "p1" : "p2";
+            if (coop.tugBo3) {
+              coop.tugWins[rWinner] += 1;
+              if (coop.tugWins[rWinner] >= 2) {
+                spawnPartyConfetti(30);
+                finishCoopGame(rWinner);
+                return;
+              }
+              // Round won, proceed to next round automatically!
+              SFX.win();
+              const rwName = rWinner === "p1" ? `${coop.p1Icon || '🍮'} ${coop.p1Name}` : `${coop.p2Icon || '🐾'} ${coop.p2Name}`;
+              const nextRMsg = `🏆 第 ${coop.tugRound} 局 ${rwName} 獲勝（${coop.tugWins.p1} - ${coop.tugWins.p2}）！下一局馬上開始...`;
+              coop.locked = true;
+              if (isSplit) renderFaceToFaceSplit(nextRMsg);
+              else renderCoopState(nextRMsg);
+              setTimeout(() => {
+                if (!coop) return;
+                coop.tugRound += 1;
+                coop.ropePos = 0; coop.p1Streak = 0; coop.p2Streak = 0;
+                coop.wrongStreak = { 1: 0, 2: 0 }; coop.wrongTried = { 1: [], 2: [] };
+                coop.frozen = { 1: false, 2: false }; coop.freezeLeftMs = { 1: 0, 2: 0 };
+                [1, 2].forEach(p => { if (_coopFreezeTimers[p]) { clearInterval(_coopFreezeTimers[p]); _coopFreezeTimers[p] = null; } });
+                coop.lastBurstMsg = ""; coop.lastPullDir = 0; coop.idx += 1; coop.locked = false;
+                if (isSplit) renderFaceToFaceSplit(`🪢 第 ${coop.tugRound} 局開拉！`);
+                else renderCoopState(`🪢 第 ${coop.tugRound} 局開拉！`);
+              }, 1600);
+            } else {
+              spawnPartyConfetti(28);
+              finishCoopGame(rWinner);
+            }
+          } else {
+            coop.idx += 1; coop.wrongTried = { 1: [], 2: [] };
+            if (isSplit) renderFaceToFaceSplit(); else renderCoopState();
+          }
         }, isSplit ? 460 : 650);
       } else {
         SFX.hit();
@@ -14351,17 +14740,22 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           ${msg || `👉 輪到 ${escapeHtmlSafe(curName)}！點空地佔領，或點對手未上鎖格子搶地（剩 ${coop.stealsLeft[coop.turn]} 張搶地券）`}
         </div>
         <div class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
-          ${coop.board.map((owner, idx) => {
-            const locked = coop.locks[idx];
-            const bonus = coop.bonusTiles[idx];
-            const isSel = coop.activeTile === idx;
-            const canTapEmpty = owner === 0 && coop.activeTile === null;
-            const canTapSteal = owner !== 0 && owner !== coop.turn && !locked && coop.stealsLeft[coop.turn] > 0 && coop.activeTile === null;
-            const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : "bg-white border-stone-300 text-stone-600 hover:bg-emerald-50");
-            const badge = owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (bonus === "extra" ? "⚡" : `${idx + 1}`)));
-            const subTxt = owner === 0 ? (bonus === "shield" ? "守護盾格" : (bonus === "extra" ? "再來一回" : "空地")) : (locked ? "🔒 已鎖定" : (canTapSteal ? "⚔️ 可搶地" : (owner === 1 ? coop.p1Name : coop.p2Name)));
-            return `<button data-terr-tile="${idx}" ${(!canTapEmpty && !canTapSteal) ? "disabled" : ""} class="sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${cls} ${isSel ? 'ring-4 ring-pink-400 scale-105' : ''} ${(!canTapEmpty && !canTapSteal && !isSel) ? 'opacity-80' : ''}"><span class="text-2xl leading-none">${badge}</span><span class="text-[10px] font-black truncate max-w-[78px]">${escapeHtmlSafe(subTxt)}</span></button>`;
-          }).join("")}
+          ${(() => {
+            const threats = getTerritoryThreatSet(coop.board);
+            return coop.board.map((owner, idx) => {
+              const locked = coop.locks[idx];
+              const bonus = coop.bonusTiles[idx];
+              const isSel = coop.activeTile === idx;
+              const isThreat = threats.has(idx) && !locked;
+              const justStamped = coop.lastClaimedTile === idx;
+              const canTapEmpty = owner === 0 && coop.activeTile === null;
+              const canTapSteal = owner !== 0 && owner !== coop.turn && !locked && coop.stealsLeft[coop.turn] > 0 && coop.activeTile === null;
+              const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : "bg-white border-stone-300 text-stone-600 hover:bg-emerald-50");
+              const badge = owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (bonus === "extra" ? "⚡" : `${idx + 1}`)));
+              const subTxt = owner === 0 ? (bonus === "shield" ? "守護盾格" : (bonus === "extra" ? "再來一回" : "空地")) : (locked ? "🔒 已鎖定" : (canTapSteal ? "⚔️ 可搶地" : (owner === 1 ? coop.p1Name : coop.p2Name)));
+              return `<button data-terr-tile="${idx}" ${(!canTapEmpty && !canTapSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${cls} ${isSel ? 'ring-4 ring-pink-400 scale-105' : ''} ${isThreat ? 'terr-listen-glow' : ''} ${justStamped ? 'terr-stamp-pop' : ''} ${(!canTapEmpty && !canTapSteal && !isSel) ? 'opacity-80' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow">⚠️聽牌</span>' : ''}<span class="text-2xl leading-none">${badge}</span><span class="text-[10px] font-black truncate max-w-[78px]">${escapeHtmlSafe(subTxt)}</span></button>`;
+            }).join("");
+          })()}
         </div>
         ${qBoxHtml}`;
 
@@ -14388,9 +14782,10 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
           let feedback = ""; let keepTurn = false;
           if (choice === q.correctIdx) {
-            SFX.attack();
+            SFX.stamp();
             if (cur === 1) coop.p1 += 1; else coop.p2 += 1;
             coop.board[tidx] = cur;
+            coop.lastClaimedTile = tidx;
             if (isSteal || coop.bonusTiles[tidx] === "shield") coop.locks[tidx] = true;
             if (coop.bonusTiles[tidx] === "extra" && !isSteal) { keepTurn = true; delete coop.bonusTiles[tidx]; feedback = `⚡ ${curNm} 觸發「再來一回合」！`; }
             else if (isSteal) { SFX.win(); feedback = `⚔️ ${curNm} 搶地成功並永久上鎖 🔒！`; }
@@ -14442,13 +14837,22 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       document.getElementById("coop-boss-bar").style.width = `${Math.min(100, Math.round((coop.bombPasses / coop.bombGoal) * 100))}%`;
       document.getElementById("coop-timer-box").textContent = `💣 ${coop.timeLeft} 秒`;
 
+      const beatCls = coop.timeLeft <= 3 ? "bomb-beat-panic" : (coop.timeLeft <= 6 ? "bomb-beat-mid" : "bomb-beat-slow");
+      const canCheerLocal = coop.bombCheerUsedPass !== coop.bombPasses;
+      const waitName = coop.turn === 1 ? `${coop.p2Icon || '🐾'} ${coop.p2Name}` : `${coop.p1Icon || '🍮'} ${coop.p1Name}`;
       dyn.innerHTML = `
-        <div class="p-3 rounded-2xl border-2 ${urgent ? 'bg-rose-100 border-rose-400 animate-pulse' : 'bg-orange-50 border-orange-300'} space-y-2">
+        <div class="p-3 rounded-2xl border-2 ${urgent ? 'bg-rose-100 border-rose-400' : 'bg-orange-50 border-orange-300'} space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="text-sm font-black text-orange-950">💣 炸彈在 <span class="text-rose-600">${coop.turn === 1 ? '🍮 ' + escapeHtmlSafe(coop.p1Name) : '🐾 ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</div>
-            <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600 scale-110' : 'bg-rose-500'} text-white text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
+            <div class="flex items-center gap-2 text-sm font-black text-orange-950">
+              <span class="text-2xl ${coop.bombJustPassed ? 'bomb-fly-pass' : beatCls}">${coop.timeLeft <= 3 ? '💥' : '💣'}</span>
+              <span>炸彈在 <span class="text-rose-600">${coop.turn === 1 ? (coop.p1Icon || '🍮') + ' ' + escapeHtmlSafe(coop.p1Name) : (coop.p2Icon || '🐾') + ' ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</span>
+            </div>
+            <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600 scale-110 animate-pulse' : 'bg-rose-500'} text-white text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
           </div>
           <div class="h-3 rounded-full bg-white overflow-hidden border border-orange-300"><div id="bomb-fuse-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-500" style="width:${fusePct}%"></div></div>
+          <button id="btn-local-bomb-cheer" ${!canCheerLocal ? "disabled" : ""} class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canCheerLocal ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs' : 'bg-stone-200 text-stone-500'}">
+            ${canCheerLocal ? `📣 ${escapeHtmlSafe(waitName)} 點此加油！（幫引信 +1 秒）` : '✅ 本次傳遞已加油過囉！'}
+          </button>
         </div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-orange-200 space-y-2.5 text-center">
           <div class="text-xs font-bold text-orange-700">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '拆彈題')}</div>
@@ -14461,20 +14865,32 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>
         </div>`;
 
+      coop.bombJustPassed = false;
+      const lCheerBtn = document.getElementById("btn-local-bomb-cheer");
+      if (lCheerBtn && canCheerLocal) {
+        lCheerBtn.addEventListener("click", () => {
+          if (!coop || coop.bombCheerUsedPass === coop.bombPasses) return;
+          SFX.petBoop();
+          coop.bombCheerUsedPass = coop.bombPasses;
+          coop.timeLeft = Math.min((coop.bombMaxTime || 12) + 2, coop.timeLeft + 1);
+          renderBombLocal(`📣 ${waitName} 熱血加油！引信 +1 秒！`);
+        });
+      }
       dyn.querySelectorAll("button[data-bomb-ans]").forEach(btn => {
         btn.addEventListener("click", () => {
           if (!coop) return;
           const choice = Number(btn.dataset.bombAns);
           if (choice === q.correctIdx) {
-            SFX.attack();
+            SFX.bombPass();
             if (coop.turn === 1) coop.p1 += 1; else coop.p2 += 1;
             coop.bombPasses += 1;
-            if (coop.bombPasses >= coop.bombGoal) { finishCoopGame("bomb_clear"); return; }
+            if (coop.bombPasses >= coop.bombGoal) { spawnPartyConfetti(28); finishCoopGame("bomb_clear"); return; }
             coop.turn = coop.turn === 1 ? 2 : 1;
             coop.bombMaxTime = Math.max(8, 12 - Math.floor(coop.bombPasses / 3));
             coop.timeLeft = coop.bombMaxTime;
+            coop.bombJustPassed = true;
             coop.idx += 1;
-            renderBombLocal(`✨ 傳遞成功！剩餘 ${coop.bombGoal - coop.bombPasses} 次拆彈！`);
+            renderBombLocal(`🚀 拋傳成功！剩餘 ${coop.bombGoal - coop.bombPasses} 次拆彈！`);
           } else {
             SFX.hit(); recordCoopWrong(coop.wrongList, q);
             coop.timeLeft = Math.max(1, coop.timeLeft - 2);
@@ -14493,12 +14909,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       SFX.win();
 
       const isHighTier = (st.subMode === "territory" || st.subMode === "boss");
-      const baseStars = isHighTier ? 40 : 30;
-      const baseExp = isHighTier ? 60 : 45;
+      const isTugBo3 = (st.subMode === "tug" && st.tugBo3);
+      const baseStars = isHighTier ? 40 : (isTugBo3 ? 35 : 30);
+      const baseExp = isHighTier ? 60 : (isTugBo3 ? 55 : 45);
       const baseBond = isHighTier ? 6 : 5;
       let winBonus = 0; let headline = "🎊 雙人派對完成！";
 
-      if (st.subMode === "boss") { winBonus = 10; headline = "🏆 雙人協力擊敗 180 HP 彩虹水晶龍！"; }
+      if (st.subMode === "boss") { winBonus = 10; headline = "🏆 雙人協力擊敗 1,800 HP 彩虹水晶龍！"; }
       else if (st.subMode === "bomb") {
         if (outcome === "bomb_clear") { winBonus = 10; headline = `🎉 成功接力 ${st.bombGoal} 次，完美拆彈！`; }
         else headline = `💥 炸彈引爆了！合力撐過 ${st.bombPasses} 次接力！`;
@@ -14507,8 +14924,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         else if (outcome === "p2") { winBonus = 10; headline = `👑 🐾 ${escapeHtmlSafe(st.p2Name)} 奪地大獲全勝！`; }
         else headline = "🤝 勢均力敵！平手各得雙倍默契！";
       } else if (st.subMode === "tug") {
-        winBonus = 10;
-        headline = outcome === "p1" ? `🪢 🍮 ${escapeHtmlSafe(st.p1Name)} 拔河大獲全勝！` : `🪢 🐾 ${escapeHtmlSafe(st.p2Name)} 拔河大獲全勝！`;
+        winBonus = isTugBo3 ? 15 : 10;
+        const wNm = outcome === "p1" ? `${st.p1Icon || '🍮'} ${escapeHtmlSafe(st.p1Name)}` : `${st.p2Icon || '🐾'} ${escapeHtmlSafe(st.p2Name)}`;
+        headline = isTugBo3
+          ? `🏆 ${wNm} 奪得 3戰2勝 拔河總冠軍！（${st.tugWins.p1} : ${st.tugWins.p2}）`
+          : `🪢 ${wNm} 拔河大獲全勝！`;
       } else {
         if (st.p1 > st.p2) { winBonus = 10; headline = `⚡ 🍮 ${escapeHtmlSafe(st.p1Name)} 搶答稱王！`; }
         else if (st.p2 > st.p1) { winBonus = 10; headline = `⚡ 🐾 ${escapeHtmlSafe(st.p2Name)} 搶答稱王！`; }
@@ -14644,8 +15064,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         turnToken: 1,
         activeTile: -1,
         ropePos: 0,
-        bossHp: 200,
-        bossMaxHp: 200,
+        bossHp: 2000,
+        bossMaxHp: 2000,
         teamCombo: 0,
         shieldActive: false,
         shieldHostHit: false,
@@ -15445,11 +15865,12 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       if (p2S) p2S.textContent = `${gScore} 分`;
 
       if (d.mode === "boss") {
-        document.getElementById("coop-center-label").textContent = d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `超級魔王 HP ${d.bossHp}/${d.bossMaxHp}`;
-        document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round((d.bossHp / (d.bossMaxHp || 200)) * 100))}%`;
+        const bMax = d.bossMaxHp || 2000;
+        document.getElementById("coop-center-label").textContent = d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王 HP ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`;
+        document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round(((d.bossHp ?? bMax) / bMax) * 100))}%`;
       } else if (d.mode === "tug") {
-        const pct = Math.max(6, Math.min(94, 50 + (d.ropePos || 0) * 10.5));
-        document.getElementById("coop-center-label").textContent = `🪢 拔河拉鋸 (${d.ropePos || 0})`;
+        const pct = Math.max(6, Math.min(94, 50 + ((d.ropePos || 0) / 6) * 44));
+        document.getElementById("coop-center-label").textContent = `🪢 拔河拉鋸 (${d.ropePos || 0}/6)`;
         document.getElementById("coop-boss-bar").style.width = `${pct}%`;
       } else if (d.mode === "bomb") {
         document.getElementById("coop-center-label").textContent = `💣 接力 ${d.bombPasses || 0}/${d.bombGoal || 12}`;
@@ -15525,9 +15946,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 const canEmpty = isMyTurn && owner === 0 && onlineRoom.activeTile === null;
                 const canSteal = isMyTurn && owner !== 0 && owner !== myNum && !locked && mySteals > 0 && onlineRoom.activeTile === null;
                 const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : (canEmpty ? "bg-white border-emerald-400 hover:bg-emerald-50 text-stone-700 shadow-xs" : "bg-white border-stone-300 text-stone-500"));
+                const olThreats = getTerritoryThreatSet(board);
+                const isThreat = olThreats.has(idx) && !locked;
                 const badge = oppTargeting ? "🎯" : (owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (isMystery ? "❓" : `${idx + 1}`))));
                 const sub = oppTargeting ? "對手攻打中" : (owner === 0 ? (bonus === "shield" ? "守護盾" : (isMystery ? "幸運盲盒" : "空地(1題)")) : (locked ? "🔒 鎖定" : (canSteal ? "⚔️ 搶(2題)" : "已佔領")));
-                return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? 'ring-4 ring-pink-400' : ''} ${oppTargeting ? 'ring-4 ring-rose-500 animate-pulse bg-rose-50' : ''}"><span class="text-2xl">${badge}</span><span class="text-[10px] font-black">${sub}</span></button>`;
+                return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? 'ring-4 ring-pink-400' : ''} ${oppTargeting ? 'ring-4 ring-rose-500 animate-pulse bg-rose-50' : ''} ${isThreat ? 'terr-listen-glow' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow">⚠️聽牌</span>' : ''}<span class="text-2xl">${badge}</span><span class="text-[10px] font-black">${sub}</span></button>`;
               }).join("")}
             </div>
           </div>
@@ -15651,7 +16074,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
         dyn.innerHTML = `
           <div class="space-y-2.5">
-            ${renderGiantTugBarHtml(d.ropePos || 0, (d.host && d.host.name) || "房主", (d.guest && d.guest.name) || "好友", onlineRoom.localCombo >= 2 ? "🔥 大力拉 ×2！" : "")}
+            ${renderGiantTugBarHtml(d.ropePos || 0, (d.host && d.host.name) || "房主", (d.guest && d.guest.name) || "好友", onlineRoom.localCombo >= 2 ? "🔥 大力拉 ×2！" : "", false, 6, onlineRoom.lastPullDir || 0)}
             <div id="ol-tug-freeze-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? ((onlineRoom.wrongStreak || 1) >= 3 ? 'text-indigo-700 animate-pulse' : 'text-blue-700') : 'text-pink-700'}">${onlineRoom.frozen ? `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs || 0)}（請看清楚題目喔！）` : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
             <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
               <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
@@ -15669,10 +16092,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             onlineRoom.locked = true;
             const choice = Number(btn.dataset.olTug);
             if (choice === q.correctIdx) {
-              SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1; onlineRoom.wrongStreak = 0;
+              onlineRoom.localScore += 1; onlineRoom.localCombo += 1; onlineRoom.wrongStreak = 0;
               const pull = onlineRoom.localCombo >= 2 ? 2 : 1;
-              const nextPos = Math.max(-4, Math.min(4, (onlineRoom.data.ropePos || 0) + (myRole === "host" ? -pull : pull)));
-              const finished = Math.abs(nextPos) >= 4;
+              SFX.tugPull(pull >= 2);
+              onlineRoom.lastPullDir = myRole === "host" ? -1 : 1;
+              const nextPos = Math.max(-6, Math.min(6, (onlineRoom.data.ropePos || 0) + (myRole === "host" ? -pull : pull)));
+              const finished = Math.abs(nextPos) >= 6;
+              if (finished) spawnPartyConfetti(28);
               const patch = {
                 ropePos: nextPos, status: finished ? "finished" : "playing",
                 lastMsg: pull >= 2 ? `🔥 ${myName} 發動 2 倍大力拉！` : `🪢 ${myName} 拉近一步！`,
@@ -15721,7 +16147,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         dyn.innerHTML = `
           <div class="space-y-2.5">
             ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
-            <div class="p-4 rounded-2xl bg-white border-2 border-rose-200 space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
+            <div class="p-4 rounded-2xl bg-white border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-rose-200'} space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
               <div class="text-xs font-bold text-rose-600">${escapeHtmlSafe(q.subject || '')}｜🔥 連擊 ${onlineRoom.localCombo}（滿5連擊+3秒）</div>
               <div class="${fc.q} font-black text-stone-800">${fmt.qHtml}</div>
               ${!fmt.inline ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-base font-black text-amber-900">👉 答案：<span class="text-pink-600">${fmt.ansHtml}</span></div>` : ""}
@@ -15768,7 +16194,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         dyn.innerHTML = `
           <div class="space-y-2.5 max-w-sm mx-auto">
             ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
-            <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-300 text-center space-y-1.5">
+            <div class="p-3.5 rounded-2xl bg-sky-50 border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-sky-300'} text-center space-y-1.5">
               <div class="text-xs font-black text-sky-700">🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連擊 ${onlineRoom.localCombo}｜滿5連擊+1分）</div>
               <div class="text-3xl font-black text-stone-800">${prob.expr} = <span id="ol-math-val" class="text-pink-600">${onlineRoom.mathInput || "?"}</span></div>
               <div id="ol-math-fb" class="text-xs font-black min-h-[18px]"></div>
@@ -15818,21 +16244,17 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         return;
       }
 
-      // --- ONLINE MODE 5: CO-OP SUPER BOSS (200 HP + 50% Co-op Crystal Shield) ---
+      // --- ONLINE MODE 5: CO-OP SUPER BOSS (2,000 HP + 50% Co-op Crystal Shield + Combat FX) ---
       if (d.mode === "boss") {
         const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
-        const myShieldHit = myRole === "host" ? !!d.shieldHostHit : !!d.shieldGuestHit;
-        const shieldBanner = d.shieldActive ? `
-          <div class="p-2.5 rounded-2xl bg-sky-100 border-2 border-sky-400 text-xs font-black text-sky-900 text-center space-y-1 animate-pulse">
-            <div>🛡️ 魔王半血水晶護盾啟動！需雙方各答對 1 題聯手破盾（破盾爆擊 -30 HP！）</div>
-            <div>🍮 房主：${d.shieldHostHit ? '✅ 已破盾' : '⚔️ 攻擊中'} ｜ 🐾 隊友：${d.shieldGuestHit ? '✅ 已破盾' : '⚔️ 攻擊中'}</div>
-          </div>` : "";
-
+        const bossMax = d.bossMaxHp || 2000;
+        const hNm = (d.host && d.host.name) || "房主";
+        const gNm = (d.guest && d.guest.name) || "隊友";
         dyn.innerHTML = `
           <div class="space-y-2.5">
-            ${shieldBanner}
+            ${renderCoopBossStageHtml(d.bossHp ?? bossMax, bossMax, d.teamCombo || 0, !!d.shieldActive, !!d.shieldHostHit, !!d.shieldGuestHit, `🍮 ${hNm}`, `🐾 ${gNm}`, onlineRoom.bossLastHit)}
             <div class="text-center text-xs font-black text-purple-700 bg-purple-50 border border-purple-200 rounded-xl py-1.5 px-2">
-              ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 200 HP 超級魔王！')}（團隊合擊 ${(d.teamCombo || 0) % 4}/4）
+              ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 2,000 HP 彩虹水晶龍！')}
             </div>
             <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
               <div class="text-xs font-bold text-purple-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
@@ -15855,35 +16277,44 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               const curD = onlineRoom.data;
               const patch = { [myRole]: { ...curD[myRole], score: onlineRoom.localScore } };
 
+              const bMaxNow = curD.bossMaxHp || 2000;
+              const halfHp = Math.round(bMaxNow / 2);
               if (curD.shieldActive) {
                 const hHit = curD.shieldHostHit || myRole === "host";
                 const gHit = curD.shieldGuestHit || myRole === "guest";
                 patch.shieldHostHit = hHit;
                 patch.shieldGuestHit = gHit;
                 if (hHit && gHit) {
-                  SFX.win();
+                  SFX.bossCrit();
                   patch.shieldActive = false;
                   patch.shieldDone = true;
-                  patch.bossHp = Math.max(0, (curD.bossHp ?? 100) - 30);
-                  patch.lastMsg = "💥 雙人聯手擊碎水晶護盾！爆擊 -30 HP！";
+                  patch.bossHp = Math.max(0, (curD.bossHp ?? halfHp) - 350);
+                  patch.lastMsg = "💥 雙人聯手擊碎水晶護盾！爆擊 -350 HP！";
+                  onlineRoom.bossLastHit = { dmg: 350, isBreak: true, label: "🛡️ 破盾 -350!!", ts: Date.now() };
                 } else {
                   patch.lastMsg = `🛡️ ${myName} 已擊裂護盾，等隊友補上一擊！`;
+                  onlineRoom.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
                 }
               } else {
                 const nextCombo = (curD.teamCombo || 0) + 1;
                 const isUlt = nextCombo % 4 === 0;
-                const dmg = isUlt ? 40 : 20;
-                let nextHp = Math.max(0, (curD.bossHp ?? 200) - dmg);
+                const dmg = isUlt ? 450 : 200;
+                let nextHp = Math.max(0, (curD.bossHp ?? bMaxNow) - dmg);
                 patch.teamCombo = nextCombo;
-                if (!curD.shieldDone && nextHp <= 100 && nextHp > 0) {
-                  nextHp = 100;
+                if (!curD.shieldDone && nextHp <= halfHp && nextHp > 0) {
+                  nextHp = halfHp;
                   patch.shieldActive = true;
                   patch.lastMsg = "🛡️ 魔王半血張開雙人水晶護盾！";
+                  SFX.bossCrit();
+                  onlineRoom.bossLastHit = { dmg, isUlt: true, label: `-${dmg} 🛡️護盾!`, ts: Date.now() };
                 } else {
-                  patch.lastMsg = isUlt ? `🌟 連線合體大招！${myName} 爆擊 -40 HP！` : `⚔️ ${myName} 造成 -20 HP！`;
+                  if (isUlt) SFX.bossCrit();
+                  patch.lastMsg = isUlt ? `🌟 連線合體大招！${myName} 超高爆擊 -450 HP！` : `⚔️ ${myName} 造成 -200 HP！`;
+                  onlineRoom.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
                 }
                 patch.bossHp = nextHp;
               }
+              if ((patch.bossHp ?? curD.bossHp) <= 0) spawnPartyConfetti(28);
               if ((patch.bossHp ?? curD.bossHp) <= 0) patch.status = "finished";
               onlineRoom.data = { ...curD, ...patch };
               await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
@@ -15908,8 +16339,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           <div class="space-y-2.5">
             <div class="p-3 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-400 animate-pulse' : 'bg-orange-100 border-orange-400') : 'bg-amber-50 border-amber-200'} space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <div class="text-sm font-black ${isMyTurn ? 'text-rose-800' : 'text-amber-900'}">
-                  ${isMyTurn ? '💣 炸彈在你手上！快答對傳給對方！' : `⏳ 炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}
+                <div class="flex items-center gap-1.5 text-sm font-black ${isMyTurn ? 'text-rose-800' : 'text-amber-900'}">
+                  <span class="text-xl ${rem <= 3 ? 'bomb-beat-panic' : (rem <= 6 ? 'bomb-beat-mid' : 'bomb-beat-slow')}">${rem <= 3 ? '💥' : '💣'}</span>
+                  <span>${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
                 </div>
                 <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600' : 'bg-rose-500'} text-white text-lg font-black">💣 ${rem} 秒</span>
               </div>
@@ -15984,17 +16416,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
         dyn.innerHTML = `
           <div class="space-y-2.5">
-            <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-1.5 text-xs font-black">
-              <div class="flex items-center justify-between">
-                <span class="text-amber-900">🃏 第 ${bIdx + 1} / 3 盤｜我方 ${totalDone}/15</span>
-                <span class="text-sky-800">${escapeHtmlSafe(oppName)} ${oppDone}/15</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div class="h-2.5 rounded-full bg-white overflow-hidden border border-amber-300"><div class="h-full bg-amber-400 transition-all" style="width:${Math.round((totalDone/15)*100)}%"></div></div>
-                <div class="h-2.5 rounded-full bg-white overflow-hidden border border-sky-300"><div class="h-full bg-sky-400 transition-all" style="width:${Math.round((oppDone/15)*100)}%"></div></div>
-              </div>
-              ${canHint ? `<button id="btn-ol-match-hint" class="sanrio-btn w-full py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">💡 卡住了？點此亮出一組提示</button>` : ""}
-            </div>
+            ${buildMiniRaceTrackHtml(`第${bIdx + 1}/3盤・${myName}`, totalDone, oppName, oppDone, 15, "/15")}
+            ${canHint ? `<button id="btn-ol-match-hint" class="sanrio-btn w-full py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">💡 卡住了？點此亮出一組提示</button>` : ""}
             <div id="ol-match-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? 'text-rose-600' : 'text-pink-700'} min-h-[18px]">
               ${onlineRoom.frozen ? '❄️ 配錯冷卻 1.2 秒中...' : '👆 先點左邊再點右邊配對消除！'}
             </div>
@@ -16090,10 +16513,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         }
 
         const headerStrip = `
-          <div class="p-2.5 rounded-2xl bg-violet-50 border-2 border-violet-200 flex items-center justify-between text-xs font-black">
-            <span class="text-violet-900">🎧 第 ${onlineRoom.spellIdx + 1} / 8 題｜我方 ${onlineRoom.localScore} 分</span>
-            <span class="text-sky-800">${escapeHtmlSafe(oppName)} ${oppScore} 分</span>
-          </div>`;
+          ${buildMiniRaceTrackHtml(`第${onlineRoom.spellIdx + 1}/8題・${myName}`, onlineRoom.localScore, oppName, oppScore, 14, "分")}`;
 
         if (isListenQ) {
           const distractors = seededShuffle(onlineRoom.spellBank.filter(x => x.w !== item.w), mulberry32((d.seed||1) + onlineRoom.spellIdx * 19)).slice(0, 3);
@@ -16283,7 +16703,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
       const isHighTier = (snap.mode === "territory" || snap.mode === "boss");
       const isSpellTier = (snap.mode === "spell_pk");
-      const effectivePlay = myScore > 0 || (snap.mode === "boss" && (snap.bossHp || 200) < 200);
+      const effectivePlay = myScore > 0 || (snap.mode === "boss" && (snap.bossHp ?? (snap.bossMaxHp || 2000)) < (snap.bossMaxHp || 2000));
       let rew, baseExp;
       if (!effectivePlay) {
         baseExp = 10;
@@ -28437,7 +28857,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.8";
+    const APP_VERSION = "v6.6.9";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -28551,7 +28971,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.8"></script>
+  <script src="english_arcade.js?v=6.6.9"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
