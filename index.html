@@ -8114,8 +8114,103 @@
     }
 
     let dexFilter = "全部";
-
+    let dexViewMode = "equip"; // "equip" (default: owned equipable first!) | "all"
     let lastSlotMsg = "";
+
+    function getActiveCaptainVisual() {
+      const h = (state && state.hero) || "purin";
+      if (h === "cinnamon" && state && state.cinnamonUnlocked) {
+        return { id: "cinnamon", name: "大耳狗", avatar: ASSETS.avatarCinnamon };
+      }
+      if (h === "pochacco") {
+        return { id: "pochacco", name: "帕恰狗", avatar: ASSETS.avatarPochacco };
+      }
+      return { id: "purin", name: "布丁狗", avatar: ASSETS.avatarPurin };
+    }
+
+    // 21-line Captain Equipment Commentary (7 strategies x 3 captain-flavored variations; zero Cinnamon spoilers)
+    function getCaptainEquipComment(eqIds, maxSlots) {
+      const cap = getActiveCaptainVisual();
+      const items = (eqIds || []).map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
+      const emptyCnt = Math.max(0, maxSlots - items.length);
+      const daySeed = Number(String(typeof getTodayDateStr === "function" ? getTodayDateStr() : "1").replace(/\D/g, "")) || 1;
+      const pick3 = (arr) => arr[(daySeed + items.length + (cap.id === "pochacco" ? 1 : (cap.id === "cinnamon" ? 2 : 0))) % arr.length];
+
+      const legCnt = items.filter(t => t.rarity === "legendary").length;
+      const skills = items.map(t => String(t.skill || ""));
+      const hasTactical = skills.some(s => /fifty|scissor|heal|shield|ult|skip/i.test(s));
+      const hasEgg = skills.some(s => /egg/i.test(s));
+      const hasStar = skills.some(s => /star|gold|lucky/i.test(s));
+      const hasAtk = skills.some(s => /atk|crit|dmg|power/i.test(s));
+
+      const LINES = {
+        empty_slot: [
+          `還空著 ${emptyCnt} 格魔導槽喔！從下面挑一件喜歡的閃亮寶物一起帶出門吧～`,
+          `還有 ${emptyCnt} 個空位可以放寶物耶！也可以試試右上的情境一鍵配裝喔！`,
+          `裝備槽還有 ${emptyCnt} 格空空的，放進技能寶物會讓冒險變得更輕鬆好玩喔！`
+        ],
+        legendary_full: [
+          `哇～全傳說級滿裝閃閃發亮！今天不管遇到哪隻大魔王，我們都能從容應對！`,
+          `這套傳說配裝氣場太強啦！帶著滿滿信心出發，享受每一場冒險吧！`,
+          `整排傳說寶物都在發光耶！你一路累積的努力真的超棒的～`
+        ],
+        egg: [
+          `孵蛋催化模式啟動！邊玩關卡邊陪寵物蛋長大，超期待小寵物破殼的那一刻～`,
+          `這套配裝對寵物蛋超溫柔的！今天多答對幾題，蛋蛋一定會開心晃個不停！`,
+          `把孵蛋寶物帶在身上最暖心了，我們慢慢玩、一起等可愛小跟班誕生吧！`
+        ],
+        star: [
+          `尋寶存星小達人模式！這套配裝能幫你存下更多星星，離喜歡的家具又更近一步囉！`,
+          `星星加成拉滿滿！今天去逛逛日常關卡，收穫一定會像流星雨一樣豐富～`,
+          `懂得先累積星星資源很有計畫喔！我們一起開開心心尋寶吧！`
+        ],
+        tactical: [
+          `帶著主動輔助技出門超有安全感！遇到拿不準的題目就放心用道具幫忙喔！`,
+          `好聰明的策略配裝！進可攻、退可守，這就是成熟小勇者的風範～`,
+          `留著削錯或護盾當後盾超穩健，完全不用緊張，按自己的步調作答就好！`
+        ],
+        power: [
+          `火力推關模式全開！這套打菁英關和英雄關超俐落，我們一起帥氣出擊吧！`,
+          `攻擊加成滿滿的配裝！答對題目時打怪一定超級痛快喔！`,
+          `這組火力搭配很有魄力耶！想挑戰還沒拿滿三星的關卡，現在正是好時機～`
+        ],
+        balanced: [
+          `攻擊、星星和技能搭配得超均衡！不管今天想推關還是輕鬆玩都很適合喔！`,
+          `這套全能配裝好順手，看得出你有依照自己的想法挑寶物喔，超棒！`,
+          `穩健又靈活的組合！帶著最順手的寶物，今天就照你喜歡的方式去冒險吧！`
+        ]
+      };
+
+      let key = "balanced";
+      if (emptyCnt > 0) key = "empty_slot";
+      else if (legCnt >= maxSlots && maxSlots >= 2) key = "legendary_full";
+      else if (hasEgg && !hasAtk) key = "egg";
+      else if (hasStar && !hasAtk) key = "star";
+      else if (hasTactical) key = "tactical";
+      else if (hasAtk) key = "power";
+      return { cap, text: pick3(LINES[key]) };
+    }
+
+    function autoEquipTreasuresByMode(mode, preferSubj) {
+      const maxSlots = getUnlockedTreasureSlots();
+      const ownedSkills = TREASURES.filter(t => (state.treasures || []).includes(t.id) && t.skill);
+      const score = (t) => {
+        const sk = String(t.skill || "");
+        const rarW = t.rarity === "legendary" ? 30 : (t.rarity === "rare" ? 15 : 5);
+        const subjW = (preferSubj && t.subject === preferSubj) ? 18 : 0;
+        if (mode === "farm") {
+          const farmW = (/egg/i.test(sk) ? 40 : 0) + (/star|gold|lucky/i.test(sk) ? 35 : 0) + (t.starPct || 0) * 10;
+          return farmW + rarW + subjW;
+        }
+        const atkW = (/fifty|scissor|heal|shield|ult/i.test(sk) ? 36 : 0) + (/atk|crit|dmg|power/i.test(sk) ? 32 : 0) + (t.atk || 0) * 15;
+        return atkW + rarW + subjW;
+      };
+      const picked = [...ownedSkills].sort((a, b) => score(b) - score(a)).slice(0, maxSlots).map(t => t.id);
+      state.equippedTreasures = picked;
+      saveState();
+      return picked;
+    }
+
     function openCollectionModal() {
       const tb = getTreasureBonuses(dexFilter === "全部" ? "" : dexFilter);
       const maxSlots = getUnlockedTreasureSlots();
@@ -8163,6 +8258,8 @@
           </div>`;
       }).join("");
 
+      const capComment = getCaptainEquipComment(eqIds, maxSlots);
+
       const subjMilestoneBar = dexFilter !== "全部" ? (() => {
         const ms = getSubjectMilestoneBonuses(dexFilter);
         const steps = [
@@ -8186,20 +8283,36 @@
           </div>`;
       })() : "";
 
-      const filtered = dexFilter === "全部" ? TREASURES : TREASURES.filter(t => t.subject === dexFilter);
+      const ownedSet = new Set(state.treasures || []);
+      const equipableCnt = TREASURES.filter(t => ownedSet.has(t.id) && t.skill).length;
+      let filtered = dexFilter === "全部" ? [...TREASURES] : TREASURES.filter(t => t.subject === dexFilter);
+      if (dexViewMode === "equip") {
+        filtered = filtered.filter(t => ownedSet.has(t.id) && t.skill);
+      }
+      const rarRank = { legendary: 0, rare: 1, common: 2 };
+      filtered.sort((a, b) => {
+        const ea = eqIds.includes(a.id) ? 0 : 1;
+        const eb = eqIds.includes(b.id) ? 0 : 1;
+        if (ea !== eb) return ea - eb;
+        const oa = ownedSet.has(a.id) ? 0 : 1;
+        const ob = ownedSet.has(b.id) ? 0 : 1;
+        if (oa !== ob) return oa - ob;
+        return (rarRank[a.rarity] ?? 2) - (rarRank[b.rarity] ?? 2);
+      });
+
       const filterBtns = subjects.map(s => {
         const cnt = s === "全部" ? (state.treasures || []).length : (state.treasures || []).filter(id => { const x = TREASURES.find(t => t.id === id); return x && x.subject === s; }).length;
         const tot = s === "全部" ? TREASURES.length : TREASURES.filter(t => t.subject === s).length;
         return `<button data-dex-subj="${s}" class="dex-filter-btn px-2.5 py-1 rounded-full text-xs font-black border ${dexFilter === s ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${s} ${cnt}/${tot}</button>`;
       }).join("");
 
-      const treasureHtml = filtered.map(t => {
-        const owned = (state.treasures || []).includes(t.id);
+      const treasureHtml = filtered.length ? filtered.map(t => {
+        const owned = ownedSet.has(t.id);
         const isEq = eqIds.includes(t.id);
         const rm = rarityMeta[t.rarity] || rarityMeta.common;
         const sk = t.skill ? TREASURE_SKILL_META[t.skill] : null;
         const actionBtn = (owned && t.skill)
-          ? `<button data-toggle-eq="${t.id}" class="btn-toggle-eq shrink-0 px-2 py-1 rounded-xl text-[11px] font-black border ${isEq ? "bg-pink-500 text-white border-pink-600" : "bg-white hover:bg-amber-100 text-amber-900 border-amber-300"}">${isEq ? "✅ 已裝備" : "⚔️ 裝備"}</button>`
+          ? `<button data-toggle-eq="${t.id}" class="btn-toggle-eq shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black border ${isEq ? "bg-pink-500 text-white border-pink-600" : "bg-white hover:bg-amber-100 text-amber-900 border-amber-300"}">${isEq ? "✅ 已裝備" : "⚔️ 裝備"}</button>`
           : "";
         return `
           <div class="p-2.5 rounded-2xl border-2 ${isEq ? "border-pink-400 bg-pink-50/70 ring-1 ring-pink-300" : (owned ? rm.card : "bg-stone-100 border-stone-200 opacity-65")} flex items-center gap-2.5">
@@ -8215,7 +8328,7 @@
             ${actionBtn}
           </div>
         `;
-      }).join("");
+      }).join("") : `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-black text-amber-900">✨ 這個分類目前還沒有可裝備的稀有／傳說寶物喔！切到「📚 全部圖鑑」可以欣賞完整收藏～</div>`;
 
       const monsters = [
         { name: "墨水史萊姆", img: ASSETS.slime, desc: "（國語專屬）喜歡把課本的字弄亂，菁英與英雄級會綻放櫻花粉墨光環。" },
@@ -8247,20 +8360,28 @@
           <div><div class="text-[11px] text-stone-500 font-bold">✂️/💖 裝備主動技</div><div class="text-base font-black text-purple-600">${tb.fiftyUses}刪 / ${tb.healUses}盾</div></div>
           <div><div class="text-[11px] text-stone-500 font-bold">⚡ 必殺門檻</div><div class="text-base font-black text-pink-600">${tb.ultThreshold} 連擊</div></div>
         </div>
-        <div class="p-3 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs sm:text-sm font-black text-purple-900">💎 隨身魔導寶物槽（已開 ${maxSlots} / 4 格｜裝 2 顆同科觸發 ✨共鳴）</div>
-            <button id="btn-auto-equip-tr" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black">✨ 一鍵推薦配裝</button>
+        <div class="p-3 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="text-xs sm:text-sm font-black text-purple-900">💎 隨身魔導寶物槽（已開 ${maxSlots} / 4 格）</div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-auto-equip-atk" class="sanrio-btn px-2.5 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black">⚔️ 推關火力裝</button>
+              <button id="btn-auto-equip-farm" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black">⭐ 尋寶孵蛋裝</button>
+            </div>
           </div>
           ${lastSlotMsg ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-black text-rose-700 text-center">${lastSlotMsg}</div>` : ""}
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${slotCardsHtml}</div>
+          <div class="p-2.5 rounded-2xl bg-white/90 border-2 border-amber-200 flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden shrink-0"><img src="${capComment.cap.avatar}" alt="${capComment.cap.name}" class="w-full h-full object-cover" /></div>
+            <div class="text-xs font-black text-amber-950 leading-relaxed"><span class="text-pink-600">${capComment.cap.name}：</span>${capComment.text}</div>
+          </div>
         </div>
         ${subjMilestoneBar}
         <div class="space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-sm font-black text-amber-800">🎁 ${TREASURES.length} 項冒險寶物庫（重複返還 40/70/120 ⭐）</h4>
-            <div class="flex flex-wrap gap-1">${filterBtns}</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-dex-mode-equip" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="equip" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-purple-200"}">⚡ 只看可裝備 (${equipableCnt})</button>
+            <button id="btn-dex-mode-all" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="all" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">📚 全部圖鑑 (${(state.treasures||[]).length}/${TREASURES.length})</button>
           </div>
+          <div class="flex flex-wrap gap-1">${filterBtns}</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${treasureHtml}</div>
         </div>
         <div>
@@ -8270,10 +8391,20 @@
       `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
-      const autoBtn = document.getElementById("btn-auto-equip-tr");
-      if (autoBtn) autoBtn.addEventListener("click", () => {
+      const btnModeEq = document.getElementById("btn-dex-mode-equip");
+      const btnModeAll = document.getElementById("btn-dex-mode-all");
+      if (btnModeEq) btnModeEq.onclick = () => { SFX.click(); dexViewMode = "equip"; openCollectionModal(); };
+      if (btnModeAll) btnModeAll.onclick = () => { SFX.click(); dexViewMode = "all"; openCollectionModal(); };
+      const autoAtkBtn = document.getElementById("btn-auto-equip-atk");
+      if (autoAtkBtn) autoAtkBtn.addEventListener("click", () => {
         SFX.win();
-        autoRecommendTreasures(dexFilter === "全部" ? "" : dexFilter);
+        autoEquipTreasuresByMode("atk", dexFilter === "全部" ? "" : dexFilter);
+        openCollectionModal();
+      });
+      const autoFarmBtn = document.getElementById("btn-auto-equip-farm");
+      if (autoFarmBtn) autoFarmBtn.addEventListener("click", () => {
+        SFX.win();
+        autoEquipTreasuresByMode("farm", dexFilter === "全部" ? "" : dexFilter);
         openCollectionModal();
       });
       document.querySelectorAll(".btn-unequip-tr").forEach(btn => {
@@ -13272,6 +13403,14 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       });
     }
 
+    // v6.6.7 Cross-version fair filter for Local 2P & Online Multiplayer: excludes textbook-plot-specific Qs
+    function isVersionNeutralForCoop(q) {
+      const t = String((q && q.q) || "").trim();
+      if (!t) return false;
+      if (/^〈[^〉]+〉/.test(t)) return false;
+      if (/(本課|課文中|文中提到|課文裡|課文最後|作者在文|故事中的)/.test(t)) return false;
+      return true;
+    }
     function buildCoopPool(subj, opts = {}) {
       const srcStages = (!subj || subj === "全五科") ? STAGES : STAGES.filter(s => s.subject === subj);
       const tierFilter = opts.tier || null;
@@ -13279,11 +13418,14 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       let raw = [];
       srcStages.forEach(s => {
         if (tierFilter && s.tier !== tierFilter) return;
-        (s.questions || []).filter(q => !q.listenOnly).forEach(q => raw.push({ ...q, subject: s.subject, tier: s.tier || "normal" }));
+        (s.questions || []).filter(q => !q.listenOnly).forEach(q => raw.push({ ...q, subject: s.subject, stageTier: s.tier || "normal" }));
       });
-      if (raw.length < 8) raw = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, tier: s.tier || "normal" })));
+      if (raw.length < 8) raw = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, stageTier: s.tier || "normal" })));
+      // Exclude version-specific textbook reading questions (safe fallback if < 8)
+      const neutral = raw.filter(isVersionNeutralForCoop);
+      if (neutral.length >= 8) raw = neutral;
       if (opts.shortOnly) {
-        const shortOnes = raw.filter(q => cleanMiniPrompt(q.q).length <= 45);
+        const shortOnes = raw.filter(q => cleanMiniPrompt(q.q).length <= 45 && !(q.subject === "數學" && q.tier === "hard"));
         if (shortOnes.length >= 12) raw = shortOnes;
       }
       if (opts.noDoubleNeg) {
@@ -16402,12 +16544,78 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
       const bestSubj = [...rates].filter(r => r.tot >= 3).sort((a, b) => b.acc - a.acc)[0];
       const leastSubj = [...rates].sort((a, b) => a.tot - b.tot)[0];
-      let coachLine = "🍮 布丁狗教練：今天也一起挑戰每日雙倍關卡，讓五科雷達圖長得又大又圓吧！";
-      if (bestSubj && leastSubj && bestSubj.subj !== leastSubj.subj && totalAnsAll >= 10) {
-        coachLine = `🍮 布丁狗教練：你的「${bestSubj.subj}」正確率高達 ${bestSubj.acc}% 超厲害！不過「${leastSubj.subj}」練習量較少（${leastSubj.tot} 題），今天可以多打 1 關${leastSubj.subj}均衡一下喔！`;
-      } else if (weakTags.length > 0) {
-        coachLine = `🐾 帕恰狗教練：我幫你抓出最常卡關的「${weakTags[0][0]}」，點上方特訓按鈕把牠練到滾瓜爛熟吧！`;
+      const capR = getActiveCaptainVisual();
+      const todayKey = (typeof getTodayDateStr === "function") ? getTodayDateStr() : "2026-12-03";
+      const dayNum = Number(String(todayKey).replace(/\D/g, "")) || 1;
+
+      // 15-line 3-Tier Autonomy-Respecting Companion Commentary (never nags when all subjects are solid!)
+      const allSolid = rates.every(r => r.tot >= 30 && r.acc >= 80);
+      const allExplored = rates.every(r => r.tot >= 15);
+      const steadyHabit = allExplored && (recent7Days >= 3 || (state.winStreak || 0) >= 5);
+      let coachLine = "";
+      if (totalAnsAll < 10) {
+        const welcome3 = [
+          `歡迎展開新的冒險！先挑一個你最感興趣的世界逛逛看吧！`,
+          `不用急著一次打很多關，每天輕鬆玩 1 關，小夥伴都會陪著你喔！`,
+          `準備好出發了嗎？點地圖上發亮的關卡，一起收集第一顆閃亮寶物吧！`
+        ];
+        coachLine = welcome3[dayNum % welcome3.length];
+      } else if (allSolid) {
+        const solid4 = [
+          `五科都練得超紮實，每一科正確率都在 80% 以上耶！你已經很有自己的學習節奏了，今天想先去哪個世界冒險，由你決定喔！`,
+          `好佩服你的自律！五科都穩穩累積滿滿實力，今天完全照你最喜歡的心情安排冒險吧！`,
+          `你把五科雷達圖養得好圓好亮！能這樣靠自己穩定成長真的超棒，今天想去哪玩我都陪你～`,
+          `每一科都表現得好穩健！你已經是獨當一面的小小冒險家，今天自由挑最想玩的關卡吧！`
+        ];
+        coachLine = solid4[dayNum % solid4.length];
+      } else if (steadyHabit && bestSubj) {
+        const steady4 = [
+          `這週穩穩打卡 ${recent7Days} 天、累積答對 ${state.totalCorrect || 0} 題好厲害！最拿手的「${bestSubj.subj}」高達 ${bestSubj.acc}%，想換換口味時也可以去「${leastSubj.subj}」逛逛喔！`,
+          `看到你持續累積的節奏真開心！「${bestSubj.subj}」已經超穩了，今天如果心情不錯，也可以帶我去「${leastSubj.subj}」探險 1 關～`,
+          `連勝 ${state.winStreak || 0} 場太帥啦！你的「${bestSubj.subj}」實力超強，有空時我們也一起去「${leastSubj.subj}」找找新寶物吧！`,
+          `每天進步一點點的感覺最棒了！想繼續刷拿手的「${bestSubj.subj}」，或是去「${leastSubj.subj}」換換風景，都可以由你決定喔！`
+        ];
+        coachLine = steady4[dayNum % steady4.length];
+      } else if (bestSubj && leastSubj && bestSubj.subj !== leastSubj.subj) {
+        const explore4 = [
+          `「${bestSubj.subj}」已經越玩越順手囉！「${leastSubj.subj}」世界裡還藏著好多沒見過的小寶物，今天要不要花 3 分鐘去逛 1 關？`,
+          `你的「${bestSubj.subj}」表現超亮眼（${bestSubj.acc}%）！順路帶我去「${leastSubj.subj}」開開眼界，說不定會掉稀有寶物喔～`,
+          `「${bestSubj.subj}」答得又快又穩！如果想探索新地圖，「${leastSubj.subj}」那邊正等著你去點亮第一顆星喔！`,
+          `好喜歡看你專心冒險的樣子！今天除了「${bestSubj.subj}」，也可以輕鬆挑 1 關「${leastSubj.subj}」試試看喔！`
+        ];
+        coachLine = explore4[dayNum % explore4.length];
+      } else {
+        coachLine = `你已經累積答對 ${state.totalCorrect || 0} 題囉！按照自己舒服的步調，每天開心冒險就超棒！`;
       }
+
+      // 12-line Autonomous Daily Self-Goal ("今天我想自己決定")
+      const SELF_GOAL_KEY = "sanrio_daily_self_goal_v1";
+      const SELF_GOALS = [
+        { id: "g1", label: "🌸 輕鬆玩 1 關" },
+        { id: "g2", label: "📒 逛逛寶箱小詞本" },
+        { id: "g3", label: "⭐ 挑一關拿滿三星" }
+      ];
+      const GOAL_PICK_LINES = [
+        "好棒的決定！自己定下的小目標，做起來最有動力喔！",
+        "收到！今天我就當你的專屬小拉拉隊，陪你完成這個約定～",
+        "喜歡你自己安排節奏的樣子！慢慢來，做完記得回來打勾喔！",
+        "這個目標剛剛好又輕鬆！我們照自己的步調出發吧～",
+        "太帥了，小主人自己規劃好了今天的冒險！加油加油！",
+        "約定好囉！不管花多久，只要往這個方向走一步就超棒！"
+      ];
+      const GOAL_DONE_LINES = [
+        "🎉 說到做到！自己訂的目標自己完成，你真的越來越獨立了！",
+        "🌟 太佩服你了！能幫自己安排又確實完成，給自己一個大抱抱！",
+        "✨ 耶～今日小約定達成！這種靠自己完成的成就感最閃亮了！",
+        "🍮 哇！布丁狗幫你蓋上『自主小達人』滿分印章！明天也開心玩～",
+        "🐾 帕恰狗擊掌！自己決定、自己完成，就是最厲害的冒險家！",
+        "💖 好棒的自律力！今天可以舒舒服服去小屋陪小夥伴放鬆囉！"
+      ];
+      let selfGoal = null;
+      try {
+        const rawG = JSON.parse(localStorage.getItem(SELF_GOAL_KEY) || "null");
+        if (rawG && rawG.date === todayKey) selfGoal = rawG;
+      } catch (e) {}
 
       const rateRows = rates.map(r => `
         <div class="p-1.5 rounded-xl bg-white border border-pink-100 text-center">
@@ -16417,39 +16625,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         </div>
       `).join("");
 
-      showModal("📖 冒險手冊｜戰力分析與備份", `
+      showModal("📖 冒險手冊｜成長紀錄與設定", `
         ${getBookHubBar("radar")}
         <div class="space-y-3.5 mt-2">
-          <div class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-purple-50 border-2 border-amber-200 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-xs font-black text-amber-900">⚔️ 勇者實戰戰力儀表板</div>
-                <div class="text-[11px] font-bold text-stone-600">綜合戰力 <strong class="text-rose-600">${cpScore.toLocaleString()}</strong>｜單擊基礎 +${flatAtk}（${ultNeed}連大絕）</div>
-              </div>
-              <span class="px-3 py-1 rounded-full bg-gradient-to-r ${cpRank.cls} text-xs sm:text-sm font-black shadow-sm whitespace-nowrap">${cpRank.code}</span>
-            </div>
-            <div class="flex flex-wrap gap-1 text-[10px] font-black text-stone-700">
-              <span class="px-2 py-0.5 rounded-full bg-white border border-pink-200">等級 +${lvAtk}</span>
-              <span class="px-2 py-0.5 rounded-full bg-white border border-amber-200">圖鑑 +${tb.atkBonus}</span>
-              <span class="px-2 py-0.5 rounded-full bg-white border border-sky-200">魔杖 +${cb.atkBonus}</span>
-              <span class="px-2 py-0.5 rounded-full bg-white border border-purple-200">特訓 +${(tr.atkLv || 0) * 2}</span>
-              <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200">星星 +${tb.starPct + cb.starPct + (petR.starPct || 0)}%</span>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5 text-center">
-              <div class="p-1.5 rounded-xl bg-white/90 border border-emerald-200"><div class="text-[10px] text-stone-500 font-bold">普通 180</div><div class="text-[11px] font-black ${simNormal.cls}">${simNormal.label}</div></div>
-              <div class="p-1.5 rounded-xl bg-white/90 border border-sky-200"><div class="text-[10px] text-stone-500 font-bold">菁英 320</div><div class="text-[11px] font-black ${simElite.cls}">${simElite.label}</div></div>
-              <div class="p-1.5 rounded-xl bg-white/90 border border-purple-200"><div class="text-[10px] text-stone-500 font-bold">英雄 480</div><div class="text-[11px] font-black ${simHero.cls}">${simHero.label}</div></div>
-              <div class="p-1.5 rounded-xl bg-white/90 border border-amber-300"><div class="text-[10px] text-stone-500 font-bold">魔王 720</div><div class="text-[11px] font-black ${simBoss.cls}">${simBoss.label}</div></div>
-            </div>
-          </div>
-
           <div class="p-3 rounded-2xl bg-gradient-to-br from-pink-50 to-sky-50 border-2 border-pink-200 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="text-sm font-black text-pink-700">📊 五科雙層雷達圖</div>
-              <div class="flex items-center gap-2 text-[10px] font-black">
-                <span class="text-pink-600">■ 準度%</span>
-                <span class="text-sky-600">┄ 精通★</span>
-              </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-black text-pink-700">📊 五科成長星圖</div>
+              <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r ${cpRank.cls} text-[11px] font-black shadow-xs whitespace-nowrap">實力 ${cpRank.code}｜戰力 ${cpScore.toLocaleString()}</span>
             </div>
             <svg viewBox="0 0 260 245" class="w-52 h-48 mx-auto block">
               ${gridPolys}
@@ -16460,54 +16642,97 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div class="grid grid-cols-5 gap-1">${rateRows}</div>
           </div>
 
-          <div class="p-3 rounded-2xl bg-white border-2 border-rose-200 space-y-2">
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-200 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs sm:text-sm font-black text-rose-800">🎯 弱點單元處方箋（點按鈕直接特訓）</div>
-              ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">✨ 淨化錯題 (${wrongCnt})</button>` : ""}
+              <div class="text-xs sm:text-sm font-black text-amber-900">🧭 今天我想自己決定</div>
+              ${selfGoal && !selfGoal.done ? `<button id="btn-self-goal-done" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-black">✅ 我做到囉！</button>` : ""}
             </div>
-            <div class="space-y-1.5">${weakHtml}</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${SELF_GOALS.map(g => {
+                const picked = selfGoal && selfGoal.id === g.id;
+                return `<button type="button" data-self-goal="${g.id}" class="btn-pick-self-goal py-1.5 px-1 rounded-xl text-[11px] font-black border-2 ${picked ? (selfGoal.done ? "bg-emerald-500 text-white border-emerald-600" : "bg-pink-500 text-white border-pink-600") : "bg-white text-stone-700 border-amber-200 hover:bg-amber-50"}">${g.label}</button>`;
+              }).join("")}
+            </div>
+            ${selfGoal ? `<div class="p-2 rounded-xl bg-white/90 border border-amber-200 text-xs font-black ${selfGoal.done ? "text-emerald-800" : "text-amber-900"}">${selfGoal.done ? GOAL_DONE_LINES[dayNum % GOAL_DONE_LINES.length] : GOAL_PICK_LINES[dayNum % GOAL_PICK_LINES.length]}</div>` : `<div class="text-[11px] font-bold text-stone-500 text-center">點一顆你想做的小目標，幫自己安排今天的冒險節奏吧！</div>`}
           </div>
 
-          <div class="p-3 rounded-2xl bg-sky-50/70 border-2 border-sky-200 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-xs sm:text-sm font-black text-sky-900">📈 學習習慣與偏科診斷</div>
-              <button id="btn-copy-study-report" class="sanrio-btn px-2.5 py-1 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-[11px] font-black whitespace-nowrap">📋 複製學習週報</button>
-            </div>
+          <div class="p-3 rounded-2xl bg-sky-50/70 border-2 border-sky-200 space-y-2.5">
+            <div class="text-xs sm:text-sm font-black text-sky-900">🌱 我的冒險足跡與節奏</div>
             <div class="grid grid-cols-4 gap-1.5 text-center">
               <div class="p-1.5 rounded-xl bg-white border border-sky-100"><div class="text-[10px] text-stone-500 font-bold">累計答對</div><div class="text-xs font-black text-emerald-700">${state.totalCorrect || 0} 題</div></div>
               <div class="p-1.5 rounded-xl bg-white border border-sky-100"><div class="text-[10px] text-stone-500 font-bold">近7天打卡</div><div class="text-xs font-black text-sky-700">${recent7Days} / 7 天</div></div>
               <div class="p-1.5 rounded-xl bg-white border border-sky-100"><div class="text-[10px] text-stone-500 font-bold">最高連擊</div><div class="text-xs font-black text-amber-600">${state.maxCombo || 0} 連</div></div>
               <div class="p-1.5 rounded-xl bg-white border border-sky-100"><div class="text-[10px] text-stone-500 font-bold">目前連勝</div><div class="text-xs font-black text-rose-600">${state.winStreak || 0} 場</div></div>
             </div>
-            <div class="space-y-1">
-              <div class="text-[11px] font-black text-stone-600">五科作答比重：</div>
-              ${shareBarHtml}
+            <div class="p-2.5 rounded-2xl bg-white border-2 border-pink-200 flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden shrink-0"><img src="${capR.avatar}" alt="${capR.name}" class="w-full h-full object-cover" /></div>
+              <div class="text-xs font-bold text-stone-700 leading-relaxed"><strong class="text-pink-700">${capR.name}：</strong>${coachLine}</div>
             </div>
-            <div class="p-2 rounded-xl bg-white border border-pink-200 text-xs font-bold text-stone-700 leading-relaxed">${coachLine}</div>
-            <div id="study-report-msg" class="text-xs font-black text-emerald-700 text-center min-h-[14px]"></div>
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2.5">
-            <div class="text-sm font-black text-amber-900">💾 冒險存檔備份／還原（跨裝置搬家不怕丟進度）</div>
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-export-save" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
-              <button id="btn-import-save" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-              <button id="btn-check-pwa-update" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v3.5.5"}）</button>
+          <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-black text-amber-900">🎯 下次可以再熟練的主題</div>
+              ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">✨ 淨化錯題 (${wrongCnt})</button>` : ""}
             </div>
-            <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
-            <div id="save-code-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
+            <div class="space-y-1.5">${weakHtml}</div>
           </div>
+
+          <details class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2.5">
+            <summary class="text-xs sm:text-sm font-black text-amber-950 cursor-pointer select-none">⚙️ 家長工具・週報備份與版本更新 ▾</summary>
+            <div class="space-y-2.5 pt-2">
+              <div class="flex flex-wrap gap-1 text-[10px] font-black text-stone-700">
+                <span class="px-2 py-0.5 rounded-full bg-white border border-pink-200">基礎攻擊 +${flatAtk}（${ultNeed}連大絕）</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-amber-200">星星 +${tb.starPct + cb.starPct + (petR.starPct || 0)}%</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200">普通 ${simNormal.label} / 魔王 ${simBoss.label}</span>
+              </div>
+              <div class="space-y-1">
+                <div class="text-[11px] font-black text-stone-600">五科作答比重：</div>
+                ${shareBarHtml}
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
+                <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
+                <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.7"}）</button>
+              </div>
+              <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
+              <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
+              <div id="save-code-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
+            </div>
+          </details>
         </div>
       `, false, { closeLabel: "🗺️ 返回地圖" });
 
       bindBookHubBar();
+
+      document.querySelectorAll(".btn-pick-self-goal").forEach(btn => {
+        btn.addEventListener("click", () => {
+          SFX.click();
+          const gid = btn.getAttribute("data-self-goal") || "g1";
+          try { localStorage.setItem(SELF_GOAL_KEY, JSON.stringify({ date: todayKey, id: gid, done: false })); } catch (e) {}
+          openRadarModal();
+        });
+      });
+      const btnGoalDone = document.getElementById("btn-self-goal-done");
+      if (btnGoalDone) {
+        btnGoalDone.addEventListener("click", () => {
+          SFX.win();
+          if (selfGoal) {
+            try { localStorage.setItem(SELF_GOAL_KEY, JSON.stringify({ date: todayKey, id: selfGoal.id, done: true })); } catch (e) {}
+          }
+          if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+          openRadarModal();
+        });
+      }
 
       document.querySelectorAll(".btn-radar-drill").forEach(btn => {
         btn.addEventListener("click", () => {
           SFX.click();
           const sid = btn.getAttribute("data-drill-stage");
           closeModal();
-          if (sid) startStage(sid);
+          if (sid === "__PURIFY__") startPurifyMode();
+          else if (sid) startStage(sid);
         });
       });
       const rPurify = document.getElementById("btn-radar-purify");
@@ -18173,7 +18398,16 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   Object.keys(rsMap).forEach(k => { if (rsMap[k] && rsMap[k][0] === rad) set.add(k); });
                   const mc = getMoedictCache();
                   Object.keys(mc).forEach(k => { if (mc[k] && mc[k].r === rad) set.add(k); });
-                  activeFilterPanel = { kind: "radical", radName: rad, label: `「${rad}部」的同部首生字`, chars: Array.from(set) };
+                  const tbGradeMap = {};
+                  (db && Array.isArray(db.chars) ? db.chars : []).forEach(c => {
+                    if (c && c[3] && (tbGradeMap[c[3]] === undefined || c[0] < tbGradeMap[c[3]])) tbGradeMap[c[3]] = c[0];
+                  });
+                  const sortedRadChars = Array.from(set).sort((a, b) => {
+                    const ga = tbGradeMap[a] !== undefined ? tbGradeMap[a] : 99;
+                    const gb = tbGradeMap[b] !== undefined ? tbGradeMap[b] : 99;
+                    return ga - gb;
+                  });
+                  activeFilterPanel = { kind: "radical", radName: rad, label: `「${rad}部」的同部首生字`, chars: sortedRadChars };
                   renderHelper();
                 };
               }
@@ -28170,7 +28404,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.6";
+    const APP_VERSION = "v6.6.7";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -28284,7 +28518,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.6"></script>
+  <script src="english_arcade.js?v=6.6.7"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
