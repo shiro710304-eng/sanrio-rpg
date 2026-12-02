@@ -506,6 +506,8 @@
     }
     body[data-font-scale="lg"] .map-node-label { font-size: 12px !important; }
     body[data-font-scale="xl"] .map-node-label { font-size: 12.5px !important; }
+    #modal-body .zh-grid-char { font-size: 30px !important; line-height: 1.15 !important; font-family: 'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif; }
+    #modal-body .zh-grid-zy { font-size: 12px !important; line-height: 1.2 !important; }
     body[data-font-scale="lg"] #modal-body .text-sm,
     body[data-font-scale="xl"] #modal-body .text-sm {
       font-size: calc(0.9rem * var(--read-scale)) !important;
@@ -1278,6 +1280,7 @@
       pochacco: "./assets/pochacco.webp",
       cinnamon: "./assets/cinnamon.webp",
       avatarPurin: "./assets/avatar_purin.webp",
+      iconMagicChest: "./assets/icon_magic_chest.webp",
       avatarPochacco: "./assets/avatar_pochacco.webp",
       avatarCinnamon: "./assets/avatar_cinnamon.webp",
       cinnamon_cutscene: "./assets/cinnamon_cutscene.webp",
@@ -7337,7 +7340,7 @@
             pBtn.onclick = () => {
               if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
               if (djB.pocket.some(x => x && x.en === cand.en)) {
-                if (pTip) pTip.textContent = "已在魔法口袋裡囉，回小屋就能一起玩！";
+                if (pTip) pTip.textContent = "已收進魔法寶箱的英語小口袋囉，回小屋就能一起玩！";
                 return;
               }
               djB.pocket.unshift({ en: cand.en, zh: cand.zh || "", icon: cand.icon || "🔤", phonics: cand.phonics || "" });
@@ -11583,7 +11586,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🪧</button>
                 <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🔮</button>
                 <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
-                <button id="btn-cottage-pocket" title="打開魔法生字口袋" aria-label="魔法生字口袋" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><span>🎒</span><span id="cottage-pocket-cnt" class="${(ensureEnglishDojoState().pocket || []).length > 0 ? "" : "hidden"} absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-white text-white text-[10px] font-black flex items-center justify-center shadow">${(ensureEnglishDojoState().pocket || []).length}</span></button>
+                <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /><span id="cottage-pocket-cnt" class="${(typeof getMagicChestTotalCount === "function" ? getMagicChestTotalCount() : (ensureEnglishDojoState().pocket || []).length) > 0 ? "" : "hidden"} absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-white text-white text-[10px] font-black flex items-center justify-center shadow">${typeof getMagicChestTotalCount === "function" ? getMagicChestTotalCount() : (ensureEnglishDojoState().pocket || []).length}</span></button>
               <div id="cottage-pet-lead" data-hero-id="${leadId}" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
                 <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
                   ${renderHeroLayersHtml(leadId, previewItem)}
@@ -16683,10 +16686,69 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
     const MOEDICT_CACHE_KEY = "sanrio_moedict_cache_v1";
     const MOEDICT_IDIOM_CACHE_KEY = "sanrio_moedict_idiom_v1";
+    const HANZI_STROKE_CACHE_KEY = "sanrio_hanzi_strokes_v1";
+    const ZH_BROWSE_LAST_KEY = "sanrio_zh_browse_last_v1";
+    const CHEST_LAST_TAB_KEY = "sanrio_chest_tab_v1";
+
     const KID_SAFE_BLOCK_RE = /(性交|交媾|淫穢|猥褻|強姦|姦淫|娼妓|嫖妓|色情|春宮|賣淫|裸體|生殖器|陰莖|陰道|乳房|自慰|手淫|精液|性慾|發情|情色|亂倫|自殺|輕生|自殘|上吊|跳樓|割腕|服毒|毒品|吸毒|販毒|海洛因|安非他命|大麻|鴉片|賭博|賭場|賭鬼|殺人|兇殺|分屍|凌虐|虐殺|斬首|槍決|拷打|刑求|屍體|血腥|砍殺|強暴|髒話|粗話|他媽的|去死|王八蛋|下流|賤人|妓女|情婦|外遇|通姦|私通|墮胎|流產|酗酒|抽菸|菸草|淫蕩|荒淫|貪淫|賣身|嫖客|青樓|妓院)/;
     const KID_SAFE_REFERRAL_MSG = "🍮 這個詞語比較深奧或屬於大人的用語，問問爸爸媽媽或老師，他們會用最清楚的方式解釋給你聽喔！";
     const ZH_OFFLINE_CHAR_MSG = "📡 目前沒有連上網路喔！這個字不在離線小字典裡，等連上網路再問布丁狗，我馬上幫你查！";
     const ZH_OFFLINE_IDIOM_MSG = "📡 目前沒有連上網路喔！這個成語不在離線小字典裡，等連上網路再問布丁狗，我馬上幫你查！";
+
+    function ensureZhPocketState() {
+      if (typeof state !== "object" || !state) return { list: [], customDict: {} };
+      if (!Array.isArray(state.zhPocket)) state.zhPocket = [];
+      if (!state.customDict || typeof state.customDict !== "object") state.customDict = {};
+      return { list: state.zhPocket, customDict: state.customDict };
+    }
+    function getMagicChestTotalCount() {
+      const enCnt = (typeof ensureEnglishDojoState === "function" ? (ensureEnglishDojoState().pocket || []).length : 0);
+      const zhList = ensureZhPocketState().list || [];
+      const zhUnmastered = zhList.filter(x => x && (x.mastery || 0) < 3).length;
+      return enCnt + zhUnmastered;
+    }
+    function updateMagicChestBadge() {
+      const cntBadge = document.getElementById("cottage-pocket-cnt");
+      const total = getMagicChestTotalCount();
+      if (cntBadge) {
+        cntBadge.textContent = String(total);
+        cntBadge.classList.toggle("hidden", total <= 0);
+      }
+      const zhHeaderBtn = document.getElementById("btn-zh-open-chest");
+      if (zhHeaderBtn) {
+        const cntEl = zhHeaderBtn.querySelector("[data-chest-cnt]");
+        if (cntEl) cntEl.textContent = String(total);
+      }
+    }
+    function isInZhPocket(type, key) {
+      const { list } = ensureZhPocketState();
+      return list.some(x => x && x.type === type && x.key === key);
+    }
+    function toggleZhPocketItem(item) {
+      if (!item || !item.key) return false;
+      const { list } = ensureZhPocketState();
+      const idx = list.findIndex(x => x && x.type === item.type && x.key === item.key);
+      let added = false;
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.unshift({
+          type: item.type || "char",
+          key: item.key,
+          title: item.title || item.key,
+          zy: item.zy || "",
+          sub: item.sub || "",
+          isPoly: !!item.isPoly,
+          mastery: 0,
+          addedAt: Date.now()
+        });
+        if (list.length > 80) list.length = 80;
+        added = true;
+      }
+      if (typeof saveState === "function") saveState();
+      updateMagicChestBadge();
+      return added;
+    }
 
     function isKidSafeDictText(txt) {
       if (!txt) return true;
@@ -16701,6 +16763,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     function getMoedictIdiomCache() {
       try { return JSON.parse(localStorage.getItem(MOEDICT_IDIOM_CACHE_KEY) || "{}") || {}; } catch (e) { return {}; }
     }
+    function getHanziStrokeCache() {
+      try { return JSON.parse(localStorage.getItem(HANZI_STROKE_CACHE_KEY) || "{}") || {}; } catch (e) { return {}; }
+    }
     function fetchWithTimeout(url, ms = 7000) {
       if (typeof AbortController === "function") {
         const ctrl = new AbortController();
@@ -16708,6 +16773,39 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(tid));
       }
       return fetch(url);
+    }
+
+    // Online on-demand stroke order (hanzi-writer-data) + localStorage cache
+    function fetchHanziStrokeData(ch) {
+      return new Promise((resolve) => {
+        if (!ch || ch.length !== 1) { resolve({ status: "not_found", data: null }); return; }
+        const cache = getHanziStrokeCache();
+        if (cache[ch] && Array.isArray(cache[ch].strokes)) {
+          resolve({ status: "ok", source: "cache", data: cache[ch] });
+          return;
+        }
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          resolve({ status: "offline", data: null });
+          return;
+        }
+        fetchWithTimeout("https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/" + encodeURIComponent(ch) + ".json", 7000)
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (!d || !Array.isArray(d.strokes) || !d.strokes.length) {
+              resolve({ status: "not_found", data: null });
+              return;
+            }
+            const slim = { strokes: d.strokes };
+            try {
+              const keys = Object.keys(cache);
+              if (keys.length > 180) delete cache[keys[0]];
+              cache[ch] = slim;
+              localStorage.setItem(HANZI_STROKE_CACHE_KEY, JSON.stringify(cache));
+            } catch (e) {}
+            resolve({ status: "ok", source: "online", data: slim });
+          })
+          .catch(() => resolve({ status: "offline", data: null }));
+      });
     }
 
     // Offline-first (db.rs -> localStorage -> Moedict online) + Kid-Safe Filter + Explicit Offline Status
@@ -16808,7 +16906,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       });
     }
 
-    // Online Moedict fallback for idioms/phrases + localStorage cache + Kid-Safe Filter
+    // Online Moedict fallback for idioms & words + localStorage cache + Kid-Safe Filter
     function fetchMoedictIdiomInfo(term) {
       return new Promise((resolve) => {
         const cleanTerm = String(term || "").trim();
@@ -16851,7 +16949,6 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   const cl = cleanMoedictText(df.def);
                   if (cl) rawDefs.push(cl);
                 }
-                // Never include classical `quote`; only keep kid-safe `example` sentences
                 if (Array.isArray(df.example)) {
                   df.example.forEach(ex => {
                     const exCl = cleanMoedictText(ex).replace(/^如[：:]\s*/, "").replace(/^「|」$/g, "");
@@ -16898,7 +16995,14 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       });
     }
 
-    // ====== 🍮 v6.6.3 布丁狗生字＆成語小助手（200句離線成語＋課外字/成語萌典線上查＋兒童安全過濾＋離線明確提示） ======
+    // Normalize poly entries: supports both new [[zy, ex], ...] and legacy [zy, ...]
+    function getNormalizedPolyList(db, ch) {
+      const raw = db && db.poly && db.poly[ch];
+      if (!Array.isArray(raw)) return [];
+      return raw.map(item => Array.isArray(item) ? { zy: item[0] || "", ex: item[1] || "" } : { zy: String(item || ""), ex: "" }).filter(x => x.zy);
+    }
+
+    // ====== 🍮 v6.6.4 布丁狗生字＆成語小助手（每音造詞破音字＋159精選常用詞＋形近字＋筆順動畫＋同音/同部首＋教布丁狗＋翻課本混合下拉） ======
     async function openZhHelperModal(opts = {}) {
       const fromCottage = !!opts.fromCottage;
       const closeBack = fromCottage
@@ -16919,31 +17023,57 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         return;
       }
 
-      const defaultGrade = (typeof getGradeMeta === "function" && getGradeMeta(CLOUD_GRADE).num) || 4;
+      const majorGrade = (typeof getGradeMeta === "function" && getGradeMeta(CLOUD_GRADE).num) || 4;
+      let savedBrowse = null;
+      try { savedBrowse = JSON.parse(localStorage.getItem(ZH_BROWSE_LAST_KEY) || "null"); } catch (e) {}
+      let selGrade = (savedBrowse && savedBrowse.majorGrade === majorGrade && savedBrowse.grade >= 1 && savedBrowse.grade <= 6) ? savedBrowse.grade : majorGrade;
+      let selSem = (savedBrowse && savedBrowse.majorGrade === majorGrade && (savedBrowse.sem === 1 || savedBrowse.sem === 2)) ? savedBrowse.sem : 1;
+      let selLes = (savedBrowse && savedBrowse.majorGrade === majorGrade && savedBrowse.les >= 1) ? savedBrowse.les : 1;
+      const persistBrowsePos = () => {
+        try { localStorage.setItem(ZH_BROWSE_LAST_KEY, JSON.stringify({ majorGrade, grade: selGrade, sem: selSem, les: selLes })); } catch (e) {}
+      };
+
       let mode = opts.initialMode || "search"; // "search" | "idiom" | "browse"
-      let queryTxt = "";
-      let idiomQuery = "";
-      let idiomCat = ""; // "" | "動物" | "數字" | "努力" | "友情" | "生活"
-      let pickedIdiom = null; // offline tuple [idiom, bpmf, cat, meaning, ex, syn, ant] OR { onlineTerm: "..." }
-      let onlineIdiomState = null; // { term, loading, status, source, info }
-      let selGrade = defaultGrade;
-      let selSem = 1;
-      let selLes = 1;
+      let queryTxt = opts.initialQuery || "";
+      let idiomQuery = opts.initialIdiom || "";
+      let idiomCat = "";
+      let pickedIdiom = null;
+      let pickedCommonWord = null;
+      let onlineIdiomState = null;
+      let onlineWordState = null;
       let onlyPoly = false;
       let pickedCharObj = null;
+      let showTeachFormFor = "";
+      let strokeAnimTimer = null;
+      let activeFilterPanel = null; // { kind: "homophone"|"radical", label, chars: [...] }
+
+      const stopStrokeAnim = () => {
+        if (strokeAnimTimer) { clearInterval(strokeAnimTimer); strokeAnimTimer = null; }
+      };
 
       const IDIOM_CATS = [
-        { key: "動物", icon: "🐶", cls: "amber" },
-        { key: "數字", icon: "🔢", cls: "sky" },
-        { key: "努力", icon: "💪", cls: "rose" },
-        { key: "友情", icon: "🤝", cls: "pink" },
-        { key: "生活", icon: "🌈", cls: "emerald" }
+        { key: "動物", icon: "🐶" },
+        { key: "數字", icon: "🔢" },
+        { key: "努力", icon: "💪" },
+        { key: "友情", icon: "🤝" },
+        { key: "生活", icon: "🌈" }
       ];
       const allIdioms = Array.isArray(db.idioms) ? db.idioms : [];
       const idiomMap = new Map();
       allIdioms.forEach(it => { if (it && it[0]) idiomMap.set(it[0], it); });
 
-      // Easter Egg 1: Special Sanrio/Star characters!
+      const allCommonWords = Array.isArray(db.commonWords) ? db.commonWords : [];
+      const commonWordMap = new Map();
+      allCommonWords.forEach(cw => { if (cw && cw[0]) commonWordMap.set(cw[0], cw); });
+
+      const similarIndex = new Map();
+      (Array.isArray(db.similar) ? db.similar : []).forEach(grp => {
+        if (!Array.isArray(grp)) return;
+        grp.forEach(item => {
+          if (item && item[0]) similarIndex.set(item[0], grp);
+        });
+      });
+
       const SPECIAL_CHAR_EGGS = {
         "布": "🍮 哈哈！「布」是我名字裡的第一個字耶！謝謝你來查我～",
         "丁": "🍮 哇！你查了布丁狗的「丁」字！獎勵你一個軟綿綿抱抱～",
@@ -16954,7 +17084,6 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         "雲": "☁️ 軟綿綿的雲朵字！抬頭看看天空心情也會變好喔～"
       };
 
-      // Easter Egg 2: Daily Surprise Polyphone & Daily Idiom Theater
       const polyKeys = Object.keys(db.poly || {});
       const seedDay = Number(String((typeof getTodayDateStr === "function") ? getTodayDateStr() : "20261202").replace(/-/g, "")) || 1;
       let surpriseIdx = seedDay % Math.max(1, polyKeys.length);
@@ -16963,12 +17092,15 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const findWordsForChar = (ch) => (db.words || []).filter(w => w[3] && w[3].includes(ch)).slice(0, 6);
       const findCharEntries = (ch) => (db.chars || []).filter(c => c[3] === ch);
       const findIdiomsForChar = (ch) => allIdioms.filter(it => it[0] && it[0].includes(ch)).slice(0, 6);
+      const findCommonWordsForChar = (ch) => allCommonWords.filter(cw => cw[0] && cw[0].includes(ch)).slice(0, 5);
 
       const jumpToIdiom = (term) => {
         const t = String(term || "").trim();
         if (!t) return;
+        stopStrokeAnim();
         mode = "idiom";
         idiomCat = "";
+        activeFilterPanel = null;
         const off = idiomMap.get(t);
         if (off) {
           idiomQuery = t;
@@ -16989,26 +17121,102 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         fetchMoedictIdiomInfo(t).then(res => {
           if (!onlineIdiomState || onlineIdiomState.term !== t) return;
           onlineIdiomState = {
-            term: t,
-            loading: false,
-            status: res.status || "not_found",
-            source: res.source || "",
-            info: res.info || null
+            term: t, loading: false, status: res.status || "not_found", source: res.source || "", info: res.info || null
           };
           renderHelper();
         });
+      };
+
+      const triggerOnlineWordFetch = (term) => {
+        const t = String(term || "").trim();
+        onlineWordState = { term: t, loading: true, status: "loading", source: "", info: null };
+        renderHelper();
+        fetchMoedictIdiomInfo(t).then(res => {
+          if (!onlineWordState || onlineWordState.term !== t) return;
+          onlineWordState = {
+            term: t, loading: false, status: res.status || "not_found", source: res.source || "", info: res.info || null
+          };
+          renderHelper();
+        });
+      };
+
+      // Handle initial query/idiom if opened from Magic Chest!
+      if (opts.initialIdiom) {
+        const off = idiomMap.get(opts.initialIdiom);
+        if (off) pickedIdiom = off;
+        else { pickedIdiom = { onlineTerm: opts.initialIdiom }; }
+      } else if (opts.initialCommonWord && commonWordMap.has(opts.initialCommonWord)) {
+        pickedCommonWord = commonWordMap.get(opts.initialCommonWord);
+      }
+
+      const renderTeachPurinBox = (term) => {
+        if (showTeachFormFor !== term) {
+          return `<button type="button" data-teach-term="${escapeHtmlSafe(term)}" class="btn-open-teach sanrio-btn px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs">📝 我找到答案了，教布丁狗！</button>`;
+        }
+        const existing = ensureZhPocketState().customDict[term] || {};
+        return `
+          <div class="p-3 rounded-2xl bg-white border-2 border-amber-300 text-left space-y-2 mt-2">
+            <div class="text-xs font-black text-amber-900">🌟 當布丁狗的小老師！寫下「${escapeHtmlSafe(term)}」的筆記：</div>
+            <input id="inp-teach-meaning" type="text" value="${escapeHtmlSafe(existing.meaning || "")}" placeholder="白話意思（例如：心裡暖暖的感覺）" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-bold text-stone-800" />
+            <input id="inp-teach-example" type="text" value="${escapeHtmlSafe(existing.example || "")}" placeholder="生活造句（選填，寫一句你造的句子！）" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-bold text-stone-800" />
+            <div class="flex items-center justify-end gap-1.5">
+              <button id="btn-teach-cancel" type="button" class="px-3 py-1 rounded-full bg-stone-100 text-stone-600 text-xs font-black">先不要</button>
+              <button id="btn-teach-save" data-save-term="${escapeHtmlSafe(term)}" type="button" class="sanrio-btn px-3.5 py-1 rounded-full bg-pink-500 text-white text-xs font-black">💾 教會布丁狗！</button>
+            </div>
+          </div>`;
+      };
+
+      const renderCommonWordCard = (cw, showBack = true) => {
+        const [word, bpmf, cat, meaning, ex, syn, ant] = cw;
+        const saved = isInZhPocket("word", word);
+        const speakTxt = `${word}。意思是：${meaning}${ex ? "。造句：" + ex : ""}`;
+        return `
+          <div class="p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-sky-50 border-3 border-amber-300 shadow-md space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              ${showBack ? `<button id="btn-zh-back-res" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 返回列表</button>` : `<span></span>`}
+              <button type="button" data-save-pocket-type="word" data-save-pocket-key="${escapeHtmlSafe(word)}" data-save-pocket-zy="${escapeHtmlSafe(bpmf)}" data-save-pocket-sub="${escapeHtmlSafe(meaning)}" class="btn-save-zh-pocket sanrio-btn px-3 py-1 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 已收進寶箱" : "⭐ 收進寶箱"}</button>
+            </div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">✨ 精選常用詞・${escapeHtmlSafe(cat)}</span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-stone-800" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif;">${escapeHtmlSafe(word)}</div>
+                <div class="inline-block px-2.5 py-0.5 rounded-xl bg-pink-100 border border-pink-300 text-xs sm:text-sm font-black text-pink-700">${escapeHtmlSafe(bpmf)}</div>
+              </div>
+              <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs">🔊 唸給我聽</button>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-1">
+              <div class="text-xs font-black text-amber-900">💡 白話意思</div>
+              <div class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(meaning)}</div>
+            </div>
+            ${ex ? `
+              <div class="p-3 rounded-2xl bg-sky-50/70 border-2 border-sky-200 space-y-1">
+                <div class="text-xs font-black text-sky-900">✏️ 布丁狗生活造句</div>
+                <div class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(ex)}</div>
+              </div>` : ""}
+            ${(syn || ant) ? `
+              <div class="flex flex-wrap gap-2 text-xs font-bold">
+                ${syn ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">🟢 相似：${escapeHtmlSafe(syn)}</span>` : ""}
+                ${ant ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800">🔴 相反：${escapeHtmlSafe(ant)}</span>` : ""}
+              </div>` : ""}
+          </div>`;
       };
 
       const renderOfflineIdiomCard = (it, showBackBtn = true) => {
         const [title, bpmf, cat, meaning, ex, syn, ant] = it;
         const catObj = IDIOM_CATS.find(c => c.key === cat);
         const catBadge = catObj ? `${catObj.icon} ${cat}` : cat;
+        const saved = isInZhPocket("idiom", title);
         const speakTxt = `${title}。意思是：${meaning}${ex ? "。造句：" + ex : ""}`;
         const synList = syn ? String(syn).split(/[、,，\s]+/).filter(Boolean) : [];
         const antList = ant ? String(ant).split(/[、,，\s]+/).filter(Boolean) : [];
         return `
           <div class="p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-3 border-amber-300 shadow-md space-y-3">
-            ${showBackBtn ? `<button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>` : ""}
+            <div class="flex items-center justify-between gap-2">
+              ${showBackBtn ? `<button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>` : `<span></span>`}
+              <button type="button" data-save-pocket-type="idiom" data-save-pocket-key="${escapeHtmlSafe(title)}" data-save-pocket-zy="${escapeHtmlSafe(bpmf || "")}" data-save-pocket-sub="${escapeHtmlSafe(meaning)}" class="btn-save-zh-pocket sanrio-btn px-3 py-1 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 已收進寶箱" : "⭐ 收進寶箱"}</button>
+            </div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -17045,7 +17253,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>`;
       };
 
-      const renderOnlineIdiomResult = (st) => {
+      const renderOnlineDictResult = (st, isWordContext = false) => {
         if (!st) return "";
         if (st.loading) {
           return `
@@ -17059,36 +17267,36 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div class="p-5 rounded-3xl bg-pink-50 border-2 border-pink-300 text-center space-y-2">
               <div class="text-3xl">🛡️</div>
               <div class="text-sm font-black text-pink-900 leading-relaxed">${escapeHtmlSafe(KID_SAFE_REFERRAL_MSG)}</div>
-              <button id="btn-idiom-back" type="button" class="px-3.5 py-1.5 rounded-full bg-white border border-pink-300 text-pink-800 text-xs font-black">← 回到成語列表</button>
             </div>`;
         }
         if (st.status === "offline") {
           return `
             <div class="p-5 rounded-3xl bg-sky-50 border-2 border-sky-300 text-center space-y-2">
               <div class="text-3xl">📡</div>
-              <div class="text-sm font-black text-sky-900 leading-relaxed">${escapeHtmlSafe(ZH_OFFLINE_IDIOM_MSG)}</div>
-              <button id="btn-idiom-back" type="button" class="px-3.5 py-1.5 rounded-full bg-white border border-sky-300 text-sky-800 text-xs font-black">← 逛逛離線 200 句精選成語</button>
+              <div class="text-sm font-black text-sky-900 leading-relaxed">${escapeHtmlSafe(isWordContext ? ZH_OFFLINE_CHAR_MSG : ZH_OFFLINE_IDIOM_MSG)}</div>
             </div>`;
         }
         if (st.status !== "ok" || !st.info) {
           return `
-            <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-2">
-              <div class="text-2xl">🍮</div>
-              <div class="text-xs font-black text-amber-900 leading-relaxed">離線小字典和教育部萌典都找不到「${escapeHtmlSafe(st.term)}」喔！檢查看看有沒有打錯字，或點上面的分類逛逛 200 句精選成語吧！</div>
-              <button id="btn-idiom-back" type="button" class="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-black">← 回到成語列表</button>
+            <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-2.5">
+              <div class="text-2xl">🍮🐾</div>
+              <div class="text-xs sm:text-sm font-black text-amber-950 leading-relaxed">哇～「${escapeHtmlSafe(st.term)}」好像是個超稀有的神秘詞語，連布丁狗的大辭典都還沒寫到耶！你可以問問爸爸媽媽、老師，或是翻翻繪本找答案，找到以後歡迎回來教布丁狗喔！</div>
+              ${renderTeachPurinBox(st.term)}
             </div>`;
         }
         const info = st.info;
+        const pType = isWordContext ? "word" : "idiom";
+        const saved = isInZhPocket(pType, info.title);
         const speakTxt = `${info.title}。${(info.defs || [])[0] || ""}`;
         return `
           <div class="p-4 rounded-3xl bg-gradient-to-b from-sky-50 via-white to-amber-50 border-3 border-sky-300 shadow-md space-y-3">
-            <button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>
+            <div class="flex items-center justify-between gap-2">
+              ${isWordContext ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部萌典（兒童安心版）</span>` : `<button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>`}
+              <button type="button" data-save-pocket-type="${pType}" data-save-pocket-key="${escapeHtmlSafe(info.title)}" data-save-pocket-zy="${escapeHtmlSafe(info.bpmf || "")}" data-save-pocket-sub="${escapeHtmlSafe((info.defs || [])[0] || "")}" class="btn-save-zh-pocket sanrio-btn px-3 py-1 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 已收進寶箱" : "⭐ 收進寶箱"}</button>
+            </div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部萌典（兒童安心版）</span>
-                  ${st.source === "cache" ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">⚡ 已存離線快取</span>` : ""}
-                </div>
+                ${!isWordContext ? `<div class="flex items-center gap-1.5 flex-wrap"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部萌典（兒童安心版）</span>${st.source === "cache" ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">⚡ 已存快取</span>` : ""}</div>` : ""}
                 <div class="text-2xl sm:text-3xl font-black text-stone-800 tracking-wide" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif;">${escapeHtmlSafe(info.title)}</div>
                 ${info.bpmf ? `<div class="inline-block px-2.5 py-0.5 rounded-xl bg-pink-100 border border-pink-300 text-xs sm:text-sm font-black text-pink-700">${escapeHtmlSafe(info.bpmf)}</div>` : ""}
               </div>
@@ -17122,46 +17330,90 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const renderCharDetailCard = (ch, primaryEntry) => {
         const entries = findCharEntries(ch);
         const main = primaryEntry || entries[0];
-        const hasPoly = !!(db.poly && db.poly[ch]);
+        const polyList = getNormalizedPolyList(db, ch);
+        const hasPoly = polyList.length >= 2;
         const isOutOfBook = !main && !hasPoly;
-        const zy = main ? main[4] : ((db.poly && db.poly[ch] && db.poly[ch][0]) || "");
-        const ex = main ? main[5] : "";
+        const zy = main ? main[4] : ((polyList[0] && polyList[0].zy) || "");
+        const ex = main ? main[5] : ((polyList[0] && polyList[0].ex) || "");
         const gradeTag = main ? `${main[0]}年級${main[1] === 1 ? "上" : "下"}・第${main[2]}課` : (hasPoly ? "國小常用破音字" : "🌐 課外延伸字");
-        const polyArr = (db.poly && db.poly[ch]) || [];
         const relWords = findWordsForChar(ch);
+        const relCommon = findCommonWordsForChar(ch);
         const relIdioms = findIdiomsForChar(ch);
+        const simGroup = (similarIndex.get(ch) || []).filter(x => x && x[0] !== ch);
         const eggMsg = SPECIAL_CHAR_EGGS[ch] || "";
         const speakTxt = ex ? `${ch}，${ex}` : ch;
+        const saved = isInZhPocket("char", ch);
 
         return `
           <div class="p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-3 border-amber-300 shadow-md space-y-3">
             ${eggMsg ? `<div class="px-3 py-2 rounded-2xl bg-pink-100 border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800 text-center">${escapeHtmlSafe(eggMsg)}</div>` : ""}
-            <div class="flex items-center gap-3.5">
-              <div class="zh-tianzige w-24 h-24 rounded-2xl border-3 border-amber-400 shadow-inner flex items-center justify-center text-6xl font-black text-stone-800 shrink-0 select-all" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif;">${escapeHtmlSafe(ch)}</div>
+            <div class="flex items-start gap-3">
+              <div class="shrink-0 space-y-1.5 text-center">
+                <div id="zh-tianzige-box" class="zh-tianzige w-24 h-24 rounded-2xl border-3 border-amber-400 shadow-inner flex items-center justify-center text-6xl font-black text-stone-800 select-all relative overflow-hidden" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif;">${escapeHtmlSafe(ch)}</div>
+                <button id="btn-zh-stroke-play" type="button" data-stroke-ch="${escapeHtmlSafe(ch)}" class="sanrio-btn w-24 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 text-[11px] font-black">✍️ 看筆順</button>
+              </div>
               <div class="min-w-0 flex-1 space-y-1.5">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span id="zh-char-zy-badge" class="px-3 py-0.5 rounded-xl bg-pink-100 border border-pink-300 text-xl font-black text-pink-700">${escapeHtmlSafe(zy || "—")}</span>
-                  <span class="px-2 py-0.5 rounded-full ${isOutOfBook ? "bg-sky-100 text-sky-900" : "bg-amber-100 text-amber-900"} text-[11px] font-black">${escapeHtmlSafe(gradeTag)}</span>
+                <div class="flex items-center justify-between gap-1 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button id="zh-char-zy-badge" type="button" data-find-zy="${escapeHtmlSafe(zy)}" title="點我看同音字" class="btn-find-homophone px-3 py-0.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-xl font-black text-pink-700">${escapeHtmlSafe(zy || "—")}</button>
+                    <span class="px-2 py-0.5 rounded-full ${isOutOfBook ? "bg-sky-100 text-sky-900" : "bg-amber-100 text-amber-900"} text-[10.5px] font-black">${escapeHtmlSafe(gradeTag)}</span>
+                  </div>
                 </div>
                 ${ex ? `<div class="text-sm font-black text-stone-700">📌 例詞：<span class="text-sky-800">${escapeHtmlSafe(ex)}</span></div>` : ""}
-                <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs">🔊 布丁狗唸給我聽</button>
+                <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                  <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn px-3 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs">🔊 唸給我聽</button>
+                  <button type="button" data-save-pocket-type="char" data-save-pocket-key="${escapeHtmlSafe(ch)}" data-save-pocket-zy="${escapeHtmlSafe(zy)}" data-save-pocket-sub="${escapeHtmlSafe(ex || gradeTag)}" data-save-pocket-poly="${hasPoly ? "1" : "0"}" class="btn-save-zh-pocket sanrio-btn px-3 py-1.5 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 在寶箱裡" : "⭐ 收進寶箱"}</button>
+                </div>
               </div>
             </div>
+            <div id="zh-stroke-status" class="hidden text-center text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"></div>
             <div id="zh-moe-stroke-bar" data-moe-ch="${escapeHtmlSafe(ch)}" data-moe-out="${isOutOfBook ? "1" : "0"}" class="grid grid-cols-3 gap-1.5 text-center">
-              <div class="py-1.5 px-1 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">部首</div><div class="text-sm font-black text-amber-900" data-moe-r>查詢中…</div></div>
+              <button type="button" id="btn-find-radical" class="py-1.5 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer"><div class="text-[10px] font-bold text-stone-500">部首 🔎</div><div class="text-sm font-black text-amber-900" data-moe-r>查詢中…</div></button>
               <div class="py-1.5 px-1 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[10px] font-bold text-stone-500">不含部首</div><div class="text-sm font-black text-sky-900" data-moe-n>—</div></div>
               <div class="py-1.5 px-1 rounded-xl bg-pink-50 border border-pink-200"><div class="text-[10px] font-bold text-stone-500">總筆畫(含部首)</div><div class="text-sm font-black text-pink-800" data-moe-c>—</div></div>
             </div>
+            ${activeFilterPanel ? `
+              <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black text-sky-900">🔎 ${escapeHtmlSafe(activeFilterPanel.label)}（點字切換）：</span>
+                  <button id="btn-close-filter-panel" type="button" class="text-[11px] font-black text-stone-500 px-2 py-0.5 rounded-full bg-white border border-stone-200">收起</button>
+                </div>
+                ${activeFilterPanel.chars.length ? `
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${activeFilterPanel.chars.slice(0, 24).map(fc => `<button type="button" data-pick-zh="${escapeHtmlSafe(fc)}" class="btn-zh-pick px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 border border-sky-300 text-base font-black text-stone-800">${escapeHtmlSafe(fc)}</button>`).join("")}
+                  </div>` : `<div class="text-[11px] font-bold text-stone-500">目前暫無其他快取到的同部首生字，多查幾個字就會自動收集起來喔！</div>`}
+              </div>` : ""}
             <div id="zh-moe-extra-defs" class="hidden space-y-1.5"></div>
-            ${polyArr.length >= 2 ? `
-              <div class="p-2.5 rounded-2xl bg-amber-100/80 border-2 border-amber-300 space-y-1.5">
-                <div class="text-xs font-black text-amber-950">⚡ 布丁狗小提醒：這個字是「破音字」，有 ${polyArr.length} 種唸法喔！</div>
+            ${hasPoly ? `
+              <div class="p-3 rounded-2xl bg-amber-100/80 border-2 border-amber-300 space-y-2">
+                <div class="text-xs font-black text-amber-950">⚡ 布丁狗小提醒：這是「破音字」，有 ${polyList.length} 種讀音喔（點一下聽發音）：</div>
+                <div class="space-y-1.5">
+                  ${polyList.map(p => `
+                    <button type="button" data-zh-say="${escapeHtmlSafe(p.ex || ch)}" class="btn-zh-say w-full px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 text-left">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-lg bg-pink-100 border border-pink-300 text-sm font-black text-pink-700 shrink-0">${escapeHtmlSafe(p.zy)}</span>
+                        <span class="text-xs sm:text-sm font-black text-stone-700 truncate">${escapeHtmlSafe(p.ex || "")}</span>
+                      </div>
+                      <span class="shrink-0 text-sky-700 text-xs font-black">🔊</span>
+                    </button>`).join("")}
+                </div>
+              </div>` : ""}
+            ${simGroup.length ? `
+              <div class="p-2.5 rounded-2xl bg-purple-50/80 border-2 border-purple-200 space-y-1.5">
+                <div class="text-xs font-black text-purple-900">🪞 小心長得很像的字（形近字，點字對比）：</div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  ${polyArr.map(py => `<span class="px-2.5 py-0.5 rounded-full bg-white border border-amber-400 text-sm font-black text-amber-900">${escapeHtmlSafe(py)}</span>`).join("")}
+                  ${simGroup.map(sg => `<button type="button" data-pick-zh="${escapeHtmlSafe(sg[0])}" class="btn-zh-pick px-2.5 py-1 rounded-xl bg-white hover:bg-purple-100 border border-purple-300 text-xs font-black text-stone-800"><span class="text-base text-purple-900 mr-1">${escapeHtmlSafe(sg[0])}</span><span class="text-pink-600">${escapeHtmlSafe(sg[1])}</span> <span class="text-stone-500">${escapeHtmlSafe(sg[2])}</span></button>`).join("")}
+                </div>
+              </div>` : ""}
+            ${relCommon.length ? `
+              <div class="space-y-1.5 pt-0.5">
+                <div class="text-xs font-black text-sky-900">✨ 精選常用詞（點我看造句）：</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${relCommon.map(rc => `<button type="button" data-pick-cw="${escapeHtmlSafe(rc[0])}" class="btn-pick-cw px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">${escapeHtmlSafe(rc[0])}</button>`).join("")}
                 </div>
               </div>` : ""}
             ${relWords.length ? `
-              <div class="space-y-1.5 pt-1">
+              <div class="space-y-1.5 pt-0.5">
                 <div class="text-xs font-black text-amber-900">📖 課本相關語詞與白話意思：</div>
                 <div class="space-y-1.5">
                   ${relWords.map(rw => `
@@ -17175,7 +17427,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 </div>
               </div>` : ""}
             ${relIdioms.length ? `
-              <div class="space-y-1.5 pt-1">
+              <div class="space-y-1.5 pt-0.5">
                 <div class="text-xs font-black text-pink-900">📜 含有「${escapeHtmlSafe(ch)}」的精選成語（點我看卡片）：</div>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   ${relIdioms.map(ri => `<button type="button" data-jump-idiom="${escapeHtmlSafe(ri[0])}" class="btn-jump-idiom px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-900 text-xs font-black">${escapeHtmlSafe(ri[0])}</button>`).join("")}
@@ -17186,22 +17438,24 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       };
 
       const renderHelper = () => {
+        stopStrokeAnim();
         const q = queryTxt.trim();
         const iq = idiomQuery.trim();
         let mainContent = "";
 
         if (mode === "search") {
+          const customNote = q && ensureZhPocketState().customDict[q];
           if (pickedCharObj) {
             mainContent = `
               <div class="space-y-2">
                 <button id="btn-zh-back-res" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到查詢列表</button>
                 ${renderCharDetailCard(pickedCharObj.ch, pickedCharObj.entry)}
               </div>`;
+          } else if (pickedCommonWord) {
+            mainContent = renderCommonWordCard(pickedCommonWord, true);
           } else if (!q) {
-            // Default view: Daily Surprise Polyphone Easter Egg!
             const sCh = polyKeys[surpriseIdx % polyKeys.length] || "行";
-            const sPys = (db.poly && db.poly[sCh]) || [];
-            const sEnt = findCharEntries(sCh)[0];
+            const sPys = getNormalizedPolyList(db, sCh);
             mainContent = `
               <div class="p-3.5 rounded-3xl bg-gradient-to-br from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
@@ -17209,81 +17463,118 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   <button id="btn-zh-roll-egg" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🎲 換一個</button>
                 </div>
                 <div data-pick-zh="${escapeHtmlSafe(sCh)}" class="btn-zh-pick cursor-pointer p-3 rounded-2xl bg-white border-2 border-amber-200 hover:border-pink-300 flex items-center gap-3">
-                  <div class="zh-tianzige w-16 h-16 rounded-xl border-2 border-amber-300 flex items-center justify-center text-4xl font-black text-stone-800 shrink-0">${escapeHtmlSafe(sCh)}</div>
+                  <div class="zh-tianzige w-16 h-16 rounded-xl border-2 border-amber-300 flex items-center justify-center text-4xl font-black text-stone-800 shrink-0" style="font-family:'BiauKai','DFKai-SB','Kaiti TC',serif;">${escapeHtmlSafe(sCh)}</div>
                   <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex items-center gap-1 flex-wrap">
-                      ${sPys.map(p => `<span class="px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-xs font-black text-pink-700">${escapeHtmlSafe(p)}</span>`).join("")}
-                    </div>
-                    <div class="text-xs font-bold text-stone-600">${sEnt && sEnt[5] ? `例詞：${escapeHtmlSafe(sEnt[5])}` : "點我放大看田字格與例詞！"}</div>
+                    ${sPys.slice(0, 3).map(p => `<div class="text-xs font-bold text-stone-700 truncate"><span class="px-1.5 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-700 font-black mr-1">${escapeHtmlSafe(p.zy)}</span>${escapeHtmlSafe(p.ex)}</div>`).join("")}
                   </div>
                 </div>
-                <div class="text-[11px] font-bold text-stone-500 text-center">💡 課本以外的國字也能直接查！連網會自動從教育部萌典幫你找喔～</div>
+                <div class="text-[11px] font-bold text-stone-500 text-center">💡 查單字可看筆順、部首與形近字；查 2～3 字詞語直接顯示溫暖造句喔！</div>
+              </div>`;
+          } else if (customNote) {
+            const saved = isInZhPocket("word", q);
+            mainContent = `
+              <div class="p-4 rounded-3xl bg-gradient-to-b from-pink-50 via-white to-amber-50 border-3 border-pink-300 shadow-md space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800 text-[11px] font-black">🌟 小主人教布丁狗的專屬筆記</span>
+                  <button type="button" data-save-pocket-type="word" data-save-pocket-key="${escapeHtmlSafe(q)}" data-save-pocket-zy="" data-save-pocket-sub="${escapeHtmlSafe(customNote.meaning || "")}" class="btn-save-zh-pocket sanrio-btn px-3 py-1 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 已收進寶箱" : "⭐ 收進寶箱"}</button>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-2xl font-black text-stone-800">${escapeHtmlSafe(q)}</div>
+                  <button type="button" data-zh-say="${escapeHtmlSafe(q + '。' + (customNote.meaning || '') + (customNote.example ? '。' + customNote.example : ''))}" class="btn-zh-say sanrio-btn px-3 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black">🔊 唸給我聽</button>
+                </div>
+                <div class="p-3 rounded-2xl bg-white border border-amber-200 text-sm font-bold text-stone-700">💡 ${escapeHtmlSafe(customNote.meaning || "")}</div>
+                ${customNote.example ? `<div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sm font-bold text-stone-700">✏️ ${escapeHtmlSafe(customNote.example)}</div>` : ""}
+                <div class="flex items-center justify-end gap-2">
+                  <button type="button" data-teach-term="${escapeHtmlSafe(q)}" class="btn-open-teach text-[11px] font-black text-amber-800 underline">✏️ 修改筆記</button>
+                  <button type="button" data-del-custom="${escapeHtmlSafe(q)}" class="btn-del-custom text-[11px] font-black text-rose-500 underline">🗑️ 刪除</button>
+                </div>
+                ${showTeachFormFor === q ? renderTeachPurinBox(q) : ""}
               </div>`;
           } else if (q.length === 1 && /[\u4e00-\u9fff]/.test(q)) {
             const entries = findCharEntries(q);
             mainContent = renderCharDetailCard(q, entries[0] || null);
           } else {
-            // Search by zhuyin, example, or vocab definition — also check exact/partial idiom!
             const isZy = /[ㄅ-ㄩˊˇˋ˙]/.test(q);
+            const exactCommon = commonWordMap.get(q);
             const exactIdiom = idiomMap.get(q);
-            const charHits = [];
-            const seenC = new Set();
-            (db.chars || []).forEach(c => {
-              const hit = isZy ? (c[4] && c[4].includes(q)) : (c[3].includes(q) || (c[5] && c[5].includes(q)));
-              if (hit && !seenC.has(c[3])) { seenC.add(c[3]); charHits.push(c); }
-            });
-            const wordHits = isZy ? [] : (db.words || []).filter(w => w[3].includes(q) || w[4].includes(q)).slice(0, 12);
-            const isChinesePhrase = /^[\u4e00-\u9fff]{2,8}$/.test(q);
-
-            const idiomJumpBanner = exactIdiom
-              ? `<button type="button" data-jump-idiom="${escapeHtmlSafe(exactIdiom[0])}" class="btn-jump-idiom w-full p-3 rounded-2xl bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-300 text-left flex items-center justify-between gap-2">
-                  <div>
-                    <div class="text-xs font-black text-pink-900">📜 找到精選成語「${escapeHtmlSafe(exactIdiom[0])}」！</div>
-                    <div class="text-[11px] font-bold text-stone-600 line-clamp-1">${escapeHtmlSafe(exactIdiom[3])}</div>
-                  </div>
-                  <span class="shrink-0 px-2.5 py-1 rounded-full bg-pink-500 text-white text-xs font-black">看成語 →</span>
-                </button>`
-              : (isChinesePhrase && !wordHits.length && q.length >= 2
-                ? `<button type="button" data-jump-idiom="${escapeHtmlSafe(q)}" class="btn-jump-idiom w-full p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-center text-xs font-black text-sky-900">📜 試試看去「查成語／萌典」查「${escapeHtmlSafe(q)}」→</button>`
-                : "");
-
-            if (!charHits.length && !wordHits.length && !idiomJumpBanner) {
-              mainContent = `<div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-black text-amber-900">🍮 找不到「${escapeHtmlSafe(q)}」的課本紀錄，試試看只打一個國字或注音（例如 ㄇㄚˇ）喔！</div>`;
+            if (exactCommon) {
+              mainContent = renderCommonWordCard(exactCommon, false);
             } else {
-              mainContent = `
-                <div class="space-y-3">
-                  ${idiomJumpBanner}
-                  ${charHits.length ? `
-                    <div class="space-y-1.5">
-                      <div class="text-xs font-black text-amber-900">🔤 找到 ${charHits.length} 個課本生字（點字放大看）：</div>
-                      <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
-                        ${charHits.slice(0, 24).map(c => {
-                          const isP = !!(db.poly && db.poly[c[3]]);
-                          return `<button type="button" data-pick-zh="${escapeHtmlSafe(c[3])}" class="btn-zh-pick sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 ${isP ? "border-pink-300" : "border-amber-200"} text-center space-y-0.5">
-                            <div class="text-2xl font-black text-stone-800 leading-none">${escapeHtmlSafe(c[3])}</div>
-                            <div class="text-[11px] font-black text-pink-600">${escapeHtmlSafe(c[4])}</div>
-                            <div class="text-[10px] font-bold text-stone-500 truncate">${escapeHtmlSafe(c[5] || `${c[0]}年級`)}</div>
-                          </button>`;
-                        }).join("")}
-                      </div>
-                    </div>` : ""}
-                  ${wordHits.length ? `
-                    <div class="space-y-1.5">
-                      <div class="text-xs font-black text-sky-900">📖 找到 ${wordHits.length} 個相關課本語詞：</div>
-                      ${wordHits.map(w => `
-                        <div class="p-2.5 rounded-2xl bg-white border border-sky-200 flex items-start justify-between gap-2">
-                          <div class="min-w-0 flex-1">
-                            <div class="text-sm font-black text-stone-800">${escapeHtmlSafe(w[3])} <span class="text-[10px] text-stone-400">(${w[0]}${w[1]===1?"上":"下"} L${w[2]})</span></div>
-                            <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(w[4])}</div>
-                          </div>
-                          <button type="button" data-zh-say="${escapeHtmlSafe(w[3] + '，' + w[4])}" class="btn-zh-say shrink-0 w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
-                        </div>`).join("")}
-                    </div>` : ""}
-                </div>`;
+              const charHits = [];
+              const seenC = new Set();
+              (db.chars || []).forEach(c => {
+                const hit = isZy ? (c[4] && c[4].includes(q)) : (c[3].includes(q) || (c[5] && c[5].includes(q)));
+                if (hit && !seenC.has(c[3])) { seenC.add(c[3]); charHits.push(c); }
+              });
+              const cwHits = isZy ? [] : allCommonWords.filter(cw => cw[0].includes(q) || cw[3].includes(q)).slice(0, 10);
+              const wordHits = isZy ? [] : (db.words || []).filter(w => w[3].includes(q) || w[4].includes(q)).slice(0, 12);
+              const isChinesePhrase = /^[\u4e00-\u9fff]{2,8}$/.test(q);
+
+              const idiomJumpBanner = exactIdiom
+                ? `<button type="button" data-jump-idiom="${escapeHtmlSafe(exactIdiom[0])}" class="btn-jump-idiom w-full p-3 rounded-2xl bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-300 text-left flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-black text-pink-900">📜 找到精選成語「${escapeHtmlSafe(exactIdiom[0])}」！</div>
+                      <div class="text-[11px] font-bold text-stone-600 line-clamp-1">${escapeHtmlSafe(exactIdiom[3])}</div>
+                    </div>
+                    <span class="shrink-0 px-2.5 py-1 rounded-full bg-pink-500 text-white text-xs font-black">看成語 →</span>
+                  </button>` : "";
+
+              if (!charHits.length && !cwHits.length && !wordHits.length && !idiomJumpBanner) {
+                if (isChinesePhrase && onlineWordState && onlineWordState.term === q) {
+                  mainContent = renderOnlineDictResult(onlineWordState, true);
+                } else {
+                  mainContent = `
+                    <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-2.5">
+                      <div class="text-2xl">🍮🐾</div>
+                      <div class="text-xs sm:text-sm font-black text-amber-950 leading-relaxed">哇～「${escapeHtmlSafe(q)}」好像是個超稀有的神秘詞語，連布丁狗的大辭典都還沒寫到耶！你可以問問爸爸媽媽、老師，或是翻翻繪本找答案，找到以後歡迎回來教布丁狗喔！</div>
+                      ${renderTeachPurinBox(q)}
+                    </div>`;
+                }
+              } else {
+                mainContent = `
+                  <div class="space-y-3">
+                    ${idiomJumpBanner}
+                    ${cwHits.length ? `
+                      <div class="space-y-1.5">
+                        <div class="text-xs font-black text-sky-900">✨ 精選常用詞（點我看造句）：</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          ${cwHits.map(cw => `
+                            <button type="button" data-pick-cw="${escapeHtmlSafe(cw[0])}" class="btn-pick-cw sanrio-btn p-2.5 rounded-2xl bg-white hover:bg-sky-50 border-2 border-sky-200 text-left space-y-0.5">
+                              <div class="text-sm font-black text-stone-800">${escapeHtmlSafe(cw[0])}</div>
+                              <div class="text-[10.5px] font-bold text-stone-500 line-clamp-1">${escapeHtmlSafe(cw[3])}</div>
+                            </button>`).join("")}
+                        </div>
+                      </div>` : ""}
+                    ${charHits.length ? `
+                      <div class="space-y-1.5">
+                        <div class="text-xs font-black text-amber-900">🔤 找到 ${charHits.length} 個課本生字（點字放大看）：</div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                          ${charHits.slice(0, 24).map(c => {
+                            const isP = !!(db.poly && db.poly[c[3]]);
+                            return `<button type="button" data-pick-zh="${escapeHtmlSafe(c[3])}" class="btn-zh-pick sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 ${isP ? "border-pink-300" : "border-amber-200"} text-center space-y-0.5">
+                              <div class="zh-grid-char font-black text-stone-800">${escapeHtmlSafe(c[3])}</div>
+                              <div class="zh-grid-zy font-black text-pink-600">${escapeHtmlSafe(c[4])}</div>
+                            </button>`;
+                          }).join("")}
+                        </div>
+                      </div>` : ""}
+                    ${wordHits.length ? `
+                      <div class="space-y-1.5">
+                        <div class="text-xs font-black text-amber-900">📖 課本相關語詞：</div>
+                        ${wordHits.map(w => `
+                          <div class="p-2.5 rounded-2xl bg-white border border-amber-200 flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                              <div class="text-sm font-black text-stone-800">${escapeHtmlSafe(w[3])} <span class="text-[10px] text-stone-400">(${w[0]}${w[1]===1?"上":"下"} L${w[2]})</span></div>
+                              <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(w[4])}</div>
+                            </div>
+                            <button type="button" data-zh-say="${escapeHtmlSafe(w[3] + '，' + w[4])}" class="btn-zh-say shrink-0 w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                          </div>`).join("")}
+                      </div>` : ""}
+                  </div>`;
+              }
             }
           }
         } else if (mode === "idiom") {
-          // 5 Category filter pills
           const catBar = `
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
               <button type="button" data-idiom-cat="" class="btn-idiom-cat shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${!idiomCat ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">✨ 精選</button>
@@ -17293,7 +17584,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           if (Array.isArray(pickedIdiom)) {
             mainContent = `<div class="space-y-2">${catBar}${renderOfflineIdiomCard(pickedIdiom, true)}</div>`;
           } else if (pickedIdiom && pickedIdiom.onlineTerm) {
-            mainContent = `<div class="space-y-2">${catBar}${renderOnlineIdiomResult(onlineIdiomState)}</div>`;
+            mainContent = `<div class="space-y-2">${catBar}${renderOnlineDictResult(onlineIdiomState, false)}</div>`;
           } else if (iq) {
             const exact = idiomMap.get(iq);
             if (exact) {
@@ -17320,13 +17611,23 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                         </button>`).join("")}
                     </div>
                   </div>`;
+              } else if (iq.length === 1) {
+                // Single char with 0 offline idioms -> warm Purin redirect preserving the exact character!
+                mainContent = `
+                  <div class="space-y-2">
+                    ${catBar}
+                    <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-3">
+                      <div class="text-2xl">🍮</div>
+                      <div class="text-xs sm:text-sm font-black text-amber-950 leading-relaxed">哎呀，布丁狗的 200 句成語筆記裡暫時沒找到「${escapeHtmlSafe(iq)}」耶～要不要改去「查字詞」看看，說不定能找到它的意思和部首喔！</div>
+                      <button type="button" data-switch-word="${escapeHtmlSafe(iq)}" class="btn-switch-to-word sanrio-btn px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs">🔍 改去「查字詞」找找看 →</button>
+                    </div>
+                  </div>`;
               } else {
-                // 0 offline hits -> show online Moedict result (auto-triggered when searching)
                 mainContent = `
                   <div class="space-y-2">
                     ${catBar}
                     ${onlineIdiomState && onlineIdiomState.term === iq
-                      ? renderOnlineIdiomResult(onlineIdiomState)
+                      ? renderOnlineDictResult(onlineIdiomState, false)
                       : `<div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 text-center space-y-2">
                           <div class="text-xs font-black text-sky-900">離線 200 句裡沒有「${escapeHtmlSafe(iq)}」，要讓布丁狗幫你上網查教育部萌典嗎？</div>
                           <button type="button" data-online-idiom="${escapeHtmlSafe(iq)}" class="btn-online-idiom sanrio-btn px-4 py-2 rounded-full bg-sky-500 text-white text-xs font-black">🌐 幫我線上查「${escapeHtmlSafe(iq)}」</button>
@@ -17350,7 +17651,6 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 </div>
               </div>`;
           } else {
-            // Default Idiom view: Daily Purin Idiom Theater!
             const todayIt = allIdioms[dailyIdiomIdx % Math.max(1, allIdioms.length)];
             mainContent = `
               <div class="space-y-2.5">
@@ -17363,45 +17663,51 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     </div>
                     ${renderOfflineIdiomCard(todayIt, false)}
                   </div>` : ""}
-                <div class="text-[11px] font-bold text-stone-500 text-center">💡 輸入任何關鍵字（如「狗」、「一」）可模糊搜尋；沒收錄的成語連網會自動查教育部萌典（含兒童安心過濾）！</div>
               </div>`;
           }
         } else {
-          // Browse by Grade / Semester / Lesson
+          // Tab 3: 📚 翻課本 — Scheme C Clean Hybrid Dropdown + Prev/Next + Big Crisp Characters
           const lesKeys = Object.keys(db.lessons || {})
             .filter(k => k.startsWith(`${selGrade}_${selSem}_`))
             .map(k => ({ num: Number(k.split("_")[2]), name: db.lessons[k] }))
             .sort((a, b) => a.num - b.num);
           if (!lesKeys.some(x => x.num === selLes) && lesKeys.length) selLes = lesKeys[0].num;
+          const curLesIdx = lesKeys.findIndex(x => x.num === selLes);
           let lesChars = (db.chars || []).filter(c => c[0] === selGrade && c[1] === selSem && c[2] === selLes);
           if (onlyPoly) lesChars = lesChars.filter(c => !!(db.poly && db.poly[c[3]]));
 
+          const gsOpts = [];
+          for (let g = 1; g <= 6; g++) {
+            gsOpts.push({ v: `${g}_1`, label: `${g}年級 上學期` });
+            gsOpts.push({ v: `${g}_2`, label: `${g}年級 下學期` });
+          }
+
           mainContent = `
             <div class="space-y-2.5">
-              <div class="grid grid-cols-6 gap-1">
-                ${[1,2,3,4,5,6].map(g => `<button type="button" data-zh-g="${g}" class="btn-zh-g py-1 rounded-xl text-xs font-black border ${selGrade===g ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">${g}年</button>`).join("")}
+              <div class="flex items-center justify-between gap-2">
+                <select id="sel-zh-gsem" class="flex-1 min-w-0 px-3 py-2 rounded-2xl border-2 border-amber-300 bg-white text-xs sm:text-sm font-black text-amber-950">
+                  ${gsOpts.map(o => `<option value="${o.v}" ${o.v === `${selGrade}_${selSem}` ? "selected" : ""}>📘 ${o.label}</option>`).join("")}
+                </select>
+                <button id="btn-zh-only-poly" type="button" class="shrink-0 px-3 py-2 rounded-2xl text-xs font-black border-2 whitespace-nowrap ${onlyPoly ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">⚡ 只看破音字</button>
               </div>
-              <div class="flex items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1">
-                  <button type="button" data-zh-sem="1" class="btn-zh-sem px-3 py-1 rounded-full text-xs font-black border ${selSem===1 ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">上學期</button>
-                  <button type="button" data-zh-sem="2" class="btn-zh-sem px-3 py-1 rounded-full text-xs font-black border ${selSem===2 ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">下學期</button>
-                </div>
-                <button id="btn-zh-only-poly" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-black border ${onlyPoly ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">⚡ 只看破音字</button>
-              </div>
-              <div class="flex items-center gap-1 overflow-x-auto pb-1">
-                ${lesKeys.map(lk => `<button type="button" data-zh-les="${lk.num}" class="btn-zh-les shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black border whitespace-nowrap ${selLes===lk.num ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200"}">L${lk.num} ${escapeHtmlSafe(lk.name)}</button>`).join("")}
+              <div class="flex items-center gap-1.5">
+                <button id="btn-zh-les-prev" type="button" ${curLesIdx <= 0 ? "disabled" : ""} class="sanrio-btn w-9 h-9 rounded-xl bg-white border-2 border-sky-300 text-sky-900 text-xs font-black shrink-0 disabled:opacity-35">◀</button>
+                <select id="sel-zh-les" class="flex-1 min-w-0 px-3 py-2 rounded-2xl border-2 border-sky-300 bg-white text-xs sm:text-sm font-black text-sky-950">
+                  ${lesKeys.map(lk => `<option value="${lk.num}" ${lk.num === selLes ? "selected" : ""}>第 ${lk.num} 課　${escapeHtmlSafe(lk.name)}</option>`).join("")}
+                </select>
+                <button id="btn-zh-les-next" type="button" ${curLesIdx < 0 || curLesIdx >= lesKeys.length - 1 ? "disabled" : ""} class="sanrio-btn w-9 h-9 rounded-xl bg-white border-2 border-sky-300 text-sky-900 text-xs font-black shrink-0 disabled:opacity-35">▶</button>
               </div>
               ${pickedCharObj ? `
                 <button id="btn-zh-back-res" type="button" class="px-3 py-1 rounded-full bg-stone-100 text-stone-700 text-xs font-black">← 回本課生字表</button>
                 ${renderCharDetailCard(pickedCharObj.ch, pickedCharObj.entry)}
               ` : (lesChars.length ? `
-                <div class="grid grid-cols-4 gap-1.5">
+                <div class="grid grid-cols-4 gap-2">
                   ${lesChars.map(c => {
                     const isP = !!(db.poly && db.poly[c[3]]);
-                    return `<button type="button" data-pick-zh="${escapeHtmlSafe(c[3])}" class="btn-zh-pick sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 ${isP ? "border-pink-300 bg-pink-50/40" : "border-amber-200"} text-center space-y-0.5 relative">
-                      ${isP ? `<span class="absolute top-0.5 right-1 text-[9px]">⚡</span>` : ""}
-                      <div class="text-2xl font-black text-stone-800 leading-none">${escapeHtmlSafe(c[3])}</div>
-                      <div class="text-[11px] font-black text-pink-600">${escapeHtmlSafe(c[4])}</div>
+                    return `<button type="button" data-pick-zh="${escapeHtmlSafe(c[3])}" class="btn-zh-pick sanrio-btn py-2.5 px-1.5 rounded-2xl bg-white hover:bg-amber-50 border-2 ${isP ? "border-pink-300 bg-pink-50/40" : "border-amber-200"} text-center space-y-1 relative">
+                      ${isP ? `<span class="absolute top-1 right-1 text-[10px] leading-none">⚡</span>` : ""}
+                      <div class="zh-grid-char font-black text-stone-800">${escapeHtmlSafe(c[3])}</div>
+                      <div class="zh-grid-zy font-black text-pink-600">${escapeHtmlSafe(c[4])}</div>
                     </button>`;
                   }).join("")}
                 </div>` : `<div class="p-4 text-center text-xs font-bold text-stone-500">這一課沒有符合條件的破音字喔！</div>`)}
@@ -17411,10 +17717,10 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const searchBarHtml = mode === "search" ? `
           <div class="space-y-1">
             <div class="flex items-center gap-1.5">
-              <input id="inp-zh-helper-q" type="text" value="${escapeHtmlSafe(queryTxt)}" placeholder="輸入國字、注音(如 ㄇㄚˇ)或語詞…" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl border-2 border-amber-300 bg-white text-sm font-black text-stone-800" />
+              <input id="inp-zh-helper-q" type="text" value="${escapeHtmlSafe(queryTxt)}" placeholder="輸入國字、注音(如 ㄇㄚˇ)或詞語…" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl border-2 border-amber-300 bg-white text-sm font-black text-stone-800" />
               <button id="btn-zh-voice" type="button" title="用說的查字" class="sanrio-btn px-2.5 py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-800 text-sm font-black shrink-0">🎤</button>
               ${queryTxt ? `<button id="btn-zh-clear" type="button" class="px-2.5 py-2.5 rounded-2xl bg-stone-100 border border-stone-300 text-xs font-black text-stone-600 shrink-0">✕</button>` : ""}
-              <button id="btn-zh-go" type="button" class="sanrio-btn px-3 py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-xs shrink-0">查字</button>
+              <button id="btn-zh-go" type="button" class="sanrio-btn px-3 py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-xs shrink-0">查字詞</button>
             </div>
             <div class="text-[10.5px] font-bold text-stone-500 px-1">✍️ 不會唸？點鍵盤左下 🌐 切手寫輸入，或點 🎤 用說的查喔！</div>
           </div>` : (mode === "idiom" ? `
@@ -17427,53 +17733,90 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             </div>
           </div>` : "");
 
+        const chestTotal = getMagicChestTotalCount();
         showModal("🍮 布丁狗生字＆成語小助手", `
           <div class="space-y-3">
-            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-50 border-2 border-amber-300 flex items-center gap-2.5">
-              <div class="w-11 h-11 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
-              <div class="text-xs font-black text-amber-950 leading-snug">查課本生字、課外延伸字，還是 200 句國小精選成語，布丁狗都幫你準備好囉！</div>
+            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-50 border-2 border-amber-300 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
+                <div class="text-xs font-black text-amber-950 leading-snug">查生字筆順、溫暖詞語造句，或逛 200 句精選成語都找我！</div>
+              </div>
+              <button id="btn-zh-open-chest" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-2xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-800 text-[11px] font-black flex items-center gap-1">
+                <img src="${ASSETS.iconMagicChest}" alt="寶箱" class="w-5 h-5 object-contain" />
+                <span>寶箱(<span data-chest-cnt>${chestTotal}</span>)</span>
+              </button>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
-              <button id="btn-zh-tab-search" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="search" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">🔍 查生字</button>
+              <button id="btn-zh-tab-search" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="search" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">🔍 查字詞</button>
               <button id="btn-zh-tab-idiom" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="idiom" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">📜 查成語</button>
-              <button id="btn-zh-tab-browse" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="browse" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">📚 課本看</button>
+              <button id="btn-zh-tab-browse" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="browse" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">📚 翻課本</button>
             </div>
             ${searchBarHtml}
             ${mainContent}
           </div>
         `, false, closeBack);
 
+        // Chest shortcut
+        const btnChest = document.getElementById("btn-zh-open-chest");
+        if (btnChest) btnChest.onclick = () => {
+          SFX.click();
+          stopStrokeAnim();
+          if (typeof openMagicPocketModal === "function") {
+            openMagicPocketModal({ fromCottage, initialTab: "zh" });
+          }
+        };
+
         // Tab bindings
         const tS = document.getElementById("btn-zh-tab-search");
         const tI = document.getElementById("btn-zh-tab-idiom");
         const tB = document.getElementById("btn-zh-tab-browse");
-        if (tS) tS.onclick = () => { SFX.click(); mode = "search"; pickedCharObj = null; renderHelper(); };
-        if (tI) tI.onclick = () => { SFX.click(); mode = "idiom"; pickedIdiom = null; renderHelper(); };
-        if (tB) tB.onclick = () => { SFX.click(); mode = "browse"; pickedCharObj = null; renderHelper(); };
+        if (tS) tS.onclick = () => { SFX.click(); mode = "search"; pickedCharObj = null; pickedCommonWord = null; activeFilterPanel = null; renderHelper(); };
+        if (tI) tI.onclick = () => { SFX.click(); mode = "idiom"; pickedIdiom = null; activeFilterPanel = null; renderHelper(); };
+        if (tB) tB.onclick = () => { SFX.click(); mode = "browse"; pickedCharObj = null; activeFilterPanel = null; renderHelper(); };
 
         // Search tab bindings
         const inp = document.getElementById("inp-zh-helper-q");
-        const goSearch = () => { if (inp) { queryTxt = inp.value; pickedCharObj = null; renderHelper(); } };
-        const btnGo = document.getElementById("btn-zh-go");
-        if (btnGo) btnGo.onclick = () => { SFX.click(); goSearch(); };
-        if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); goSearch(); } });
-        const btnClr = document.getElementById("btn-zh-clear");
-        if (btnClr) btnClr.onclick = () => { SFX.click(); queryTxt = ""; pickedCharObj = null; renderHelper(); };
-
-        // Idiom tab bindings
-        const inpI = document.getElementById("inp-idiom-q");
-        const goIdiomSearch = () => {
-          if (!inpI) return;
-          const v = inpI.value.trim();
-          idiomQuery = v;
-          pickedIdiom = null;
-          idiomCat = "";
-          if (!v) { onlineIdiomState = null; renderHelper(); return; }
-          if (idiomMap.has(v)) {
-            onlineIdiomState = null;
+        const runWordSearch = (val) => {
+          const v = String(val || "").trim();
+          queryTxt = v;
+          pickedCharObj = null;
+          pickedCommonWord = null;
+          activeFilterPanel = null;
+          showTeachFormFor = "";
+          if (!v || v.length === 1 || ensureZhPocketState().customDict[v] || commonWordMap.has(v) || idiomMap.has(v)) {
+            onlineWordState = null;
             renderHelper();
             return;
           }
+          const isZy = /[ㄅ-ㄩˊˇˋ˙]/.test(v);
+          const hasLocal = !isZy && (
+            allCommonWords.some(cw => cw[0].includes(v) || cw[3].includes(v)) ||
+            (db.words || []).some(w => w[3].includes(v) || w[4].includes(v)) ||
+            (db.chars || []).some(c => c[3].includes(v) || (c[5] && c[5].includes(v)))
+          );
+          if (!hasLocal && /^[\u4e00-\u9fff]{2,8}$/.test(v)) {
+            triggerOnlineWordFetch(v);
+          } else {
+            onlineWordState = null;
+            renderHelper();
+          }
+        };
+        const btnGo = document.getElementById("btn-zh-go");
+        if (btnGo) btnGo.onclick = () => { SFX.click(); if (inp) runWordSearch(inp.value); };
+        if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runWordSearch(inp.value); } });
+        const btnClr = document.getElementById("btn-zh-clear");
+        if (btnClr) btnClr.onclick = () => { SFX.click(); queryTxt = ""; pickedCharObj = null; pickedCommonWord = null; onlineWordState = null; activeFilterPanel = null; renderHelper(); };
+
+        // Idiom tab bindings
+        const inpI = document.getElementById("inp-idiom-q");
+        const goIdiomSearch = (rawV) => {
+          const v = String(rawV !== undefined ? rawV : (inpI ? inpI.value : "")).trim();
+          idiomQuery = v;
+          pickedIdiom = null;
+          idiomCat = "";
+          showTeachFormFor = "";
+          if (!v) { onlineIdiomState = null; renderHelper(); return; }
+          if (idiomMap.has(v)) { onlineIdiomState = null; renderHelper(); return; }
           const fuzzy = allIdioms.filter(it => it[0].includes(v) || it[3].includes(v) || it[2].includes(v));
           if (!fuzzy.length && v.length >= 2) {
             triggerOnlineIdiomFetch(v);
@@ -17488,37 +17831,130 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const btnIClr = document.getElementById("btn-idiom-clear");
         if (btnIClr) btnIClr.onclick = () => { SFX.click(); idiomQuery = ""; pickedIdiom = null; onlineIdiomState = null; renderHelper(); };
 
+        // Redirect from Idiom single-char to Word Search (PRESERVING exact typed char!)
+        document.querySelectorAll(".btn-switch-to-word").forEach(el => el.onclick = () => {
+          SFX.click();
+          const sw = el.getAttribute("data-switch-word") || "";
+          mode = "search";
+          runWordSearch(sw);
+        });
+
+        // Teach Purin (Scheme 2A) bindings
+        document.querySelectorAll(".btn-open-teach").forEach(el => el.onclick = () => {
+          SFX.click();
+          showTeachFormFor = el.getAttribute("data-teach-term") || "";
+          renderHelper();
+        });
+        const btnTeachCancel = document.getElementById("btn-teach-cancel");
+        if (btnTeachCancel) btnTeachCancel.onclick = () => { SFX.click(); showTeachFormFor = ""; renderHelper(); };
+        const btnTeachSave = document.getElementById("btn-teach-save");
+        if (btnTeachSave) btnTeachSave.onclick = () => {
+          SFX.click();
+          const term = btnTeachSave.getAttribute("data-save-term") || "";
+          const mInp = document.getElementById("inp-teach-meaning");
+          const eInp = document.getElementById("inp-teach-example");
+          const meaning = (mInp && mInp.value || "").trim();
+          const example = (eInp && eInp.value || "").trim();
+          if (!term || !meaning) {
+            if (mInp) { mInp.placeholder = "請先寫下白話意思再送出喔！"; mInp.focus(); }
+            return;
+          }
+          const st = ensureZhPocketState();
+          st.customDict[term] = { term, meaning, example, savedAt: Date.now() };
+          if (typeof saveState === "function") saveState();
+          showTeachFormFor = "";
+          mode = "search";
+          queryTxt = term;
+          onlineWordState = null;
+          if (typeof confetti === "function") confetti({ particleCount: 40, spread: 55, origin: { y: 0.6 } });
+          renderHelper();
+        };
+        document.querySelectorAll(".btn-del-custom").forEach(el => el.onclick = () => {
+          SFX.click();
+          const term = el.getAttribute("data-del-custom") || "";
+          const st = ensureZhPocketState();
+          delete st.customDict[term];
+          if (typeof saveState === "function") saveState();
+          queryTxt = "";
+          renderHelper();
+        });
+
+        // Save to Magic Chest toggle
+        document.querySelectorAll(".btn-save-zh-pocket").forEach(el => el.onclick = () => {
+          SFX.click();
+          const type = el.getAttribute("data-save-pocket-type") || "char";
+          const key = el.getAttribute("data-save-pocket-key") || "";
+          const zy = el.getAttribute("data-save-pocket-zy") || "";
+          const sub = el.getAttribute("data-save-pocket-sub") || "";
+          const isPoly = el.getAttribute("data-save-pocket-poly") === "1";
+          const added = toggleZhPocketItem({ type, key, title: key, zy, sub, isPoly });
+          if (added && typeof confetti === "function") confetti({ particleCount: 25, spread: 45, origin: { y: 0.6 } });
+          renderHelper();
+        });
+
+        // Browse tab (Scheme C hybrid dropdowns + prev/next + remember position)
+        const selGsem = document.getElementById("sel-zh-gsem");
+        if (selGsem) selGsem.onchange = () => {
+          SFX.click();
+          const parts = String(selGsem.value || "4_1").split("_");
+          selGrade = Number(parts[0]) || 4;
+          selSem = Number(parts[1]) || 1;
+          selLes = 1;
+          pickedCharObj = null;
+          activeFilterPanel = null;
+          persistBrowsePos();
+          renderHelper();
+        };
+        const selLesEl = document.getElementById("sel-zh-les");
+        if (selLesEl) selLesEl.onchange = () => {
+          SFX.click();
+          selLes = Number(selLesEl.value) || 1;
+          pickedCharObj = null;
+          activeFilterPanel = null;
+          persistBrowsePos();
+          renderHelper();
+        };
+        const btnPrevLes = document.getElementById("btn-zh-les-prev");
+        const btnNextLes = document.getElementById("btn-zh-les-next");
+        if (btnPrevLes || btnNextLes) {
+          const lesKeysNow = Object.keys(db.lessons || {})
+            .filter(k => k.startsWith(`${selGrade}_${selSem}_`))
+            .map(k => Number(k.split("_")[2]))
+            .sort((a, b) => a - b);
+          const ci = lesKeysNow.indexOf(selLes);
+          if (btnPrevLes) btnPrevLes.onclick = () => {
+            if (ci > 0) { SFX.click(); selLes = lesKeysNow[ci - 1]; pickedCharObj = null; persistBrowsePos(); renderHelper(); }
+          };
+          if (btnNextLes) btnNextLes.onclick = () => {
+            if (ci >= 0 && ci < lesKeysNow.length - 1) { SFX.click(); selLes = lesKeysNow[ci + 1]; pickedCharObj = null; persistBrowsePos(); renderHelper(); }
+          };
+        }
+        const btnOnlyP = document.getElementById("btn-zh-only-poly");
+        if (btnOnlyP) btnOnlyP.onclick = () => { SFX.click(); onlyPoly = !onlyPoly; pickedCharObj = null; renderHelper(); };
+
+        // Idiom & common word pickers
         const btnIdiomRoll = document.getElementById("btn-idiom-roll");
         if (btnIdiomRoll) btnIdiomRoll.onclick = () => { SFX.click(); dailyIdiomIdx = Math.floor(Math.random() * Math.max(1, allIdioms.length)); renderHelper(); };
         const btnIdiomBack = document.getElementById("btn-idiom-back");
         if (btnIdiomBack) btnIdiomBack.onclick = () => { SFX.click(); pickedIdiom = null; onlineIdiomState = null; renderHelper(); };
 
         document.querySelectorAll(".btn-idiom-cat").forEach(el => el.onclick = () => {
-          SFX.click();
-          idiomCat = el.getAttribute("data-idiom-cat") || "";
-          idiomQuery = "";
-          pickedIdiom = null;
-          onlineIdiomState = null;
-          renderHelper();
+          SFX.click(); idiomCat = el.getAttribute("data-idiom-cat") || ""; idiomQuery = ""; pickedIdiom = null; onlineIdiomState = null; renderHelper();
         });
         document.querySelectorAll(".btn-pick-idiom").forEach(el => el.onclick = () => {
-          SFX.click();
-          const k = el.getAttribute("data-pick-idiom") || "";
-          const found = idiomMap.get(k);
-          if (found) { pickedIdiom = found; renderHelper(); }
+          SFX.click(); const k = el.getAttribute("data-pick-idiom") || ""; const found = idiomMap.get(k); if (found) { pickedIdiom = found; renderHelper(); }
+        });
+        document.querySelectorAll(".btn-pick-cw").forEach(el => el.onclick = () => {
+          SFX.click(); const k = el.getAttribute("data-pick-cw") || ""; const found = commonWordMap.get(k); if (found) { mode = "search"; pickedCharObj = null; pickedCommonWord = found; renderHelper(); }
         });
         document.querySelectorAll(".btn-jump-idiom").forEach(el => el.onclick = () => {
-          SFX.click();
-          const k = el.getAttribute("data-jump-idiom") || "";
-          if (k) jumpToIdiom(k);
+          SFX.click(); const k = el.getAttribute("data-jump-idiom") || ""; if (k) jumpToIdiom(k);
         });
         document.querySelectorAll(".btn-online-idiom").forEach(el => el.onclick = () => {
-          SFX.click();
-          const k = el.getAttribute("data-online-idiom") || "";
-          if (k) { pickedIdiom = { onlineTerm: k }; triggerOnlineIdiomFetch(k); }
+          SFX.click(); const k = el.getAttribute("data-online-idiom") || ""; if (k) { pickedIdiom = { onlineTerm: k }; triggerOnlineIdiomFetch(k); }
         });
 
-        // Voice binding helper for both search & idiom tabs
+        // Voice binding helper
         const bindVoiceBtn = (btnId, targetInp, onSpoken) => {
           const bv = document.getElementById(btnId);
           if (!bv) return;
@@ -17548,29 +17984,20 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             };
           }
         };
-        bindVoiceBtn("btn-zh-voice", inp, (sp) => { queryTxt = sp; pickedCharObj = null; renderHelper(); });
-        bindVoiceBtn("btn-idiom-voice", inpI, (sp) => {
-          idiomQuery = sp;
-          pickedIdiom = null;
-          idiomCat = "";
-          if (idiomMap.has(sp)) { onlineIdiomState = null; renderHelper(); }
-          else {
-            const fuzzy = allIdioms.filter(it => it[0].includes(sp) || it[3].includes(sp));
-            if (!fuzzy.length && sp.length >= 2) triggerOnlineIdiomFetch(sp);
-            else { onlineIdiomState = null; renderHelper(); }
-          }
-        });
+        bindVoiceBtn("btn-zh-voice", inp, (sp) => runWordSearch(sp));
+        bindVoiceBtn("btn-idiom-voice", inpI, (sp) => goIdiomSearch(sp));
 
         const btnRoll = document.getElementById("btn-zh-roll-egg");
         if (btnRoll) btnRoll.onclick = () => { SFX.click(); surpriseIdx = Math.floor(Math.random() * Math.max(1, polyKeys.length)); renderHelper(); };
-
         const btnBack = document.getElementById("btn-zh-back-res");
-        if (btnBack) btnBack.onclick = () => { SFX.click(); pickedCharObj = null; renderHelper(); };
+        if (btnBack) btnBack.onclick = () => { SFX.click(); pickedCharObj = null; pickedCommonWord = null; activeFilterPanel = null; renderHelper(); };
 
         document.querySelectorAll(".btn-zh-pick").forEach(el => el.onclick = () => {
           SFX.click();
           const ch = el.getAttribute("data-pick-zh") || "";
           if (!ch) return;
+          activeFilterPanel = null;
+          pickedCommonWord = null;
           pickedCharObj = { ch, entry: findCharEntries(ch)[0] || null };
           if (SPECIAL_CHAR_EGGS[ch] && typeof confetti === "function") {
             confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
@@ -17581,13 +18008,71 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           const s = el.getAttribute("data-zh-say") || "";
           if (s && typeof speakText === "function") speakText(s, "zh-TW", 0.90);
         });
-        document.querySelectorAll(".btn-zh-g").forEach(el => el.onclick = () => { SFX.click(); selGrade = Number(el.getAttribute("data-zh-g")) || 4; selLes = 1; pickedCharObj = null; renderHelper(); });
-        document.querySelectorAll(".btn-zh-sem").forEach(el => el.onclick = () => { SFX.click(); selSem = Number(el.getAttribute("data-zh-sem")) || 1; selLes = 1; pickedCharObj = null; renderHelper(); });
-        document.querySelectorAll(".btn-zh-les").forEach(el => el.onclick = () => { SFX.click(); selLes = Number(el.getAttribute("data-zh-les")) || 1; pickedCharObj = null; renderHelper(); });
-        const btnOnlyP = document.getElementById("btn-zh-only-poly");
-        if (btnOnlyP) btnOnlyP.onclick = () => { SFX.click(); onlyPoly = !onlyPoly; pickedCharObj = null; renderHelper(); };
 
-        // Hydrate official MOE radical, non-radical strokes & total strokes (offline db.rs -> localStorage -> Moedict)
+        // Homophone & Radical lookup clicks
+        const btnCloseFP = document.getElementById("btn-close-filter-panel");
+        if (btnCloseFP) btnCloseFP.onclick = () => { SFX.click(); activeFilterPanel = null; renderHelper(); };
+        document.querySelectorAll(".btn-find-homophone").forEach(el => el.onclick = () => {
+          const zy = (el.getAttribute("data-find-zy") || el.textContent || "").trim();
+          if (!zy || zy === "—") return;
+          SFX.click();
+          const set = new Set();
+          (db.chars || []).forEach(c => { if (c[4] === zy) set.add(c[3]); });
+          Object.keys(db.poly || {}).forEach(k => {
+            if (getNormalizedPolyList(db, k).some(p => p.zy === zy)) set.add(k);
+          });
+          activeFilterPanel = { kind: "homophone", label: `唸「${zy}」的同音字`, chars: Array.from(set) };
+          renderHelper();
+        });
+
+        // Stroke order animation player (online on-demand + localStorage cache)
+        const btnStroke = document.getElementById("btn-zh-stroke-play");
+        if (btnStroke) {
+          btnStroke.onclick = () => {
+            SFX.click();
+            const sCh = btnStroke.getAttribute("data-stroke-ch") || "";
+            const stEl = document.getElementById("zh-stroke-status");
+            const boxEl = document.getElementById("zh-tianzige-box");
+            if (!sCh || !boxEl) return;
+            stopStrokeAnim();
+            if (stEl) { stEl.classList.remove("hidden"); stEl.textContent = "✍️ 正在載入筆順動畫…"; }
+            fetchHanziStrokeData(sCh).then(res => {
+              const curBox = document.getElementById("zh-tianzige-box");
+              const curSt = document.getElementById("zh-stroke-status");
+              if (!curBox) return;
+              if (res.status === "offline") {
+                if (curSt) curSt.textContent = "📡 這個字的筆順動畫需要連上網才能播放喔，連上網路看過一次就會自動存起來！";
+                return;
+              }
+              if (res.status !== "ok" || !res.data || !res.data.strokes) {
+                if (curSt) curSt.textContent = "🍮 這個字暫時沒有開源筆順動畫喔！";
+                return;
+              }
+              const strokes = res.data.strokes;
+              let step = 0;
+              const drawFrame = () => {
+                const bgPaths = strokes.map(d => `<path d="${d}" fill="#e7e5e4" />`).join("");
+                const donePaths = strokes.slice(0, step).map((d, i) => `<path d="${d}" fill="${i === step - 1 ? "#ec4899" : "#292524"}" />`).join("");
+                curBox.innerHTML = `<svg viewBox="0 0 1024 1024" class="w-full h-full"><g transform="scale(1, -1) translate(0, -900)">${bgPaths}${donePaths}</g></svg>`;
+                if (curSt) curSt.textContent = `✍️ 筆順播放中：第 ${Math.min(step, strokes.length)} / ${strokes.length} 畫（參考開源字庫，細部以課本為準）`;
+              };
+              step = 1;
+              drawFrame();
+              strokeAnimTimer = setInterval(() => {
+                if (!document.getElementById("zh-tianzige-box")) { stopStrokeAnim(); return; }
+                step += 1;
+                if (step > strokes.length) {
+                  stopStrokeAnim();
+                  if (curSt) curSt.textContent = `✅ 播完囉（共 ${strokes.length} 畫）！再點「✍️ 看筆順」可重播（參考開源字庫）`;
+                  return;
+                }
+                drawFrame();
+              }, 680);
+            });
+          };
+        }
+
+        // Hydrate official MOE radical, non-radical strokes & total strokes
         const strokeBar = document.getElementById("zh-moe-stroke-bar");
         if (strokeBar) {
           const mCh = strokeBar.getAttribute("data-moe-ch") || "";
@@ -17605,9 +18090,24 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               if (rEl) rEl.textContent = info.r ? (info.r + " 部") : "—";
               if (nEl) nEl.textContent = (info.n !== null && info.n !== undefined) ? (info.n + " 畫") : "—";
               if (cEl) cEl.textContent = (info.c !== null && info.c !== undefined) ? (info.c + " 畫") : "—";
+              const btnRad = document.getElementById("btn-find-radical");
+              if (btnRad && info.r) {
+                btnRad.onclick = () => {
+                  SFX.click();
+                  const rad = info.r;
+                  const set = new Set();
+                  const rsMap = (db && db.rs) || {};
+                  Object.keys(rsMap).forEach(k => { if (rsMap[k] && rsMap[k][0] === rad) set.add(k); });
+                  const mc = getMoedictCache();
+                  Object.keys(mc).forEach(k => { if (mc[k] && mc[k].r === rad) set.add(k); });
+                  activeFilterPanel = { kind: "radical", label: `「${rad}部」的同部首生字`, chars: Array.from(set) };
+                  renderHelper();
+                };
+              }
               const zyBadge = document.getElementById("zh-char-zy-badge");
               if (zyBadge && zyBadge.textContent.trim() === "—" && info.bops && info.bops.length) {
                 zyBadge.textContent = info.bops[0];
+                zyBadge.setAttribute("data-find-zy", info.bops[0]);
               }
               if (extraDefs && info.defs && info.defs.length && !barNow.parentElement.textContent.includes("課本相關語詞")) {
                 extraDefs.classList.remove("hidden");
@@ -17646,7 +18146,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           });
         }
       };
-      renderHelper();
+
+      // If opened directly with an online idiom target, kick off fetch
+      if (pickedIdiom && pickedIdiom.onlineTerm) {
+        triggerOnlineIdiomFetch(pickedIdiom.onlineTerm);
+      } else {
+        renderHelper();
+      }
     }
 
     // ====== 🎒 v6.5.6 魔法生字口袋 ＋ 布丁狗一起玩 ＋ 小屋活背景伴讀引擎 ======
@@ -17893,7 +18399,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             container.innerHTML = `
               <div class="p-5 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-xl text-center space-y-3">
                 <div class="text-5xl">🎉👑</div>
-                <div class="text-lg font-black text-amber-900">魔法口袋全清空！</div>
+                <div class="text-lg font-black text-amber-900">英語小口袋全清空！</div>
                 <div class="text-sm font-bold text-stone-600">太神啦！你把口袋裡的難字全部收服畢業囉！</div>
                 <button id="btn-pq-empty-close" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 text-white text-base font-black shadow">✨ 開心收工</button>
               </div>`;
@@ -18214,6 +18720,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       mountQuizInto(box, closeOv);
     }
 
+    // ====== 🎁 v6.6.4 魔法寶箱（🔤 英語小口袋 ｜ 📒 國語小詞本 ＋ 1分鐘破音字＆成語快閃挑戰） ======
     function openMagicPocketModal(opts = {}) {
       const fromCottage = !!opts.fromCottage;
       const dj = ensureEnglishDojoState();
@@ -18226,6 +18733,16 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         if (pocketRadioTimer) { clearTimeout(pocketRadioTimer); pocketRadioTimer = null; }
       };
 
+      let savedTab = "en";
+      try { const t = localStorage.getItem(CHEST_LAST_TAB_KEY); if (t === "en" || t === "zh") savedTab = t; } catch (e) {}
+      let activeTab = (opts.initialTab === "zh" || opts.initialTab === "en") ? opts.initialTab : savedTab;
+      let mpHideZh = false;
+      const mpPeekSet = new Set();
+      let zhFilter = "all"; // "all" | "char" | "phrase"
+      let zhHideHint = false;
+      const zhPeekSet = new Set();
+      let zhQuizState = null; // { qs: [...], idx: 0, score: 0, answered: null, done: false }
+
       const ov = document.createElement("div");
       ov.id = "magic-pocket-overlay";
       ov.className = "fixed inset-0 z-[9998] bg-black/45 flex items-end sm:items-center justify-center p-2 sm:p-4";
@@ -18234,102 +18751,332 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const closePocket = () => {
         stopPocketRadio();
         if (ov && ov.parentNode) ov.remove();
-        const cntBadge = document.getElementById("cottage-pocket-cnt");
-        if (cntBadge) { const _pc = (ensureEnglishDojoState().pocket || []).length; cntBadge.textContent = String(_pc); cntBadge.classList.toggle("hidden", _pc <= 0); }
+        updateMagicChestBadge();
         const dojoPocketBtn = document.getElementById("btn-dojo-open-magic-pocket");
-        if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 口袋(${(ensureEnglishDojoState().pocket || []).length})`;
+        if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 小口袋(${(ensureEnglishDojoState().pocket || []).length})`;
       };
 
-      let mpHideZh = false;
-      const mpPeekSet = new Set();
+      const startZhMiniQuiz = async () => {
+        let db = window.SANRIO_ZH_HELPER || null;
+        if (!db && typeof loadZhHelperBank === "function") {
+          try { db = await loadZhHelperBank(); } catch (e) { db = null; }
+        }
+        const qs = [];
+        const zhList = ensureZhPocketState().list || [];
+        const allIdioms = (db && Array.isArray(db.idioms)) ? db.idioms : [];
+        const polyEntries = db && db.poly ? Object.keys(db.poly) : [];
+
+        // 1. Prioritize saved Chinese items for quiz questions
+        const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+        for (const item of shuffle(zhList)) {
+          if (qs.length >= 3) break;
+          if (item.type === "char" && db && db.poly && db.poly[item.key]) {
+            const plist = getNormalizedPolyList(db, item.key);
+            if (plist.length >= 2) {
+              const target = plist[Math.floor(Math.random() * plist.length)];
+              const firstWord = String(target.ex || "").split(/[、,，\s]/)[0] || item.key;
+              const wrongZys = shuffle(plist.filter(x => x.zy !== target.zy).map(x => x.zy));
+              const optsPool = shuffle([target.zy, ...wrongZys.slice(0, 3)]);
+              qs.push({
+                tag: "⚡ 破音字挑戰",
+                prompt: `「${firstWord}」裡面的「${item.key}」要怎麼唸？`,
+                options: optsPool,
+                answer: target.zy,
+                explain: `${target.zy}：${target.ex}`,
+                pocketType: "char",
+                pocketKey: item.key
+              });
+            }
+          } else if (item.type === "idiom" && allIdioms.length >= 4) {
+            const found = allIdioms.find(it => it[0] === item.key);
+            if (found) {
+              const dists = shuffle(allIdioms.filter(it => it[0] !== found[0])).slice(0, 3).map(x => x[0]);
+              qs.push({
+                tag: "📜 成語挑戰",
+                prompt: `哪一句成語的意思是：「${found[3]}」？`,
+                options: shuffle([found[0], ...dists]),
+                answer: found[0],
+                explain: `${found[0]}（${found[1]}）：${found[4]}`,
+                pocketType: "idiom",
+                pocketKey: item.key
+              });
+            }
+          }
+        }
+        // 2. Fill up to 5 questions with curated MOE polyphones & idioms
+        const poolPoly = shuffle(polyEntries);
+        for (const ch of poolPoly) {
+          if (qs.length >= 3) break;
+          const plist = getNormalizedPolyList(db, ch);
+          if (plist.length < 2) continue;
+          const target = plist[Math.floor(Math.random() * plist.length)];
+          const firstWord = String(target.ex || "").split(/[、,，\s]/)[0] || ch;
+          if (qs.some(q => q.prompt.includes(firstWord))) continue;
+          const extras = ["ㄅㄚ", "ㄇㄚˇ", "ㄌㄜˋ", "ㄒㄧㄥˊ", "ㄏㄤˊ", "ㄓㄨㄥˋ", "ㄉㄠˋ", "ㄔㄤˊ"];
+          const wrong = shuffle([...plist.filter(x => x.zy !== target.zy).map(x => x.zy), ...extras.filter(z => z !== target.zy)]).slice(0, 3);
+          const uniqOpts = [...new Set([target.zy, ...wrong])].slice(0, 4);
+          qs.push({
+            tag: "⚡ 破音字挑戰",
+            prompt: `「${firstWord}」裡面的「${ch}」要怎麼唸？`,
+            options: shuffle(uniqOpts),
+            answer: target.zy,
+            explain: plist.map(p => `${p.zy}(${p.ex})`).join(" ／ "),
+            pocketType: "char",
+            pocketKey: ch
+          });
+        }
+        const poolIdiom = shuffle(allIdioms);
+        for (const it of poolIdiom) {
+          if (qs.length >= 5) break;
+          if (qs.some(q => q.answer === it[0])) continue;
+          const dists = shuffle(allIdioms.filter(x => x[0] !== it[0])).slice(0, 3).map(x => x[0]);
+          qs.push({
+            tag: "📜 成語挑戰",
+            prompt: `哪一句成語的意思是：「${it[3]}」？`,
+            options: shuffle([it[0], ...dists]),
+            answer: it[0],
+            explain: `${it[0]}：${it[4]}`,
+            pocketType: "idiom",
+            pocketKey: it[0]
+          });
+        }
+        if (!qs.length) return;
+        zhQuizState = { qs, idx: 0, score: 0, answered: null, done: false };
+        renderPocket();
+      };
+
       const renderPocket = () => {
-        const list = getPocketVocabObjects();
-        const overCap = list.length > 20;
-        ov.innerHTML = `
-          <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl overflow-hidden">
-            <div class="px-4 py-3 bg-gradient-to-r from-amber-200 via-yellow-100 to-pink-100 border-b-2 border-dashed border-amber-300 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
-                <div class="min-w-0">
-                  <div class="text-sm sm:text-base font-black text-amber-950 truncate">🎒 布丁魔法生字口袋</div>
-                  <div class="text-[11px] font-bold text-amber-800">${list.length ? `裝了 ${list.length} 顆待收服的單字寶石！` : "口袋空空的，好棒！"}</div>
-                </div>
+        const enList = getPocketVocabObjects();
+        const zhState = ensureZhPocketState();
+        const zhAll = zhState.list || [];
+        const zhFiltered = zhAll.filter(x => {
+          if (zhFilter === "char") return x.type === "char";
+          if (zhFilter === "phrase") return x.type !== "char";
+          return true;
+        });
+        const zhUnmastered = zhAll.filter(x => (x.mastery || 0) < 3).length;
+        const overCap = enList.length > 20;
+
+        let bodyHtml = "";
+        if (activeTab === "en") {
+          bodyHtml = `
+            ${overCap ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-black text-rose-700">🍮 布丁狗提醒：英語小口袋裝超過 20 個字囉！先玩幾題收服畢業吧～</div>` : ""}
+            ${enList.length ? `
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-mp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-sm font-black shadow-sm whitespace-nowrap">🎮 ${fromCottage ? "找小夥伴玩！" : "跟布丁狗玩！"}</button>
+                <button id="btn-mp-radio" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-black shadow-sm whitespace-nowrap">📻 幫我全部唸</button>
               </div>
-              <button id="btn-mp-close" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-amber-300 text-amber-900 text-xs font-black shrink-0">收起口袋</button>
-            </div>
-            <div class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
-              ${overCap ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-black text-rose-700">🍮 布丁狗提醒：口袋裝超過 20 個字囉！先玩幾題收服畢業吧～</div>` : ""}
-              ${list.length ? `
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <span class="text-[11px] font-bold text-stone-500">💡 點單字發音${mpHideZh ? "＋偷看中文" : ""}，集滿 ⭐⭐⭐ 畢業！</span>
+                <button id="btn-mp-mask-zh" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${mpHideZh ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${mpHideZh ? "👀 顯示中文" : "🙈 遮中文自測"}</button>
+              </div>
+              <div class="space-y-2">
+                ${[...enList].sort((a, b) => ((dj.pocketMastery[a.en] || 0) >= 3 ? 1 : 0) - ((dj.pocketMastery[b.en] || 0) >= 3 ? 1 : 0)).map((v, i) => {
+                  const st = Math.min(3, dj.pocketMastery[v.en] || 0);
+                  const isMastered = st >= 3;
+                  const rawSyl = getPocketMiniSyllables(v.en, v.phonics).replace(/^[👏🎵]\s*/, "");
+                  const showZh = !mpHideZh || mpPeekSet.has(v.en);
+                  const cardTint = isMastered ? "border-emerald-300 bg-emerald-50/45" : (st >= 1 ? "border-amber-300 bg-amber-50/55" : "border-amber-200 bg-white");
+                  const statusRight = isMastered
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black whitespace-nowrap shrink-0">🎓 已收服</span>`
+                    : `<span class="text-xs font-black text-amber-500 tracking-tight whitespace-nowrap shrink-0">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>`;
+                  return `
+                    <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row px-3 py-2.5 rounded-2xl border-2 ${cardTint} space-y-1.5">
+                      <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word flex items-center justify-between gap-2 cursor-pointer">
+                        <div class="flex items-baseline gap-1.5 min-w-0 truncate">
+                          <span class="text-base leading-none shrink-0">${v.icon || "🔤"}</span>
+                          <span class="text-base font-black text-stone-800 truncate">${escapeHtmlSafe(v.en)}</span>
+                          ${rawSyl ? `<span class="text-[11px] font-bold text-slate-400 truncate">${escapeHtmlSafe(rawSyl)}</span>` : ""}
+                        </div>
+                        ${statusRight}
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word text-xs sm:text-sm font-bold text-stone-600 truncate cursor-pointer flex-1 min-w-0">
+                          ${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg text-xs">🙈 點卡片偷看</span>`}
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-btn-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                          <button type="button" data-mp-slow="${escapeHtmlSafe(v.en)}" class="mp-btn-slow w-8 h-8 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
+                          <button type="button" data-mp-del="${escapeHtmlSafe(v.en)}" title="移出小口袋" class="mp-btn-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+                        </div>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            ` : `
+              <div class="py-8 text-center space-y-2">
+                <div class="text-4xl">🎉✨</div>
+                <div class="text-sm font-black text-amber-900">英語小口袋清空！你把難字全都收服啦！</div>
+                <div class="text-xs font-bold text-stone-500">在英文練功房或冒險答題時點「⭐ 收進口袋」，單字就會飛進魔法寶箱喔～</div>
+              </div>
+            `}`;
+        } else if (zhQuizState) {
+          // 5-Question Chinese Mini-Quiz inside Magic Chest!
+          if (zhQuizState.done) {
+            bodyHtml = `
+              <div class="py-6 px-3 text-center space-y-3 rounded-3xl bg-gradient-to-b from-amber-50 to-pink-50 border-2 border-amber-300">
+                <div class="text-4xl">🎉🍮</div>
+                <div class="text-lg font-black text-amber-950">小挑戰完成！答對 ${zhQuizState.score} / ${zhQuizState.qs.length} 題！</div>
+                <div class="text-xs font-bold text-stone-600">每次輕鬆玩 1 分鐘，破音字和成語就會越記越牢喔～</div>
+                <div class="flex items-center justify-center gap-2 pt-1">
+                  <button id="btn-zhq-again" type="button" class="sanrio-btn px-4 py-2 rounded-full bg-pink-500 text-white text-xs font-black">🎲 再玩 5 題</button>
+                  <button id="btn-zhq-exit" type="button" class="sanrio-btn px-4 py-2 rounded-full bg-white border-2 border-amber-300 text-amber-900 text-xs font-black">📒 回國語小詞本</button>
+                </div>
+              </div>`;
+          } else {
+            const cur = zhQuizState.qs[zhQuizState.idx];
+            const ans = zhQuizState.answered;
+            bodyHtml = `
+              <div class="p-3.5 rounded-3xl bg-white border-2 border-pink-300 space-y-3">
+                <div class="flex items-center justify-between text-xs font-black">
+                  <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800">${escapeHtmlSafe(cur.tag)}</span>
+                  <span class="text-amber-900">第 ${zhQuizState.idx + 1} / ${zhQuizState.qs.length} 題</span>
+                </div>
+                <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(cur.prompt)}</div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button id="btn-mp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-sm font-black shadow-sm whitespace-nowrap">🎮 ${fromCottage ? "找小夥伴玩！" : "跟布丁狗玩！"}</button>
-                  <button id="btn-mp-radio" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-black shadow-sm whitespace-nowrap">📻 幫我全部唸</button>
+                  ${cur.options.map(op => {
+                    let cls = "bg-amber-50 hover:bg-amber-100 border-amber-300 text-stone-800";
+                    if (ans !== null) {
+                      if (op === cur.answer) cls = "bg-emerald-500 border-emerald-600 text-white";
+                      else if (op === ans) cls = "bg-rose-400 border-rose-500 text-white";
+                      else cls = "bg-stone-100 border-stone-200 text-stone-400";
+                    }
+                    return `<button type="button" data-zhq-opt="${escapeHtmlSafe(op)}" ${ans !== null ? "disabled" : ""} class="btn-zhq-opt sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-sm font-black ${cls}">${escapeHtmlSafe(op)}</button>`;
+                  }).join("")}
                 </div>
-                <div class="flex items-center justify-between gap-2 px-0.5">
-                  <span class="text-[11px] font-bold text-stone-500">💡 點單字發音${mpHideZh ? "＋偷看中文" : ""}，集滿 ⭐⭐⭐ 畢業！</span>
-                  <button id="btn-mp-mask-zh" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${mpHideZh ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${mpHideZh ? "👀 顯示中文" : "🙈 遮中文自測"}</button>
-                </div>
-                <div class="space-y-2">
-                  ${[...list].sort((a, b) => {
-                    const sa = (dj.pocketMastery[a.en] || 0) >= 3 ? 1 : 0;
-                    const sb = (dj.pocketMastery[b.en] || 0) >= 3 ? 1 : 0;
-                    return sa - sb;
-                  }).map((v, i) => {
-                    const st = Math.min(3, dj.pocketMastery[v.en] || 0);
-                    const isMastered = st >= 3;
-                    const rawSyl = getPocketMiniSyllables(v.en, v.phonics).replace(/^[👏🎵]\s*/, "");
-                    const showZh = !mpHideZh || mpPeekSet.has(v.en);
-                    const cardTint = isMastered ? "border-emerald-300 bg-emerald-50/45" : (st >= 1 ? "border-amber-300 bg-amber-50/55" : "border-amber-200 bg-white");
-                    const statusRight = isMastered
-                      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black whitespace-nowrap shrink-0">🎓 已收服</span>`
-                      : `<span class="text-xs font-black text-amber-500 tracking-tight whitespace-nowrap shrink-0">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>`;
+                ${ans !== null ? `
+                  <div class="p-2.5 rounded-2xl ${ans === cur.answer ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-amber-50 border-amber-200 text-amber-950"} border text-xs font-bold leading-relaxed">
+                    ${ans === cur.answer ? "🌟 答對了！" : "🍮 差一點點喔！"} ${escapeHtmlSafe(cur.explain)}
+                  </div>
+                  <button id="btn-zhq-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white text-sm font-black">${zhQuizState.idx + 1 >= zhQuizState.qs.length ? "🎉 看成績！" : "下一題 →"}</button>
+                ` : `<button id="btn-zhq-exit" type="button" class="text-[11px] font-black text-stone-400 underline">先回國語小詞本</button>`}
+              </div>`;
+          }
+        } else {
+          // 📒 國語小詞本 tab
+          bodyHtml = `
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-zhp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-sm font-black shadow-sm whitespace-nowrap">🎮 找小夥伴玩！</button>
+              <button id="btn-zhp-radio" type="button" ${!zhFiltered.length ? "disabled" : ""} class="sanrio-btn py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-black shadow-sm whitespace-nowrap disabled:opacity-40">📻 幫我全部唸</button>
+            </div>
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1">
+                <button type="button" data-zhf="all" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="all" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">全部(${zhAll.length})</button>
+                <button type="button" data-zhf="char" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="char" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">🔤 生字破音</button>
+                <button type="button" data-zhf="phrase" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="phrase" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">📜 成語詞語</button>
+              </div>
+              <button id="btn-zhp-mask" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${zhHideHint ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${zhHideHint ? "👀 顯示提示" : "🙈 遮提示自測"}</button>
+            </div>
+            ${zhFiltered.length ? `
+              <div class="space-y-2">
+                ${[...zhFiltered].sort((a, b) => ((a.mastery || 0) >= 3 ? 1 : 0) - ((b.mastery || 0) >= 3 ? 1 : 0)).map((item, i) => {
+                  const st = Math.min(3, item.mastery || 0);
+                  const isMastered = st >= 3;
+                  const pk = `${item.type}:${item.key}`;
+                  const showHint = !zhHideHint || zhPeekSet.has(pk);
+                  const cardTint = isMastered ? "border-emerald-300 bg-emerald-50/45" : (st >= 1 ? "border-amber-300 bg-amber-50/55" : "border-amber-200 bg-white");
+                  const statusRight = isMastered
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black whitespace-nowrap shrink-0">🎓 已收服</span>`
+                    : `<span class="text-xs font-black text-amber-500 tracking-tight whitespace-nowrap shrink-0">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>`;
+                  const speakStr = item.type === "char" ? `${item.key}，${item.sub || ""}` : `${item.key}。${item.sub || ""}`;
+                  if (item.type === "char") {
                     return `
-                      <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row px-3 py-2.5 rounded-2xl border-2 ${cardTint} space-y-1.5">
-                        <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word flex items-center justify-between gap-2 cursor-pointer">
-                          <div class="flex items-baseline gap-1.5 min-w-0 truncate">
-                            <span class="text-base leading-none shrink-0">${v.icon || "🔤"}</span>
-                            <span class="text-base font-black text-stone-800 truncate">${escapeHtmlSafe(v.en)}</span>
-                            ${rawSyl ? `<span class="text-[11px] font-bold text-slate-400 truncate">${escapeHtmlSafe(rawSyl)}</span>` : ""}
+                      <div id="zhp-row-${i}" data-zhp-say="${escapeHtmlSafe(speakStr)}" class="zhp-row px-3 py-2.5 rounded-2xl border-2 ${cardTint} space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <div data-zhp-open-type="char" data-zhp-open-key="${escapeHtmlSafe(item.key)}" class="btn-zhp-open flex items-center gap-2.5 min-w-0 cursor-pointer flex-1">
+                            <div class="zh-tianzige w-11 h-11 rounded-xl border-2 border-amber-300 flex items-center justify-center text-2xl font-black text-stone-800 shrink-0" style="font-family:'BiauKai','DFKai-SB','Kaiti TC',serif;">${escapeHtmlSafe(item.key)}</div>
+                            <div class="min-w-0">
+                              <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-black text-pink-700">${showHint ? escapeHtmlSafe(item.zy || "—") : "🙈"}</span>
+                                ${item.isPoly ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">⚡破音</span>` : ""}
+                              </div>
+                              <div class="text-xs font-bold text-stone-600 truncate">${showHint ? escapeHtmlSafe(item.sub || "點我查看筆順與造詞") : "點提示偷看"}</div>
+                            </div>
                           </div>
                           ${statusRight}
                         </div>
                         <div class="flex items-center justify-between gap-2">
-                          <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word text-xs sm:text-sm font-bold text-stone-600 truncate cursor-pointer flex-1 min-w-0">
-                            ${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg text-xs">🙈 點卡片偷看</span>`}
-                          </div>
+                          <button type="button" data-zhp-peek="${escapeHtmlSafe(pk)}" class="btn-zhp-peek text-[11px] font-bold text-amber-700">${zhHideHint ? (showHint ? "🙈 再遮起來" : "👀 偷看注音與例詞") : "📖 點字看筆順詳解"}</button>
                           <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-btn-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
-                            <button type="button" data-mp-slow="${escapeHtmlSafe(v.en)}" class="mp-btn-slow w-8 h-8 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
-                            <button type="button" data-mp-del="${escapeHtmlSafe(v.en)}" title="移出口袋" class="mp-btn-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+                            <button type="button" data-zhp-say="${escapeHtmlSafe(speakStr)}" class="btn-zhp-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                            <button type="button" data-zhp-del-type="char" data-zhp-del-key="${escapeHtmlSafe(item.key)}" class="btn-zhp-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
                           </div>
                         </div>
                       </div>`;
-                  }).join("")}
+                  }
+                  return `
+                    <div id="zhp-row-${i}" data-zhp-say="${escapeHtmlSafe(speakStr)}" class="zhp-row px-3 py-2.5 rounded-2xl border-2 ${cardTint} space-y-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <div data-zhp-open-type="${escapeHtmlSafe(item.type)}" data-zhp-open-key="${escapeHtmlSafe(item.key)}" class="btn-zhp-open flex items-center gap-1.5 min-w-0 cursor-pointer flex-1">
+                          <span class="px-1.5 py-0.5 rounded-full ${item.type==="idiom" ? "bg-pink-100 text-pink-800" : "bg-sky-100 text-sky-800"} text-[10px] font-black shrink-0">${item.type==="idiom" ? "成語" : "詞語"}</span>
+                          <span class="text-base font-black text-stone-800 truncate">${escapeHtmlSafe(item.key)}</span>
+                        </div>
+                        ${statusRight}
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <div data-zhp-peek="${escapeHtmlSafe(pk)}" class="btn-zhp-peek text-xs font-bold text-stone-600 truncate flex-1 cursor-pointer">
+                          ${showHint ? escapeHtmlSafe(item.sub || "") : `<span class="text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg">🙈 點這裡偷看意思</span>`}
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" data-zhp-say="${escapeHtmlSafe(speakStr)}" class="btn-zhp-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                          <button type="button" data-zhp-del-type="${escapeHtmlSafe(item.type)}" data-zhp-del-key="${escapeHtmlSafe(item.key)}" class="btn-zhp-del w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+                        </div>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            ` : `
+              <div class="py-7 text-center space-y-2">
+                <div class="text-4xl">📒✨</div>
+                <div class="text-sm font-black text-amber-900">國語小詞本還是空的喔！</div>
+                <div class="text-xs font-bold text-stone-500">在布丁狗生字＆成語小助手裡按「⭐ 收進寶箱」，就能收進這裡複習；也可以直接點上方「🎮 找小夥伴玩！」練 5 題破音字＆成語喔！</div>
+              </div>
+            `}`;
+        }
+
+        ov.innerHTML = `
+          <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-gradient-to-r from-amber-200 via-yellow-100 to-pink-100 border-b-2 border-dashed border-amber-300 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 flex items-center justify-center overflow-hidden shrink-0"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain" /></div>
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base font-black text-amber-950 truncate">✨ 魔法寶箱</div>
+                  <div class="text-[11px] font-bold text-amber-800">${activeTab==="en" ? (enList.length ? `英語小口袋裝了 ${enList.length} 顆單字寶石！` : "英語小口袋空空的，好棒！") : (zhUnmastered ? `國語小詞本有 ${zhUnmastered} 筆待收服寶藏！` : "隨時都能找小夥伴玩破音字＆成語！")}</div>
                 </div>
-              ` : `
-                <div class="py-8 text-center space-y-2">
-                  <div class="text-4xl">🎉🎒</div>
-                  <div class="text-sm font-black text-amber-900">口袋清空！你把難字全都收服啦！</div>
-                  <div class="text-xs font-bold text-stone-500">在英文練功房或冒險答題時點「⭐ 收進口袋」，單字就會飛進這裡喔～</div>
-                </div>
-              `}
+              </div>
+              <button id="btn-mp-close" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-amber-300 text-amber-900 text-xs font-black shrink-0">收起寶箱</button>
+            </div>
+            <div class="px-3.5 pt-3 pb-1 grid grid-cols-2 gap-2 shrink-0">
+              <button id="btn-chest-tab-en" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 ${activeTab==="en" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">🔤 英語小口袋 (${enList.length})</button>
+              <button id="btn-chest-tab-zh" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 ${activeTab==="zh" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">📒 國語小詞本 (${zhAll.length})</button>
+            </div>
+            <div class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
+              ${bodyHtml}
             </div>
           </div>`;
 
         ov.querySelector("#btn-mp-close").onclick = closePocket;
         ov.onclick = (ev) => { if (ev.target === ov) closePocket(); };
+
+        const tabEn = ov.querySelector("#btn-chest-tab-en");
+        const tabZh = ov.querySelector("#btn-chest-tab-zh");
+        if (tabEn) tabEn.onclick = () => { SFX.click(); stopPocketRadio(); activeTab = "en"; zhQuizState = null; try { localStorage.setItem(CHEST_LAST_TAB_KEY, "en"); } catch (e) {} renderPocket(); };
+        if (tabZh) tabZh.onclick = () => { SFX.click(); stopPocketRadio(); activeTab = "zh"; try { localStorage.setItem(CHEST_LAST_TAB_KEY, "zh"); } catch (e) {} renderPocket(); };
+
+        // English tab bindings
         const playBtn = ov.querySelector("#btn-mp-play");
         if (playBtn) playBtn.onclick = () => {
-          SFX.click();
-          stopPocketRadio();
+          SFX.click(); stopPocketRadio();
           if (ov && ov.parentNode) ov.remove();
           openPurinPlayQuizModal({
-            words: list,
+            words: enList,
             grade: (typeof CLOUD_GRADE === "number" ? CLOUD_GRADE : 4),
             mode: "pocket",
             inCottage: fromCottage,
             onClose: () => {
+              updateMagicChestBadge();
               const dojoPocketBtn = document.getElementById("btn-dojo-open-magic-pocket");
-              if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 口袋(${(ensureEnglishDojoState().pocket || []).length})`;
+              if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 小口袋(${(ensureEnglishDojoState().pocket || []).length})`;
             }
           });
         };
@@ -18348,14 +19095,12 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           let idx = 0;
           const next = () => {
             if (idx >= rows.length || !document.getElementById("magic-pocket-overlay")) {
-              stopPocketRadio();
-              radioBtn.textContent = "📻 幫我全部唸";
+              stopPocketRadio(); radioBtn.textContent = "📻 幫我全部唸";
               rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
               return;
             }
             rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
-            const r = rows[idx];
-            r.classList.add("ring-2", "ring-pink-400");
+            const r = rows[idx]; r.classList.add("ring-2", "ring-pink-400");
             const w = r.getAttribute("data-mp-en") || "";
             if (w && typeof speakText === "function") speakText(w, "en-US", 0.88);
             idx += 1;
@@ -18368,10 +19113,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         ov.querySelectorAll(".mp-tap-word").forEach(el => el.onclick = () => {
           const w = el.getAttribute("data-mp-say") || "";
           if (w && typeof speakText === "function") speakText(w, "en-US", 0.88);
-          if (mpHideZh && w) {
-            if (mpPeekSet.has(w)) mpPeekSet.delete(w); else mpPeekSet.add(w);
-            renderPocket();
-          }
+          if (mpHideZh && w) { if (mpPeekSet.has(w)) mpPeekSet.delete(w); else mpPeekSet.add(w); renderPocket(); }
         });
         ov.querySelectorAll(".mp-btn-say").forEach(el => el.onclick = () => {
           const w = el.getAttribute("data-mp-say") || "";
@@ -18387,8 +19129,110 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           dj.pocket = (dj.pocket || []).filter(x => x && x.en !== w);
           delete dj.pocketMastery[w];
           saveState();
+          updateMagicChestBadge();
           renderPocket();
         });
+
+        // Chinese tab & quiz bindings
+        const btnZhPlay = ov.querySelector("#btn-zhp-play");
+        if (btnZhPlay) btnZhPlay.onclick = () => { SFX.click(); stopPocketRadio(); startZhMiniQuiz(); };
+        const btnZhRadio = ov.querySelector("#btn-zhp-radio");
+        if (btnZhRadio) btnZhRadio.onclick = () => {
+          SFX.click();
+          if (pocketRadioTimer) {
+            stopPocketRadio();
+            btnZhRadio.textContent = "📻 幫我全部唸";
+            ov.querySelectorAll(".zhp-row").forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
+            return;
+          }
+          const rows = Array.from(ov.querySelectorAll(".zhp-row"));
+          if (!rows.length) return;
+          btnZhRadio.textContent = "⏹️ 停止連唸";
+          let idx = 0;
+          const next = () => {
+            if (idx >= rows.length || !document.getElementById("magic-pocket-overlay")) {
+              stopPocketRadio(); btnZhRadio.textContent = "📻 幫我全部唸";
+              rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
+              return;
+            }
+            rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
+            const r = rows[idx]; r.classList.add("ring-2", "ring-pink-400");
+            const s = r.getAttribute("data-zhp-say") || "";
+            if (s && typeof speakText === "function") speakText(s, "zh-TW", 0.90);
+            idx += 1;
+            pocketRadioTimer = setTimeout(next, 2800);
+          };
+          next();
+        };
+        ov.querySelectorAll(".btn-zhp-filter").forEach(el => el.onclick = () => { SFX.click(); zhFilter = el.getAttribute("data-zhf") || "all"; renderPocket(); });
+        const btnZhMask = ov.querySelector("#btn-zhp-mask");
+        if (btnZhMask) btnZhMask.onclick = () => { SFX.click(); zhHideHint = !zhHideHint; zhPeekSet.clear(); renderPocket(); };
+        ov.querySelectorAll(".btn-zhp-peek").forEach(el => el.onclick = () => {
+          const pk = el.getAttribute("data-zhp-peek") || "";
+          if (!zhHideHint || !pk) return;
+          SFX.click();
+          if (zhPeekSet.has(pk)) zhPeekSet.delete(pk); else zhPeekSet.add(pk);
+          renderPocket();
+        });
+        ov.querySelectorAll(".btn-zhp-say").forEach(el => el.onclick = () => {
+          const s = el.getAttribute("data-zhp-say") || "";
+          if (s && typeof speakText === "function") speakText(s, "zh-TW", 0.90);
+        });
+        ov.querySelectorAll(".btn-zhp-del").forEach(el => el.onclick = () => {
+          SFX.click();
+          const tp = el.getAttribute("data-zhp-del-type") || "";
+          const ky = el.getAttribute("data-zhp-del-key") || "";
+          state.zhPocket = (state.zhPocket || []).filter(x => !(x && x.type === tp && x.key === ky));
+          saveState();
+          updateMagicChestBadge();
+          renderPocket();
+        });
+        ov.querySelectorAll(".btn-zhp-open").forEach(el => el.onclick = () => {
+          SFX.click();
+          const tp = el.getAttribute("data-zhp-open-type") || "char";
+          const ky = el.getAttribute("data-zhp-open-key") || "";
+          stopPocketRadio();
+          if (ov && ov.parentNode) ov.remove();
+          if (typeof openZhHelperModal === "function") {
+            if (tp === "idiom") openZhHelperModal({ fromCottage, initialMode: "idiom", initialIdiom: ky });
+            else if (tp === "word") openZhHelperModal({ fromCottage, initialMode: "search", initialQuery: ky, initialCommonWord: ky });
+            else openZhHelperModal({ fromCottage, initialMode: "search", initialQuery: ky });
+          }
+        });
+        ov.querySelectorAll(".btn-zhq-opt").forEach(el => el.onclick = () => {
+          if (!zhQuizState || zhQuizState.answered !== null) return;
+          const pick = el.getAttribute("data-zhq-opt") || "";
+          const cur = zhQuizState.qs[zhQuizState.idx];
+          zhQuizState.answered = pick;
+          if (pick === cur.answer) {
+            SFX.correct && SFX.correct();
+            zhQuizState.score += 1;
+            const hit = (state.zhPocket || []).find(x => x && x.type === cur.pocketType && x.key === cur.pocketKey);
+            if (hit) {
+              hit.mastery = Math.min(3, (hit.mastery || 0) + 1);
+              saveState();
+              updateMagicChestBadge();
+            }
+          } else {
+            SFX.wrong && SFX.wrong();
+          }
+          renderPocket();
+        });
+        const btnZhqNext = ov.querySelector("#btn-zhq-next");
+        if (btnZhqNext) btnZhqNext.onclick = () => {
+          SFX.click();
+          zhQuizState.idx += 1;
+          zhQuizState.answered = null;
+          if (zhQuizState.idx >= zhQuizState.qs.length) {
+            zhQuizState.done = true;
+            if (zhQuizState.score >= 3 && typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+          }
+          renderPocket();
+        };
+        const btnZhqAgain = ov.querySelector("#btn-zhq-again");
+        if (btnZhqAgain) btnZhqAgain.onclick = () => { SFX.click(); startZhMiniQuiz(); };
+        const btnZhqExit = ov.querySelector("#btn-zhq-exit");
+        if (btnZhqExit) btnZhqExit.onclick = () => { SFX.click(); zhQuizState = null; renderPocket(); };
       };
       renderPocket();
     }
@@ -27118,7 +27962,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.3";
+    const APP_VERSION = "v6.6.4";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -27232,7 +28076,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.3"></script>
+  <script src="english_arcade.js?v=6.6.4"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
