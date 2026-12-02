@@ -367,6 +367,9 @@
     .nameplate-rainbow   { background: linear-gradient(90deg, rgba(255,228,236,0.92), rgba(254,249,195,0.92), rgba(209,250,229,0.92), rgba(224,242,254,0.92)); border-color: #f472b6; box-shadow: 0 0 6px rgba(192,132,252,0.22); }
     .hero-ground-shadow  { position:absolute; bottom:-3px; left:50%; transform:translateX(-50%); width:68%; height:10px; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(92,61,46,0.22) 0%, rgba(92,61,46,0) 72%); pointer-events:none; z-index:1; }
     .hud-scale-text      { font-size: calc(0.84rem * var(--read-scale, 1)); }
+    @keyframes partnerPopIn { 0% { opacity:0; transform:scale(0.75) translateY(8px); } 65% { opacity:1; transform:scale(1.06) translateY(-2px); } 100% { opacity:1; transform:scale(1) translateY(0); } }
+    .anim-partner-pop    { animation: partnerPopIn 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+    #cottage-stage [data-hero-id], #cottage-stage [data-minipet-id] { transition: opacity 0.35s ease; }
     /* PWA Safe Area Insets */
     body {
       padding-top: env(safe-area-inset-top, 0px);
@@ -1209,7 +1212,7 @@
   <!-- MODAL -->
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-1 sm:p-4 overscroll-none" style="touch-action:none;">
     <div id="modal-card" class="sanrio-card w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
-      <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b-2 border-pink-100 bg-pink-50/70">
+      <div id="modal-card-header" class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b-2 border-pink-100 bg-pink-50/70">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <h3 id="modal-title" class="text-base sm:text-lg font-black text-pink-700 truncate">圖鑑</h3>
         </div>
@@ -11517,6 +11520,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div id="cottage-polaroid-shell" class="relative ${cottagePolaroidMode ? "cottage-polaroid-on" : ""}">
               <div id="cottage-stage" class="relative w-full cottage-stage-32 overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none">
                 <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs font-black text-pink-600 shadow-lg w-max max-w-[70%] sm:max-w-[78%] text-center leading-snug break-words"></div>
+                <div id="cottage-handover-toast" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-[78] bg-white/95 border-2 border-pink-300 rounded-full px-3.5 py-1 text-[11.5px] sm:text-xs font-black text-pink-800 shadow-lg w-max max-w-[94%] text-center whitespace-nowrap truncate transition-opacity duration-500"></div>
                 <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
                 ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
                 ${wallArtObj ? `
@@ -11637,7 +11641,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
           </div>
         </div>
-      `, true, { closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-header"); if (mh) mh.classList.remove("hidden"); } });
+      `, true, { closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-card-header"); if (mh) mh.classList.remove("hidden"); const mb = document.getElementById("modal-body"); if (mb) mb.style.padding = ""; if (typeof showCottageHandoverToast === "function") showCottageHandoverToast(""); } });
 
       window._cottageCompanionQuizActive = false;
       const btnCotPocket = document.getElementById("btn-cottage-pocket");
@@ -16135,7 +16139,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
     function getHomeHubBar(activeKey) {
       return `
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-pink-100/90 border border-pink-200">
+        <div id="home-hub-switcher-bar" class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-pink-100/90 border border-pink-200">
           <button id="sw-home-shop" class="sanrio-btn py-1.5 px-2.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap ${activeKey === 'shop' ? 'bg-white text-pink-600 shadow-sm' : 'bg-transparent text-pink-800/80'}">🏠 冒險小屋</button>
           <button id="sw-home-hub" class="sanrio-btn py-1.5 px-2.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap ${activeKey === 'hub' ? 'bg-white text-amber-700 shadow-sm' : 'bg-transparent text-pink-800/80'}">🌟 星星樂園</button>
         </div>`;
@@ -16775,7 +16779,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             const dName = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : p.name;
             pets.push({
               id: "pet_" + p.id, petId: p.id, name: dName, emoji: "✨", img: p.img, bodyImg: p.img, ring: "border-pink-400", bg: "bg-pink-50", isPet: true,
-              handover: `✨ ${dName}從房間舉手跑下來：「狗狗回去喝口水，這題換我這個小老師陪你玩！」`
+              handover: `✨ ${dName}舉手：「換我當小老師陪你玩！」`
             });
           }
         });
@@ -16783,17 +16787,61 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       return { dogs, pets };
     }
 
+    function getPocketMiniSyllables(word, rawPhonics) {
+      const rawEn = String(word || "").trim();
+      if (!rawEn) return "";
+      if (rawEn.includes(" ")) return "🎵 " + rawEn.split(/\s+/).join(" · ");
+      const cleanW = rawEn.toLowerCase().replace(/[^a-z]/g, "");
+      if (cleanW.length <= 4) return "";
+      if (typeof PHONICS_DICT === "object" && PHONICS_DICT[cleanW.toUpperCase()]) {
+        const p = String(PHONICS_DICT[cleanW.toUpperCase()][0] || "").split("-").filter(Boolean);
+        if (p.length >= 2 && p.every(x => /[aeiouy]/i.test(x)) && p.join("").toLowerCase() === cleanW) return "👏 " + p.join(" · ");
+      }
+      const chunks = cleanW.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy](?=[^aeiouy]))?/gi);
+      if (!chunks || chunks.length < 2) return "";
+      const cLen = chunks.join("").length;
+      if (cLen < cleanW.length) chunks[chunks.length - 1] += cleanW.slice(cLen);
+      const merged = [];
+      chunks.forEach(c => {
+        if (merged.length > 0 && !/[aeiouy]/i.test(c)) merged[merged.length - 1] += c;
+        else merged.push(c);
+      });
+      if (merged.length >= 2 && /^[^aeiouy]?e$/i.test(merged[merged.length - 1]) && !/le$/i.test(cleanW)) {
+        const last = merged.pop();
+        merged[merged.length - 1] += last;
+      }
+      if (merged.length >= 2 && merged.join("").toLowerCase() === cleanW) return "👏 " + merged.join(" · ");
+      return "";
+    }
+
+    function showCottageHandoverToast(msg) {
+      const el = document.getElementById("cottage-handover-toast");
+      if (!el) return;
+      if (window._cottageHandoverFadeTimer) { clearTimeout(window._cottageHandoverFadeTimer); window._cottageHandoverFadeTimer = null; }
+      if (window._cottageHandoverHideTimer) { clearTimeout(window._cottageHandoverHideTimer); window._cottageHandoverHideTimer = null; }
+      if (!msg) { el.classList.add("hidden"); el.style.opacity = "0"; return; }
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      el.style.opacity = "0";
+      requestAnimationFrame(() => { el.style.opacity = "1"; });
+      window._cottageHandoverFadeTimer = setTimeout(() => {
+        el.style.opacity = "0";
+        window._cottageHandoverHideTimer = setTimeout(() => { el.classList.add("hidden"); }, 520);
+      }, 3800);
+    }
+
     function syncCottageHoppingPartner(partnerObj) {
       document.querySelectorAll("#cottage-stage [data-hero-id], #cottage-stage [data-minipet-id]").forEach(el => {
+        el.style.opacity = "";
         el.style.visibility = "";
       });
       if (!partnerObj) return;
       if (partnerObj.isPet && partnerObj.petId) {
         const mp = document.querySelector(`#cottage-stage [data-minipet-id="${partnerObj.petId}"]`);
-        if (mp) mp.style.visibility = "hidden";
+        if (mp) mp.style.opacity = "0";
       } else if (partnerObj.id) {
         const hd = document.querySelector(`#cottage-stage [data-hero-id="${partnerObj.id}"]`);
-        if (hd) hd.style.visibility = "hidden";
+        if (hd) hd.style.opacity = "0";
       }
     }
 
@@ -16880,17 +16928,29 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           const curStars = isPocket ? Math.min(3, dj.pocketMastery[target.en] || 0) : 0;
           const masteryPill = isPocket ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[11px] font-black text-amber-900">收服進度 ${"⭐".repeat(curStars)}${"☆".repeat(3 - curStars)}</span>` : "";
 
-          if (inCottage) syncCottageHoppingPartner(curPartner);
+          if (inCottage) {
+            syncCottageHoppingPartner(curPartner);
+            showCottageHandoverToast(handoverMsg);
+          }
+          const popCls = handoverMsg ? "anim-partner-pop" : "";
           const partnerVisualHtml = inCottage
-            ? `<div id="play-partner-stage" class="w-16 h-16 rounded-2xl ${curPartner.bg || "bg-amber-50"} border-2 ${curPartner.ring} p-1 shadow-sm flex items-center justify-center shrink-0"><img src="${curPartner.bodyImg || curPartner.img}" alt="${escapeHtmlSafe(curPartner.name)}" class="w-full h-full object-contain sprite-cutout" /></div>`
-            : `<div id="play-partner-stage" class="w-12 h-12 rounded-full bg-white border-2 ${curPartner.ring} overflow-hidden shadow-sm shrink-0"><img src="${curPartner.img}" alt="${escapeHtmlSafe(curPartner.name)}" class="w-full h-full object-cover" /></div>`;
+            ? `<div id="play-partner-stage" class="w-16 h-16 rounded-2xl ${curPartner.bg || "bg-amber-50"} border-2 ${curPartner.ring} p-1 shadow-sm flex items-center justify-center shrink-0 ${popCls}"><img src="${curPartner.bodyImg || curPartner.img}" alt="${escapeHtmlSafe(curPartner.name)}" class="w-full h-full object-contain sprite-cutout" /></div>`
+            : `<div id="play-partner-stage" class="w-12 h-12 rounded-full bg-white border-2 ${curPartner.ring} overflow-hidden shadow-sm shrink-0 ${popCls}"><img src="${curPartner.img}" alt="${escapeHtmlSafe(curPartner.name)}" class="w-full h-full object-cover" /></div>`;
           const cardShellCls = inCottage
-            ? "min-h-[60vh] flex flex-col justify-between rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-xl p-4 text-center"
+            ? "min-h-[62dvh] flex flex-col justify-between rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-xl p-3.5 text-center"
             : "rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-xl p-4 space-y-3 text-center";
+          const actionBtnsHtml = inCottage
+            ? `<div id="play-q-actions" class="hidden pt-2">
+                <button id="btn-play-next" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-base font-black shadow-md">🎲 再玩一題！</button>
+              </div>`
+            : `<div id="play-q-actions" class="hidden grid grid-cols-2 gap-2 pt-2">
+                <button id="btn-play-next" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-sm font-black shadow">🎲 再玩一題！</button>
+                <button id="btn-play-done" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 text-sm font-black">${isPocket ? "🎒 先收起口袋" : "🐾 玩夠囉，先休息"}</button>
+              </div>`;
 
           container.innerHTML = `
             <div class="${cardShellCls}">
-              <div class="space-y-3">
+              <div class="space-y-2.5">
                 <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-amber-200">
                   <div class="flex items-center gap-2.5 min-w-0">
                     ${partnerVisualHtml}
@@ -16904,15 +16964,14 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   </div>
                   <button id="btn-play-exit-top" type="button" class="px-3 py-1.5 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900 shrink-0 shadow-2xs">${inCottage ? "🏡 回小屋" : "🐾 休息"}</button>
                 </div>
-                ${handoverMsg ? `<div class="px-3 py-1.5 rounded-2xl bg-pink-100 border border-pink-300 text-xs font-black text-pink-800">${escapeHtmlSafe(handoverMsg)}</div>` : ""}
-                <div class="space-y-1.5 py-0.5">${promptHtml}</div>
+                <div class="space-y-1.5">${promptHtml}</div>
                 <div class="flex items-center justify-center gap-2">
                   <button id="btn-play-say" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 聽發音</button>
                   <button id="btn-play-slow" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速聽</button>
                 </div>
                 <div class="grid grid-cols-1 gap-2">${optsHtml}</div>
-                <div id="play-q-fb" class="text-sm font-black text-amber-900 min-h-[22px]"></div>
-                <div id="play-q-grad" class="hidden p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1.5">
+                <div id="play-q-fb" class="text-sm font-black text-amber-900 min-h-[20px]"></div>
+                <div id="play-q-grad" class="hidden p-2 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1.5">
                   <div class="text-xs font-black text-emerald-900">🏆 集滿 ⭐⭐⭐ 收服成功！要讓「${escapeHtmlSafe(target.en)}」光榮畢業移出口袋嗎？</div>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button id="btn-play-grad-yes" type="button" class="sanrio-btn py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-black">🎓 畢業移出！</button>
@@ -16920,10 +16979,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   </div>
                 </div>
               </div>
-              <div id="play-q-actions" class="hidden grid grid-cols-2 gap-2 pt-3">
-                <button id="btn-play-next" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-sm font-black shadow">🎲 再玩一題！</button>
-                <button id="btn-play-done" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 text-sm font-black">${inCottage ? "🏡 玩夠囉，回小屋" : (isPocket ? "🎒 先收起口袋" : "🐾 玩夠囉，先休息")}</button>
-              </div>
+              ${actionBtnsHtml}
             </div>`;
 
           if (autoSpeak) setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 120);
@@ -17005,7 +17061,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               if (fb) fb.textContent = fbMsg;
               const acts = container.querySelector("#play-q-actions");
               if (acts) acts.classList.remove("hidden");
-              container.querySelector("#btn-play-done").onclick = closeFn;
+              const doneBtnEl = container.querySelector("#btn-play-done"); if (doneBtnEl) doneBtnEl.onclick = closeFn;
               container.querySelector("#btn-play-next").onclick = () => {
                 SFX.click();
                 handoverMsg = "";
@@ -17022,13 +17078,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                       if (curPartner.isPet) {
                         handoverMsg = curPartner.handover;
                       } else if (prev.id === "purin" && curPartner.id === "pochacco") {
-                        handoverMsg = "🍮 布丁狗跑回房間吃布丁啦！🐾 帕恰狗從房間跳下來接班囉！";
+                        handoverMsg = "🍮 布丁狗吃布丁去啦～🐾 帕恰狗來接班！";
                       } else if (prev.id === "pochacco" && curPartner.id === "purin") {
-                        handoverMsg = "🐾 帕恰狗回房間伸懶腰去囉！🍮 布丁狗滾下來陪你玩～";
+                        handoverMsg = "🐾 帕恰狗去跑步囉！🍮 布丁狗滾下來陪玩～";
                       } else if (curPartner.id === "cinnamon") {
-                        handoverMsg = "☁️ 大耳狗從房間飛下來：「呼呼～換我下來聽你唸英文囉！」";
+                        handoverMsg = "☁️ 大耳狗飛下來囉：「換我聽你唸英文！」";
                       } else {
-                        handoverMsg = `✨ ${prev.name}跑回房間休息一下，換${curPartner.name}下來陪你玩單字！`;
+                        handoverMsg = `✨ ${prev.name}休息一下，換${curPartner.name}下來陪你玩！`;
                       }
                     }
                   }
@@ -17051,32 +17107,37 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const stageEl = document.getElementById("cottage-stage");
         const lowerWrap = document.getElementById("cottage-lower-wrap");
         const hostEl = document.getElementById("cottage-companion-quiz-host");
-        const modalHdr = document.getElementById("modal-header");
+        const modalHdr = document.getElementById("modal-card-header");
+        const modalBodyEl = document.getElementById("modal-body");
         const roomTabs = document.getElementById("cottage-room-tabs-wrap");
-        const homeHub = document.getElementById("home-hub-bar");
+        const homeHub = document.getElementById("home-hub-switcher-bar");
         if (stageEl && lowerWrap && hostEl) {
           window._cottageCompanionQuizActive = true;
           const bub = document.getElementById("cottage-pet-bubble");
           if (bub) bub.classList.add("hidden");
+          showCottageHandoverToast("");
           if (modalHdr) modalHdr.classList.add("hidden");
           if (roomTabs) roomTabs.classList.add("hidden");
           if (homeHub) homeHub.classList.add("hidden");
+          if (modalBodyEl) { modalBodyEl.dataset.prevPad = modalBodyEl.style.padding || ""; modalBodyEl.style.padding = "6px 8px 10px 8px"; }
           ["btn-cottage-chalkboard", "btn-cottage-weather", "btn-cottage-polaroid", "btn-cottage-pocket"].forEach(id => {
             const b = document.getElementById(id); if (b) b.classList.add("hidden");
           });
           stageEl.dataset.prevHeight = stageEl.style.height || "";
-          stageEl.style.height = "clamp(190px, 31vh, 240px)";
+          stageEl.style.height = "clamp(165px, 27dvh, 215px)";
           stageEl.classList.add("pointer-events-none");
           lowerWrap.classList.add("hidden");
           hostEl.classList.remove("hidden");
           const exitCottageQuiz = () => {
             window._cottageCompanionQuizActive = false;
             syncCottageHoppingPartner(null);
+            showCottageHandoverToast("");
             stageEl.style.height = stageEl.dataset.prevHeight || "";
             stageEl.classList.remove("pointer-events-none");
             if (modalHdr) modalHdr.classList.remove("hidden");
             if (roomTabs) roomTabs.classList.remove("hidden");
             if (homeHub) homeHub.classList.remove("hidden");
+            if (modalBodyEl) modalBodyEl.style.padding = modalBodyEl.dataset.prevPad || "";
             ["btn-cottage-chalkboard", "btn-cottage-weather", "btn-cottage-polaroid", "btn-cottage-pocket"].forEach(id => {
               const b = document.getElementById(id); if (b) b.classList.remove("hidden");
             });
@@ -17134,11 +17195,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 口袋(${(ensureEnglishDojoState().pocket || []).length})`;
       };
 
+      let mpHideZh = false;
+      const mpPeekSet = new Set();
       const renderPocket = () => {
         const list = getPocketVocabObjects();
         const overCap = list.length > 20;
         ov.innerHTML = `
-          <div class="w-full max-w-md max-h-[84vh] flex flex-col rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl overflow-hidden">
+          <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl overflow-hidden">
             <div class="px-4 py-3 bg-gradient-to-r from-amber-200 via-yellow-100 to-pink-100 border-b-2 border-dashed border-amber-300 flex items-center justify-between gap-2 shrink-0">
               <div class="flex items-center gap-2 min-w-0">
                 <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
@@ -17152,22 +17215,30 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
               ${overCap ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-black text-rose-700">🍮 布丁狗提醒：口袋裝超過 20 個字囉！先玩幾題收服畢業吧～</div>` : ""}
               ${list.length ? `
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button id="btn-mp-play" type="button" class="sanrio-btn py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-400 text-white text-xs font-black shadow">🍮 ${fromCottage ? "小屋伴讀一起玩！" : "布丁狗一起玩！"}</button>
-                  <button id="btn-mp-radio" type="button" class="sanrio-btn py-2 px-2 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">📻 口袋連唸</button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="btn-mp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-sm font-black shadow-sm whitespace-nowrap">🎮 ${fromCottage ? "找小夥伴玩！" : "跟布丁狗玩！"}</button>
+                  <button id="btn-mp-radio" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-black shadow-sm whitespace-nowrap">📻 幫我全部唸</button>
+                </div>
+                <div class="flex items-center justify-between gap-2 px-0.5">
+                  <span class="text-[11px] font-bold text-stone-500">💡 點單字發音${mpHideZh ? "＋偷看中文" : ""}，集滿 ⭐⭐⭐ 畢業！</span>
+                  <button id="btn-mp-mask-zh" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${mpHideZh ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${mpHideZh ? "👀 顯示中文" : "🙈 遮中文自測"}</button>
                 </div>
                 <div class="space-y-1.5">
                   ${list.map((v, i) => {
                     const st = Math.min(3, dj.pocketMastery[v.en] || 0);
+                    const sylTag = getPocketMiniSyllables(v.en, v.phonics);
+                    const showZh = !mpHideZh || mpPeekSet.has(v.en);
+                    const cardTint = st >= 3 ? "border-emerald-300 bg-emerald-50/50" : (st >= 1 ? "border-amber-300 bg-amber-50/60" : "border-amber-200 bg-white");
                     return `
-                      <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row p-2.5 rounded-2xl bg-white border-2 ${st >= 3 ? "border-emerald-300 bg-emerald-50/40" : "border-amber-200"} flex items-center justify-between gap-2">
+                      <div id="mp-row-${i}" data-mp-en="${escapeHtmlSafe(v.en)}" class="mp-row p-2.5 rounded-2xl border-2 ${cardTint} flex items-center justify-between gap-2">
                         <div data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-tap-word min-w-0 flex-1 cursor-pointer">
                           <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-base">${v.icon || "🔤"}</span>
-                            <span class="text-sm sm:text-base font-black text-stone-800">${escapeHtmlSafe(v.en)}</span>
+                            <span class="text-base font-black text-stone-800">${escapeHtmlSafe(v.en)}</span>
+                            ${sylTag ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.2 rounded-md">${escapeHtmlSafe(sylTag)}</span>` : ""}
                             <span class="text-[11px] font-black text-amber-600">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>
                           </div>
-                          <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(v.zh)}</div>
+                          <div class="text-xs font-bold text-stone-600 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-100/80 px-1.5 py-0.2 rounded">🙈 點卡片偷看中文</span>`}</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                           <button type="button" data-mp-say="${escapeHtmlSafe(v.en)}" class="mp-btn-say w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
@@ -17210,7 +17281,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           SFX.click();
           if (pocketRadioTimer) {
             stopPocketRadio();
-            radioBtn.textContent = "📻 口袋連唸";
+            radioBtn.textContent = "📻 幫我全部唸";
             ov.querySelectorAll(".mp-row").forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
             return;
           }
@@ -17221,7 +17292,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           const next = () => {
             if (idx >= rows.length || !document.getElementById("magic-pocket-overlay")) {
               stopPocketRadio();
-              radioBtn.textContent = "📻 口袋連唸";
+              radioBtn.textContent = "📻 幫我全部唸";
               rows.forEach(el => el.classList.remove("ring-2", "ring-pink-400"));
               return;
             }
@@ -17235,7 +17306,17 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           };
           next();
         };
-        ov.querySelectorAll(".mp-tap-word, .mp-btn-say").forEach(el => el.onclick = () => {
+        const btnMaskZh = ov.querySelector("#btn-mp-mask-zh");
+        if (btnMaskZh) btnMaskZh.onclick = () => { SFX.click(); mpHideZh = !mpHideZh; mpPeekSet.clear(); renderPocket(); };
+        ov.querySelectorAll(".mp-tap-word").forEach(el => el.onclick = () => {
+          const w = el.getAttribute("data-mp-say") || "";
+          if (w && typeof speakText === "function") speakText(w, "en-US", 0.88);
+          if (mpHideZh && w) {
+            if (mpPeekSet.has(w)) mpPeekSet.delete(w); else mpPeekSet.add(w);
+            renderPocket();
+          }
+        });
+        ov.querySelectorAll(".mp-btn-say").forEach(el => el.onclick = () => {
           const w = el.getAttribute("data-mp-say") || "";
           if (w && typeof speakText === "function") speakText(w, "en-US", 0.88);
         });
@@ -25868,7 +25949,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.7";
+    const APP_VERSION = "v6.5.8";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -25982,7 +26063,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.7"></script>
+  <script src="english_arcade.js?v=6.5.8"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
