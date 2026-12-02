@@ -367,9 +367,9 @@
     .nameplate-rainbow   { background: linear-gradient(90deg, rgba(255,228,236,0.92), rgba(254,249,195,0.92), rgba(209,250,229,0.92), rgba(224,242,254,0.92)); border-color: #f472b6; box-shadow: 0 0 6px rgba(192,132,252,0.22); }
     .hero-ground-shadow  { position:absolute; bottom:-3px; left:50%; transform:translateX(-50%); width:68%; height:10px; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(92,61,46,0.22) 0%, rgba(92,61,46,0) 72%); pointer-events:none; z-index:1; }
     .hud-scale-text      { font-size: calc(0.84rem * var(--read-scale, 1)); }
-    @keyframes partnerPopIn { 0% { opacity:0; transform:scale(0.75) translateY(8px); } 65% { opacity:1; transform:scale(1.06) translateY(-2px); } 100% { opacity:1; transform:scale(1) translateY(0); } }
-    .anim-partner-pop    { animation: partnerPopIn 0.38s cubic-bezier(0.22,1,0.36,1) both; }
-    #cottage-stage [data-hero-id], #cottage-stage [data-minipet-id] { transition: opacity 0.35s ease; }
+    @keyframes partnerPopIn { 0% { opacity:0; transform:scale(0.72) translateY(12px); } 60% { opacity:1; transform:scale(1.08) translateY(-3px); } 100% { opacity:1; transform:scale(1) translateY(0); } }
+    .anim-partner-pop    { animation: partnerPopIn 0.55s cubic-bezier(0.22,1,0.36,1) both; }
+    #cottage-stage [data-hero-id], #cottage-stage [data-minipet-id] { transition: opacity 0.65s ease-in-out; }
     /* PWA Safe Area Insets */
     body {
       padding-top: env(safe-area-inset-top, 0px);
@@ -11519,8 +11519,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div id="cottage-room-tabs-wrap" class="${cottagePolaroidMode ? "hidden" : ""}">${roomTabsHtml}</div>
             <div id="cottage-polaroid-shell" class="relative ${cottagePolaroidMode ? "cottage-polaroid-on" : ""}">
               <div id="cottage-stage" class="relative w-full cottage-stage-32 overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none">
-                <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs font-black text-pink-600 shadow-lg w-max max-w-[70%] sm:max-w-[78%] text-center leading-snug break-words"></div>
-                <div id="cottage-handover-toast" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-[78] bg-white/95 border-2 border-pink-300 rounded-full px-3.5 py-1 text-[11.5px] sm:text-xs font-black text-pink-800 shadow-lg w-max max-w-[94%] text-center whitespace-nowrap truncate transition-opacity duration-500"></div>
+                <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm font-black text-pink-600 shadow-lg w-max max-w-[92%] text-center leading-snug break-words"></div>
+                <div id="cottage-handover-toast" class="hidden pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[78] bg-white/95 border-2 border-pink-300 rounded-full px-4 py-1.5 text-sm font-black text-pink-800 shadow-lg w-max max-w-[95%] text-center whitespace-nowrap truncate transition-opacity duration-700"></div>
                 <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
                 ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
                 ${wallArtObj ? `
@@ -11540,7 +11540,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🪧</button>
                 <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🔮</button>
                 <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
-                <button id="btn-cottage-pocket" title="打開魔法生字口袋" aria-label="魔法生字口袋" class="sanrio-btn absolute bottom-2 right-2 z-[65] px-2.5 py-1 rounded-full bg-amber-400/95 hover:bg-amber-500 border-2 border-white text-amber-950 text-[11px] font-black shadow-md flex items-center gap-1 ${cottagePolaroidMode ? "hidden" : ""}"><span>🎒 魔法口袋</span><span id="cottage-pocket-cnt" class="px-1.5 py-0.2 rounded-full bg-white text-amber-800 text-[10px]">${(ensureEnglishDojoState().pocket || []).length}</span></button>
+                <button id="btn-cottage-pocket" title="打開魔法生字口袋" aria-label="魔法生字口袋" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><span>🎒</span><span id="cottage-pocket-cnt" class="${(ensureEnglishDojoState().pocket || []).length > 0 ? "" : "hidden"} absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-white text-white text-[10px] font-black flex items-center justify-center shadow">${(ensureEnglishDojoState().pocket || []).length}</span></button>
               <div id="cottage-pet-lead" data-hero-id="${leadId}" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
                 <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
                   ${renderHeroLayersHtml(leadId, previewItem)}
@@ -16826,8 +16826,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       requestAnimationFrame(() => { el.style.opacity = "1"; });
       window._cottageHandoverFadeTimer = setTimeout(() => {
         el.style.opacity = "0";
-        window._cottageHandoverHideTimer = setTimeout(() => { el.classList.add("hidden"); }, 520);
-      }, 3800);
+        window._cottageHandoverHideTimer = setTimeout(() => { el.classList.add("hidden"); }, 720);
+      }, 4500);
     }
 
     function syncCottageHoppingPartner(partnerObj) {
@@ -16906,18 +16906,18 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           if (qType === "listen_zh") {
             autoSpeak = true;
             const qOpts = [target, ...others].sort(() => Math.random() - 0.5);
-            promptHtml = `<div class="text-sm font-bold text-stone-700">${curPartner.name}剛剛小聲唸了一個字，猜猜看是什麼意思？</div>`;
+            promptHtml = `<div class="text-sm font-bold text-stone-700">${curPartner.name}小聲唸了一個字，是什麼意思？</div>`;
             optsHtml = qOpts.map(o => `<button type="button" data-ok="${o.en === target.en ? "1" : "0"}" class="btn-play-opt sanrio-btn py-3 px-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-base font-black text-stone-800 shadow-xs">${escapeHtmlSafe(o.zh || o.en)}</button>`).join("");
           } else if (qType === "zh_to_en") {
             const qOpts = [target, ...others].sort(() => Math.random() - 0.5);
             promptHtml = `
-              <div class="text-sm font-bold text-stone-700">${curPartner.name}想找這張英文小卡片，幫我指出來吧！</div>
+              <div class="text-sm font-bold text-stone-700">幫${curPartner.name}找出這張英文小卡片吧！</div>
               <div class="inline-block px-4 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-lg font-black text-amber-950">${target.icon || "✨"} ${escapeHtmlSafe(target.zh)}</div>`;
             optsHtml = qOpts.map(o => `<button type="button" data-ok="${o.en === target.en ? "1" : "0"}" class="btn-play-opt sanrio-btn py-3 px-4 rounded-2xl bg-white hover:bg-sky-50 border-2 border-sky-300 text-base font-black text-sky-950 shadow-xs">${escapeHtmlSafe(o.en)}</button>`).join("");
           } else {
             autoSpeak = true;
             promptHtml = `
-              <div class="text-sm font-bold text-stone-700">哎呀！這個字掉了拼圖，幫${curPartner.name}拼回去！</div>
+              <div class="text-sm font-bold text-stone-700">哎呀！幫${curPartner.name}把缺的拼圖拼回去！</div>
               <div class="space-y-1">
                 <div class="text-xs font-black text-stone-500">${target.icon || "🔤"} ${escapeHtmlSafe(target.zh)}</div>
                 <div class="inline-block px-4 py-1 rounded-2xl bg-violet-100 border-2 border-violet-300 text-xl font-black tracking-widest text-violet-950">${escapeHtmlSafe(cloze.masked)}</div>
@@ -16988,10 +16988,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           container.querySelector("#btn-play-slow").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); };
 
           let solved = false;
+          const pIcon = curPartner.emoji || "✨";
           const cheers = [
-            `🎉 哇！你跟${curPartner.name}超有默契！`,
-            `🍮 好耶！${curPartner.name}開心得轉圈圈啦！`,
-            `✨ 太厲害了！${curPartner.name}給你一個超級擊掌！`
+            `${pIcon} 哇！你跟${curPartner.name}超有默契！`,
+            `${pIcon} 好耶！${curPartner.name}開心得轉圈圈啦！`,
+            `${pIcon} 太厲害了！${curPartner.name}給你超級擊掌！`
           ];
           container.querySelectorAll(".btn-play-opt").forEach(btn => btn.onclick = () => {
             if (solved) return;
@@ -17006,18 +17007,19 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               if (psEl) { psEl.classList.add("animate-bounce"); setTimeout(() => psEl.classList.remove("animate-bounce"), 950); }
               if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
               btn.classList.add("bg-emerald-100", "border-emerald-500", "text-emerald-900");
-              let fbMsg = `${cheers[Math.floor(Math.random() * cheers.length)]}（${target.en}＝${target.zh}）`;
+              let fbHeadline = cheers[Math.floor(Math.random() * cheers.length)];
               if (qType === "zh_to_en" && typeof speakText === "function") speakText(target.en, "en-US", 0.88);
 
-              // Pocket mastery +1 star
+              // Pocket mastery +1 star (only prompt graduation ONCE when reaching 3 stars for the first time!)
               if (isPocket) {
-                const newSt = Math.min(3, (dj.pocketMastery[target.en] || 0) + 1);
+                const prevSt = dj.pocketMastery[target.en] || 0;
+                const newSt = Math.min(3, prevSt + 1);
                 dj.pocketMastery[target.en] = newSt;
-                if (inCottage && newSt === 3) {
+                if (inCottage && prevSt < 3 && newSt === 3) {
                   state.bondExp = (state.bondExp || 0) + 1;
                 }
                 saveState();
-                if (newSt >= 3) {
+                if (prevSt < 3 && newSt === 3) {
                   const gradBox = container.querySelector("#play-q-grad");
                   if (gradBox) gradBox.classList.remove("hidden");
                   const gYes = container.querySelector("#btn-play-grad-yes");
@@ -17029,7 +17031,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     livePool = livePool.filter(x => x.en !== target.en);
                     saveState();
                     const cntBadge = document.getElementById("cottage-pocket-cnt");
-                    if (cntBadge) cntBadge.textContent = String(dj.pocket.length);
+                    if (cntBadge) { cntBadge.textContent = String(dj.pocket.length); cntBadge.classList.toggle("hidden", dj.pocket.length <= 0); }
                     if (gradBox) gradBox.innerHTML = `<div class="text-xs font-black text-emerald-700">🎓 「${escapeHtmlSafe(target.en)}」已光榮畢業！${inCottage ? "（星光友誼 +1 💗）" : ""}</div>`;
                     if (livePool.length === 0 && typeof confetti === "function") {
                       confetti({ particleCount: 90, spread: 85, origin: { y: 0.5 } });
@@ -17050,7 +17052,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   saveState();
                   eggNote = "✨ 連對 5 題慶功派對！小夥伴歡呼送你 +1 星光友誼💗！";
                 }
-                fbMsg = eggNote;
+                fbHeadline = eggNote;
                 if (typeof confetti === "function") confetti({ particleCount: 75, spread: 80, origin: { y: 0.35 } });
                 ["cottage-pet-lead", "cottage-pet-partner", "cottage-pet-third"].forEach(pid => {
                   const pEl = document.getElementById(pid);
@@ -17058,7 +17060,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 });
               }
 
-              if (fb) fb.textContent = fbMsg;
+              if (fb) {
+                fb.innerHTML = `<div>${escapeHtmlSafe(fbHeadline)}</div><div class="mt-1"><span class="inline-block px-3 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-xs font-black text-amber-900">${escapeHtmlSafe(target.en)} ＝ ${escapeHtmlSafe(target.zh)}</span></div>`;
+              }
               const acts = container.querySelector("#play-q-actions");
               if (acts) acts.classList.remove("hidden");
               const doneBtnEl = container.querySelector("#btn-play-done"); if (doneBtnEl) doneBtnEl.onclick = closeFn;
@@ -17095,7 +17099,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               streakCount = 0;
               if (typeof SFX.petBoop === "function") SFX.petBoop();
               btn.classList.add("bg-rose-50", "border-rose-300", "text-rose-400", "opacity-75");
-              if (fb) fb.textContent = `💡 差一點點！${curPartner.name}再偷偷唸慢一點給你聽喔～`;
+              if (fb) fb.textContent = `💡 差一點！${curPartner.name}再唸慢一點給你聽喔～`;
               setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); }, 250);
             }
           });
@@ -17145,7 +17149,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             hostEl.innerHTML = "";
             lowerWrap.classList.remove("hidden");
             const cntBadge = document.getElementById("cottage-pocket-cnt");
-            if (cntBadge) cntBadge.textContent = String((ensureEnglishDojoState().pocket || []).length);
+            if (cntBadge) { const _pc = (ensureEnglishDojoState().pocket || []).length; cntBadge.textContent = String(_pc); cntBadge.classList.toggle("hidden", _pc <= 0); }
           };
           mountQuizInto(hostEl, exitCottageQuiz);
           return;
@@ -17190,7 +17194,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         stopPocketRadio();
         if (ov && ov.parentNode) ov.remove();
         const cntBadge = document.getElementById("cottage-pocket-cnt");
-        if (cntBadge) cntBadge.textContent = String((ensureEnglishDojoState().pocket || []).length);
+        if (cntBadge) { const _pc = (ensureEnglishDojoState().pocket || []).length; cntBadge.textContent = String(_pc); cntBadge.classList.toggle("hidden", _pc <= 0); }
         const dojoPocketBtn = document.getElementById("btn-dojo-open-magic-pocket");
         if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 口袋(${(ensureEnglishDojoState().pocket || []).length})`;
       };
@@ -17236,7 +17240,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                             <span class="text-base">${v.icon || "🔤"}</span>
                             <span class="text-base font-black text-stone-800">${escapeHtmlSafe(v.en)}</span>
                             ${sylTag ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.2 rounded-md">${escapeHtmlSafe(sylTag)}</span>` : ""}
-                            <span class="text-[11px] font-black text-amber-600">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>
+                            <span class="text-[11px] font-black text-amber-600">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>${st >= 3 ? `<span class="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800">🎓 已收服</span>` : ""}
                           </div>
                           <div class="text-xs font-bold text-stone-600 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-100/80 px-1.5 py-0.2 rounded">🙈 點卡片偷看中文</span>`}</div>
                         </div>
@@ -25949,7 +25953,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.8";
+    const APP_VERSION = "v6.5.9";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -26063,7 +26067,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.8"></script>
+  <script src="english_arcade.js?v=6.5.9"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
