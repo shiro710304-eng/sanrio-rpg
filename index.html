@@ -6239,7 +6239,7 @@
       document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
       setBattleMonsterImage(battle.stage.monsterImg);
       applyMonsterVisualEffects(battle.stage, battle.mode);
-      document.getElementById("battle-stage-title").textContent = battle.stage.name + (battle.mode === "stage" && battle.stage.tier === "hero" ? " ⚠️答錯-2盾" : "");
+      document.getElementById("battle-stage-title").textContent = battle.stage.name + (battle.mode === "stage" && battle.isFinalBoss ? " 🌋小心重擊!" : (battle.mode === "stage" && battle.stage.tier === "hero" ? " ⚠️傷害×2" : ""));
 
       const badge = document.getElementById("battle-stage-badge");
       badge.textContent = battle.mode === "purify" ? "✨ 錯題淨化戰" : `${battle.stage.subject}科冒險${battle.stage.isBoss ? "｜BOSS戰" : ""}`;
@@ -7123,7 +7123,10 @@
         const usedStageBarrier = (battle.mode === "stage" && (battle.firstWrongLeft || 0) > 0);
         const usedTowerBarrier = (battle.mode === "tower" && (battle.towerZoneBarrierLeft || 0) > 0);
         const usedBarrier = usedStageBarrier || usedTowerBarrier;
-        const isHeroHard = (battle.mode === "stage" && battle.stage && battle.stage.tier === "hero");
+        const isFinalBossHit = (battle.mode === "stage" && !!battle.isFinalBoss);
+        const isHeroHard = (battle.mode === "stage" && battle.stage && battle.stage.tier === "hero" && !isFinalBossHit);
+        let bossRollDmg = 0;
+        let bossGutsSaved = false;
         if (usedStageBarrier) {
           battle.firstWrongLeft -= 1;
         } else if (usedTowerBarrier) {
@@ -7135,7 +7138,17 @@
           if (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0 && !battle.bossShieldBroken) {
             battle.bossShieldHits = 2;
           }
-          if (isHeroHard) {
+          if (isFinalBossHit) {
+            const rBoss = Math.random();
+            bossRollDmg = rBoss < 0.25 ? 2 : (rBoss < 0.75 ? 3 : 4);
+            const prevVitals = battle.shields || 0;
+            let nextVitals = Math.max(0, prevVitals - bossRollDmg);
+            if (prevVitals >= 2 && nextVitals === 0) {
+              nextVitals = 1;
+              bossGutsSaved = true;
+            }
+            battle.shields = nextVitals;
+          } else if (isHeroHard) {
             battle.shields = Math.max(0, battle.shields - 2);
           } else if (battle.mode === "tower") {
             const towerDmgSh = (battle.towerFloor || 1) >= 26 ? 2 : 1;
@@ -7155,11 +7168,39 @@
           if (battle.mode === "tower") battle.towerConfidentZone = Math.floor(((battle.towerFloor || 1) - 1) / 5);
           else battle.confidentUsed = true;
         }
-        const wrongHeroTxt = usedBarrier
-          ? "🛡️ 首錯結界擋下！"
-          : (isHeroHard
-              ? (battle.shields <= 0 ? "生命歸零了！" : "好痛！防護 -2")
-              : (battle._lastWrongHadShield ? pickDramaLine("shieldBlock") : pickDramaLine("wrong")));
+        let wrongHeroTxt = "";
+        if (usedBarrier) {
+          wrongHeroTxt = "🛡️ 首錯結界擋下！";
+        } else if (isFinalBossHit) {
+          if (battle.shields <= 0) {
+            wrongHeroTxt = "😵 生命歸零了！休息一下再挑戰大魔王！";
+          } else if (bossGutsSaved) {
+            wrongHeroTxt = `🛡️ 魔王 ${bossRollDmg} 點超重擊！狗狗咬牙撐住剩 1 顆愛心！`;
+          } else if (bossRollDmg === 2) {
+            const dodgeLines = [
+              "🍮 呼～布丁狗滾了一圈，只擦到貝雷帽！(-2)",
+              "🐾 帕恰狗滑步閃開要害，只跌了一小跤！(-2)",
+              "🍮 差點變烤布丁！縮肚子躲過一半傷害！(-2)"
+            ];
+            wrongHeroTxt = dodgeLines[Math.floor(Math.random() * dodgeLines.length)];
+          } else if (bossRollDmg === 4) {
+            const slamLines = [
+              "🌋 魔王使出大震盪！布丁都震成奶昔啦！(-4)",
+              "💥 轟隆！大魔王奮力一擊，狗狗差點飛上天！(-4)"
+            ];
+            wrongHeroTxt = slamLines[Math.floor(Math.random() * slamLines.length)];
+          } else {
+            const midLines = [
+              "💥 哇啊！大魔王這招好痛！(-3)",
+              "🐾 嗚嗚好重的一拳！快答對反擊回去！(-3)"
+            ];
+            wrongHeroTxt = midLines[Math.floor(Math.random() * midLines.length)];
+          }
+        } else if (isHeroHard) {
+          wrongHeroTxt = battle.shields <= 0 ? "😵 生命歸零了！" : "💥 英雄怪重擊！好痛 (-2)";
+        } else {
+          wrongHeroTxt = battle._lastWrongHadShield ? pickDramaLine("shieldBlock") : pickDramaLine("wrong");
+        }
         const wrongMonTxt = wasConfident ? pickDramaLine("m_betFail") : pickDramaLine("m_taunt");
         showBattleDrama(wrongHeroTxt, wrongMonTxt, 2200, false);
 
@@ -9880,7 +9921,7 @@
       }
     }
 
-    function speakText(text) {
+    function speakText(text, langOverride, rateOverride) {
       if (!text) return;
       state.ttsUses = (state.ttsUses || 0) + 1;
       if (typeof markDailyAction === "function") markDailyAction("tts", 1);
@@ -9896,11 +9937,18 @@
 
         const zhCount = (clean.match(/[\u4e00-\u9fff]/g) || []).length;
         const enCount = (clean.match(/[A-Za-z]/g) || []).length;
-        const useEnglish = enCount >= 4 && (zhCount === 0 || enCount > zhCount * 1.5);
+        let useEnglish = false;
+        if (typeof langOverride === "string" && /^en/i.test(langOverride)) {
+          useEnglish = true;
+        } else if (typeof langOverride === "string" && /^zh/i.test(langOverride)) {
+          useEnglish = false;
+        } else {
+          useEnglish = (enCount >= 1 && zhCount === 0) || (enCount >= 4 && enCount > zhCount * 1.5);
+        }
 
         let speakStr = clean;
         if (useEnglish && zhCount > 0) {
-          const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{2,}/g);
+          const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{1,}/g);
           if (engMatch) speakStr = engMatch.join(" ").trim();
         }
 
@@ -9908,7 +9956,15 @@
         const u = new SpeechSynthesisUtterance(finalStr);
         const targetLang = useEnglish ? "en-US" : "zh-TW";
         u.lang = targetLang;
-        u.rate = useEnglish ? getEnNormRate() : 0.95;
+        if (useEnglish) {
+          if (typeof rateOverride === "number" && rateOverride > 0) {
+            u.rate = (rateOverride <= 0.76) ? getEnSlowRate() : (rateOverride >= 0.88 ? getEnNormRate() : rateOverride);
+          } else {
+            u.rate = getEnNormRate();
+          }
+        } else {
+          u.rate = (typeof rateOverride === "number" && rateOverride > 0) ? rateOverride : 0.95;
+        }
         const isAndroid = /Android/i.test(navigator.userAgent || "");
         const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
         if (v) u.voice = v;
@@ -12640,7 +12696,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       document.getElementById("battle-stage-title").textContent = battle.stage.name;
       document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
       const zTag = battle.towerZoneMod ? `｜${battle.towerZoneMod.icon}${battle.towerZoneMod.name}` : "";
-      const hTag = nextF >= 26 ? "｜⚠️高塔-2盾" : "";
+      const hTag = nextF >= 26 ? "｜⚠️高塔傷害×2" : "";
       const bdg = document.getElementById("battle-stage-badge");
       if (bdg) bdg.textContent = `🗼 ${battle.towerSubj === "ALL" ? "五科綜合" : battle.towerSubj}${zTag}${hTag}`;
       setBattleMonsterImage(battle.stage.monsterImg);
@@ -16509,7 +16565,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const portalBar = portals.length ? `
         <div class="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-100 via-purple-50 to-pink-100 border-2 border-indigo-300 shadow-xs space-y-1.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-black text-indigo-900">✨ 三狗星光特訓門・免費解鎖神功！</span>
+            <span class="text-xs font-black text-indigo-900">✨ 汪汪星光特訓門・免費解鎖神功！</span>
             ${_dojoPortalGrade ? `<button data-portal-g="" class="btn-dojo-portal sanrio-btn px-2.5 py-0.5 rounded-full bg-pink-500 text-white text-[11px] font-black shadow-xs">↩️ 回主線關卡</button>` : ""}
           </div>
           <div class="grid grid-cols-${Math.min(3, portals.length)} gap-1.5">
@@ -16597,7 +16653,99 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             }
             return `<span class="text-sky-900">${escapeHtmlSafe(v.en)}</span>`;
           };
-          const formatClapSyllables = (ph) => String(ph || "").replace(/-/g, " ・ ");
+          const DOJO_SYLLABLE_MAP = {
+            sunglasses: ["sun", "glass", "es"], basketball: ["bas", "ket", "ball"], watermelon: ["wa", "ter", "mel", "on"],
+            supermarket: ["su", "per", "mar", "ket"], astronaut: ["as", "tro", "naut"], chocolate: ["choc", "o", "late"],
+            butterfly: ["but", "ter", "fly"], tomorrow: ["to", "mor", "row"], elephant: ["el", "e", "phant"],
+            hamburger: ["ham", "bur", "ger"], sandwich: ["sand", "wich"], pineapple: ["pine", "ap", "ple"],
+            strawberry: ["straw", "ber", "ry"], classroom: ["class", "room"], playground: ["play", "ground"],
+            homework: ["home", "work"], backpack: ["back", "pack"], notebook: ["note", "book"],
+            bathroom: ["bath", "room"], bedroom: ["bed", "room"], birthday: ["birth", "day"],
+            weekend: ["week", "end"], afternoon: ["af", "ter", "noon"], vegetables: ["veg", "e", "ta", "bles"],
+            delicious: ["de", "li", "cious"], exciting: ["ex", "cit", "ing"], favorite: ["fa", "vor", "ite"],
+            umbrella: ["um", "brel", "la"], hospital: ["hos", "pi", "tal"], library: ["li", "brar", "y"],
+            restaurant: ["res", "tau", "rant"], museum: ["mu", "se", "um"], mountain: ["moun", "tain"],
+            computer: ["com", "pu", "ter"], telephone: ["tel", "e", "phone"], television: ["tel", "e", "vi", "sion"],
+            dictionary: ["dic", "tio", "nar", "y"], grandfather: ["grand", "fa", "ther"], grandmother: ["grand", "moth", "er"],
+            firefighter: ["fire", "fight", "er"], police: ["po", "lice"], science: ["sci", "ence"],
+            beautiful: ["beau", "ti", "ful"], wonderful: ["won", "der", "ful"], important: ["im", "por", "tant"],
+            different: ["dif", "fer", "ent"], interesting: ["in", "ter", "est", "ing"], comfortable: ["com", "fort", "a", "ble"],
+            temperature: ["tem", "per", "a", "ture"], adventure: ["ad", "ven", "ture"], flashlight: ["flash", "light"],
+            sleepingbag: ["sleep", "ing", "bag"], skateboard: ["skate", "board"], sunscreen: ["sun", "screen"],
+            swimming: ["swim", "ming"], camping: ["camp", "ing"], shopping: ["shop", "ping"],
+            breakfast: ["break", "fast"], dinosaur: ["di", "no", "saur"], kangaroo: ["kan", "ga", "roo"],
+            crocodile: ["croc", "o", "dile"], calendar: ["cal", "en", "dar"], september: ["sep", "tem", "ber"],
+            october: ["oc", "to", "ber"], november: ["no", "vem", "ber"], december: ["de", "cem", "ber"],
+            january: ["jan", "u", "ar", "y"], february: ["feb", "ru", "ar", "y"], saturday: ["sat", "ur", "day"],
+            wednesday: ["wednes", "day"], thursday: ["thurs", "day"], headache: ["head", "ache"],
+            stomachache: ["stom", "ach", "ache"], toothache: ["tooth", "ache"], medicine: ["med", "i", "cine"]
+          };
+          const splitTrueSyllables = (word, rawPhonics) => {
+            const cleanW = String(word || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+            if (!cleanW) return [];
+            if (DOJO_SYLLABLE_MAP[cleanW]) return DOJO_SYLLABLE_MAP[cleanW];
+            if (typeof PHONICS_DICT === "object" && PHONICS_DICT[cleanW.toUpperCase()]) {
+              const pParts = String(PHONICS_DICT[cleanW.toUpperCase()][0] || "").split("-").filter(Boolean);
+              if (pParts.length >= 2 && pParts.every(p => /[aeiouy]/i.test(p))) return pParts;
+            }
+            const rawParts = String(rawPhonics || "").split("-").map(s => s.trim()).filter(Boolean);
+            if (rawParts.length >= 2 && rawParts.every(p => /[aeiouy]/i.test(p)) && rawParts.join("").toLowerCase() === cleanW) {
+              return rawParts;
+            }
+            if (cleanW.length <= 4) return [cleanW];
+            // Vowel-cluster based English syllable splitter
+            const chunks = cleanW.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy](?=[^aeiouy]))?/gi);
+            if (!chunks || chunks.length <= 1) return [cleanW];
+            const merged = [];
+            chunks.forEach(c => {
+              if (merged.length > 0 && !/[aeiouy]/i.test(c)) {
+                merged[merged.length - 1] += c;
+              } else {
+                merged.push(c);
+              }
+            });
+            // Merge trailing silent 'e' into previous syllable (e.g. ca-ke -> cake, ap-ple stays)
+            if (merged.length >= 2 && /^[^aeiouy]?e$/i.test(merged[merged.length - 1]) && !/le$/i.test(cleanW)) {
+              const last = merged.pop();
+              merged[merged.length - 1] += last;
+            }
+            return merged.length ? merged : [cleanW];
+          };
+          const DOJO_FUNC_WORDS = new Set(["a","an","the","to","of","in","on","at","my","your","his","her","our","is","am","are","was","were","do","does","did","and","or","for","with","by","up","out","off"]);
+          const renderDojoCardPhonics = (vObj) => {
+            const rawEn = String(vObj.en || "").trim();
+            if (!rawEn) return "";
+            if (rawEn.includes(" ")) {
+              const words = rawEn.split(/\s+/).filter(Boolean);
+              const pills = words.map(w => {
+                const lw = w.toLowerCase().replace(/[^a-z']/g, "");
+                const isFunc = DOJO_FUNC_WORDS.has(lw);
+                const cls = isFunc
+                  ? "bg-stone-100 border-stone-200 text-stone-500 text-[11px] font-bold px-2 py-0.5"
+                  : "bg-sky-50 border-sky-300 text-sky-900 text-xs font-black px-2.5 py-0.5 shadow-2xs";
+                return `<button type="button" data-dojo-say="${escapeHtmlSafe(w)}" data-rate="0.88" class="btn-dojo-say whitespace-nowrap rounded-lg border ${cls}">${escapeHtmlSafe(w)}</button>`;
+              }).join("");
+              return `<div class="pt-0.5 space-y-1">
+                <div class="text-[11px] font-black text-sky-700">🎵 節奏詞組（點字可單唸）：</div>
+                <div class="flex flex-wrap justify-center items-center gap-1">${pills}</div>
+              </div>`;
+            }
+            if (isLowGrade) {
+              return `<div class="text-[11px] font-bold text-stone-500">🔊 拆開唸唸看：${escapeHtmlSafe(vObj.phonics)}（<span class="text-sky-600">🔵 開頭音</span>＋<span class="text-rose-500">🔴 尾巴音</span>）</div>`;
+            }
+            const syls = splitTrueSyllables(rawEn, vObj.phonics);
+            const sylColors = [
+              "bg-sky-50 border-sky-300 text-sky-900",
+              "bg-pink-50 border-pink-300 text-pink-800",
+              "bg-amber-50 border-amber-300 text-amber-900",
+              "bg-emerald-50 border-emerald-300 text-emerald-900"
+            ];
+            const sylChips = syls.map((s, si) => `<span class="whitespace-nowrap px-2.5 py-0.5 rounded-lg border text-xs font-black ${sylColors[si % sylColors.length]}">${escapeHtmlSafe(s)}</span>`).join("");
+            return `<div class="pt-0.5 space-y-1">
+              <div class="text-[11px] font-black text-stone-500">👏 拍 ${syls.length} 下唸音節：</div>
+              <div class="flex flex-wrap justify-center items-center gap-1.5">${sylChips}</div>
+            </div>`;
+          };
 
           // Clickable Phonics Pills (clean separated pills, never merged!)
           const pillsHtml = (les.phonicsPills || []).map(pg => `
@@ -16680,7 +16828,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     ${showEn ? renderWordColor(v) : `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-600 text-sm">🎧 先點下面喇叭，點卡片可偷看</span>`}
                   </div>
                   <div class="text-base font-black text-stone-700">${showZh ? escapeHtmlSafe(v.zh) : `<span class="px-3 py-0.5 rounded-xl bg-amber-100 text-amber-800 text-xs">🙈 點卡片一下偷看中文！</span>`}</div>
-                  ${showEn ? (isLowGrade ? `<div class="text-[11px] font-bold text-stone-500">🔊 拆開唸唸看：${escapeHtmlSafe(v.phonics)}（<span class="text-sky-600">🔵 開頭音</span>＋<span class="text-rose-500">🔴 尾巴音</span>）</div>` : `<div class="text-xs font-bold text-stone-500">🎵 音節拆解（拍手唸）：${escapeHtmlSafe(formatClapSyllables(v.phonics))}</div>`) : ""}
+                  ${showEn ? renderDojoCardPhonics(v) : ""}
                 </div>
                 <div class="flex items-center justify-center gap-2 flex-wrap pt-1">
                   <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.92" data-unlock-spoke="1" class="btn-dojo-say sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 布丁狗示範唸</button>
@@ -16692,7 +16840,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   <button id="btn-dojo-next-card" class="sanrio-btn py-2 rounded-xl bg-sky-500 border-2 border-sky-600 text-white text-xs font-black">下一張 ➡️</button>
                 </div>
               </div>
-              <div id="dojo-quiz-box" class="hidden p-3.5 rounded-2xl bg-gradient-to-r from-amber-100 via-pink-50 to-sky-100 border-2 border-amber-300 space-y-2 text-center"></div>`;
+              `;
           } else {
             cardArea = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${vocabList.map(v => {
@@ -16732,18 +16880,19 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               </div>` : ""}
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-black text-emerald-800">
-                  <span>🗣️ 開口練讀：${unitSpokenCnt} / ${vocabList.length}（滿 5 字布丁狗會突擊抽考 1 題喔！）</span>
+                  <span>🗣️ 開口練讀：${unitSpokenCnt} / ${vocabList.length}</span>
                   <span>${spokenPct}%</span>
                 </div>
+                <div class="text-[11px] font-bold text-amber-800">🍮 慢慢聽、大聲唸，布丁狗會隨時抽考唷！</div>
                 <div class="w-full h-2 rounded-full bg-emerald-100 overflow-hidden"><div class="h-full bg-emerald-400 transition-all" style="width:${spokenPct}%;"></div></div>
               </div>
 
-              <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                <div class="flex items-center gap-1 flex-wrap">
-                  <button id="btn-dojo-view-single" class="px-2.5 py-1 rounded-full text-[11px] font-black border ${cardViewNow === "single" && _dojoMiniMode === "none" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-stone-300"}">🃏 單張翻卡</button>
-                  <button id="btn-dojo-view-list" class="px-2.5 py-1 rounded-full text-[11px] font-black border ${cardViewNow === "list" && _dojoMiniMode === "none" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-stone-300"}">📋 全部清單</button>
-                  <button id="btn-dojo-mini-match" class="px-2.5 py-1 rounded-full text-[11px] font-black border ${_dojoMiniMode === "match" ? "bg-pink-500 text-white border-pink-600" : "bg-pink-50 text-pink-800 border-pink-300"}">🎧 聽音速配</button>
-                  ${gNum >= 2 ? `<button id="btn-dojo-mini-spell" class="px-2.5 py-1 rounded-full text-[11px] font-black border ${_dojoMiniMode === "spell" ? "bg-violet-500 text-white border-violet-600" : "bg-violet-50 text-violet-800 border-violet-300"}">🧩 拼字積木</button>` : ""}
+              <div class="space-y-1.5">
+                <div class="grid ${gNum >= 2 ? "grid-cols-4" : "grid-cols-3"} gap-1 w-full">
+                  <button id="btn-dojo-view-single" class="px-1 py-1.5 rounded-full text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${cardViewNow === "single" && _dojoMiniMode === "none" ? "bg-sky-500 text-white border-sky-600 shadow-2xs" : "bg-white text-stone-600 border-stone-300"}">🃏 翻卡</button>
+                  <button id="btn-dojo-view-list" class="px-1 py-1.5 rounded-full text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${cardViewNow === "list" && _dojoMiniMode === "none" ? "bg-sky-500 text-white border-sky-600 shadow-2xs" : "bg-white text-stone-600 border-stone-300"}">📋 清單</button>
+                  <button id="btn-dojo-mini-match" class="px-1 py-1.5 rounded-full text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${_dojoMiniMode === "match" ? "bg-pink-500 text-white border-pink-600 shadow-2xs" : "bg-pink-50 text-pink-800 border-pink-300"}">🎧 速配</button>
+                  ${gNum >= 2 ? `<button id="btn-dojo-mini-spell" class="px-1 py-1.5 rounded-full text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${_dojoMiniMode === "spell" ? "bg-violet-500 text-white border-violet-600 shadow-2xs" : "bg-violet-50 text-violet-800 border-violet-300"}">🧩 拼字</button>` : ""}
                 </div>
                 ${_dojoMiniMode === "none" ? `<div class="flex items-center gap-1 flex-wrap">
                   <button id="btn-dojo-mask-none" class="px-2 py-0.5 rounded-full text-[10px] font-black border ${_dojoMaskMode === "none" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-stone-300"}">👀 全部看</button>
@@ -16777,7 +16926,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           const bugs = les.grammarBugs || [];
           const bugsHtml = bugs.length ? `
             <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2.5">
-              <div class="text-xs font-black text-amber-900">🐶 三狗文法小教室：幫迷糊的布丁狗抓蟲！（${bugs.length} 題）</div>
+              <div class="text-xs font-black text-amber-900">🐶 汪汪文法小教室：幫迷糊的布丁狗抓蟲！（${bugs.length} 題）</div>
               <div class="text-xs font-bold text-stone-700 bg-white/80 px-2.5 py-1.5 rounded-xl border border-amber-200">💡 ${escapeHtmlSafe(les.grammarTip || "")}</div>
               ${bugs.map((bg, bi) => `
                 <div class="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
@@ -16818,9 +16967,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
           tabContent = `
             <div class="space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-black text-pink-800">💬 點「🔊 聽整句」，三狗開口陪你練語感！</div>
-                <button id="btn-dojo-toggle-dlg" class="px-2.5 py-1 rounded-full bg-white border border-pink-300 text-[11px] font-black text-pink-700 shrink-0">${_dojoHideDlgZh ? "👀 顯示中文" : "🙈 先遮中文猜猜"}</button>
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="text-xs font-black text-pink-800 whitespace-nowrap truncate">🎬 布丁小劇場開演！點我聽</div>
+                <button id="btn-dojo-toggle-dlg" class="px-2.5 py-1 rounded-full bg-white border border-pink-300 text-[11px] font-black text-pink-700 shrink-0 whitespace-nowrap">${_dojoHideDlgZh ? "👀 顯示中文" : "🙈 遮中文"}</button>
               </div>
               <div class="space-y-2.5">${comicRows}</div>
               ${bugsHtml}
@@ -17088,41 +17237,78 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             if (dj.spokenWords.length > 300) dj.spokenWords.shift();
             saveState();
           }
-          const newSpokenCnt = vocabList.filter(v => dj.spokenWords.includes(v.en)).length;
-          if (wasNew && newSpokenCnt === 5) {
-            // Trigger Purin's 1-question blind-listening surprise check right inline!
-            const qBox = document.getElementById("dojo-quiz-box");
-            if (qBox) {
-              const spokenPool = vocabList.filter(v => dj.spokenWords.includes(v.en));
-              const target = spokenPool[Math.floor(Math.random() * spokenPool.length)] || vocabList[0];
-              const others = vocabList.filter(v => v.en !== target.en).sort(() => Math.random() - 0.5).slice(0, 2);
-              const qOpts = [target, ...others].sort(() => Math.random() - 0.5);
-              if (typeof speakText === "function") speakText(target.en, "en-US", 0.9);
-              qBox.classList.remove("hidden");
-              qBox.innerHTML = `
-                <div class="text-xs font-black text-amber-900">🍮 布丁狗突擊抽考！剛唸過這 5 個字，點喇叭聽聽我唸的是哪一個？</div>
-                <button id="btn-dojo-qcheck-say" class="px-3 py-1 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊 再聽一次布丁狗唸</button>
-                <div class="grid grid-cols-3 gap-1.5 pt-1">
-                  ${qOpts.map(o => `<button data-qc-en="${escapeHtmlSafe(o.en)}" class="btn-qc-opt py-2 px-1.5 rounded-xl bg-white border-2 border-amber-300 text-xs font-black text-stone-800">${escapeHtmlSafe(o.zh)}</button>`).join("")}
-                </div>
-                <div id="dojo-qc-fb" class="text-xs font-black text-amber-900"></div>`;
-              document.getElementById("btn-dojo-qcheck-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.9); };
-              qBox.querySelectorAll(".btn-qc-opt").forEach(qb => qb.onclick = () => {
-                const fb = document.getElementById("dojo-qc-fb");
-                if (qb.dataset.qcEn === target.en) {
-                  SFX.win();
-                  if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.6 } });
-                  qb.className = "btn-qc-opt py-2 px-1.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-xs font-black text-emerald-900";
-                  if (fb) fb.textContent = "🎉 真的有聽懂耶！布丁狗送你滿天星星彩紙！";
-                } else {
-                  if (typeof SFX.petBoop === "function") SFX.petBoop();
-                  if (fb) fb.textContent = "💡 差一點點！再點一次喇叭聽聽看～";
-                }
-              });
-              return;
+          const spokenPool = vocabList.filter(v => dj.spokenWords.includes(v.en));
+          const newSpokenCnt = spokenPool.length;
+          let shouldQuiz = false;
+          if (wasNew && newSpokenCnt >= 4 && vocabList.length >= 3) {
+            window._dojoQuizTracker = window._dojoQuizTracker || {};
+            const qKey = `${gNum}_${activeSt.stageNum}_${_dojoVocabDeck}`;
+            const lastAt = window._dojoQuizTracker[qKey] || 0;
+            const sinceLast = newSpokenCnt - lastAt;
+            const isFinalWord = newSpokenCnt >= vocabList.length;
+            const progProbMap = { 4: 0.25, 5: 0.35, 6: 0.45, 7: 0.55, 8: 0.65, 9: 0.80 };
+            const prob = isFinalWord ? 1.0 : (progProbMap[newSpokenCnt] || 0.70);
+            if ((isFinalWord && sinceLast >= 1) || (!isFinalWord && sinceLast >= 2 && Math.random() < prob)) {
+              window._dojoQuizTracker[qKey] = newSpokenCnt;
+              shouldQuiz = true;
             }
           }
           openEnglishDojoModal(activeSt.stageNum, true);
+          if (shouldQuiz) {
+            const target = spokenPool[Math.floor(Math.random() * spokenPool.length)] || vocabList[0];
+            const others = vocabList.filter(v => v.en !== target.en).sort(() => Math.random() - 0.5).slice(0, 2);
+            const qOpts = [target, ...others].sort(() => Math.random() - 0.5);
+            const oldOv = document.getElementById("dojo-purin-quiz-overlay");
+            if (oldOv) oldOv.remove();
+            const ov = document.createElement("div");
+            ov.id = "dojo-purin-quiz-overlay";
+            ov.className = "fixed inset-0 z-[9999] bg-black/45 flex items-center justify-center p-4";
+            ov.innerHTML = `
+              <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl p-4 space-y-3 text-center relative">
+                <button id="btn-dojo-pq-x" type="button" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-black">✕</button>
+                <div class="flex items-center justify-center gap-2 pt-1">
+                  <img src="${ASSETS.purin}" alt="布丁狗" class="w-12 h-12 object-contain" />
+                  <div class="text-left">
+                    <div class="text-sm font-black text-amber-900">🍮 布丁狗突擊抽考！</div>
+                    <div class="text-[11px] font-bold text-stone-600">剛唸過的字裡，我現在唸哪一個？</div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-center gap-2">
+                  <button id="btn-dojo-pq-say" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 再聽一次</button>
+                  <button id="btn-dojo-pq-slow" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速聽</button>
+                </div>
+                <div class="grid grid-cols-1 gap-2 pt-1">
+                  ${qOpts.map(o => `<button type="button" data-pq-en="${escapeHtmlSafe(o.en)}" class="btn-pq-opt sanrio-btn py-2.5 px-3 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-sm font-black text-stone-800">${escapeHtmlSafe(o.zh)}</button>`).join("")}
+                </div>
+                <div id="dojo-pq-fb" class="text-xs font-black text-amber-900 min-h-[18px]"></div>
+                <button id="btn-dojo-pq-done" type="button" class="hidden sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-black shadow">✨ 繼續練功</button>
+              </div>`;
+            document.body.appendChild(ov);
+            setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 120);
+            const closeOv = () => { if (ov && ov.parentNode) ov.remove(); };
+            document.getElementById("btn-dojo-pq-x").onclick = closeOv;
+            document.getElementById("btn-dojo-pq-done").onclick = closeOv;
+            document.getElementById("btn-dojo-pq-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); };
+            document.getElementById("btn-dojo-pq-slow").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); };
+            let pqSolved = false;
+            ov.querySelectorAll(".btn-pq-opt").forEach(qb => qb.onclick = () => {
+              if (pqSolved) return;
+              const fb = document.getElementById("dojo-pq-fb");
+              if (qb.dataset.pqEn === target.en) {
+                pqSolved = true;
+                SFX.win();
+                if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+                qb.className = "btn-pq-opt sanrio-btn py-2.5 px-3 rounded-2xl bg-emerald-100 border-2 border-emerald-500 text-sm font-black text-emerald-900";
+                if (fb) fb.textContent = `🎉 真的有聽懂耶！就是「${target.en}（${target.zh}）」！`;
+                const doneBtn = document.getElementById("btn-dojo-pq-done");
+                if (doneBtn) doneBtn.classList.remove("hidden");
+              } else {
+                if (typeof SFX.petBoop === "function") SFX.petBoop();
+                qb.className = "btn-pq-opt sanrio-btn py-2.5 px-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-sm font-black text-rose-500 opacity-75";
+                if (fb) fb.textContent = "💡 差一點點！點「🐢 慢速聽」再仔細聽一次看看～";
+              }
+            });
+          }
         }));
 
         // Zero-HP 3-question warmup
@@ -18117,7 +18303,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       return 0.52;
     }
     function getEnNormRate() {
-      return 0.85;
+      return 0.88;
     }
     function speakSlow(text) {
       if (soundMuted || !("speechSynthesis" in window)) return;
@@ -19210,7 +19396,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <div><strong class="text-pink-700">🐉 Boss 關＆第 9 關大魔王（破罩＋3 選 1 布丁箱）</strong><br/>大魔王半血會開護罩，<strong>連對 2 題</strong>擊碎當場噴 <strong>+25 ⭐</strong>！打贏任意 Boss 關還能抽 <strong>🎁 3 選 1 幸運布丁箱</strong>（日限 3 次），合體大招更有動漫切入特效！</div>
               </div>
               <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200">
-                <strong class="text-rose-800">🔥 連勝孵蛋＆英雄關小心護盾</strong><br/>連續過關 5 場以上每場多 +1 孵蛋！英雄關（7～9 關）答錯會扣 2 格生命／護盾，記得善用「💡 提示（可點 🔊 唸出來）」！
+                <strong class="text-rose-800">🔥 連勝孵蛋＆英雄關小心護盾</strong><br/>連續過關 5 場以上每場多 +1 孵蛋！英雄關（7～8 關）答錯傷害×2；第 9 關大魔王會使出 2～4 點強襲重擊（但狗狗會奮力撐住保底 1 顆愛心！），記得善用「💡 提示（可點 🔊 唸出來）」！
               </div>
               <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
                 <strong class="text-sky-900">👑 隊長絕招＆自動派最強隊長</strong><br/>🍮 布丁狗擅長<strong>國語／社會</strong>；🐾 帕恰狗擅長<strong>數學／自然</strong>${state.cinnamonUnlocked ? "；☁️ 大耳狗擅長<strong>英文與無限塔／淨化</strong>" : ""}！開「✨ 自動派最佳隊長」出戰自動上最強，打完自動換回首頁隊長！
@@ -24654,7 +24840,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.3";
+    const APP_VERSION = "v6.5.4";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -24768,7 +24954,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.3"></script>
+  <script src="english_arcade.js?v=6.5.4"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
