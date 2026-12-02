@@ -767,8 +767,8 @@
         <div class="flex items-center justify-center gap-1.5 bg-amber-100/95 border-2 border-amber-300 rounded-full px-3 py-1 hud-scale-text font-black text-amber-900 shadow-sm shrink-0 min-w-[30%]">
           <span>⭐</span><span id="hud-stars">0</span>
         </div>
-        <div id="hud-nameplate" class="flex-1 min-w-0 flex items-center gap-2 rounded-full border-2 pl-1 pr-3 py-0.5 shadow-sm transition-all nameplate-default cursor-pointer">
-          <button id="hud-avatar-frame" type="button" title="點擊編輯稱號與發光頭像框" class="sanrio-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border-2 border-pink-300 shadow-sm flex items-center justify-center text-lg sm:text-xl shrink-0">🐾</button>
+        <div id="hud-nameplate" class="relative overflow-visible flex-1 min-w-0 flex items-center gap-1.5 rounded-full border-2 pl-0 pr-3 py-0.5 ml-1.5 shadow-sm transition-all nameplate-default cursor-pointer">
+          <button id="hud-avatar-frame" type="button" title="點擊編輯稱號、頭像與發光框" class="sanrio-btn relative z-10 -ml-1.5 -my-1.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-white overflow-hidden shadow-md flex items-center justify-center text-xl sm:text-2xl shrink-0">🐾</button>
           <button id="hud-custom-title" type="button" class="flex-1 min-w-0 text-center hud-scale-text font-black text-pink-800 truncate leading-tight">👑 元氣滿滿的小冒險家</button>
         </div>
       </div>
@@ -1264,6 +1264,9 @@
       purin: "./assets/purin.webp",
       pochacco: "./assets/pochacco.webp",
       cinnamon: "./assets/cinnamon.webp",
+      avatarPurin: "./assets/avatar_purin.webp",
+      avatarPochacco: "./assets/avatar_pochacco.webp",
+      avatarCinnamon: "./assets/avatar_cinnamon.webp",
       cinnamon_cutscene: "./assets/cinnamon_cutscene.webp",
       slime: "./assets/slime.webp",
       robot: "./assets/robot.webp",
@@ -3099,6 +3102,38 @@
       { id: "suf_12", text: "🏆 全科傳奇",   price: 1200 }
     ];
 
+    const AVATAR_STUDIO_PRICE = 300;
+    const AVATAR_EMOJI_ICONS = [
+      { id: "emoji_paw", icon: "🐾", name: "萌萌肉球", free: true },
+      { id: "emoji_purin", icon: "🍮", name: "焦糖布丁" },
+      { id: "emoji_ribbon", icon: "🎀", name: "粉紅蝴蝶結" },
+      { id: "emoji_star", icon: "🌟", name: "閃亮星光" },
+      { id: "emoji_crown", icon: "👑", name: "小小皇冠" },
+      { id: "emoji_rainbow", icon: "🌈", name: "彩虹微笑" },
+      { id: "emoji_berry", icon: "🍓", name: "甜甜草莓" },
+      { id: "emoji_cupcake", icon: "🧁", name: "奶油杯子" },
+      { id: "emoji_music", icon: "🎵", name: "開心音符" },
+      { id: "emoji_clover", icon: "🍀", name: "幸運四葉草" },
+      { id: "emoji_gem", icon: "💎", name: "星光寶石" },
+      { id: "emoji_butterfly", icon: "🦋", name: "夢幻蝴蝶" },
+      { id: "emoji_cat", icon: "🐱", name: "可愛小貓" },
+      { id: "emoji_unicorn", icon: "🦄", name: "彩虹獨角獸" }
+    ];
+    const AVATAR_DOG_ICONS = [
+      { id: "dog_purin", name: "布丁狗經典頭像", imgKey: "avatarPurin", price: 200, desc: "貝雷帽＋紅斗篷暖黃柔光圓頭像" },
+      { id: "dog_pochacco", name: "帕恰狗經典頭像", imgKey: "avatarPochacco", price: 200, desc: "俏皮黑耳＋薄荷衣清新柔光圓頭像" },
+      { id: "dog_cinnamon", name: "大耳狗經典頭像", imgKey: "avatarCinnamon", price: 200, requireCinnamon: true, desc: "星光皇冠＋藍披風夢幻柔光圓頭像" }
+    ];
+    function getAvatarInnerHtml(avatarId) {
+      const id = avatarId || "emoji_paw";
+      const dog = AVATAR_DOG_ICONS.find(d => d.id === id);
+      if (dog && (!dog.requireCinnamon || (state && state.cinnamonUnlocked))) {
+        const src = ASSETS[dog.imgKey] || "";
+        return `<img src="${src}" alt="${dog.name}" class="w-full h-full object-cover rounded-full pointer-events-none select-none" />`;
+      }
+      const em = AVATAR_EMOJI_ICONS.find(e => e.id === id) || AVATAR_EMOJI_ICONS[0];
+      return `<span>${em.icon}</span>`;
+    }
     const AVATAR_FRAMES = [
       { id: "frame_default",   icon: "🎀", name: "經典粉彩框",     price: 0,    cls: "",                      fxEmoji: "",   desc: "溫柔粉彩圓框。" },
       { id: "frame_sakura",    icon: "🌸", name: "櫻花花環流光框", price: 1500, cls: "avatar-frame-sakura",    fxEmoji: "🌸", desc: "主畫面粉紅柔光＋戰鬥答對飄出櫻花瓣！" },
@@ -3240,6 +3275,9 @@
       activeTitleSuf: "suf_1",
       ownedFrames: ["frame_default"],
       activeFrame: "frame_default",
+      avatarStudioUnlocked: false,
+      ownedDogAvatars: [],
+      activeAvatarId: "emoji_paw",
       furnWorkshopOwned: false,
       paragonStars: 0,
       treasureSlots: 1,
@@ -16678,24 +16716,47 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             october: ["oc", "to", "ber"], november: ["no", "vem", "ber"], december: ["de", "cem", "ber"],
             january: ["jan", "u", "ar", "y"], february: ["feb", "ru", "ar", "y"], saturday: ["sat", "ur", "day"],
             wednesday: ["wednes", "day"], thursday: ["thurs", "day"], headache: ["head", "ache"],
-            stomachache: ["stom", "ach", "ache"], toothache: ["tooth", "ache"], medicine: ["med", "i", "cine"]
+            stomachache: ["stom", "ach", "ache"], toothache: ["tooth", "ache"], medicine: ["med", "i", "cine"],
+            chicken: ["chick", "en"], bucket: ["buck", "et"], towel: ["tow", "el"], humid: ["hu", "mid"],
+            popcorn: ["pop", "corn"], peanuts: ["pea", "nuts"], scissors: ["scis", "sors"], ribbon: ["rib", "bon"],
+            magnet: ["mag", "net"], crackers: ["crack", "ers"], stapler: ["sta", "pler"], sweater: ["sweat", "er"],
+            jacket: ["jack", "et"], pajamas: ["pa", "ja", "mas"], slippers: ["slip", "pers"], clinic: ["clin", "ic"],
+            baker: ["ba", "ker"], doctor: ["doc", "tor"], teacher: ["teach", "er"], student: ["stu", "dent"],
+            farmer: ["farm", "er"], singer: ["sing", "er"], dancer: ["danc", "er"], pilot: ["pi", "lot"],
+            dentist: ["den", "tist"], artist: ["art", "ist"], kitchen: ["kitch", "en"], garden: ["gar", "den"],
+            market: ["mar", "ket"], ticket: ["tick", "et"], pocket: ["pock", "et"], rocket: ["rock", "et"],
+            blanket: ["blan", "ket"], basket: ["bas", "ket"], carpet: ["car", "pet"], puppet: ["pup", "pet"],
+            rabbit: ["rab", "bit"], carrot: ["car", "rot"], parrot: ["par", "rot"], kitten: ["kit", "ten"],
+            mitten: ["mit", "ten"], button: ["but", "ton"], cotton: ["cot", "ton"], lesson: ["les", "son"],
+            person: ["per", "son"], season: ["sea", "son"], reason: ["rea", "son"], pencil: ["pen", "cil"],
+            winter: ["win", "ter"], summer: ["sum", "mer"], autumn: ["au", "tumn"], morning: ["morn", "ing"],
+            evening: ["eve", "ning"], monkey: ["mon", "key"], donkey: ["don", "key"], turkey: ["tur", "key"],
+            honey: ["hon", "ey"], money: ["mon", "ey"], valley: ["val", "ley"], soccer: ["soc", "cer"],
+            tennis: ["ten", "nis"], badminton: ["bad", "min", "ton"], volleyball: ["vol", "ley", "ball"],
+            baseball: ["base", "ball"], football: ["foot", "ball"], striped: ["striped"], polkadot: ["pol", "ka", "dot"]
           };
           const splitTrueSyllables = (word, rawPhonics) => {
-            const cleanW = String(word || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+            const origW = String(word || "").trim();
+            const cleanW = origW.toLowerCase().replace(/[^a-z]/g, "");
             if (!cleanW) return [];
-            if (DOJO_SYLLABLE_MAP[cleanW]) return DOJO_SYLLABLE_MAP[cleanW];
+            if (DOJO_SYLLABLE_MAP[cleanW] && DOJO_SYLLABLE_MAP[cleanW].join("").toLowerCase() === cleanW) {
+              return DOJO_SYLLABLE_MAP[cleanW];
+            }
             if (typeof PHONICS_DICT === "object" && PHONICS_DICT[cleanW.toUpperCase()]) {
               const pParts = String(PHONICS_DICT[cleanW.toUpperCase()][0] || "").split("-").filter(Boolean);
-              if (pParts.length >= 2 && pParts.every(p => /[aeiouy]/i.test(p))) return pParts;
+              if (pParts.length >= 2 && pParts.every(p => /[aeiouy]/i.test(p)) && pParts.join("").toLowerCase() === cleanW) return pParts;
             }
             const rawParts = String(rawPhonics || "").split("-").map(s => s.trim()).filter(Boolean);
             if (rawParts.length >= 2 && rawParts.every(p => /[aeiouy]/i.test(p)) && rawParts.join("").toLowerCase() === cleanW) {
               return rawParts;
             }
             if (cleanW.length <= 4) return [cleanW];
-            // Vowel-cluster based English syllable splitter
             const chunks = cleanW.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy](?=[^aeiouy]))?/gi);
-            if (!chunks || chunks.length <= 1) return [cleanW];
+            if (!chunks || chunks.length === 0) return [cleanW];
+            const consumedLen = chunks.join("").length;
+            if (consumedLen < cleanW.length) {
+              chunks[chunks.length - 1] += cleanW.slice(consumedLen);
+            }
             const merged = [];
             chunks.forEach(c => {
               if (merged.length > 0 && !/[aeiouy]/i.test(c)) {
@@ -16704,12 +16765,12 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 merged.push(c);
               }
             });
-            // Merge trailing silent 'e' into previous syllable (e.g. ca-ke -> cake, ap-ple stays)
             if (merged.length >= 2 && /^[^aeiouy]?e$/i.test(merged[merged.length - 1]) && !/le$/i.test(cleanW)) {
               const last = merged.pop();
               merged[merged.length - 1] += last;
             }
-            return merged.length ? merged : [cleanW];
+            if (!merged.length || merged.join("").toLowerCase() !== cleanW) return [cleanW];
+            return merged;
           };
           const DOJO_FUNC_WORDS = new Set(["a","an","the","to","of","in","on","at","my","your","his","her","our","is","am","are","was","were","do","does","did","and","or","for","with","by","up","out","off"]);
           const renderDojoCardPhonics = (vObj) => {
@@ -16842,29 +16903,63 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               </div>
               `;
           } else {
-            cardArea = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${vocabList.map(v => {
-                const isSaved = pocketSet.has(v.en);
-                const isSpoken = spokenSet.has(v.en);
-                const showEn = _dojoMaskMode !== "hideEn";
-                const showZh = _dojoMaskMode !== "hideZh";
-                return `
-                  <div class="p-2.5 rounded-2xl bg-white border-2 ${isSpoken ? "border-emerald-300 bg-emerald-50/30" : "border-sky-100"} shadow-xs space-y-1.5">
-                    <div class="flex items-start justify-between gap-1.5">
-                      <div class="min-w-0 flex-1">
-                        <div class="text-sm sm:text-base font-black leading-tight">${v.icon || "🔤"} ${showEn ? renderWordColor(v) : `<span class="px-2 py-0.5 rounded bg-stone-200 text-stone-500 text-xs">🎧 聽音猜字</span>`}</div>
-                        <div class="text-xs font-bold text-stone-700 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-stone-400">🙈 已蓋住中文</span>`}</div>
-                      </div>
-                      <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket shrink-0 px-1.5 py-0.5 rounded-full border text-[11px] font-black ${isSaved ? "bg-amber-400 border-amber-500 text-white" : "bg-white border-stone-200 text-stone-400"}">${isSaved ? "⭐" : "☆"}</button>
-                    </div>
-                    <div class="flex items-center gap-1 flex-wrap">
-                      <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.92" class="btn-dojo-say px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 唸</button>
-                      <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.48" class="btn-dojo-say px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black">🐢 慢</button>
-                      <button data-dojo-spoke="${escapeHtmlSafe(v.en)}" class="btn-dojo-spoke px-2 py-0.5 rounded-full border text-[11px] font-black ${isSpoken ? "bg-emerald-500 border-emerald-600 text-white" : "bg-pink-50 border-pink-300 text-pink-700"}">${isSpoken ? "🗣️ 已開口⭐" : "🗣️ 我唸完囉"}</button>
-                    </div>
-                  </div>`;
-              }).join("")}
-            </div>`;
+            if (!window._dojoListFilter) window._dojoListFilter = "all";
+            if (!window._dojoListPeekSet) window._dojoListPeekSet = new Set();
+            const unspokenList = vocabList.filter(v => !spokenSet.has(v.en));
+            const filteredList = (window._dojoListFilter === "unspoken" && unspokenList.length > 0) ? unspokenList : vocabList;
+            const radioActive = !!window._dojoListRadioRunning;
+            const miniPhonicsTag = (vObj) => {
+              const rawEn = String(vObj.en || "").trim();
+              if (!rawEn) return "";
+              if (rawEn.includes(" ")) return `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.2 rounded-md">🎵 ${escapeHtmlSafe(rawEn.split(/\s+/).join(" · "))}</span>`;
+              if (isLowGrade && vObj.phonics) return `<span class="text-[10px] font-bold text-stone-500 bg-stone-50 border border-stone-200 px-1.5 py-0.2 rounded-md">🔊 ${escapeHtmlSafe(vObj.phonics)}</span>`;
+              const syls = splitTrueSyllables(rawEn, vObj.phonics);
+              return syls.length >= 2 ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.2 rounded-md">👏 ${escapeHtmlSafe(syls.join(" · "))}</span>` : "";
+            };
+            cardArea = `
+              <div class="space-y-2">
+                <div class="p-2 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-amber-200 flex items-center justify-between gap-1.5 flex-wrap">
+                  <div class="flex items-center gap-1">
+                    <button id="btn-dojo-list-radio" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${radioActive ? "bg-rose-500 text-white border-rose-600 animate-pulse" : "bg-sky-500 text-white border-sky-600"}">${radioActive ? "⏹️ 停止連唸" : "📻 全頁連唸"}</button>
+                    <button id="btn-dojo-list-radio-slow" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-amber-100 text-amber-900 border-amber-300">🐢 慢速連唸</button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button id="btn-dojo-list-filter-all" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-black border ${window._dojoListFilter === "all" ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300"}">全部 (${vocabList.length})</button>
+                    <button id="btn-dojo-list-filter-todo" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-black border ${window._dojoListFilter === "unspoken" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-stone-300"}">還沒唸 (${unspokenList.length})</button>
+                  </div>
+                </div>
+                <div class="text-[10px] font-bold text-stone-500 px-1">💡 直接點單字就會發音！蓋住時點卡片可偷看喔～</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  ${filteredList.map((v, li) => {
+                    const isSaved = pocketSet.has(v.en);
+                    const isSpoken = spokenSet.has(v.en);
+                    const isPeeked = window._dojoListPeekSet.has(v.en);
+                    const showEn = _dojoMaskMode !== "hideEn" || isPeeked;
+                    const showZh = _dojoMaskMode !== "hideZh" || isPeeked;
+                    return `
+                      <div id="dojo-list-row-${li}" data-list-en="${escapeHtmlSafe(v.en)}" class="dojo-list-card p-2.5 rounded-2xl border-2 transition-all ${isSpoken ? "border-emerald-300 bg-gradient-to-r from-emerald-50/60 to-amber-50/40" : "border-sky-100 bg-white"} shadow-xs space-y-1.5">
+                        <div class="flex items-start justify-between gap-1.5">
+                          <div data-list-tap="${escapeHtmlSafe(v.en)}" class="dojo-list-tap-area min-w-0 flex-1 cursor-pointer active:opacity-75">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                              <span class="text-base leading-none">${v.icon || "🔤"}</span>
+                              <span class="text-sm sm:text-base font-black leading-tight">${showEn ? renderWordColor(v) : `<span class="px-2 py-0.5 rounded bg-stone-200 text-stone-500 text-xs">🎧 點此聽＋偷看</span>`}</span>
+                              ${showEn ? miniPhonicsTag(v) : ""}
+                            </div>
+                            <div class="text-xs font-bold text-stone-700 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded">🙈 點卡片偷看中文</span>`}</div>
+                          </div>
+                          <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket shrink-0 px-1.5 py-0.5 rounded-full border text-[11px] font-black ${isSaved ? "bg-amber-400 border-amber-500 text-white" : "bg-white border-stone-200 text-stone-400"}">${isSaved ? "⭐" : "☆"}</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-1 pt-0.5">
+                          <div class="flex items-center gap-1">
+                            <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.92" class="btn-dojo-say px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 唸</button>
+                            <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.48" class="btn-dojo-say px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black">🐢 慢</button>
+                          </div>
+                          <button data-dojo-spoke="${escapeHtmlSafe(v.en)}" class="btn-dojo-spoke px-2.5 py-0.5 rounded-full border text-[11px] font-black ${isSpoken ? "bg-emerald-500 border-emerald-600 text-white shadow-2xs" : "bg-pink-50 border-pink-300 text-pink-700"}">${isSpoken ? "🍮 已蓋章 ⭐" : "🗣️ 我唸完囉"}</button>
+                        </div>
+                      </div>`;
+                  }).join("")}
+                </div>
+              </div>`;
           }
 
           tabContent = `
@@ -17308,6 +17403,67 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 if (fb) fb.textContent = "💡 差一點點！點「🐢 慢速聽」再仔細聽一次看看～";
               }
             });
+          }
+        }));
+
+        // Upgraded List View interactive handlers (Tap-to-Speak/Peek, Radio Auto-Read, Filter)
+        const stopDojoListRadio = () => {
+          window._dojoListRadioRunning = false;
+          if (window._dojoListRadioTimer) { clearTimeout(window._dojoListRadioTimer); window._dojoListRadioTimer = null; }
+          document.querySelectorAll(".dojo-list-card").forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
+        };
+        stopDojoListRadio();
+        const startDojoListRadio = (rateVal) => {
+          const cards = Array.from(document.querySelectorAll(".dojo-list-card"));
+          if (!cards.length) return;
+          stopDojoListRadio();
+          window._dojoListRadioRunning = true;
+          const rBtn = document.getElementById("btn-dojo-list-radio");
+          if (rBtn) { rBtn.textContent = "⏹️ 停止連唸"; rBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-rose-500 text-white border-rose-600 animate-pulse"; }
+          let idx = 0;
+          const playNext = () => {
+            if (!window._dojoListRadioRunning || idx >= cards.length || !document.getElementById("dojo-list-row-0")) {
+              stopDojoListRadio();
+              const rb2 = document.getElementById("btn-dojo-list-radio");
+              if (rb2) { rb2.textContent = "📻 全頁連唸"; rb2.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-sky-500 text-white border-sky-600"; }
+              return;
+            }
+            cards.forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
+            const c = cards[idx];
+            c.classList.add("ring-2", "ring-pink-400", "bg-pink-50/70");
+            try { c.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+            const wordEn = c.getAttribute("data-list-en") || "";
+            if (wordEn && typeof speakText === "function") speakText(wordEn, "en-US", rateVal);
+            idx += 1;
+            window._dojoListRadioTimer = setTimeout(playNext, rateVal <= 0.76 ? 2600 : 1900);
+          };
+          playNext();
+        };
+        const btnListRadio = document.getElementById("btn-dojo-list-radio");
+        if (btnListRadio) btnListRadio.onclick = () => {
+          SFX.click();
+          if (window._dojoListRadioRunning) {
+            stopDojoListRadio();
+            btnListRadio.textContent = "📻 全頁連唸";
+            btnListRadio.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-sky-500 text-white border-sky-600";
+          } else {
+            startDojoListRadio(0.88);
+          }
+        };
+        const btnListRadioSlow = document.getElementById("btn-dojo-list-radio-slow");
+        if (btnListRadioSlow) btnListRadioSlow.onclick = () => { SFX.click(); startDojoListRadio(0.48); };
+        const btnFAll = document.getElementById("btn-dojo-list-filter-all");
+        if (btnFAll) btnFAll.onclick = () => { SFX.click(); stopDojoListRadio(); window._dojoListFilter = "all"; openEnglishDojoModal(activeSt.stageNum, true); };
+        const btnFTodo = document.getElementById("btn-dojo-list-filter-todo");
+        if (btnFTodo) btnFTodo.onclick = () => { SFX.click(); stopDojoListRadio(); window._dojoListFilter = "unspoken"; openEnglishDojoModal(activeSt.stageNum, true); };
+        document.querySelectorAll(".dojo-list-tap-area").forEach(el => el.addEventListener("click", () => {
+          const wEn = el.getAttribute("data-list-tap") || "";
+          if (wEn && typeof speakText === "function") speakText(wEn, "en-US", 0.88);
+          if (_dojoMaskMode !== "none" && wEn) {
+            if (!window._dojoListPeekSet) window._dojoListPeekSet = new Set();
+            if (window._dojoListPeekSet.has(wEn)) window._dojoListPeekSet.delete(wEn);
+            else window._dojoListPeekSet.add(wEn);
+            openEnglishDojoModal(activeSt.stageNum, true);
           }
         }));
 
@@ -23755,12 +23911,14 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       const fr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
       const avEl = document.getElementById("hud-avatar-frame");
       if (avEl) {
-        avEl.className = `sanrio-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border-2 border-pink-300 shadow-sm flex items-center justify-center text-lg sm:text-xl shrink-0 ${fr.cls}`;
+        const ringBase = fr.id === "frame_default" ? "ring-2 ring-pink-300" : "";
+        avEl.className = `sanrio-btn relative z-10 -ml-1.5 -my-1.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-2 border-white overflow-hidden shadow-md flex items-center justify-center text-xl sm:text-2xl shrink-0 ${ringBase} ${fr.cls}`;
+        avEl.innerHTML = getAvatarInnerHtml(state.activeAvatarId || "emoji_paw");
       }
       const npEl = document.getElementById("hud-nameplate");
       if (npEl) {
         const npMap = { frame_default: "nameplate-default", frame_sakura: "nameplate-sakura", frame_starlight: "nameplate-starlight", frame_royal: "nameplate-royal", frame_rainbow: "nameplate-rainbow" };
-        npEl.className = `flex-1 min-w-0 flex items-center gap-2 rounded-full border-2 pl-1 pr-3 py-0.5 shadow-sm transition-all cursor-pointer ${npMap[fr.id] || "nameplate-default"}`;
+        npEl.className = `relative overflow-visible flex-1 min-w-0 flex items-center gap-1.5 rounded-full border-2 pl-0 pr-3 py-0.5 ml-1.5 shadow-sm transition-all cursor-pointer ${npMap[fr.id] || "nameplate-default"}`;
       }
     }
 
@@ -24345,6 +24503,8 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (!Array.isArray(state.ownedTitlePre)) state.ownedTitlePre = ["pre_1", "pre_2"];
       if (!Array.isArray(state.ownedTitleSuf)) state.ownedTitleSuf = ["suf_1", "suf_2"];
       if (!Array.isArray(state.ownedFrames)) state.ownedFrames = ["frame_default"];
+      if (!Array.isArray(state.ownedDogAvatars)) state.ownedDogAvatars = [];
+      if (!state.activeAvatarId) state.activeAvatarId = "emoji_paw";
       const curPre = state.activeTitlePre || "pre_1";
       const curSuf = state.activeTitleSuf || "suf_1";
       const curFr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
@@ -24447,26 +24607,78 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
         </div>
       `;
 
-      showModal("👑 稱號 ＆ 頭像框", `
-        <div class="space-y-2.5">
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-white border-2 border-pink-300 flex items-center justify-center text-2xl shrink-0 ${curFr.cls}">🐾</div>
-            <div class="min-w-0 flex-1">
-              <div class="text-[10px] font-bold text-stone-500">目前名牌預覽${state.useCustomTitle ? "（✏️ 自訂中）" : ""}</div>
-              <div class="text-sm sm:text-base font-black text-pink-800 leading-snug break-words">${escapeHtmlSafe(getComposedTitleText())}</div>
+      const visibleDogs = AVATAR_DOG_ICONS.filter(d => !d.requireCinnamon || !!state.cinnamonUnlocked);
+      const curAvId = state.activeAvatarId || "emoji_paw";
+      const avatarBody = !state.avatarStudioUnlocked ? `
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
+          <div class="flex items-center justify-center gap-2">
+            <div class="w-11 h-11 rounded-full bg-white border-2 border-amber-300 overflow-hidden shadow-xs"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
+            <div class="w-11 h-11 rounded-full bg-white border-2 border-emerald-300 overflow-hidden shadow-xs"><img src="${ASSETS.avatarPochacco}" alt="帕恰狗" class="w-full h-full object-cover" /></div>
+            <div class="w-11 h-11 rounded-full bg-white border-2 border-pink-300 flex items-center justify-center text-xl shadow-xs">🎀</div>
+          </div>
+          <div class="text-sm font-black text-pink-900">🎨 開啟「專屬頭像工坊」</div>
+          <p class="text-xs font-bold text-stone-600 leading-relaxed">一次開通即可免費自由切換 <b>14 款可愛符號頭像</b>，還能收藏 <b>狗狗經典圓形頭像</b>（每款 ⭐ 200）！</p>
+          <button id="btn-unlock-avatar-studio" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs sm:text-sm font-black shadow">✨ 開啟頭像工坊（⭐ ${AVATAR_STUDIO_PRICE}）</button>
+        </div>
+      ` : `
+        <div class="space-y-3">
+          <div class="p-2.5 rounded-2xl bg-pink-50/70 border-2 border-pink-200 space-y-2">
+            <div class="text-xs font-black text-pink-900">✨ 可愛符號（已全部解鎖・點選即換）</div>
+            <div class="grid grid-cols-7 gap-1.5">
+              ${AVATAR_EMOJI_ICONS.map(em => {
+                const active = curAvId === em.id;
+                return `<button data-pick-avatar="${em.id}" title="${em.name}" class="pick-avatar-btn h-10 rounded-full border-2 text-lg flex items-center justify-center transition-transform ${active ? "bg-pink-500 border-pink-600 shadow scale-105" : "bg-white border-pink-200 hover:bg-pink-100"}">${em.icon}</button>`;
+              }).join("")}
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="tfs-tab-title" class="py-2 rounded-xl text-xs font-black border-2 ${tab === "title" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-stone-200"}">🧩 稱號拼裝＆自訂</button>
-            <button id="tfs-tab-frame" class="py-2 rounded-xl text-xs font-black border-2 ${tab === "frame" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">✨ 發光頭像框</button>
+          <div class="p-2.5 rounded-2xl bg-amber-50/80 border-2 border-amber-200 space-y-2">
+            <div class="text-xs font-black text-amber-900">🐾 經典狗狗圓形頭像收藏</div>
+            <div class="space-y-2">
+              ${visibleDogs.map(d => {
+                const owned = state.ownedDogAvatars.includes(d.id);
+                const active = curAvId === d.id;
+                return `
+                  <div class="p-2.5 rounded-2xl border-2 ${active ? "border-pink-500 bg-pink-50/70" : "border-amber-200 bg-white"} flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-12 h-12 rounded-full bg-white border-2 border-white ring-2 ring-amber-300 overflow-hidden shadow-sm shrink-0">
+                        <img src="${ASSETS[d.imgKey]}" alt="${d.name}" class="w-full h-full object-cover" />
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-black text-stone-800">${d.name}</div>
+                        <div class="text-[11px] font-bold text-stone-500 leading-snug">${d.desc}</div>
+                      </div>
+                    </div>
+                    <button data-pick-dog-avatar="${d.id}" class="pick-dog-avatar-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 ${active ? "bg-pink-500 text-white" : (owned ? "bg-sky-100 text-sky-900" : "bg-amber-400 text-amber-950")}">${active ? "✓ 使用中" : (owned ? "換上" : `⭐ ${d.price}`)}</button>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>
+        </div>`;
+
+      const npPreviewMap = { frame_default: "nameplate-default", frame_sakura: "nameplate-sakura", frame_starlight: "nameplate-starlight", frame_royal: "nameplate-royal", frame_rainbow: "nameplate-rainbow" };
+      const previewRingBase = curFr.id === "frame_default" ? "ring-2 ring-pink-300" : "";
+      showModal("👑 稱號・頭像・發光框", `
+        <div class="space-y-2.5">
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 space-y-1.5">
+            <div class="text-[10px] font-bold text-stone-500">目前名牌實裝預覽${state.useCustomTitle ? "（✏️ 自訂中）" : ""}</div>
+            <div class="relative overflow-visible flex items-center gap-2 rounded-full border-2 pl-0 pr-3 py-1 ml-1.5 shadow-sm ${npPreviewMap[curFr.id] || "nameplate-default"}">
+              <div class="relative z-10 -ml-1.5 -my-2 w-12 h-12 rounded-full bg-white border-2 border-white overflow-hidden shadow-md flex items-center justify-center text-2xl shrink-0 ${previewRingBase} ${curFr.cls}">${getAvatarInnerHtml(curAvId)}</div>
+              <div class="flex-1 min-w-0 text-center text-sm sm:text-base font-black text-pink-800 leading-snug truncate">${escapeHtmlSafe(getComposedTitleText())}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1">
+            <button id="tfs-tab-title" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "title" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-stone-200"}">🧩 稱號</button>
+            <button id="tfs-tab-avatar" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "avatar" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-stone-200"}">🎨 頭像圖樣</button>
+            <button id="tfs-tab-frame" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "frame" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">✨ 發光框</button>
           </div>
           <div id="tfs-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
-          ${tab === "title" ? titleBody : frameBody}
+          ${tab === "title" ? titleBody : (tab === "avatar" ? avatarBody : frameBody)}
           ${_cottageSubReturn ? "" : `<button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">🏠 前往冒險小屋</button>`}
         </div>
       `, true, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
 
       document.getElementById("tfs-tab-title").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("title"); });
+      document.getElementById("tfs-tab-avatar").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("avatar"); });
       document.getElementById("tfs-tab-frame").addEventListener("click", () => { SFX.click(); openTitleAndFrameStudio("frame"); });
       const tfsBackEl = document.getElementById("tfs-back-cottage"); if (tfsBackEl) tfsBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
       document.querySelectorAll(".tfs-sub-btn").forEach(b => {
@@ -24570,6 +24782,44 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
         });
       }
 
+      const unlockAvBtn = document.getElementById("btn-unlock-avatar-studio");
+      if (unlockAvBtn) {
+        unlockAvBtn.addEventListener("click", () => {
+          if ((state.stars || 0) < AVATAR_STUDIO_PRICE) return showErr(`⚠️ 星星不夠喔！開啟頭像工坊需要 ${AVATAR_STUDIO_PRICE} ⭐。`);
+          state.stars -= AVATAR_STUDIO_PRICE;
+          state.avatarStudioUnlocked = true;
+          SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 55, spread: 70, origin: { y: 0.55 } });
+          saveState(); renderHUD(); openTitleAndFrameStudio("avatar");
+        });
+      }
+      document.querySelectorAll(".pick-avatar-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-pick-avatar");
+          if (!id) return;
+          SFX.click();
+          state.activeAvatarId = id;
+          saveState(); renderHUD(); openTitleAndFrameStudio("avatar");
+        });
+      });
+      document.querySelectorAll(".pick-dog-avatar-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-pick-dog-avatar");
+          const dog = AVATAR_DOG_ICONS.find(x => x.id === id);
+          if (!dog) return;
+          if (!state.ownedDogAvatars.includes(id)) {
+            if ((state.stars || 0) < dog.price) return showErr(`⚠️ 星星不夠喔！收藏「${dog.name}」需要 ${dog.price} ⭐。`);
+            state.stars -= dog.price;
+            state.ownedDogAvatars.push(id);
+            SFX.win();
+            if (typeof confetti === "function") confetti({ particleCount: 55, spread: 70, origin: { y: 0.55 } });
+          } else {
+            SFX.click();
+          }
+          state.activeAvatarId = id;
+          saveState(); renderHUD(); openTitleAndFrameStudio("avatar");
+        });
+      });
       document.querySelectorAll(".pick-frame-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.getAttribute("data-pick-frame");
@@ -24840,7 +25090,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.4";
+    const APP_VERSION = "v6.5.5";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -24954,7 +25204,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.4"></script>
+  <script src="english_arcade.js?v=6.5.5"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
