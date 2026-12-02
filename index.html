@@ -16995,6 +16995,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           addList(les.extraVocab);
         });
       }
+      if (Array.isArray(STAGES)) {
+        STAGES.forEach(st => {
+          if (st && st.lesson) { addList(st.lesson.vocab); addList(st.lesson.extraVocab); }
+        });
+      }
       if (typeof PHONICS_DICT === "object" && PHONICS_DICT) {
         Object.keys(PHONICS_DICT).forEach(k => {
           const lw = k.toLowerCase();
@@ -17715,7 +17720,13 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       renderPocket();
     }
 
-    function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
+    async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
+      if (!_dojoPortalGrade && typeof MODULAR_GRADES !== "undefined" && MODULAR_GRADES.has(CLOUD_GRADE)) {
+        const hasEnLes = Array.isArray(STAGES) && STAGES.some(s => s && s.subject === "英文" && s.lesson);
+        if (!hasEnLes && typeof ensureSubjectBankLoaded === "function") {
+          await ensureSubjectBankLoaded(CLOUD_GRADE, "英文");
+        }
+      }
       const dj = ensureEnglishDojoState();
       const activeGrade = _dojoPortalGrade || CLOUD_GRADE;
       const sourceStages = (_dojoPortalGrade && _dojoGradeStageCache[_dojoPortalGrade]) ? _dojoGradeStageCache[_dojoPortalGrade] : (STAGES || []);
@@ -21939,11 +21950,17 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const bankObj = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode] && window.SANRIO_SUBJECT_BANKS[gradeCode][subj];
       if (!bankObj || !bankObj.stages || !Array.isArray(STAGES)) return;
       STAGES.forEach(st => {
-        if (st && st.subject === subj && Array.isArray(bankObj.stages[st.id])) {
-          st.questions = bankObj.stages[st.id];
-          st.baseQuestionCount = st.questions.length;
+        if (st && st.subject === subj) {
+          if (Array.isArray(bankObj.stages[st.id])) {
+            st.questions = bankObj.stages[st.id];
+            st.baseQuestionCount = st.questions.length;
+          }
+          if (bankObj.lessons && bankObj.lessons[st.id]) {
+            st.lesson = bankObj.lessons[st.id];
+          }
         }
       });
+      if (subj === "英文") window._allDojoVocabIdxCache = null;
       if (typeof resolveAllStageCinPlaceholders === "function") resolveAllStageCinPlaceholders();
     }
 
@@ -26428,7 +26445,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.0";
+    const APP_VERSION = "v6.6.1";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -26542,7 +26559,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.0"></script>
+  <script src="english_arcade.js?v=6.6.1"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
