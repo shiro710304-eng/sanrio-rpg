@@ -371,6 +371,13 @@
     @keyframes partnerHopOut { 0% { opacity:1; transform:scale(1) translateY(0); } 100% { opacity:0; transform:scale(0.74) translateY(-12px); } }
     .anim-partner-pop    { animation: partnerPopIn 0.60s cubic-bezier(0.22,1,0.36,1) both; }
     .anim-partner-exit   { animation: partnerHopOut 0.42s ease-in forwards; }
+    .zh-tianzige {
+      position: relative;
+      background-color: #fffdf4;
+      background-image:
+        linear-gradient(to right, transparent calc(50% - 0.5px), rgba(245,158,11,0.38) 50%, transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(245,158,11,0.38) 50%, transparent calc(50% + 0.5px));
+    }
     #cottage-stage [data-hero-id], #cottage-stage [data-minipet-id] { transition: opacity 0.65s ease-in-out; }
     /* PWA Safe Area Insets */
     body {
@@ -6010,9 +6017,24 @@
       }
     }
 
-    function startStage(stageId) {
+    async function startStage(stageId) {
       const st = STAGES.find(s => s.id === stageId);
       if (!st) return;
+      if (typeof MODULAR_GRADES !== "undefined" && MODULAR_GRADES.has(CLOUD_GRADE) && (!Array.isArray(st.questions) || st.questions.length === 0)) {
+        await ensureSubjectBankLoaded(CLOUD_GRADE, st.subject);
+      }
+      const isFinalBossPre = !!(st.isFinalBoss || Number(st.stageNum) === 9 || (st.tier === "hero" && st.isBoss));
+      // Stage 9 dynamic mix: 70% original boss Qs + 30% representative Qs from Stages 1-8 of same subject!
+      let activeQPool = Array.isArray(st.questions) ? [...st.questions] : [];
+      if (isFinalBossPre && activeQPool.length > 0) {
+        const repPool = STAGES.filter(x => x.subject === st.subject && x.id !== st.id && Array.isArray(x.questions) && x.questions.length > 0)
+          .flatMap(x => x.questions.slice(0, 6));
+        if (repPool.length > 0) {
+          const bossTarget = Math.min(activeQPool.length, 6);
+          const repPicked = shuffle(repPool).slice(0, 3);
+          activeQPool = shuffle(activeQPool).slice(0, Math.max(12, bossTarget)).concat(repPicked);
+        }
+      }
       const normalizeQCore = (txt) => String(txt || "").replace(/^【[^】]+】\s*/g, "").replace(/^【[^】]+】\s*/g, "").trim();
       const masteredSet = new Set((state.stageMastery && state.stageMastery[st.id]) ? state.stageMastery[st.id] : []);
       if (!state.recentAsked || typeof state.recentAsked !== "object") state.recentAsked = {};
@@ -6022,10 +6044,10 @@
 
       // Priority order: unmastered+fresh -> unmastered -> mastered+fresh -> mastered (strictly unique core stems)
       const buckets = [
-        shuffle(st.questions.filter(q => !isMasteredQ(q) && !isRecentQ(q))),
-        shuffle(st.questions.filter(q => !isMasteredQ(q) && isRecentQ(q))),
-        shuffle(st.questions.filter(q => isMasteredQ(q) && !isRecentQ(q))),
-        shuffle(st.questions.filter(q => isMasteredQ(q) && isRecentQ(q)))
+        shuffle(activeQPool.filter(q => !isMasteredQ(q) && !isRecentQ(q))),
+        shuffle(activeQPool.filter(q => !isMasteredQ(q) && isRecentQ(q))),
+        shuffle(activeQPool.filter(q => isMasteredQ(q) && !isRecentQ(q))),
+        shuffle(activeQPool.filter(q => isMasteredQ(q) && isRecentQ(q)))
       ];
       const isFinalBoss = !!(st.isFinalBoss || Number(st.stageNum) === 9 || (st.tier === "hero" && st.isBoss));
       const totalWanted = isFinalBoss ? 8 : 6;
@@ -6285,6 +6307,10 @@
       setBattleMonsterImage(battle.stage.monsterImg);
       applyMonsterVisualEffects(battle.stage, battle.mode);
       document.getElementById("battle-stage-title").textContent = battle.stage.name + (battle.mode === "stage" && battle.isFinalBoss ? " 🌋小心重擊!" : (battle.mode === "stage" && battle.stage.tier === "hero" ? " ⚠️傷害×2" : ""));
+      if (battle.mode === "stage" && battle.stage && battle.stage.tip) {
+        const hsEl = document.getElementById("hero-speech");
+        if (hsEl) hsEl.textContent = battle.stage.tip;
+      }
 
       const badge = document.getElementById("battle-stage-badge");
       badge.textContent = battle.mode === "purify" ? "✨ 錯題淨化戰" : `${battle.stage.subject}科冒險${battle.stage.isBoss ? "｜BOSS戰" : ""}`;
@@ -11601,6 +11627,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
             <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
             <button id="btn-open-title-studio" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black whitespace-nowrap shrink-0">👑 稱號</button>
+            <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0">🍮 查生字</button>
           </div>
 
           ${cottageRoomExtrasHtml}
@@ -11661,6 +11688,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       `, true, { closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-card-header"); if (mh) mh.classList.remove("hidden"); const mb = document.getElementById("modal-body"); if (mb) mb.style.padding = ""; if (typeof showCottageHandoverToast === "function") showCottageHandoverToast(""); } });
 
       window._cottageCompanionQuizActive = false;
+      const btnCotZh = document.getElementById("btn-cottage-zh-helper");
+      if (btnCotZh) btnCotZh.addEventListener("click", () => { SFX.click(); if (typeof openZhHelperModal === "function") openZhHelperModal({ fromCottage: true }); });
       const btnCotPocket = document.getElementById("btn-cottage-pocket");
       if (btnCotPocket) btnCotPocket.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -12671,6 +12700,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     }
 
     async function startTowerMode() {
+      if (typeof ensureAllSubjectBanksLoaded === "function") await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
       if (!Array.isArray(STAGES) || STAGES.length === 0) {
         const ok = await switchActiveGrade((state && state.activeGrade) || CLOUD_GRADE || "G4", false, true);
         if (!ok || !Array.isArray(STAGES) || STAGES.length === 0) return;
@@ -13249,7 +13279,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     }
 
     // ---------- LAUNCHER MODAL ----------
-    function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
+    async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
+      if (typeof ensureAllSubjectBanksLoaded === "function") await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
       cleanupCoopAndOnline();
       const prefs = getCoopPrefs();
       const quotaLeft = getCoopDailyQuotaLeft();
@@ -16648,6 +16679,302 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       openEnglishDojoModal(stageNum, false);
     }
 
+
+
+    // ====== 🍮 v6.6.0 布丁狗國語生字小助手（直覺查詢＋大田字格＋破音字提醒＋雙彩蛋） ======
+    async function openZhHelperModal(opts = {}) {
+      const fromCottage = !!opts.fromCottage;
+      const closeBack = fromCottage
+        ? { closeLabel: "🏡 回小屋", onClose: () => openShopAndCottageModal() }
+        : { closeLabel: "← 返回" };
+      showModal("🍮 布丁狗生字小助手", `
+        <div class="py-10 text-center space-y-2.5">
+          <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden animate-bounce"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
+          <div class="text-sm font-black text-amber-900">布丁狗正在搬出國小國語小字典…</div>
+        </div>
+      `, false, closeBack);
+
+      let db = null;
+      try {
+        db = await loadZhHelperBank();
+      } catch (err) {
+        showModal("🍮 布丁狗生字小助手", `<div class="p-5 text-center space-y-2"><div class="text-3xl">🌧️</div><div class="text-sm font-black text-rose-700">${escapeHtmlSafe(err.message || "暫時無法載入小字典")}</div></div>`, false, closeBack);
+        return;
+      }
+
+      const defaultGrade = (typeof getGradeMeta === "function" && getGradeMeta(CLOUD_GRADE).num) || 4;
+      let mode = "search"; // "search" | "browse"
+      let queryTxt = "";
+      let selGrade = defaultGrade;
+      let selSem = 1;
+      let selLes = 1;
+      let onlyPoly = false;
+      let pickedCharObj = null;
+
+      // Easter Egg 1: Special Sanrio/Star characters!
+      const SPECIAL_CHAR_EGGS = {
+        "布": "🍮 哈哈！「布」是我名字裡的第一個字耶！謝謝你來查我～",
+        "丁": "🍮 哇！你查了布丁狗的「丁」字！獎勵你一個軟綿綿抱抱～",
+        "狗": "🐾 汪汪！我們汪汪小隊永遠陪你一起快樂學國語！",
+        "星": "✨ 閃亮亮的「星」字，就像認真寫作業的你一樣發光喔！",
+        "愛": "💗 好溫暖的「愛」字！把滿滿的愛送給最棒的小主人～",
+        "甜": "🍓 甜甜的字最棒了！念完國語我們一起吃小點心吧～",
+        "雲": "☁️ 軟綿綿的雲朵字！抬頭看看天空心情也會變好喔～"
+      };
+
+      // Easter Egg 2: Daily Surprise Polyphone Card
+      const polyKeys = Object.keys(db.poly || {});
+      const seedDay = Number(String((typeof getTodayDateStr === "function") ? getTodayDateStr() : "20261202").replace(/-/g, "")) || 1;
+      let surpriseIdx = seedDay % Math.max(1, polyKeys.length);
+
+      const findWordsForChar = (ch) => (db.words || []).filter(w => w[3] && w[3].includes(ch)).slice(0, 6);
+      const findCharEntries = (ch) => (db.chars || []).filter(c => c[3] === ch);
+
+      const renderCharDetailCard = (ch, primaryEntry) => {
+        const entries = findCharEntries(ch);
+        const main = primaryEntry || entries[0];
+        const zy = main ? main[4] : ((db.poly && db.poly[ch] && db.poly[ch][0]) || "");
+        const ex = main ? main[5] : "";
+        const gradeTag = main ? `${main[0]}年級${main[1] === 1 ? "上" : "下"}・第${main[2]}課` : "國小常用字";
+        const polyArr = (db.poly && db.poly[ch]) || [];
+        const relWords = findWordsForChar(ch);
+        const eggMsg = SPECIAL_CHAR_EGGS[ch] || "";
+        const speakTxt = ex ? `${ch}，${ex}` : ch;
+
+        return `
+          <div class="p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-3 border-amber-300 shadow-md space-y-3">
+            ${eggMsg ? `<div class="px-3 py-2 rounded-2xl bg-pink-100 border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800 text-center">${escapeHtmlSafe(eggMsg)}</div>` : ""}
+            <div class="flex items-center gap-3.5">
+              <div class="zh-tianzige w-24 h-24 rounded-2xl border-3 border-amber-400 shadow-inner flex items-center justify-center text-6xl font-black text-stone-800 shrink-0 select-all" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif;">${escapeHtmlSafe(ch)}</div>
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-3 py-0.5 rounded-xl bg-pink-100 border border-pink-300 text-xl font-black text-pink-700">${escapeHtmlSafe(zy || "—")}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">${escapeHtmlSafe(gradeTag)}</span>
+                </div>
+                ${ex ? `<div class="text-sm font-black text-stone-700">📌 例詞：<span class="text-sky-800">${escapeHtmlSafe(ex)}</span></div>` : ""}
+                <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs">🔊 布丁狗唸給我聽</button>
+              </div>
+            </div>
+            ${polyArr.length >= 2 ? `
+              <div class="p-2.5 rounded-2xl bg-amber-100/80 border-2 border-amber-300 space-y-1.5">
+                <div class="text-xs font-black text-amber-950">⚡ 布丁狗小提醒：這個字是「破音字」，有 ${polyArr.length} 種唸法喔！</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${polyArr.map(py => `<span class="px-2.5 py-0.5 rounded-full bg-white border border-amber-400 text-sm font-black text-amber-900">${escapeHtmlSafe(py)}</span>`).join("")}
+                </div>
+              </div>` : ""}
+            ${relWords.length ? `
+              <div class="space-y-1.5 pt-1">
+                <div class="text-xs font-black text-amber-900">📖 課本相關語詞與白話意思：</div>
+                <div class="space-y-1.5">
+                  ${relWords.map(rw => `
+                    <div class="p-2.5 rounded-2xl bg-white border border-amber-200 flex items-start justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-sm font-black text-stone-800">${escapeHtmlSafe(rw[3])} <span class="text-[10px] font-bold text-stone-400">(${rw[0]}${rw[1]===1?"上":"下"} L${rw[2]})</span></div>
+                        <div class="text-xs font-bold text-stone-600 leading-relaxed mt-0.5">${escapeHtmlSafe(rw[4])}</div>
+                      </div>
+                      <button type="button" data-zh-say="${escapeHtmlSafe(rw[3] + '，' + rw[4])}" class="btn-zh-say shrink-0 w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                    </div>`).join("")}
+                </div>
+              </div>` : ""}
+            ${entries.length > 1 ? `<div class="text-[11px] font-bold text-stone-500">📚 其他出現課次：${entries.slice(1).map(e => `${e[0]}${e[1]===1?"上":"下"}第${e[2]}課(${e[4]})`).join("、")}</div>` : ""}
+          </div>`;
+      };
+
+      const renderHelper = () => {
+        const q = queryTxt.trim();
+        let mainContent = "";
+
+        if (mode === "search") {
+          if (pickedCharObj) {
+            mainContent = `
+              <div class="space-y-2">
+                <button id="btn-zh-back-res" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到查詢列表</button>
+                ${renderCharDetailCard(pickedCharObj.ch, pickedCharObj.entry)}
+              </div>`;
+          } else if (!q) {
+            // Default view: Daily Surprise Polyphone Easter Egg!
+            const sCh = polyKeys[surpriseIdx % polyKeys.length] || "行";
+            const sPys = (db.poly && db.poly[sCh]) || [];
+            const sEnt = findCharEntries(sCh)[0];
+            mainContent = `
+              <div class="p-3.5 rounded-3xl bg-gradient-to-br from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black text-amber-900">✨ 今日布丁小奇字（破音字小彩蛋）</span>
+                  <button id="btn-zh-roll-egg" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🎲 換一個</button>
+                </div>
+                <div data-pick-zh="${escapeHtmlSafe(sCh)}" class="btn-zh-pick cursor-pointer p-3 rounded-2xl bg-white border-2 border-amber-200 hover:border-pink-300 flex items-center gap-3">
+                  <div class="zh-tianzige w-16 h-16 rounded-xl border-2 border-amber-300 flex items-center justify-center text-4xl font-black text-stone-800 shrink-0">${escapeHtmlSafe(sCh)}</div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-1 flex-wrap">
+                      ${sPys.map(p => `<span class="px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-xs font-black text-pink-700">${escapeHtmlSafe(p)}</span>`).join("")}
+                    </div>
+                    <div class="text-xs font-bold text-stone-600">${sEnt && sEnt[5] ? `例詞：${escapeHtmlSafe(sEnt[5])}` : "點我放大看田字格與例詞！"}</div>
+                  </div>
+                </div>
+                <div class="text-[11px] font-bold text-stone-500 text-center">💡 不會唸可用手機「手寫輸入」查字；忘記怎麼寫就打「注音」反查喔！</div>
+              </div>`;
+          } else if (q.length === 1 && /[一-鿿]/.test(q)) {
+            const entries = findCharEntries(q);
+            const hasPoly = !!(db.poly && db.poly[q]);
+            if (entries.length || hasPoly) {
+              mainContent = renderCharDetailCard(q, entries[0]);
+            } else {
+              mainContent = `
+                <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-2">
+                  <div class="text-4xl">🍮🔍</div>
+                  <div class="text-sm font-black text-amber-900">「${escapeHtmlSafe(q)}」還沒收進國小課本小字典裡喔！</div>
+                  <div class="text-xs font-bold text-stone-600">這可能是超綱或進階字，可以問問爸爸媽媽或老師，我也可以幫你唸唸看：</div>
+                  <button type="button" data-zh-say="${escapeHtmlSafe(q)}" class="btn-zh-say sanrio-btn px-4 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black">🔊 試聽發音</button>
+                </div>`;
+            }
+          } else {
+            // Search by zhuyin, example, or vocab definition
+            const isZy = /[ㄅ-ㄩˊˇˋ˙]/.test(q);
+            const charHits = [];
+            const seenC = new Set();
+            (db.chars || []).forEach(c => {
+              const hit = isZy ? (c[4] && c[4].includes(q)) : (c[3].includes(q) || (c[5] && c[5].includes(q)));
+              if (hit && !seenC.has(c[3])) { seenC.add(c[3]); charHits.push(c); }
+            });
+            const wordHits = isZy ? [] : (db.words || []).filter(w => w[3].includes(q) || w[4].includes(q)).slice(0, 12);
+            if (!charHits.length && !wordHits.length) {
+              mainContent = `<div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-black text-amber-900">🍮 找不到「${escapeHtmlSafe(q)}」的課本紀錄，試試看只打一個字或注音（例如 ㄇㄚˇ）喔！</div>`;
+            } else {
+              mainContent = `
+                <div class="space-y-3">
+                  ${charHits.length ? `
+                    <div class="space-y-1.5">
+                      <div class="text-xs font-black text-amber-900">🔤 找到 ${charHits.length} 個課本生字（點字放大看）：</div>
+                      <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                        ${charHits.slice(0, 24).map(c => {
+                          const isP = !!(db.poly && db.poly[c[3]]);
+                          return `<button type="button" data-pick-zh="${escapeHtmlSafe(c[3])}" class="btn-zh-pick sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 ${isP ? "border-pink-300" : "border-amber-200"} text-center space-y-0.5">
+                            <div class="text-2xl font-black text-stone-800 leading-none">${escapeHtmlSafe(c[3])}</div>
+                            <div class="text-[11px] font-black text-pink-600">${escapeHtmlSafe(c[4])}</div>
+                            <div class="text-[10px] font-bold text-stone-500 truncate">${escapeHtmlSafe(c[5] || `${c[0]}年級`)}</div>
+                          </button>`;
+                        }).join("")}
+                      </div>
+                    </div>` : ""}
+                  ${wordHits.length ? `
+                    <div class="space-y-1.5">
+                      <div class="text-xs font-black text-sky-900">📖 找到 ${wordHits.length} 個相關課本語詞：</div>
+                      ${wordHits.map(w => `
+                        <div class="p-2.5 rounded-2xl bg-white border border-sky-200 flex items-start justify-between gap-2">
+                          <div class="min-w-0 flex-1">
+                            <div class="text-sm font-black text-stone-800">${escapeHtmlSafe(w[3])} <span class="text-[10px] text-stone-400">(${w[0]}${w[1]===1?"上":"下"} L${w[2]})</span></div>
+                            <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(w[4])}</div>
+                          </div>
+                          <button type="button" data-zh-say="${escapeHtmlSafe(w[3] + '，' + w[4])}" class="btn-zh-say shrink-0 w-8 h-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                        </div>`).join("")}
+                    </div>` : ""}
+                </div>`;
+            }
+          }
+        } else {
+          // Browse by Grade / Semester / Lesson
+          const lesKeys = Object.keys(db.lessons || {})
+            .filter(k => k.startsWith(`${selGrade}_${selSem}_`))
+            .map(k => ({ num: Number(k.split("_")[2]), name: db.lessons[k] }))
+            .sort((a, b) => a.num - b.num);
+          if (!lesKeys.some(x => x.num === selLes) && lesKeys.length) selLes = lesKeys[0].num;
+          let lesChars = (db.chars || []).filter(c => c[0] === selGrade && c[1] === selSem && c[2] === selLes);
+          if (onlyPoly) lesChars = lesChars.filter(c => !!(db.poly && db.poly[c[3]]));
+
+          mainContent = `
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-6 gap-1">
+                ${[1,2,3,4,5,6].map(g => `<button type="button" data-zh-g="${g}" class="btn-zh-g py-1 rounded-xl text-xs font-black border ${selGrade===g ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">${g}年</button>`).join("")}
+              </div>
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-zh-sem="1" class="btn-zh-sem px-3 py-1 rounded-full text-xs font-black border ${selSem===1 ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">上學期</button>
+                  <button type="button" data-zh-sem="2" class="btn-zh-sem px-3 py-1 rounded-full text-xs font-black border ${selSem===2 ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">下學期</button>
+                </div>
+                <button id="btn-zh-only-poly" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-black border ${onlyPoly ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">⚡ 只看破音字</button>
+              </div>
+              <div class="flex items-center gap-1 overflow-x-auto pb-1">
+                ${lesKeys.map(lk => `<button type="button" data-zh-les="${lk.num}" class="btn-zh-les shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black border whitespace-nowrap ${selLes===lk.num ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200"}">L${lk.num} ${escapeHtmlSafe(lk.name)}</button>`).join("")}
+              </div>
+              ${pickedCharObj ? `
+                <button id="btn-zh-back-res" type="button" class="px-3 py-1 rounded-full bg-stone-100 text-stone-700 text-xs font-black">← 回本課生字表</button>
+                ${renderCharDetailCard(pickedCharObj.ch, pickedCharObj.entry)}
+              ` : (lesChars.length ? `
+                <div class="grid grid-cols-4 gap-1.5">
+                  ${lesChars.map(c => {
+                    const isP = !!(db.poly && db.poly[c[3]]);
+                    return `<button type="button" data-pick-zh="${escapeHtmlSafe(c[3])}" class="btn-zh-pick sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 ${isP ? "border-pink-300 bg-pink-50/40" : "border-amber-200"} text-center space-y-0.5 relative">
+                      ${isP ? `<span class="absolute top-0.5 right-1 text-[9px]">⚡</span>` : ""}
+                      <div class="text-2xl font-black text-stone-800 leading-none">${escapeHtmlSafe(c[3])}</div>
+                      <div class="text-[11px] font-black text-pink-600">${escapeHtmlSafe(c[4])}</div>
+                    </button>`;
+                  }).join("")}
+                </div>` : `<div class="p-4 text-center text-xs font-bold text-stone-500">這一課沒有符合條件的破音字喔！</div>`)}
+            </div>`;
+        }
+
+        showModal("🍮 布丁狗生字小助手", `
+          <div class="space-y-3">
+            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-50 border-2 border-amber-300 flex items-center gap-2.5">
+              <div class="w-11 h-11 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
+              <div class="text-xs font-black text-amber-950 leading-snug">忘記怎麼唸或怎麼寫？打國字、手寫輸入，或打注音（如 ㄇㄚˇ）都能問布丁狗喔！</div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-zh-tab-search" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="search" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">🔍 搜字／注音／語詞</button>
+              <button id="btn-zh-tab-browse" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${mode==="browse" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">📚 按課本年級看</button>
+            </div>
+            ${mode === "search" ? `
+              <div class="flex items-center gap-1.5">
+                <input id="inp-zh-helper-q" type="text" value="${escapeHtmlSafe(queryTxt)}" placeholder="輸入國字、注音(如 ㄇㄚˇ)或語詞…" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl border-2 border-amber-300 bg-white text-sm font-black text-stone-800" />
+                ${queryTxt ? `<button id="btn-zh-clear" type="button" class="px-3 py-2.5 rounded-2xl bg-stone-100 border border-stone-300 text-xs font-black text-stone-600">✕</button>` : ""}
+                <button id="btn-zh-go" type="button" class="sanrio-btn px-3.5 py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-xs shrink-0">查字</button>
+              </div>` : ""}
+            ${mainContent}
+          </div>
+        `, false, closeBack);
+
+        // Bindings
+        const tS = document.getElementById("btn-zh-tab-search");
+        const tB = document.getElementById("btn-zh-tab-browse");
+        if (tS) tS.onclick = () => { SFX.click(); mode = "search"; pickedCharObj = null; renderHelper(); };
+        if (tB) tB.onclick = () => { SFX.click(); mode = "browse"; pickedCharObj = null; renderHelper(); };
+
+        const inp = document.getElementById("inp-zh-helper-q");
+        const goSearch = () => { if (inp) { queryTxt = inp.value; pickedCharObj = null; renderHelper(); } };
+        const btnGo = document.getElementById("btn-zh-go");
+        if (btnGo) btnGo.onclick = () => { SFX.click(); goSearch(); };
+        if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); goSearch(); } });
+        const btnClr = document.getElementById("btn-zh-clear");
+        if (btnClr) btnClr.onclick = () => { SFX.click(); queryTxt = ""; pickedCharObj = null; renderHelper(); };
+
+        const btnRoll = document.getElementById("btn-zh-roll-egg");
+        if (btnRoll) btnRoll.onclick = () => { SFX.click(); surpriseIdx = Math.floor(Math.random() * Math.max(1, polyKeys.length)); renderHelper(); };
+
+        const btnBack = document.getElementById("btn-zh-back-res");
+        if (btnBack) btnBack.onclick = () => { SFX.click(); pickedCharObj = null; renderHelper(); };
+
+        document.querySelectorAll(".btn-zh-pick").forEach(el => el.onclick = () => {
+          SFX.click();
+          const ch = el.getAttribute("data-pick-zh") || "";
+          if (!ch) return;
+          pickedCharObj = { ch, entry: findCharEntries(ch)[0] || null };
+          if (SPECIAL_CHAR_EGGS[ch] && typeof confetti === "function") {
+            confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
+          }
+          renderHelper();
+        });
+        document.querySelectorAll(".btn-zh-say").forEach(el => el.onclick = () => {
+          const s = el.getAttribute("data-zh-say") || "";
+          if (s && typeof speakText === "function") speakText(s, "zh-TW", 0.90);
+        });
+        document.querySelectorAll(".btn-zh-g").forEach(el => el.onclick = () => { SFX.click(); selGrade = Number(el.getAttribute("data-zh-g")) || 4; selLes = 1; pickedCharObj = null; renderHelper(); });
+        document.querySelectorAll(".btn-zh-sem").forEach(el => el.onclick = () => { SFX.click(); selSem = Number(el.getAttribute("data-zh-sem")) || 1; selLes = 1; pickedCharObj = null; renderHelper(); });
+        document.querySelectorAll(".btn-zh-les").forEach(el => el.onclick = () => { SFX.click(); selLes = Number(el.getAttribute("data-zh-les")) || 1; pickedCharObj = null; renderHelper(); });
+        const btnOnlyP = document.getElementById("btn-zh-only-poly");
+        if (btnOnlyP) btnOnlyP.onclick = () => { SFX.click(); onlyPoly = !onlyPoly; pickedCharObj = null; renderHelper(); };
+      };
+      renderHelper();
+    }
 
     // ====== 🎒 v6.5.6 魔法生字口袋 ＋ 布丁狗一起玩 ＋ 小屋活背景伴讀引擎 ======
     function getAllDojoVocabIndex() {
@@ -20243,6 +20570,18 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
     function buildCleanMatchPairs(subj, rng = Math.random) {
       const isAll = !subj || subj === "全科" || subj === "全五科" || subj === "數學";
+      const modMap = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[CLOUD_GRADE];
+      if (modMap) {
+        const curPairs = [];
+        const wantSubs = isAll ? ["國語", "社會", "自然"] : [subj];
+        wantSubs.forEach(sb => {
+          if (modMap[sb] && Array.isArray(modMap[sb].matchPairs)) curPairs.push(...modMap[sb].matchPairs);
+        });
+        if (curPairs.length >= 5) {
+          const pickedPairs = seededShuffle(curPairs, rng).slice(0, 5);
+          return pickedPairs.map(p => ({ left: p.left, right: p.right, subject: p.tag || subj }));
+        }
+      }
       let srcStages = isAll ? STAGES.filter(s => s.subject !== "數學") : STAGES.filter(s => s.subject === subj);
       if (!srcStages.length) srcStages = STAGES.filter(s => s.subject !== "數學");
       const rawPool = seededShuffle(srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly)), rng);
@@ -20263,7 +20602,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       return { pairs, rightOrder: seededShuffle([...pairs], rng) };
     }
 
-    function openMatchLauncher() {
+    async function openMatchLauncher() {
+      if (typeof ensureAllSubjectBanksLoaded === "function") await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
       const modes = [
         { key: "英文", icon: "🪄", label: "英文單字配對（附發音）" },
         { key: "國語", icon: "🌸", label: "國語詞義配對" },
@@ -21592,17 +21932,103 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       }
     }
 
-    function loadGradeScript(code, maxRetries = 3) {
-      return new Promise((resolve, reject) => {
-        if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
-          resolve(window.SANRIO_BANKS[code]);
+    const MODULAR_GRADES = new Set(["G4"]);
+    const SUBJECT_FILE_MAP = { "國語": "zh", "數學": "math", "社會": "soc", "自然": "sci", "英文": "en" };
+
+    function hydrateModularSubjectIntoStages(gradeCode, subj) {
+      const bankObj = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode] && window.SANRIO_SUBJECT_BANKS[gradeCode][subj];
+      if (!bankObj || !bankObj.stages || !Array.isArray(STAGES)) return;
+      STAGES.forEach(st => {
+        if (st && st.subject === subj && Array.isArray(bankObj.stages[st.id])) {
+          st.questions = bankObj.stages[st.id];
+          st.baseQuestionCount = st.questions.length;
+        }
+      });
+      if (typeof resolveAllStageCinPlaceholders === "function") resolveAllStageCinPlaceholders();
+    }
+
+    function ensureSubjectBankLoaded(gradeCode, subj, maxRetries = 3) {
+      return new Promise((resolve) => {
+        if (!MODULAR_GRADES.has(gradeCode)) { resolve(true); return; }
+        const fileKey = SUBJECT_FILE_MAP[subj];
+        if (!fileKey) { resolve(true); return; }
+        if (window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode] && window.SANRIO_SUBJECT_BANKS[gradeCode][subj]) {
+          hydrateModularSubjectIntoStages(gradeCode, subj);
+          resolve(true);
           return;
         }
         let attempt = 0;
         const tryOnce = () => {
           attempt += 1;
           const s = document.createElement("script");
-          const base = `./banks/bank_${code.toLowerCase()}.js`;
+          const base = `./banks/${gradeCode.toLowerCase()}/${fileKey}.js`;
+          s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+          s.onload = () => {
+            if (window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode] && window.SANRIO_SUBJECT_BANKS[gradeCode][subj]) {
+              hydrateModularSubjectIntoStages(gradeCode, subj);
+              resolve(true);
+            } else {
+              try { s.remove(); } catch (e) {}
+              if (attempt < maxRetries) setTimeout(tryOnce, 500 * attempt);
+              else resolve(false);
+            }
+          };
+          s.onerror = () => {
+            try { s.remove(); } catch (e) {}
+            if (attempt < maxRetries) setTimeout(tryOnce, 500 * attempt);
+            else resolve(false);
+          };
+          document.head.appendChild(s);
+        };
+        tryOnce();
+      });
+    }
+
+    function ensureAllSubjectBanksLoaded(gradeCode) {
+      if (!MODULAR_GRADES.has(gradeCode)) return Promise.resolve(true);
+      return Promise.all(Object.keys(SUBJECT_FILE_MAP).map(sub => ensureSubjectBankLoaded(gradeCode, sub)));
+    }
+
+    function loadZhHelperBank(maxRetries = 3) {
+      return new Promise((resolve, reject) => {
+        if (window.SANRIO_ZH_HELPER) { resolve(window.SANRIO_ZH_HELPER); return; }
+        let attempt = 0;
+        const tryOnce = () => {
+          attempt += 1;
+          const s = document.createElement("script");
+          const base = "./banks/zh_helper.js";
+          s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+          s.onload = () => {
+            if (window.SANRIO_ZH_HELPER) resolve(window.SANRIO_ZH_HELPER);
+            else {
+              try { s.remove(); } catch (e) {}
+              if (attempt < maxRetries) setTimeout(tryOnce, 500 * attempt);
+              else reject(new Error("生字小助手資料格式異常"));
+            }
+          };
+          s.onerror = () => {
+            try { s.remove(); } catch (e) {}
+            if (attempt < maxRetries) setTimeout(tryOnce, 500 * attempt);
+            else reject(new Error("目前網路不穩，無法載入布丁狗生字小助手資料喔！"));
+          };
+          document.head.appendChild(s);
+        };
+        tryOnce();
+      });
+    }
+
+    function loadGradeScript(code, maxRetries = 3) {
+      return new Promise((resolve, reject) => {
+        if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
+          resolve(window.SANRIO_BANKS[code]);
+          return;
+        }
+        const isMod = MODULAR_GRADES.has(code);
+        let attempt = 0;
+        const tryOnce = () => {
+          attempt += 1;
+          const s = document.createElement("script");
+          const base = isMod ? `./banks/${code.toLowerCase()}/index.js` : `./banks/bank_${code.toLowerCase()}.js`;
           s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
           s.onload = () => {
             if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
@@ -21616,7 +22042,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           s.onerror = () => {
             try { s.remove(); } catch (e) {}
             if (attempt < maxRetries) setTimeout(tryOnce, 650 * attempt);
-            else reject(new Error(`網路暫時不穩，未能載入 ${code} 題庫檔（./banks/bank_${code.toLowerCase()}.js）`));
+            else reject(new Error(`網路暫時不穩，未能載入 ${code} 題庫檔（${base}）`));
           };
           document.head.appendChild(s);
         };
@@ -26002,7 +26428,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.5.10";
+    const APP_VERSION = "v6.6.0";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -26116,7 +26542,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.5.10"></script>
+  <script src="english_arcade.js?v=6.6.0"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
