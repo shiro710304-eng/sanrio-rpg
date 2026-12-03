@@ -5230,20 +5230,29 @@
     }
 
     function isStageUnlocked(st) {
-      if (st.tier === "normal") return true;
+      if (!st || st.tier === "normal") return true;
       const subjStages = STAGES.filter(s => s.subject === st.subject);
+      const normalCleared = subjStages.filter(s => s.tier === "normal").every(s => state.clearedStages.includes(s.id));
+      const eliteCleared = subjStages.filter(s => s.tier === "elite").every(s => state.clearedStages.includes(s.id));
       if (st.tier === "elite") {
-        return subjStages.filter(s => s.tier === "normal").every(s => state.clearedStages.includes(s.id));
+        return normalCleared;
       }
       if (st.tier === "hero") {
-        return subjStages.filter(s => s.tier === "elite").every(s => state.clearedStages.includes(s.id));
+        // Scheme A: Stage 7 (Sem-1 Cross-Unit Hero) unlocks immediately upon clearing Stage 1-3 (Sem-1 Finale Mini-Boss)!
+        if (Number(st.stageNum) === 7) return normalCleared;
+        // Stage 8 (Sem-2 Hero) & Stage 9 (Full-Year Boss) require clearing Stage 4-6 (Sem-2 Elite)
+        return eliteCleared;
       }
       return true;
     }
 
     function getLockReason(st) {
-      if (st.tier === "elite") return `需先通過「${st.subject}科普通級」全部 3 關才能挑戰菁英級！`;
-      if (st.tier === "hero") return `需先通過「${st.subject}科菁英級」全部 3 關才能挑戰英雄級！`;
+      if (!st) return "";
+      if (st.tier === "elite") return `需先通過「${st.subject}科上學期（1～3關）」才能挑戰下學期菁英級！`;
+      if (st.tier === "hero") {
+        if (Number(st.stageNum) === 7) return `需先通過「${st.subject}科上學期結業關（第 3 關）」即可提前解鎖第 7 關！`;
+        return `需先通過「${st.subject}科下學期菁英級（4～6關）」才能挑戰此關！`;
+      }
       return "";
     }
 
@@ -5647,16 +5656,16 @@
       }).join("");
 
       const tiers = [
-        { key: "normal", icon: "🟢", short: "普通", label: "普通級（1～3 關）", desc: "自由挑戰", activeCls: "bg-emerald-500 text-white border-emerald-600 shadow-sm" },
-        { key: "elite", icon: "🔵", short: "菁英", label: "菁英級（4～6 關）", desc: "通過普通級 3 關解鎖", activeCls: "bg-sky-500 text-white border-sky-600 shadow-sm" },
-        { key: "hero", icon: "🟣", short: "英雄", label: "英雄級（7～9 關）", desc: "通過菁英級 3 關解鎖", activeCls: "bg-purple-500 text-white border-purple-600 shadow-sm" }
+        { key: "normal", icon: "🟢", short: "上學期", label: "普通級・上學期（1～3 關）", desc: "第3關為上學期結業小魔王", activeCls: "bg-emerald-500 text-white border-emerald-600 shadow-sm" },
+        { key: "elite", icon: "🌱", short: "下學期", label: "菁英級・🌱下學期（4～6 關）", desc: "通關第3關即解鎖自由預習", activeCls: "bg-sky-500 text-white border-sky-600 shadow-sm" },
+        { key: "hero", icon: "🟣", short: "英雄王", label: "英雄＆全冊魔王（7～9 關）", desc: "通關第3關提前解鎖第7關！", activeCls: "bg-purple-500 text-white border-purple-600 shadow-sm" }
       ];
 
-      // 計算每個階級的解鎖狀態與星數進度
+      // 計算每個階級的解鎖狀態與星數進度（支援第7關提前解鎖）
       const tierStats = {};
       tiers.forEach(tr => {
         const list = subjStages.filter(s => s.tier === tr.key);
-        const unlocked = list.length > 0 && isStageUnlocked(list[0]);
+        const unlocked = list.some(s => isStageUnlocked(s));
         const starsSum = list.reduce((acc, s) => acc + Math.min(3, getStageMasteryInfo(s.id).stars), 0);
         const maxStars = list.length * 3;
         tierStats[tr.key] = { list, unlocked, starsSum, maxStars };
@@ -5703,7 +5712,11 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap ${unlocked ? stStyle.badge : "bg-stone-200 text-stone-600"}">${st.id}${isLucky ? " 🔥2x" : (isLuckyDone ? " ✅已領2x" : "")}</span>
-                ${isFinalBoss ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white whitespace-nowrap">👑 最終魔王</span>` : ""}
+                ${Number(st.stageNum) === 3 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 whitespace-nowrap">🏅 上學期結業</span>` : ""}
+                ${st.tier === "elite" ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 whitespace-nowrap">🌱 下學期</span>` : ""}
+                ${Number(st.stageNum) === 7 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 whitespace-nowrap">📘 上學期英雄</span>` : ""}
+                ${Number(st.stageNum) === 8 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-teal-900 whitespace-nowrap">🌱 下學期英雄</span>` : ""}
+                ${isFinalBoss ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white whitespace-nowrap">👑 全冊大魔王</span>` : ""}
               </div>
               <span class="text-sm sm:text-base font-black text-amber-500 whitespace-nowrap">${!unlocked ? "🔒 未解鎖" : starStr}</span>
             </div>
@@ -17250,7 +17263,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
                 <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
                 <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.13"}）</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.7.0"}）</button>
               </div>
               <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
               <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
@@ -29632,7 +29645,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.13";
+    const APP_VERSION = "v6.7.0";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -29746,7 +29759,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.13"></script>
+  <script src="english_arcade.js?v=6.7.0"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
