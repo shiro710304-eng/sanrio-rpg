@@ -10382,6 +10382,55 @@
       }
     }
 
+
+    // ====== 🔊 v6.6.11 Unified Neural MP3 Audio Player (en-US-AvaNeural + Seamless TTS Fallback) ======
+    let _enAudioMap = null;
+    let _enAudioPlayer = null;
+    function _normEnAudioKey(text) {
+      return String(text || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^[?!.,'"()\s]+|[?!.,'"()\s]+$/g, "")
+        .replace(/\s+/g, " ");
+    }
+    (function loadEnAudioManifest() {
+      try {
+        fetch("./assets/audio/en/index.json", { cache: "no-cache" })
+          .then(r => (r && r.ok ? r.json() : null))
+          .then(d => { if (d && d.map && typeof d.map === "object") _enAudioMap = d.map; })
+          .catch(() => {});
+      } catch (e) {}
+    })();
+    function _tryPlayEnMp3(text, isSlow, fallbackFn) {
+      try {
+        if (!_enAudioMap) return false;
+        const key = _normEnAudioKey(text);
+        const fname = key && _enAudioMap[key];
+        if (!fname) return false;
+        try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel(); } catch (e) {}
+        if (!_enAudioPlayer) {
+          _enAudioPlayer = new Audio();
+          _enAudioPlayer.preload = "auto";
+        }
+        const a = _enAudioPlayer;
+        a.pause();
+        a.onended = null;
+        a.onerror = () => { if (typeof fallbackFn === "function") fallbackFn(); };
+        a.src = `./assets/audio/en/${fname}`;
+        a.preservesPitch = true;
+        a.mozPreservesPitch = true;
+        a.webkitPreservesPitch = true;
+        a.playbackRate = isSlow ? 0.72 : 1.0;
+        const p = a.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => { if (typeof fallbackFn === "function") fallbackFn(); });
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     function speakText(text, langOverride, rateOverride) {
       if (!text) return;
       state.ttsUses = (state.ttsUses || 0) + 1;
@@ -10448,6 +10497,30 @@
             if (speakStr.includes(srcW)) speakStr = speakStr.split(srcW).join(ttsW);
           }
         }
+        const _isEnSlow = useEnglish && (typeof rateOverride === "number" && rateOverride > 0 && rateOverride <= 0.76);
+        const _dispatchTtsFallback = () => {
+          const finalStr = useEnglish ? (", " + speakStr) : speakStr;
+          const u = new SpeechSynthesisUtterance(finalStr);
+          const targetLang = useEnglish ? "en-US" : "zh-TW";
+          u.lang = targetLang;
+          if (useEnglish) {
+            if (typeof rateOverride === "number" && rateOverride > 0) {
+              u.rate = (rateOverride <= 0.76) ? getEnSlowRate() : (rateOverride >= 0.88 ? getEnNormRate() : rateOverride);
+            } else {
+              u.rate = getEnNormRate();
+            }
+          } else {
+            u.rate = (typeof rateOverride === "number" && rateOverride > 0) ? rateOverride : 0.95;
+          }
+          const isAndroid = /Android/i.test(navigator.userAgent || "");
+          const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
+          if (v) u.voice = v;
+          u.volume = 1.0;
+          _dispatchSafeTts(u);
+        };
+        if (useEnglish && _tryPlayEnMp3(speakStr, _isEnSlow, _dispatchTtsFallback)) return;
+        _dispatchTtsFallback();
+        return;
         const finalStr = useEnglish ? (", " + speakStr) : speakStr;
         const u = new SpeechSynthesisUtterance(finalStr);
         const targetLang = useEnglish ? "en-US" : "zh-TW";
@@ -17155,7 +17228,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
                 <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
                 <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.10"}）</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.11"}）</button>
               </div>
               <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
               <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
@@ -25631,9 +25704,22 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     // ====== 📘 AI 拍照英文單字道場（三軌建本 ＋ 完整維護 ＋ 4 階記憶遊戲） ======
     function speakVocabEn(text, rate = 1.0) {
       try {
-        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
         const s = String(text || "").trim();
         if (!s) return;
+        const _fallbackVocabTts = () => {
+          if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
+          const u = new SpeechSynthesisUtterance(", " + s);
+          u.lang = "en-US";
+          u.rate = (rate <= 0.76) ? getEnSlowRate() : (rate >= 0.88 ? getEnNormRate() : rate);
+          const isAndroid = /Android/i.test(navigator.userAgent || "");
+          const v = (!isAndroid && typeof pickBestTtsVoice === "function") ? pickBestTtsVoice("en-US", true) : null;
+          if (v) u.voice = v;
+          u.volume = 1.0;
+          _dispatchSafeTts(u);
+        };
+        if (_tryPlayEnMp3(s, rate <= 0.76, _fallbackVocabTts)) return;
+        _fallbackVocabTts();
+        return;
         const u = new SpeechSynthesisUtterance(", " + s);
         u.lang = "en-US";
         u.rate = (rate <= 0.76) ? getEnSlowRate() : (rate >= 0.88 ? getEnNormRate() : rate);
@@ -29171,7 +29257,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.10";
+    const APP_VERSION = "v6.6.11";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -29285,7 +29371,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.10"></script>
+  <script src="english_arcade.js?v=6.6.11"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>

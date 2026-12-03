@@ -1,10 +1,10 @@
-const APP_CACHE = "sanrio-rpg-app-v6-6-10";
+const APP_CACHE = "sanrio-rpg-app-v6-6-11";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./english_arcade.js?v=6.6.10",
+  "./english_arcade.js?v=6.6.11",
   "./manifest.json"
 ];
 
@@ -69,7 +69,7 @@ self.addEventListener("fetch", (event) => {
   const isBankJs = url.pathname.includes("/banks/") && url.pathname.endsWith(".js");
   const isLocalAsset =
     (url.pathname.includes("/assets/") || url.pathname.includes("/icons/")) &&
-    /\.(webp|png|jpg|jpeg|svg|gif)$/i.test(url.pathname);
+    /\.(webp|png|jpg|jpeg|svg|gif|mp3)$/i.test(url.pathname);
 
   if (isVersionCheck) {
     event.respondWith(fetch(req, { cache: "no-store" }));
