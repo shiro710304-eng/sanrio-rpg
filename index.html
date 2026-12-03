@@ -5721,14 +5721,19 @@
               <span class="text-sm sm:text-base font-black text-amber-500 whitespace-nowrap">${!unlocked ? "🔒 未解鎖" : starStr}</span>
             </div>
 
-            <div class="flex items-center justify-between gap-3 mt-2">
+            <div class="flex items-center justify-between gap-2.5 mt-2">
               <div class="min-w-0 flex-1">
                 <div class="text-[15px] sm:text-base font-black text-stone-800 leading-snug">${st.name}</div>
                 <div class="text-xs sm:text-sm font-bold text-stone-600 mt-1">👾 守關：${st.monsterName}</div>
               </div>
-              ${unlocked
-                ? `<span class="shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border shadow-sm whitespace-nowrap ${stStyle.tab}">開戰 ➜</span>`
-                : `<span class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500 whitespace-nowrap">🔒 鎖定</span>`}
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                ${unlocked
+                  ? `<span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border shadow-sm whitespace-nowrap ${stStyle.tab}">開戰 ➜</span>`
+                  : `<span class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500 whitespace-nowrap">🔒 鎖定</span>`}
+                ${(st.subject === "英文" && unlocked && Number(st.stageNum) >= 1 && Number(st.stageNum) <= 6)
+                  ? `<button type="button" data-nudge-dojo="${st.stageNum}" class="btn-nudge-dojo px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[10px] font-black whitespace-nowrap">🎧 練功房熱身</button>`
+                  : ""}
+              </div>
             </div>
 
             ${unlocked ? `
@@ -5777,6 +5782,14 @@
         });
       });
 
+      document.querySelectorAll(".btn-nudge-dojo").forEach(nb => {
+        nb.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          SFX.click();
+          const sNum = Number(nb.getAttribute("data-nudge-dojo")) || 1;
+          if (typeof openEnglishDojoModal === "function") openEnglishDojoModal(sNum, false);
+        });
+      });
       document.querySelectorAll(".launch-stage-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           SFX.click();
@@ -17263,7 +17276,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
                 <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
                 <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.7.0"}）</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.7.1"}）</button>
               </div>
               <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
               <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
@@ -25078,7 +25091,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       }
     }
 
-    const MODULAR_GRADES = new Set(["G4"]);
+    const MODULAR_GRADES = new Set(["G1", "G4"]);
     const SUBJECT_FILE_MAP = { "國語": "zh", "數學": "math", "社會": "soc", "自然": "sci", "英文": "en" };
 
     function hydrateModularSubjectIntoStages(gradeCode, subj) {
@@ -29645,7 +29658,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.7.0";
+    const APP_VERSION = "v6.7.1";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -29759,7 +29772,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.7.0"></script>
+  <script src="english_arcade.js?v=6.7.1"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
