@@ -17228,7 +17228,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
                 <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
                 <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.11"}）</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.12"}）</button>
               </div>
               <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
               <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
@@ -17425,6 +17425,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         state.englishDojo.pocketWords = [];
       }
       if (!Array.isArray(state.englishDojo.spokenWords)) state.englishDojo.spokenWords = [];
+      if (!Array.isArray(state.englishDojo.mastered1000)) state.englishDojo.mastered1000 = [];
       const today = getTodayStr();
       if (!state.englishDojo.dailyReward || state.englishDojo.dailyReward.date !== today) {
         state.englishDojo.dailyReward = { date: today, count: 0 };
@@ -17455,6 +17456,12 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
     let _dojoMatchRound = 0;
     let _dojoPortalGrade = "";
     let _dojoVocabDeck = "core"; // "core" | "extra"
+    let _dojoDexTier = "1"; // "1"=核心300 | "3"=台灣小吃 | "2"=必學1000 | "all"=全部
+    let _dojoDexCat = "";
+    let _dojoDexQuery = "";
+    let _dojoDexOnlyTodo = false;
+    let _dojoDexLimit = 60;
+    let _dojoDexNotice = "";
     const _dojoGradeStageCache = {};
 
     function getDojoHeroAvatar(spkText) {
@@ -19093,6 +19100,15 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           if (!map.has(lw)) map.set(lw, { en: lw, zh: "", icon: "🔤", phonics: (PHONICS_DICT[k] && PHONICS_DICT[k][0]) || "" });
         });
       }
+      if (Array.isArray(window.SANRIO_EN_VOCAB_1000)) {
+        window.SANRIO_EN_VOCAB_1000.forEach(row => {
+          if (!Array.isArray(row) || !row[0] || !row[1]) return;
+          const k = String(row[0]).trim().toLowerCase();
+          if (k && (!map.has(k) || !map.get(k).zh)) {
+            map.set(k, { en: String(row[0]).trim(), zh: String(row[1]).trim(), icon: row[4] || "🔤", phonics: "" });
+          }
+        });
+      }
       let zhCnt = 0;
       map.forEach(v => { if (v && v.zh) zhCnt += 1; });
       if (zhCnt < 5) {
@@ -20512,7 +20528,17 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         return;
       }
 
+      const isDex1000Tab = (stageNumOrTab === "dex1000");
       const isPocketTab = (stageNumOrTab === "pocket");
+      if (isDex1000Tab && !Array.isArray(window.SANRIO_EN_VOCAB_1000) && typeof loadEnVocab1000Bank === "function") {
+        showModal("📘 國小 1000 單字圖鑑", `
+          <div class="py-10 text-center space-y-2.5">
+            <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden animate-bounce"><img src="${ASSETS.pet_hood_dog}" alt="小汪" class="w-full h-full object-contain p-1" /></div>
+            <div class="text-sm font-black text-amber-900">正在打開國小 1000 單字圖鑑＆台灣小吃地圖…</div>
+          </div>
+        `, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); } });
+        await loadEnVocab1000Bank();
+      }
       const activeSt = isPocketTab ? enStages[0] : (enStages.find(s => Number(s.stageNum) === Number(stageNumOrTab)) || enStages[0]);
       if (!keepStep && !isPocketTab) {
         _dojoStepTab = "cards";
@@ -20541,9 +20567,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       const portals = allPortals.filter(p => Number(p.g.slice(1)) < Number(mainMeta.num || 4));
       const activePortalObj = _dojoPortalGrade ? allPortals.find(p => p.g === _dojoPortalGrade) : null;
       const shortGLabel = String(gLabel || "").replace(/^國小/, "");
-      const modalHeaderTitle = activePortalObj
-        ? `🏫 英文練功房｜${activePortalObj.label}`
-        : `🏫 英文練功房｜${shortGLabel}`;
+      const modalHeaderTitle = isDex1000Tab
+        ? "📘 國小 1000 單字圖鑑"
+        : (activePortalObj
+          ? `🏫 英文練功房｜${activePortalObj.label}`
+          : `🏫 英文練功房｜${shortGLabel}`);
       const portalBar = portals.length ? `
         <div class="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-100 via-purple-50 to-pink-100 border-2 border-indigo-300 shadow-xs space-y-1.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -20565,7 +20593,156 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       }).join("");
 
       let bodyHtml = "";
-      if (isPocketTab) {
+      if (isDex1000Tab) {
+        const all1000 = Array.isArray(window.SANRIO_EN_VOCAB_1000) ? window.SANRIO_EN_VOCAB_1000 : [];
+        const masteredSet = new Set(dj.mastered1000 || []);
+        const pocketSet = new Set((dj.pocket || []).map(x => x && x.en));
+        const masteredTotal = all1000.filter(r => masteredSet.has(r[0])).length;
+        const pctTotal = all1000.length ? Math.round((masteredTotal / all1000.length) * 100) : 0;
+
+        const pupName = (state && state.miniPetNames && state.miniPetNames["pet_hood_dog"]) || "戴帽小汪";
+        const pupQuotes = [
+          `哇～珍珠奶茶、臭豆腐、蚵仔煎都好香喔！點喇叭唸給${pupName}聽吧！`,
+          `汪嗚～台灣夜市的小吃天下第一，我們一起把英文名字通通學會吧！`,
+          `吃飽飽才有力氣冒險！要不要一起玩一局台灣小吃小測驗呢？`
+        ];
+        const pupQuoteNow = pupQuotes[(window._pupFoodieQuoteIdx || 0) % pupQuotes.length];
+
+        const tierTabs = [
+          { key: "1", icon: "⭐", label: "核心300", cnt: all1000.filter(r => r[3] === 1).length },
+          { key: "3", icon: "🍢", label: "台灣小吃", cnt: all1000.filter(r => r[3] === 3).length },
+          { key: "2", icon: "📚", label: "必學1000", cnt: all1000.filter(r => r[3] === 2).length },
+          { key: "all", icon: "🌐", label: "全部", cnt: all1000.length }
+        ];
+
+        const tierPool = _dojoDexTier === "all"
+          ? all1000
+          : all1000.filter(r => String(r[3]) === _dojoDexTier);
+
+        const catsInTier = Array.from(new Set(tierPool.map(r => r[2]).filter(Boolean)));
+        if (_dojoDexCat && !catsInTier.includes(_dojoDexCat)) _dojoDexCat = "";
+
+        const qLow = _dojoDexQuery.trim().toLowerCase();
+        const filtered1000 = tierPool.filter(r => {
+          if (_dojoDexCat && r[2] !== _dojoDexCat) return false;
+          if (_dojoDexOnlyTodo && masteredSet.has(r[0])) return false;
+          if (qLow && !r[0].toLowerCase().includes(qLow) && !r[1].toLowerCase().includes(qLow) && !r[2].toLowerCase().includes(qLow)) return false;
+          return true;
+        });
+
+        const foodieBanner = _dojoDexTier === "3" ? `
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-pink-100 border-2 border-amber-300 shadow-xs flex items-center gap-2.5">
+            <button id="btn-dex-pup-boop" type="button" class="w-14 h-14 rounded-2xl bg-white border-2 border-amber-300 p-1 shrink-0 shadow-xs active:scale-90 transition-transform" title="點點${escapeHtmlSafe(pupName)}！">
+              <img src="${ASSETS.pet_hood_dog}" alt="${escapeHtmlSafe(pupName)}" class="w-full h-full object-contain sprite-cutout" />
+            </button>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-black text-amber-950">🐾 ${escapeHtmlSafe(pupName)}的台灣夜市美食地圖</div>
+              <div id="dex-pup-bubble" class="text-[11px] font-bold text-stone-700 leading-snug">${escapeHtmlSafe(pupQuoteNow)}</div>
+            </div>
+          </div>` : "";
+
+        const catPillsHtml = (_dojoDexTier !== "3" && catsInTier.length > 1) ? `
+          <div class="flex items-center gap-1 overflow-x-auto pb-1">
+            <button type="button" data-dex-cat="" class="btn-dex-cat shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${!_dojoDexCat ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">全部主題 (${tierPool.length})</button>
+            ${catsInTier.map(c => `<button type="button" data-dex-cat="${escapeHtmlSafe(c)}" class="btn-dex-cat shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${_dojoDexCat === c ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-700 border-sky-200"}">${escapeHtmlSafe(c)}</button>`).join("")}
+          </div>` : "";
+
+        const shownList = filtered1000.slice(0, _dojoDexLimit);
+
+        bodyHtml = `
+          <div class="space-y-2.5">
+            <!-- Positive Collection Progress + Pocket shortcut -->
+            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-white to-amber-50 border-2 border-emerald-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-emerald-900">🏆 已點亮「我會了」：${masteredTotal} / ${all1000.length} 字（${pctTotal}%）</span>
+                <button id="btn-dex-open-pocket" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-500 border border-amber-500 text-amber-950 text-[11px] font-black">🎒 小口袋(${(dj.pocket || []).length}/15)</button>
+              </div>
+              <div class="w-full h-2 rounded-full bg-white border border-emerald-200 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all" style="width:${pctTotal}%"></div>
+              </div>
+            </div>
+
+            ${_dojoDexNotice ? `
+              <div class="p-2.5 rounded-2xl bg-amber-100 border-2 border-amber-400 text-xs font-black text-amber-950 flex items-center justify-between gap-2">
+                <span>${escapeHtmlSafe(_dojoDexNotice)}</span>
+                <button id="btn-dex-dismiss-notice" type="button" class="px-2 py-0.5 rounded-full bg-white text-amber-900 text-[11px]">好喔</button>
+              </div>` : ""}
+
+            <!-- 4 Tier Tabs -->
+            <div class="grid grid-cols-4 gap-1">
+              ${tierTabs.map(t => `
+                <button type="button" data-dex-tier="${t.key}" class="btn-dex-tier sanrio-btn py-1.5 px-1 rounded-xl border-2 text-center ${_dojoDexTier === t.key ? "bg-pink-500 border-pink-600 text-white shadow-xs" : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}">
+                  <div class="text-[11px] font-black leading-tight">${t.icon} ${t.label}</div>
+                  <div class="text-[9.5px] font-bold ${_dojoDexTier === t.key ? "text-pink-100" : "text-stone-400"}">${t.cnt}字</div>
+                </button>`).join("")}
+            </div>
+
+            ${foodieBanner}
+            ${catPillsHtml}
+
+            <!-- Search + Instant 5-Q Play + Only Unmastered -->
+            <div class="flex items-center gap-1.5">
+              <div class="relative flex-1 min-w-0">
+                <input id="inp-dex1000-q" type="text" value="${escapeHtmlSafe(_dojoDexQuery)}" placeholder="搜尋英文或中文（如：pearl、珍珠）" class="w-full pl-3 pr-7 py-2 rounded-xl border-2 border-sky-200 text-xs font-bold text-stone-800 bg-white focus:border-sky-400 outline-none" />
+                ${_dojoDexQuery ? `<button id="btn-dex1000-clr" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-black text-stone-400 hover:text-stone-600">✕</button>` : ""}
+              </div>
+              <button id="btn-dex-play-now" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-xs font-black shadow-xs whitespace-nowrap">🎮 隨手玩</button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <span class="text-[11px] font-black text-stone-600">顯示 ${shownList.length} / ${filtered1000.length} 個單字</span>
+              <button id="btn-dex-toggle-todo" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${_dojoDexOnlyTodo ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300"}">${_dojoDexOnlyTodo ? "✅ 只看未點亮" : "○ 顯示全部"}</button>
+            </div>
+
+            ${shownList.length === 0 ? `
+              <div class="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-1.5">
+                <div class="text-3xl">🍮🔍</div>
+                <div class="text-sm font-black text-amber-900">沒有找到符合的單字喔！</div>
+                <div class="text-xs font-bold text-stone-500">試試切換其他主題或清除搜尋關鍵字吧～</div>
+              </div>` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${shownList.map(r => {
+                  const [en, zh, cat, tierN, icon] = r;
+                  const isM = masteredSet.has(en);
+                  const isP = pocketSet.has(en);
+                  const tBadge = tierN === 3
+                    ? `<span class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-black">🍢小吃</span>`
+                    : (tierN === 1
+                      ? `<span class="px-1.5 py-0.2 rounded-full bg-pink-100 text-pink-700 text-[9.5px] font-black">⭐核心</span>`
+                      : `<span class="px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-700 text-[9.5px] font-black">📚1000</span>`);
+                  return `
+                    <div class="p-2.5 rounded-2xl border-2 transition-all ${isM ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-sky-200"} flex flex-col justify-between gap-2 shadow-2xs">
+                      <div class="flex items-start justify-between gap-1.5">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1 flex-wrap">
+                            <span class="text-base leading-none">${icon || "🔤"}</span>
+                            <span class="text-base font-black text-stone-800 break-words">${escapeHtmlSafe(en)}</span>
+                          </div>
+                          <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(zh)}</div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 shrink-0">
+                          ${tBadge}
+                          <span class="text-[9.5px] font-bold text-stone-400">${escapeHtmlSafe(cat)}</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-1 pt-1 border-t border-stone-100">
+                        <div class="flex items-center gap-1">
+                          <button type="button" data-dojo-say="${escapeHtmlSafe(en)}" data-rate="0.92" class="btn-dojo-say px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
+                          <button type="button" data-dojo-say="${escapeHtmlSafe(en)}" data-rate="0.48" class="btn-dojo-say px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
+                        </div>
+                        <div class="flex items-center gap-1">
+                          <button type="button" data-dex-master="${escapeHtmlSafe(en)}" class="btn-dex-master px-2.5 py-1 rounded-full text-[11px] font-black border ${isM ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300 hover:bg-emerald-50"}">${isM ? "✅ 我會了" : "○ 我會了"}</button>
+                          <button type="button" data-dex-pocket="${escapeHtmlSafe(en)}" class="btn-dex-pocket px-2 py-1 rounded-full text-[11px] font-black border ${isP ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-amber-800 border-amber-300 hover:bg-amber-50"}" title="收進英語小口袋">${isP ? "🎒" : "⭐"}</button>
+                        </div>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>`}
+
+            ${filtered1000.length > _dojoDexLimit ? `
+              <button id="btn-dex-load-more" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">⬇️ 顯示更多單字（還有 ${filtered1000.length - _dojoDexLimit} 字）</button>` : ""}
+          </div>`;
+      } else if (isPocketTab) {
         if (!dj.pocket.length) {
           bodyHtml = `<div class="p-6 rounded-2xl bg-amber-50/80 border-2 border-amber-200 text-center space-y-2">
             <div class="text-4xl">⭐📘</div>
@@ -21062,16 +21239,23 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>`;
       }
 
+      const dexModeBar = `
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-sky-50 border-2 border-sky-200">
+          <button id="btn-dojo-mode-lessons" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black transition-all ${!isDex1000Tab ? "bg-sky-500 text-white shadow-xs" : "bg-white text-sky-900 hover:bg-sky-100"}">🏫 課本關卡特訓</button>
+          <button id="btn-dojo-mode-dex1000" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black transition-all ${isDex1000Tab ? "bg-gradient-to-r from-amber-500 to-pink-500 text-white shadow-xs" : "bg-white text-amber-900 hover:bg-amber-50"}">📘 1000單字圖鑑＋小吃</button>
+        </div>`;
+
       showModal(modalHeaderTitle, `
         <div class="space-y-2.5">
-          <div class="relative rounded-2xl overflow-hidden border-2 border-sky-200 shadow-xs">
-            <img src="./assets/english_dojo_banner.webp" alt="星光英文練功房" class="w-full aspect-[21/9] object-cover" />
-            <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-white/95 border border-sky-200 text-[11px] font-black text-sky-900 whitespace-nowrap shadow-xs">
-              🌱 今日元氣獎剩餘 ${remDaily}/2 次（+15⭐・+1🥚）
-            </div>
-          </div>
-          ${portalBar}
-          <div class="grid grid-cols-3 gap-1.5">${unitPills}</div>
+          ${!isDex1000Tab ? `
+            <div class="relative rounded-2xl overflow-hidden border-2 border-sky-200 shadow-xs">
+              <img src="./assets/english_dojo_banner.webp" alt="星光英文練功房" class="w-full aspect-[21/9] object-cover" />
+              <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-white/95 border border-sky-200 text-[11px] font-black text-sky-900 whitespace-nowrap shadow-xs">
+                🌱 今日元氣獎剩餘 ${remDaily}/2 次（+15⭐・+1🥚）
+              </div>
+            </div>` : ""}
+          ${dexModeBar}
+          ${!isDex1000Tab ? `${portalBar}<div class="grid grid-cols-3 gap-1.5">${unitPills}</div>` : ""}
           ${bodyHtml}
         </div>
       `, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
@@ -21127,7 +21311,110 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         if (!isNaN(idx)) { dj.pocket.splice(idx, 1); saveState(); openEnglishDojoModal("pocket", true); }
       }));
 
-      if (!isPocketTab) {
+
+      const btnModeLes = document.getElementById("btn-dojo-mode-lessons");
+      const btnModeDex = document.getElementById("btn-dojo-mode-dex1000");
+      if (btnModeLes) btnModeLes.onclick = () => { SFX.click(); openEnglishDojoModal(activeSt.stageNum, false); };
+      if (btnModeDex) btnModeDex.onclick = () => { SFX.click(); _dojoDexNotice = ""; openEnglishDojoModal("dex1000", true); };
+
+      if (isDex1000Tab) {
+        const all1000 = Array.isArray(window.SANRIO_EN_VOCAB_1000) ? window.SANRIO_EN_VOCAB_1000 : [];
+        const pupBtn = document.getElementById("btn-dex-pup-boop");
+        if (pupBtn) pupBtn.onclick = () => {
+          if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+          window._pupFoodieQuoteIdx = ((window._pupFoodieQuoteIdx || 0) + 1);
+          openEnglishDojoModal("dex1000", true);
+        };
+        const dNotice = document.getElementById("btn-dex-dismiss-notice");
+        if (dNotice) dNotice.onclick = () => { SFX.click(); _dojoDexNotice = ""; openEnglishDojoModal("dex1000", true); };
+        const dPocket = document.getElementById("btn-dex-open-pocket");
+        if (dPocket) dPocket.onclick = () => {
+          SFX.click();
+          if (typeof openMagicPocketModal === "function") openMagicPocketModal({ fromCottage: false, returnStageNum: "dex1000" });
+        };
+        document.querySelectorAll(".btn-dex-tier").forEach(b => b.onclick = () => {
+          SFX.click(); _dojoDexTier = b.dataset.dexTier || "1"; _dojoDexCat = ""; _dojoDexLimit = 60; _dojoDexNotice = "";
+          openEnglishDojoModal("dex1000", true);
+        });
+        document.querySelectorAll(".btn-dex-cat").forEach(b => b.onclick = () => {
+          SFX.click(); _dojoDexCat = b.dataset.dexCat || ""; _dojoDexLimit = 60;
+          openEnglishDojoModal("dex1000", true);
+        });
+        const inpQ = document.getElementById("inp-dex1000-q");
+        if (inpQ) {
+          inpQ.oninput = () => {
+            _dojoDexQuery = inpQ.value;
+            _dojoDexLimit = 60;
+            openEnglishDojoModal("dex1000", true);
+            const reInp = document.getElementById("inp-dex1000-q");
+            if (reInp) { reInp.focus(); reInp.setSelectionRange(reInp.value.length, reInp.value.length); }
+          };
+        }
+        const btnClr = document.getElementById("btn-dex1000-clr");
+        if (btnClr) btnClr.onclick = () => { SFX.click(); _dojoDexQuery = ""; _dojoDexLimit = 60; openEnglishDojoModal("dex1000", true); };
+        const btnTodo = document.getElementById("btn-dex-toggle-todo");
+        if (btnTodo) btnTodo.onclick = () => { SFX.click(); _dojoDexOnlyTodo = !_dojoDexOnlyTodo; _dojoDexLimit = 60; openEnglishDojoModal("dex1000", true); };
+        const btnMore = document.getElementById("btn-dex-load-more");
+        if (btnMore) btnMore.onclick = () => { SFX.click(); _dojoDexLimit += 60; openEnglishDojoModal("dex1000", true); };
+
+        document.querySelectorAll(".btn-dex-master").forEach(b => b.onclick = () => {
+          const en = b.dataset.dexMaster || "";
+          if (!en) return;
+          const idx = dj.mastered1000.indexOf(en);
+          if (idx >= 0) {
+            SFX.click();
+            dj.mastered1000.splice(idx, 1);
+          } else {
+            SFX.win();
+            dj.mastered1000.push(en);
+          }
+          saveState();
+          openEnglishDojoModal("dex1000", true);
+        });
+
+        document.querySelectorAll(".btn-dex-pocket").forEach(b => b.onclick = () => {
+          const en = b.dataset.dexPocket || "";
+          const row = all1000.find(r => r[0] === en);
+          if (!row) return;
+          const idx = dj.pocket.findIndex(x => x && x.en === en);
+          if (idx >= 0) {
+            SFX.click();
+            dj.pocket.splice(idx, 1);
+            _dojoDexNotice = "";
+          } else {
+            if ((dj.pocket || []).length >= 15) {
+              if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+              _dojoDexNotice = "🎒 英語小口袋已經裝滿 15 個重點字囉！先回小屋找布丁狗收服幾個畢業，再裝新單字吧～";
+              openEnglishDojoModal("dex1000", true);
+              return;
+            }
+            SFX.win();
+            dj.pocket.unshift({ en: row[0], zh: row[1], icon: row[4] || "🔤", phonics: "" });
+            _dojoDexNotice = "";
+          }
+          saveState();
+          openEnglishDojoModal("dex1000", true);
+        });
+
+        const btnPlayNow = document.getElementById("btn-dex-play-now");
+        if (btnPlayNow) btnPlayNow.onclick = () => {
+          SFX.click();
+          const tierPool = _dojoDexTier === "all" ? all1000 : all1000.filter(r => String(r[3]) === _dojoDexTier);
+          const qLow = _dojoDexQuery.trim().toLowerCase();
+          const pool = tierPool.filter(r => {
+            if (_dojoDexCat && r[2] !== _dojoDexCat) return false;
+            if (_dojoDexOnlyTodo && (dj.mastered1000 || []).includes(r[0])) return false;
+            if (qLow && !r[0].toLowerCase().includes(qLow) && !r[1].toLowerCase().includes(qLow)) return false;
+            return true;
+          }).map(r => ({ en: r[0], zh: r[1], icon: r[4] || "🔤" }));
+          if (!pool.length) return;
+          if (typeof openPurinPlayQuizModal === "function") {
+            openPurinPlayQuizModal({ words: pool, grade: gNum, mode: "dojo" });
+          }
+        };
+      }
+
+      if (!isPocketTab && !isDex1000Tab) {
         const les = activeSt.lesson;
         const coreVocab = les.vocab || [];
         const extraVocab = les.extraVocab || [];
@@ -24821,6 +25108,33 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           s.onload = () => {
             if (Array.isArray(window.SANRIO_ZH_IDIOMS_EXT)) resolve(window.SANRIO_ZH_IDIOMS_EXT);
             else resolve([]);
+          };
+          s.onerror = () => {
+            try { s.remove(); } catch (e) {}
+            if (attempt < maxRetries) setTimeout(tryOnce, 400 * attempt);
+            else resolve([]);
+          };
+          document.head.appendChild(s);
+        };
+        tryOnce();
+      });
+    }
+
+
+    function loadEnVocab1000Bank(maxRetries = 2) {
+      return new Promise((resolve) => {
+        if (Array.isArray(window.SANRIO_EN_VOCAB_1000)) { resolve(window.SANRIO_EN_VOCAB_1000); return; }
+        let attempt = 0;
+        const tryOnce = () => {
+          attempt += 1;
+          const s = document.createElement("script");
+          const base = "./banks/en_vocab_1000.js";
+          s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+          s.onload = () => {
+            if (Array.isArray(window.SANRIO_EN_VOCAB_1000)) {
+              window._allDojoVocabIdxCache = null;
+              resolve(window.SANRIO_EN_VOCAB_1000);
+            } else resolve([]);
           };
           s.onerror = () => {
             try { s.remove(); } catch (e) {}
@@ -29257,7 +29571,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.11";
+    const APP_VERSION = "v6.6.12";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -29371,7 +29685,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.11"></script>
+  <script src="english_arcade.js?v=6.6.12"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
