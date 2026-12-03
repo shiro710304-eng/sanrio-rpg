@@ -518,6 +518,28 @@
       font-size: calc(0.96rem * var(--read-scale)) !important;
       line-height: 1.45 !important;
     }
+    /* Companion Play Quiz Overlay & Cottage Host Eye-Care Font Scaling (v6.6.13) */
+    body[data-font-scale="lg"] #zh-companion-play-overlay .zhp-prompt,
+    body[data-font-scale="xl"] #zh-companion-play-overlay .zhp-prompt,
+    body[data-font-scale="lg"] #cottage-companion-quiz-host .zhp-prompt,
+    body[data-font-scale="xl"] #cottage-companion-quiz-host .zhp-prompt {
+      font-size: calc(1.32rem * var(--read-scale)) !important;
+      line-height: 1.55 !important;
+    }
+    body[data-font-scale="lg"] #zh-companion-play-overlay .btn-zhp-opt,
+    body[data-font-scale="xl"] #zh-companion-play-overlay .btn-zhp-opt,
+    body[data-font-scale="lg"] #cottage-companion-quiz-host .btn-zhp-opt,
+    body[data-font-scale="xl"] #cottage-companion-quiz-host .btn-zhp-opt {
+      font-size: calc(1.16rem * var(--read-scale)) !important;
+      line-height: 1.45 !important;
+    }
+    body[data-font-scale="lg"] #zh-companion-play-overlay #zhp-fb,
+    body[data-font-scale="xl"] #zh-companion-play-overlay #zhp-fb,
+    body[data-font-scale="lg"] #cottage-companion-quiz-host #zhp-fb,
+    body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
+      font-size: calc(1rem * var(--read-scale)) !important;
+      line-height: 1.5 !important;
+    }
     @media (max-width: 639px) {
       body[data-font-scale="lg"] #battle-arena-grid,
       body[data-font-scale="xl"] #battle-arena-grid {
@@ -17228,7 +17250,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
                 <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
                 <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.12"}）</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.6.13"}）</button>
               </div>
               <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
               <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
@@ -17863,7 +17885,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       showModal(modalTitle, `
         <div class="py-10 text-center space-y-2.5">
           <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden animate-bounce"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
-          <div class="text-sm font-black text-amber-900">布丁狗正在搬出國小生字＆成語小字典…</div>
+          <div class="text-sm font-black text-amber-900">布丁狗正在幫你打開魔法小字典…</div>
         </div>
       `, false, closeBack);
 
@@ -17898,6 +17920,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       let showTeachFormFor = "";
       let strokeAnimTimer = null;
       let activeFilterPanel = null;
+      let idiomReturnOrigin = null;
 
       const stopStrokeAnim = () => {
         if (strokeAnimTimer) { clearInterval(strokeAnimTimer); strokeAnimTimer = null; }
@@ -17962,17 +17985,25 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const t = String(term || "").trim();
         if (!t) return;
         stopStrokeAnim();
+        if (mode !== "idiom") {
+          idiomReturnOrigin = {
+            mode,
+            queryTxt,
+            pickedCharObj: pickedCharObj ? { ...pickedCharObj } : null,
+            pickedCommonWord
+          };
+          idiomCat = "";
+          idiomSubCat = "";
+        }
         mode = "idiom";
-        idiomCat = "";
+        idiomQuery = "";
         activeFilterPanel = null;
         const off = idiomMap.get(t);
         if (off) {
-          idiomQuery = t;
           pickedIdiom = off;
           onlineIdiomState = null;
           renderHelper();
         } else {
-          idiomQuery = t;
           pickedIdiom = { onlineTerm: t };
           triggerOnlineIdiomFetch(t);
         }
@@ -18077,10 +18108,10 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const [title, bpmf, cat, meaning, rawEx, syn, ant, subCat, tierNum, kws, mistakeTip] = it;
         const ex = resolveIdiomCin(rawEx || "");
         const tierBadge = tierNum === 3
-          ? `<span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[10.5px] font-black">📚 進階延伸</span>`
+          ? `<span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[10.5px] font-black">🌟 挑戰成語</span>`
           : (tierNum === 2
-            ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10.5px] font-black">✍️ 寫作加分</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-black">⭐ 國小核心</span>`);
+            ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10.5px] font-black">✍️ 作文好幫手</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-black">⭐ 必學成語</span>`);
         const catObj = IDIOM_CATS.find(c => c.key === cat);
         const catBadge = catObj ? `${catObj.icon} ${cat}` : cat;
         const saved = isInZhPocket("idiom", title);
@@ -18089,8 +18120,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const antList = ant ? String(ant).split(/[、,，\s]+/).filter(Boolean) : [];
         return `
           <div class="p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-3 border-amber-300 shadow-md space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              ${showBackBtn && !cardOnly ? `<button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>` : `<span></span>`}
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${!cardOnly && idiomReturnOrigin ? `<button id="btn-idiom-back-origin" type="button" class="px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">← 回剛才的生字</button>` : ""}
+                ${(showBackBtn || idiomReturnOrigin) && !cardOnly ? `<button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>` : ""}
+              </div>
               <button type="button" data-save-pocket-type="idiom" data-save-pocket-key="${escapeHtmlSafe(title)}" data-save-pocket-zy="${escapeHtmlSafe(bpmf || "")}" data-save-pocket-sub="${escapeHtmlSafe(meaning)}" class="btn-save-zh-pocket sanrio-btn px-3 py-1 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 已收進寶箱" : "⭐ 收進寶箱"}</button>
             </div>
             <div class="flex items-start justify-between gap-2">
@@ -18169,20 +18203,25 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const speakTxt = `${info.title}。${getFirstCleanSentence(cleanDefs[0] || "")}`;
         return `
           <div class="p-4 rounded-3xl bg-gradient-to-b from-sky-50 via-white to-amber-50 border-3 border-sky-300 shadow-md space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              ${isWordContext || cardOnly ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部萌典（兒童安心版）</span>` : `<button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>`}
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              ${isWordContext || cardOnly
+                ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部小字典（兒童安心版）</span>`
+                : `<div class="flex items-center gap-1.5 flex-wrap">
+                    ${idiomReturnOrigin ? `<button id="btn-idiom-back-origin" type="button" class="px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">← 回剛才的生字</button>` : ""}
+                    <button id="btn-idiom-back" type="button" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">← 回到成語列表</button>
+                  </div>`}
               <button type="button" data-save-pocket-type="${pType}" data-save-pocket-key="${escapeHtmlSafe(info.title)}" data-save-pocket-zy="${escapeHtmlSafe(info.bpmf || "")}" data-save-pocket-sub="${escapeHtmlSafe(cleanDefs[0] || "")}" class="btn-save-zh-pocket sanrio-btn px-3 py-1 rounded-full text-xs font-black border ${saved ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-amber-900 border-amber-300"}">${saved ? "✅ 已收進寶箱" : "⭐ 收進寶箱"}</button>
             </div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1 space-y-1">
-                ${!isWordContext && !cardOnly ? `<div class="flex items-center gap-1.5 flex-wrap"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部萌典（兒童安心版）</span></div>` : ""}
+                ${!isWordContext && !cardOnly ? `<div class="flex items-center gap-1.5 flex-wrap"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-black">🌐 教育部小字典（兒童安心版）</span></div>` : ""}
                 <div class="text-2xl sm:text-3xl font-black text-stone-800 tracking-wide" style="font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(info.title)}</div>
                 ${info.bpmf ? `<div class="inline-block px-2.5 py-0.5 rounded-xl bg-pink-100 border border-pink-300 text-xs sm:text-sm font-black text-pink-700">${escapeHtmlSafe(info.bpmf)}</div>` : ""}
               </div>
               <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs">🔊 唸給我聽</button>
             </div>
             <div class="p-3 rounded-2xl bg-white border-2 border-sky-200 space-y-1.5">
-              <div class="text-xs font-black text-sky-900">💡 辭典釋義</div>
+              <div class="text-xs font-black text-sky-900">💡 白話意思</div>
               ${cleanDefs.map((df, i) => `<div class="text-sm font-bold text-stone-700 leading-relaxed">${cleanDefs.length > 1 ? (i + 1) + ". " : ""}${escapeHtmlSafe(df)}</div>`).join("")}
             </div>
             ${info.example ? `
@@ -18214,7 +18253,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const isOutOfBook = !main && !hasPoly;
         const zy = main ? main[4] : ((polyList[0] && polyList[0].zy) || "");
         const ex = main ? main[5] : ((polyList[0] && polyList[0].ex) || "");
-        const gradeTag = main ? `${main[0]}年級${main[1] === 1 ? "上" : "下"}・第${main[2]}課` : (hasPoly ? "國小常用多音字" : "🌐 課外延伸字");
+        const gradeTag = main ? `${main[0]}年級${main[1] === 1 ? "上" : "下"}・第${main[2]}課` : (hasPoly ? "國小常用多音字" : "🌐 課外常用字");
         const relWords = findWordsForChar(ch);
         const relCommon = findCommonWordsForChar(ch);
         const relIdioms = findIdiomsForChar(ch);
@@ -18246,8 +18285,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div id="zh-stroke-status" class="hidden text-center text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"></div>
             <div id="zh-moe-stroke-bar" data-moe-ch="${escapeHtmlSafe(ch)}" data-moe-out="${isOutOfBook ? "1" : "0"}" class="grid grid-cols-3 gap-1.5 text-center">
               <button type="button" id="btn-find-radical" class="py-1.5 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer"><div class="text-[10px] font-bold text-stone-500">部首 🔎</div><div class="text-sm font-black text-amber-900" data-moe-r>查詢中…</div></button>
-              <div class="py-1.5 px-1 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[10px] font-bold text-stone-500">不含部首</div><div class="text-sm font-black text-sky-900" data-moe-n>—</div></div>
-              <div class="py-1.5 px-1 rounded-xl bg-pink-50 border border-pink-200"><div class="text-[10px] font-bold text-stone-500">總筆畫(含部首)</div><div class="text-sm font-black text-pink-800" data-moe-c>—</div></div>
+              <div class="py-1.5 px-1 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[10px] font-bold text-stone-500">部首外筆畫</div><div class="text-sm font-black text-sky-900" data-moe-n>—</div></div>
+              <div class="py-1.5 px-1 rounded-xl bg-pink-50 border border-pink-200"><div class="text-[10px] font-bold text-stone-500">總筆畫</div><div class="text-sm font-black text-pink-800" data-moe-c>—</div></div>
             </div>
             ${activeFilterPanel ? `
               <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-1.5">
@@ -18337,7 +18376,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             mainContent = `
               <div class="p-3.5 rounded-3xl bg-gradient-to-br from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-black text-amber-900">✨ 今日布丁小奇字（多音字小彩蛋）</span>
+                  <span class="text-xs font-black text-amber-900">✨ 今日多音字小驚喜（點字看不同唸法！）</span>
                   <button id="btn-zh-roll-egg" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🎲 換一個</button>
                 </div>
                 <div data-pick-zh="${escapeHtmlSafe(sCh)}" class="btn-zh-pick cursor-pointer p-3 rounded-2xl bg-white border-2 border-amber-200 hover:border-pink-300 flex items-center gap-3">
@@ -18346,7 +18385,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     ${sPys.slice(0, 3).map(p => `<div class="text-xs font-bold text-stone-700 truncate"><span class="px-1.5 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-700 font-black mr-1">${escapeHtmlSafe(p.zy)}</span>${escapeHtmlSafe(p.ex)}</div>`).join("")}
                   </div>
                 </div>
-                <div class="text-[11px] font-bold text-stone-500 text-center">💡 查單字可看筆順、部首與形近字；查 2～3 字詞語直接顯示溫暖造句喔！</div>
+                <div class="text-[11px] font-bold text-stone-500 text-center">💡 輸入 1 個國字可以看筆順、部首和相似字；輸入詞語可以看意思和造句喔！</div>
               </div>`;
           } else if (customNote) {
             const saved = isInZhPocket("word", q);
@@ -18452,7 +18491,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         } else if (mode === "idiom") {
           const catBar = cardOnly ? "" : `
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-              <button type="button" data-idiom-cat="" class="btn-idiom-cat shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${!idiomCat ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">✨ 精選</button>
+              <button type="button" data-idiom-cat="" class="btn-idiom-cat shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${!idiomCat ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">✨ 每日推薦</button>
               ${IDIOM_CATS.map(c => `<button type="button" data-idiom-cat="${c.key}" class="btn-idiom-cat shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${idiomCat===c.key ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200"}">${c.icon} ${c.key}</button>`).join("")}
             </div>`;
 
@@ -18474,7 +18513,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                   <div class="space-y-2.5">
                     ${catBar}
                     ${iq.length >= 2 && /^[\u4e00-\u9fff]+$/.test(iq) ? `
-                      <button type="button" data-online-idiom="${escapeHtmlSafe(iq)}" class="btn-online-idiom w-full py-2 px-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-xs font-black text-sky-900">🌐 用教育部萌典線上查「${escapeHtmlSafe(iq)}」完整解釋</button>` : ""}
+                      <button type="button" data-online-idiom="${escapeHtmlSafe(iq)}" class="btn-online-idiom w-full py-2 px-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-xs font-black text-sky-900">🌐 請布丁狗上網查「${escapeHtmlSafe(iq)}」的意思</button>` : ""}
                     <div class="text-xs font-black text-amber-900">📜 找到 ${hits.length} 句相關成語（點卡片看詳解）：</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       ${hits.slice(0, 30).map(it => `
@@ -18493,7 +18532,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     ${catBar}
                     <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-3">
                       <div class="text-2xl">🍮</div>
-                      <div class="text-xs sm:text-sm font-black text-amber-950 leading-relaxed">哎呀，布丁狗的成語筆記裡暫時沒找到「${escapeHtmlSafe(iq)}」耶～要不要改去「查字詞」看看，說不定能找到它的意思和部首喔！</div>
+                      <div class="text-xs sm:text-sm font-black text-amber-950 leading-relaxed">「${escapeHtmlSafe(iq)}」是單一個國字喔！點下面去「查字詞」，就能看它的筆順、部首和相關成語啦～</div>
                       <button type="button" data-switch-word="${escapeHtmlSafe(iq)}" class="btn-switch-to-word sanrio-btn px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-xs">🔍 改去「查字詞」找找看 →</button>
                     </div>
                   </div>`;
@@ -18504,7 +18543,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                     ${onlineIdiomState && onlineIdiomState.term === iq
                       ? renderOnlineDictResult(onlineIdiomState, false)
                       : `<div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 text-center space-y-2">
-                          <div class="text-xs font-black text-sky-900">小字典裡沒有「${escapeHtmlSafe(iq)}」，要讓布丁狗幫你上網查教育部萌典嗎？</div>
+                          <div class="text-xs font-black text-sky-900">隨身小字典裡還沒收錄「${escapeHtmlSafe(iq)}」，要讓布丁狗上網幫你查嗎？</div>
                           <button type="button" data-online-idiom="${escapeHtmlSafe(iq)}" class="btn-online-idiom sanrio-btn px-4 py-2 rounded-full bg-sky-500 text-white text-xs font-black">🌐 幫我線上查「${escapeHtmlSafe(iq)}」</button>
                         </div>`}
                   </div>`;
@@ -18524,18 +18563,18 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               <div class="space-y-2">
                 ${catBar}
                 ${subBar}
-                <div class="text-xs font-black text-pink-900">${catObj ? catObj.icon : "📜"} 「${escapeHtmlSafe(idiomCat)}${idiomSubCat ? "・" + escapeHtmlSafe(idiomSubCat) : ""}」（共 ${list.length} 句，核心優先）：</div>
+                <div class="text-xs font-black text-pink-900">${catObj ? catObj.icon : "📜"} 「${escapeHtmlSafe(idiomCat)}${idiomSubCat ? "・" + escapeHtmlSafe(idiomSubCat) : ""}」（共有 ${list.length} 句，常考必學排前面喔！）：</div>
                 <div class="grid grid-cols-2 gap-1.5">
                   ${list.slice(0, 80).map(it => `
                     <button type="button" data-pick-idiom="${escapeHtmlSafe(it[0])}" class="btn-pick-idiom sanrio-btn p-2.5 rounded-2xl bg-white hover:bg-pink-50 border-2 border-pink-200 text-left space-y-0.5">
                       <div class="flex items-center justify-between gap-1">
                         <span class="text-sm font-black text-stone-800">${escapeHtmlSafe(it[0])}</span>
-                        <span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-full ${it[8]===3 ? "bg-violet-50 text-violet-700" : (it[8]===2 ? "bg-sky-50 text-sky-700" : "bg-emerald-50 text-emerald-700")}">${it[8]===3 ? "進階" : (it[8]===2 ? "寫作" : "核心")}</span>
+                        <span class="text-[9.5px] font-black px-1.5 py-0.5 rounded-full ${it[8]===3 ? "bg-violet-50 text-violet-700" : (it[8]===2 ? "bg-sky-50 text-sky-700" : "bg-emerald-50 text-emerald-700")}">${it[8]===3 ? "挑戰" : (it[8]===2 ? "作文" : "必學")}</span>
                       </div>
                       <div class="text-[10.5px] font-bold text-stone-500 line-clamp-1">${escapeHtmlSafe(it[3])}</div>
                     </button>`).join("")}
                 </div>
-                ${list.length > 80 ? `<div class="text-center text-[11px] font-bold text-stone-400">上方點選細項膠囊或輸入關鍵字可快速篩選其餘 ${list.length - 80} 句喔！</div>` : ""}
+                ${list.length > 80 ? `<div class="text-center text-[11px] font-bold text-stone-400">點上面的小分類按鈕，或打字搜尋，就能快速找到另外 ${list.length - 80} 句喔！</div>` : ""}
               </div>`;
           } else {
             const todayIt = allIdioms[dailyIdiomIdx % Math.max(1, allIdioms.length)];
@@ -18545,7 +18584,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 ${todayIt ? `
                   <div class="space-y-2">
                     <div class="flex items-center justify-between px-1">
-                      <span class="text-xs font-black text-amber-900">📜 今日布丁成語小劇場</span>
+                      <span class="text-xs font-black text-amber-900">📜 布丁狗今天推薦的成語</span>
                       <button id="btn-idiom-roll" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🎲 換一句</button>
                     </div>
                     ${renderOfflineIdiomCard(todayIt, false)}
@@ -18604,7 +18643,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const searchBarHtml = cardOnly ? "" : (mode === "search" ? `
           <div class="space-y-1">
             <div class="flex items-center gap-1.5">
-              <input id="inp-zh-helper-q" type="text" value="${escapeHtmlSafe(queryTxt)}" placeholder="輸入國字、注音(如 ㄇㄚˇ)或詞語…" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl border-2 border-amber-300 bg-white text-sm font-black text-stone-800" />
+              <input id="inp-zh-helper-q" type="text" value="${escapeHtmlSafe(queryTxt)}" placeholder="打字查國字、注音（像 ㄇㄚˇ）或詞語…" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl border-2 border-amber-300 bg-white text-sm font-black text-stone-800" />
               <button id="btn-zh-voice" type="button" title="用說的查字" class="sanrio-btn px-2.5 py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-800 text-sm font-black shrink-0">🎤</button>
               ${queryTxt ? `<button id="btn-zh-clear" type="button" class="px-2.5 py-2.5 rounded-2xl bg-stone-100 border border-stone-300 text-xs font-black text-stone-600 shrink-0">✕</button>` : ""}
               <button id="btn-zh-go" type="button" class="sanrio-btn px-3 py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-xs shrink-0">查字詞</button>
@@ -18613,7 +18652,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           </div>` : (mode === "idiom" ? `
           <div class="space-y-1">
             <div class="flex items-center gap-1.5">
-              <input id="inp-idiom-q" type="text" value="${escapeHtmlSafe(idiomQuery)}" placeholder="輸入成語或關鍵字（如：狗、一、畫蛇…）" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl border-2 border-pink-300 bg-white text-sm font-black text-stone-800" />
+              <input id="inp-idiom-q" type="text" value="${escapeHtmlSafe(idiomQuery)}" placeholder="打字找成語或心情（像：開心、努力、狗…）" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl border-2 border-pink-300 bg-white text-sm font-black text-stone-800" />
               <button id="btn-idiom-voice" type="button" title="用說的查成語" class="sanrio-btn px-2.5 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-sm font-black shrink-0">🎤</button>
               ${idiomQuery ? `<button id="btn-idiom-clear" type="button" class="px-2.5 py-2.5 rounded-2xl bg-stone-100 border border-stone-300 text-xs font-black text-stone-600 shrink-0">✕</button>` : ""}
               <button id="btn-idiom-go" type="button" class="sanrio-btn px-3 py-2.5 rounded-2xl bg-pink-500 text-white text-xs font-black shadow-xs shrink-0">查成語</button>
@@ -18625,7 +18664,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-50 border-2 border-amber-300 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 overflow-hidden shrink-0"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
-                <div class="text-xs font-black text-amber-950 leading-snug">查生字筆順、溫暖詞語造句，或逛 200 句精選成語都找我！</div>
+                <div class="text-xs font-black text-amber-950 leading-snug">查生字筆順、看詞語造句，或逛 1,600 多句成語寶典都找我！</div>
               </div>
               <button id="btn-zh-open-chest" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-2xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-800 text-[11px] font-black flex items-center gap-1">
                 <img src="${ASSETS.iconMagicChest}" alt="寶箱" class="w-5 h-5 object-contain" />
@@ -18657,9 +18696,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const tS = document.getElementById("btn-zh-tab-search");
         const tI = document.getElementById("btn-zh-tab-idiom");
         const tB = document.getElementById("btn-zh-tab-browse");
-        if (tS) tS.onclick = () => { SFX.click(); mode = "search"; pickedCharObj = null; pickedCommonWord = null; activeFilterPanel = null; renderHelper(); };
-        if (tI) tI.onclick = () => { SFX.click(); mode = "idiom"; pickedIdiom = null; activeFilterPanel = null; renderHelper(); };
-        if (tB) tB.onclick = () => { SFX.click(); mode = "browse"; pickedCharObj = null; activeFilterPanel = null; renderHelper(); };
+        if (tS) tS.onclick = () => { SFX.click(); mode = "search"; pickedCharObj = null; pickedCommonWord = null; activeFilterPanel = null; idiomReturnOrigin = null; renderHelper(); };
+        if (tI) tI.onclick = () => { SFX.click(); mode = "idiom"; pickedIdiom = null; onlineIdiomState = null; activeFilterPanel = null; idiomReturnOrigin = null; renderHelper(); };
+        if (tB) tB.onclick = () => { SFX.click(); mode = "browse"; pickedCharObj = null; activeFilterPanel = null; idiomReturnOrigin = null; renderHelper(); };
 
         // Search tab bindings
         const inp = document.getElementById("inp-zh-helper-q");
@@ -18812,7 +18851,29 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         const btnIdiomRoll = document.getElementById("btn-idiom-roll");
         if (btnIdiomRoll) btnIdiomRoll.onclick = () => { SFX.click(); dailyIdiomIdx = Math.floor(Math.random() * Math.max(1, allIdioms.length)); renderHelper(); };
         const btnIdiomBack = document.getElementById("btn-idiom-back");
-        if (btnIdiomBack) btnIdiomBack.onclick = () => { SFX.click(); pickedIdiom = null; onlineIdiomState = null; renderHelper(); };
+        if (btnIdiomBack) btnIdiomBack.onclick = () => {
+          SFX.click();
+          const curTitle = Array.isArray(pickedIdiom) ? pickedIdiom[0] : (pickedIdiom && pickedIdiom.onlineTerm ? pickedIdiom.onlineTerm : "");
+          if (curTitle && idiomQuery.trim() === curTitle) idiomQuery = "";
+          pickedIdiom = null;
+          onlineIdiomState = null;
+          idiomReturnOrigin = null;
+          renderHelper();
+        };
+        const btnIdiomBackOrigin = document.getElementById("btn-idiom-back-origin");
+        if (btnIdiomBackOrigin) btnIdiomBackOrigin.onclick = () => {
+          SFX.click();
+          if (!idiomReturnOrigin) return;
+          const orig = idiomReturnOrigin;
+          idiomReturnOrigin = null;
+          pickedIdiom = null;
+          onlineIdiomState = null;
+          mode = orig.mode || "search";
+          queryTxt = orig.queryTxt || "";
+          pickedCharObj = orig.pickedCharObj || null;
+          pickedCommonWord = orig.pickedCommonWord || null;
+          renderHelper();
+        };
 
         document.querySelectorAll(".btn-idiom-sub").forEach(el => el.onclick = () => {
           SFX.click(); idiomSubCat = el.getAttribute("data-idiom-sub") || ""; pickedIdiom = null; renderHelper();
@@ -19900,8 +19961,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           const pItem = !q.isBonus ? zhList.find(x => x && x.type === q.pocketType && x.key === q.pocketKey) : null;
           const curStars = pItem ? Math.min(3, pItem.mastery || 0) : 0;
           const masteryPill = q.isBonus
-            ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-[11px] font-black text-sky-900">✨ 小夥伴加碼題</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[11px] font-black text-amber-900">★ 詞本收服中 ${"⭐".repeat(curStars)}${"☆".repeat(3 - curStars)}</span>`;
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-xs font-black text-sky-900">✨ 小夥伴加碼題</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-xs font-black text-amber-900">★ 詞本收服中 ${"⭐".repeat(curStars)}${"☆".repeat(3 - curStars)}</span>`;
 
           if (inCottage) {
             syncCottageHoppingPartner(curPartner);
@@ -19920,38 +19981,38 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
           container.innerHTML = `
             <div class="${cardShellCls}">
-              <div class="space-y-2.5">
+              <div class="space-y-3">
                 <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-amber-200">
                   <div class="flex items-center gap-2.5 min-w-0">
                     ${partnerVisualHtml}
                     <div class="text-left min-w-0">
-                      <div class="text-base font-black text-amber-900 truncate">${curPartner.emoji || "🍮"} 跟${escapeHtmlSafe(curPartner.name)}玩國語！</div>
+                      <div class="text-lg sm:text-xl font-black text-amber-900 truncate">${curPartner.emoji || "🍮"} 跟${escapeHtmlSafe(curPartner.name)}玩國語！</div>
                       <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-                        <span class="text-xs font-bold text-stone-500">已玩 ${solvedCount} 題</span>
+                        <span class="text-xs sm:text-sm font-bold text-stone-600">已玩 ${solvedCount} 題</span>
                         ${masteryPill}
                       </div>
                     </div>
                   </div>
-                  <button id="btn-zhp-exit-top" type="button" class="px-3 py-1.5 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900 shrink-0 shadow-2xs">${inCottage ? "🏡 回小屋" : "← 回寶箱"}</button>
+                  <button id="btn-zhp-exit-top" type="button" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900 shrink-0 shadow-2xs">${inCottage ? "🏡 回小屋" : "← 回寶箱"}</button>
                 </div>
-                <div class="space-y-1">
-                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800 text-[11px] font-black">${escapeHtmlSafe(q.tag)}</span>
-                  <div class="text-base sm:text-lg font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(q.prompt)}</div>
+                <div class="space-y-1.5">
+                  <span class="inline-block px-3 py-1 rounded-full bg-pink-100 text-pink-800 text-xs sm:text-sm font-black">${escapeHtmlSafe(q.tag)}</span>
+                  <div class="zhp-prompt text-xl sm:text-2xl font-black text-stone-800 leading-relaxed px-1">${escapeHtmlSafe(q.prompt)}</div>
                 </div>
                 <div class="${optsGridCls}">
-                  ${q.options.map(opt => `<button type="button" data-opt="${escapeHtmlSafe(opt)}" class="btn-zhp-opt sanrio-btn ${q.isGrid2x2 ? "py-3.5 px-2 text-lg" : "py-3 px-4 text-base"} rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 font-black text-stone-800 shadow-xs">${escapeHtmlSafe(opt)}</button>`).join("")}
+                  ${q.options.map(opt => `<button type="button" data-opt="${escapeHtmlSafe(opt)}" class="btn-zhp-opt sanrio-btn ${q.isGrid2x2 ? "py-4 px-2.5 text-xl sm:text-2xl" : "py-3.5 px-4 text-lg sm:text-xl"} rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 font-black text-stone-800 shadow-xs leading-snug">${escapeHtmlSafe(opt)}</button>`).join("")}
                 </div>
-                <div id="zhp-fb" class="text-sm font-black text-amber-900 min-h-[20px]"></div>
-                <div id="zhp-grad" class="hidden p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1.5">
-                  <div class="text-xs font-black text-emerald-900">🏆 集滿 ⭐⭐⭐ 收服成功！要讓「${escapeHtmlSafe(q.pocketKey)}」光榮畢業移出詞本嗎？</div>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <button id="btn-zhp-grad-yes" type="button" class="sanrio-btn py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-black">🎓 畢業移出！</button>
-                    <button id="btn-zhp-grad-keep" type="button" class="sanrio-btn py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-black">📌 留在詞本</button>
+                <div id="zhp-fb" class="text-base sm:text-lg font-black text-amber-900 min-h-[24px]"></div>
+                <div id="zhp-grad" class="hidden p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-2">
+                  <div class="text-sm sm:text-base font-black text-emerald-900">🏆 集滿 ⭐⭐⭐ 收服成功！要讓「${escapeHtmlSafe(q.pocketKey)}」光榮畢業移出詞本嗎？</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-zhp-grad-yes" type="button" class="sanrio-btn py-2 rounded-xl bg-emerald-500 text-white text-sm font-black">🎓 畢業移出！</button>
+                    <button id="btn-zhp-grad-keep" type="button" class="sanrio-btn py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-sm font-black">📌 留在詞本</button>
                   </div>
                 </div>
               </div>
-              <div id="zhp-actions" class="hidden pt-2">
-                <button id="btn-zhp-next" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-base font-black shadow-md">🎲 再玩一題！</button>
+              <div id="zhp-actions" class="hidden pt-2.5">
+                <button id="btn-zhp-next" type="button" class="sanrio-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-lg sm:text-xl font-black shadow-md">🎲 再玩一題！</button>
               </div>
             </div>`;
 
@@ -20022,7 +20083,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               }
 
               if (fb) {
-                fb.innerHTML = `<div>${escapeHtmlSafe(headline)}</div><div class="mt-1 p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-stone-700 leading-relaxed">💡 ${escapeHtmlSafe(q.explain)}</div>`;
+                fb.innerHTML = `<div>${escapeHtmlSafe(headline)}</div><div class="mt-1.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm sm:text-base font-bold text-stone-700 leading-relaxed">💡 ${escapeHtmlSafe(q.explain)}</div>`;
               }
               const acts = container.querySelector("#zhp-actions");
               if (acts) acts.classList.remove("hidden");
@@ -20123,9 +20184,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       if (old) old.remove();
       const ov = document.createElement("div");
       ov.id = "zh-companion-play-overlay";
-      ov.className = "fixed inset-0 z-[9999] bg-black/45 flex items-center justify-center p-3";
+      ov.className = "fixed inset-0 z-[9999] bg-black/45 flex items-center justify-center p-3 overflow-y-auto";
       const box = document.createElement("div");
-      box.className = "w-[94vw] max-w-md";
+      box.className = "w-[95vw] max-w-lg my-auto";
       ov.appendChild(box);
       document.body.appendChild(ov);
       const closePlay = () => {
@@ -29571,7 +29632,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.6.12";
+    const APP_VERSION = "v6.6.13";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -29685,7 +29746,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.6.12"></script>
+  <script src="english_arcade.js?v=6.6.13"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>
