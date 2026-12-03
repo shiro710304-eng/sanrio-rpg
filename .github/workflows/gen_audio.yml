@@ -1,12 +1,12 @@
-name: Generate English Neural Audio Pack (AvaNeural)
+name: Generate English Neural Audio Pack (JennyNeural)
 
 on:
   workflow_dispatch:
     inputs:
       voice:
-        description: "美式女聲語音模型（預設 en-US-AvaNeural）"
+        description: "美式女聲語音模型（預設 en-US-JennyNeural）"
         required: true
-        default: "en-US-AvaNeural"
+        default: "en-US-JennyNeural"
         type: choice
         options:
           - en-US-AvaNeural
