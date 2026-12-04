@@ -1,11 +1,12 @@
-const APP_CACHE = "sanrio-rpg-app-v6-7-2";
+const APP_CACHE = "sanrio-rpg-app-v6-7-3";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
   "./english_arcade.js?v=6.7.2",
-  "./manifest.json"
+  "./manifest.json",
+  "./banks/tts_pronounce_fix.js"
 ];
 
 self.addEventListener("install", (event) => {

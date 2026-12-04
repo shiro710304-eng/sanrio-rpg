@@ -13,6 +13,7 @@
   <meta property="og:image" content="https://shiro710304-eng.github.io/sanrio-rpg/assets/og_cover.webp" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
 
@@ -10506,7 +10507,9 @@
           useEnglish = (enCount >= 1 && zhCount === 0) || (enCount >= 4 && enCount > zhCount * 1.5);
         }
 
-        let speakStr = clean;
+        let speakStr = (!useEnglish && window.SANRIO_TTS_FIX && typeof window.SANRIO_TTS_FIX.sanitizeForTTS === "function")
+          ? window.SANRIO_TTS_FIX.sanitizeForTTS(clean, "")
+          : clean;
         if (useEnglish && zhCount > 0) {
           const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{1,}/g);
           if (engMatch) speakStr = engMatch.join(" ").trim();
@@ -13743,7 +13746,8 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
         if (shortOnes.length >= 12) raw = shortOnes;
       }
       if (opts.noDoubleNeg) {
-        const cleanOnes = raw.filter(q => !isDoubleNegativeQuestion(q.q));
+        const listenStemRe = /🔊|點喇叭|聽英文|聽延伸單字|聽聽看|慢速聽/;
+        const cleanOnes = raw.filter(q => !isDoubleNegativeQuestion(q.q) && !listenStemRe.test(String(q.q || "")));
         if (cleanOnes.length >= 10) raw = cleanOnes;
       }
       return seededShuffle(raw, rng).map(q => prepareQuestionSeeded(q, rng));
@@ -13795,7 +13799,6 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             ${isMatchPoint ? `<span class="absolute top-3 ${pos < 0 ? 'right-1' : 'left-1'} text-sm animate-bounce z-20">💦</span>` : ""}
             ${dustHtml}
             <img src="./assets/purin.webp" class="${spriteCls} object-contain drop-shadow-lg transition-transform duration-300 ${isMatchPoint ? 'tug-sweat-panic' : ''}" style="--tug-tilt:${tilt}; transform:rotate(${tilt}) ${scaleCss};" alt="巨無霸拔河布丁" />
-            <span class="absolute bottom-0.5 text-xs drop-shadow z-20">🎀</span>
           </div>
         </div>`;
     }
@@ -17056,9 +17059,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       }).join("");
       const axes = subjs.map((s, i) => {
         const [x, y] = pt(i, R);
-        const [lx, ly] = pt(i, R + 20);
+        const [lx, ly] = pt(i, R + 23);
         return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#f472b6" stroke-width="1" opacity="0.5"/>
-                <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="900" fill="#5c3d2e">${s}</text>`;
+                <text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="#5c3d2e">${s}</text>`;
       }).join("");
       // Monotonic exploration score (only grows as child answers more correctly; never drops on hard stages!)
       const accPts = rates.map((r, i) => {
@@ -17214,12 +17217,16 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               <div class="text-sm font-black text-pink-700">📊 五科成長星圖</div>
               <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r ${cpRank.cls} text-[11px] font-black shadow-xs whitespace-nowrap">實力 ${cpRank.code}｜戰力 ${cpScore.toLocaleString()}</span>
             </div>
-            <svg viewBox="0 0 260 245" class="w-52 h-48 mx-auto block">
+            <svg viewBox="-12 -8 284 260" class="w-56 h-52 mx-auto block">
               ${gridPolys}
               ${axes}
               <polygon points="${mastPts}" fill="rgba(56, 189, 248, 0.18)" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,3"/>
               <polygon points="${accPts}" fill="rgba(255, 122, 168, 0.35)" stroke="#ec4899" stroke-width="2.5"/>
             </svg>
+            <div class="px-2.5 py-2 rounded-xl bg-white/85 border border-pink-200 text-[11px] font-bold text-stone-700 space-y-1">
+              <div>🌸 <b class="text-pink-700">粉紅實線</b>：答對累積能量（每科答對越多題，範圍就越往外擴大！）</div>
+              <div>⭐ <b class="text-sky-700">藍色虛線</b>：關卡星星進度（這科拿到的星星越多，線條就越滿喔！）</div>
+            </div>
             <div class="grid grid-cols-5 gap-1">${rateRows}</div>
           </div>
 
@@ -17293,7 +17300,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           SFX.click();
           const gid = btn.getAttribute("data-self-goal") || "g1";
           try { localStorage.setItem(SELF_GOAL_KEY, JSON.stringify({ date: todayKey, id: gid, done: false })); } catch (e) {}
-          openRadarModal();
+          openRadarAndBackupModal();
         });
       });
       const btnGoalDone = document.getElementById("btn-self-goal-done");
@@ -17304,7 +17311,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
             try { localStorage.setItem(SELF_GOAL_KEY, JSON.stringify({ date: todayKey, id: selfGoal.id, done: true })); } catch (e) {}
           }
           if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
-          openRadarModal();
+          openRadarAndBackupModal();
         });
       }
 
@@ -18331,14 +18338,22 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
               <div class="p-3 rounded-2xl bg-amber-100/80 border-2 border-amber-300 space-y-2">
                 <div class="text-xs font-black text-amber-950">⚡ 布丁狗小提醒：這是「多音字」，有 ${polyList.length} 種讀音喔（點一下聽發音）：</div>
                 <div class="space-y-1.5">
-                  ${polyList.map(p => `
-                    <button type="button" data-zh-say="${escapeHtmlSafe(p.ex || ch)}" class="btn-zh-say w-full px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 text-left">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <span class="px-2 py-0.5 rounded-lg bg-pink-100 border border-pink-300 text-sm font-black text-pink-700 shrink-0">${escapeHtmlSafe(p.zy)}</span>
-                        <span class="text-xs sm:text-sm font-black text-stone-700 truncate">${escapeHtmlSafe(p.ex || "")}</span>
-                      </div>
-                      <span class="shrink-0 text-sky-700 text-xs font-black">🔊</span>
-                    </button>`).join("")}
+                  ${polyList.map(p => {
+                    const engNote = (window.SANRIO_TTS_FIX && typeof window.SANRIO_TTS_FIX.getEngineLimitNote === "function")
+                      ? window.SANRIO_TTS_FIX.getEngineLimitNote(ch, p.zy)
+                      : null;
+                    return `
+                    <div class="space-y-1">
+                      <button type="button" data-zh-say="${escapeHtmlSafe(p.ex || ch)}" data-zh-zy="${escapeHtmlSafe(p.zy)}" class="btn-zh-say w-full px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 text-left">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="px-2 py-0.5 rounded-lg bg-pink-100 border border-pink-300 text-sm font-black text-pink-700 shrink-0">${escapeHtmlSafe(p.zy)}</span>
+                          <span class="text-xs sm:text-sm font-black text-stone-700 truncate">${escapeHtmlSafe(p.ex || "")}</span>
+                        </div>
+                        <span class="shrink-0 text-sky-700 text-xs font-black">🔊</span>
+                      </button>
+                      ${engNote ? `<div class="px-2.5 text-[11px] font-bold text-stone-500 leading-snug">💡 ${escapeHtmlSafe(engNote)}</div>` : ""}
+                    </div>`;
+                  }).join("")}
                 </div>
               </div>` : ""}
             ${simGroup.length ? `
@@ -18975,7 +18990,11 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
           renderHelper();
         });
         document.querySelectorAll(".btn-zh-say").forEach(el => el.onclick = () => {
-          const s = el.getAttribute("data-zh-say") || "";
+          const rawS = el.getAttribute("data-zh-say") || "";
+          const zy = el.getAttribute("data-zh-zy") || "";
+          const s = (window.SANRIO_TTS_FIX && typeof window.SANRIO_TTS_FIX.sanitizeForTTS === "function")
+            ? window.SANRIO_TTS_FIX.sanitizeForTTS(rawS, zy)
+            : rawS;
           if (s && typeof speakText === "function") speakText(s, "zh-TW", 0.90);
         });
 
@@ -22067,8 +22086,9 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
     function startTfGame(subj) {
       stopTfTimer();
+      const listenStemRe = /🔊|點喇叭|聽英文|聽延伸單字|聽聽看|慢速聽/;
       const srcStages = subj === "全五科" ? STAGES : STAGES.filter(s => s.subject === subj);
-      const rawAll = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
+      const rawAll = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly && !listenStemRe.test(String(q.q || ""))).map(q => ({ ...q, subject: s.subject })));
       const filtered = rawAll.filter(q => !isDoubleNegativeQuestion(q.q));
       const pool = shuffle(filtered.length >= 10 ? filtered : rawAll);
       tfState = {
@@ -23729,30 +23749,35 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
 
     function buildCleanMatchPairs(subj, rng = Math.random) {
       const isAll = !subj || subj === "全科" || subj === "全五科" || subj === "數學";
+      const badMatchStemRe = /哪一句話|文法.*正確|完全正確|下列何者|何者正確|何者錯誤|何者不是|選出正確/;
       const modMap = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[CLOUD_GRADE];
       if (modMap) {
         const curPairs = [];
         const wantSubs = isAll ? ["國語", "社會", "自然"] : [subj];
         wantSubs.forEach(sb => {
-          if (modMap[sb] && Array.isArray(modMap[sb].matchPairs)) curPairs.push(...modMap[sb].matchPairs);
+          if (modMap[sb] && Array.isArray(modMap[sb].matchPairs)) {
+            curPairs.push(...modMap[sb].matchPairs.filter(p => p && !badMatchStemRe.test(String(p.left || ""))));
+          }
         });
         if (curPairs.length >= 5) {
           const pickedPairs = seededShuffle(curPairs, rng).slice(0, 5);
-          return pickedPairs.map(p => ({ left: p.left, right: p.right, subject: p.tag || subj }));
+          const mapped = pickedPairs.map((p, idx) => ({ id: idx, left: p.left, right: p.right, subject: p.tag || subj }));
+          return { pairs: mapped, rightOrder: seededShuffle([...mapped], rng) };
         }
       }
       let srcStages = isAll ? STAGES.filter(s => s.subject !== "數學") : STAGES.filter(s => s.subject === subj);
       if (!srcStages.length) srcStages = STAGES.filter(s => s.subject !== "數學");
-      const rawPool = seededShuffle(srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly)), rng);
+      const rawPool = seededShuffle(srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly && !badMatchStemRe.test(String(q.q || "")))), rng);
       const pairs = [];
       const usedA = new Set();
       const usedQ = new Set();
       for (const maxQLen of [28, 55]) {
         for (const q of rawPool) {
           if (pairs.length >= 5) break;
+          if (badMatchStemRe.test(String(q.q || ""))) continue;
           const leftTxt = cleanMatchLeftPrompt(q.q);
           const rightTxt = String(q.opts[q.ans] || "").trim();
-          if (!leftTxt || !rightTxt || leftTxt.length > maxQLen || rightTxt.length > 22) continue;
+          if (!leftTxt || !rightTxt || badMatchStemRe.test(leftTxt) || leftTxt.length > maxQLen || rightTxt.length > 22) continue;
           if (usedA.has(rightTxt) || usedQ.has(leftTxt)) continue;
           usedA.add(rightTxt); usedQ.add(leftTxt);
           pairs.push({ id: pairs.length, left: leftTxt, right: rightTxt });
@@ -29539,11 +29564,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       const teaBtn = document.getElementById("btn-room-teaparty");
       if (teaBtn) {
         teaBtn.addEventListener("click", () => {
-          if (state.englishDojo && state.englishDojo.warmupStageId === `${CLOUD_GRADE}_${battle.stage.id}`) {
-        state.englishDojo.warmupStageId = "";
-        grantExp(Math.max(5, Math.round((battle.stage.isBoss ? 25 : 15) * 0.15)));
-      }
-      if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% EXP 吧！"); return; }
+          if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% EXP 吧！"); return; }
           const cbTea = getCollectionBonuses();
           const teaCostNow = cbTea.teaPartyDiscount ? 150 : 200;
           if ((state.stars || 0) < teaCostNow) { showCottageBubble(`⚠️ 辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
@@ -29658,7 +29679,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.7.2";
+    const APP_VERSION = "v6.7.3";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
