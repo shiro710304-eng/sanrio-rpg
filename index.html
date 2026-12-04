@@ -17276,7 +17276,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
                 <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
                 <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
                 <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.7.1"}）</button>
+                <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.7.2"}）</button>
               </div>
               <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
               <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
@@ -25091,7 +25091,7 @@ bowPink: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 18 C12 10,
       }
     }
 
-    const MODULAR_GRADES = new Set(["G1", "G4"]);
+    const MODULAR_GRADES = new Set(["G1", "G2", "G3", "G4", "G5", "G6"]);
     const SUBJECT_FILE_MAP = { "國語": "zh", "數學": "math", "社會": "soc", "自然": "sci", "英文": "en" };
 
     function hydrateModularSubjectIntoStages(gradeCode, subj) {
@@ -29658,7 +29658,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
     }
 
     // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-    const APP_VERSION = "v6.7.1";
+    const APP_VERSION = "v6.7.2";
     // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
     let _pwaReg = null;
     let _lastUpdateCheckTs = 0;
@@ -29772,7 +29772,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
       if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
     });
   </script>
-  <script src="english_arcade.js?v=6.7.1"></script>
+  <script src="english_arcade.js?v=6.7.2"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
 </html>

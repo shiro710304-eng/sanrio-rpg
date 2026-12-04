@@ -1,10 +1,10 @@
-const APP_CACHE = "sanrio-rpg-app-v6-7-1";
+const APP_CACHE = "sanrio-rpg-app-v6-7-2";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./english_arcade.js?v=6.7.1",
+  "./english_arcade.js?v=6.7.2",
   "./manifest.json"
 ];
 
