@@ -2146,6 +2146,8 @@ function renderMap() {
   };
 
   const luckyIds = getDailyBonusStages();
+  const djModalState = (subj === "英文" && typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
+  const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
   const ddState = ensureDailyDoubleState();
   const spunToday = hasSpunDailySlotToday();
   const rerolledToday = !!(ddState.rerolledByGrade && ddState.rerolledByGrade[CLOUD_GRADE]);
@@ -2518,7 +2520,7 @@ function openSubjectStagesModal(subj, activeTier = null) {
               ? `<span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border shadow-sm whitespace-nowrap ${stStyle.tab}">開戰 ➜</span>`
               : `<span class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500 whitespace-nowrap">🔒 鎖定</span>`}
             ${(st.subject === "英文" && unlocked && Number(st.stageNum) >= 1 && Number(st.stageNum) <= 6)
-              ? `<button type="button" data-nudge-dojo="${st.stageNum}" class="btn-nudge-dojo px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[10px] font-black whitespace-nowrap">🎧 練功房熱身</button>`
+              ? `<button type="button" data-nudge-dojo="${st.stageNum}" class="btn-nudge-dojo px-2.5 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[10px] font-black whitespace-nowrap">${remDojoDaily > 0 ? "🎧 先去練功房聽發音 (+15⭐)" : "🎧 練功房熱身"}</button>`
               : ""}
           </div>
         </div>
@@ -2544,6 +2546,10 @@ function openSubjectStagesModal(subj, activeTier = null) {
     <div class="space-y-3">
       <div class="grid grid-cols-5 gap-1.5 pb-2.5 border-b border-pink-100">${swTabs}</div>
       <div class="grid grid-cols-3 gap-1.5">${tierTabsHtml}</div>
+      ${(subj === "英文" && remDojoDaily > 0) ? `
+        <div class="px-3 py-1.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-sky-50 to-amber-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between gap-2">
+          <span>🌱 今天還有 <strong>${remDojoDaily} 次</strong> 練功房元氣小禮物可以領喔！（+15⭐・+1🥚）</span>
+        </div>` : ""}
       <div class="flex items-center justify-between text-xs font-bold text-stone-600 px-1">
         <span>${curTierObj.icon} ${curTierObj.label}</span>
         <span class="text-[11px] text-stone-500">${curTierObj.desc}</span>
@@ -3735,12 +3741,17 @@ function renderCurrentQuestion() {
     }
   }
   const safeHintTxt = getSafeBattleHint(q);
+  const isLowGradePhonicsQ = (CLOUD_GRADE === "G1" || CLOUD_GRADE === "G2")
+    && battle && battle.stage && battle.stage.subject === "英文"
+    && !!(q.ttsWord || /發音|拼讀|音素|字母|Phonics/i.test(String(q.tag || "") + " " + String(q.q || "")));
   const hintBoxEl = document.getElementById("q-hint-box");
   hintBoxEl.classList.add("hidden");
   hintBoxEl.innerHTML = `<div class="flex items-start justify-between gap-2">
     <div class="text-left leading-relaxed">
       <div>💡 小精靈提示：${escapeHtmlSafe(safeHintTxt)}</div>
-      <div class="text-[11px] font-bold text-amber-700/85 mt-0.5">還是不確定嗎？可以先思考一下，或使用 ✂️ 刪錯縮小範圍喔！</div>
+      ${isLowGradePhonicsQ
+        ? `<div class="text-[11px] font-black text-sky-800 mt-1">🎧 在練功房有紅藍拼讀色塊可以點喇叭慢速聽喔！</div>`
+        : `<div class="text-[11px] font-bold text-amber-700/85 mt-0.5">還是不確定嗎？可以先思考一下，或使用 ✂️ 刪錯縮小範圍喔！</div>`}
     </div>
     <button id="btn-speak-hint-inline" type="button" class="sanrio-btn shrink-0 px-2 py-1 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-black">🔊 唸提示</button>
   </div>`;
@@ -3818,9 +3829,13 @@ function handleAnswer(chosenIdx) {
   const q = battle.questions[battle.qIndex];
   const isCorrect = chosenIdx === q.correctIdx;
   battle.lastWrong = !isCorrect;
-  if (!isCorrect && battle.qShownAt && (Date.now() - battle.qShownAt) < 2000) {
-    battle._fastWrongStreak = (battle._fastWrongStreak || 0) + 1;
-  } else if (isCorrect) {
+  if (!isCorrect) {
+    battle.wrongStreak = (battle.wrongStreak || 0) + 1;
+    if (battle.qShownAt && (Date.now() - battle.qShownAt) < 2000) {
+      battle._fastWrongStreak = (battle._fastWrongStreak || 0) + 1;
+    }
+  } else {
+    battle.wrongStreak = 0;
     battle._fastWrongStreak = 0;
   }
   const optionButtons = document.querySelectorAll("#q-options button");
@@ -4298,6 +4313,26 @@ function handleAnswer(chosenIdx) {
     }
   }
 
+  // v6.8.2 Gentle Dojo step on 2+ consecutive wrong answers in English main stage (E1-E6)
+  if (!isCorrect && battle.mode === "stage" && battle.stage && battle.stage.subject === "英文"
+      && Number(battle.stage.stageNum) >= 1 && Number(battle.stage.stageNum) <= 6
+      && (battle.wrongStreak || 0) >= 2) {
+    const gentleWrap = document.createElement("div");
+    gentleWrap.className = "mt-2 p-2.5 rounded-xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-2 flex-wrap";
+    const buddyName = (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
+    gentleWrap.innerHTML = `
+      <span class="text-xs font-bold text-sky-900 leading-snug">${buddyName}：這關單字有點調皮～要不要先去練功房聽發音、拿個 <strong>EXP +15%</strong> 熱身能量再回來？</span>
+      <button type="button" id="btn-battle-gentle-dojo" class="sanrio-btn shrink-0 px-3 py-1 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black whitespace-nowrap">🏫 去練功房熱身</button>`;
+    fbText.appendChild(gentleWrap);
+    const gBtn = gentleWrap.querySelector("#btn-battle-gentle-dojo");
+    if (gBtn) gBtn.onclick = () => {
+      const sNum = Math.min(6, Math.max(1, Number(battle && battle.stage && battle.stage.stageNum) || 1));
+      SFX.click();
+      backToMap();
+      if (typeof openEnglishDojoModal === "function") openEnglishDojoModal(sNum, false);
+    };
+  }
+
   // v6.5.6 Single-player English Battle -> Active "收進魔法口袋" button (never in 2P/coop/online)
   if ((battle.mode === "stage" || battle.mode === "purify" || battle.mode === "tower") && battle.stage && battle.stage.subject === "英文" && typeof findEnglishPocketCandidate === "function") {
     const cand = findEnglishPocketCandidate(q);
@@ -4438,18 +4473,24 @@ function finishStageNotPassed() {
   const titleText = (battle && battle.stage) ? battle.stage.name : "本關挑戰";
   const wrongBankCnt = (state.wrongBank || []).length;
 
-  showModal("💪 差一點點！先複習一下再戰", `
+  const isEnNotPassed = !!(battle && battle.stage && battle.stage.subject === "英文");
+  const npBuddy = (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
+  showModal(isEnNotPassed ? "🍮 先補充一下熱身能量吧！" : "💪 差一點點！先複習一下再戰", `
     <div class="text-center space-y-3 py-2">
       <div class="text-5xl">🍮📖🐾</div>
       <div class="text-base sm:text-lg font-black text-amber-800">${titleText} 尚未達過關門檻</div>
-      <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200 text-xs sm:text-sm font-bold text-rose-800 leading-relaxed">
-        本場答對 <strong>${correctQ} 題</strong>、答錯 <strong>${wrongQ} 題</strong>（需至少答對 <strong>${minPass} / ${totalQ} 題</strong> 才能過關領取獎勵喔！）
-      </div>
-      <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 錯題淨化道場」（目前 ${wrongBankCnt} 題），先把觀念看懂再回來挑戰，一定能順利拿滿星！</p>
+      ${isEnNotPassed ? `
+        <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-xs sm:text-sm font-bold text-sky-900 leading-relaxed">
+          ${npBuddy}：「這關的單字好像有點調皮～要不要先去練功房聽聽發音、拿個 <strong>EXP +15% 熱身能量</strong> 再回來？」
+        </div>` : `
+        <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200 text-xs sm:text-sm font-bold text-rose-800 leading-relaxed">
+          本場答對 <strong>${correctQ} 題</strong>、答錯 <strong>${wrongQ} 題</strong>（需至少答對 <strong>${minPass} / ${totalQ} 題</strong> 才能過關領取獎勵喔！）
+        </div>`}
+      <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 錯題淨化道場」（目前 ${wrongBankCnt} 題），準備好再回來一定能順利拿滿星！</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
-        ${(battle && battle.stage && battle.stage.subject === "英文") ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-black text-xs sm:text-sm">🏫 先去練功房看秘笈</button>` : ""}
-        ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 text-white font-black text-xs sm:text-sm">✨ 去淨化錯題</button>` : ""}
-        <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-pink-500 text-white font-black text-xs sm:text-sm">🔄 重新挑戰本關</button>
+        ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🏫 去練功房熱身 (EXP +15%)</button>` : ""}
+        <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs sm:text-sm">🔄 再試一次</button>
+        ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-black text-xs sm:text-sm">✨ 去淨化錯題</button>` : ""}
         <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>
       </div>
     </div>
@@ -4474,6 +4515,16 @@ function finishStageNotPassed() {
 
 function finishBattle() {
   if (!battle || battle.finished) return;
+  if (battle.mode === "stage" && battle.monsterHp > 0) {
+    const totalQPre = battle.questions.length || 6;
+    const correctQPre = Math.max(0, totalQPre - (battle.wrongCount || 0));
+    const minPassPre = Math.ceil(totalQPre * 0.66);
+    if (correctQPre < minPassPre) {
+      state.justReturnedFromBattle = { result: "tough", fastWrong: (battle && (battle._fastWrongStreak || 0) >= 2), at: Date.now() };
+      finishStageNotPassed();
+      return;
+    }
+  }
   battle.finished = true;
   clearBattleReadLock();
   if (typeof clearBattleDrama === "function") clearBattleDrama();
@@ -4631,8 +4682,17 @@ function finishBattle() {
     earnedStars += purinBonus;
     state.stars += purinBonus;
   }
+  let dojoWarmupUsed = false;
+  if (battle.mode === "stage" && battle.stage && battle.stage.subject === "英文" && typeof ensureEnglishDojoState === "function") {
+    const djFin = ensureEnglishDojoState();
+    if (djFin.warmupStageId === `${CLOUD_GRADE}_${battle.stage.id}`) {
+      dojoWarmupUsed = true;
+      djFin.warmupStageId = "";
+    }
+  }
+  const dojoWarmupMult = dojoWarmupUsed ? 1.15 : 1.0;
   const msExpPct = (tb.milestone && tb.milestone.expPct) ? tb.milestone.expPct : 0;
-  const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)));
+  const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * dojoWarmupMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)));
   if (isEarlyKill) state.bondExp = (state.bondExp || 0) + 2;
   if (battle.mode === "stage" && (petFinish.bondBonus || 0) > 0) state.bondExp = (state.bondExp || 0) + petFinish.bondBonus;
   if (cbFinish.bondPct > 0) state.bondExp = (state.bondExp || 0) + 1;
@@ -4697,6 +4757,7 @@ function finishBattle() {
     battle.bonusLogs.forEach(bl => extraBonuses.push(bl));
   }
   if (hatPerfectBonus > 0) extraBonuses.push(`👑 完美加冕雙帽套裝：全對通關 +${hatPerfectBonus} ⭐`);
+  if (dojoWarmupUsed) extraBonuses.push("🏫 練功房熱身能量生效：EXP +15%！");
   if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：EXP +10%、默契 +2！`);
   if (battle.bossShieldBonus > 0) extraBonuses.push(`💥 大魔王破罩賞金：+${battle.bossShieldBonus} ⭐！`);
   if (battle.subjectResonance) extraBonuses.push(`✨ ${subj}學科共鳴生效（傷害 +10%、星星 +5%）！`);
