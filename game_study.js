@@ -19,9 +19,9 @@ function bindHomeHubBar() {
 }
 function getBookHubBar(activeKey) {
   const unc = getUnclaimedAchievements().length;
-  const bCls = "sanrio-btn py-1.5 px-1 rounded-xl border-2 text-[11px] sm:text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap";
+  const bCls = "book-hub-btn sanrio-btn py-1.5 px-1 rounded-xl border-2 font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap";
   return `
-    <div class="grid grid-cols-4 gap-1.5 pb-2 border-b border-emerald-100">
+    <div class="book-hub-bar grid grid-cols-4 gap-1.5 pb-2 border-b border-emerald-100">
       <button id="sw-book-daily" class="${bCls} ${activeKey === 'daily' ? 'bg-rose-500 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'}"><span>📅</span><span>每日委託</span></button>
       <button id="sw-book-dex" class="${bCls} ${activeKey === 'dex' ? 'bg-sky-500 text-white border-sky-600' : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'}"><span>📖</span><span>圖鑑 ${(state.treasures||[]).length}/${TREASURES.length}</span></button>
       <button id="sw-book-ach" class="${bCls} relative ${activeKey === 'ach' ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}"><span>🏆</span><span>成就 ${(state.achievements||[]).length}/${ACHIEVEMENTS.length}</span>${unc > 0 ? `<span class="absolute -top-1.5 -right-1 bg-rose-500 text-white text-[9px] px-1 rounded-full">${unc}</span>` : ""}</button>
@@ -103,21 +103,21 @@ function openRadarAndBackupModal() {
   const simHero = estKill(480, false);
   const simBoss = estKill(720, true);
 
-  // 2. 雙層 SVG 五角雷達圖（粉紅實心＝答對率準度，藍虛線＝精通熟練度）
-  const cx = 130, cy = 120, R = 82;
+  // 2. 雙層 SVG 五角雷達圖（粉紅實心＝答對題數，藍虛線＝關卡星星）
+  const cx = 140, cy = 134, R = 98;
   const pt = (idx, r) => {
     const ang = (-90 + idx * 72) * Math.PI / 180;
     return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
   };
   const gridPolys = [0.25, 0.5, 0.75, 1].map(f => {
     const pts = subjs.map((_, i) => pt(i, R * f).map(n => n.toFixed(1)).join(",")).join(" ");
-    return `<polygon points="${pts}" fill="none" stroke="#f9a8d4" stroke-width="1" stroke-dasharray="3,2"/>`;
+    return `<polygon points="${pts}" fill="none" stroke="#f9a8d4" stroke-width="1.2" stroke-dasharray="3,2"/>`;
   }).join("");
   const axes = subjs.map((s, i) => {
     const [x, y] = pt(i, R);
-    const [lx, ly] = pt(i, R + 23);
-    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#f472b6" stroke-width="1" opacity="0.5"/>
-            <text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="#5c3d2e">${s}</text>`;
+    const [lx, ly] = pt(i, R + 24);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#f472b6" stroke-width="1.2" opacity="0.5"/>
+            <text x="${lx.toFixed(1)}" y="${(ly + 6).toFixed(1)}" text-anchor="middle" class="radar-subject-label" fill="#5c3d2e">${s}</text>`;
   }).join("");
   // Monotonic exploration score (only grows as child answers more correctly; never drops on hard stages!)
   const accPts = rates.map((r, i) => {
@@ -273,15 +273,21 @@ function openRadarAndBackupModal() {
           <div class="text-sm font-black text-pink-700">📊 五科成長星圖</div>
           <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r ${cpRank.cls} text-[11px] font-black shadow-xs whitespace-nowrap">實力 ${cpRank.code}｜戰力 ${cpScore.toLocaleString()}</span>
         </div>
-        <svg viewBox="-12 -8 284 260" class="w-56 h-52 mx-auto block">
+        <svg viewBox="0 0 280 258" class="w-64 h-60 sm:w-72 sm:h-64 mx-auto block">
           ${gridPolys}
           ${axes}
-          <polygon points="${mastPts}" fill="rgba(56, 189, 248, 0.18)" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,3"/>
-          <polygon points="${accPts}" fill="rgba(255, 122, 168, 0.35)" stroke="#ec4899" stroke-width="2.5"/>
+          <polygon points="${mastPts}" fill="rgba(56, 189, 248, 0.18)" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="4,3"/>
+          <polygon points="${accPts}" fill="rgba(255, 122, 168, 0.35)" stroke="#ec4899" stroke-width="2.6"/>
         </svg>
-        <div class="px-2.5 py-2 rounded-xl bg-white/85 border border-pink-200 text-[11px] font-bold text-stone-700 space-y-1">
-          <div>🌸 <b class="text-pink-700">粉紅實線</b>：答對累積能量（每科答對越多題，範圍就越往外擴大！）</div>
-          <div>⭐ <b class="text-sky-700">藍色虛線</b>：關卡星星進度（這科拿到的星星越多，線條就越滿喔！）</div>
+        <div class="px-3 py-2.5 rounded-xl bg-white/90 border border-pink-200 text-xs text-stone-700 space-y-2">
+          <div>
+            <div class="font-black text-pink-700 leading-snug">🌸 粉紅實線・答對題數</div>
+            <div class="font-bold text-stone-600 leading-snug">這科答對越多題，範圍越大！</div>
+          </div>
+          <div class="pt-1.5 border-t border-pink-100">
+            <div class="font-black text-sky-700 leading-snug">⭐ 藍色虛線・關卡星星</div>
+            <div class="font-bold text-stone-600 leading-snug">拿到越多關卡星星，線條越滿！</div>
+          </div>
         </div>
         <div class="grid grid-cols-5 gap-1">${rateRows}</div>
       </div>
@@ -3415,7 +3421,7 @@ function openMagicPocketModal(opts = {}) {
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="flex items-center gap-1 flex-wrap">
             <button type="button" data-zhf="all" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="all" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">全部(${zhAll.length})</button>
-            <button type="button" data-zhf="char" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="char" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">🔤 生字破音</button>
+            <button type="button" data-zhf="char" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="char" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">🔤 生字多音</button>
             <button type="button" data-zhf="phrase" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="phrase" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">📜 成語詞語</button>
             ${zhMasteredCnt > 0 ? `<button id="btn-zhp-clear-grad" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border bg-emerald-50 text-emerald-800 border-emerald-300">✨ 清理已收服(${zhMasteredCnt})</button>` : ""}
           </div>

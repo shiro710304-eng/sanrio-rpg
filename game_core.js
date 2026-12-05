@@ -2146,8 +2146,6 @@ function renderMap() {
   };
 
   const luckyIds = getDailyBonusStages();
-  const djModalState = (typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
-  const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
   const ddState = ensureDailyDoubleState();
   const spunToday = hasSpunDailySlotToday();
   const rerolledToday = !!(ddState.rerolledByGrade && ddState.rerolledByGrade[CLOUD_GRADE]);
@@ -2437,6 +2435,8 @@ function openSubjectStagesModal(subj, activeTier = null) {
   const stStyle = subjectStyle[subj] || subjectStyle["國語"];
   const subjStages = STAGES.filter(s => s.subject === subj);
   const luckyIds = getDailyBonusStages();
+  const djModalState = (subj === "英文" && typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
+  const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
 
   // 5 科等寬 5 格橫排（手機不換行、單手好點）
   const swTabs = allSubjects.map(s => {
@@ -3306,11 +3306,20 @@ function setBattleMonsterImage(url) {
 
 function openBattleView() {
   closeModal(true);
+  document.documentElement.style.overflow = "";
+  document.body.style.overflow = "";
   const hdr = document.getElementById("main-header");
   if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
   document.getElementById("view-map").classList.add("hidden");
-  document.getElementById("view-battle").classList.remove("hidden");
+  const vbEl = document.getElementById("view-battle");
+  if (vbEl) vbEl.classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "instant" });
+  if (window.innerWidth >= 1024 && vbEl) {
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      vbEl.scrollIntoView({ behavior: "instant", block: "start" });
+    });
+  }
   const bBackEl = document.getElementById("btn-back-map");
   if (bBackEl) {
     const isSpecB = battle && (battle.mode === "purify" || battle.mode === "tower" || battle.mode === "dungeon");

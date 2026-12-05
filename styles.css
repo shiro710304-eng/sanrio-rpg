@@ -475,8 +475,6 @@ body[data-font-scale="xl"] #modal-body .text-\[11px\] {
   font-size: 11px !important;
   line-height: 1.2 !important;
 }
-#modal-body .grid-cols-4 button,
-#modal-body .grid-cols-4 div,
 #modal-body .grid-cols-5 div,
 #modal-body .grid-cols-3 button,
 #modal-body .guide-tab-btn,
@@ -492,6 +490,13 @@ body[data-font-scale="lg"] .map-node-label { font-size: 12px !important; }
 body[data-font-scale="xl"] .map-node-label { font-size: 12.5px !important; }
 #modal-body .grid-cols-4 div.zh-grid-char, #modal-body .zh-grid-char { font-size: 30px !important; line-height: 1.15 !important; font-family: 'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif; }
 #modal-body .grid-cols-4 div.zh-grid-zy, #modal-body .zh-grid-zy { font-size: 12.5px !important; line-height: 1.2 !important; }
+/* v6.8.4 Clean Base Font & Capped Scaling: Adventure Book 4-Col Tabs + Radar SVG Labels */
+.book-hub-bar .book-hub-btn { font-size: 12.5px; line-height: 1.25; }
+body[data-font-scale="lg"] .book-hub-bar .book-hub-btn { font-size: 13.5px; }
+body[data-font-scale="xl"] .book-hub-bar .book-hub-btn { font-size: 14.5px; }
+.radar-subject-label { font-size: 16.5px; font-weight: 900; }
+body[data-font-scale="lg"] .radar-subject-label { font-size: 18px; }
+body[data-font-scale="xl"] .radar-subject-label { font-size: 19px; }
 body[data-font-scale="lg"] #modal-body .text-sm,
 body[data-font-scale="xl"] #modal-body .text-sm {
   font-size: calc(0.9rem * var(--read-scale)) !important;
@@ -875,7 +880,7 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
     max-height: 245px;
   }
   #view-battle > .sanrio-card {
-    max-width: 960px;
+    max-width: 1120px;
     margin-left: auto;
     margin-right: auto;
   }
