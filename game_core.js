@@ -2146,7 +2146,7 @@ function renderMap() {
   };
 
   const luckyIds = getDailyBonusStages();
-  const djModalState = (subj === "英文" && typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
+  const djModalState = const curSubj = (typeof subj !== "undefined" && subj) || state?.currentSubject || state?.subj || state?.subject || "國語"; (curSu
   const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
   const ddState = ensureDailyDoubleState();
   const spunToday = hasSpunDailySlotToday();
