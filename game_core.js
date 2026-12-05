@@ -2146,8 +2146,6 @@ function renderMap() {
   };
 
   const luckyIds = getDailyBonusStages();
-  const djModalState = (subj === "英文" && typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
-  const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
   const ddState = ensureDailyDoubleState();
   const spunToday = hasSpunDailySlotToday();
   const rerolledToday = !!(ddState.rerolledByGrade && ddState.rerolledByGrade[CLOUD_GRADE]);
@@ -2437,6 +2435,8 @@ function openSubjectStagesModal(subj, activeTier = null) {
   const stStyle = subjectStyle[subj] || subjectStyle["國語"];
   const subjStages = STAGES.filter(s => s.subject === subj);
   const luckyIds = getDailyBonusStages();
+  const djModalState = (subj === "英文" && typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
+  const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
 
   // 5 科等寬 5 格橫排（手機不換行、單手好點）
   const swTabs = allSubjects.map(s => {
