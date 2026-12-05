@@ -1,12 +1,12 @@
-const APP_CACHE = "sanrio-rpg-app-v6-8-2";
+const APP_CACHE = "sanrio-rpg-app-v6-8-3";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=6.8.2",
+  "./styles.css?v=6.8.3",
   "./game_data.js?v=6.8.0",
-  "./game_core.js?v=6.8.2",
+  "./game_core.js?v=6.8.3",
   "./game_cottage.js?v=6.8.1",
   "./game_party.js?v=6.8.1",
   "./game_study.js?v=6.8.2",
@@ -84,7 +84,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Permanent Cache-First for same-origin local images
+  // Permanent Cache-First for same-origin local images & audio
   if (isLocalAsset) {
     event.respondWith(
       caches.open(ASSET_CACHE).then((cache) =>
@@ -102,7 +102,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Dedicated permanent BANK_CACHE for grade question banks (Network-first with instant fallback, never wiped on UI bumps)
+  // Dedicated permanent BANK_CACHE for grade question banks (Network-first with instant fallback)
   if (isBankJs) {
     const cleanKey = url.origin + url.pathname;
     event.respondWith(
@@ -121,10 +121,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App shell (HTML / JS): Network-first with ETag 304 validation ("no-cache")
-  const fetchOpts = isHtmlNav ? { cache: "no-cache" } : undefined;
+  // App shell (HTML / JS / CSS): Always validate with server ("no-cache") and match ignoring query strings on fallback
   event.respondWith(
-    fetch(req, fetchOpts)
+    fetch(req, { cache: "no-cache" })
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();
@@ -132,6 +131,10 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreVary: true }).then((hit) => hit || (isHtmlNav ? caches.match("./index.html", { ignoreVary: true }) : undefined)))
+      .catch(() =>
+        caches.match(req, { ignoreVary: true, ignoreSearch: true }).then(
+          (hit) => hit || (isHtmlNav ? caches.match("./index.html", { ignoreVary: true }) : undefined)
+        )
+      )
   );
 });
