@@ -1,0 +1,3442 @@
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.8.1)
+// 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
+
+// ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
+const FIREBASE_RTDB_URL = "https://sanrio-rpg-default-rtdb.asia-southeast1.firebasedatabase.app";
+const COOP_DAILY_REWARD_CAP = 5;
+const TF_DOUBLE_NEG_RE = /何者錯誤|何者正確|何者不|哪一個不|以上皆|何者為非|下列何者無|何者敘述錯誤|何者敘述正確|何者不正確|何者不是/;
+const ONLINE_MODE_LIST = [
+  { id: "territory",  icon: "🏁", name: "3×3 策略奪地戰", desc: "60秒限時＋搶地券" },
+  { id: "tug",        icon: "🪢", name: "星光拔河賽", desc: "大布丁即時互拉！" },
+  { id: "tf_pk",      icon: "⚡", name: "是非快打 60秒PK", desc: "比分拉鋸＋FEVER" },
+  { id: "math_pk",    icon: "🧮", name: "數學心算 60秒PK", desc: "大鍵盤＋5連擊加分" },
+  { id: "boss",       icon: "🤝", name: "協力打超級魔王", desc: "2,000HP＋爽感爆擊破盾" },
+  { id: "bomb",       icon: "💣", name: "接力傳炸彈", desc: "傳炸彈＋隊友加油+1秒" },
+  { id: "match_race", icon: "🃏", name: "知識配對競速賽", desc: "3盤連連看比誰先清空" },
+  { id: "spell_pk",   icon: "🎧", name: "英文聽力拼字PK", desc: "8題搶分＋Phonics不卡關" }
+];
+const ONLINE_MODE_TIPS = {
+  territory:  "💡 玩法：60秒內點空地答題佔領，連成一條線就贏！點對手沒上鎖的格子可花搶地券挑戰英雄題搶過來！",
+  tug:        "💡 玩法：快答題把中間巨無霸布丁狗拉向自己！2連擊可 2 倍大力拉，答錯會階梯冰凍 1.5～7 秒（連錯越凍越久，答對歸零）喔～",
+  tf_pk:      "💡 玩法：60秒內快速判斷答案對不對！每 5 連擊觸發 FEVER 時間 +3 秒，看誰答對最多題！",
+  math_pk:    "💡 玩法：60秒心算大對決！用數字鍵盤算出答案，每 5 連擊額外送 +1 神算獎勵分！",
+  boss:       "💡 玩法：兩人合作打倒 2,000 HP 彩虹水晶龍！普攻 -200、4連擊合體爆擊 -450，半血護盾聯手破盾再炸 -350 HP！",
+  bomb:       "💡 玩法：炸彈傳到你手上時快答對傳給對方！等待的人可以點「📣 加油」幫隊友引信 +1 秒喔！",
+  match_race: "💡 玩法：總共 3 盤（15 組）精簡配對卡！先點左邊再點右邊消除，看誰最快全部清空奪冠！",
+  spell_pk:   "💡 玩法：共 8 題英文聽音與拼字！5 秒內答對得 2 分、一般 1 分；不會可按「💡 自然發音提示」或「⏭️ 略過」絕不卡關！"
+};
+const ONLINE_MODE_MAP = Object.fromEntries(ONLINE_MODE_LIST.map(m => [m.id, `${m.icon} ${m.name}`]));
+
+let coop = null;
+let onlineRoom = null;
+let _lastOnlineRoomCode = "";
+let _coopHandicapTimer = null;
+let _coopFreezeTimers = { 1: null, 2: null };
+let _coopCountdownTimers = [];
+
+function escapeHtmlSafe(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function getCoopFontLevel() {
+  const lv = (state && typeof state.coopFontScale === "number") ? state.coopFontScale : 1;
+  return Math.max(0, Math.min(2, lv));
+}
+
+function getCoopFontClasses() {
+  const lv = getCoopFontLevel();
+  if (lv === 2) return { label: "🔤 特大", q: "text-xl sm:text-2xl leading-snug", opt: "text-base sm:text-lg py-3", splitQ: "text-base leading-snug", splitOpt: "text-sm py-2.5" };
+  if (lv === 1) return { label: "🔤 大字", q: "text-lg sm:text-xl leading-snug", opt: "text-sm sm:text-base py-2.5", splitQ: "text-[15px] leading-snug", splitOpt: "text-[13px] py-2.5" };
+  return { label: "🔤 標準", q: "text-base sm:text-lg leading-snug", opt: "text-xs sm:text-sm py-2", splitQ: "text-sm leading-snug", splitOpt: "text-xs py-2" };
+}
+
+function cycleCoopFontScale() {
+  if (typeof toggleGlobalFontScale === "function") { toggleGlobalFontScale(); return; }
+  SFX.click();
+  state.coopFontScale = (getCoopFontLevel() + 1) % 3;
+  saveState();
+  syncCoopFontBtnLabel();
+}
+
+function syncCoopFontBtnLabel() {
+  const btn = document.getElementById("btn-coop-font");
+  if (btn) btn.textContent = getCoopFontClasses().label;
+}
+
+function isDoubleNegativeQuestion(qText) {
+  return TF_DOUBLE_NEG_RE.test(String(qText || ""));
+}
+
+function formatTfPromptHtml(rawQ, shownAns) {
+  const cleaned = cleanMiniPrompt(rawQ);
+  const ansChip = `<span class="inline-block px-1.5 py-0.5 mx-0.5 rounded-lg bg-pink-100 border border-pink-300 text-pink-700 font-black">${escapeHtmlSafe(shownAns)}</span>`;
+  const blankRe = /（\s*）|\(\s*\)|_{2,}|＿＿+|【\s*】/;
+  if (blankRe.test(cleaned)) {
+    return {
+      inline: true,
+      qHtml: escapeHtmlSafe(cleaned).replace(/（\s*）|\(\s*\)|_{2,}|＿＿+|【\s*】/, ansChip),
+      speakText: cleaned.replace(blankRe, String(shownAns))
+    };
+  }
+  return {
+    inline: false,
+    qHtml: escapeHtmlSafe(cleaned),
+    ansHtml: escapeHtmlSafe(shownAns),
+    speakText: cleaned + "，答案是 " + shownAns
+  };
+}
+
+function mulberry32(seed) {
+  let a = (seed >>> 0) || 123456;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function seededShuffle(arr, rng) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function prepareQuestionSeeded(q, rng) {
+  const idxOrder = seededShuffle(q.opts.map((_, i) => i), rng);
+  return { ...q, shuffledOpts: idxOrder.map(i => q.opts[i]), correctIdx: idxOrder.indexOf(q.ans) };
+}
+
+function getCoopDailyQuotaLeft() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!state.coopDaily || state.coopDaily.date !== today) state.coopDaily = { date: today, count: 0 };
+  return Math.max(0, COOP_DAILY_REWARD_CAP - (state.coopDaily.count || 0));
+}
+
+function consumeCoopDailyReward(rawStars) {
+  const left = getCoopDailyQuotaLeft();
+  state.coopDaily.count = (state.coopDaily.count || 0) + 1;
+  const reviewAdj = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(rawStars) : rawStars;
+  return {
+    stars: left > 0 ? reviewAdj : Math.max(3, Math.round(reviewAdj * 0.2)),
+    wasFullQuota: left > 0,
+    leftAfter: Math.max(0, left - 1)
+  };
+}
+
+function getCoopPrefs() {
+  if (!state.coopPrefs || typeof state.coopPrefs !== "object") {
+    state.coopPrefs = { subject: "全五科", p1Name: "布丁狗", p2Name: "帕恰狗", handicap: false, faceToFace: true, tugBo3: false, bombGoal: 12 };
+  }
+  if (typeof state.coopPrefs.tugBo3 !== "boolean") state.coopPrefs.tugBo3 = false;
+  if (state.coopPrefs.bombGoal !== 12 && state.coopPrefs.bombGoal !== 18) state.coopPrefs.bombGoal = 12;
+  return state.coopPrefs;
+}
+
+function clearCoopCountdowns() {
+  _coopCountdownTimers.forEach(t => clearTimeout(t));
+  _coopCountdownTimers = [];
+}
+
+function cleanupCoopAndOnline() {
+  clearCoopCountdowns();
+  if (coop && coop.timerId) { clearInterval(coop.timerId); coop.timerId = null; }
+  if (_coopHandicapTimer) { clearTimeout(_coopHandicapTimer); _coopHandicapTimer = null; }
+  [1, 2].forEach(p => { if (_coopFreezeTimers[p]) { clearInterval(_coopFreezeTimers[p]); _coopFreezeTimers[p] = null; } });
+  if (onlineRoom) {
+    if (onlineRoom.es) { try { onlineRoom.es.close(); } catch (e) {} onlineRoom.es = null; }
+    if (onlineRoom.pollId) { clearInterval(onlineRoom.pollId); onlineRoom.pollId = null; }
+    if (onlineRoom.timerId) { clearInterval(onlineRoom.timerId); onlineRoom.timerId = null; }
+    if (onlineRoom.cdTimerId) { clearInterval(onlineRoom.cdTimerId); onlineRoom.cdTimerId = null; }
+    if (onlineRoom.freezeTimer) { clearInterval(onlineRoom.freezeTimer); onlineRoom.freezeTimer = null; }
+    if (onlineRoom.heartbeatId) { clearInterval(onlineRoom.heartbeatId); onlineRoom.heartbeatId = null; }
+    onlineRoom = null;
+  }
+  const splitOv = document.getElementById("coop-split-overlay");
+  if (splitOv) { splitOv.classList.add("hidden"); splitOv.innerHTML = ""; }
+  const dyn = document.getElementById("coop-dynamic-arena");
+  if (dyn) { dyn.classList.add("hidden"); dyn.innerHTML = ""; }
+  const std = document.getElementById("coop-standard-body");
+  if (std) std.classList.remove("hidden");
+  const clsCard = document.getElementById("coop-classic-card");
+  if (clsCard) clsCard.classList.remove("hidden");
+}
+
+function recordCoopWrong(list, q) {
+  if (!list || !q) return;
+  if (!list.some(x => x.q === q.q)) {
+    list.push({ subject: q.subject || "綜合", tag: q.tag || "雙人錯題", q: q.q, opts: q.opts, ans: q.ans, hint: q.hint || "", explain: q.explain || "" });
+  }
+}
+
+function buildWrongReviewHtml(wrongList) {
+  if (!wrongList || !wrongList.length) {
+    return `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-700">✨ 本場零錯題！太厲害了！</div>`;
+  }
+  return `
+    <details class="text-left rounded-2xl border-2 border-purple-200 bg-purple-50/70 p-2.5">
+      <summary class="cursor-pointer text-xs font-black text-purple-800 flex items-center justify-between gap-2">
+        <span class="leading-snug">📖 本場答錯題目與解析（${wrongList.length} 題，點此複習）</span>
+        <span class="shrink-0 whitespace-nowrap text-[10px] px-2.5 py-0.5 rounded-full bg-purple-200 text-purple-900">展開</span>
+      </summary>
+      <div class="mt-2 space-y-2 max-h-44 overflow-y-auto pr-1">
+        ${wrongList.map((w, i) => `
+          <div class="p-2 rounded-xl bg-white border border-purple-100 text-xs space-y-1">
+            <div class="font-black text-stone-800">${i + 1}. ${escapeHtmlSafe(cleanMiniPrompt(w.q))}</div>
+            <div class="text-emerald-700 font-black">✅ 正解：${escapeHtmlSafe((w.opts && w.opts[w.ans]) || "")}</div>
+            ${w.explain ? `<div class="text-stone-600 text-[11px]">💡 ${escapeHtmlSafe(w.explain)}</div>` : ""}
+          </div>
+        `).join("")}
+      </div>
+      <button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">✨ 全部收進我的錯題本（+${wrongList.length} 題）</button>
+    </details>`;
+}
+
+function bindSaveWrongsBtn(wrongList) {
+  const btn = document.getElementById("btn-coop-save-wrongs");
+  if (!btn || !wrongList || !wrongList.length) return;
+  btn.addEventListener("click", () => {
+    SFX.win();
+    if (!Array.isArray(state.wrongBank)) state.wrongBank = [];
+    let added = 0;
+    wrongList.forEach(w => {
+      if (!state.wrongBank.some(x => x.q === w.q)) {
+        state.wrongBank.push({ subject: w.subject || "綜合", tag: w.tag || "雙人錯題", q: w.q, opts: w.opts, ans: w.ans, hint: w.hint || "", explain: w.explain || "" });
+        added += 1;
+      }
+    });
+    saveState();
+    btn.disabled = true;
+    btn.className = "mt-2 w-full py-2 rounded-xl bg-emerald-500 text-white text-xs font-black";
+    btn.textContent = added > 0 ? `✅ 已收納 ${added} 題到錯題本！` : "✅ 這些題目都已在錯題本中囉！";
+  });
+}
+
+// v6.6.7 Cross-version fair filter for Local 2P & Online Multiplayer: excludes textbook-plot-specific Qs
+function isVersionNeutralForCoop(q) {
+  const t = String((q && q.q) || "").trim();
+  if (!t) return false;
+  if (/^〈[^〉]+〉/.test(t)) return false;
+  if (/(本課|課文中|文中提到|課文裡|課文最後|作者在文|故事中的)/.test(t)) return false;
+  return true;
+}
+function buildCoopPool(subj, opts = {}) {
+  const srcStages = (!subj || subj === "全五科") ? STAGES : STAGES.filter(s => s.subject === subj);
+  const tierFilter = opts.tier || null;
+  const rng = opts.rng || Math.random;
+  let raw = [];
+  srcStages.forEach(s => {
+    if (tierFilter && s.tier !== tierFilter) return;
+    (s.questions || []).filter(q => !q.listenOnly).forEach(q => raw.push({ ...q, subject: s.subject, stageTier: s.tier || "normal" }));
+  });
+  if (raw.length < 8) raw = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, stageTier: s.tier || "normal" })));
+  // Exclude version-specific textbook reading questions (safe fallback if < 8)
+  const neutral = raw.filter(isVersionNeutralForCoop);
+  if (neutral.length >= 8) raw = neutral;
+  if (opts.shortOnly) {
+    const shortOnes = raw.filter(q => cleanMiniPrompt(q.q).length <= 45 && !(q.subject === "數學" && q.tier === "hard"));
+    if (shortOnes.length >= 12) raw = shortOnes;
+  }
+  if (opts.noDoubleNeg) {
+    const listenStemRe = /🔊|點喇叭|聽英文|聽延伸單字|聽聽看|慢速聽/;
+    const cleanOnes = raw.filter(q => !isDoubleNegativeQuestion(q.q) && !listenStemRe.test(String(q.q || "")));
+    if (cleanOnes.length >= 10) raw = cleanOnes;
+  }
+  return seededShuffle(raw, rng).map(q => prepareQuestionSeeded(q, rng));
+}
+
+// Giant Pompompurin Tug-of-War Arena HTML Helper (Scheme A: 88px pop-out in 180°, 104px in Side-by-Side & Online)
+function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit = false, maxSteps = 6, lastPullDir = 0) {
+  const steps = Math.max(4, Number(maxSteps) || 6);
+  const pos = Math.max(-steps, Math.min(steps, Number(ropePos) || 0));
+  const pct = Math.max(12, Math.min(88, 50 + (pos / steps) * 38));
+  const isMatchPoint = Math.abs(pos) >= (steps - 1) && Math.abs(pos) < steps;
+  const mpLeft = isMatchPoint && pos < 0;
+  const mpRight = isMatchPoint && pos > 0;
+  const tilt = pos < 0 ? "-12deg" : (pos > 0 ? "12deg" : "0deg");
+  const scaleCss = burstMsg ? "scale(1.1)" : (isMatchPoint ? "scale(1.04)" : "scale(1)");
+  const trackH = isSplit ? "h-[92px]" : "h-[118px]";
+  const spriteBox = isSplit ? 92 : 108;
+  const spriteHalf = Math.round(spriteBox / 2);
+  const spriteCls = isSplit ? "w-[86px] h-[86px]" : "w-[102px] h-[102px]";
+  const burstPos = isSplit ? "-top-2" : "-top-1";
+  const cheerText = burstMsg || (isMatchPoint ? "🔥 賽末點！" : (pos === 0 ? "" : (Math.abs(pos) >= Math.ceil(steps / 2) ? "💦 撐住呀！" : "")));
+  const cheerCls = burstMsg
+    ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white"
+    : (isMatchPoint ? "bg-rose-600 text-white animate-pulse" : "bg-amber-100 text-amber-900 border border-amber-300");
+  // Subtle step tick marks along rope
+  const ticks = [];
+  for (let t = -(steps - 1); t <= (steps - 1); t++) {
+    if (t === 0) continue;
+    const tPct = 50 + (t / steps) * 38;
+    ticks.push(`<span class="absolute top-1/2 -translate-y-1/2 w-1 h-2.5 rounded-full bg-white/75" style="left:${tPct.toFixed(1)}%;"></span>`);
+  }
+  const dustHtml = lastPullDir !== 0 ? `
+    <span class="tug-dust-pop absolute bottom-2 ${lastPullDir < 0 ? 'right-0' : 'left-0'} text-sm z-20" style="--dx:${lastPullDir < 0 ? '20px' : '-20px'};">💨</span>
+    <span class="tug-dust-pop absolute top-3 ${lastPullDir < 0 ? 'left-0' : 'right-0'} text-xs z-20" style="--dx:${lastPullDir < 0 ? '-14px' : '14px'};">${burstMsg ? '🔥' : '✨'}</span>` : "";
+  return `
+    <div class="relative ${trackH} rounded-2xl overflow-visible flex items-center select-none my-0.5">
+      <!-- Clipped Track Background -->
+      <div class="absolute inset-0 rounded-2xl bg-gradient-to-r from-amber-100 via-white to-sky-100 border-2 ${isMatchPoint ? 'border-rose-400' : 'border-pink-300'} overflow-hidden flex items-center px-2 shadow-inner">
+        <div class="absolute left-0 inset-y-0 w-10 ${mpLeft ? 'bg-rose-200/90 border-rose-500 tug-zone-pulse' : 'bg-amber-200/80 border-amber-400'} border-r-2 border-dashed flex flex-col items-center justify-center text-[10px] font-black ${mpLeft ? 'text-rose-900' : 'text-amber-900'} leading-tight"><span>${mpLeft ? '🔥' : '🍮'}</span><span>終點</span></div>
+        <div class="absolute right-0 inset-y-0 w-10 ${mpRight ? 'bg-rose-200/90 border-rose-500 tug-zone-pulse' : 'bg-sky-200/80 border-sky-400'} border-l-2 border-dashed flex flex-col items-center justify-center text-[10px] font-black ${mpRight ? 'text-rose-900' : 'text-sky-900'} leading-tight"><span>${mpRight ? '🔥' : '🐾'}</span><span>終點</span></div>
+        <div class="absolute left-1/2 inset-y-0 w-0.5 bg-rose-400/75 -translate-x-1/2"></div>
+        <div class="relative w-full h-4 rounded-full tug-rope-twisted border border-amber-700/45 ${lastPullDir !== 0 ? 'tug-rope-strain' : ''}">
+          ${ticks.join("")}
+        </div>
+      </div>
+      <!-- Pop-out Giant Pompompurin Layer -->
+      <div class="absolute inset-y-0 flex flex-col items-center justify-center tug-spring-move pointer-events-none z-10" style="left:calc(${pct}% - ${spriteHalf}px); width:${spriteBox}px;">
+        ${cheerText ? `<div class="absolute ${burstPos} whitespace-nowrap px-2 py-0.5 rounded-full ${cheerCls} text-[10px] font-black shadow-md z-20">${escapeHtmlSafe(cheerText)}</div>` : ""}
+        ${isMatchPoint ? `<span class="absolute top-3 ${pos < 0 ? 'right-1' : 'left-1'} text-sm animate-bounce z-20">💦</span>` : ""}
+        ${dustHtml}
+        <img src="./assets/purin.webp" class="${spriteCls} object-contain drop-shadow-lg transition-transform duration-300 ${isMatchPoint ? 'tug-sweat-panic' : ''}" style="--tug-tilt:${tilt}; transform:rotate(${tilt}) ${scaleCss};" alt="巨無霸拔河布丁" />
+      </div>
+    </div>`;
+}
+
+function getTerritoryThreatSet(board) {
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const threat = new Set();
+  for (const [a, b, c] of lines) {
+    const vals = [board[a], board[b], board[c]];
+    [1, 2].forEach(p => {
+      if (vals.filter(v => v === p).length === 2) {
+        const idx = vals.findIndex(v => v !== p);
+        const tileIdx = [a, b, c][idx];
+        if (tileIdx >= 0) threat.add(tileIdx);
+      }
+    });
+  }
+  return threat;
+}
+
+function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p1Label, p2Label, lastHitObj = null) {
+  const safeMax = Math.max(1, Number(maxHp) || 1800);
+  const safeHp = Math.max(0, Number(hp) || 0);
+  const pct = Math.max(0, Math.min(100, Math.round((safeHp / safeMax) * 100)));
+  const orbFilled = (Number(combo) || 0) % 4;
+  const freshHit = lastHitObj && (Date.now() - (lastHitObj.ts || 0) < 1200);
+  const isBig = freshHit && (lastHitObj.isUlt || lastHitObj.isBreak);
+  const orbs = [0,1,2,3].map(i => `<span class="inline-block w-3 h-3 rounded-full border ${i < orbFilled ? 'bg-amber-400 border-amber-600 shadow-xs scale-110' : 'bg-white/70 border-purple-300'}"></span>`).join("");
+  return `
+    <div class="relative rounded-2xl border-2 ${shieldActive ? 'border-sky-400 bg-gradient-to-br from-sky-100 via-indigo-50 to-purple-100' : 'border-purple-300 bg-gradient-to-br from-purple-100 via-pink-50 to-amber-50'} p-3 overflow-hidden shadow-inner ${isBig ? 'boss-ult-shake' : ''}">
+      <div class="flex items-center justify-between gap-2 text-xs font-black mb-1.5">
+        <span class="text-purple-900">🐉 彩虹水晶龍</span>
+        <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-sky-500 text-white animate-pulse' : 'bg-rose-500 text-white'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} HP</span>
+      </div>
+      <div class="h-3.5 rounded-full bg-white/90 border border-purple-300 overflow-hidden shadow-inner mb-2">
+        <div class="h-full transition-all duration-300 ${shieldActive ? 'bg-gradient-to-r from-sky-400 to-indigo-500' : (pct <= 30 ? 'bg-gradient-to-r from-rose-500 to-orange-400' : 'bg-gradient-to-r from-purple-500 via-pink-500 to-rose-400')}" style="width:${pct}%"></div>
+      </div>
+      <div class="relative flex items-center justify-center py-1 min-h-[104px]">
+        ${isBig ? `<div class="boss-shockwave absolute w-24 h-24 rounded-full border-amber-400 pointer-events-none"></div>` : ""}
+        <div class="relative inline-flex items-center justify-center ${shieldActive ? 'rounded-full p-2 bg-sky-200/40 boss-shield-aura' : ''}">
+          <img src="./assets/dragon.webp" class="w-24 h-24 object-contain drop-shadow-lg ${freshHit ? 'boss-hit-flash' : ''}" alt="彩虹水晶龍" />
+          ${shieldActive ? `<span class="absolute -top-1 -right-2 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black shadow">🛡️ 護盾</span>` : ""}
+          ${freshHit ? `<div class="boss-slash-arc absolute w-28 h-2.5 rounded-full pointer-events-none"></div>` : ""}
+        </div>
+        ${freshHit ? `<div class="dmg-float-pop absolute left-1/2 top-5 whitespace-nowrap font-black pointer-events-none z-20 drop-shadow-md ${isBig ? 'text-2xl sm:text-3xl text-amber-500' : 'text-xl text-rose-600'}" style="text-shadow:0 2px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff;">${escapeHtmlSafe(lastHitObj.label || ('-' + lastHitObj.dmg))}</div>` : ""}
+      </div>
+      ${shieldActive ? `
+        <div class="mt-1 p-2 rounded-xl bg-white/90 border border-sky-300 text-center text-[11px] font-black text-sky-900 space-y-0.5">
+          <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾爆擊 -${safeMax >= 2000 ? 350 : 300} HP！）</div>
+          <div>${escapeHtmlSafe(p1Label)}：${p1Hit ? '✅ 已破盾' : '⚔️ 待擊破'} ｜ ${escapeHtmlSafe(p2Label)}：${p2Hit ? '✅ 已破盾' : '⚔️ 待擊破'}</div>
+        </div>
+      ` : `
+        <div class="flex items-center justify-between text-[11px] font-black text-purple-800 pt-0.5">
+          <span class="flex items-center gap-1">🌟 合體大招充能：${orbs}</span>
+          <span class="text-rose-600">滿4擊爆擊 -450！</span>
+        </div>
+      `}
+    </div>`;
+}
+
+function buildMiniRaceTrackHtml(myName, myVal, oppName, oppVal, maxVal, unitLabel = "") {
+  const m = Math.max(1, Number(maxVal) || 15);
+  const myPct = Math.max(4, Math.min(92, Math.round((Math.min(m, Number(myVal) || 0) / m) * 88) + 4));
+  const oppPct = Math.max(4, Math.min(92, Math.round((Math.min(m, Number(oppVal) || 0) / m) * 88) + 4));
+  return `
+    <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-sky-50 border-2 border-pink-200 space-y-1.5 text-[11px] font-black">
+      <div class="flex items-center justify-between">
+        <span class="text-amber-900 truncate">🍮 ${escapeHtmlSafe(myName)}：${myVal}${unitLabel}</span>
+        <span class="text-pink-600">🏁 衝刺賽道</span>
+        <span class="text-sky-900 truncate">🐾 ${escapeHtmlSafe(oppName)}：${oppVal}${unitLabel}</span>
+      </div>
+      <div class="space-y-1">
+        <div class="relative h-6 rounded-full bg-amber-100/80 border border-amber-300 overflow-hidden flex items-center px-2">
+          <div class="h-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 transition-all duration-300" style="width:${myPct}%"></div>
+          <img src="./assets/avatar_purin.webp" class="w-5 h-5 rounded-full border border-white shadow absolute top-0.5 transition-all duration-300" style="left:calc(${myPct}% - 10px);" alt="我方" />
+          <span class="absolute right-1.5 text-[10px]">🏁</span>
+        </div>
+        <div class="relative h-6 rounded-full bg-sky-100/80 border border-sky-300 overflow-hidden flex items-center px-2">
+          <div class="h-2 rounded-full bg-gradient-to-r from-sky-300 to-sky-500 transition-all duration-300" style="width:${oppPct}%"></div>
+          <img src="./assets/avatar_pochacco.webp" class="w-5 h-5 rounded-full border border-white shadow absolute top-0.5 transition-all duration-300" style="left:calc(${oppPct}% - 10px);" alt="對手" />
+          <span class="absolute right-1.5 text-[10px]">🏁</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ---------- LAUNCHER MODAL ----------
+async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
+  if (typeof ensureAllSubjectBanksLoaded === "function") await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
+  cleanupCoopAndOnline();
+  const prefs = getCoopPrefs();
+  const quotaLeft = getCoopDailyQuotaLeft();
+  const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
+  const myHeroName = state.hero === "cinnamon" ? "大耳狗" : (state.hero === "pochacco" ? "帕恰狗" : "布丁狗");
+  const defaultNick = (state.coopOnlineNick || prefs.p1Name || myHeroName).slice(0, 8);
+
+  const tabHeader = `
+    <div class="grid grid-cols-2 gap-2 pb-2 border-b border-teal-100">
+      <button id="tab-coop-local" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'local' ? 'bg-teal-500 text-white border-teal-600 shadow' : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-50'}">📱 同機雙人（5玩法）</button>
+      <button id="tab-coop-online" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'online' ? 'bg-indigo-500 text-white border-indigo-600 shadow' : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'}">🌐 連線對戰（8玩法）</button>
+    </div>
+    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-900">
+      <span class="truncate">🎁 今日雙人滿星額度（同機＋連線共用）</span>
+      <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full ${quotaLeft > 0 ? 'bg-amber-400 text-white' : 'bg-stone-300 text-stone-700'}">剩 ${quotaLeft} / ${COOP_DAILY_REWARD_CAP} 場</span>
+    </div>`;
+
+  if (activeTab === "local") {
+    showModal("🎮 雙人派對＆親子共玩中心", `
+      <div class="space-y-3">
+        ${tabHeader}
+        <div class="p-3 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-black text-teal-900 mr-1">📚 出題科目：</span>
+            ${subjs.map(s => `<button data-cp-subj="${s}" class="cp-subj-btn px-2.5 py-1 rounded-full border font-black text-[11px] ${prefs.subject === s ? 'bg-teal-500 text-white border-teal-600' : 'bg-white text-teal-800 border-teal-200'}">${s}</button>`).join("")}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-1 bg-white rounded-xl border border-amber-200 px-2 py-1.5 min-w-0">
+              ${state.cinnamonUnlocked
+                ? `<button type="button" id="cp-p1-hero-btn" title="切換 P1 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-black text-amber-800 text-[11px]">${(prefs.p1Hero === "cinnamon" ? "☁️" : (prefs.p1Hero === "pochacco" ? "🐾" : "🍮"))}P1</button>`
+                : `<span class="shrink-0 font-black text-amber-700">🍮P1</span>`
+              }
+              <input id="cp-p1-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p1Name)}" class="w-full min-w-0 text-xs font-bold text-stone-800 outline-none bg-transparent" />
+            </label>
+            <label class="flex items-center gap-1 bg-white rounded-xl border border-sky-200 px-2 py-1.5 min-w-0">
+              ${state.cinnamonUnlocked
+                ? `<button type="button" id="cp-p2-hero-btn" title="切換 P2 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-black text-sky-800 text-[11px]">${(prefs.p2Hero === "cinnamon" ? "☁️" : (prefs.p2Hero === "purin" ? "🍮" : "🐾"))}P2</button>`
+                : `<span class="shrink-0 font-black text-sky-700">🐾P2</span>`
+              }
+              <input id="cp-p2-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p2Name)}" class="w-full min-w-0 text-xs font-bold text-stone-800 outline-none bg-transparent" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="cp-toggle-handicap" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.handicap ? 'bg-amber-400 text-amber-950 border-amber-500' : 'bg-white text-stone-600 border-stone-200'}">
+              ${prefs.handicap ? '🐣 親子讓分 ON（P2慢1.5秒）' : '🐣 親子讓分 OFF（公平同時）'}
+            </button>
+            <button id="cp-toggle-face" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.faceToFace ? 'bg-pink-500 text-white border-pink-600' : 'bg-white text-stone-600 border-stone-200'}">
+              ${prefs.faceToFace ? '🔄 面對面 180° 上下分割' : '👫 並肩左右同向遊玩'}
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div data-local-mode="tug" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-1.5 cursor-pointer">
+            <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-500 text-white">熱血拔河特效！</span></div>
+            <div class="text-sm font-black text-pink-900">面對面拔河大作戰</div>
+            <p class="text-[11px] text-stone-600 leading-snug">麻花繩索＋賽末點緊張抖動！2連擊雙倍拉扯、答錯階梯冰凍。${prefs.tugBo3 ? '🏆 3戰2勝總獎勵 +50⭐' : '獎勵 +30⭐（勝+10⭐）'}</p>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${!prefs.tugBo3 ? 'bg-pink-500 text-white border-pink-600 shadow-xs' : 'bg-white text-pink-700 border-pink-200'}">⚡ 1場決勝（6格）</button>
+              <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.tugBo3 ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : 'bg-white text-amber-800 border-amber-200'}">🏆 3戰2勝（5格）</button>
+            </div>
+          </div>
+
+          <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left space-y-1">
+            <div class="flex items-center justify-between"><span class="text-xl">🏁</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white">⚠️ 聽牌警戒！</span></div>
+            <div class="text-sm font-black text-emerald-900">3×3 策略奪地戰</div>
+            <p class="text-[11px] text-stone-600 leading-snug">連成一條線就贏！新增聽牌閃光警戒與蓋章動畫，每人 2 張搶地券挑戰英雄題！+40⭐</p>
+          </button>
+
+          <div data-local-mode="bomb" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-1.5 cursor-pointer">
+            <div class="flex items-center justify-between"><span class="text-xl">💣</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">📣 隊友加油+1秒</span></div>
+            <div class="text-sm font-black text-orange-900">星光接力傳炸彈</div>
+            <p class="text-[11px] text-stone-600 leading-snug">心跳加速引信＋隊友加油按鈕！答對傳給對方合力拆彈！獎勵 +30⭐ / +45 EXP</p>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 12 ? 'bg-orange-500 text-white border-orange-600 shadow-xs' : 'bg-white text-orange-800 border-orange-200'}">🌱 輕鬆 12 次</button>
+              <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 18 ? 'bg-rose-500 text-white border-rose-600 shadow-xs' : 'bg-white text-rose-700 border-rose-200'}">🔥 極限 18 次</button>
+            </div>
+          </div>
+
+          <button data-local-mode="boss" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 text-left space-y-1">
+            <div class="flex items-center justify-between"><span class="text-xl">🤝</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-600 text-white">1,800 HP 爆擊！</span></div>
+            <div class="text-sm font-black text-purple-900">協力打大魔王（爽感強化）</div>
+            <p class="text-[11px] text-stone-600 leading-snug">高倍率傷害 -200、4連擊「🌟雙人合體大招 -450」＋半血水晶護盾聯手破盾！+40⭐</p>
+          </button>
+
+          <button data-local-mode="vs" class="cp-local-btn sanrio-btn sm:col-span-2 p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-indigo-50 text-left flex items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="text-sm font-black text-sky-900">⚡ 60 秒雙人搶答賽（最後 15 秒 🔥 2× 雙倍逆轉！）</div>
+              <p class="text-[11px] text-stone-600">雙邊同時開放搶答，尾盤 15 秒每題 2 分！連擊火焰加持！獎勵 +30⭐（勝+10⭐）</p>
+            </div>
+            <span class="shrink-0 text-xs font-black px-3 py-1.5 rounded-xl bg-sky-500 text-white">開戰 ➜</span>
+          </button>
+        </div>
+      </div>
+    `, false, { backToSpecial: true });
+
+    document.getElementById("tab-coop-online").addEventListener("click", () => { SFX.click(); openCoopLauncher("online"); });
+    document.querySelectorAll(".cp-subj-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); prefs.subject = b.dataset.cpSubj; saveState(); openCoopLauncher("local"); }));
+    const p1In = document.getElementById("cp-p1-name");
+    const p2In = document.getElementById("cp-p2-name");
+    if (p1In) p1In.addEventListener("change", () => { prefs.p1Name = p1In.value.trim() || "布丁狗"; saveState(); });
+    if (p2In) p2In.addEventListener("change", () => { prefs.p2Name = p2In.value.trim() || "帕恰狗"; saveState(); });
+    const cycleHero = (cur) => (cur === "purin" ? "pochacco" : (cur === "pochacco" ? "cinnamon" : "purin"));
+    const heroDefName = { purin: "布丁狗", pochacco: "帕恰狗", cinnamon: "大耳狗" };
+    const p1HeroBtn = document.getElementById("cp-p1-hero-btn");
+    if (p1HeroBtn && state.cinnamonUnlocked) {
+      p1HeroBtn.addEventListener("click", (ev) => {
+        ev.preventDefault(); SFX.click();
+        const prev = prefs.p1Hero || "purin";
+        const nxt = cycleHero(prev);
+        prefs.p1Hero = nxt;
+        if (!prefs.p1Name || Object.values(heroDefName).includes(prefs.p1Name)) prefs.p1Name = heroDefName[nxt];
+        saveState(); openCoopLauncher("local");
+      });
+    }
+    const p2HeroBtn = document.getElementById("cp-p2-hero-btn");
+    if (p2HeroBtn && state.cinnamonUnlocked) {
+      p2HeroBtn.addEventListener("click", (ev) => {
+        ev.preventDefault(); SFX.click();
+        const prev = prefs.p2Hero || "pochacco";
+        const nxt = cycleHero(prev);
+        prefs.p2Hero = nxt;
+        if (!prefs.p2Name || Object.values(heroDefName).includes(prefs.p2Name)) prefs.p2Name = heroDefName[nxt];
+        saveState(); openCoopLauncher("local");
+      });
+    }
+    document.getElementById("cp-toggle-handicap").addEventListener("click", () => { SFX.click(); prefs.handicap = !prefs.handicap; saveState(); openCoopLauncher("local"); });
+    document.getElementById("cp-toggle-face").addEventListener("click", () => { SFX.click(); prefs.faceToFace = !prefs.faceToFace; saveState(); openCoopLauncher("local"); });
+    document.querySelectorAll(".cp-tug-bo3-btn").forEach(b => {
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation(); SFX.click();
+        prefs.tugBo3 = (b.dataset.tugBo3 === "1");
+        saveState(); openCoopLauncher("local");
+      });
+    });
+    document.querySelectorAll(".cp-bomb-goal-btn").forEach(b => {
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation(); SFX.click();
+        prefs.bombGoal = Number(b.dataset.bombGoal) === 18 ? 18 : 12;
+        saveState(); openCoopLauncher("local");
+      });
+    });
+    document.querySelectorAll(".cp-local-btn").forEach(b => b.addEventListener("click", () => {
+      SFX.click();
+      if (p1In) prefs.p1Name = p1In.value.trim() || "布丁狗";
+      if (p2In) prefs.p2Name = p2In.value.trim() || "帕恰狗";
+      saveState();
+      closeModal(true);
+      startCoopGame(b.dataset.localMode);
+    }));
+    return;
+  }
+
+  // TAB 2: ONLINE MULTIPLAYER LOBBY
+  const selOnlineMode = state._lastOnlineMode || "territory";
+  const sameQ = state._lastOnlineSameQ !== false;
+
+  showModal("🌐 雙手機網路連線對戰大廳", `
+    <div class="space-y-3">
+      ${tabHeader}
+      <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-indigo-200 px-2.5 py-1.5 min-w-0">
+            <span class="shrink-0 font-black text-indigo-700">🏷️ 暱稱</span>
+            <input id="ol-nick" type="text" maxlength="8" value="${escapeHtmlSafe(defaultNick)}" class="w-full min-w-0 text-xs font-black text-stone-800 outline-none bg-transparent" />
+          </label>
+          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-indigo-200 px-2.5 py-1.5 min-w-0">
+            <span class="shrink-0 font-black text-indigo-700">🔒 密碼</span>
+            <input id="ol-pwd" type="text" maxlength="4" placeholder="選填4碼" class="w-full min-w-0 text-xs font-black text-stone-800 outline-none bg-transparent" />
+          </label>
+        </div>
+        <div id="ol-status-msg" class="text-[11px] font-black text-rose-600 min-h-[16px]"></div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-emerald-50/85 border-2 border-emerald-300 space-y-2.5">
+        <div class="text-xs font-black text-emerald-900">🚪 加入朋友的房間（輸入 4 碼房號）</div>
+        <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(prefillRoomCode)}" placeholder="輸入 4 碼房號（如 5405）" class="w-full min-w-0 box-border px-3 py-2.5 rounded-xl bg-white border-2 border-emerald-300 text-center text-lg sm:text-xl font-black tracking-[0.25em] text-emerald-900 outline-none" />
+        <button id="btn-ol-join" class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow">🚪 立即加入房間 ➜</button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-white border-2 border-indigo-200 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-black text-indigo-900">🏠 自己當房主開新房（房內可隨時換遊戲＆聊天）</span>
+          <button id="btn-ol-sameq" class="sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${sameQ ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-amber-100 text-amber-900 border-amber-300'}">
+            ${sameQ ? '🎯 同題公平 PK（同份題庫）' : '📚 跨年級各自出題（依各自年級）'}
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          ${subjs.map(s => `<button data-ol-subj="${s}" class="ol-subj-btn px-2 py-0.5 rounded-full border font-black text-[11px] ${prefs.subject === s ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-stone-50 text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          ${ONLINE_MODE_LIST.map(m => `
+            <button data-ol-mode="${m.id}" class="ol-mode-btn sanrio-btn p-2 rounded-xl border-2 text-left space-y-0.5 ${selOnlineMode === m.id ? 'bg-indigo-100 border-indigo-500 ring-2 ring-indigo-200' : 'bg-stone-50/70 border-stone-200 hover:bg-indigo-50'}">
+              <div class="text-base leading-none">${m.icon}</div>
+              <div class="text-xs font-black text-indigo-950 leading-tight">${m.name}</div>
+              <div class="text-[10px] text-stone-500 leading-tight">${m.desc}</div>
+            </button>
+          `).join("")}
+        </div>
+        <button id="btn-ol-create" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-black text-sm shadow">
+          ✨ 建立連線房間（取得 4 碼房號＆LINE 邀請連結）
+        </button>
+      </div>
+    </div>
+  `, false, { backToSpecial: true });
+
+  document.getElementById("tab-coop-local").addEventListener("click", () => { SFX.click(); openCoopLauncher("local"); });
+  document.querySelectorAll(".ol-subj-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); prefs.subject = b.dataset.olSubj; saveState(); openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); }));
+  document.querySelectorAll(".ol-mode-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); state._lastOnlineMode = b.dataset.olMode; openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); }));
+  document.getElementById("btn-ol-sameq").addEventListener("click", () => { SFX.click(); state._lastOnlineSameQ = !sameQ; openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); });
+  document.getElementById("btn-ol-create").addEventListener("click", () => {
+    SFX.click();
+    const nick = (document.getElementById("ol-nick")?.value || "").trim() || defaultNick;
+    const pwd = (document.getElementById("ol-pwd")?.value || "").trim();
+    state.coopOnlineNick = nick; saveState();
+    createOnlineRoom(selOnlineMode, prefs.subject, sameQ, nick, pwd);
+  });
+  const doJoin = () => {
+    SFX.click();
+    const code = (document.getElementById("ol-join-code")?.value || "").replace(/\D/g, "").slice(0, 4);
+    const nick = (document.getElementById("ol-nick")?.value || "").trim() || defaultNick;
+    const pwd = (document.getElementById("ol-pwd")?.value || "").trim();
+    state.coopOnlineNick = nick; saveState();
+    joinOnlineRoom(code, nick, pwd);
+  };
+  document.getElementById("btn-ol-join").addEventListener("click", doJoin);
+  const joinIn = document.getElementById("ol-join-code");
+  if (joinIn) joinIn.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin(); });
+}
+
+// =========================================================================
+// PART A: LOCAL SAME-DEVICE 5-MODE PARTY ENGINE (Giant Tug + Dual Upright HUD)
+// =========================================================================
+function runLocalCoopCountdown(isSplit, subtitle, onGo) {
+  clearCoopCountdowns();
+  const steps = ["3", "2", "1", "GO!"];
+  const renderStep = (txt) => {
+    const isGo = txt === "GO!";
+    if (isGo) SFX.win(); else SFX.click();
+    if (isSplit) {
+      const ov = document.getElementById("coop-split-overlay");
+      if (!ov) return;
+      const half = (rot) => `
+        <div class="flex-1 flex flex-col items-center justify-center p-4 text-center ${rot ? 'bg-sky-50/95' : 'bg-amber-50/95'}" style="${rot ? 'transform:rotate(180deg);' : ''}">
+          <div class="text-sm font-black ${rot ? 'text-sky-700' : 'text-amber-800'} mb-1">📱 手機平放桌面，雙手準備！</div>
+          <div class="text-7xl font-black ${isGo ? 'text-emerald-500 scale-110' : 'text-pink-500'} transition-transform">${txt}</div>
+          ${subtitle ? `<div class="text-xs font-bold text-stone-600 mt-1.5">${escapeHtmlSafe(subtitle)}</div>` : ""}
+        </div>`;
+      ov.innerHTML = half(true) + `<div class="shrink-0 h-2 bg-gradient-to-r from-amber-300 via-pink-400 to-sky-300"></div>` + half(false);
+    } else {
+      const dyn = document.getElementById("coop-dynamic-arena");
+      const std = document.getElementById("coop-standard-body");
+      if (std) std.classList.add("hidden");
+      if (dyn) {
+        dyn.classList.remove("hidden");
+        dyn.innerHTML = `
+          <div class="py-10 px-4 rounded-2xl bg-white border-2 border-pink-200 text-center space-y-2">
+            <div class="text-sm font-black text-pink-600">🎯 準備開戰（題目倒數結束後亮牌！）</div>
+            <div class="text-7xl font-black ${isGo ? 'text-emerald-500' : 'text-pink-500'}">${txt}</div>
+            ${subtitle ? `<div class="text-sm font-black text-amber-800">${escapeHtmlSafe(subtitle)}</div>` : ""}
+          </div>`;
+      }
+    }
+  };
+
+  steps.forEach((txt, i) => {
+    const id = setTimeout(() => {
+      if (!coop) return;
+      renderStep(txt);
+      if (i === steps.length - 1) {
+        const id2 = setTimeout(() => { if (coop && typeof onGo === "function") onGo(); }, 420);
+        _coopCountdownTimers.push(id2);
+      }
+    }, i * 850);
+    _coopCountdownTimers.push(id);
+  });
+}
+
+function startCoopGame(subMode) {
+  cleanupCoopAndOnline();
+  syncCoopFontBtnLabel();
+  const prefs = getCoopPrefs();
+  const shortOnly = (subMode === "tug" || (subMode === "vs" && prefs.faceToFace));
+  const pool = buildCoopPool(prefs.subject, { shortOnly });
+  const heroPool = buildCoopPool(prefs.subject, { tier: "hero" });
+
+  const bonusIdxs = shuffle([0,1,2,3,4,5,6,7,8]).slice(0, 2);
+  const bonusTiles = {};
+  bonusTiles[bonusIdxs[0]] = "shield";
+  bonusTiles[bonusIdxs[1]] = "extra";
+
+  const firstTurn = Math.random() < 0.5 ? 1 : 2;
+  const p1Hero = (state.cinnamonUnlocked && prefs.p1Hero) ? prefs.p1Hero : "purin";
+  const p2Hero = (state.cinnamonUnlocked && prefs.p2Hero) ? prefs.p2Hero : "pochacco";
+  const p1Icon = p1Hero === "cinnamon" ? "☁️" : (p1Hero === "pochacco" ? "🐾" : "🍮");
+  const p2Icon = p2Hero === "cinnamon" ? "☁️" : (p2Hero === "purin" ? "🍮" : "🐾");
+  const p1Name = prefs.p1Name || "布丁狗";
+  const p2Name = prefs.p2Name || "帕恰狗";
+  const firstName = firstTurn === 1 ? `${p1Icon} ${p1Name}` : `${p2Icon} ${p2Name}`;
+
+  const tugBo3 = !!prefs.tugBo3;
+  const tugMaxSteps = tugBo3 ? 5 : 6;
+  const bombGoal = prefs.bombGoal === 18 ? 18 : 12;
+  coop = {
+    subMode, subj: prefs.subject, p1Name, p2Name, p1Icon, p2Icon,
+    handicap: !!prefs.handicap, faceToFace: !!prefs.faceToFace,
+    pool, heroPool, idx: 0, heroIdx: 0,
+    p1: 0, p2: 0, p1Streak: 0, p2Streak: 0, teamCombo: 0,
+    bossHp: 1800, bossMaxHp: 1800,
+    bossShieldActive: false, bossShieldDone: false, bossShieldP1: false, bossShieldP2: false, bossLastHit: null,
+    turn: firstTurn, firstTurnBanner: `🎲 隨機抽籤：由 ${firstName} 先攻！`,
+    timeLeft: subMode === "vs" ? 60 : (subMode === "bomb" ? 12 : 0),
+    bombMaxTime: 12, bombPasses: 0, bombGoal, bombCheerUsedPass: -1, bombJustPassed: false,
+    ropePos: 0, tugMaxSteps, tugBo3, tugRound: 1, tugWins: { p1: 0, p2: 0 }, lastBurstMsg: "", lastPullDir: 0,
+    frozen: { 1: false, 2: false }, freezeLeftMs: { 1: 0, 2: 0 }, wrongStreak: { 1: 0, 2: 0 }, wrongTried: { 1: [], 2: [] }, handicapLockP2: false, _handicapAppliedIdx: -1,
+    board: Array(9).fill(0), locks: Array(9).fill(false), bonusTiles, lastClaimedTile: -1,
+    stealsLeft: { 1: 2, 2: 2 }, activeTile: null, activeTileIsSteal: false, activeQ: null,
+    wrongList: [], locked: false, timerId: null
+  };
+
+  const hdr = document.getElementById("main-header");
+  if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
+  document.getElementById("view-map").classList.add("hidden");
+  document.getElementById("view-battle").classList.add("hidden");
+  document.getElementById("view-coop").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "instant" });
+
+  const p1N = document.getElementById("coop-p1-name");
+  const p2N = document.getElementById("coop-p2-name");
+  const p1Z = document.getElementById("coop-p1-zone-label");
+  const p2Z = document.getElementById("coop-p2-zone-label");
+  if (p1N) p1N.textContent = `${p1Icon} ${coop.p1Name}`;
+  if (p2N) p2N.textContent = `${p2Icon} ${coop.p2Name}`;
+  if (p1Z) p1Z.textContent = `${p1Icon} ${coop.p1Name} 作答區`;
+  if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
+
+  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（1,800 HP）", vs: "⚡ 60 秒雙人搶答賽" };
+  document.getElementById("coop-title").textContent = titles[subMode] || "雙人派對";
+  document.getElementById("coop-mode-badge").textContent = `🎮 同機雙人｜${coop.subj}`;
+
+  if ((subMode === "tug" || subMode === "vs") && coop.faceToFace) {
+    document.getElementById("coop-classic-card").classList.add("hidden");
+    document.getElementById("coop-split-overlay").classList.remove("hidden");
+    runLocalCoopCountdown(true, subMode === "tug" ? "🪢 把巨無霸布丁狗拉向自己！" : "⚡ 60 秒雙向大搶答！", () => {
+      if (!coop) return;
+      if (subMode === "vs") {
+        coop.timerId = setInterval(() => {
+          if (!coop || coop.paused) return;
+          coop.timeLeft -= 1;
+          if (coop.timeLeft <= 5 && coop.timeLeft > 0) SFX.click();
+          updateSplitTimersDOM();
+          if (coop.timeLeft <= 0) finishCoopGame("timeup");
+        }, 1000);
+      }
+      renderFaceToFaceSplit();
+    });
+    return;
+  }
+
+  document.getElementById("coop-classic-card").classList.remove("hidden");
+  if (subMode === "territory") {
+    document.getElementById("coop-standard-body").classList.add("hidden");
+    document.getElementById("coop-dynamic-arena").classList.remove("hidden");
+    document.getElementById("coop-timer-box").textContent = "🏁 策略搶地";
+    renderTerritoryLocal(coop.firstTurnBanner);
+    return;
+  }
+  if (subMode === "bomb") {
+    document.getElementById("coop-timer-box").textContent = "💣 準備拆彈...";
+    runLocalCoopCountdown(false, `🎲 隨機抽籤：炸彈先交給 ${firstName}！`, () => {
+      if (!coop) return;
+      startBombLocalTimer();
+      renderBombLocal(coop.firstTurnBanner);
+    });
+    return;
+  }
+  if (subMode === "tug") {
+    document.getElementById("coop-timer-box").textContent = "🪢 準備拔河...";
+    runLocalCoopCountdown(false, "🪢 倒數完畢立刻開拉！", () => {
+      if (!coop) return;
+      document.getElementById("coop-standard-body").classList.remove("hidden");
+      document.getElementById("coop-dynamic-arena").classList.remove("hidden");
+      document.getElementById("coop-timer-box").textContent = "🪢 並肩拔河";
+      renderCoopState();
+    });
+    return;
+  }
+  if (subMode === "vs") {
+    document.getElementById("coop-timer-box").textContent = "⏱️ 準備搶答...";
+    runLocalCoopCountdown(false, "⚡ 60 秒搶答大戰！", () => {
+      if (!coop) return;
+      document.getElementById("coop-dynamic-arena").classList.remove("hidden");
+      document.getElementById("coop-standard-body").classList.remove("hidden");
+      coop.timerId = setInterval(() => {
+        if (!coop || coop.paused) return;
+        coop.timeLeft -= 1;
+        if (coop.timeLeft <= 5 && coop.timeLeft > 0) SFX.click();
+        updateSideBySideVsTimerBar();
+        if (coop.timeLeft <= 0) finishCoopGame("timeup");
+      }, 1000);
+      renderCoopState();
+    });
+    return;
+  }
+  document.getElementById("coop-dynamic-arena").classList.remove("hidden");
+  document.getElementById("coop-standard-body").classList.remove("hidden");
+  document.getElementById("coop-timer-box").textContent = "🤝 4連擊爆擊 -450";
+  renderCoopState(coop.firstTurnBanner);
+}
+
+function updateSplitTimersDOM() {
+  if (!coop) return;
+  const isRush = coop.timeLeft <= 15;
+  const urgent = coop.timeLeft <= 10;
+  const pct = Math.max(0, Math.round((coop.timeLeft / 60) * 100));
+  [1, 2].forEach(p => {
+    const el = document.getElementById(`split-timer-p${p}`);
+    if (el) {
+      el.textContent = isRush ? `🔥 2×｜${coop.timeLeft}` : `⏱️ ${coop.timeLeft}`;
+      el.className = `px-3 py-0.5 rounded-full font-black text-base shadow-sm transition-all ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}`;
+    }
+    const bar = document.getElementById(`split-tbar-p${p}`);
+    if (bar) {
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full transition-all duration-500 ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-amber-400 to-pink-500'}`;
+    }
+  });
+  if (coop.timeLeft === 15) {
+    const cEl = document.getElementById("split-center-msg");
+    if (cEl) cEl.textContent = "🔥 最後 15 秒！每題雙倍 2 分決勝時刻！";
+  }
+}
+
+function updateSideBySideVsTimerBar() {
+  if (!coop || coop.subMode !== "vs") return;
+  const isRush = coop.timeLeft <= 15;
+  const urgent = coop.timeLeft <= 10;
+  const pct = Math.max(0, Math.round((coop.timeLeft / 60) * 100));
+  const tb = document.getElementById("coop-timer-box");
+  if (tb) tb.textContent = isRush ? `🔥2× ${coop.timeLeft}s` : `⏱️ ${coop.timeLeft}s`;
+  const dyn = document.getElementById("coop-dynamic-arena");
+  if (dyn) {
+    dyn.innerHTML = `
+      <div class="p-2.5 rounded-2xl border-2 ${isRush ? 'bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-rose-400 fever-rainbow-ring' : 'bg-amber-50 border-amber-300'} space-y-1.5">
+        <div class="flex items-center justify-between text-sm font-black">
+          <span class="text-amber-900">${coop.p1Icon || "🍮"} ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分${coop.p1Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p1Streak}連</span>` : ''}</span>
+          <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-600 text-white text-lg animate-pulse' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white text-base' : 'bg-pink-500 text-white text-base')}">${isRush ? '🔥 2× ' : '⏱️ '}${coop.timeLeft} 秒</span>
+          <span class="text-sky-900">${coop.p2Icon || "🐾"} ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分${coop.p2Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p2Streak}連</span>` : ''}</span>
+        </div>
+        <div class="h-2.5 rounded-full bg-white overflow-hidden border border-pink-200"><div class="h-full ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-pink-400 to-amber-400'} transition-all" style="width:${pct}%"></div></div>
+      </div>`;
+  }
+}
+
+function applyHandicapLockIfNeeded(onUnlock) {
+  if (!coop || !coop.handicap || (coop.subMode !== "tug" && coop.subMode !== "vs")) {
+    if (coop) coop.handicapLockP2 = false;
+    return;
+  }
+  // Only lock P2 once when advancing to a NEW question, never on wrong-answer / unfreeze re-renders!
+  if (coop._handicapAppliedIdx === coop.idx) return;
+  coop._handicapAppliedIdx = coop.idx;
+  if (_coopHandicapTimer) { clearTimeout(_coopHandicapTimer); _coopHandicapTimer = null; }
+  coop.handicapLockP2 = true;
+  const lockedQIdx = coop.idx;
+  _coopHandicapTimer = setTimeout(() => {
+    if (!coop || coop.idx !== lockedQIdx) return;
+    coop.handicapLockP2 = false;
+    if (typeof onUnlock === "function") onUnlock();
+  }, 1500);
+}
+
+// --- Escalating Freeze Helpers (Scheme A: 1.5s -> 3.0s -> 5.0s -> 7.0s cap, reset on correct) ---
+function getEscalatingFreezeMs(wrongStreak) {
+  const n = Math.max(1, Number(wrongStreak) || 1);
+  if (n === 1) return 1500;
+  if (n === 2) return 3000;
+  if (n === 3) return 5000;
+  return 7000;
+}
+function formatFreezeBadgeText(wrongStreak, leftMs) {
+  const n = Math.max(1, Number(wrongStreak) || 1);
+  const sec = (Math.max(0, Number(leftMs) || 0) / 1000).toFixed(1);
+  if (n >= 3) return `🧊 連錯×${n} 大冰塊 ${sec}s`;
+  if (n === 2) return `❄️ 連錯×2 冰凍 ${sec}s`;
+  return `❄️ 冰凍 ${sec}s`;
+}
+function getFreezeBadgeClass(wrongStreak) {
+  const n = Math.max(1, Number(wrongStreak) || 1);
+  if (n >= 3) return "bg-indigo-700 text-white animate-pulse";
+  if (n === 2) return "bg-blue-600 text-white";
+  return "bg-sky-500 text-white";
+}
+
+// --- 180° Face-to-Face Fullscreen Split Screen (Giant Tug + Dual Upright Dashboard & Big Timer) ---
+function renderFaceToFaceSplit(feedbackMsg = "") {
+  const ov = document.getElementById("coop-split-overlay");
+  if (!ov || !coop) return;
+  const q = coop.pool[coop.idx % coop.pool.length];
+  const fc = getCoopFontClasses();
+  const labels = ["A", "B", "C", "D"];
+  const isTug = coop.subMode === "tug";
+  const cleanQ = cleanMiniPrompt(q.q);
+  const dynQSize = cleanQ.length > 32 ? "text-sm leading-snug" : fc.splitQ;
+
+  applyHandicapLockIfNeeded(() => {
+    document.querySelectorAll(".split-p2-opt").forEach(b => {
+      if (!coop || coop.frozen[2] || b.dataset.wrong === "1") return;
+      b.disabled = false;
+      b.classList.remove("opacity-45");
+    });
+  });
+
+  const renderPlayerHalf = (player) => {
+    const isP2 = player === 2;
+    const myName = isP2 ? coop.p2Name : coop.p1Name;
+    const oppName = isP2 ? coop.p1Name : coop.p2Name;
+    const myScore = isP2 ? coop.p2 : coop.p1;
+    const oppScore = isP2 ? coop.p1 : coop.p2;
+    const myStreak = isP2 ? coop.p2Streak : coop.p1Streak;
+    const tugSteps = coop.tugMaxSteps || 6;
+    const myPullNeed = isP2 ? Math.max(0, tugSteps - coop.ropePos) : Math.max(0, tugSteps + coop.ropePos);
+    const frozen = !!coop.frozen[player];
+    const hLock = isP2 && coop.handicapLockP2;
+    const disabled = frozen || hLock || coop.locked;
+    const wsNow = (coop.wrongStreak && coop.wrongStreak[player]) || 1;
+    const accentBg = frozen
+      ? (wsNow >= 3 ? "bg-indigo-100/95 ring-4 ring-inset ring-indigo-400" : "bg-sky-100/95 ring-4 ring-inset ring-sky-400")
+      : (isP2 ? "bg-sky-50/95" : "bg-amber-50/95");
+    const btnClr = isP2 ? "bg-white border-sky-300 active:bg-sky-100 text-sky-950" : "bg-white border-amber-300 active:bg-amber-100 text-amber-950";
+    const urgent = !isTug && coop.timeLeft <= 10;
+    const pct = !isTug ? Math.max(0, Math.round((coop.timeLeft / 60) * 100)) : 0;
+
+    // Dual-direction upright dashboard so BOTH players read scores & countdown right-side-up!
+    const topHud = isTug ? `
+      <div class="flex items-center justify-between gap-1.5 text-xs font-black">
+        <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}題</span>
+        <span id="split-freeze-p${player}" class="px-2 py-0.5 rounded-full ${frozen ? getFreezeBadgeClass(coop.wrongStreak && coop.wrongStreak[player]) : (hLock ? 'bg-amber-400 text-amber-950' : 'bg-white border border-pink-200 text-pink-700')}">
+          ${frozen ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[player], coop.freezeLeftMs && coop.freezeLeftMs[player]) : (hLock ? '🐣 讓分中' : (myStreak >= 2 ? `🔥 ${myStreak}連擊×2！` : `還差 ${myPullNeed} 格贏`))}
+        </span>
+        <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}題</span>
+      </div>` : `
+      <div class="space-y-1">
+        <div class="flex items-center justify-between gap-1.5 text-xs font-black">
+          <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}分${myScore > oppScore ? ' 👑' : ''}${myStreak >= 3 ? ` 🔥${myStreak}` : ''}</span>
+          <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (coop.timeLeft <= 15 ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}">${coop.timeLeft <= 15 ? '🔥 2×｜' : '⏱️ '}${coop.timeLeft}</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}分${oppScore > myScore ? ' 👑' : ''}</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-white/80 overflow-hidden"><div id="split-tbar-p${player}" class="h-full ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-pink-500'} transition-all duration-500" style="width:${pct}%"></div></div>
+      </div>`;
+
+    return `
+      <div id="split-half-${player}" class="coop-split-half flex-1 flex flex-col justify-evenly gap-1 px-3 py-1.5 ${accentBg} overflow-hidden transition-all duration-150" style="${isP2 ? 'transform:rotate(180deg);' : ''}${coop.paused ? 'filter:blur(8px);pointer-events:none;' : ''}">
+        ${topHud}
+        <div class="px-3 py-2 rounded-xl bg-white border-2 ${frozen ? 'border-blue-400 bg-sky-50/60' : 'border-pink-200'} text-center shadow-xs">
+          <div class="min-h-[24px] flex items-center justify-center">
+            ${frozen ? `<div id="split-freeze-q-p${player}" class="inline-block px-3 py-0.5 rounded-full text-xs font-black shadow-xs ${getFreezeBadgeClass(wsNow)}">${formatFreezeBadgeText(wsNow, coop.freezeLeftMs && coop.freezeLeftMs[player])}</div>` : `<div class="text-[10px] font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '搶答')}</div>`}
+          </div>
+          <div class="${dynQSize} font-black text-stone-800 line-clamp-3 mt-0.5">${escapeHtmlSafe(cleanQ)}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 pb-1">
+          ${q.shuffledOpts.map((opt, i) => {
+            const triedWrong = !!(coop.wrongTried && coop.wrongTried[player] && coop.wrongTried[player].includes(i));
+            const optDis = disabled || triedWrong;
+            const optStyle = triedWrong ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : `${btnClr} ${disabled ? 'opacity-45' : ''}`;
+            return `
+            <button data-sp="${player}" data-si="${i}" data-wrong="${triedWrong ? '1' : '0'}" ${optDis ? "disabled" : ""} class="${isP2 ? 'split-p2-opt' : 'split-p1-opt'} sanrio-btn ${fc.splitOpt} px-2.5 rounded-xl border-2 text-left font-black leading-tight ${optStyle}">
+              <span class="opacity-65 mr-1">${labels[i]}.</span>${escapeHtmlSafe(opt)}
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+  };
+
+  const bo3Badge = (isTug && coop.tugBo3)
+    ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black shadow-xs">第${coop.tugRound}局 🍮${'●'.repeat(coop.tugWins.p1)}${'○'.repeat(2 - coop.tugWins.p1)}:${'●'.repeat(coop.tugWins.p2)}${'○'.repeat(2 - coop.tugWins.p2)}🐾</span>`
+    : "";
+  const centerBar = isTug ? `
+    <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-50 to-sky-100 border-y-2 border-pink-300 px-2 py-1 space-y-1">
+      <div class="flex items-center justify-between gap-1 text-[11px] font-black px-1">
+        <div class="flex items-center gap-1 min-w-0">
+          ${bo3Badge}
+          <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '🪢 巨無霸布丁拔河大戰！')}</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-split-font" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10px] font-black">${fc.label}</button>
+          <button id="btn-split-exit" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-400 text-amber-900 text-[10px] font-black">⏸️ 暫停</button>
+        </div>
+      </div>
+      ${renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg, true, coop.tugMaxSteps || 6, coop.lastPullDir || 0)}
+    </div>` : `
+    <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-100 to-sky-100 border-y-2 border-pink-300 px-3 py-1.5 flex items-center justify-between text-xs font-black">
+      <span id="split-center-msg" class="text-pink-700 truncate">${escapeHtmlSafe(feedbackMsg || '⚡ 60 秒雙向大搶答！')}</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-split-font" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10px] font-black">${fc.label}</button>
+        <button id="btn-split-exit" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-400 text-amber-900 text-[10px] font-black">⏸️ 暫停</button>
+      </div>
+    </div>`;
+
+  const bindSplitButtons = (rootEl) => {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("button[data-sp]").forEach(btn => {
+      btn.addEventListener("pointerdown", (e) => {
+        if (btn.disabled) return;
+        e.preventDefault();
+        handleCoopAnswer(Number(btn.dataset.sp), Number(btn.dataset.si));
+      });
+    });
+  };
+
+  // Expose partial single-player updater so freezing/unfreezing NEVER disturbs the other player's DOM!
+  window._updateSplitPlayerHalf = (targetPlayer, centerMsg) => {
+    const oldHalf = document.getElementById(`split-half-${targetPlayer}`);
+    if (oldHalf && coop) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = renderPlayerHalf(targetPlayer).trim();
+      const newHalf = tmp.firstElementChild;
+      if (newHalf) {
+        oldHalf.replaceWith(newHalf);
+        bindSplitButtons(newHalf);
+      }
+    }
+    if (centerMsg !== undefined) {
+      const cEl = document.getElementById("split-center-msg");
+      if (cEl) cEl.textContent = centerMsg || (isTug ? '🪢 巨無霸布丁拔河大戰！' : '⚡ 60 秒雙向大搶答！');
+    }
+  };
+
+  ov.innerHTML = renderPlayerHalf(2) + centerBar + renderPlayerHalf(1);
+
+  const exitBtn = document.getElementById("btn-split-exit");
+  if (exitBtn) exitBtn.addEventListener("click", () => { SFX.click(); openCoopPauseConfirm(true); });
+  const fontBtn = document.getElementById("btn-split-font");
+  if (fontBtn) fontBtn.addEventListener("click", cycleCoopFontScale);
+  bindSplitButtons(ov);
+}
+
+function renderCoopState(bannerMsg = "") {
+  if (!coop) return;
+  const q = coop.pool[coop.idx % coop.pool.length];
+  const fc = getCoopFontClasses();
+  document.getElementById("coop-p1-score").textContent = `${coop.p1} 分`;
+  document.getElementById("coop-p2-score").textContent = `${coop.p2} 分`;
+  if (coop.subMode === "boss") {
+    document.getElementById("coop-boss-bar").style.width = Math.max(0, Math.round((coop.bossHp / coop.bossMaxHp) * 100)) + "%";
+    document.getElementById("coop-center-label").textContent = coop.bossShieldActive
+      ? `🛡️ 半血護盾啟動！雙方各答 1 題破盾！`
+      : `🐉 魔王 HP ${coop.bossHp.toLocaleString()}/${coop.bossMaxHp.toLocaleString()}（合擊 ${coop.teamCombo % 4}/4）`;
+    const dyn = document.getElementById("coop-dynamic-arena");
+    if (dyn) dyn.innerHTML = renderCoopBossStageHtml(
+      coop.bossHp, coop.bossMaxHp, coop.teamCombo, coop.bossShieldActive,
+      coop.bossShieldP1, coop.bossShieldP2,
+      `${coop.p1Icon || "🍮"} ${coop.p1Name}`, `${coop.p2Icon || "🐾"} ${coop.p2Name}`,
+      coop.bossLastHit
+    );
+  } else if (coop.subMode === "tug") {
+    const tSteps = coop.tugMaxSteps || 6;
+    const pct = Math.max(6, Math.min(94, 50 + (coop.ropePos / tSteps) * 44));
+    document.getElementById("coop-boss-bar").style.width = pct + "%";
+    const bo3Txt = coop.tugBo3 ? `🏆第${coop.tugRound}局(${coop.tugWins.p1}-${coop.tugWins.p2})｜` : "";
+    document.getElementById("coop-center-label").textContent = `${bo3Txt}🪢 拉鋸：${coop.ropePos < 0 ? coop.p1Name + "領先 " + (-coop.ropePos) + "/" + tSteps : (coop.ropePos > 0 ? coop.p2Name + "領先 " + coop.ropePos + "/" + tSteps : "平手")}`;
+    const dyn = document.getElementById("coop-dynamic-arena");
+    if (dyn) dyn.innerHTML = renderGiantTugBarHtml(coop.ropePos, coop.p1Name, coop.p2Name, coop.lastBurstMsg, false, tSteps, coop.lastPullDir || 0);
+  } else if (coop.subMode === "vs") {
+    updateSideBySideVsTimerBar();
+    document.getElementById("coop-center-label").textContent = `第 ${coop.idx + 1} 題`;
+  }
+
+  document.getElementById("coop-q-tag").textContent = `${q.subject || "綜合"}｜${q.tag || "挑戰"}`;
+  const qEl = document.getElementById("coop-q-text");
+  if (qEl) { qEl.className = `${fc.q} font-black text-stone-800`; qEl.textContent = cleanMiniPrompt(q.q); }
+  document.getElementById("coop-feedback").textContent = bannerMsg || "";
+
+  applyHandicapLockIfNeeded(() => {
+    document.querySelectorAll("#coop-p2-opts button").forEach(b => {
+      if (!coop || coop.frozen[2] || b.dataset.wrong === "1") return;
+      b.disabled = false; b.classList.remove("opacity-45");
+    });
+    const t2 = document.getElementById("coop-p2-turn");
+    if (t2 && coop && !coop.frozen[2]) t2.textContent = "搶答！";
+  });
+
+  document.getElementById("coop-p1-turn").textContent = coop.subMode === "boss" ? (coop.turn === 1 ? "👉 輪到你！" : "等待中") : (coop.frozen[1] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[1], coop.freezeLeftMs && coop.freezeLeftMs[1]) : "搶答！");
+  document.getElementById("coop-p2-turn").textContent = coop.subMode === "boss" ? (coop.turn === 2 ? "👉 輪到你！" : "等待中") : (coop.frozen[2] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[2], coop.freezeLeftMs && coop.freezeLeftMs[2]) : (coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
+
+  const labels = ["A", "B", "C", "D"];
+  [1, 2].forEach(player => {
+    const container = document.getElementById(`coop-p${player}-opts`);
+    container.innerHTML = "";
+    const zoneBox = container.parentElement;
+    if (zoneBox) {
+      const wsP = (coop.wrongStreak && coop.wrongStreak[player]) || 1;
+      zoneBox.className = coop.frozen[player]
+        ? `p-3 rounded-2xl border-2 ${wsP >= 3 ? 'border-indigo-500 bg-indigo-100/80' : 'border-sky-400 bg-sky-100/80'} space-y-2 transition-colors`
+        : (player === 1 ? "p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 space-y-2 transition-colors" : "p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 space-y-2 transition-colors");
+    }
+    const disabledTurn = (coop.subMode === "boss" && coop.turn !== player) || coop.frozen[player] || (player === 2 && coop.handicapLockP2);
+    q.shuffledOpts.forEach((opt, i) => {
+      const triedWrong = !!(coop.wrongTried && coop.wrongTried[player] && coop.wrongTried[player].includes(i));
+      const optDis = disabledTurn || triedWrong;
+      const btn = document.createElement("button");
+      btn.disabled = optDis;
+      btn.dataset.wrong = triedWrong ? "1" : "0";
+      btn.className = `sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${triedWrong ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : (disabledTurn ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-pink-200 hover:bg-pink-50")}`;
+      btn.textContent = `${labels[i]}. ${opt}`;
+      btn.addEventListener("pointerdown", (e) => {
+        if (btn.disabled) return;
+        e.preventDefault();
+        handleCoopAnswer(player, i);
+      });
+      container.appendChild(btn);
+    });
+  });
+  window._updateSideBySidePlayer = (targetPlayer, bannerTxt) => {
+    if (!coop) return;
+    const qNow = coop.pool[coop.idx % coop.pool.length];
+    const fcNow = getCoopFontClasses();
+    const tEl = document.getElementById(`coop-p${targetPlayer}-turn`);
+    if (tEl) {
+      tEl.textContent = coop.subMode === "boss"
+        ? (coop.turn === targetPlayer ? "👉 輪到你！" : "等待中")
+        : (coop.frozen[targetPlayer] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[targetPlayer], coop.freezeLeftMs && coop.freezeLeftMs[targetPlayer]) : (targetPlayer === 2 && coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
+    }
+    const cEl = document.getElementById(`coop-p${targetPlayer}-opts`);
+    if (cEl) {
+      const zBox = cEl.parentElement;
+      if (zBox) {
+        const wsP = (coop.wrongStreak && coop.wrongStreak[targetPlayer]) || 1;
+        zBox.className = coop.frozen[targetPlayer]
+          ? `p-3 rounded-2xl border-2 ${wsP >= 3 ? 'border-indigo-500 bg-indigo-100/80' : 'border-sky-400 bg-sky-100/80'} space-y-2 transition-colors`
+          : (targetPlayer === 1 ? "p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 space-y-2 transition-colors" : "p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 space-y-2 transition-colors");
+      }
+      const disTurn = (coop.subMode === "boss" && coop.turn !== targetPlayer) || coop.frozen[targetPlayer] || (targetPlayer === 2 && coop.handicapLockP2);
+      cEl.innerHTML = "";
+      qNow.shuffledOpts.forEach((optText, i) => {
+        const triedW = !!(coop.wrongTried && coop.wrongTried[targetPlayer] && coop.wrongTried[targetPlayer].includes(i));
+        const b = document.createElement("button");
+        b.disabled = disTurn || triedW;
+        b.dataset.wrong = triedW ? "1" : "0";
+        b.className = `sanrio-btn px-2.5 ${fcNow.opt} rounded-xl border-2 text-left font-black ${triedW ? "bg-stone-100 border-stone-200 text-stone-400 opacity-40 line-through" : (disTurn ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-pink-200 hover:bg-pink-50")}`;
+        b.textContent = `${labels[i]}. ${optText}`;
+        b.addEventListener("pointerdown", (e) => {
+          if (b.disabled) return;
+          e.preventDefault();
+          handleCoopAnswer(targetPlayer, i);
+        });
+        cEl.appendChild(b);
+      });
+    }
+    if (bannerTxt !== undefined) {
+      const fbEl = document.getElementById("coop-feedback");
+      if (fbEl) fbEl.textContent = bannerTxt;
+    }
+  };
+}
+
+function handleCoopAnswer(player, idx) {
+  if (!coop || coop.paused || coop.locked || coop.frozen[player]) return;
+  if (player === 2 && coop.handicapLockP2) return;
+  const q = coop.pool[coop.idx % coop.pool.length];
+  const pName = player === 1 ? coop.p1Name : coop.p2Name;
+  const isSplit = (coop.subMode === "tug" || coop.subMode === "vs") && coop.faceToFace;
+
+  if (idx === q.correctIdx) {
+    coop.locked = true;
+    const ptsAdd = (coop.subMode === "vs" && coop.timeLeft <= 15) ? 2 : 1;
+    if (player === 1) { coop.p1 += ptsAdd; coop.p1Streak += 1; coop.p2Streak = 0; }
+    else { coop.p2 += ptsAdd; coop.p2Streak += 1; coop.p1Streak = 0; }
+    if (coop.wrongStreak) coop.wrongStreak[player] = 0;
+
+    let msg = `🎉 ${pName} 答對！`;
+    coop.lastBurstMsg = "";
+    coop.lastPullDir = 0;
+    const tSteps = coop.tugMaxSteps || 6;
+
+    if (coop.subMode === "tug") {
+      const streak = player === 1 ? coop.p1Streak : coop.p2Streak;
+      const pull = streak >= 2 ? 2 : 1;
+      SFX.tugPull(pull >= 2);
+      coop.lastPullDir = player === 1 ? -1 : 1;
+      coop.ropePos = Math.max(-tSteps, Math.min(tSteps, coop.ropePos + (player === 1 ? -pull : pull)));
+      coop.lastBurstMsg = streak >= 2 ? "🔥 大力拉 ×2！" : "";
+      msg = streak >= 2 ? `🔥 ${pName} ${streak}連擊雙倍拉扯！` : `🪢 ${pName} 拉近一步！`;
+    } else if (coop.subMode === "boss") {
+      if (coop.bossShieldActive) {
+        if (player === 1) coop.bossShieldP1 = true; else coop.bossShieldP2 = true;
+        if (coop.bossShieldP1 && coop.bossShieldP2) {
+          SFX.bossCrit();
+          coop.bossShieldActive = false;
+          coop.bossShieldDone = true;
+          coop.bossHp = Math.max(0, coop.bossHp - 300);
+          coop.bossLastHit = { dmg: 300, isBreak: true, label: "🛡️ 破盾 -300!!", ts: Date.now() };
+          msg = `💥 雙人聯手擊碎水晶護盾！爆擊 -300 HP！`;
+        } else {
+          SFX.attack();
+          coop.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
+          msg = `🛡️ ${pName} 擊裂水晶護盾！換隊友補上一擊破盾！`;
+        }
+        coop.turn = coop.turn === 1 ? 2 : 1;
+      } else {
+        coop.teamCombo += 1;
+        const isUlt = coop.teamCombo % 4 === 0;
+        const dmg = isUlt ? 450 : 200;
+        let nextHp = Math.max(0, coop.bossHp - dmg);
+        if (!coop.bossShieldDone && nextHp <= 900 && nextHp > 0) {
+          nextHp = 900;
+          coop.bossShieldActive = true;
+          coop.bossShieldP1 = false;
+          coop.bossShieldP2 = false;
+          SFX.bossCrit();
+          coop.bossLastHit = { dmg, isUlt: true, label: `-${dmg} 🛡️護盾!`, ts: Date.now() };
+          msg = `🛡️ 魔王半血張開水晶護盾！兩人各答對 1 題聯手破盾！`;
+        } else {
+          if (isUlt) SFX.bossCrit(); else SFX.attack();
+          coop.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
+          msg = isUlt ? `🌟 雙人合體大招！超高爆擊 -${dmg} HP！` : `⚔️ ${pName} 造成 -${dmg} HP！${q.explain || ""}`;
+        }
+        coop.bossHp = nextHp;
+        coop.turn = coop.turn === 1 ? 2 : 1;
+      }
+      renderCoopState(msg);
+    } else {
+      SFX.attack();
+      msg = ptsAdd >= 2 ? `🔥 ${pName} 尾盤雙倍搶答 +2 分！` : `🎉 ${pName} 搶答成功 +1 分！`;
+    }
+
+    if (isSplit) renderFaceToFaceSplit(msg);
+    else if (coop.subMode !== "boss") { const fb = document.getElementById("coop-feedback"); if (fb) fb.textContent = msg; }
+
+    setTimeout(() => {
+      if (!coop) return;
+      coop.locked = false;
+      coop.lastPullDir = 0;
+      if (coop.subMode === "boss" && coop.bossHp <= 0) {
+        spawnPartyConfetti(28);
+        finishCoopGame("boss_clear");
+      } else if (coop.subMode === "tug" && Math.abs(coop.ropePos) >= tSteps) {
+        const rWinner = coop.ropePos <= -tSteps ? "p1" : "p2";
+        if (coop.tugBo3) {
+          coop.tugWins[rWinner] += 1;
+          if (coop.tugWins[rWinner] >= 2) {
+            spawnPartyConfetti(30);
+            finishCoopGame(rWinner);
+            return;
+          }
+          // Round won, proceed to next round automatically!
+          SFX.win();
+          const rwName = rWinner === "p1" ? `${coop.p1Icon || '🍮'} ${coop.p1Name}` : `${coop.p2Icon || '🐾'} ${coop.p2Name}`;
+          const nextRMsg = `🏆 第 ${coop.tugRound} 局 ${rwName} 獲勝（${coop.tugWins.p1} - ${coop.tugWins.p2}）！下一局馬上開始...`;
+          coop.locked = true;
+          if (isSplit) renderFaceToFaceSplit(nextRMsg);
+          else renderCoopState(nextRMsg);
+          setTimeout(() => {
+            if (!coop) return;
+            coop.tugRound += 1;
+            coop.ropePos = 0; coop.p1Streak = 0; coop.p2Streak = 0;
+            coop.wrongStreak = { 1: 0, 2: 0 }; coop.wrongTried = { 1: [], 2: [] };
+            coop.frozen = { 1: false, 2: false }; coop.freezeLeftMs = { 1: 0, 2: 0 };
+            [1, 2].forEach(p => { if (_coopFreezeTimers[p]) { clearInterval(_coopFreezeTimers[p]); _coopFreezeTimers[p] = null; } });
+            coop.lastBurstMsg = ""; coop.lastPullDir = 0; coop.idx += 1; coop.locked = false;
+            if (isSplit) renderFaceToFaceSplit(`🪢 第 ${coop.tugRound} 局開拉！`);
+            else renderCoopState(`🪢 第 ${coop.tugRound} 局開拉！`);
+          }, 1600);
+        } else {
+          spawnPartyConfetti(28);
+          finishCoopGame(rWinner);
+        }
+      } else {
+        coop.idx += 1; coop.wrongTried = { 1: [], 2: [] };
+        if (isSplit) renderFaceToFaceSplit(); else renderCoopState();
+      }
+    }, isSplit ? 460 : 650);
+  } else {
+    SFX.hit();
+    recordCoopWrong(coop.wrongList, q);
+    if (player === 1) coop.p1Streak = 0; else coop.p2Streak = 0;
+
+    if (coop.subMode === "tug" || coop.subMode === "vs") {
+      if (!coop.wrongStreak) coop.wrongStreak = { 1: 0, 2: 0 };
+      if (!coop.freezeLeftMs) coop.freezeLeftMs = { 1: 0, 2: 0 };
+      if (!coop.wrongTried) coop.wrongTried = { 1: [], 2: [] };
+      coop.wrongStreak[player] = (coop.wrongStreak[player] || 0) + 1;
+      if (!coop.wrongTried[player].includes(idx)) coop.wrongTried[player].push(idx);
+      const fMs = getEscalatingFreezeMs(coop.wrongStreak[player]);
+      const fSecStr = (fMs / 1000).toFixed(1);
+      const ws = coop.wrongStreak[player];
+      coop.frozen[player] = true;
+      coop.freezeLeftMs[player] = fMs;
+      const freezeNotice = ws >= 3
+        ? `🧊 ${pName} 連錯 ${ws} 次！大冰塊凍結 ${fSecStr} 秒！`
+        : (ws === 2 ? `❄️ ${pName} 連錯 2 次！冰凍加長至 ${fSecStr} 秒！` : `❄️ ${pName} 答錯冰凍 ${fSecStr} 秒！`);
+      if (isSplit) {
+        if (typeof window._updateSplitPlayerHalf === "function") window._updateSplitPlayerHalf(player, freezeNotice);
+        else renderFaceToFaceSplit(freezeNotice);
+      } else {
+        if (typeof window._updateSideBySidePlayer === "function") window._updateSideBySidePlayer(player, freezeNotice);
+        else renderCoopState(freezeNotice);
+      }
+      if (_coopFreezeTimers[player]) clearInterval(_coopFreezeTimers[player]);
+      _coopFreezeTimers[player] = setInterval(() => {
+        if (!coop) { clearInterval(_coopFreezeTimers[player]); _coopFreezeTimers[player] = null; return; }
+        if (coop.paused) return;
+        coop.freezeLeftMs[player] = Math.max(0, (coop.freezeLeftMs[player] || 0) - 100);
+        if (coop.freezeLeftMs[player] <= 0) {
+          clearInterval(_coopFreezeTimers[player]);
+          _coopFreezeTimers[player] = null;
+          coop.frozen[player] = false;
+          if (isSplit) {
+            if (typeof window._updateSplitPlayerHalf === "function") window._updateSplitPlayerHalf(player, "");
+            else renderFaceToFaceSplit();
+          } else {
+            if (typeof window._updateSideBySidePlayer === "function") window._updateSideBySidePlayer(player, "");
+            else renderCoopState();
+          }
+        } else {
+          const txt = formatFreezeBadgeText(coop.wrongStreak[player], coop.freezeLeftMs[player]);
+          const b1 = document.getElementById(`split-freeze-p${player}`);
+          if (b1) b1.textContent = txt;
+          const b2 = document.getElementById(`split-freeze-q-p${player}`);
+          if (b2) b2.textContent = txt;
+          const b3 = document.getElementById(`coop-p${player}-turn`);
+          if (b3) b3.textContent = txt;
+        }
+      }, 100);
+    } else {
+      coop.teamCombo = 0;
+      const fb = document.getElementById("coop-feedback");
+      if (fb) fb.textContent = `❌ ${pName} 答錯囉！正確答案是「${q.opts[q.ans]}」`;
+      if (coop.subMode === "boss") { coop.turn = coop.turn === 1 ? 2 : 1; setTimeout(() => { if (coop) renderCoopState(); }, 650); }
+    }
+  }
+}
+
+function checkTerritoryWinner(board) {
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for (const [a,b,c] of lines) if (board[a] && board[a] === board[b] && board[b] === board[c]) return board[a];
+  if (board.every(x => x !== 0)) {
+    const c1 = board.filter(x => x === 1).length;
+    const c2 = board.filter(x => x === 2).length;
+    return c1 > c2 ? 1 : (c2 > c1 ? 2 : 3);
+  }
+  return 0;
+}
+
+function renderTerritoryLocal(msg = "") {
+  if (!coop) return;
+  const dyn = document.getElementById("coop-dynamic-arena");
+  if (!dyn) return;
+  const fc = getCoopFontClasses();
+  const p1Cnt = coop.board.filter(x => x === 1).length;
+  const p2Cnt = coop.board.filter(x => x === 2).length;
+  document.getElementById("coop-p1-score").textContent = `${p1Cnt} 格｜🎟️×${coop.stealsLeft[1]}`;
+  document.getElementById("coop-p2-score").textContent = `${p2Cnt} 格｜🎟️×${coop.stealsLeft[2]}`;
+  document.getElementById("coop-center-label").textContent = `輪到 ${coop.turn === 1 ? '🍮 ' + coop.p1Name : '🐾 ' + coop.p2Name}`;
+  document.getElementById("coop-boss-bar").style.width = `${Math.round(((p1Cnt + p2Cnt) / 9) * 100)}%`;
+
+  const curName = coop.turn === 1 ? coop.p1Name : coop.p2Name;
+  const labels = ["A", "B", "C", "D"];
+
+  let qBoxHtml = "";
+  if (coop.activeTile !== null && coop.activeQ) {
+    const q = coop.activeQ;
+    qBoxHtml = `
+      <div class="p-3.5 rounded-2xl bg-white border-2 ${coop.activeTileIsSteal ? 'border-rose-400 bg-rose-50/40' : 'border-emerald-300'} space-y-2.5">
+        <div class="flex items-center justify-between text-xs font-black">
+          <span class="px-2 py-0.5 rounded-full ${coop.activeTileIsSteal ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'}">
+            ${coop.activeTileIsSteal ? '⚔️ 搶地英雄題！答對奪下並上鎖' : '🏁 佔領空地挑戰'}
+          </span>
+          <span class="text-stone-500">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</span>
+        </div>
+        <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+        <div class="grid grid-cols-2 gap-2">
+          ${q.shuffledOpts.map((opt, i) => `
+            <button data-terr-ans="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-pink-200 hover:bg-pink-50 text-left font-black">${labels[i]}. ${escapeHtmlSafe(opt)}</button>
+          `).join("")}
+        </div>
+      </div>`;
+  }
+
+  dyn.innerHTML = `
+    <div class="text-center text-xs sm:text-sm font-black ${coop.turn === 1 ? 'text-amber-800 bg-amber-100 border-amber-300' : 'text-sky-800 bg-sky-100 border-sky-300'} border-2 rounded-2xl py-2 px-3">
+      ${msg || `👉 輪到 ${escapeHtmlSafe(curName)}！點空地佔領，或點對手未上鎖格子搶地（剩 ${coop.stealsLeft[coop.turn]} 張搶地券）`}
+    </div>
+    <div class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
+      ${(() => {
+        const threats = getTerritoryThreatSet(coop.board);
+        return coop.board.map((owner, idx) => {
+          const locked = coop.locks[idx];
+          const bonus = coop.bonusTiles[idx];
+          const isSel = coop.activeTile === idx;
+          const isThreat = threats.has(idx) && !locked;
+          const justStamped = coop.lastClaimedTile === idx;
+          const canTapEmpty = owner === 0 && coop.activeTile === null;
+          const canTapSteal = owner !== 0 && owner !== coop.turn && !locked && coop.stealsLeft[coop.turn] > 0 && coop.activeTile === null;
+          const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : "bg-white border-stone-300 text-stone-600 hover:bg-emerald-50");
+          const badge = owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (bonus === "extra" ? "⚡" : `${idx + 1}`)));
+          const subTxt = owner === 0 ? (bonus === "shield" ? "守護盾格" : (bonus === "extra" ? "再來一回" : "空地")) : (locked ? "🔒 已鎖定" : (canTapSteal ? "⚔️ 可搶地" : (owner === 1 ? coop.p1Name : coop.p2Name)));
+          return `<button data-terr-tile="${idx}" ${(!canTapEmpty && !canTapSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${cls} ${isSel ? 'ring-4 ring-pink-400 scale-105' : ''} ${isThreat ? 'terr-listen-glow' : ''} ${justStamped ? 'terr-stamp-pop' : ''} ${(!canTapEmpty && !canTapSteal && !isSel) ? 'opacity-80' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow">⚠️聽牌</span>' : ''}<span class="text-2xl leading-none">${badge}</span><span class="text-[10px] font-black truncate max-w-[78px]">${escapeHtmlSafe(subTxt)}</span></button>`;
+        }).join("");
+      })()}
+    </div>
+    ${qBoxHtml}`;
+
+  dyn.querySelectorAll("button[data-terr-tile]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!coop || coop.activeTile !== null) return;
+      SFX.click();
+      const tidx = Number(btn.dataset.terrTile);
+      const isSteal = coop.board[tidx] !== 0;
+      coop.activeTile = tidx; coop.activeTileIsSteal = isSteal;
+      coop.activeQ = isSteal ? coop.heroPool[coop.heroIdx++ % coop.heroPool.length] : coop.pool[coop.idx++ % coop.pool.length];
+      renderTerritoryLocal();
+    });
+  });
+
+  dyn.querySelectorAll("button[data-terr-ans]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!coop || coop.activeTile === null || !coop.activeQ) return;
+      const choice = Number(btn.dataset.terrAns);
+      const q = coop.activeQ; const tidx = coop.activeTile; const isSteal = coop.activeTileIsSteal;
+      const cur = coop.turn; const curNm = cur === 1 ? coop.p1Name : coop.p2Name;
+      coop.activeTile = null; coop.activeQ = null;
+      if (isSteal) coop.stealsLeft[cur] = Math.max(0, coop.stealsLeft[cur] - 1);
+
+      let feedback = ""; let keepTurn = false;
+      if (choice === q.correctIdx) {
+        SFX.stamp();
+        if (cur === 1) coop.p1 += 1; else coop.p2 += 1;
+        coop.board[tidx] = cur;
+        coop.lastClaimedTile = tidx;
+        if (isSteal || coop.bonusTiles[tidx] === "shield") coop.locks[tidx] = true;
+        if (coop.bonusTiles[tidx] === "extra" && !isSteal) { keepTurn = true; delete coop.bonusTiles[tidx]; feedback = `⚡ ${curNm} 觸發「再來一回合」！`; }
+        else if (isSteal) { SFX.win(); feedback = `⚔️ ${curNm} 搶地成功並永久上鎖 🔒！`; }
+        else if (coop.bonusTiles[tidx] === "shield") feedback = `🛡️ ${curNm} 佔領守護盾格，直接上鎖 🔒！`;
+        else feedback = `🎉 ${curNm} 成功佔領地盤！`;
+      } else {
+        SFX.hit(); recordCoopWrong(coop.wrongList, q);
+        if (isSteal) { coop.locks[tidx] = true; feedback = `🛡️ ${curNm} 搶地失敗（正解：${q.opts[q.ans]}），該格上鎖 🔒！`; }
+        else feedback = `❌ ${curNm} 答錯了（正解：${q.opts[q.ans]}），換對手！`;
+      }
+
+      const winCode = checkTerritoryWinner(coop.board);
+      if (winCode) { setTimeout(() => finishCoopGame(winCode === 1 ? "p1" : (winCode === 2 ? "p2" : "draw")), 500); return; }
+      if (!keepTurn) coop.turn = cur === 1 ? 2 : 1;
+      renderTerritoryLocal(feedback);
+    });
+  });
+}
+
+function startBombLocalTimer() {
+  if (coop.timerId) clearInterval(coop.timerId);
+  coop.timerId = setInterval(() => {
+    if (!coop || coop.paused) return;
+    coop.timeLeft -= 1;
+    if (coop.timeLeft <= 4 && coop.timeLeft > 0) SFX.click();
+    const tb = document.getElementById("coop-timer-box");
+    if (tb) tb.textContent = `💣 ${coop.timeLeft} 秒`;
+    const bEl = document.getElementById("bomb-fuse-num");
+    if (bEl) bEl.textContent = `💣 ${coop.timeLeft} 秒`;
+    const fBar = document.getElementById("bomb-fuse-bar");
+    if (fBar) fBar.style.width = `${Math.max(0, Math.round((coop.timeLeft / (coop.bombMaxTime || 12)) * 100))}%`;
+    if (coop.timeLeft <= 0) { SFX.hit(); finishCoopGame("bomb_boom"); }
+  }, 1000);
+}
+
+function renderBombLocal(msg = "") {
+  if (!coop) return;
+  const dyn = document.getElementById("coop-dynamic-arena");
+  if (!dyn) return;
+  const q = coop.pool[coop.idx % coop.pool.length];
+  const fc = getCoopFontClasses();
+  const labels = ["A", "B", "C", "D"];
+  const urgent = coop.timeLeft <= 4;
+  const fusePct = Math.max(0, Math.round((coop.timeLeft / (coop.bombMaxTime || 12)) * 100));
+
+  document.getElementById("coop-p1-score").textContent = `${coop.p1} 次傳遞`;
+  document.getElementById("coop-p2-score").textContent = `${coop.p2} 次傳遞`;
+  document.getElementById("coop-center-label").textContent = `💣 接力進度 ${coop.bombPasses} / ${coop.bombGoal}`;
+  document.getElementById("coop-boss-bar").style.width = `${Math.min(100, Math.round((coop.bombPasses / coop.bombGoal) * 100))}%`;
+  document.getElementById("coop-timer-box").textContent = `💣 ${coop.timeLeft} 秒`;
+
+  const beatCls = coop.timeLeft <= 3 ? "bomb-beat-panic" : (coop.timeLeft <= 6 ? "bomb-beat-mid" : "bomb-beat-slow");
+  const canCheerLocal = coop.bombCheerUsedPass !== coop.bombPasses;
+  const waitName = coop.turn === 1 ? `${coop.p2Icon || '🐾'} ${coop.p2Name}` : `${coop.p1Icon || '🍮'} ${coop.p1Name}`;
+  dyn.innerHTML = `
+    <div class="p-3 rounded-2xl border-2 ${urgent ? 'bg-rose-100 border-rose-400' : 'bg-orange-50 border-orange-300'} space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-sm font-black text-orange-950">
+          <span class="text-2xl ${coop.bombJustPassed ? 'bomb-fly-pass' : beatCls}">${coop.timeLeft <= 3 ? '💥' : '💣'}</span>
+          <span>炸彈在 <span class="text-rose-600">${coop.turn === 1 ? (coop.p1Icon || '🍮') + ' ' + escapeHtmlSafe(coop.p1Name) : (coop.p2Icon || '🐾') + ' ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</span>
+        </div>
+        <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600 scale-110 animate-pulse' : 'bg-rose-500'} text-white text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
+      </div>
+      <div class="h-3 rounded-full bg-white overflow-hidden border border-orange-300"><div id="bomb-fuse-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-500" style="width:${fusePct}%"></div></div>
+      <button id="btn-local-bomb-cheer" ${!canCheerLocal ? "disabled" : ""} class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canCheerLocal ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs' : 'bg-stone-200 text-stone-500'}">
+        ${canCheerLocal ? `📣 ${escapeHtmlSafe(waitName)} 點此加油！（幫引信 +1 秒）` : '✅ 本次傳遞已加油過囉！'}
+      </button>
+    </div>
+    <div class="p-3.5 rounded-2xl bg-white border-2 border-orange-200 space-y-2.5 text-center">
+      <div class="text-xs font-bold text-orange-700">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '拆彈題')}</div>
+      <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+      ${msg ? `<div class="text-xs font-black text-rose-600">${escapeHtmlSafe(msg)}</div>` : ""}
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        ${q.shuffledOpts.map((opt, i) => `
+          <button data-bomb-ans="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-amber-50/70 hover:bg-amber-100 border-2 border-amber-300 text-left font-black text-stone-800">${labels[i]}. ${escapeHtmlSafe(opt)}</button>
+        `).join("")}
+      </div>
+    </div>`;
+
+  coop.bombJustPassed = false;
+  const lCheerBtn = document.getElementById("btn-local-bomb-cheer");
+  if (lCheerBtn && canCheerLocal) {
+    lCheerBtn.addEventListener("click", () => {
+      if (!coop || coop.bombCheerUsedPass === coop.bombPasses) return;
+      SFX.petBoop();
+      coop.bombCheerUsedPass = coop.bombPasses;
+      coop.timeLeft = Math.min((coop.bombMaxTime || 12) + 2, coop.timeLeft + 1);
+      renderBombLocal(`📣 ${waitName} 熱血加油！引信 +1 秒！`);
+    });
+  }
+  dyn.querySelectorAll("button[data-bomb-ans]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!coop) return;
+      const choice = Number(btn.dataset.bombAns);
+      if (choice === q.correctIdx) {
+        SFX.bombPass();
+        if (coop.turn === 1) coop.p1 += 1; else coop.p2 += 1;
+        coop.bombPasses += 1;
+        if (coop.bombPasses >= coop.bombGoal) { spawnPartyConfetti(28); finishCoopGame("bomb_clear"); return; }
+        coop.turn = coop.turn === 1 ? 2 : 1;
+        coop.bombMaxTime = Math.max(8, 12 - Math.floor(coop.bombPasses / 3));
+        coop.timeLeft = coop.bombMaxTime;
+        coop.bombJustPassed = true;
+        coop.idx += 1;
+        renderBombLocal(`🚀 拋傳成功！剩餘 ${coop.bombGoal - coop.bombPasses} 次拆彈！`);
+      } else {
+        SFX.hit(); recordCoopWrong(coop.wrongList, q);
+        coop.timeLeft = Math.max(1, coop.timeLeft - 2);
+        coop.idx += 1;
+        renderBombLocal(`❌ 答錯扣 2 秒！（正解：${q.opts[q.ans]}）快看下一題！`);
+      }
+    });
+  });
+}
+
+function finishCoopGame(outcome = "") {
+  if (!coop) return;
+  const st = coop;
+  cleanupCoopAndOnline();
+  coop = null;
+  SFX.win();
+
+  const isHighTier = (st.subMode === "territory" || st.subMode === "boss");
+  const isTugBo3 = (st.subMode === "tug" && st.tugBo3);
+  const baseStars = isHighTier ? 40 : (isTugBo3 ? 35 : 30);
+  const baseExp = isHighTier ? 60 : (isTugBo3 ? 55 : 45);
+  const baseBond = isHighTier ? 6 : 5;
+  let winBonus = 0; let headline = "🎊 雙人派對完成！";
+
+  if (st.subMode === "boss") { winBonus = 10; headline = "🏆 雙人協力擊敗 1,800 HP 彩虹水晶龍！"; }
+  else if (st.subMode === "bomb") {
+    if (outcome === "bomb_clear") { winBonus = 10; headline = `🎉 成功接力 ${st.bombGoal} 次，完美拆彈！`; }
+    else headline = `💥 炸彈引爆了！合力撐過 ${st.bombPasses} 次接力！`;
+  } else if (st.subMode === "territory") {
+    if (outcome === "p1") { winBonus = 10; headline = `👑 🍮 ${escapeHtmlSafe(st.p1Name)} 奪地大獲全勝！`; }
+    else if (outcome === "p2") { winBonus = 10; headline = `👑 🐾 ${escapeHtmlSafe(st.p2Name)} 奪地大獲全勝！`; }
+    else headline = "🤝 勢均力敵！平手各得雙倍默契！";
+  } else if (st.subMode === "tug") {
+    winBonus = isTugBo3 ? 15 : 10;
+    const wNm = outcome === "p1" ? `${st.p1Icon || '🍮'} ${escapeHtmlSafe(st.p1Name)}` : `${st.p2Icon || '🐾'} ${escapeHtmlSafe(st.p2Name)}`;
+    headline = isTugBo3
+      ? `🏆 ${wNm} 奪得 3戰2勝 拔河總冠軍！（${st.tugWins.p1} : ${st.tugWins.p2}）`
+      : `🪢 ${wNm} 拔河大獲全勝！`;
+  } else {
+    if (st.p1 > st.p2) { winBonus = 10; headline = `⚡ 🍮 ${escapeHtmlSafe(st.p1Name)} 搶答稱王！`; }
+    else if (st.p2 > st.p1) { winBonus = 10; headline = `⚡ 🐾 ${escapeHtmlSafe(st.p2Name)} 搶答稱王！`; }
+    else headline = "🤝 平手！雙人默契滿分！";
+  }
+
+  const totalLocalHits = (st.p1 || 0) + (st.p2 || 0);
+  let rew;
+  if (totalLocalHits <= 0) {
+    rew = { stars: 5, wasFullQuota: true, leftAfter: getCoopDailyQuotaLeft(), consolation: true };
+  } else {
+    rew = consumeCoopDailyReward(baseStars + winBonus);
+    if (typeof addPetEggProgress === "function") addPetEggProgress(2);
+    state.totalCorrect = (state.totalCorrect || 0) + Math.min(15, totalLocalHits);
+  }
+  state.stars += rew.stars;
+  const coopExp = grantExp(totalLocalHits > 0 ? baseExp : 10);
+  state.bondExp = (state.bondExp || 0) + (totalLocalHits > 0 ? baseBond : 1);
+  state.coopPlays = (state.coopPlays || 0) + 1;
+  saveState();
+  renderHUD();
+
+  showModal("🎊 雙人派對結算", `
+    <div class="text-center space-y-3 py-1">
+      <div class="text-xl sm:text-2xl font-black text-pink-600">${headline}</div>
+      <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(st.p1Name)}：${st.p1} 題 ｜ 🐾 ${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</p>
+      <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
+        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${baseBond} 默契
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+      </div>
+      ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
+      ${buildWrongReviewHtml(st.wrongList)}
+      <div class="space-y-2 pt-1">
+        <button id="btn-coop-again" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm shadow">🔄 再玩一場（同玩法）</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-coop-hub" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-black text-xs sm:text-sm">🎮 雙人派對中心</button>
+          <button id="btn-coop-done" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 font-black text-xs sm:text-sm">🗺️ 返回冒險地圖</button>
+        </div>
+      </div>
+    </div>
+  `, false, { lockClose: true });
+
+  bindSaveWrongsBtn(st.wrongList);
+  document.getElementById("btn-coop-again").addEventListener("click", () => {
+    SFX.click(); closeModal(true);
+    if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest()) return;
+    startCoopGame(st.subMode);
+  });
+  document.getElementById("btn-coop-hub").addEventListener("click", () => {
+    SFX.click(); closeModal(true); backToMap();
+    if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest()) return;
+    openCoopLauncher("local");
+  });
+  document.getElementById("btn-coop-done").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); });
+}
+
+// =========================================================================
+// PART B: PERSISTENT FIREBASE RTDB PARTY ROOM (CHAT + LIVE SWITCH + 6 MODES)
+// =========================================================================
+async function fbReq(method, path, body = null) {
+  const url = `${FIREBASE_RTDB_URL}/${path}.json`;
+  const opts = { method, headers: { "Content-Type": "application/json" } };
+  if (body !== null) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  if (!res.ok) throw new Error("Firebase HTTP " + res.status);
+  return await res.json();
+}
+
+function setOnlineStatusMsg(txt) {
+  const el = document.getElementById("ol-status-msg");
+  if (el) el.textContent = txt;
+}
+
+function genSeededMathProblem(rng, gradeNum) {
+  const g = Number(gradeNum) || 3;
+  const opPick = rng();
+  let a, b, expr, ans;
+  if (g <= 1) {
+    if (opPick < 0.55) { a = 2 + Math.floor(rng() * 10); b = 1 + Math.floor(rng() * Math.max(1, Math.min(9, 20 - a))); expr = `${a} + ${b}`; ans = a + b; }
+    else { a = 5 + Math.floor(rng() * 14); b = 1 + Math.floor(rng() * Math.max(1, a - 1)); expr = `${a} − ${b}`; ans = a - b; }
+  } else if (g === 2) {
+    if (opPick < 0.55) { a = 10 + Math.floor(rng() * 45); b = 5 + Math.floor(rng() * Math.max(1, Math.min(40, 99 - a))); expr = `${a} + ${b}`; ans = a + b; }
+    else { a = 20 + Math.floor(rng() * 65); b = 5 + Math.floor(rng() * Math.max(1, a - 10)); expr = `${a} − ${b}`; ans = a - b; }
+  } else if (g <= 4) {
+    if (opPick < 0.35) { a = 15 + Math.floor(rng() * 80); b = 12 + Math.floor(rng() * 75); expr = `${a} + ${b}`; ans = a + b; }
+    else if (opPick < 0.65) { a = 35 + Math.floor(rng() * 90); b = 10 + Math.floor(rng() * (a - 12)); expr = `${a} − ${b}`; ans = a - b; }
+    else { a = 3 + Math.floor(rng() * 9); b = 4 + Math.floor(rng() * 12); expr = `${a} × ${b}`; ans = a * b; }
+  } else {
+    if (opPick < 0.35) { a = 12 + Math.floor(rng() * 25); b = 4 + Math.floor(rng() * 12); expr = `${a} × ${b}`; ans = a * b; }
+    else if (opPick < 0.65) { b = 3 + Math.floor(rng() * 9); ans = 6 + Math.floor(rng() * 18); a = b * ans; expr = `${a} ÷ ${b}`; }
+    else { a = 120 + Math.floor(rng() * 250); b = 45 + Math.floor(rng() * 180); expr = `${a} + ${b}`; ans = a + b; }
+  }
+  return { expr, ans };
+}
+
+function getOnlineClientId() {
+  try {
+    let cid = localStorage.getItem("sanrio_rpg_client_id");
+    if (!cid) {
+      cid = "c_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem("sanrio_rpg_client_id", cid);
+    }
+    return cid;
+  } catch (e) {
+    return "c_mem_" + Math.random().toString(36).slice(2, 8);
+  }
+}
+
+function startOnlineHeartbeat(code, role) {
+  if (!onlineRoom) return;
+  if (onlineRoom.heartbeatId) { clearInterval(onlineRoom.heartbeatId); onlineRoom.heartbeatId = null; }
+  const hbKey = role === "host" ? "hostHeartbeat" : "guestHeartbeat";
+  const beat = () => {
+    if (!onlineRoom || onlineRoom.code !== code || onlineRoom.finished) return;
+    fbReq("PATCH", `rooms/${code}`, { [hbKey]: Date.now() }).catch(() => {});
+  };
+  beat();
+  onlineRoom.heartbeatId = setInterval(beat, 5000);
+}
+
+function buildFreshRoundFields(roundId) {
+  const seed = Math.floor(Math.random() * 900000) + 100000;
+  const rng = mulberry32(seed);
+  const bonusIdxs = seededShuffle([0,1,2,3,4,5,6,7,8], rng).slice(0, 2);
+  const bonusTiles = {};
+  bonusTiles[bonusIdxs[0]] = "shield";
+  bonusTiles[bonusIdxs[1]] = "mystery";
+  const firstTurn = Math.random() < 0.5 ? "host" : "guest";
+  return {
+    roundId,
+    seed,
+    turn: firstTurn,
+    turnToken: 1,
+    activeTile: -1,
+    ropePos: 0,
+    bossHp: 2000,
+    bossMaxHp: 2000,
+    teamCombo: 0,
+    shieldActive: false,
+    shieldHostHit: false,
+    shieldGuestHit: false,
+    shieldDone: false,
+    qIdx: 0,
+    heroIdx: 0,
+    board: [0,0,0,0,0,0,0,0,0],
+    locks: [false,false,false,false,false,false,false,false,false],
+    bonusTiles,
+    stealsHost: firstTurn === "host" ? 2 : 3,
+    stealsGuest: firstTurn === "guest" ? 2 : 3,
+    bombPasses: 0,
+    bombGoal: 12,
+    cheerBonus: 0,
+    cheerUsedToken: 0,
+    restNotice: ""
+  };
+}
+
+async function createOnlineRoom(mode, subject, sameQ, nick, pwd) {
+  setOnlineStatusMsg("⏳ 正在建立連線房間...");
+  try {
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    const roomData = {
+      code,
+      pwd: pwd || "",
+      mode,
+      subject,
+      sameQ: !!sameQ,
+      grade: CLOUD_GRADE,
+      status: "waiting", // waiting | readying | countdown | playing | finished
+      createdAt: Date.now(),
+      hostUid: getOnlineClientId(),
+      hostHeartbeat: Date.now(),
+      guestUid: "",
+      guestHeartbeat: 0,
+      host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.hero || "purin", score: 0, ready: false },
+      guest: null,
+      chat: [],
+      sticker: null,
+      lastMsg: "等待好友加入房間...",
+      ...buildFreshRoundFields(1)
+    };
+    await fbReq("PUT", `rooms/${code}`, roomData);
+    _lastOnlineRoomCode = code;
+    enterOnlineReadyRoom(code, "host", roomData);
+  } catch (err) {
+    setOnlineStatusMsg("❌ 建立房間失敗，請確認網路連線或 Firebase 規則設定。");
+  }
+}
+
+async function joinOnlineRoom(code, nick, pwd) {
+  if (!code || code.length !== 4) { setOnlineStatusMsg("⚠️ 請輸入 4 位數字房號！"); return; }
+  setOnlineStatusMsg("⏳ 正在連線查詢房間...");
+  try {
+    const data = await fbReq("GET", `rooms/${code}`);
+    if (!data || !data.code) { setOnlineStatusMsg("❌ 找不到這個房號，請確認有沒有打錯喔！"); return; }
+    if (Date.now() - (data.createdAt || 0) > 2 * 60 * 60 * 1000) { setOnlineStatusMsg("⚠️ 這個房間已過期，請房主重新建立新房！"); return; }
+    const myUid = getOnlineClientId();
+    if (data.pwd && data.pwd !== (pwd || "")) { setOnlineStatusMsg("🔒 房間密碼不正確，請輸入房主設定的密碼！"); return; }
+    if (data.status !== "waiting") {
+      // Scheme A: Same-device / same-nickname seamless reconnect!
+      let rejoinRole = null;
+      if (data.hostUid === myUid || (data.host && data.host.name === nick && data.status !== "finished")) rejoinRole = "host";
+      else if (data.guestUid === myUid || (data.guest && data.guest.name === nick && data.status !== "finished")) rejoinRole = "guest";
+      if (rejoinRole && data.status !== "finished") {
+        const hbKey = rejoinRole === "host" ? "hostHeartbeat" : "guestHeartbeat";
+        const uidKey = rejoinRole === "host" ? "hostUid" : "guestUid";
+        const rPatch = { [hbKey]: Date.now(), [uidKey]: myUid };
+        await fbReq("PATCH", `rooms/${code}`, rPatch).catch(() => {});
+        _lastOnlineRoomCode = code;
+        const merged = { ...data, ...rPatch };
+        if (merged.status === "playing") {
+          closeModal(true);
+          startOnlineMatch(code, rejoinRole, merged, true);
+        } else {
+          enterOnlineReadyRoom(code, rejoinRole, merged);
+        }
+        return;
+      }
+      setOnlineStatusMsg("⚠️ 這個房間已經有人加入或開戰囉！");
+      return;
+    }
+    const patch = {
+      guestUid: myUid,
+      guestHeartbeat: Date.now(),
+      guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.hero || "pochacco", score: 0, ready: false },
+      status: "readying",
+      lastMsg: `🎉 ${nick} 已進房！請雙方按下「我準備好了」！`
+    };
+    await fbReq("PATCH", `rooms/${code}`, patch);
+    _lastOnlineRoomCode = code;
+    enterOnlineReadyRoom(code, "guest", { ...data, ...patch });
+  } catch (err) {
+    setOnlineStatusMsg("❌ 加入房間失敗，請檢查網路狀態。");
+  }
+}
+
+function subscribeOnlineRoom(code, onData) {
+  if (!onlineRoom) return;
+  if (onlineRoom.es) { try { onlineRoom.es.close(); } catch (e) {} onlineRoom.es = null; }
+  if (onlineRoom.pollId) { clearInterval(onlineRoom.pollId); onlineRoom.pollId = null; }
+
+  const applySnap = (snap) => {
+    if (!onlineRoom) return;
+    onlineRoom.data = snap;
+    onData(snap);
+  };
+
+  if (typeof EventSource !== "undefined") {
+    try {
+      const es = new EventSource(`${FIREBASE_RTDB_URL}/rooms/${code}.json`);
+      es.addEventListener("put", (e) => {
+        try {
+          const p = JSON.parse(e.data);
+          if (p.path === "/") applySnap(p.data);
+          else fbReq("GET", `rooms/${code}`).then(applySnap).catch(() => {});
+        } catch (err) {}
+      });
+      es.addEventListener("patch", () => {
+        fbReq("GET", `rooms/${code}`).then(applySnap).catch(() => {});
+      });
+      onlineRoom.es = es;
+    } catch (err) {}
+  }
+
+  onlineRoom.pollId = setInterval(() => {
+    if (!onlineRoom) return;
+    fbReq("GET", `rooms/${code}`).then(applySnap).catch(() => {});
+  }, 1800);
+}
+
+// Room Chat Sender (rate-limited 1s, max 30 chars, keeps last 15 messages)
+let _lastChatSendTs = 0;
+async function sendRoomChatMsg(code, role, text) {
+  const clean = String(text || "").trim().slice(0, 30);
+  if (!clean || !onlineRoom || !onlineRoom.data) return;
+  const now = Date.now();
+  if (now - _lastChatSendTs < 900) return;
+  _lastChatSendTs = now;
+  const me = onlineRoom.data[role] || { name: role === "host" ? "房主" : "好友" };
+  const prev = Array.isArray(onlineRoom.data.chat) ? onlineRoom.data.chat : [];
+  const nextChat = [...prev, { id: now, role, from: me.name || "玩家", text: clean, ts: now }].slice(-15);
+  onlineRoom.data.chat = nextChat;
+  updateChatListDom(nextChat, role);
+  await fbReq("PATCH", `rooms/${code}`, { chat: nextChat }).catch(() => {});
+}
+
+function updateChatListDom(chatArr, myRole) {
+  const listEl = document.getElementById("ol-chat-list");
+  if (!listEl) return;
+  const arr = Array.isArray(chatArr) ? chatArr : [];
+  const expanded = !!(onlineRoom && onlineRoom._chatExpanded);
+  listEl.className = `${expanded ? "h-60" : "h-32"} overflow-y-auto space-y-2 p-2 rounded-xl bg-white/90 border border-indigo-100 transition-all`;
+  if (!arr.length) {
+    listEl.innerHTML = `<div class="text-center text-xs sm:text-sm text-stone-400 py-3 font-bold">💬 還沒有對話，跟對方打聲招呼或討論要玩哪款遊戲吧！</div>`;
+    return;
+  }
+  const lastMsg = arr[arr.length - 1];
+  if (onlineRoom && lastMsg && lastMsg.role !== myRole && lastMsg.ts && lastMsg.ts !== onlineRoom._lastOppChatTs) {
+    const hadPrev = typeof onlineRoom._lastOppChatTs === "number";
+    onlineRoom._lastOppChatTs = lastMsg.ts;
+    if (hadPrev) {
+      SFX.click();
+      const nb = document.getElementById("ol-chat-new-badge");
+      if (nb) {
+        nb.classList.remove("hidden");
+        clearTimeout(nb._t);
+        nb._t = setTimeout(() => { if (nb) nb.classList.add("hidden"); }, 3500);
+      }
+    }
+  }
+  const heroIconOf = (r) => {
+    const hId = onlineRoom && onlineRoom.data && onlineRoom.data[r] && onlineRoom.data[r].hero;
+    return hId === "cinnamon" ? "☁️" : (hId === "pochacco" ? "🐾" : "🍮");
+  };
+  const fmtT = (ts) => {
+    if (!ts) return "";
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  };
+  listEl.innerHTML = arr.map((m, idx) => {
+    const isMe = m.role === myRole;
+    const tStr = fmtT(m.ts);
+    return `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-0.5">
+      ${!isMe ? `<div class="text-[11px] font-black text-indigo-700 px-1">${heroIconOf(m.role)} ${escapeHtmlSafe(m.from)}${tStr ? ` <span class="text-stone-400 font-bold">${tStr}</span>` : ""}</div>` : ""}
+      <div class="flex items-end gap-1 max-w-[88%]">
+        <div class="px-3 py-1.5 rounded-2xl ${expanded ? "text-base" : "text-sm sm:text-base"} leading-snug font-bold break-words ${isMe ? 'bg-indigo-500 text-white' : 'bg-indigo-50/90 border border-indigo-200 text-stone-800'}">
+          ${escapeHtmlSafe(m.text)}
+        </div>
+        ${!isMe ? `<button type="button" data-chat-speak="${idx}" title="唸出訊息" class="ol-chat-speak-btn shrink-0 w-7 h-7 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-800 text-xs flex items-center justify-center">🔊</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  listEl.querySelectorAll(".ol-chat-speak-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const item = arr[Number(btn.dataset.chatSpeak)];
+      if (item && item.text) speakText(item.text);
+    });
+  });
+  listEl.scrollTop = listEl.scrollHeight;
+}
+
+function buildMiniChatBoxHtml() {
+  const quickMsgs = ["👋 哈囉！", "🎉 我準備好了", "👏 好厲害", "🔥 再來一局", "🎮 換個遊戲", "⏳ 等我一下"];
+  const expanded = !!(onlineRoom && onlineRoom._chatExpanded);
+  return `
+    <div class="p-2.5 rounded-2xl bg-indigo-50/80 border-2 border-indigo-200 space-y-2 text-left">
+      <div class="flex items-center justify-between gap-2 text-xs font-black text-indigo-900">
+        <div class="flex items-center gap-1.5">
+          <span>💬 房間即時聊天室</span>
+          <span id="ol-chat-new-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] animate-bounce">✨ 新訊息!</span>
+        </div>
+        <button id="btn-ol-chat-expand" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-indigo-300 text-indigo-800 text-[11px] font-black whitespace-nowrap">
+          ${expanded ? "⤡ 收合" : "⤢ 展開大字"}
+        </button>
+      </div>
+      <div id="ol-chat-list" class="${expanded ? "h-60" : "h-32"} overflow-y-auto space-y-2 p-2 rounded-xl bg-white/90 border border-indigo-100"></div>
+      <div class="flex flex-wrap gap-1.5">
+        ${quickMsgs.map(q => `<button type="button" data-qchat="${q}" class="ol-qchat-btn sanrio-btn px-2.5 py-1 rounded-full bg-white border border-indigo-200 hover:bg-indigo-100 text-xs font-black text-indigo-800">${q}</button>`).join("")}
+      </div>
+      <div class="flex gap-1.5 items-center">
+        <input id="ol-chat-input" type="text" maxlength="30" placeholder="輸入訊息（最多30字）..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-indigo-300 text-base font-bold text-stone-800 outline-none" />
+        <button id="btn-ol-chat-send" type="button" class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-black">送出</button>
+      </div>
+    </div>`;
+}
+
+function bindMiniChatBox(code, role, initialChat) {
+  updateChatListDom(initialChat, role);
+  let lastSendTs = 0;
+  const sendTextSafe = (txt) => {
+    const now = Date.now();
+    if (!txt || now - lastSendTs < 400) return;
+    lastSendTs = now;
+    SFX.click();
+    sendRoomChatMsg(code, role, txt);
+  };
+  const sendNow = () => {
+    const inp = document.getElementById("ol-chat-input");
+    if (!inp || !inp.value.trim()) return;
+    const txt = inp.value.trim();
+    inp.value = "";
+    sendTextSafe(txt);
+  };
+  const sBtn = document.getElementById("btn-ol-chat-send");
+  if (sBtn) sBtn.addEventListener("click", sendNow);
+  const inp = document.getElementById("ol-chat-input");
+  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sendNow(); });
+  document.querySelectorAll(".ol-qchat-btn").forEach(b => b.addEventListener("click", () => {
+    sendTextSafe(b.dataset.qchat);
+  }));
+  const expBtn = document.getElementById("btn-ol-chat-expand");
+  if (expBtn) expBtn.addEventListener("click", () => {
+    SFX.click();
+    if (onlineRoom) {
+      onlineRoom._chatExpanded = !onlineRoom._chatExpanded;
+      expBtn.textContent = onlineRoom._chatExpanded ? "⤡ 收合" : "⤢ 展開大字";
+      updateChatListDom((onlineRoom.data && onlineRoom.data.chat) || initialChat, role);
+    }
+  });
+}
+
+// --- READY ROOM (Auto-Arbitration + Local 3-2-1 + Live Game Switcher + Room Chat) ---
+function enterOnlineReadyRoom(code, role, data) {
+  cleanupCoopAndOnline();
+  onlineRoom = {
+    code, role, data,
+    es: null, pollId: null, timerId: null, cdTimerId: null, freezeTimer: null,
+    started: false, finished: false, wrongList: [],
+    _lastReadySig: "", _lastChatLen: (Array.isArray(data.chat) ? data.chat.length : 0),
+    _bothReadySeenAt: 0
+  };
+
+  const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
+
+  const getReadySig = (d) => JSON.stringify([
+    d.status, d.roundId, d.mode, d.subject, d.sameQ, d.restNotice || "",
+    d.host ? [d.host.name, d.host.title || "", d.host.hero, !!d.host.ready] : null,
+    d.guest ? [d.guest.name, d.guest.title || "", d.guest.hero, !!d.guest.ready] : null
+  ]);
+
+  const renderReadyUI = (d, force = false) => {
+    if (!onlineRoom || onlineRoom.started) return;
+    const sig = getReadySig(d);
+    const chatArr = Array.isArray(d.chat) ? d.chat : [];
+    if (!force && sig === onlineRoom._lastReadySig) {
+      // Only update chat list in-place so typing input is NEVER wiped!
+      if (chatArr.length !== onlineRoom._lastChatLen) {
+        if (chatArr.length > onlineRoom._lastChatLen) SFX.click();
+        onlineRoom._lastChatLen = chatArr.length;
+        updateChatListDom(chatArr, role);
+      }
+      return;
+    }
+    onlineRoom._lastReadySig = sig;
+    onlineRoom._lastChatLen = chatArr.length;
+
+    const inviteUrl = `${location.origin}${location.pathname}?room=${code}`;
+    const host = d.host || { name: "房主", hero: "purin", ready: false };
+    const guest = d.guest || null;
+    const me = role === "host" ? host : guest;
+    const myReady = !!(me && me.ready);
+    const bothIn = !!guest;
+    const isCountdown = d.status === "countdown";
+
+    const renderCard = (playerObj, isHostCard) => {
+      if (!playerObj) {
+        return `
+          <div class="p-2.5 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 text-center space-y-1 flex flex-col justify-center min-h-[108px]">
+            <div class="text-2xl animate-pulse">⏳</div>
+            <div class="text-xs font-black text-stone-500">等待好友加入...</div>
+          </div>`;
+      }
+      const imgSrc = playerObj.hero === "cinnamon" ? "./assets/cinnamon.webp" : (playerObj.hero === "pochacco" ? "./assets/pochacco.webp" : "./assets/purin.webp");
+      const isMe = (isHostCard && role === "host") || (!isHostCard && role === "guest");
+      return `
+        <div class="p-2.5 rounded-2xl border-2 ${playerObj.ready ? 'border-emerald-400 bg-emerald-50/80' : 'border-indigo-200 bg-white'} text-center space-y-1">
+          <img src="${imgSrc}" class="w-11 h-11 mx-auto object-contain sprite-cutout" alt="hero" />
+          <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(playerObj.name)}${isMe ? ' (你)' : ''}</div>
+          ${playerObj.title ? `<div class="mx-auto max-w-full truncate px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(playerObj.title)}</div>` : ""}
+          <div class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black ${playerObj.ready ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-800'}">
+            ${playerObj.ready ? '✅ 已準備就緒' : '⏳ 準備中...'}
+          </div>
+        </div>`;
+    };
+
+    // Host live switcher panel inside Ready Room
+    const hostSwitchHtml = (role === "host" && !isCountdown) ? `
+      <details class="text-left rounded-2xl border border-indigo-200 bg-white p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-indigo-800 flex items-center justify-between">
+          <span>🎛️ 房主即時切換遊戲／科目（免重連！）</span>
+          <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px]">展開切換</span>
+        </summary>
+        <div class="mt-2 space-y-2">
+          <div class="grid grid-cols-2 gap-1.5">
+            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${subjs.map(s => `<button type="button" data-sw-subj="${s}" class="ol-sw-subj px-2 py-0.5 rounded-full border text-[10px] font-black ${d.subject === s ? 'bg-teal-500 text-white border-teal-600' : 'bg-stone-50 text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+            <button type="button" id="btn-sw-sameq" class="px-2 py-0.5 rounded-full border text-[10px] font-black ${d.sameQ ? 'bg-pink-500 text-white border-pink-600' : 'bg-amber-100 text-amber-900 border-amber-300'}">${d.sameQ ? '🎯 同題PK' : '📚 跨年級'}</button>
+          </div>
+        </div>
+      </details>` : "";
+
+    showModal(isCountdown ? "🚀 雙方準備完畢！倒數開戰" : `🌐 連線準備室｜房號 ${code}（第 ${d.roundId || 1} 局）`, `
+      <div class="text-center space-y-2.5 py-0.5">
+        <div class="text-xs font-black text-indigo-700">${ONLINE_MODE_MAP[d.mode] || d.mode}｜${escapeHtmlSafe(d.subject)}｜${d.sameQ ? '🎯 同題公平 PK' : '📚 跨年級各自出題'}</div>
+        <div class="p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-bold text-amber-900 text-left leading-snug">${escapeHtmlSafe(ONLINE_MODE_TIPS[d.mode] || "")}</div>
+        ${d.restNotice ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(d.restNotice)}</div>` : ""}
+
+        ${!bothIn ? `
+          <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-300 space-y-1">
+            <div class="text-[11px] font-bold text-indigo-700">告訴朋友這 4 碼房號</div>
+            <div class="text-4xl font-black tracking-[0.25em] text-indigo-900">${code}</div>
+            ${d.pwd ? `<div class="text-xs font-black text-rose-600">🔒 房間密碼：${escapeHtmlSafe(d.pwd)}</div>` : `<div class="text-[11px] text-stone-500">無密碼（輸入房號即可進房）</div>`}
+            <button id="btn-ol-copy-link" class="sanrio-btn mt-1 w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow">📋 複製 LINE 邀請連結</button>
+            <div id="ol-copy-fb" class="text-[11px] font-black text-emerald-700 min-h-[14px]"></div>
+          </div>` : ""}
+
+        <div class="grid grid-cols-2 gap-2">
+          ${renderCard(host, true)}
+          ${renderCard(guest, false)}
+        </div>
+
+        ${hostSwitchHtml}
+
+        ${isCountdown ? `
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border-2 border-pink-300 space-y-1">
+            <div class="text-xs font-black text-pink-700">🎉 雙方都準備好了！本機同步倒數...</div>
+            <div id="ol-cd-num" class="text-6xl font-black text-pink-600">3</div>
+          </div>
+          <button id="btn-ol-leave" class="sanrio-btn w-full py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-600 text-xs font-black">🚪 取消並離開房間</button>` : `
+          <div class="space-y-2">
+            <button id="btn-ol-ready-toggle" ${!bothIn ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow ${!bothIn ? 'bg-stone-200 text-stone-500' : (myReady ? 'bg-amber-400 hover:bg-amber-500 text-amber-950' : 'bg-emerald-500 hover:bg-emerald-600 text-white')}">
+              ${!bothIn ? '⏳ 等待好友進房後即可按準備...' : (myReady ? '✅ 已準備好！（點此取消準備）' : '✋ 我準備好了！')}
+            </button>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="btn-ol-swap-hero" class="sanrio-btn py-1.5 rounded-xl bg-white border-2 border-pink-200 text-pink-700 text-[11px] font-black">🔄 換角色</button>
+              <button id="btn-ol-resync" class="sanrio-btn py-1.5 rounded-xl bg-white border-2 border-sky-200 text-sky-700 text-[11px] font-black">📶 重整同步</button>
+              <button id="btn-ol-leave" class="sanrio-btn py-1.5 rounded-xl bg-stone-100 border-2 border-stone-200 text-stone-600 text-[11px] font-black">🚪 離房</button>
+            </div>
+          </div>
+          ${bothIn ? buildMiniChatBoxHtml() : ""}`}
+      </div>
+    `, false, { lockClose: true, gameMode: true });
+
+    if (bothIn && !isCountdown) bindMiniChatBox(code, role, chatArr);
+
+    const copyBtn = document.getElementById("btn-ol-copy-link");
+    if (copyBtn) copyBtn.addEventListener("click", () => {
+      SFX.click();
+      const shareTxt = `🎮 來跟我連線玩三麗鷗冒險 RPG（${ONLINE_MODE_MAP[d.mode] || ''}）！\n🔑 房號：${code}${d.pwd ? '｜密碼：' + d.pwd : ''}\n👉 點此直接進房：${inviteUrl}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareTxt).catch(() => {});
+      const fb = document.getElementById("ol-copy-fb");
+      if (fb) fb.textContent = "✅ 已複製邀請訊息！貼到 LINE 給朋友吧～";
+    });
+
+    const rdyBtn = document.getElementById("btn-ol-ready-toggle");
+    if (rdyBtn && bothIn) rdyBtn.addEventListener("click", async () => {
+      SFX.click();
+      const curObj = onlineRoom.data[role] || {};
+      const nextReady = !curObj.ready;
+      const updatedMe = { ...curObj, ready: nextReady };
+      const opp = role === "host" ? onlineRoom.data.guest : onlineRoom.data.host;
+      const bothReadyNow = nextReady && opp && opp.ready;
+      const patch = { [role]: updatedMe };
+      if (bothReadyNow) patch.status = "countdown";
+      onlineRoom.data = { ...onlineRoom.data, ...patch };
+      await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+      if (bothReadyNow) beginLocalRelativeOnlineCountdown(onlineRoom.data);
+      else renderReadyUI(onlineRoom.data, true);
+    });
+
+    const swapBtn = document.getElementById("btn-ol-swap-hero");
+    if (swapBtn) swapBtn.addEventListener("click", async () => {
+      SFX.click();
+      const curObj = onlineRoom.data[role] || {};
+      const avail = state.cinnamonUnlocked ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"];
+      const nextHero = avail[(avail.indexOf(curObj.hero || "purin") + 1) % avail.length];
+      const patch = { [role]: { ...curObj, hero: nextHero } };
+      onlineRoom.data = { ...onlineRoom.data, ...patch };
+      await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+      renderReadyUI(onlineRoom.data, true);
+    });
+
+    const resyncBtn = document.getElementById("btn-ol-resync");
+    if (resyncBtn) resyncBtn.addEventListener("click", () => {
+      SFX.click();
+      fbReq("GET", `rooms/${code}`).then(snap => { if (snap && onlineRoom) { onlineRoom.data = snap; renderReadyUI(snap, true); } }).catch(() => {});
+    });
+
+    // Host live mode/subject/sameQ switcher handlers
+    const applyHostSwitch = async (changes) => {
+      if (!onlineRoom || !onlineRoom.data) return;
+      SFX.click();
+      const curD = onlineRoom.data;
+      const patch = {
+        ...changes,
+        host: { ...(curD.host || {}), ready: false },
+        ...(curD.guest ? { guest: { ...curD.guest, ready: false } } : {}),
+        lastMsg: `📢 房主已更新設定！請雙方重新按準備`
+      };
+      onlineRoom.data = { ...curD, ...patch };
+      await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+      renderReadyUI(onlineRoom.data, true);
+    };
+    document.querySelectorAll(".ol-sw-mode").forEach(b => b.addEventListener("click", () => applyHostSwitch({ mode: b.dataset.swMode })));
+    document.querySelectorAll(".ol-sw-subj").forEach(b => b.addEventListener("click", () => applyHostSwitch({ subject: b.dataset.swSubj })));
+    const swSameQ = document.getElementById("btn-sw-sameq");
+    if (swSameQ) swSameQ.addEventListener("click", () => applyHostSwitch({ sameQ: !onlineRoom.data.sameQ }));
+
+    const leaveBtn = document.getElementById("btn-ol-leave");
+    if (leaveBtn) leaveBtn.addEventListener("click", () => {
+      SFX.click();
+      if (role === "host") fbReq("DELETE", `rooms/${code}`).catch(() => {});
+      else fbReq("PATCH", `rooms/${code}`, { guest: null, status: "waiting", lastMsg: "好友已離開房間" }).catch(() => {});
+      cleanupCoopAndOnline();
+      closeModal(true);
+      openCoopLauncher("online");
+    });
+  };
+
+  // LOCAL RELATIVE 3-2-1 COUNTDOWN (100% immune to phone clock skew!)
+  const beginLocalRelativeOnlineCountdown = (snap) => {
+    if (!onlineRoom || onlineRoom.cdTimerId || onlineRoom.started) return;
+    renderReadyUI({ ...snap, status: "countdown" }, true);
+    const steps = ["3", "2", "1", "GO!"];
+    let stepIdx = 0;
+    SFX.click();
+    onlineRoom.cdTimerId = setInterval(() => {
+      if (!onlineRoom || onlineRoom.started) return;
+      stepIdx += 1;
+      if (stepIdx < steps.length) {
+        const lbl = steps[stepIdx];
+        const numEl = document.getElementById("ol-cd-num");
+        if (numEl) numEl.textContent = lbl;
+        if (lbl === "GO!") SFX.win(); else SFX.click();
+      } else {
+        clearInterval(onlineRoom.cdTimerId);
+        onlineRoom.cdTimerId = null;
+        onlineRoom.started = true;
+        const curSnap = onlineRoom.data || snap;
+        const firstNm = curSnap.turn === "host" ? (curSnap.host && curSnap.host.name) : (curSnap.guest && curSnap.guest.name);
+        const isTurnMode = curSnap.mode === "territory" || curSnap.mode === "bomb";
+        const startPatch = {
+          status: "playing",
+          lastMsg: isTurnMode ? `🎲 隨機先手：由 ${firstNm || '房主'} 先攻！` : "⚡ 雙方同時競速開戰！加油！"
+        };
+        fbReq("PATCH", `rooms/${code}`, startPatch).catch(() => {});
+        closeModal(true);
+        startOnlineMatch(code, role, { ...curSnap, ...startPatch });
+      }
+    }, 800);
+  };
+
+  renderReadyUI(data, true);
+  subscribeOnlineRoom(code, (snap) => {
+    if (!onlineRoom || onlineRoom.started) return;
+    if (!snap) {
+      cleanupCoopAndOnline();
+      closeModal(true);
+      openCoopLauncher("online");
+      setOnlineStatusMsg("⚠️ 房主已關閉房間。");
+      return;
+    }
+    if (snap.status === "playing") {
+      if (onlineRoom.cdTimerId) { clearInterval(onlineRoom.cdTimerId); onlineRoom.cdTimerId = null; }
+      onlineRoom.started = true;
+      closeModal(true);
+      startOnlineMatch(code, role, snap);
+      return;
+    }
+    if (snap.status === "countdown") {
+      beginLocalRelativeOnlineCountdown(snap);
+      return;
+    }
+    // AUTO-ARBITRATION: fix concurrent double-ready race condition!
+    if (snap.status === "readying" && snap.host && snap.host.ready && snap.guest && snap.guest.ready) {
+      if (!onlineRoom._bothReadySeenAt) onlineRoom._bothReadySeenAt = Date.now();
+      if (role === "host" || (Date.now() - onlineRoom._bothReadySeenAt >= 1800)) {
+        fbReq("PATCH", `rooms/${code}`, { status: "countdown" }).catch(() => {});
+        beginLocalRelativeOnlineCountdown(snap);
+        return;
+      }
+    } else {
+      onlineRoom._bothReadySeenAt = 0;
+    }
+    renderReadyUI(snap, false);
+  });
+}
+
+function showOnlineStickerToast(stickerObj) {
+  if (!stickerObj || !stickerObj.text) return;
+  const old = document.getElementById("ol-sticker-toast");
+  if (old) old.remove();
+  const div = document.createElement("div");
+  div.id = "ol-sticker-toast";
+  div.className = "fixed top-14 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-black shadow-xl border-2 border-white animate-bounce";
+  div.textContent = `💬 ${stickerObj.from}：${stickerObj.text}`;
+  document.body.appendChild(div);
+  setTimeout(() => { if (div && div.parentNode) div.remove(); }, 2500);
+}
+
+function buildQuickStickersHtml() {
+  const list = ["👏 好厲害", "🔥 要追上啦", "😱 好緊張", "🍮 加油加油"];
+  return `
+    <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+      ${list.map(s => `<button type="button" data-ol-st="${s}" class="ol-sticker-btn sanrio-btn px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-xs sm:text-sm font-black text-pink-800">${s}</button>`).join("")}
+    </div>`;
+}
+
+function bindQuickStickers(code, role) {
+  document.querySelectorAll(".ol-sticker-btn").forEach(b => b.addEventListener("click", () => {
+    if (!onlineRoom || !onlineRoom.data) return;
+    SFX.click();
+    const me = onlineRoom.data[role] || { name: "玩家" };
+    const st = { from: me.name, text: b.dataset.olSt, ts: Date.now() };
+    onlineRoom._lastStickerTs = st.ts;
+    showOnlineStickerToast(st);
+    fbReq("PATCH", `rooms/${code}`, { sticker: st }).catch(() => {});
+  }));
+}
+
+function buildLiveScoreTugHtml(myName, myScore, oppName, oppScore, timeLeft) {
+  const total = Math.max(1, myScore + oppScore);
+  const myPct = Math.max(12, Math.min(88, Math.round((myScore / total) * 100)));
+  const diff = myScore - oppScore;
+  const urgent = timeLeft <= 10;
+  const statusPill = diff > 0 ? `👑 領先 +${diff}` : (diff < 0 ? `🔥 落後 ${diff}` : "🤝 平手");
+  return `
+    <div class="p-2.5 rounded-2xl border-2 ${urgent ? 'bg-rose-50 border-rose-400 animate-pulse' : 'bg-indigo-50/70 border-indigo-200'} space-y-1.5">
+      <div class="flex items-center justify-between text-xs font-black">
+        <span class="text-amber-800">我 ${myScore} 分</span>
+        <span id="ol-big-timer" class="px-3.5 py-0.5 rounded-full ${urgent ? 'bg-rose-500 text-white text-lg' : 'bg-indigo-500 text-white text-base'} shadow">⏱️ ${timeLeft} 秒</span>
+        <span class="text-sky-800">${escapeHtmlSafe(oppName)} ${oppScore} 分</span>
+      </div>
+      <div class="relative h-3.5 rounded-full bg-sky-200 overflow-hidden border border-indigo-200">
+        <div class="h-full bg-gradient-to-r from-amber-400 to-pink-400 transition-all duration-300" style="width:${myPct}%"></div>
+        <div class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-stone-800">${statusPill}</div>
+      </div>
+    </div>`;
+}
+
+let _activeOnlineMatchKey = "";
+function startOnlineMatch(code, role, data, isReconnect = false) {
+  const roundKey = `${code}_${data.roundId || 1}`;
+  if (!isReconnect && onlineRoom && onlineRoom.started && onlineRoom._matchKey === roundKey && !onlineRoom.finished) {
+    return; // Prevent duplicate startOnlineMatch race condition!
+  }
+  _activeOnlineMatchKey = roundKey;
+  syncCoopFontBtnLabel();
+  if (onlineRoom) {
+    if (onlineRoom.es) { try { onlineRoom.es.close(); } catch (e) {} }
+    if (onlineRoom.pollId) clearInterval(onlineRoom.pollId);
+    if (onlineRoom.timerId) clearInterval(onlineRoom.timerId);
+    if (onlineRoom.cdTimerId) clearInterval(onlineRoom.cdTimerId);
+    if (onlineRoom.freezeTimer) clearTimeout(onlineRoom.freezeTimer);
+    if (onlineRoom.heartbeatId) clearInterval(onlineRoom.heartbeatId);
+  }
+
+  const useSeed = data.sameQ ? data.seed : (data.seed + (role === "guest" ? 7777 : 0));
+  const rng = mulberry32(useSeed);
+  const pool = buildCoopPool(data.subject, { rng, noDoubleNeg: data.mode === "tf_pk" });
+  const heroPool = buildCoopPool(data.subject, { tier: "hero", rng: mulberry32(useSeed + 99) });
+  const mathRng = mulberry32(useSeed + 333);
+  const mathGradeNum = (typeof getGradeMeta === "function") ? getGradeMeta(data.sameQ ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE).num : 3;
+  const mathPool = Array.from({ length: 80 }, () => genSeededMathProblem(mathRng, mathGradeNum));
+  // Build 3-board match race pool (15 pairs) & 8-word English PK pool
+  const matchBoards = [0, 1, 2].map(bIdx => buildCleanMatchPairs(data.subject === "數學" ? "全科" : data.subject, mulberry32(useSeed + 500 + bIdx * 17)));
+  const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
+  const spGrade = data.sameQ ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE;
+  const spellBank = spellMap[spGrade] || SPELL_BANK_G4;
+  const spellPool = seededShuffle(spellBank, mulberry32(useSeed + 888)).slice(0, 8);
+
+  const restoredScore = isReconnect ? Number((data[role] && data[role].score) || 0) : 0;
+  onlineRoom = {
+    _matchKey: roundKey,
+    started: true,
+    code, role, data, pool, heroPool, mathPool, matchBoards, spellPool, spellBank,
+    matchBoardIdx: 0, matchMatched: [], matchSelL: null, matchSelR: null, matchMistakes: 0, matchHintId: null,
+    spellIdx: 0, spellChosen: [], spellTiles: [], spellHinted: false, spellQStartTs: Date.now(), spellQTimeLeft: 25, spellWrongWords: [], spellSprintLeft: null,
+    _lastSpokenSpellKey: "",
+    localIdx: 0, localCombo: 0, localScore: restoredScore, localWrong: 0,
+    terrStealStep: 0, _lastTerrTurn: data.turn || "", heartbeatId: null,
+    mathInput: "",
+    localTimeLeft: (data.mode === "tf_pk" || data.mode === "math_pk") ? 60 : (data.mode === "territory" ? 60 : 12),
+    localTurnToken: data.turnToken || 1,
+    localFuseToken: data.bombPasses || 0,
+    localCheerApplied: 0,
+    frozen: false, freezeTimer: null,
+    activeTile: null, activeTileIsSteal: false, activeQ: null,
+    locked: false, finished: false, wrongList: [],
+    _lastStickerTs: (data.sticker && data.sticker.ts) || 0,
+    es: null, pollId: null, timerId: null, cdTimerId: null
+  };
+
+  const hdr = document.getElementById("main-header");
+  if (hdr) hdr.classList.add("hidden"); const _tb = document.getElementById("top-brand-bar"); if (_tb) _tb.classList.add("hidden"); const _st = document.getElementById("btn-scroll-top"); if (_st) _st.classList.add("hidden");
+  document.getElementById("view-map").classList.add("hidden");
+  document.getElementById("view-battle").classList.add("hidden");
+  document.getElementById("view-coop").classList.remove("hidden");
+  document.getElementById("coop-classic-card").classList.remove("hidden");
+  document.getElementById("coop-standard-body").classList.add("hidden");
+  document.getElementById("coop-dynamic-arena").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "instant" });
+
+  document.getElementById("coop-mode-badge").textContent = `🌐 房號 ${code}｜第 ${data.roundId || 1} 局`;
+  document.getElementById("coop-title").textContent = `🌐 ${ONLINE_MODE_MAP[data.mode] || "連線對戰"}`;
+
+  // LOCAL RELATIVE TIMERS (Zero phone clock skew!)
+  if (data.mode === "tf_pk" || data.mode === "math_pk") {
+    onlineRoom.timerId = setInterval(() => {
+      if (!onlineRoom || onlineRoom.finished) return;
+      onlineRoom.localTimeLeft -= 1;
+      if (onlineRoom.localTimeLeft <= 5 && onlineRoom.localTimeLeft > 0) SFX.click();
+      const tb = document.getElementById("coop-timer-box");
+      if (tb) tb.textContent = `⏱️ ${onlineRoom.localTimeLeft}s`;
+      const big = document.getElementById("ol-big-timer");
+      if (big) {
+        big.textContent = `⏱️ ${onlineRoom.localTimeLeft} 秒`;
+        if (onlineRoom.localTimeLeft <= 10) big.className = "px-3.5 py-0.5 rounded-full bg-rose-500 text-white text-lg shadow animate-pulse";
+      }
+      if (onlineRoom.localTimeLeft <= 0) {
+        fbReq("PATCH", `rooms/${code}`, { status: "finished" }).catch(() => {});
+        finishOnlineMatch("timeup");
+      }
+    }, 1000);
+  } else if (data.mode === "territory") {
+    // 60s Per-Turn Local Countdown (resets on turnToken change including Extra Turn!)
+    onlineRoom.timerId = setInterval(() => {
+      if (!onlineRoom || onlineRoom.finished) return;
+      onlineRoom.localTimeLeft = Math.max(0, onlineRoom.localTimeLeft - 1);
+      const tb = document.getElementById("coop-timer-box");
+      if (tb) tb.textContent = `⏱️ 回合 ${onlineRoom.localTimeLeft}s`;
+      const tEl = document.getElementById("ol-terr-timer");
+      if (tEl) tEl.textContent = `⏱️ ${onlineRoom.localTimeLeft}s`;
+      if (onlineRoom.localTimeLeft <= 5 && onlineRoom.localTimeLeft > 0 && onlineRoom.data.turn === role) SFX.click();
+      if (onlineRoom.localTimeLeft <= 0 && onlineRoom.data.turn === role) {
+        // Auto-skip turn on timeout to prevent stalling!
+        onlineRoom.activeTile = null; onlineRoom.activeQ = null;
+        const nextTurn = role === "host" ? "guest" : "host";
+        const nextTok = (onlineRoom.data.turnToken || 1) + 1;
+        onlineRoom.localTurnToken = nextTok;
+        onlineRoom.localTimeLeft = 60;
+        const patch = { turn: nextTurn, turnToken: nextTok, activeTile: -1, lastMsg: `⏰ ${onlineRoom.data[role].name} 思考逾時，換對手進攻！` };
+        onlineRoom.data = { ...onlineRoom.data, ...patch };
+        fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+        renderOnlineArena();
+      }
+    }, 1000);
+  } else if (data.mode === "bomb") {
+    // Local-Arrival Bomb Fuse (starts counting ONLY when bomb arrives!)
+    onlineRoom.timerId = setInterval(() => {
+      if (!onlineRoom || onlineRoom.finished) return;
+      onlineRoom.localTimeLeft = Math.max(0, onlineRoom.localTimeLeft - 1);
+      if (onlineRoom.localTimeLeft <= 4 && onlineRoom.localTimeLeft > 0) SFX.click();
+      const tb = document.getElementById("coop-timer-box");
+      if (tb) tb.textContent = `💣 ${onlineRoom.localTimeLeft} 秒`;
+      const fEl = document.getElementById("ol-bomb-fuse");
+      if (fEl) fEl.textContent = `💣 ${onlineRoom.localTimeLeft} 秒`;
+      if (onlineRoom.localTimeLeft <= 0 && onlineRoom.data.turn === role) {
+        SFX.hit();
+        fbReq("PATCH", `rooms/${code}`, { status: "finished", lastMsg: "💥 炸彈引爆了！" }).catch(() => {});
+        finishOnlineMatch("bomb_boom");
+      }
+    }, 1000);
+  } else if (data.mode === "spell_pk") {
+    onlineRoom.timerId = setInterval(() => {
+      if (!onlineRoom || onlineRoom.finished) return;
+      onlineRoom.spellQTimeLeft = Math.max(0, onlineRoom.spellQTimeLeft - 1);
+      if (onlineRoom.spellSprintLeft !== null) {
+        onlineRoom.spellSprintLeft = Math.max(0, onlineRoom.spellSprintLeft - 1);
+        if (onlineRoom.spellSprintLeft <= 0) {
+          fbReq("PATCH", `rooms/${code}`, { status: "finished" }).catch(() => {});
+          finishOnlineMatch("sprint_done");
+          return;
+        }
+      }
+      const tb = document.getElementById("coop-timer-box");
+      if (tb) tb.textContent = onlineRoom.spellSprintLeft !== null ? `⚡ 衝刺 ${onlineRoom.spellSprintLeft}s` : `⏱️ 本題 ${onlineRoom.spellQTimeLeft}s`;
+      if (onlineRoom.spellQTimeLeft <= 0 && !onlineRoom.locked) {
+        const curW = onlineRoom.spellPool[onlineRoom.spellIdx];
+        if (curW && !onlineRoom.spellWrongWords.some(x => x.w === curW.w)) onlineRoom.spellWrongWords.push(curW);
+        onlineRoom.spellIdx += 1;
+        onlineRoom.spellChosen = []; onlineRoom.spellTiles = []; onlineRoom.spellHinted = false;
+        onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
+        if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
+          fbReq("PATCH", `rooms/${code}`, { status: "finished" }).catch(() => {});
+          finishOnlineMatch("spell_done");
+        } else {
+          renderOnlineArena();
+        }
+      }
+    }, 1000);
+  } else {
+    document.getElementById("coop-timer-box").textContent = `🌐 #${code}`;
+  }
+
+  subscribeOnlineRoom(code, (snap) => {
+    if (!onlineRoom || onlineRoom.finished || !snap) return;
+    // Detect new sticker reaction
+    if (snap.sticker && snap.sticker.ts && snap.sticker.ts > (onlineRoom._lastStickerTs || 0)) {
+      onlineRoom._lastStickerTs = snap.sticker.ts;
+      SFX.click();
+      showOnlineStickerToast(snap.sticker);
+    }
+    // Reset 60s territory timer when turnToken advances (including Extra Turn!)
+    if (snap.mode === "territory" && (snap.turnToken || 1) !== onlineRoom.localTurnToken) {
+      onlineRoom.localTurnToken = snap.turnToken || 1;
+      onlineRoom.localTimeLeft = 60;
+    }
+    // Reset bomb fuse when bomb passes, or add +1s when partner cheers!
+    if (snap.mode === "bomb") {
+      if ((snap.bombPasses || 0) !== onlineRoom.localFuseToken) {
+        onlineRoom.localFuseToken = snap.bombPasses || 0;
+        onlineRoom.localTimeLeft = Math.max(8, 12 - Math.floor(onlineRoom.localFuseToken / 3));
+        onlineRoom.localCheerApplied = snap.cheerBonus || 0;
+      } else if ((snap.cheerBonus || 0) > onlineRoom.localCheerApplied) {
+        onlineRoom.localTimeLeft += (snap.cheerBonus - onlineRoom.localCheerApplied);
+        onlineRoom.localCheerApplied = snap.cheerBonus;
+        SFX.win();
+      }
+    }
+    onlineRoom.data = snap;
+    updateOnlineScoreBanner(snap);
+    if (snap.status === "finished") { finishOnlineMatch("remote_finish"); return; }
+    if (snap.mode === "territory" || snap.mode === "tug" || snap.mode === "boss" || snap.mode === "bomb") {
+      renderOnlineArena();
+    }
+  });
+
+  startOnlineHeartbeat(code, role);
+  try { history.pushState({ inOnlineMatch: true }, ""); } catch (e) {}
+  updateOnlineScoreBanner(data);
+  renderOnlineArena();
+}
+
+function updateOnlineScoreBanner(d) {
+  const hName = (d.host && d.host.name) || "房主";
+  const gName = (d.guest && d.guest.name) || "挑戰者";
+  const hScore = (d.host && d.host.score) || 0;
+  const gScore = (d.guest && d.guest.score) || 0;
+  const p1N = document.getElementById("coop-p1-name");
+  const p2N = document.getElementById("coop-p2-name");
+  const p1S = document.getElementById("coop-p1-score");
+  const p2S = document.getElementById("coop-p2-score");
+  const nowTs = Date.now();
+  const hOff = d.hostHeartbeat && (nowTs - d.hostHeartbeat > 16000);
+  const gOff = d.guestHeartbeat && (nowTs - d.guestHeartbeat > 16000);
+  const hDot = (onlineRoom && onlineRoom.role === "host") ? "" : (hOff ? " 🟡斷線" : " 🟢");
+  const gDot = (onlineRoom && onlineRoom.role === "guest") ? "" : (gOff ? " 🟡斷線" : " 🟢");
+  if (p1N) p1N.textContent = `🍮 ${hName}${onlineRoom && onlineRoom.role === "host" ? " (你)" : hDot}`;
+  if (p2N) p2N.textContent = `🐾 ${gName}${onlineRoom && onlineRoom.role === "guest" ? " (你)" : gDot}`;
+  if (p1S) p1S.textContent = `${hScore} 分`;
+  if (p2S) p2S.textContent = `${gScore} 分`;
+
+  if (d.mode === "boss") {
+    const bMax = d.bossMaxHp || 2000;
+    document.getElementById("coop-center-label").textContent = d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王 HP ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`;
+    document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round(((d.bossHp ?? bMax) / bMax) * 100))}%`;
+  } else if (d.mode === "tug") {
+    const pct = Math.max(6, Math.min(94, 50 + ((d.ropePos || 0) / 6) * 44));
+    document.getElementById("coop-center-label").textContent = `🪢 拔河拉鋸 (${d.ropePos || 0}/6)`;
+    document.getElementById("coop-boss-bar").style.width = `${pct}%`;
+  } else if (d.mode === "bomb") {
+    document.getElementById("coop-center-label").textContent = `💣 接力 ${d.bombPasses || 0}/${d.bombGoal || 12}`;
+    document.getElementById("coop-boss-bar").style.width = `${Math.min(100, Math.round(((d.bombPasses || 0) / (d.bombGoal || 12)) * 100))}%`;
+  } else {
+    document.getElementById("coop-center-label").textContent = d.lastMsg || "連線對戰中";
+  }
+}
+
+function renderOnlineArena() {
+  if (!onlineRoom || onlineRoom.finished) return;
+  const d = onlineRoom.data;
+  const dyn = document.getElementById("coop-dynamic-arena");
+  if (!dyn) return;
+  const fc = getCoopFontClasses();
+  const myRole = onlineRoom.role;
+  const oppRole = myRole === "host" ? "guest" : "host";
+  const myName = (d[myRole] && d[myRole].name) || "你";
+  const oppName = (d[oppRole] && d[oppRole].name) || "對手";
+  const oppScore = (d[oppRole] && d[oppRole].score) || 0;
+  const isMyTurn = d.turn === myRole;
+  const labels = ["A", "B", "C", "D"];
+
+  // --- ONLINE MODE 1: 3x3 TERRITORY (60s Turn Timer + Active Tile Pulse) ---
+  if (d.mode === "territory") {
+    const board = Array.isArray(d.board) ? d.board : [0,0,0,0,0,0,0,0,0];
+    const locks = Array.isArray(d.locks) ? d.locks : Array(9).fill(false);
+    const bonusTiles = d.bonusTiles || {};
+    const myNum = myRole === "host" ? 1 : 2;
+    const mySteals = myRole === "host" ? (d.stealsHost ?? 2) : (d.stealsGuest ?? 2);
+    const urgent = onlineRoom.localTimeLeft <= 10;
+
+    if (isMyTurn && onlineRoom._lastTerrTurn !== myRole) {
+      onlineRoom._lastTerrTurn = myRole;
+      SFX.win();
+    } else if (!isMyTurn) {
+      onlineRoom._lastTerrTurn = oppRole;
+    }
+    let qBoxHtml = "";
+    if (onlineRoom.activeTile !== null && onlineRoom.activeQ) {
+      const q = onlineRoom.activeQ;
+      const stepLbl = onlineRoom.activeTileIsSteal
+        ? (onlineRoom.terrStealStep === 2 ? "⚔️ 搶地攻防（第 2/2 題：答對奪地並上鎖！答錯則打回空地）" : "⚔️ 搶地攻防（第 1/2 題：先答對破防，補 +15 秒！）")
+        : "🏁 佔領空地（答對 1 題即佔領）";
+      qBoxHtml = `
+        <div class="p-3.5 rounded-2xl bg-white border-2 ${onlineRoom.activeTileIsSteal ? 'border-rose-400' : 'border-emerald-400'} space-y-2.5 shadow-sm">
+          <div class="text-xs font-black ${onlineRoom.activeTileIsSteal ? 'text-rose-600' : 'text-emerald-700'}">${stepLbl}</div>
+          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${q.shuffledOpts.map((opt, i) => `<button data-ol-terr-ans="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-indigo-200 hover:bg-indigo-50 text-left font-black">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    const oppTileTip = (!isMyTurn && d.activeTile >= 0) ? `🎯 ${escapeHtmlSafe(oppName)} 正在攻打第 ${d.activeTile + 1} 格！` : `🔒 現在是「${escapeHtmlSafe(oppName)}」的回合，請稍候...`;
+    dyn.innerHTML = `
+      <div class="p-2.5 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-500 animate-pulse text-rose-900' : 'bg-gradient-to-r from-emerald-500 to-teal-500 border-emerald-600 text-white shadow') : 'bg-amber-100 border-amber-400 text-amber-950'} space-y-1">
+        <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
+          <span class="min-w-0 leading-snug">${isMyTurn ? `✨ 輪到你出招！（搶地券×${mySteals}）` : oppTileTip}</span>
+          <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${urgent ? 'bg-rose-600 text-white' : 'bg-white text-indigo-800'}">⏱️ ${onlineRoom.localTimeLeft}s</span>
+        </div>
+        <div class="text-[11px] font-bold ${isMyTurn ? 'text-emerald-50' : 'text-amber-900'}">
+          ${isMyTurn ? "佔空地答 1 題｜搶敵地連對 2 題（對1錯1變空地）｜❓幸運盲盒隨機驚喜" : "等待對手完成本回合後就會輪到你喔！"}
+        </div>
+      </div>
+      <div class="relative max-w-xs mx-auto">
+        <div class="grid grid-cols-3 gap-2.5 ${!isMyTurn ? 'opacity-80' : ''}">
+          ${board.map((owner, idx) => {
+            const locked = !!locks[idx];
+            const bonus = bonusTiles[idx];
+            const isMystery = bonus === "mystery" || bonus === "extra";
+            const oppTargeting = !isMyTurn && d.activeTile === idx;
+            const canEmpty = isMyTurn && owner === 0 && onlineRoom.activeTile === null;
+            const canSteal = isMyTurn && owner !== 0 && owner !== myNum && !locked && mySteals > 0 && onlineRoom.activeTile === null;
+            const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : (canEmpty ? "bg-white border-emerald-400 hover:bg-emerald-50 text-stone-700 shadow-xs" : "bg-white border-stone-300 text-stone-500"));
+            const olThreats = getTerritoryThreatSet(board);
+            const isThreat = olThreats.has(idx) && !locked;
+            const badge = oppTargeting ? "🎯" : (owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (isMystery ? "❓" : `${idx + 1}`))));
+            const sub = oppTargeting ? "對手攻打中" : (owner === 0 ? (bonus === "shield" ? "守護盾" : (isMystery ? "幸運盲盒" : "空地(1題)")) : (locked ? "🔒 鎖定" : (canSteal ? "⚔️ 搶(2題)" : "已佔領")));
+            return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? 'ring-4 ring-pink-400' : ''} ${oppTargeting ? 'ring-4 ring-rose-500 animate-pulse bg-rose-50' : ''} ${isThreat ? 'terr-listen-glow' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow">⚠️聽牌</span>' : ''}<span class="text-2xl">${badge}</span><span class="text-[10px] font-black">${sub}</span></button>`;
+          }).join("")}
+        </div>
+      </div>
+      ${qBoxHtml}
+      ${buildQuickStickersHtml()}`;
+
+    bindQuickStickers(onlineRoom.code, myRole);
+    dyn.querySelectorAll("button[data-ol-tile]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!onlineRoom || onlineRoom.activeTile !== null) return;
+        SFX.click();
+        const tidx = Number(btn.dataset.olTile);
+        const isSteal = (d.board[tidx] || 0) !== 0;
+        onlineRoom.activeTile = tidx; onlineRoom.activeTileIsSteal = isSteal;
+        onlineRoom.terrStealStep = isSteal ? 1 : 0;
+        onlineRoom.activeQ = isSteal ? onlineRoom.heroPool[(d.heroIdx || 0) % onlineRoom.heroPool.length] : onlineRoom.pool[(d.qIdx || 0) % onlineRoom.pool.length];
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, { activeTile: tidx }).catch(() => {});
+        renderOnlineArena();
+      });
+    });
+
+    dyn.querySelectorAll("button[data-ol-terr-ans]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!onlineRoom || onlineRoom.activeTile === null || !onlineRoom.activeQ) return;
+        const choice = Number(btn.dataset.olTerrAns);
+        const q = onlineRoom.activeQ; const tidx = onlineRoom.activeTile; const isSteal = onlineRoom.activeTileIsSteal;
+
+        // Scheme 1: Steal requires 2 consecutive correct answers!
+        if (isSteal && onlineRoom.terrStealStep === 1 && choice === q.correctIdx) {
+          SFX.attack();
+          onlineRoom.terrStealStep = 2;
+          onlineRoom.localTimeLeft = Math.min(60, (onlineRoom.localTimeLeft || 30) + 15);
+          onlineRoom.activeQ = onlineRoom.heroPool[((d.heroIdx || 0) + 1) % onlineRoom.heroPool.length];
+          fbReq("PATCH", `rooms/${onlineRoom.code}`, { lastMsg: `💥 ${myName} 搶地破防（1/2）！再對 1 題奪下！` }).catch(() => {});
+          renderOnlineArena();
+          return;
+        }
+
+        const wasStep2 = isSteal && onlineRoom.terrStealStep === 2;
+        onlineRoom.activeTile = null; onlineRoom.activeQ = null; onlineRoom.terrStealStep = 0;
+
+        const nextBoard = (d.board || [0,0,0,0,0,0,0,0,0]).slice();
+        const nextLocks = (d.locks || Array(9).fill(false)).slice();
+        const nextBonus = { ...(d.bonusTiles || {}) };
+        const myNum = myRole === "host" ? 1 : 2;
+        const oppNum = myNum === 1 ? 2 : 1;
+        let nextTurn = oppRole;
+        let msg = "";
+        let myScore = ((d[myRole] && d[myRole].score) || 0);
+        let stealsHost = d.stealsHost ?? 2;
+        let stealsGuest = d.stealsGuest ?? 2;
+        if (isSteal) { if (myRole === "host") stealsHost = Math.max(0, stealsHost - 1); else stealsGuest = Math.max(0, stealsGuest - 1); }
+
+        if (choice === q.correctIdx) {
+          SFX.attack(); myScore += 1; nextBoard[tidx] = myNum;
+          if (isSteal || nextBonus[tidx] === "shield") nextLocks[tidx] = true;
+          if ((nextBonus[tidx] === "mystery" || nextBonus[tidx] === "extra") && !isSteal) {
+            delete nextBonus[tidx];
+            const canExtra = (d.turnToken || 1) >= 3;
+            const myUnl = nextBoard.map((v, i) => (v === myNum && !nextLocks[i] && i !== tidx) ? i : -1).filter(i => i >= 0);
+            const oppUnl = nextBoard.map((v, i) => (v === oppNum && !nextLocks[i]) ? i : -1).filter(i => i >= 0);
+            const rollPool = ["shield", "ticket"];
+            if (canExtra) rollPool.push("extra");
+            if (myUnl.length && oppUnl.length) rollPool.push("swap");
+            const picked = rollPool[Math.floor(Math.random() * rollPool.length)];
+            SFX.win();
+            if (picked === "extra") {
+              nextTurn = myRole;
+              msg = `❓ 幸運盲盒開出「⚡ 再動一次」！${myName} 繼續出招！`;
+            } else if (picked === "shield") {
+              nextLocks[tidx] = true;
+              msg = `❓ 幸運盲盒開出「🛡️ 免費守護盾」！第 ${tidx + 1} 格直接上鎖！`;
+            } else if (picked === "swap") {
+              const a = myUnl[Math.floor(Math.random() * myUnl.length)];
+              const b = oppUnl[Math.floor(Math.random() * oppUnl.length)];
+              nextBoard[a] = oppNum; nextBoard[b] = myNum;
+              msg = `❓ 幸運盲盒開出「🔄 隨機交換」！第 ${a + 1} 格與第 ${b + 1} 格互換主人！`;
+            } else {
+              if (myRole === "host") stealsHost += 1; else stealsGuest += 1;
+              msg = `❓ 幸運盲盒開出「⚔️ 搶地券 +1」！${myName} 戰力升級！`;
+            }
+          } else {
+            msg = isSteal ? `⚔️ ${myName} 連對 2 題搶地成功並上鎖！` : `🎉 ${myName} 佔領第 ${tidx + 1} 格！`;
+          }
+        } else {
+          SFX.hit(); recordCoopWrong(onlineRoom.wrongList, q);
+          if (wasStep2) {
+            nextBoard[tidx] = 0;
+            nextLocks[tidx] = false;
+            msg = `💥 ${myName} 搶地對 1 錯 1，第 ${tidx + 1} 格被打回空地！`;
+          } else if (isSteal) {
+            nextLocks[tidx] = true;
+            msg = `🛡️ ${myName} 搶地失敗，該格鎖定！`;
+          } else {
+            msg = `❌ ${myName} 答錯了，換人！`;
+          }
+        }
+
+        const winCode = checkTerritoryWinner(nextBoard);
+        const nextTok = (d.turnToken || 1) + 1;
+        onlineRoom.localTurnToken = nextTok;
+        onlineRoom.localTimeLeft = 60;
+        const patch = {
+          board: nextBoard, locks: nextLocks, bonusTiles: nextBonus, stealsHost, stealsGuest,
+          turn: nextTurn, turnToken: nextTok, activeTile: -1,
+          qIdx: (d.qIdx || 0) + (isSteal ? 0 : 1), heroIdx: (d.heroIdx || 0) + (wasStep2 ? 2 : (isSteal ? 1 : 0)),
+          lastMsg: msg, status: winCode ? "finished" : "playing",
+          [myRole]: { ...d[myRole], score: myScore }
+        };
+        onlineRoom.data = { ...d, ...patch };
+        await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+        if (winCode) finishOnlineMatch("territory_done");
+        else renderOnlineArena();
+      });
+    });
+    return;
+  }
+
+  // --- ONLINE MODE 2: GIANT TUG OF WAR + 1.2s FREEZE ---
+  if (d.mode === "tug") {
+    const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
+    dyn.innerHTML = `
+      <div class="space-y-2.5">
+        ${renderGiantTugBarHtml(d.ropePos || 0, (d.host && d.host.name) || "房主", (d.guest && d.guest.name) || "好友", onlineRoom.localCombo >= 2 ? "🔥 大力拉 ×2！" : "", false, 6, onlineRoom.lastPullDir || 0)}
+        <div id="ol-tug-freeze-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? ((onlineRoom.wrongStreak || 1) >= 3 ? 'text-indigo-700 animate-pulse' : 'text-blue-700') : 'text-pink-700'}">${onlineRoom.frozen ? `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs || 0)}（請看清楚題目喔！）` : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
+        <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
+          <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
+          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${q.shuffledOpts.map((opt, i) => `<button data-ol-tug="${i}" ${onlineRoom.frozen ? "disabled" : ""} class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-pink-200 hover:bg-pink-50 text-left font-black ${onlineRoom.frozen ? 'opacity-45' : ''}">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
+          </div>
+        </div>
+        ${buildQuickStickersHtml()}
+      </div>`;
+    bindQuickStickers(onlineRoom.code, myRole);
+    dyn.querySelectorAll("button[data-ol-tug]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!onlineRoom || onlineRoom.locked || onlineRoom.frozen) return;
+        onlineRoom.locked = true;
+        const choice = Number(btn.dataset.olTug);
+        if (choice === q.correctIdx) {
+          onlineRoom.localScore += 1; onlineRoom.localCombo += 1; onlineRoom.wrongStreak = 0;
+          const pull = onlineRoom.localCombo >= 2 ? 2 : 1;
+          SFX.tugPull(pull >= 2);
+          onlineRoom.lastPullDir = myRole === "host" ? -1 : 1;
+          const nextPos = Math.max(-6, Math.min(6, (onlineRoom.data.ropePos || 0) + (myRole === "host" ? -pull : pull)));
+          const finished = Math.abs(nextPos) >= 6;
+          if (finished) spawnPartyConfetti(28);
+          const patch = {
+            ropePos: nextPos, status: finished ? "finished" : "playing",
+            lastMsg: pull >= 2 ? `🔥 ${myName} 發動 2 倍大力拉！` : `🪢 ${myName} 拉近一步！`,
+            [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore }
+          };
+          onlineRoom.data = { ...onlineRoom.data, ...patch };
+          await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+          if (finished) { finishOnlineMatch("tug_done"); return; }
+          onlineRoom.localIdx += 1;
+          setTimeout(() => { if (onlineRoom) { onlineRoom.locked = false; renderOnlineArena(); } }, 280);
+        } else {
+          SFX.hit(); onlineRoom.localCombo = 0; recordCoopWrong(onlineRoom.wrongList, q);
+          onlineRoom.wrongStreak = (onlineRoom.wrongStreak || 0) + 1;
+          const olMs = getEscalatingFreezeMs(onlineRoom.wrongStreak);
+          onlineRoom.frozen = true; onlineRoom.freezeLeftMs = olMs; onlineRoom.localIdx += 1; renderOnlineArena();
+          if (onlineRoom.freezeTimer) clearInterval(onlineRoom.freezeTimer);
+          onlineRoom.freezeTimer = setInterval(() => {
+            if (!onlineRoom) { return; }
+            onlineRoom.freezeLeftMs = Math.max(0, (onlineRoom.freezeLeftMs || 0) - 100);
+            if (onlineRoom.freezeLeftMs <= 0) {
+              clearInterval(onlineRoom.freezeTimer);
+              onlineRoom.freezeTimer = null;
+              onlineRoom.frozen = false; onlineRoom.locked = false;
+              renderOnlineArena();
+            } else {
+              const el = document.getElementById("ol-tug-freeze-msg");
+              if (el) el.textContent = `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs)}（請看清楚題目喔！）`;
+            }
+          }, 100);
+        }
+      });
+    });
+    return;
+  }
+
+  // --- ONLINE MODE 3: 60s TF PK (Live Score Tug Bar + FEVER Broadcast) ---
+  if (d.mode === "tf_pk") {
+    const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
+    const rng = mulberry32((d.seed || 123) + onlineRoom.localIdx * 31);
+    const corrText = q.opts[q.ans];
+    const wrongOpts = q.opts.filter((_, i) => i !== q.ans);
+    const isTrue = rng() < 0.5;
+    const shownAns = isTrue ? corrText : wrongOpts[Math.floor(rng() * wrongOpts.length)];
+    const fmt = formatTfPromptHtml(q.q, shownAns);
+
+    dyn.innerHTML = `
+      <div class="space-y-2.5">
+        ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
+        <div class="p-4 rounded-2xl bg-white border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-rose-200'} space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
+          <div class="text-xs font-bold text-rose-600">${escapeHtmlSafe(q.subject || '')}｜🔥 連擊 ${onlineRoom.localCombo}（滿5連擊+3秒）</div>
+          <div class="${fc.q} font-black text-stone-800">${fmt.qHtml}</div>
+          ${!fmt.inline ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-base font-black text-amber-900">👉 答案：<span class="text-pink-600">${fmt.ansHtml}</span></div>` : ""}
+        </div>
+        <div id="ol-tf-fb" class="text-center text-xs font-black min-h-[20px]"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-ol-tf-t" class="sanrio-btn py-4 rounded-2xl bg-emerald-500 text-white font-black text-xl">⭕ 正確</button>
+          <button id="btn-ol-tf-f" class="sanrio-btn py-4 rounded-2xl bg-rose-500 text-white font-black text-xl">❌ 錯誤</button>
+        </div>
+        ${buildQuickStickersHtml()}
+      </div>`;
+    bindQuickStickers(onlineRoom.code, myRole);
+
+    const handleTfPick = async (pick) => {
+      if (!onlineRoom || onlineRoom.locked || onlineRoom.finished) return;
+      onlineRoom.locked = true;
+      const ok = (pick === isTrue);
+      const fb = document.getElementById("ol-tf-fb");
+      if (ok) {
+        SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1;
+        let extra = "";
+        const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
+        if (onlineRoom.localCombo % 5 === 0) {
+          onlineRoom.localTimeLeft += 3; extra = " 🔥FEVER +3秒！"; SFX.win();
+          patch.sticker = { from: myName, text: "🔥 觸發 5連擊 FEVER +3秒！", ts: Date.now() };
+        }
+        if (fb) { fb.className = "text-center text-xs font-black text-emerald-600"; fb.textContent = `🎉 答對！${extra}`; }
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+      } else {
+        SFX.hit(); onlineRoom.localWrong += 1; onlineRoom.localCombo = 0; recordCoopWrong(onlineRoom.wrongList, q);
+        if (fb) { fb.className = "text-center text-xs font-black text-rose-600"; fb.textContent = `❌ 正解是「${corrText}」`; }
+      }
+      onlineRoom.localIdx += 1;
+      setTimeout(() => { if (onlineRoom && !onlineRoom.finished) { onlineRoom.locked = false; renderOnlineArena(); } }, ok ? 300 : 720);
+    };
+    document.getElementById("btn-ol-tf-t").addEventListener("click", () => handleTfPick(true));
+    document.getElementById("btn-ol-tf-f").addEventListener("click", () => handleTfPick(false));
+    return;
+  }
+
+  // --- ONLINE MODE 4: 60s MENTAL MATH PK (Live Score Tug Bar + 5-Combo Bonus) ---
+  if (d.mode === "math_pk") {
+    const prob = onlineRoom.mathPool[onlineRoom.localIdx % onlineRoom.mathPool.length];
+    dyn.innerHTML = `
+      <div class="space-y-2.5 max-w-sm mx-auto">
+        ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
+        <div class="p-3.5 rounded-2xl bg-sky-50 border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-sky-300'} text-center space-y-1.5">
+          <div class="text-xs font-black text-sky-700">🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連擊 ${onlineRoom.localCombo}｜滿5連擊+1分）</div>
+          <div class="text-3xl font-black text-stone-800">${prob.expr} = <span id="ol-math-val" class="text-pink-600">${onlineRoom.mathInput || "?"}</span></div>
+          <div id="ol-math-fb" class="text-xs font-black min-h-[18px]"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-ol-k="${n}" class="sanrio-btn py-3 rounded-xl bg-white border-2 border-sky-200 text-xl font-black text-stone-800">${n}</button>`).join("")}
+          <button data-ol-k="del" class="sanrio-btn py-3 rounded-xl bg-amber-100 border-2 border-amber-300 text-sm font-black text-amber-900">⌫ 刪除</button>
+          <button data-ol-k="0" class="sanrio-btn py-3 rounded-xl bg-white border-2 border-sky-200 text-xl font-black text-stone-800">0</button>
+          <button data-ol-k="ok" class="sanrio-btn py-3 rounded-xl bg-emerald-500 text-white text-sm font-black">✅ 送出</button>
+        </div>
+        ${buildQuickStickersHtml()}
+      </div>`;
+    bindQuickStickers(onlineRoom.code, myRole);
+
+    dyn.querySelectorAll("button[data-ol-k]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!onlineRoom || onlineRoom.locked || onlineRoom.finished) return;
+        const k = btn.dataset.olK;
+        if (k === "del") { SFX.click(); onlineRoom.mathInput = onlineRoom.mathInput.slice(0, -1); const vEl = document.getElementById("ol-math-val"); if (vEl) vEl.textContent = onlineRoom.mathInput || "?"; return; }
+        if (k === "ok") {
+          if (!onlineRoom.mathInput) return;
+          onlineRoom.locked = true;
+          const ok = Number(onlineRoom.mathInput) === prob.ans;
+          const fb = document.getElementById("ol-math-fb");
+          if (ok) {
+            SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1;
+            const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
+            if (onlineRoom.localCombo % 5 === 0) {
+              onlineRoom.localScore += 1;
+              patch[myRole].score = onlineRoom.localScore;
+              patch.sticker = { from: myName, text: "🧮 5連擊神算獎勵 +1分！", ts: Date.now() };
+              SFX.win();
+            }
+            if (fb) { fb.className = "text-xs font-black text-emerald-600"; fb.textContent = "✅ 答對！"; }
+            fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+          } else {
+            SFX.hit(); onlineRoom.localCombo = 0;
+            if (fb) { fb.className = "text-xs font-black text-rose-600"; fb.textContent = `❌ 正解是 ${prob.ans}`; }
+          }
+          onlineRoom.mathInput = ""; onlineRoom.localIdx += 1;
+          setTimeout(() => { if (onlineRoom && !onlineRoom.finished) { onlineRoom.locked = false; renderOnlineArena(); } }, ok ? 240 : 620);
+          return;
+        }
+        if (onlineRoom.mathInput.length < 5) { SFX.click(); onlineRoom.mathInput += k; const vEl = document.getElementById("ol-math-val"); if (vEl) vEl.textContent = onlineRoom.mathInput; }
+      });
+    });
+    return;
+  }
+
+  // --- ONLINE MODE 5: CO-OP SUPER BOSS (2,000 HP + 50% Co-op Crystal Shield + Combat FX) ---
+  if (d.mode === "boss") {
+    const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
+    const bossMax = d.bossMaxHp || 2000;
+    const hNm = (d.host && d.host.name) || "房主";
+    const gNm = (d.guest && d.guest.name) || "隊友";
+    dyn.innerHTML = `
+      <div class="space-y-2.5">
+        ${renderCoopBossStageHtml(d.bossHp ?? bossMax, bossMax, d.teamCombo || 0, !!d.shieldActive, !!d.shieldHostHit, !!d.shieldGuestHit, `🍮 ${hNm}`, `🐾 ${gNm}`, onlineRoom.bossLastHit)}
+        <div class="text-center text-xs font-black text-purple-700 bg-purple-50 border border-purple-200 rounded-xl py-1.5 px-2">
+          ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 2,000 HP 彩虹水晶龍！')}
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
+          <div class="text-xs font-bold text-purple-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
+          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${q.shuffledOpts.map((opt, i) => `<button data-ol-boss="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-purple-200 hover:bg-purple-50 text-left font-black">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
+          </div>
+        </div>
+        ${buildQuickStickersHtml()}
+      </div>`;
+    bindQuickStickers(onlineRoom.code, myRole);
+
+    dyn.querySelectorAll("button[data-ol-boss]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!onlineRoom || onlineRoom.locked) return;
+        onlineRoom.locked = true;
+        const choice = Number(btn.dataset.olBoss);
+        if (choice === q.correctIdx) {
+          SFX.attack(); onlineRoom.localScore += 1;
+          const curD = onlineRoom.data;
+          const patch = { [myRole]: { ...curD[myRole], score: onlineRoom.localScore } };
+
+          const bMaxNow = curD.bossMaxHp || 2000;
+          const halfHp = Math.round(bMaxNow / 2);
+          if (curD.shieldActive) {
+            const hHit = curD.shieldHostHit || myRole === "host";
+            const gHit = curD.shieldGuestHit || myRole === "guest";
+            patch.shieldHostHit = hHit;
+            patch.shieldGuestHit = gHit;
+            if (hHit && gHit) {
+              SFX.bossCrit();
+              patch.shieldActive = false;
+              patch.shieldDone = true;
+              patch.bossHp = Math.max(0, (curD.bossHp ?? halfHp) - 350);
+              patch.lastMsg = "💥 雙人聯手擊碎水晶護盾！爆擊 -350 HP！";
+              onlineRoom.bossLastHit = { dmg: 350, isBreak: true, label: "🛡️ 破盾 -350!!", ts: Date.now() };
+            } else {
+              patch.lastMsg = `🛡️ ${myName} 已擊裂護盾，等隊友補上一擊！`;
+              onlineRoom.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
+            }
+          } else {
+            const nextCombo = (curD.teamCombo || 0) + 1;
+            const isUlt = nextCombo % 4 === 0;
+            const dmg = isUlt ? 450 : 200;
+            let nextHp = Math.max(0, (curD.bossHp ?? bMaxNow) - dmg);
+            patch.teamCombo = nextCombo;
+            if (!curD.shieldDone && nextHp <= halfHp && nextHp > 0) {
+              nextHp = halfHp;
+              patch.shieldActive = true;
+              patch.lastMsg = "🛡️ 魔王半血張開雙人水晶護盾！";
+              SFX.bossCrit();
+              onlineRoom.bossLastHit = { dmg, isUlt: true, label: `-${dmg} 🛡️護盾!`, ts: Date.now() };
+            } else {
+              if (isUlt) SFX.bossCrit();
+              patch.lastMsg = isUlt ? `🌟 連線合體大招！${myName} 超高爆擊 -450 HP！` : `⚔️ ${myName} 造成 -200 HP！`;
+              onlineRoom.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
+            }
+            patch.bossHp = nextHp;
+          }
+          if ((patch.bossHp ?? curD.bossHp) <= 0) spawnPartyConfetti(28);
+          if ((patch.bossHp ?? curD.bossHp) <= 0) patch.status = "finished";
+          onlineRoom.data = { ...curD, ...patch };
+          await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+          if (patch.status === "finished") { finishOnlineMatch("boss_clear"); return; }
+        } else {
+          SFX.hit(); recordCoopWrong(onlineRoom.wrongList, q);
+        }
+        onlineRoom.localIdx += 1;
+        setTimeout(() => { if (onlineRoom) { onlineRoom.locked = false; renderOnlineArena(); } }, choice === q.correctIdx ? 300 : 720);
+      });
+    });
+    return;
+  }
+
+  // --- ONLINE MODE 6: BOMB RELAY (Local-Arrival Fuse + Partner Cheer +1s) ---
+  if (d.mode === "bomb") {
+    const q = onlineRoom.pool[(d.qIdx || 0) % onlineRoom.pool.length];
+    const rem = onlineRoom.localTimeLeft;
+    const urgent = rem <= 4;
+    const canCheer = !isMyTurn && (d.cheerUsedToken || 0) !== ((d.bombPasses || 0) + 1);
+    dyn.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="p-3 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-400 animate-pulse' : 'bg-orange-100 border-orange-400') : 'bg-amber-50 border-amber-200'} space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-sm font-black ${isMyTurn ? 'text-rose-800' : 'text-amber-900'}">
+              <span class="text-xl ${rem <= 3 ? 'bomb-beat-panic' : (rem <= 6 ? 'bomb-beat-mid' : 'bomb-beat-slow')}">${rem <= 3 ? '💥' : '💣'}</span>
+              <span>${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
+            </div>
+            <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600' : 'bg-rose-500'} text-white text-lg font-black">💣 ${rem} 秒</span>
+          </div>
+          ${!isMyTurn ? `<button id="btn-ol-cheer" ${!canCheer ? "disabled" : ""} class="sanrio-btn w-full py-2 rounded-xl text-xs font-black ${canCheer ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow' : 'bg-stone-200 text-stone-500'}">${canCheer ? '📣 幫隊友加油！（點此幫引信 +1 秒）' : '✅ 本回合已幫隊友加油過囉！'}</button>` : ""}
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border-2 border-orange-200 space-y-2.5 text-center">
+          <div class="text-xs font-bold text-orange-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '連線拆彈')}</div>
+          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${q.shuffledOpts.map((opt, i) => `<button data-ol-bomb="${i}" ${!isMyTurn ? "disabled" : ""} class="sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${isMyTurn ? 'bg-amber-50 border-amber-300 hover:bg-amber-100' : 'bg-stone-100 border-stone-200 opacity-50'}">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
+          </div>
+        </div>
+        ${buildQuickStickersHtml()}
+      </div>`;
+    bindQuickStickers(onlineRoom.code, myRole);
+
+    const cheerBtn = document.getElementById("btn-ol-cheer");
+    if (cheerBtn && canCheer) cheerBtn.addEventListener("click", async () => {
+      SFX.win();
+      const curTok = (d.bombPasses || 0) + 1;
+      const patch = {
+        cheerBonus: (d.cheerBonus || 0) + 1,
+        cheerUsedToken: curTok,
+        sticker: { from: myName, text: "📣 幫你加油！引信 +1 秒！", ts: Date.now() }
+      };
+      onlineRoom.data = { ...d, ...patch };
+      await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+      renderOnlineArena();
+    });
+
+    dyn.querySelectorAll("button[data-ol-bomb]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!onlineRoom || !isMyTurn || onlineRoom.locked) return;
+        onlineRoom.locked = true;
+        const choice = Number(btn.dataset.olBomb);
+        if (choice === q.correctIdx) {
+          SFX.attack(); onlineRoom.localScore += 1;
+          const nextPasses = (d.bombPasses || 0) + 1;
+          const cleared = nextPasses >= (d.bombGoal || 12);
+          onlineRoom.localFuseToken = nextPasses;
+          onlineRoom.localTimeLeft = Math.max(8, 12 - Math.floor(nextPasses / 3));
+          const patch = {
+            bombPasses: nextPasses, turn: oppRole, qIdx: (d.qIdx || 0) + 1,
+            status: cleared ? "finished" : "playing",
+            lastMsg: cleared ? "🎉 連線完美拆彈成功！" : `✨ ${myName} 傳遞成功！`,
+            [myRole]: { ...d[myRole], score: onlineRoom.localScore }
+          };
+          onlineRoom.data = { ...d, ...patch };
+          await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+          if (cleared) { finishOnlineMatch("bomb_clear"); return; }
+        } else {
+          SFX.hit(); recordCoopWrong(onlineRoom.wrongList, q);
+          onlineRoom.localTimeLeft = Math.max(1, onlineRoom.localTimeLeft - 2);
+          await fbReq("PATCH", `rooms/${onlineRoom.code}`, { qIdx: (d.qIdx || 0) + 1, lastMsg: `❌ ${myName} 答錯換題！` }).catch(() => {});
+        }
+        setTimeout(() => { if (onlineRoom) { onlineRoom.locked = false; renderOnlineArena(); } }, 320);
+      });
+    });
+    return;
+  }
+
+  // --- ONLINE MODE 7: KNOWLEDGE MATCH RACE (3 Boards = 15 Clean Pairs) ---
+  if (d.mode === "match_race") {
+    const bIdx = Math.min(2, onlineRoom.matchBoardIdx || 0);
+    const boardObj = onlineRoom.matchBoards[bIdx];
+    const pairs = boardObj.pairs;
+    const rightOrder = boardObj.rightOrder;
+    const matchedSet = new Set(onlineRoom.matchMatched || []);
+    const totalDone = bIdx * 5 + matchedSet.size;
+    const oppDone = (d[oppRole] && d[oppRole].score) || 0;
+    const canHint = onlineRoom.matchMistakes >= 3 && onlineRoom.matchHintId === null;
+
+    dyn.innerHTML = `
+      <div class="space-y-2.5">
+        ${buildMiniRaceTrackHtml(`第${bIdx + 1}/3盤・${myName}`, totalDone, oppName, oppDone, 15, "/15")}
+        ${canHint ? `<button id="btn-ol-match-hint" class="sanrio-btn w-full py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">💡 卡住了？點此亮出一組提示</button>` : ""}
+        <div id="ol-match-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? 'text-rose-600' : 'text-pink-700'} min-h-[18px]">
+          ${onlineRoom.frozen ? '❄️ 配錯冷卻 1.2 秒中...' : '👆 先點左邊再點右邊配對消除！'}
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-2">
+            ${pairs.map(p => {
+              const done = matchedSet.has(p.id);
+              const active = onlineRoom.matchSelL === p.id;
+              const hinted = onlineRoom.matchHintId === p.id;
+              return `<button data-om-l="${p.id}" ${(done || onlineRoom.frozen) ? "disabled" : ""} class="w-full min-h-[56px] p-2 rounded-xl border-2 text-left ${fc.opt} font-black leading-snug ${done ? 'bg-emerald-100 border-emerald-300 text-emerald-700 opacity-50 line-through' : (hinted ? 'bg-yellow-100 border-amber-500 ring-2 ring-amber-400 animate-pulse' : (active ? 'bg-pink-100 border-pink-500 ring-2 ring-pink-300' : 'bg-white border-pink-200 hover:bg-pink-50'))}">${done ? '✅ ' : ''}${escapeHtmlSafe(p.left)}</button>`;
+            }).join("")}
+          </div>
+          <div class="space-y-2">
+            ${rightOrder.map(p => {
+              const done = matchedSet.has(p.id);
+              const active = onlineRoom.matchSelR === p.id;
+              const hinted = onlineRoom.matchHintId === p.id;
+              return `<button data-om-r="${p.id}" ${(done || onlineRoom.frozen) ? "disabled" : ""} class="w-full min-h-[56px] p-2 rounded-xl border-2 text-center ${fc.opt} font-black leading-snug ${done ? 'bg-emerald-100 border-emerald-300 text-emerald-700 opacity-50' : (hinted ? 'bg-yellow-100 border-amber-500 ring-2 ring-amber-400 animate-pulse' : (active ? 'bg-sky-100 border-sky-500 ring-2 ring-sky-300' : 'bg-amber-50/70 border-amber-200 hover:bg-amber-100'))}">${done ? '✅ ' : ''}${escapeHtmlSafe(p.right)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+        ${buildQuickStickersHtml()}
+      </div>`;
+    bindQuickStickers(onlineRoom.code, myRole);
+
+    const hBtn = document.getElementById("btn-ol-match-hint");
+    if (hBtn) hBtn.addEventListener("click", () => {
+      SFX.click();
+      const remPair = pairs.find(p => !matchedSet.has(p.id));
+      if (remPair) { onlineRoom.matchHintId = remPair.id; renderOnlineArena(); }
+    });
+
+    const tryCheckMatch = async () => {
+      if (onlineRoom.matchSelL === null || onlineRoom.matchSelR === null) return;
+      if (onlineRoom.matchSelL === onlineRoom.matchSelR) {
+        SFX.attack();
+        onlineRoom.matchMatched.push(onlineRoom.matchSelL);
+        if (onlineRoom.matchHintId === onlineRoom.matchSelL) onlineRoom.matchHintId = null;
+        onlineRoom.matchSelL = null; onlineRoom.matchSelR = null;
+        onlineRoom.localScore += 1;
+        const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
+        if (onlineRoom.matchMatched.length >= pairs.length) {
+          if (onlineRoom.matchBoardIdx >= 2) {
+            patch.status = "finished";
+            patch.lastMsg = `🏆 ${myName} 率先清空全部 3 盤！`;
+            onlineRoom.data = { ...onlineRoom.data, ...patch };
+            await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+            finishOnlineMatch("match_win");
+            return;
+          } else {
+            SFX.win();
+            onlineRoom.matchBoardIdx += 1;
+            onlineRoom.matchMatched = []; onlineRoom.matchMistakes = 0; onlineRoom.matchHintId = null;
+            patch.sticker = { from: myName, text: `🔥 已清空第 ${onlineRoom.matchBoardIdx} 盤！`, ts: Date.now() };
+          }
+        }
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
+        renderOnlineArena();
+      } else {
+        SFX.hit();
+        onlineRoom.matchMistakes += 1;
+        onlineRoom.matchSelL = null; onlineRoom.matchSelR = null;
+        onlineRoom.frozen = true;
+        renderOnlineArena();
+        onlineRoom.freezeTimer = setTimeout(() => { if (onlineRoom) { onlineRoom.frozen = false; renderOnlineArena(); } }, 1200);
+      }
+    };
+
+    dyn.querySelectorAll("button[data-om-l]").forEach(b => b.addEventListener("click", () => {
+      if (onlineRoom.frozen) return;
+      SFX.click(); onlineRoom.matchSelL = Number(b.dataset.omL);
+      const p = pairs.find(x => x.id === onlineRoom.matchSelL);
+      if (p && /^[A-Za-z][A-Za-z\s'?!.-]{1,28}$/.test(p.left.replace(/^💬\s*/, ""))) speakText(p.left.replace(/^💬\s*/, ""));
+      if (onlineRoom.matchSelR !== null) tryCheckMatch(); else renderOnlineArena();
+    }));
+    dyn.querySelectorAll("button[data-om-r]").forEach(b => b.addEventListener("click", () => {
+      if (onlineRoom.frozen) return;
+      SFX.click(); onlineRoom.matchSelR = Number(b.dataset.omR);
+      if (onlineRoom.matchSelL !== null) tryCheckMatch(); else renderOnlineArena();
+    }));
+    return;
+  }
+
+  // --- ONLINE MODE 8: ENGLISH LISTEN & SPELL PK (8 Words + 3-Layer Anti-Stuck + Phonics) ---
+  if (d.mode === "spell_pk") {
+    const item = onlineRoom.spellPool[onlineRoom.spellIdx];
+    if (!item) { finishOnlineMatch("spell_done"); return; }
+    const isListenQ = (onlineRoom.spellIdx % 2 === 0); // Alternate Listen & Spell for max fun!
+    const ph = getPhonicsInfo(item.w);
+    if (!isListenQ && (!onlineRoom.spellTiles || onlineRoom.spellTiles.length !== item.w.length)) {
+      onlineRoom.spellTiles = shuffle(item.w.split(""));
+      onlineRoom.spellChosen = [];
+    }
+
+    const headerStrip = `
+      ${buildMiniRaceTrackHtml(`第${onlineRoom.spellIdx + 1}/8題・${myName}`, onlineRoom.localScore, oppName, oppScore, 14, "分")}`;
+
+    if (isListenQ) {
+      const distractors = seededShuffle(onlineRoom.spellBank.filter(x => x.w !== item.w), mulberry32((d.seed||1) + onlineRoom.spellIdx * 19)).slice(0, 3);
+      const opts = seededShuffle([item, ...distractors], mulberry32((d.seed||1) + onlineRoom.spellIdx * 37));
+      dyn.innerHTML = `
+        <div class="space-y-2.5">
+          ${headerStrip}
+          <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 text-center space-y-2">
+            <div class="text-xs font-black text-sky-800">👂 聽力搶分（5秒內答對 +2分，一般 +1分）</div>
+            <div class="flex justify-center gap-2">
+              <button id="ol-sp-play" class="sanrio-btn px-4 py-2 rounded-full bg-sky-500 text-white font-black text-sm shadow">🔊 正常念</button>
+              <button id="ol-sp-slow" class="sanrio-btn px-4 py-2 rounded-full bg-teal-500 text-white font-black text-sm shadow">🐢 慢速念</button>
+            </div>
+          </div>
+          <div id="ol-sp-fb" class="text-center text-xs font-black min-h-[24px]"></div>
+          <div class="grid grid-cols-2 gap-2">
+            ${opts.map(o => `<button data-ol-lw="${o.w}" class="sanrio-btn p-3 rounded-2xl bg-white border-2 border-violet-200 hover:bg-violet-50 flex flex-col items-center gap-1"><span class="text-2xl">${o.icon}</span><span class="text-sm sm:text-base font-black text-stone-800">${o.zh}</span></button>`).join("")}
+          </div>
+          ${buildQuickStickersHtml()}
+        </div>`;
+      bindQuickStickers(onlineRoom.code, myRole);
+      document.getElementById("ol-sp-play").addEventListener("click", () => speakText(item.w.toLowerCase()));
+      document.getElementById("ol-sp-slow").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
+      const spKey = `${d.roundId || 1}_${onlineRoom.spellIdx}`;
+      if (onlineRoom._lastSpokenSpellKey !== spKey) {
+        onlineRoom._lastSpokenSpellKey = spKey;
+        setTimeout(() => {
+          if (!onlineRoom || onlineRoom.finished || onlineRoom._lastSpokenSpellKey !== spKey) return;
+          try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+          speakText(item.w.toLowerCase());
+        }, 180);
+      }
+
+      dyn.querySelectorAll("button[data-ol-lw]").forEach(btn => btn.addEventListener("click", async () => {
+        if (!onlineRoom || onlineRoom.locked) return;
+        onlineRoom.locked = true;
+        const ok = btn.dataset.olLw === item.w;
+        const fb = document.getElementById("ol-sp-fb");
+        if (ok) {
+          SFX.attack();
+          const fast = (Date.now() - onlineRoom.spellQStartTs) <= 5000;
+          const pts = fast ? 2 : 1;
+          onlineRoom.localScore += pts;
+          if (fb) fb.innerHTML = `<span class="text-emerald-600">✅ 答對 +${pts}分！${item.w}（${ph.syl}）</span>`;
+          fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } }).catch(() => {});
+        } else {
+          SFX.hit();
+          if (!onlineRoom.spellWrongWords.some(x => x.w === item.w)) onlineRoom.spellWrongWords.push(item);
+          if (fb) fb.innerHTML = `<span class="text-rose-600">❌ 正解：${item.w}（${item.zh}）｜${ph.syl}</span>`;
+        }
+        setTimeout(() => {
+          if (!onlineRoom) return;
+          onlineRoom.locked = false; onlineRoom.spellIdx += 1;
+          onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
+          if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
+            fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished" }).catch(() => {});
+            finishOnlineMatch("spell_done");
+          } else renderOnlineArena();
+        }, ok ? 700 : 1200);
+      }));
+    } else {
+      // Spell Block PK with 3-Layer Anti-Stuck: Hint (syllables) + Skip (0 pts + Phonics) + 25s cap
+      const hintMask = item.w[0] + " " + "_ ".repeat(Math.max(0, item.w.length - 2)) + (item.w.length > 1 ? item.w[item.w.length - 1] : "");
+      dyn.innerHTML = `
+        <div class="space-y-2.5 text-center">
+          ${headerStrip}
+          <div class="p-3 rounded-2xl bg-violet-50 border-2 border-violet-200 space-y-1.5">
+            <div class="text-3xl leading-none">${item.icon}</div>
+            <div class="text-base font-black text-violet-900">${item.zh}（${item.w.length} 字母）</div>
+            <div class="flex justify-center gap-2">
+              <button id="ol-sp-play" class="sanrio-btn px-3 py-1 rounded-full bg-sky-500 text-white text-xs font-black">🔊 正常念</button>
+              <button id="ol-sp-slow" class="sanrio-btn px-3 py-1 rounded-full bg-teal-500 text-white text-xs font-black">🐢 慢速念</button>
+            </div>
+            ${onlineRoom.spellHinted ? `<div class="text-xs font-black text-amber-800 bg-amber-100 rounded-xl px-2 py-1">💡 ${hintMask}｜音節：${escapeHtmlSafe(ph.syl)}</div>` : ""}
+          </div>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            ${item.w.split("").map((_, i) => {
+              const chosenTi = onlineRoom.spellChosen[i];
+              const ch = chosenTi !== undefined ? onlineRoom.spellTiles[chosenTi] : "";
+              return `<button data-osp-slot="${i}" class="w-10 h-11 rounded-xl border-2 text-lg font-black ${ch ? 'bg-pink-100 border-pink-400 text-pink-800' : 'bg-stone-50 border-dashed border-stone-300 text-stone-400'}">${ch || "_"}</button>`;
+            }).join("")}
+          </div>
+          <div id="ol-sp-fb" class="text-xs font-black min-h-[22px]"></div>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            ${onlineRoom.spellTiles.map((ch, i) => {
+              const used = onlineRoom.spellChosen.includes(i);
+              return `<button data-osp-tile="${i}" ${used ? "disabled" : ""} class="sanrio-btn w-11 h-11 rounded-xl border-2 text-lg font-black ${used ? 'bg-stone-100 border-stone-200 text-stone-300 opacity-40' : 'bg-white border-violet-300 text-violet-900 shadow-sm'}">${ch}</button>`;
+            }).join("")}
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button id="ol-sp-hint" class="sanrio-btn py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black">💡 發音提示</button>
+            <button id="ol-sp-clear" class="sanrio-btn py-1.5 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">🔄 重拼</button>
+            <button id="ol-sp-skip" class="sanrio-btn py-1.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-700 text-xs font-black">⏭️ 略過看正解</button>
+          </div>
+        </div>`;
+      document.getElementById("ol-sp-play").addEventListener("click", () => speakText(item.w.toLowerCase()));
+      document.getElementById("ol-sp-slow").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
+      document.getElementById("ol-sp-hint").addEventListener("click", () => { SFX.click(); onlineRoom.spellHinted = true; speakSlow(item.w.toLowerCase()); renderOnlineArena(); });
+      document.getElementById("ol-sp-clear").addEventListener("click", () => { SFX.click(); onlineRoom.spellChosen = []; renderOnlineArena(); });
+      document.getElementById("ol-sp-skip").addEventListener("click", () => {
+        if (onlineRoom.locked) return;
+        onlineRoom.locked = true; SFX.hit();
+        if (!onlineRoom.spellWrongWords.some(x => x.w === item.w)) onlineRoom.spellWrongWords.push(item);
+        speakSlow(item.w.toLowerCase());
+        const fb = document.getElementById("ol-sp-fb");
+        if (fb) fb.innerHTML = `<span class="text-rose-600">📖 正解：<b>${item.w}</b>（${ph.syl}）｜${escapeHtmlSafe(ph.tip)}</span>`;
+        setTimeout(() => {
+          if (!onlineRoom) return;
+          onlineRoom.locked = false; onlineRoom.spellIdx += 1; onlineRoom.spellTiles = []; onlineRoom.spellChosen = []; onlineRoom.spellHinted = false;
+          onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
+          if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
+            fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished" }).catch(() => {});
+            finishOnlineMatch("spell_done");
+          } else renderOnlineArena();
+        }, 1500);
+      });
+      dyn.querySelectorAll("button[data-osp-slot]").forEach(b => b.addEventListener("click", () => {
+        const si = Number(b.dataset.ospSlot);
+        if (si < onlineRoom.spellChosen.length) { SFX.click(); onlineRoom.spellChosen.splice(si, 1); renderOnlineArena(); }
+      }));
+      dyn.querySelectorAll("button[data-osp-tile]").forEach(b => b.addEventListener("click", async () => {
+        if (onlineRoom.locked) return;
+        const ti = Number(b.dataset.ospTile);
+        if (onlineRoom.spellChosen.includes(ti) || onlineRoom.spellChosen.length >= item.w.length) return;
+        SFX.click(); onlineRoom.spellChosen.push(ti);
+        if (onlineRoom.spellChosen.length === item.w.length) {
+          const built = onlineRoom.spellChosen.map(k => onlineRoom.spellTiles[k]).join("");
+          if (built === item.w) {
+            onlineRoom.locked = true; SFX.attack(); speakText(item.w.toLowerCase());
+            const fast = !onlineRoom.spellHinted && (Date.now() - onlineRoom.spellQStartTs) <= 6000;
+            const pts = fast ? 2 : 1;
+            onlineRoom.localScore += pts;
+            fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } }).catch(() => {});
+            renderOnlineArena();
+            const fb = document.getElementById("ol-sp-fb");
+            if (fb) fb.innerHTML = `<span class="text-emerald-600">✅ 拼對 +${pts}分！${ph.syl}（${escapeHtmlSafe(ph.tip)}）</span>`;
+            setTimeout(() => {
+              if (!onlineRoom) return;
+              onlineRoom.locked = false; onlineRoom.spellIdx += 1; onlineRoom.spellTiles = []; onlineRoom.spellChosen = []; onlineRoom.spellHinted = false;
+              onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
+              if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
+                fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished" }).catch(() => {});
+                finishOnlineMatch("spell_done");
+              } else renderOnlineArena();
+            }, 900);
+          } else {
+            SFX.hit(); renderOnlineArena();
+            const fb = document.getElementById("ol-sp-fb");
+            if (fb) fb.innerHTML = `<span class="text-rose-600">❌ 拼成 ${built}，點方格或重拼，也可按「💡 發音提示」！</span>`;
+          }
+        } else renderOnlineArena();
+      }));
+    }
+  }
+}
+
+function finishOnlineMatch(reason = "") {
+  if (!onlineRoom || onlineRoom.finished) return;
+  onlineRoom.finished = true;
+  const roomCode = onlineRoom.code;
+  const snap = onlineRoom.data || {};
+  const myRole = onlineRoom.role;
+  const wrongs = onlineRoom.wrongList || [];
+  const hName = (snap.host && snap.host.name) || "房主";
+  const gName = (snap.guest && snap.guest.name) || "挑戰者";
+  const hScore = (snap.host && snap.host.score) || 0;
+  const gScore = (snap.guest && snap.guest.score) || 0;
+  const myScore = myRole === "host" ? hScore : gScore;
+  const oppScore = myRole === "host" ? gScore : hScore;
+  const savedChat = Array.isArray(snap.chat) ? snap.chat : [];
+
+  _lastOnlineRoomCode = roomCode;
+  // Stop match timers, keep room alive in Firebase for Same-Room Rematch!
+  if (onlineRoom.timerId) { clearInterval(onlineRoom.timerId); onlineRoom.timerId = null; }
+  if (onlineRoom.freezeTimer) { clearTimeout(onlineRoom.freezeTimer); onlineRoom.freezeTimer = null; }
+  SFX.win();
+
+  let isWin = false; let headline = "🌐 連線對戰完成！";
+  if (snap.mode === "boss") { isWin = (snap.bossHp || 0) <= 0; headline = isWin ? "🏆 連線協力擊敗超級魔王！" : "⚔️ 協力作戰結束！"; }
+  else if (snap.mode === "bomb") { isWin = (snap.bombPasses || 0) >= (snap.bombGoal || 12); headline = isWin ? "🎉 連線接力拆彈大成功！" : `💥 炸彈引爆！合力接力 ${snap.bombPasses || 0} 次`; }
+  else if (snap.mode === "tug") { isWin = (myRole === "host" && (snap.ropePos || 0) < 0) || (myRole === "guest" && (snap.ropePos || 0) > 0); headline = isWin ? "🪢 恭喜你拔河獲勝！" : "🪢 對方略勝一籌，再來一局！"; }
+  else {
+    if (myScore > oppScore) { isWin = true; headline = "👑 恭喜你獲得連線勝利！"; }
+    else if (myScore < oppScore) headline = "🌟 精彩對決！再挑戰一場！";
+    else headline = "🤝 旗鼓相當，平手！";
+  }
+
+  const isHighTier = (snap.mode === "territory" || snap.mode === "boss");
+  const isSpellTier = (snap.mode === "spell_pk");
+  const effectivePlay = myScore > 0 || (snap.mode === "boss" && (snap.bossHp ?? (snap.bossMaxHp || 2000)) < (snap.bossMaxHp || 2000));
+  let rew, baseExp;
+  if (!effectivePlay) {
+    baseExp = 10;
+    rew = { stars: 5, wasFullQuota: true, leftAfter: getCoopDailyQuotaLeft(), consolation: true };
+  } else {
+    const baseStars = (isHighTier ? 40 : (isSpellTier ? 35 : 30)) + (isWin ? 10 : 0);
+    baseExp = isHighTier ? 60 : (isSpellTier ? 55 : 45);
+    rew = consumeCoopDailyReward(baseStars);
+    if (typeof addPetEggProgress === "function") addPetEggProgress(2);
+    if (snap.mode === "match_race") state.matchClears = (state.matchClears || 0) + 1;
+    if (snap.mode === "spell_pk") state.spellClears = (state.spellClears || 0) + 1;
+    state.totalCorrect = (state.totalCorrect || 0) + Math.min(15, myScore);
+  }
+  state.stars += rew.stars;
+  const coopExp = grantExp(baseExp);
+  state.bondExp = (state.bondExp || 0) + (effectivePlay ? 5 : 1);
+  state.coopPlays = (state.coopPlays || 0) + 1;
+  saveState();
+  renderHUD();
+
+  showModal(`🌐 連線對戰結算｜房號 ${roomCode}`, `
+    <div class="text-center space-y-2.5 py-0.5">
+      <div class="text-xl sm:text-2xl font-black text-indigo-600">${headline}</div>
+      <div class="grid grid-cols-2 gap-2 text-center">
+        <div class="p-2 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-0.5 min-w-0">
+          <div class="text-xs font-black text-stone-800 truncate">🍮 ${escapeHtmlSafe(hName)}</div>
+          ${(snap.host && snap.host.title) ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(snap.host.title)}</div>` : ""}
+          <div class="text-sm font-black text-pink-600">${hScore} 分</div>
+        </div>
+        <div class="p-2 rounded-2xl bg-sky-50/90 border border-sky-200 space-y-0.5 min-w-0">
+          <div class="text-xs font-black text-stone-800 truncate">🐾 ${escapeHtmlSafe(gName)}</div>
+          ${(snap.guest && snap.guest.title) ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-sky-200 text-[10px] font-black text-sky-800">👑 ${escapeHtmlSafe(snap.guest.title)}</div>` : ""}
+          <div class="text-sm font-black text-indigo-600">${gScore} 分</div>
+        </div>
+      </div>
+      <div id="ol-rest-notice-banner" class="${snap.restNotice ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(snap.restNotice || '')}</div>
+      <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
+        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +5 默契
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+      </div>
+      ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
+      ${buildWrongReviewHtml(wrongs)}
+      ${buildMiniChatBoxHtml()}
+      <div class="space-y-2 pt-1">
+        <button id="btn-ol-same-room" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-black text-sm shadow">🔄 回到本房間（免重連・繼續玩／換遊戲）</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-ol-party" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-black text-xs sm:text-sm">🎮 同機雙人中心</button>
+          <button id="btn-ol-map" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 font-black text-xs sm:text-sm">🗺️ 返回冒險地圖</button>
+        </div>
+      </div>
+    </div>
+  `, false, { lockClose: true, gameMode: true });
+
+  bindSaveWrongsBtn(wrongs);
+  bindMiniChatBox(roomCode, myRole, savedChat);
+
+  // Keep listening lightly on settlement for chat & partner rematch/rest notices
+  subscribeOnlineRoom(roomCode, (liveSnap) => {
+    if (!liveSnap) return;
+    if (Array.isArray(liveSnap.chat)) updateChatListDom(liveSnap.chat, myRole);
+    const banner = document.getElementById("ol-rest-notice-banner");
+    if (banner) {
+      if (liveSnap.restNotice) { banner.textContent = liveSnap.restNotice; banner.classList.remove("hidden"); }
+      else if (liveSnap.status === "readying") { banner.textContent = "📢 對方已回到本房間準備室等你囉！"; banner.classList.remove("hidden"); }
+    }
+  });
+
+  document.getElementById("btn-ol-same-room").addEventListener("click", async () => {
+    SFX.click();
+    if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest(roomCode)) return;
+    try {
+      const latest = await fbReq("GET", `rooms/${roomCode}`);
+      if (!latest) { cleanupCoopAndOnline(); closeModal(true); openCoopLauncher("online"); return; }
+      if (latest.status === "finished") {
+        const nextRound = (latest.roundId || 1) + 1;
+        const resetPatch = {
+          status: "readying",
+          host: { ...(latest.host || {}), score: 0, ready: false },
+          ...(latest.guest ? { guest: { ...latest.guest, score: 0, ready: false } } : {}),
+          lastMsg: `🔄 第 ${nextRound} 局準備室！房主可切換遊戲～`,
+          ...buildFreshRoundFields(nextRound)
+        };
+        await fbReq("PATCH", `rooms/${roomCode}`, resetPatch).catch(() => {});
+        enterOnlineReadyRoom(roomCode, myRole, { ...latest, ...resetPatch });
+      } else {
+        enterOnlineReadyRoom(roomCode, myRole, latest);
+      }
+    } catch (err) {
+      cleanupCoopAndOnline(); closeModal(true); openCoopLauncher("online");
+    }
+  });
+  document.getElementById("btn-ol-party").addEventListener("click", () => {
+    SFX.click();
+    if (myRole === "host") fbReq("DELETE", `rooms/${roomCode}`).catch(() => {});
+    else fbReq("PATCH", `rooms/${roomCode}`, { guest: null, status: "waiting" }).catch(() => {});
+    cleanupCoopAndOnline(); closeModal(true); backToMap();
+    if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest(roomCode)) return;
+    openCoopLauncher("local");
+  });
+  document.getElementById("btn-ol-map").addEventListener("click", () => {
+    SFX.click();
+    if (myRole === "host") fbReq("DELETE", `rooms/${roomCode}`).catch(() => {});
+    else fbReq("PATCH", `rooms/${roomCode}`, { guest: null, status: "waiting" }).catch(() => {});
+    cleanupCoopAndOnline(); closeModal(true); backToMap();
+    if (typeof maybeTriggerPendingEyeRest === "function") maybeTriggerPendingEyeRest(roomCode);
+  });
+}
