@@ -2425,41 +2425,6 @@ function speakText(text, langOverride, rateOverride) {
   } catch (e) {}
 }
 
-function buildTodayDailyQuests() {
-  ensureDaily();
-  const d = state.daily;
-  const dow = new Date().getDay(); // 0=Sun..6=Sat
-  const daySubjMap = { 1: "國語", 2: "數學", 3: "自然", 4: "社會", 5: "英文" };
-  const targetSubj = daySubjMap[dow] || "";
-
-  // Task 1: 暖身通關
-  const t1 = { id: "d1", icon: "⚔️", name: "完成任意 2 個冒險關卡", cur: Math.min(2, d.clearCnt), goal: 2, rewardStars: 30, rewardEgg: 0, rewardExp: 0, go: "map" };
-
-  // Task 2: 今日指定學科（週間）或今日雙倍關（週末）
-  const t2 = targetSubj
-    ? { id: "d2", icon: "📚", name: `今日【${targetSubj}日】完成 1 關${targetSubj}`, cur: Math.min(1, d.subjectClears[targetSubj] || 0), goal: 1, rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "subj:" + targetSubj }
-    : { id: "d2", icon: "🔥", name: "挑戰並通關 1 場「今日幸運雙倍關」", cur: Math.min(1, d.luckyClearsToday || 0), goal: 1, rewardStars: 50, rewardEgg: 0, rewardExp: 0, go: "map" };
-
-  // Task 3: 每日輪換趣味互動（可免費重骰 1 次）
-  const seedBase = Number(String(d.date || "").replace(/-/g, "")) || 1;
-  const t3Pool = [
-    { id: "d3_pet", icon: "🐾", name: "回冒險小屋摸摸寵物／互動收禮 1 次", cur: Math.min(1, d.petInteractToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "cottage" },
-    { id: "d3_perf", icon: "🛡️", name: "達成 1 次全對零失誤通關", cur: Math.min(1, d.perfectClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
-    { id: "d3_tts", icon: "🔊", name: "在戰鬥中使用「語音朗讀」2 次", cur: Math.min(2, d.ttsToday || 0), goal: 2, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
-    { id: "d3_purify", icon: "✨", name: ((state.wrongBank || []).length >= 3 ? "在錯題道場淨化 3 題錯題" : "在戰鬥中達成 1 次 3 連擊"), cur: ((state.wrongBank || []).length >= 3 ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: ((state.wrongBank || []).length >= 3 ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: ((state.wrongBank || []).length >= 3 ? "purify" : "map") }
-  ];
-  const t3Pick = t3Pool[(seedBase + (d.rerollSeed || 0)) % t3Pool.length];
-  const t3 = { ...t3Pick, id: "d3", canReroll: !d.rerollUsed && !d.claimedTasks.includes("d3") };
-
-  // Task 4: 進階挑戰（已解鎖菁英關則挑戰高階關，否則累計答對 15 題）
-  const hasEliteUnlocked = STAGES.some(s => (s.tier === "elite" || s.tier === "hero") && isStageUnlocked(s));
-  const t4 = hasEliteUnlocked
-    ? { id: "d4", icon: "🏆", name: "通關 1 場菁英／英雄／大魔王關卡", cur: Math.min(1, d.highTierClearsToday || 0), goal: 1, rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map" }
-    : { id: "d4", icon: "🌟", name: "今日累計答對 15 題冒險題目", cur: Math.min(15, d.correctCnt || 0), goal: 15, rewardStars: 60, rewardEgg: 0, rewardExp: 80, go: "map" };
-
-  return [t1, t2, t3, t4];
-}
-
 function calcDepthZ(bottomPct) {
   return Math.max(5, Math.min(58, Math.round(55 - bottomPct)));
 }
