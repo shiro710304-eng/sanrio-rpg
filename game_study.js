@@ -2,7 +2,7 @@
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== 9. CONSOLIDATED HUBS (方案A) & PLAY GUIDE MANUAL ======
-let guideTab = "stages";
+let guideTab = "cottage";
 
 function getHomeHubBar(activeKey) {
   return `
@@ -6996,180 +6996,254 @@ function startMatchGame(subj) {
 }
 
 function openGuideModal(tab = null) {
-  const tabAlias = { stages: "start", home: "pets" };
+  const tabAlias = {
+    start: "cottage",
+    home: "cottage",
+    pets: "cottage",
+    stages: "battle",
+    treasure: "battle",
+    english: "study",
+    tower: "play",
+    coop: "play"
+  };
   if (tab) guideTab = tabAlias[tab] || tab;
-  if (!["start","battle","english","treasure","pets","tower","coop","tips"].includes(guideTab)) guideTab = "start";
+  if (!["cottage", "battle", "study", "play", "tips", "parent"].includes(guideTab)) guideTab = "cottage";
+
+  const hasCinn = !!(state && state.cinnamonUnlocked);
+  const cinName = hasCinn ? "大耳狗" : "雲朵好友";
 
   const tabs = [
-    ["start", "🌟 新手3步"],
-    ["battle", "⚔️ 打怪打王"],
-    ["english", "📘 玩英文"],
-    ["treasure", "💎 寶物特訓"],
-    ["pets", "🐾 萌寵小屋"],
-    ["tower", "🗼 無限塔"],
-    ["coop", "🎮 雙人連線"],
-    ["tips", "💡 省星秘訣"]
+    ["cottage", "🏠 小屋與萌寵"],
+    ["battle", "⚔️ 冒險與變強"],
+    ["study", "📖 字典與英文"],
+    ["play", "🎮 挑戰與雙人"],
+    ["tips", "⭐ 省星小秘訣"],
+    ["parent", "👨‍👩‍👧 家長專區"]
   ];
 
   const speechScripts = {
-    start: "歡迎來到布丁狗和帕恰狗的冒險小百科！新手只要做三件事：第一，每天先打地圖上冒火的雙倍關卡，星星和經驗都會變兩倍！第二，點開冒險手冊解每日小任務，開寶箱又蓋印章！第三，存星星去冒險小屋買家具、裝扮跟孵寵物蛋，你會越玩越厲害喔！",
-    battle: "打怪超簡單！答對題目就能攻擊小怪，每場還有黃金幸運題，跟每場一次的我超確定自信宣言，壓在幸運題上答對還會觸發黃金大預言彩蛋！第九關大魔王半血會開護罩，連對兩題打破就送二十五顆星，打贏魔王還能抽三選一幸運布丁箱喔！",
-    english: "想把英文變厲害嗎？進英文單字道場，點右上角建本可以拍課本變單字本、一鍵載入本年級單字，還能調三段慢速語速跟快速精準模式！先用三步帶讀和輪播電台聽發音，再玩翻牌、拼字和五款英文遊樂場，玩遊戲時點左上角返回不怕誤觸喔！",
-    treasure: "去星星樂園抽扭蛋，每天有三次答對一題只要兩百星的知識七折抽，答對還會順便幫你消掉錯題！去雙星特訓室學錯題克星跟速學提示，認真練習還能零星星免費升級，考過三題特訓考還能打八折喔！",
-    pets: "冒險小屋可以放三隻迷你小跟班陪你散步，每隻都有特別超能力！商店裡的家具、帽子、領結跟翅膀，全部都是買了就生效，怎麼穿搭都好看又變強！買點心茶几每天摸摸寵物還有星星可以領，還能把家具位置鎖定不怕誤觸喔！",
-    tower: "星光無限塔每天送兩張有獎門票，每五層打小鳳凰王抽祝福卡，每十層可見好就收！特別挑戰裡還有拍照考卷副本館，可以先預覽再挑選雲端副本匯入，所有小遊戲都拿掉了右上角叉叉，統一從左上角返回不怕手滑誤觸喔！",
-    coop: "想找爸媽或同學一起玩嗎？同機雙人能面對面玩巨無霸布丁拔河跟六十秒搶答，中段能按暫停防偷看！為了防止亂按，拔河跟搶答連錯會階梯冰凍一點五到七秒，答對就歸零！連線對戰斷線只要重輸同一個房號就能接回原局喔！",
-    tips: "省星小秘訣！圖鑑收滿二十五顆寶物會免費開第二格寶物槽！擴建二號甜點吧會免費送第三個寵物位！背包滿袋撿到道具會直接換成五十顆星星！拍照副本會把每一題都練完，幫你考前衝滿分喔！"
+    cottage: "歡迎來到你的秘密基地！在冒險小屋裡，可以摸摸小夥伴、餵免費焦糖布丁，還能隨手拖曳擺家具！商店裡的家具、帽子和翅膀全部都是買了就變強，穿最喜歡的打扮就對了！別忘了孵寵物蛋，讓六隻小跟班陪你一起散步喔！",
+    battle: "想變強打贏大魔王超簡單！每天先玩地圖上冒火的雙倍關，星星和經驗都會變兩倍！戰鬥中可以喊一次我超確定自信宣言，壓在黃金幸運題上答對還能觸發黃金大預言！打完關卡記得到百寶圖鑑點一鍵配裝，去特訓室認真練習還能零星星免費升級喔！",
+    study: "寫作業遇到不會的國字或成語，隨時找布丁狗小字典，可以看田字格筆順、查多音字和成語！英文不會唸就進星光英文練功房，聽發音暖身完再去打關卡，經驗值直接加百分之十五！還有魔法寶箱可以找小夥伴陪你輕鬆玩喔！",
+    play: "想換換口味玩小遊戲嗎？特別挑戰裡有星光無限塔，每五層打小鳳凰王抽祝福卡，每十層可以見好就收！還有三麗鷗大富翁、心算大鍵盤、是非快打，也能跟爸媽或同學在同一支手機面對面拔河，或輸入四碼房號連線對戰喔！",
+    tips: "偷偷告訴你三個省星星大秘訣！第一，百寶圖鑑收滿二十五顆寶物，免費送第二格裝備槽！第二，擴建二號甜點吧，免費送第三個小跟班位子！第三，去星星樂園玩知識七折抽，答對一題只要兩百星，還會順便幫你消掉錯題喔！",
+    parent: "給爸媽的安心工具都在這裡！點畫面頂部可以切換標準、大字、特大三種護眼字體，點年級標籤可設定四碼密碼與護眼定時休息。登入雲端帳號後，換手機會自動比對新舊進度防止覆蓋；在特別挑戰裡還可以把課本和考卷拍照變成專屬副本與單字本喔！"
   };
 
+  const microBtn = (pid, label, cls = "bg-white hover:bg-pink-50 border-pink-300 text-pink-700") =>
+    `<button type="button" data-guide-go="${pid}" class="guide-micro-portal sanrio-btn shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-black whitespace-nowrap ${cls}">${label} ➜</button>`;
+
   const pages = {
-    start: {
-      portal: { id: "map", label: "🗺️ 回地圖開打雙倍關", cls: "bg-pink-500 text-white" },
+    cottage: {
+      buddy: { name: "🍮 布丁狗", img: ASSETS.avatarPurin, line: "累了就回小屋發呆、摸摸我們，這裡永遠是你的秘密基地！" },
+      portal: { id: "cottage", label: "🏠 回冒險小屋看看小夥伴", cls: "bg-pink-500 hover:bg-pink-600 text-white" },
       html: `
         <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-200 flex items-center gap-3">
-            <img src="./assets/purin.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="布丁狗" />
-            <div><strong class="text-rose-700">第 1 步：先打「🔥 2x 雙倍關」</strong><br/>地圖每天會挑 3 關星星和經驗都變 2 倍，優先打這 3 關升級最快！</div>
+          <div class="p-3 rounded-2xl bg-pink-50/90 border-2 border-pink-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-pink-800 text-sm">🍮 療癒互動・免費布丁＆拍立得</strong>
+              ${microBtn("cottage", "去小屋", "bg-white border-pink-300 text-pink-700")}
+            </div>
+            <p class="text-stone-700">每天回小屋可領 <strong>1 份免費焦糖布丁</strong>，摸摸小夥伴就能加星光友誼！點右上 <strong>🔮 天氣球</strong> 換櫻花／飄雪，點 <strong>📷</strong> 就能拍下專屬拍立得。</p>
           </div>
-          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200">
-            <strong class="text-amber-900">第 2 步：解「📖 冒險手冊小任務」</strong><br/>每天解完 4 個小任務就能開 3 個大寶箱，還能蓋 7 天乖寶寶印章！
+          <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-amber-900 text-sm">🛋️ 家具＆裝扮買了就變強！</strong>
+              ${microBtn("cottage", "逛佈置", "bg-white border-amber-300 text-amber-800")}
+            </div>
+            <p class="text-stone-700">商店的家具、帽子與翅膀全部 <strong>持有就永久生效</strong>，放心穿最喜歡的打扮！家具可自由拖曳擺放，擺好按 <strong>🔒 鎖定</strong> 就不怕誤觸。</p>
           </div>
-          <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
-            <strong class="text-sky-900">第 3 步：去「🏠 冒險小屋」變強又換裝</strong><br/>存星星買家具、可愛飾品、孵寵物蛋，等級可以一路衝到 <strong>Lv.100 宇宙大宗師</strong>！
+          <div class="p-3 rounded-2xl bg-emerald-50/90 border-2 border-emerald-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-emerald-900 text-sm">🥚 孵出 6 隻超能力小跟班</strong>
+              ${microBtn("egg", "去孵蛋", "bg-white border-emerald-300 text-emerald-800")}
+            </div>
+            <p class="text-stone-700">答對題目就會累積孵蛋進度！小汪加經驗、倉鼠加星星、龍貓幫打怪、小貓掉寶、小鴨加友誼、獨角獸加攻擊，<strong>Lv.3</strong> 還會出來 3 連擊追擊喔！</p>
           </div>
         </div>`
     },
     battle: {
-      portal: { id: "radar", label: "📊 查看我的戰力分析", cls: "bg-indigo-500 text-white" },
+      buddy: { name: "🐾 帕恰狗", img: ASSETS.avatarPochacco, line: "照自己的步調出門冒險，賺回滿滿星星把基地變漂亮！" },
+      portal: { id: "map", label: "🗺️ 回地圖挑一關出發", cls: "bg-gradient-to-r from-pink-500 to-amber-500 text-white" },
       html: `
         <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-          <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-            <strong class="text-emerald-800">⚔️ 答對就攻擊，還有黃金幸運題＆自信宣言！</strong><br/>每場會出現 1 題 <strong>🌟 黃金幸運題</strong>（答對過關領 +8⭐ 或孵蛋），還能喊 1 次 <strong>🔥「我超確定！」自信宣言</strong>（不用提示答對領 +10⭐＆+1默契；壓在幸運題觸發 <strong>👑 黃金大預言</strong>！）。
-          </div>
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 flex items-center gap-3">
-            <img src="./assets/dragon.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="彩虹水晶龍" />
-            <div><strong class="text-pink-700">🐉 Boss 關＆第 9 關大魔王（破罩＋3 選 1 布丁箱）</strong><br/>大魔王半血會開護罩，<strong>連對 2 題</strong>擊碎當場噴 <strong>+25 ⭐</strong>！打贏任意 Boss 關還能抽 <strong>🎁 3 選 1 幸運布丁箱</strong>（日限 3 次），合體大招更有動漫切入特效！</div>
-          </div>
-          <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200">
-            <strong class="text-rose-800">🔥 連勝孵蛋＆英雄關小心護盾</strong><br/>連續過關 5 場以上每場多 +1 孵蛋！英雄關（7～8 關）答錯傷害×2；第 9 關大魔王會使出 2～4 點強襲重擊（但狗狗會奮力撐住保底 1 顆愛心！），記得善用「💡 提示（可點 🔊 唸出來）」！
-          </div>
-          <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
-            <strong class="text-sky-900">👑 隊長絕招＆自動派最強隊長</strong><br/>🍮 布丁狗擅長<strong>國語／社會</strong>；🐾 帕恰狗擅長<strong>數學／自然</strong>${state.cinnamonUnlocked ? "；☁️ 大耳狗擅長<strong>英文與無限塔／淨化</strong>" : ""}！開「✨ 自動派最佳隊長」出戰自動上最強，打完自動換回首頁隊長！
-          </div>
-        </div>`
-    },
-    english: {
-      portal: { id: "vocab", label: "📘 去單字道場＆遊樂場", cls: "bg-gradient-to-r from-indigo-500 to-pink-500 text-white" },
-      html: `
-        <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-          <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-200">
-            <strong class="text-indigo-900">📷 拍照變單字本＆一鍵載入本年級</strong><br/>請爸媽拍下課本單字表，AI 馬上變出單字卡（考前可勾 <strong>⏳ 7 天臨時本</strong>自動收納），沒拍照也能一鍵載入本年級精選單字！
-          </div>
-          <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-            <strong class="text-emerald-900">🌱 先預習再闖關＋➕ 建本與 3 段慢速語速</strong><br/>先用 <strong>3 步帶讀／輪播電台／閃卡</strong> 聽發音，再玩 <strong>翻牌記憶、聽音辨義、拼字、例句</strong> 集 4 顆徽章拿 +60⭐！點右上 <strong>「➕ 建本」</strong>可調超慢／標準／稍快語速與 AI 快速／精準模式。
-          </div>
-          <div class="p-3 rounded-2xl bg-pink-50 border-2 border-pink-200">
-            <strong class="text-pink-900">🎪 英文遊樂場 5 種超好玩模式</strong><br/>免拍照直接玩 <strong>🧱 句型火車、🔍 文法小偵探、🎧 3 階聽寫、🧺 分類接球、🎙️ 開口音波挑戰</strong>，每天任過 1 關送 <strong>+15⭐ 首勝獎</strong>！
-          </div>
-        </div>`
-    },
-    treasure: {
-      portal: { id: "dex", label: "💎 去百寶圖鑑＆扭蛋特訓", cls: "bg-purple-500 text-white" },
-      html: `
-        <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200">
-            <strong class="text-amber-900">🎰 每日 3 次「🧠 知識 7 折抽扭蛋」</strong><br/>在星星樂園點知識 7 折抽，只要答對 1 題就能用 <strong>200 ⭐</strong> 抽寶物（原 300⭐），還會優先出你的錯題、答對順便幫你消錯題！
-          </div>
-          <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-            <strong class="text-emerald-900">🏋️ 雙星特訓室（可以 0 ⭐ 免費升級！）</strong><br/>學 <strong>🧠 錯題克星</strong> 和 <strong>💡 速學提示</strong>，只要認真消錯題、看提示答對，集滿進度條就能 <strong>0 星星免費升階</strong>！考過 3 題特訓升段考還能享 <strong>8 折</strong>（沒考過不扣星）！
-          </div>
-          <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200">
-            <strong class="text-purple-900">💎 百寶圖鑑裝備（點一鍵推薦最省事）</strong><br/>最多可裝 4 顆技能寶物，裝 2 顆同科目會啟動額外加分！懶得選直接點<strong>「✨ 一鍵推薦配裝」</strong>就搞定。
-          </div>
-        </div>`
-    },
-    pets: {
-      portal: { id: "egg", label: "🏠 去冒險小屋＆孵寵物", cls: "bg-pink-500 text-white" },
-      html: `
-        <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-          <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300">
-            <strong class="text-amber-900">🛋️ 家具＆帽子翅膀【買了就生效】</strong><br/>商店的家具、帽子、領結、翅膀全部<strong>買了就永久有效</strong>，放心穿最喜歡的打扮！買<strong>茶几＆星燈</strong>每天摸寵物 3 次能領 <strong>+3～5⭐</strong>，集齊套裝還有甜點連擊、首提示免費等彩蛋！
-          </div>
-          <div class="p-3 rounded-2xl bg-pink-50 border-2 border-pink-200 space-y-1">
-            <strong class="text-pink-800">🐾 6 隻迷你小跟班（放進小屋就幫忙）</strong>
-            <div class="grid grid-cols-2 gap-1 text-[11px] font-bold text-stone-700 pt-0.5">
-              <div>🐾 小汪：多拿經驗</div>
-              <div>🐹 倉鼠：多拿星星</div>
-              <div>💜 龍貓：幫打怪＋孵蛋</div>
-              <div>🐱 小貓：更容易掉寶</div>
-              <div>🐥 小鴨：多拿星光友誼</div>
-              <div>🦄 獨角獸：增加攻擊力</div>
+          <div class="p-3 rounded-2xl bg-rose-50/90 border-2 border-rose-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-rose-800 text-sm">🔥 先打 2x 雙倍關＆自信宣言</strong>
+              ${microBtn("map", "看地圖", "bg-white border-rose-300 text-rose-700")}
             </div>
+            <p class="text-stone-700">每天轉動 <strong>🎰 幸運拉霸機</strong> 抽 3 道 <strong>2 倍星星＆經驗關</strong>！戰鬥中可喊 1 次 <strong>🔥 我超確定</strong>，壓在黃金幸運題答對觸發 <strong>👑 黃金大預言</strong>！</p>
           </div>
-          <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-            <strong class="text-emerald-800">🔮 天氣球＆🔒 鎖定家具不怕誤觸</strong><br/>小屋右上角可換櫻花、星空、飄雪、泡泡 4 種天氣，點「🔒 鎖定家具位置」就能放心抓小夥伴玩${state.cinnamonUnlocked ? "（點大耳狗每天還有雲端見面禮 +5⭐）" : ""}！
+          <div class="p-3 rounded-2xl bg-purple-50/90 border-2 border-purple-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-purple-900 text-sm">💎 一鍵配裝＆0 星免費特訓</strong>
+              ${microBtn("dex", "開圖鑑", "bg-white border-purple-300 text-purple-800")}
+            </div>
+            <p class="text-stone-700">百寶圖鑑可點 <strong>⚔️ 推關火力裝 / ⭐ 尋寶孵蛋裝</strong> 一鍵配好！星星樂園的 <strong>🎓 特訓室</strong> 認真消錯題就能 <strong>0⭐ 免費升級</strong>。</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sky-900 text-sm">👑 隊長絕招＆大魔王破罩</strong>
+              ${microBtn("radar", "看戰力", "bg-white border-sky-300 text-sky-800")}
+            </div>
+            <p class="text-stone-700">🍮 布丁狗擅長國／社、🐾 帕恰狗擅長數／自${hasCinn ? "、☁️ 大耳狗擅長英／塔" : ""}！第 9 關大魔王半血會開護罩，<strong>連對 2 題</strong>擊碎當場噴 <strong>+25⭐</strong>，過關還能抽布丁箱！</p>
           </div>
         </div>`
     },
-    tower: {
-      portal: { id: "tower", label: "🗼 去爬星光無限塔", cls: "bg-indigo-500 text-white" },
+    study: {
+      buddy: { name: `☁️ ${cinName}`, img: hasCinn ? ASSETS.avatarCinnamon : ASSETS.avatarPurin, line: "不會的字跟英文都交給我們，慢慢聽、輕鬆玩就會囉！" },
+      portal: { id: "dojo", label: "🏫 前往星光英文練功房", cls: "bg-sky-500 hover:bg-sky-600 text-white" },
       html: `
         <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-          <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-200 flex items-center gap-3">
-            <img src="./assets/tower_phoenix.webp" class="w-12 h-12 object-contain sprite-cutout shrink-0" alt="小鳳凰王" />
-            <div><strong class="text-indigo-900">🗼 星光無限塔（最高 50 層）</strong><br/>每天送 2 張有獎門票（中途退出或 0 層不扣票）！每 5 層打小鳳凰王可抽祝福卡，每 10 層可見好就收。</div>
+          <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-amber-900 text-sm">📖 布丁狗生字＆成語小字典</strong>
+              ${microBtn("zh", "開小字典", "bg-white border-amber-300 text-amber-800")}
+            </div>
+            <p class="text-stone-700">查國字可看 <strong>✍️ 田字格筆順動畫</strong>、部首與 <strong>⚡ 多音字</strong> 讀音，內建 1,675 句生活成語，點 ⭐ 還能收進魔法寶箱複習！</p>
           </div>
-          <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200 flex items-center gap-3">
-            <img src="./assets/purify_spirit.webp" class="w-11 h-11 object-contain sprite-cutout shrink-0" alt="橡皮擦小精靈" />
-            <div><strong class="text-purple-900">✨ 錯題淨化道場＆📜 拍照考卷副本館</strong><br/>答錯的題目會收進錯題道場；副本館支援 <strong>☁️ 預覽挑選雲端副本</strong>、依年級科目分類與封存管理，每題都會紮實練完！</div>
+          <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sky-900 text-sm">🏫 英文練功房・熱身 EXP +15%</strong>
+              ${microBtn("dojo", "去練功", "bg-white border-sky-300 text-sky-800")}
+            </div>
+            <p class="text-stone-700">先聽拆音字卡、看三狗小劇場，再做 <strong>零扣血 3 題暖身</strong>，每天前 2 次送 <strong>+15⭐、+1🥚</strong>，去打對應主線關卡享 <strong>EXP +15%</strong>！</p>
           </div>
-          <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200 text-xs">
-            🛡️ <strong>專注防誤觸介面</strong>：特別挑戰內 10 大子系統與小遊戲已全面移除右上 ✕，統一由左上 <strong>「← 返回」</strong> 切換，孩子專心玩不怕手滑跳回首頁！
+          <div class="p-3 rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-indigo-900 text-sm">📘 單字道場＆5 款英文遊樂場</strong>
+              ${microBtn("vocab", "進道場", "bg-white border-indigo-300 text-indigo-800")}
+            </div>
+            <p class="text-stone-700">可一鍵匯入本年級單字或拍課本建本，還能玩 <strong>句型火車、文法偵探、3 階聽寫、輸送帶與開口音波</strong>，每日首勝送 <strong>+15⭐</strong>！</p>
           </div>
         </div>`
     },
-    coop: {
-      portal: { id: "coop", label: "🎮 開雙人派對＆連線大廳", cls: "bg-gradient-to-r from-teal-500 to-indigo-500 text-white" },
+    play: {
+      buddy: { name: "🐾 帕恰狗", img: ASSETS.avatarPochacco, line: "換換口味玩大富翁、爬無限塔，或找爸媽同學一起 PK！" },
+      portal: { id: "special", label: "⚔️ 打開特別挑戰中心", cls: "bg-purple-500 hover:bg-purple-600 text-white" },
       html: `
-        <div class="space-y-2 text-xs sm:text-sm leading-relaxed">
-          <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200">
-            <strong>📱 一支手機同機 5 玩法：</strong>平放桌面就能面對面玩 <strong>巨無霸布丁拔河</strong>、搶地盤、傳炸彈、協力打王與 60 秒搶答！支援真多點觸控、<strong>⏸️ 中段暫停防偷看</strong> 與 <strong>🐣 親子讓分</strong>。
+        <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+          <div class="p-3 rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-indigo-900 text-sm">🗼 星光無限塔（最高 50 層）</strong>
+              ${microBtn("tower", "去爬塔", "bg-white border-indigo-300 text-indigo-800")}
+            </div>
+            <p class="text-stone-700">每日 2 張有獎門票（0 層退出不扣票）！每 5 層打 <strong>小鳳凰王抽祝福卡</strong>，每 10 層可 <strong>見好就收</strong> 帶走全額獎勵。</p>
           </div>
-          <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200">
-            <strong>🌐 兩支手機連線 8 玩法：</strong>輸入 <strong>4 碼房號</strong>就能進房大字聊天（還能 🔊 唸對方訊息）！<strong>3×3 搶地盤</strong>佔空地答 1 題、搶敵地連對 2 題（對 1 錯 1 變空地），還有超刺激的 <strong>❓ 幸運盲盒</strong>！
+          <div class="p-3 rounded-2xl bg-pink-50/90 border-2 border-pink-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-pink-900 text-sm">🎲 大富翁、心算與錯題淨化</strong>
+              ${microBtn("monopoly", "玩大富翁", "bg-white border-pink-300 text-pink-700")}
+            </div>
+            <p class="text-stone-700">特別挑戰內建 <strong>16 格大富翁、心算大鍵盤、是非快打、連連看與錯題淨化道場</strong>；小遊戲統一由左上角返回，不怕手滑誤觸。</p>
           </div>
-          <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-            <strong>🧊 階梯防亂點＆斷線重連：</strong>拔河與 60 秒搶答連錯會 <strong>階梯冰凍 1.5 → 3 → 5 → 7 秒</strong>（答對歸零）杜絕亂猜；按返回皆有確認防誤觸，連線斷線重輸同房號即可無縫接回！
+          <div class="p-3 rounded-2xl bg-teal-50/90 border-2 border-teal-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-teal-900 text-sm">🎮 同機面對面 5 玩法＆連線 PK</strong>
+              ${microBtn("coop", "開派對", "bg-white border-teal-300 text-teal-800")}
+            </div>
+            <p class="text-stone-700">一支手機平放就能面對面玩 <strong>拔河、奪地、傳炸彈、打魔王、搶答</strong>；兩支手機輸入 <strong>4 碼房號</strong> 就能大字聊天連線對戰！</p>
           </div>
         </div>`
     },
     tips: {
-      portal: { id: "daily", label: "📅 去領今日任務獎勵", cls: "bg-rose-500 text-white" },
+      buddy: { name: "🍮 布丁狗", img: ASSETS.avatarPurin, line: "把這幾個小秘訣記起來，星星越存越快喔！" },
+      portal: { id: "daily", label: "📅 去領今日任務獎勵", cls: "bg-rose-500 hover:bg-rose-600 text-white" },
       html: `
-        <div class="space-y-2 text-xs sm:text-sm leading-relaxed">
-          <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><strong>1. 免費省星星秘訣：</strong>圖鑑收滿 <strong>25 顆寶物</strong>免費開第 2 格寶物槽；擴建 <strong>2 號甜點吧</strong>免費送第 3 個寵物位！</div>
-          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><strong>2. 道具滿袋自動換 50⭐：</strong>備用盾與雙倍糖最多各存 10 個、跳題卡 5 張；滿了再撿到會直接送 <strong>+50 ⭐</strong>，打王放心開雙倍糖！</div>
-          <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200"><strong>3. 考前弱點一鍵練：</strong>點「📊 戰力分析」能一眼找出最弱單元並一鍵開練，還能複製學習週報給爸媽看！</div>
-          <div class="p-2.5 rounded-2xl bg-teal-50 border border-teal-200"><strong>👨‍👩‍👧 給爸媽的小提醒：</strong>頂部可切<strong>標準／大字／特大</strong>字體；點年級可設定 <strong>PIN 碼護眼計時</strong>（休息結束僅播輕柔提示音）；雲端存檔會在換手機時自動比對新舊進度，不怕覆蓋遺失。</div>
+        <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+          <div class="p-3 rounded-2xl bg-emerald-50/90 border-2 border-emerald-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-emerald-900 text-sm">🎁 兩大免費解鎖省星必看</strong>
+              ${microBtn("dex", "看進度", "bg-white border-emerald-300 text-emerald-800")}
+            </div>
+            <p class="text-stone-700">百寶圖鑑收滿 <strong>25 顆寶物</strong> 免費開第 2 格裝備槽；擴建 <strong>2 號甜點吧</strong> 免費送第 3 個小跟班位子！</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-amber-900 text-sm">🎰 知識 7 折抽＋滿袋換 50⭐</strong>
+              ${microBtn("hub", "去樂園", "bg-white border-amber-300 text-amber-800")}
+            </div>
+            <p class="text-stone-700">星星樂園每天 3 次 <strong>🧠 知識 7 折抽</strong>（答對 1 題只要 200⭐ 還能消錯題）；背包滿袋撿到道具會自動換成 <strong>+50⭐</strong>！</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sky-900 text-sm">📅 每日委託＆7 日集點不歸零</strong>
+              ${microBtn("daily", "領獎勵", "bg-white border-sky-300 text-sky-800")}
+            </div>
+            <p class="text-stone-700">平日完成 3 任務、週末只要 2 任務就能蓋乖寶寶章，累計天數永遠不歸零，第 5 天送 <strong>+100⭐</strong>、第 7 天送大禮包！</p>
+          </div>
+        </div>`
+    },
+    parent: {
+      buddy: { name: "🛡️ 家長小幫手", img: ASSETS.avatarPochacco, line: "護眼、防覆蓋存檔與 AI 考卷副本設定都整理在這裡。" },
+      portal: { id: "radar", label: "📊 查看成長紀錄與週報備份", cls: "bg-indigo-500 hover:bg-indigo-600 text-white" },
+      html: `
+        <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+          <div class="p-3 rounded-2xl bg-teal-50/90 border-2 border-teal-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-teal-900 text-sm">👀 護眼字級＆4 碼 PIN 碼定時</strong>
+              ${microBtn("grade", "年級設定", "bg-white border-teal-300 text-teal-800")}
+            </div>
+            <p class="text-stone-700">頂部 <strong>🔤 按鈕</strong> 可切換標準／大字／特大字體；點 <strong>🎓 年級按鈕</strong> 可設 4 碼家長鎖與護眼休息計時，休息結束僅播輕柔提示音。</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sky-900 text-sm">☁️ 雲端同步與跨裝置防覆蓋</strong>
+              ${microBtn("cloud", "雲端帳號", "bg-white border-sky-300 text-sky-800")}
+            </div>
+            <p class="text-stone-700">登入雲端暱稱＋4 碼密碼即自動同步，換手機時會自動比對新舊進度並留存 <strong>🛟 急救快照</strong>；成長紀錄頁也可一鍵複製學習週報。</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-fuchsia-50/90 border-2 border-fuchsia-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-fuchsia-900 text-sm">📜 AI 拍照考卷副本＆親子兌換券</strong>
+              ${microBtn("dungeon", "開副本館", "bg-white border-fuchsia-300 text-fuchsia-800")}
+            </div>
+            <p class="text-stone-700">考前可將考卷或單字表拍照轉成專屬魔王關卡；<strong>🌟 星星樂園</strong> 內可自訂現實親子獎勵券，讓孩子用努力賺來的星星兌換鼓勵！</p>
+          </div>
         </div>`
     }
   };
 
-  const curPage = pages[guideTab] || pages.start;
+  const curPage = pages[guideTab] || pages.cottage;
   const tabBtns = tabs.map(([k, lbl]) => `
     <button data-guide-tab="${k}" class="guide-tab-btn px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${guideTab === k ? "bg-sky-500 text-white border-sky-600 shadow-sm" : "bg-white text-stone-700 border-sky-200 hover:bg-sky-50"}">${lbl}</button>
   `).join("");
 
-  showModal("📘 冒險小百科＆攻略", `
+  showModal("📘 冒險小百科", `
     <div class="space-y-3">
-      <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${tabBtns}</div>
-      <div class="flex justify-end">
-        <button id="btn-guide-speak" class="sanrio-btn px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">🔊 聽布丁狗唸這頁攻略</button>
+      <div class="grid grid-cols-3 gap-1.5">${tabBtns}</div>
+      <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-amber-200 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-300 overflow-hidden shrink-0"><img src="${curPage.buddy.img}" alt="${escapeHtmlSafe(curPage.buddy.name)}" class="w-full h-full object-cover" /></div>
+          <div class="text-xs font-bold text-stone-700 leading-snug"><strong class="text-pink-700">${escapeHtmlSafe(curPage.buddy.name)}：</strong>${escapeHtmlSafe(curPage.buddy.line)}</div>
+        </div>
+        <button id="btn-guide-speak" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap">🔊 唸這頁</button>
       </div>
       ${curPage.html}
       ${curPage.portal ? `<button id="btn-guide-portal" class="sanrio-btn w-full py-2.5 rounded-2xl ${curPage.portal.cls} font-black text-sm shadow-sm">${curPage.portal.label} ➜</button>` : ""}
     </div>
   `, false, { closeLabel: (document.getElementById("view-battle") && !document.getElementById("view-battle").classList.contains("hidden")) ? "← 返回戰鬥" : "🗺️ 返回地圖" });
+
+  const goGuideTarget = (pid) => {
+    SFX.click();
+    closeModal();
+    if (pid === "cottage") openShopAndCottageModal();
+    else if (pid === "hub") openStarHubModal();
+    else if (pid === "radar") openRadarAndBackupModal();
+    else if (pid === "dex") openCollectionModal();
+    else if (pid === "egg") openPetEggModal();
+    else if (pid === "tower") startTowerMode();
+    else if (pid === "vocab") openVocabDojoHub();
+    else if (pid === "dojo") openEnglishDojoModal(1);
+    else if (pid === "zh") openZhHelperModal();
+    else if (pid === "special") openSpecialHubModal();
+    else if (pid === "monopoly") openMonopolyGame();
+    else if (pid === "coop") openCoopLauncher("local");
+    else if (pid === "daily") openDailyModal();
+    else if (pid === "cloud") openCloudModal();
+    else if (pid === "dungeon") openDungeonHub();
+    else if (pid === "grade" && typeof openGradeSwitcherModal === "function") openGradeSwitcherModal();
+  };
 
   document.querySelectorAll(".guide-tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -7178,27 +7252,20 @@ function openGuideModal(tab = null) {
     });
   });
 
+  document.querySelectorAll(".guide-micro-portal").forEach(btn => {
+    btn.addEventListener("click", () => goGuideTarget(btn.getAttribute("data-guide-go")));
+  });
+
   const spkBtn = document.getElementById("btn-guide-speak");
   if (spkBtn) {
     spkBtn.addEventListener("click", () => {
       SFX.click();
-      speakText(speechScripts[guideTab] || speechScripts.start);
+      speakText(speechScripts[guideTab] || speechScripts.cottage);
     });
   }
 
   const ptBtn = document.getElementById("btn-guide-portal");
   if (ptBtn && curPage.portal) {
-    ptBtn.addEventListener("click", () => {
-      SFX.click();
-      const pid = curPage.portal.id;
-      closeModal();
-      if (pid === "radar") openRadarAndBackupModal();
-      else if (pid === "dex") openCollectionModal();
-      else if (pid === "egg") openPetEggModal();
-      else if (pid === "tower") startTowerMode();
-      else if (pid === "vocab") openVocabDojoHub();
-      else if (pid === "coop") openCoopLauncher("local");
-      else if (pid === "daily") openDailyModal();
-    });
+    ptBtn.addEventListener("click", () => goGuideTarget(curPage.portal.id));
   }
 }
