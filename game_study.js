@@ -601,6 +601,12 @@ async function openDojoGradePortal(targetGrade, stageNum = 1) {
     try {
       const bank = await loadGradeScript(targetGrade);
       const list = bank.buildStages(ASSETS);
+      if (typeof MODULAR_GRADES !== "undefined" && MODULAR_GRADES.has(targetGrade) && typeof ensureSubjectBankLoaded === "function") {
+        await ensureSubjectBankLoaded(targetGrade, "英文");
+        if (typeof hydrateModularSubjectIntoStages === "function") {
+          hydrateModularSubjectIntoStages(targetGrade, "英文", list);
+        }
+      }
       if (typeof resolveHeroStoryInStages === "function") resolveHeroStoryInStages(list);
       _dojoGradeStageCache[targetGrade] = list;
     } catch (e) {

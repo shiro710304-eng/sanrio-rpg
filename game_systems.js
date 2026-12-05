@@ -985,10 +985,11 @@ function migrateLegacyGradesIfNeeded() {
 const MODULAR_GRADES = new Set(["G1", "G2", "G3", "G4", "G5", "G6"]);
 const SUBJECT_FILE_MAP = { "國語": "zh", "數學": "math", "社會": "soc", "自然": "sci", "英文": "en" };
 
-function hydrateModularSubjectIntoStages(gradeCode, subj) {
+function hydrateModularSubjectIntoStages(gradeCode, subj, targetList = null) {
   const bankObj = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode] && window.SANRIO_SUBJECT_BANKS[gradeCode][subj];
-  if (!bankObj || !bankObj.stages || !Array.isArray(STAGES)) return;
-  STAGES.forEach(st => {
+  const list = Array.isArray(targetList) ? targetList : (gradeCode === CLOUD_GRADE ? STAGES : null);
+  if (!bankObj || !bankObj.stages || !Array.isArray(list)) return;
+  list.forEach(st => {
     if (st && st.subject === subj) {
       if (Array.isArray(bankObj.stages[st.id])) {
         st.questions = bankObj.stages[st.id];
@@ -999,8 +1000,8 @@ function hydrateModularSubjectIntoStages(gradeCode, subj) {
       }
     }
   });
-  if (subj === "英文") window._allDojoVocabIdxCache = null;
-  if (typeof resolveAllStageCinPlaceholders === "function") resolveAllStageCinPlaceholders();
+  if (!targetList && subj === "英文") window._allDojoVocabIdxCache = null;
+  if (!targetList && typeof resolveAllStageCinPlaceholders === "function") resolveAllStageCinPlaceholders();
 }
 
 function ensureSubjectBankLoaded(gradeCode, subj, maxRetries = 3) {
