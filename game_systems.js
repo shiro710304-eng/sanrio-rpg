@@ -5546,7 +5546,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.8.2";
+const APP_VERSION = "v6.8.5";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
@@ -5612,12 +5612,23 @@ async function checkForAppUpdate(manual = false) {
     return { hasUpdate: false, remoteVer: APP_VERSION };
   }
   try {
-    const res = await fetch(`./index.html?_chk=${now}`, { cache: "no-store" });
-    if (!res || !res.ok) return { hasUpdate: false, remoteVer: APP_VERSION };
-    const txt = await res.text();
-    const mLegacy = txt.match(/const\s+APP_VERSION\s*=\s*"(v[^"]+)"/);
-    const mMod = txt.match(/game_systems\.js\?v=([0-9.]+)/);
-    const remoteVer = mLegacy ? mLegacy[1] : (mMod ? ("v" + mMod[1]) : "");
+    let remoteVer = "";
+    try {
+      const swRes = await fetch(`./sw.js?_chk=${now}`, { cache: "no-store" });
+      if (swRes && swRes.ok) {
+        const swTxt = await swRes.text();
+        const mSw = swTxt.match(/APP_CACHE\s*=\s*["']sanrio-rpg-app-v(\d+)-(\d+)-(\d+)["']/);
+        if (mSw) remoteVer = `v${mSw[1]}.${mSw[2]}.${mSw[3]}`;
+      }
+    } catch (_) {}
+    if (!remoteVer) {
+      const res = await fetch(`./index.html?_chk=${now}`, { cache: "no-store" });
+      if (!res || !res.ok) return { hasUpdate: false, remoteVer: APP_VERSION };
+      const txt = await res.text();
+      const mLegacy = txt.match(/const\s+APP_VERSION\s*=\s*"(v[^"]+)"/);
+      const mMod = txt.match(/game_systems\.js\?v=([0-9.]+)/);
+      remoteVer = mLegacy ? mLegacy[1] : (mMod ? ("v" + mMod[1]) : "");
+    }
     if (remoteVer && remoteVer !== APP_VERSION) {
       showPwaUpdateBanner(remoteVer);
       return { hasUpdate: true, remoteVer };
