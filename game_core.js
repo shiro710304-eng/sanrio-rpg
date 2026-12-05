@@ -4381,6 +4381,8 @@ function grantTreasure(tId) {
 }
 
 function finishHeroDefeat() {
+  if (!battle || battle.finished) return;
+  battle.finished = true;
   state.winStreak = 0;
   state.justReturnedFromBattle = { result: "tough", fastWrong: (battle && (battle._fastWrongStreak || 0) >= 2), at: Date.now() };
   saveState();
@@ -4398,15 +4400,15 @@ function finishHeroDefeat() {
         <button id="btn-hero-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-black text-sm">🗺️ 返回地圖</button>
       </div>
     </div>
-  `);
+  `, false, { lockClose: true });
   document.getElementById("btn-hero-retry").addEventListener("click", () => {
     SFX.click();
-    closeModal();
+    closeModal(true);
     startStage(st.id);
   });
   document.getElementById("btn-hero-back").addEventListener("click", () => {
     SFX.click();
-    closeModal();
+    closeModal(true);
     backToMap();
   });
 }
@@ -4419,6 +4421,8 @@ function clearBattleReadLock() {
 }
 
 function finishStageNotPassed() {
+  if (!battle || battle.finished) return;
+  battle.finished = true;
   clearBattleReadLock();
   state.winStreak = 0;
   saveState();
@@ -4449,12 +4453,12 @@ function finishStageNotPassed() {
         <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>
       </div>
     </div>
-  `);
+  `, false, { lockClose: true });
   const pBtn = document.getElementById("btn-np-purify");
-  if (pBtn) pBtn.addEventListener("click", () => { SFX.click(); closeModal(); startPurifyMode(); });
+  if (pBtn) pBtn.addEventListener("click", () => { SFX.click(); closeModal(true); startPurifyMode(); });
   document.getElementById("btn-np-retry").addEventListener("click", () => {
     SFX.click();
-    closeModal();
+    closeModal(true);
     if (stageId) startStage(stageId);
     else if (dgId) startDungeonBattle(dgId);
     else backToMap();
@@ -4462,13 +4466,15 @@ function finishStageNotPassed() {
   const dojoNpBtn = document.getElementById("btn-np-dojo");
   if (dojoNpBtn) dojoNpBtn.addEventListener("click", () => {
     const sNum = Math.min(6, Math.max(1, Number(battle && battle.stage && battle.stage.stageNum) || 1));
-    SFX.click(); closeModal(); backToMap();
+    SFX.click(); closeModal(true); backToMap();
     if (typeof openEnglishDojoModal === "function") openEnglishDojoModal(sNum);
   });
-  document.getElementById("btn-np-map").addEventListener("click", () => { SFX.click(); closeModal(); backToMap(); });
+  document.getElementById("btn-np-map").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); });
 }
 
 function finishBattle() {
+  if (!battle || battle.finished) return;
+  battle.finished = true;
   clearBattleReadLock();
   if (typeof clearBattleDrama === "function") clearBattleDrama();
   if (battle && battle.mode === "dungeon" && battle.dungeonId) {
@@ -4519,9 +4525,9 @@ function finishBattle() {
           <button id="btn-dg-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">回到地圖</button>
         </div>
       </div>
-    `);
-    document.getElementById("btn-dg-back").addEventListener("click", () => { SFX.click(); backToMap(); openDungeonHub(); });
-    document.getElementById("btn-dg-map").addEventListener("click", () => { SFX.click(); closeModal(); backToMap(); });
+    `, false, { lockClose: true });
+    document.getElementById("btn-dg-back").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); openDungeonHub(); });
+    document.getElementById("btn-dg-map").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); });
     return;
   }
   const isKilled = battle && battle.monsterHp <= 0;
@@ -4798,12 +4804,12 @@ function finishBattle() {
         ${hasBossChest ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
       </button>
     </div>
-  `);
+  `, false, { lockClose: true });
 
   const winCottageBtn = document.getElementById("btn-win-go-cottage");
   if (winCottageBtn) winCottageBtn.addEventListener("click", () => {
     SFX.click();
-    closeModal();
+    closeModal(true);
     backToMap();
     openShopAndCottageModal();
   });
@@ -4867,7 +4873,7 @@ function finishBattle() {
         chestPanel.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      closeModal();
+      closeModal(true);
       backToMap();
     });
   }
