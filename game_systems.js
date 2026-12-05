@@ -5546,7 +5546,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.7.3";
+const APP_VERSION = "v6.8.2";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
@@ -5615,8 +5615,9 @@ async function checkForAppUpdate(manual = false) {
     const res = await fetch(`./index.html?_chk=${now}`, { cache: "no-store" });
     if (!res || !res.ok) return { hasUpdate: false, remoteVer: APP_VERSION };
     const txt = await res.text();
-    const m = txt.match(/const\s+APP_VERSION\s*=\s*"(v[^"]+)"/);
-    const remoteVer = m ? m[1] : "";
+    const mLegacy = txt.match(/const\s+APP_VERSION\s*=\s*"(v[^"]+)"/);
+    const mMod = txt.match(/game_systems\.js\?v=([0-9.]+)/);
+    const remoteVer = mLegacy ? mLegacy[1] : (mMod ? ("v" + mMod[1]) : "");
     if (remoteVer && remoteVer !== APP_VERSION) {
       showPwaUpdateBanner(remoteVer);
       return { hasUpdate: true, remoteVer };
@@ -5658,4 +5659,43 @@ window.addEventListener("load", () => {
 });
 window.addEventListener("online", () => {
   if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
+});
+
+// ====== v6.8.2 Stage R2: Desktop Battle Keyboard Shortcuts (1-4 / A-D, Enter/Space, R, H) ======
+window.addEventListener("keydown", (ev) => {
+  if (!ev || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  const modalOv = document.getElementById("modal-overlay");
+  if (modalOv && !modalOv.classList.contains("hidden")) return;
+  const viewBattle = document.getElementById("view-battle");
+  if (!viewBattle || viewBattle.classList.contains("hidden")) return;
+  if (typeof battle === "undefined" || !battle) return;
+
+  const k = String(ev.key || "").toLowerCase();
+  if (!battle.answered) {
+    const idxMap = { "1": 0, "2": 1, "3": 2, "4": 3, "a": 0, "b": 1, "c": 2, "d": 3 };
+    if (k in idxMap) {
+      const btns = document.querySelectorAll("#q-options button");
+      const targetBtn = btns[idxMap[k]];
+      if (targetBtn && !targetBtn.disabled && !targetBtn.classList.contains("hidden")) {
+        ev.preventDefault();
+        targetBtn.click();
+      }
+    } else if (k === "r") {
+      const spk = document.getElementById("btn-speak");
+      if (spk) { ev.preventDefault(); spk.click(); }
+    } else if (k === "h") {
+      const hBtn = document.getElementById("btn-hint");
+      if (hBtn && !hBtn.disabled) { ev.preventDefault(); hBtn.click(); }
+    }
+  } else {
+    if (k === "enter" || k === " ") {
+      const nxt = document.getElementById("btn-next-q");
+      if (nxt && !nxt.disabled) { ev.preventDefault(); nxt.click(); }
+    } else if (k === "r") {
+      const spkEx = document.getElementById("btn-speak-explain");
+      if (spkEx) { ev.preventDefault(); spkEx.click(); }
+    }
+  }
 });

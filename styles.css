@@ -868,3 +868,19 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
   position: fixed; top: 0; z-index: 9999; pointer-events: none;
   animation: confettiFall var(--dur, 1.5s) ease-in forwards;
 }
+
+/* === v6.8.2 Stage R1 Responsive Polish (Desktop & iPad Landscape >= 1024px ONLY; Mobile < 1024px untouched) === */
+@media (min-width: 1024px) {
+  #home-hero-stage-bg {
+    max-height: 245px;
+  }
+  #view-battle > .sanrio-card {
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #modal-body .grid.grid-cols-2.gap-2,
+  #modal-body .grid.grid-cols-2.gap-2\.5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

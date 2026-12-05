@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.8.0" />
+  <link rel="stylesheet" href="./styles.css?v=6.8.2" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -92,9 +92,9 @@
   <main class="max-w-6xl mx-auto px-3 sm:px-5 mt-4 space-y-4">
 
     <!-- VIEW 1: WORLD MAP -->
-    <section id="view-map" class="space-y-4">
+    <section id="view-map" class="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
       <!-- Beginner Guide Banner (auto-hides after clearing 1 stage or dismissed) -->
-      <div id="beginner-guide-bar" class="hidden sanrio-card p-3 bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 border-sky-200 flex flex-wrap items-center justify-between gap-2">
+      <div id="beginner-guide-bar" class="hidden lg:col-span-12 sanrio-card p-3 bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 border-sky-200 flex flex-wrap items-center justify-between gap-2">
         <div class="text-xs sm:text-sm font-bold text-stone-700">
           👋 <strong class="text-pink-600">新手冒險指南：</strong>先選喜歡的隊長（布丁狗／帕恰狗），再點下方科目展開「普通級」關卡或直接點地圖圓點出發！答錯不會扣進度喔～
         </div>
@@ -104,7 +104,7 @@
         </div>
       </div>
       <!-- Compact Enlarged Dual-Hero Showcase Card (with Curtain Stage & Progress Strip) -->
-      <div class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95">
+      <div id="home-hero-card" class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95 lg:col-span-5 lg:sticky lg:top-[116px]">
         <!-- Illustrated Curtain & Starry Podium Stage -->
         <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('./assets/stage_default.webp?v=3'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
           <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[88%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
@@ -207,7 +207,7 @@
       </div>
 
       <!-- World Switcher Tabs & Interactive 2D Map (Immediately Visible Below Hero!) -->
-      <div id="world-map-section" class="space-y-2.5 scroll-mt-3">
+      <div id="world-map-section" class="space-y-2.5 scroll-mt-3 lg:col-span-7">
         <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
           <button id="tab-world1" class="sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm bg-pink-500 border-pink-600 text-white whitespace-nowrap">
             🌸 第一世界
@@ -499,7 +499,7 @@
 
   <!-- MODAL -->
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-1 sm:p-4 overscroll-none" style="touch-action:none;">
-    <div id="modal-card" class="sanrio-card w-full max-w-2xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
+    <div id="modal-card" class="sanrio-card w-full max-w-2xl lg:max-w-4xl max-h-[94dvh] flex flex-col overflow-hidden bg-white">
       <div id="modal-card-header" class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b-2 border-pink-100 bg-pink-50/70">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <h3 id="modal-title" class="text-base sm:text-lg font-black text-pink-700 truncate">圖鑑</h3>
@@ -516,11 +516,11 @@
   </div>
 
   <script src="./game_data.js?v=6.8.0"></script>
-  <script src="./game_core.js?v=6.8.1"></script>
+  <script src="./game_core.js?v=6.8.2"></script>
   <script src="./game_cottage.js?v=6.8.1"></script>
   <script src="./game_party.js?v=6.8.1"></script>
-  <script src="./game_study.js?v=6.8.1"></script>
-  <script src="./game_systems.js?v=6.8.1"></script>
+  <script src="./game_study.js?v=6.8.2"></script>
+  <script src="./game_systems.js?v=6.8.2"></script>
 
   <script src="english_arcade.js?v=6.7.2">
   </script>
