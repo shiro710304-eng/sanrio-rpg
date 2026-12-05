@@ -1168,9 +1168,12 @@ async function openZhHelperModal(opts = {}) {
   };
 
   const renderCommonWordCard = (cw, showBack = true) => {
-    const [word, bpmf, cat, meaning, ex, syn, ant] = cw;
+    const [word, bpmf, cat, meaning, rawEx, syn, ant] = cw;
+    const ex = resolveIdiomCin(rawEx || "");
     const saved = isInZhPocket("word", word);
     const speakTxt = `${word}。意思是：${meaning}${ex ? "。造句：" + ex : ""}`;
+    const synList = syn ? String(syn).split(/[、,，\s]+/).filter(Boolean) : [];
+    const antList = ant ? String(ant).split(/[、,，\s]+/).filter(Boolean) : [];
     return `
       <div class="p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-white to-sky-50 border-3 border-amber-300 shadow-md space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -1194,10 +1197,18 @@ async function openZhHelperModal(opts = {}) {
             <div class="text-xs font-black text-sky-900">✏️ 布丁狗生活造句</div>
             <div class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(ex)}</div>
           </div>` : ""}
-        ${(syn || ant) ? `
-          <div class="flex flex-wrap gap-2 text-xs font-bold">
-            ${syn ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">🟢 相似：${escapeHtmlSafe(syn)}</span>` : ""}
-            ${ant ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800">🔴 相反：${escapeHtmlSafe(ant)}</span>` : ""}
+        ${(synList.length || antList.length) ? `
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            ${synList.length ? `
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[11px] font-black text-emerald-700">🟢 相似：</span>
+                ${synList.map(s => `<button type="button" data-jump-word="${escapeHtmlSafe(s)}" class="btn-jump-word px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black">${escapeHtmlSafe(s)}</button>`).join("")}
+              </div>` : ""}
+            ${antList.length ? `
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[11px] font-black text-rose-700">🔴 相反：</span>
+                ${antList.map(a => `<button type="button" data-jump-word="${escapeHtmlSafe(a)}" class="btn-jump-word px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-black">${escapeHtmlSafe(a)}</button>`).join("")}
+              </div>` : ""}
           </div>` : ""}
       </div>`;
   };
@@ -1554,9 +1565,13 @@ async function openZhHelperModal(opts = {}) {
                 ${renderTeachPurinBox(q)}
               </div>`;
           } else {
+            const onlineWordBanner = (!isZy && q.length >= 2 && q.length <= 8 && /^[\u4e00-\u9fff]+$/.test(q))
+              ? `<button type="button" data-online-word="${escapeHtmlSafe(q)}" class="btn-online-word w-full py-2 px-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-xs font-black text-sky-900">🌐 請布丁狗上網查「${escapeHtmlSafe(q)}」的意思</button>`
+              : "";
             mainContent = `
               <div class="space-y-3">
                 ${idiomJumpBanner}
+                ${onlineWordBanner}
                 ${cwHits.length ? `
                   <div class="space-y-1.5">
                     <div class="text-xs font-black text-sky-900">✨ 精選常用詞（點我看造句）：</div>
@@ -2005,6 +2020,27 @@ async function openZhHelperModal(opts = {}) {
     });
     document.querySelectorAll(".btn-online-idiom").forEach(el => el.onclick = () => {
       SFX.click(); const k = el.getAttribute("data-online-idiom") || ""; if (k) { pickedIdiom = { onlineTerm: k }; triggerOnlineIdiomFetch(k); }
+    });
+    document.querySelectorAll(".btn-online-word").forEach(el => el.onclick = () => {
+      SFX.click(); const k = el.getAttribute("data-online-word") || ""; if (k) triggerOnlineWordFetch(k);
+    });
+    document.querySelectorAll(".btn-jump-word").forEach(el => el.onclick = () => {
+      SFX.click();
+      const k = el.getAttribute("data-jump-word") || "";
+      if (!k) return;
+      mode = "search";
+      pickedCharObj = null;
+      activeFilterPanel = null;
+      const cwHit = commonWordMap.get(k);
+      if (cwHit) {
+        pickedCommonWord = cwHit;
+        onlineWordState = null;
+        renderHelper();
+      } else {
+        queryTxt = k;
+        pickedCommonWord = null;
+        triggerOnlineWordFetch(k);
+      }
     });
 
     // Voice binding helper
@@ -3375,7 +3411,7 @@ function openMagicPocketModal(opts = {}) {
             ${[...enList].sort((a, b) => ((dj.pocketMastery[a.en] || 0) >= 3 ? 1 : 0) - ((dj.pocketMastery[b.en] || 0) >= 3 ? 1 : 0)).map((v, i) => {
               const st = Math.min(3, dj.pocketMastery[v.en] || 0);
               const isMastered = st >= 3;
-              const rawSyl = getPocketMiniSyllables(v.en, v.phonics).replace(/^[👏🎵]\s*/, "");
+              const rawSyl = getPocketMiniSyllables(v.en, v.phonics);
               const showZh = !mpHideZh || mpPeekSet.has(v.en);
               const cardTint = isMastered ? "border-emerald-300 bg-emerald-50/45" : (st >= 1 ? "border-amber-300 bg-amber-50/55" : "border-amber-200 bg-white");
               const statusRight = isMastered
@@ -5152,8 +5188,13 @@ function openTfLauncher() {
   });
 }
 
-function startTfGame(subj) {
+async function startTfGame(subj) {
   stopTfTimer();
+  if (subj === "全五科" && typeof ensureAllSubjectBanksLoaded === "function") {
+    await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
+  } else if (subj && subj !== "全五科" && typeof ensureSubjectBankLoaded === "function") {
+    await ensureSubjectBankLoaded(CLOUD_GRADE, subj);
+  }
   const listenStemRe = /🔊|點喇叭|聽英文|聽延伸單字|聽聽看|慢速聽/;
   const srcStages = subj === "全五科" ? STAGES : STAGES.filter(s => s.subject === subj);
   const rawAll = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly && !listenStemRe.test(String(q.q || ""))).map(q => ({ ...q, subject: s.subject })));
@@ -6523,6 +6564,7 @@ let monoState = null;
 
 function openMonopolyGame() {
   stopMonopolyTimers();
+  if (typeof ensureAllSubjectBanksLoaded === "function") ensureAllSubjectBanksLoaded(CLOUD_GRADE);
   monoState = {
     pos: 0,
     rollsLeft: 8,
@@ -6635,7 +6677,7 @@ function handleMonopolyRoll() {
   hop();
 }
 
-function triggerMonopolyTile(tile) {
+async function triggerMonopolyTile(tile) {
   if (!monoState) return;
   if (tile.type === "start") {
     monoState.earnedStars += 20;
@@ -6679,8 +6721,19 @@ function triggerMonopolyTile(tile) {
   // Subject quiz / Double / Rainbow
   const isDouble = tile.type === "double";
   const isRainbow = tile.type === "rainbow";
+  if (tile.subj && typeof ensureSubjectBankLoaded === "function") {
+    await ensureSubjectBankLoaded(CLOUD_GRADE, tile.subj);
+  } else if (typeof ensureAllSubjectBanksLoaded === "function") {
+    await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
+  }
+  if (!monoState) return;
   const srcStages = tile.subj ? STAGES.filter(s => s.subject === tile.subj) : STAGES;
   const pool = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
+  if (!pool.length) {
+    monoState.log = "⚠️ 題庫載入中，請再擲一次骰子或稍候再試！";
+    renderMonopolyBoard();
+    return;
+  }
   const q = pool[Math.floor(Math.random() * pool.length)];
   const rewardStar = isDouble ? 20 : (isRainbow ? 15 : 10);
   const rewardExp = isDouble ? 25 : 15;

@@ -384,7 +384,13 @@ function buildMiniRaceTrackHtml(myName, myVal, oppName, oppVal, maxVal, unitLabe
 
 // ---------- LAUNCHER MODAL ----------
 async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
-  if (typeof ensureAllSubjectBanksLoaded === "function") await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
+  if (typeof ensureAllSubjectBanksLoaded === "function") {
+    const needLoad = typeof STAGES !== "undefined" && Array.isArray(STAGES) && STAGES.some(s => s && (!Array.isArray(s.questions) || s.questions.length === 0));
+    if (needLoad) {
+      showModal("🎮 雙人派對＆連線大廳", `<div class="py-8 text-center space-y-2"><div class="text-4xl animate-bounce">🎮</div><div class="text-sm font-black text-indigo-800">正在載入五科對戰題庫，請稍候…</div></div>`, false, { backToSpecial: true });
+    }
+    await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
+  }
   cleanupCoopAndOnline();
   const prefs = getCoopPrefs();
   const quotaLeft = getCoopDailyQuotaLeft();

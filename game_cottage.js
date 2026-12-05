@@ -2346,6 +2346,13 @@ function speakText(text, langOverride, rateOverride) {
       const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{1,}/g);
       if (engMatch) speakStr = engMatch.join(" ").trim();
     }
+    if (useEnglish) {
+      speakStr = speakStr
+        .replace(/\b([A-Za-z])\.([A-Za-z])\./g, "$1 $2")
+        .replace(/\b([A-Za-z])\.([A-Za-z])\b/g, "$1 $2")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
 
     if (!useEnglish) {
       // 1. Math fractions & operators (prevent "3/5" being read as "March 5th"!)
