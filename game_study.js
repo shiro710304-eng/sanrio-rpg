@@ -2877,13 +2877,17 @@ function openPurinPlayQuizModal(opts = {}) {
   if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
   ov.id = "dojo-play-quiz-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/35 flex items-center justify-center p-3";
+  ov.className = "fixed inset-0 z-[9999] bg-black/35 flex items-center justify-center p-3 overscroll-none";
+  ov.style.touchAction = "none";
   const box = document.createElement("div");
-  box.className = "w-[94vw] max-w-md";
+  box.className = "w-[94vw] max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain";
+  box.style.touchAction = "pan-y";
   ov.appendChild(box);
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   const closeOv = () => {
     if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof opts.onClose === "function") opts.onClose();
   };
   mountQuizInto(box, closeOv);
@@ -3333,13 +3337,17 @@ async function openZhCompanionPlayModal(opts = {}) {
   if (old) old.remove();
   const ov = document.createElement("div");
   ov.id = "zh-companion-play-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/45 flex items-center justify-center p-3 overflow-y-auto";
+  ov.className = "fixed inset-0 z-[9999] bg-black/45 flex items-center justify-center p-3 overscroll-none";
+  ov.style.touchAction = "none";
   const box = document.createElement("div");
-  box.className = "w-[95vw] max-w-lg my-auto";
+  box.className = "w-[95vw] max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain my-auto";
+  box.style.touchAction = "pan-y";
   ov.appendChild(box);
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   const closePlay = () => {
     if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     updateMagicChestBadge();
     if (onBackToChest) onBackToChest();
   };
@@ -3370,12 +3378,15 @@ function openMagicPocketModal(opts = {}) {
 
   const ov = document.createElement("div");
   ov.id = "magic-pocket-overlay";
-  ov.className = "fixed inset-0 z-[9998] bg-black/55 flex items-center justify-center p-2.5 sm:p-4";
+  ov.className = "fixed inset-0 z-[9998] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closePocket = () => {
     stopPocketRadio();
     if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     updateMagicChestBadge();
     const dojoPocketBtn = document.getElementById("btn-dojo-open-magic-pocket");
     if (dojoPocketBtn) dojoPocketBtn.textContent = `🎒 小口袋(${(ensureEnglishDojoState().pocket || []).length})`;
@@ -3550,7 +3561,7 @@ function openMagicPocketModal(opts = {}) {
           <button id="btn-chest-tab-en" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 ${activeTab==="en" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">🔤 英語小口袋 (${enList.length})</button>
           <button id="btn-chest-tab-zh" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 ${activeTab==="zh" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">📒 國語小詞本 (${zhAll.length})</button>
         </div>
-        <div class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
+        <div class="p-3.5 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="-webkit-overflow-scrolling:touch; touch-action:pan-y;">
           ${bodyHtml}
         </div>
       </div>`;
@@ -3568,6 +3579,7 @@ function openMagicPocketModal(opts = {}) {
     if (playBtn) playBtn.onclick = () => {
       SFX.click(); stopPocketRadio();
       if (ov && ov.parentNode) ov.remove();
+      if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
       openPurinPlayQuizModal({
         words: enList,
         grade: (typeof CLOUD_GRADE === "number" ? CLOUD_GRADE : 4),
@@ -3638,6 +3650,7 @@ function openMagicPocketModal(opts = {}) {
     if (btnZhPlay) btnZhPlay.onclick = () => {
       SFX.click(); stopPocketRadio();
       if (ov && ov.parentNode) ov.remove();
+      if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
       openZhCompanionPlayModal({
         fromCottage,
         onBackToChest: () => openMagicPocketModal({ fromCottage, initialTab: "zh" })
@@ -3709,6 +3722,7 @@ function openMagicPocketModal(opts = {}) {
       const ky = el.getAttribute("data-zhp-open-key") || "";
       stopPocketRadio();
       if (ov && ov.parentNode) ov.remove();
+      if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
       const backFn = () => openMagicPocketModal({ fromCottage, initialTab: "zh" });
       if (typeof openZhHelperModal === "function") {
         if (tp === "idiom") openZhHelperModal({ fromCottage, cardOnly: true, onBackToChest: backFn, initialMode: "idiom", initialIdiom: ky });
@@ -3718,6 +3732,373 @@ function openMagicPocketModal(opts = {}) {
     });
   };
   renderPocket();
+}
+
+
+// ====== 🍢 v6.8.8 台灣美食圖鑑（Taiwan Food Pokédex：34道手繪插畫＋吃貨護照＋比一比＋夜市點餐小老闆） ======
+let _twFoodSubCat = "all"; // "all" | "main_dishes" | "night_market" | "breakfast_dessert" | "eaten" | "want"
+
+function ensureTwFoodPassport() {
+  if (!state.twFoodPassport || typeof state.twFoodPassport !== "object") {
+    state.twFoodPassport = { eaten: [], want: [] };
+  }
+  if (!Array.isArray(state.twFoodPassport.eaten)) state.twFoodPassport.eaten = [];
+  if (!Array.isArray(state.twFoodPassport.want)) state.twFoodPassport.want = [];
+  return state.twFoodPassport;
+}
+
+function getTwFoodPassportTitle(eatenCount) {
+  if (eatenCount >= 34) return "👑 台灣美食大博士";
+  if (eatenCount >= 20) return "🏆 台灣吃貨王";
+  if (eatenCount >= 10) return "🌟 夜市美食家";
+  return "🐾 小吃探險家";
+}
+
+function migrateTwFoodLegacyMastery() {
+  if (!Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX)) return;
+  const dj = ensureEnglishDojoState();
+  if (!Array.isArray(dj.mastered1000) || !dj.mastered1000.length) return;
+  let changed = false;
+  const lowerSet = new Set(dj.mastered1000.map(x => String(x || "").trim().toLowerCase()));
+  window.SANRIO_TAIWAN_FOOD_POKEDEX.forEach(item => {
+    if (!Array.isArray(item.legacyEn) || !item.legacyEn.length) return;
+    const hitLegacy = item.legacyEn.some(le => lowerSet.has(String(le).toLowerCase()));
+    if (hitLegacy && !dj.mastered1000.includes(item.en)) {
+      dj.mastered1000.push(item.en);
+      changed = true;
+    }
+  });
+  if (changed) saveState();
+}
+
+async function openTaiwanFoodFromCottage() {
+  if (typeof loadTaiwanFoodPokedexBank === "function") await loadTaiwanFoodPokedexBank();
+  const list = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  if (!list.length) return;
+  // Check if Cottage souvenir wish matches a Taiwan Food dish
+  let startId = list[0].id;
+  try {
+    const wish = (typeof ensurePetWishState === "function") ? ensurePetWishState() : (state && state.cottageSouvenirWish);
+    if (wish && wish.itemEn && typeof window.findTaiwanFoodByEn === "function") {
+      const hit = window.findTaiwanFoodByEn(wish.itemEn);
+      if (hit) startId = hit.id;
+    }
+  } catch (e) {}
+  openTaiwanFoodModal(startId, "all");
+}
+
+function openTaiwanFoodModal(foodId, filterCat = "all", onUpdated = null) {
+  const allFoods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  if (!allFoods.length) return;
+  const pass = ensureTwFoodPassport();
+
+  let list = allFoods;
+  if (filterCat && filterCat !== "all") {
+    if (filterCat === "eaten") list = allFoods.filter(x => pass.eaten.includes(x.id));
+    else if (filterCat === "want") list = allFoods.filter(x => pass.want.includes(x.id));
+    else list = allFoods.filter(x => x.category === filterCat);
+    if (!list.length) list = allFoods;
+  }
+
+  let curIdx = list.findIndex(x => x.id === foodId);
+  if (curIdx < 0) {
+    list = allFoods;
+    curIdx = Math.max(0, list.findIndex(x => x.id === foodId));
+  }
+
+  const oldOv = document.getElementById("tw-food-pokedex-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "tw-food-pokedex-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  let pushedHistory = false;
+  try {
+    if (!(typeof onlineRoom !== "undefined" && onlineRoom && !onlineRoom.finished)) {
+      history.pushState({ twFoodModal: true }, "");
+      pushedHistory = true;
+    }
+  } catch (e) {}
+
+  const onKeyDown = (ev) => {
+    if (ev.key === "Escape") closeModalFn(false);
+    else if (ev.key === "ArrowLeft") { SFX.click(); curIdx = (curIdx - 1 + list.length) % list.length; renderCard(); }
+    else if (ev.key === "ArrowRight") { SFX.click(); curIdx = (curIdx + 1) % list.length; renderCard(); }
+  };
+  window.addEventListener("keydown", onKeyDown);
+
+  const closeModalFn = (fromPopstate = false) => {
+    window.removeEventListener("keydown", onKeyDown);
+    window._closeTaiwanFoodModal = null;
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (pushedHistory && !fromPopstate) {
+      pushedHistory = false;
+      try { if (history.state && history.state.twFoodModal) history.back(); } catch (e) {}
+    }
+    if (typeof onUpdated === "function") onUpdated();
+  };
+  window._closeTaiwanFoodModal = closeModalFn;
+
+  let touchStartX = 0, touchStartY = 0;
+
+  const renderCard = () => {
+    const item = list[curIdx] || list[0];
+    const isEaten = pass.eaten.includes(item.id);
+    const isWant = pass.want.includes(item.id);
+    const compItem = item.compareWith ? allFoods.find(x => x.id === item.compareWith) : null;
+    const tagsHtml = (item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-amber-100/90 border border-amber-300 text-amber-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(t)}</span>`).join("");
+
+    ov.innerHTML = `
+      <div id="tw-food-card" class="w-[92vw] max-w-[360px] sm:max-w-[400px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#F3E9D2] shadow-2xl overflow-hidden" style="background:#FDF8EC;">
+        <!-- Top bar -->
+        <div class="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1 flex-wrap min-w-0">
+            <span class="px-2.5 py-0.5 rounded-full bg-pink-500 text-white text-[11px] font-black whitespace-nowrap">${escapeHtmlSafe(item.categoryLabel)}</span>
+            ${tagsHtml}
+          </div>
+          <button id="btn-twf-close" type="button" aria-label="關閉" class="w-10 h-10 rounded-full bg-white hover:bg-pink-50 border-2 border-amber-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+        </div>
+
+        <!-- Body -->
+        <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <!-- Illustration (click to speak) -->
+          <div class="flex justify-center">
+            <button id="btn-twf-img-say" type="button" title="點圖片聽英文發音" class="relative w-[200px] h-[200px] sm:w-[216px] sm:h-[216px] rounded-2xl border-3 border-[#F3E9D2] bg-[#FDF8EC] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+              <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-7xl">${item.fallbackEmoji || "🍢"}</div>
+              <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-amber-300 text-[10px] font-black text-amber-900 shadow-xs">🔊 點圖聽發音</span>
+            </button>
+          </div>
+
+          <!-- Title & Audio -->
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="min-w-0 flex-1">
+              <div class="text-lg sm:text-xl font-black text-stone-800 leading-tight break-words">${escapeHtmlSafe(item.en)}</div>
+              <div class="text-sm sm:text-base font-black text-pink-700 mt-0.5">${escapeHtmlSafe(item.zh)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-twf-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs whitespace-nowrap">🔊 唸</button>
+              <button id="btn-twf-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs whitespace-nowrap">🐢</button>
+            </div>
+          </div>
+
+          <!-- Zero-pressure Foodie Passport Stamps -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-twf-eaten" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isEaten ? "bg-emerald-500 border-emerald-600 text-white shadow-xs" : "bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50"}">${isEaten ? "✅ 😋 我吃過！" : "😋 我吃過！"}</button>
+            <button id="btn-twf-want" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWant ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWant ? "⭐ 🤤 好想吃！" : "🤤 好想吃！"}</button>
+          </div>
+
+          <!-- Anti-misunderstanding note -->
+          <div class="p-2.5 rounded-2xl bg-white border-2 border-amber-200/80 text-left space-y-1">
+            <div class="text-[11px] font-black text-amber-800">💡 文化小秘密（防誤會）</div>
+            <div class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(item.note)}</div>
+          </div>
+
+          <!-- Practical short phrase -->
+          ${item.phraseEn ? `
+            <div class="p-2.5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
+              <div class="min-w-0 flex-1">
+                <div class="text-[10.5px] font-black text-sky-800">🗣️ 這樣點餐／介紹：</div>
+                <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
+                <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(item.phraseZh || "")}</div>
+              </div>
+              <button id="btn-twf-phrase-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shrink-0 flex items-center justify-center shadow-xs">🔊</button>
+            </div>` : ""}
+
+          <!-- Compare-with jump -->
+          ${compItem ? `
+            <button id="btn-twf-compare" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-800 text-xs font-black flex items-center justify-between gap-2">
+              <span>🔗 容易搞混比一比：${escapeHtmlSafe(compItem.zh)}（${escapeHtmlSafe(compItem.en)}）</span>
+              <span class="shrink-0">→</span>
+            </button>` : ""}
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="px-3.5 py-2.5 bg-white/90 border-t-2 border-[#F3E9D2] flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-twf-prev" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">◀ 上一道</button>
+          <span class="text-xs font-black text-stone-500">${curIdx + 1} / ${list.length}</span>
+          <button id="btn-twf-next" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">下一道 ▶</button>
+        </div>
+      </div>`;
+
+    const cardEl = ov.querySelector("#tw-food-card");
+    ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
+    ov.querySelector("#btn-twf-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    ov.querySelector("#btn-twf-img-say").onclick = () => { if (typeof speakText === "function") speakText(item.en, "en-US", 0.90); };
+    ov.querySelector("#btn-twf-say").onclick = () => { if (typeof speakText === "function") speakText(item.en, "en-US", 0.90); };
+    ov.querySelector("#btn-twf-slow").onclick = () => { if (typeof speakSlow === "function") speakSlow(item.en); else if (typeof speakText === "function") speakText(item.en, "en-US", 0.50); };
+    const phBtn = ov.querySelector("#btn-twf-phrase-say");
+    if (phBtn) phBtn.onclick = () => { if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.88); };
+
+    ov.querySelector("#btn-twf-eaten").onclick = () => {
+      const i = pass.eaten.indexOf(item.id);
+      if (i >= 0) { SFX.click(); pass.eaten.splice(i, 1); }
+      else {
+        SFX.win();
+        pass.eaten.push(item.id);
+        if (typeof confetti === "function" && [10, 20, 34].includes(pass.eaten.length)) {
+          confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
+        }
+      }
+      saveState();
+      renderCard();
+    };
+    ov.querySelector("#btn-twf-want").onclick = () => {
+      const i = pass.want.indexOf(item.id);
+      if (i >= 0) { SFX.click(); pass.want.splice(i, 1); }
+      else { if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click(); pass.want.push(item.id); }
+      saveState();
+      renderCard();
+    };
+
+    const cmpBtn = ov.querySelector("#btn-twf-compare");
+    if (cmpBtn && compItem) {
+      cmpBtn.onclick = () => {
+        SFX.click();
+        const ni = list.findIndex(x => x.id === compItem.id);
+        if (ni >= 0) { curIdx = ni; }
+        else { list = allFoods; curIdx = Math.max(0, list.findIndex(x => x.id === compItem.id)); }
+        renderCard();
+      };
+    }
+
+    ov.querySelector("#btn-twf-prev").onclick = () => { SFX.click(); curIdx = (curIdx - 1 + list.length) % list.length; renderCard(); };
+    ov.querySelector("#btn-twf-next").onclick = () => { SFX.click(); curIdx = (curIdx + 1) % list.length; renderCard(); };
+
+    // Touch Swipe Left/Right
+    if (cardEl) {
+      cardEl.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      cardEl.addEventListener("touchend", (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          SFX.click();
+          curIdx = dx < 0 ? (curIdx + 1) % list.length : (curIdx - 1 + list.length) % list.length;
+          renderCard();
+        }
+      }, { passive: true });
+    }
+  };
+
+  renderCard();
+}
+
+function openNightMarketOrderGame() {
+  const allFoods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  if (allFoods.length < 4) return;
+  const oldOv = document.getElementById("tw-food-order-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "tw-food-order-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  const closeOrderGame = () => {
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+  };
+
+  const guests = [
+    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～這就是我想吃的！太好吃啦！" },
+    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 耶！小老闆好厲害，一下就端對了！" }
+  ];
+  if (state && state.cinnamonUnlocked) {
+    guests.push({ name: "大耳狗", img: ASSETS.avatarCinnamon, cheer: "☁️ 好香喔～謝謝小小夜市老闆！" });
+  }
+
+  let servedCount = 0;
+  let lastId = "";
+
+  const renderOrder = () => {
+    const guest = guests[servedCount % guests.length];
+    const pool = allFoods.filter(x => x.id !== lastId);
+    const target = pool[Math.floor(Math.random() * pool.length)] || allFoods[0];
+    lastId = target.id;
+    const dists = [...allFoods.filter(x => x.id !== target.id)].sort(() => Math.random() - 0.5).slice(0, 3);
+    const choices = [target, ...dists].sort(() => Math.random() - 0.5);
+    let solved = false;
+
+    ov.innerHTML = `
+      <div class="w-[94vw] max-w-md max-h-[92dvh] flex flex-col rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden" style="background:#FDF8EC;">
+        <div class="px-4 py-2.5 bg-gradient-to-r from-amber-200 via-orange-100 to-pink-100 border-b-2 border-dashed border-amber-300 flex items-center justify-between gap-2 shrink-0">
+          <div class="text-sm font-black text-amber-950">🛎️ 夜市點餐小老闆（已招待 ${servedCount} 位客人）</div>
+          <button id="btn-nmo-close" type="button" class="px-3 py-1 rounded-full bg-white border-2 border-amber-300 text-xs font-black text-amber-900">休息一下</button>
+        </div>
+        <div class="p-3.5 overflow-y-auto overscroll-contain space-y-3 flex-1" style="touch-action:pan-y;">
+          <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 flex items-center gap-3 shadow-xs">
+            <div class="w-14 h-14 rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden shrink-0">
+              <img src="${guest.img}" alt="${guest.name}" class="w-full h-full object-cover" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-black text-amber-800">${guest.name}來逛夜市點餐囉：</div>
+              <div class="text-sm sm:text-base font-black text-stone-800 leading-snug">“I want some <span class="text-pink-600">${escapeHtmlSafe(target.en)}</span>, please!”</div>
+              <div class="flex items-center gap-1.5 pt-0.5">
+                <button id="btn-nmo-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 再聽一次</button>
+                <button id="btn-nmo-slow" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🐢 慢速聽</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${choices.map(c => `
+              <button type="button" data-nmo-id="${c.id}" class="btn-nmo-pick sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 border-[#F3E9D2] text-center space-y-1 shadow-xs transition-all">
+                <div class="w-full aspect-square max-h-[115px] mx-auto rounded-xl bg-[#FDF8EC] overflow-hidden flex items-center justify-center">
+                  <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                  <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "🍢"}</div>
+                </div>
+                <div class="text-xs sm:text-sm font-black text-stone-800 truncate">${escapeHtmlSafe(c.zh)}</div>
+              </button>`).join("")}
+          </div>
+
+          <div id="nmo-fb" class="min-h-[24px] text-center text-xs sm:text-sm font-black text-amber-900 leading-relaxed"></div>
+          <button id="btn-nmo-next" type="button" class="hidden sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-400 text-white text-sm font-black shadow">🛎️ 招待下一位客人！</button>
+        </div>
+      </div>`;
+
+    setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 140);
+    ov.onclick = (ev) => { if (ev.target === ov) closeOrderGame(); };
+    ov.querySelector("#btn-nmo-close").onclick = () => { SFX.click(); closeOrderGame(); };
+    ov.querySelector("#btn-nmo-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); };
+    ov.querySelector("#btn-nmo-slow").onclick = () => { if (typeof speakSlow === "function") speakSlow(target.en); };
+    ov.querySelector("#btn-nmo-next").onclick = () => { SFX.click(); renderOrder(); };
+
+    ov.querySelectorAll(".btn-nmo-pick").forEach(btn => btn.onclick = () => {
+      if (solved) return;
+      const pid = btn.getAttribute("data-nmo-id");
+      const fb = ov.querySelector("#nmo-fb");
+      if (pid === target.id) {
+        solved = true;
+        servedCount += 1;
+        SFX.win();
+        if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
+        btn.classList.add("bg-emerald-100", "border-emerald-500", "ring-2", "ring-emerald-300");
+        if (fb) fb.innerHTML = `<div class="text-emerald-800">${guest.cheer}</div><div class="text-[11px] font-bold text-stone-600 mt-0.5">💡 ${escapeHtmlSafe(target.note)}</div>`;
+        const nxt = ov.querySelector("#btn-nmo-next");
+        if (nxt) nxt.classList.remove("hidden");
+      } else {
+        if (typeof SFX.petBoop === "function") SFX.petBoop();
+        btn.classList.add("opacity-50", "border-rose-300");
+        const pickedObj = choices.find(x => x.id === pid);
+        if (fb) fb.innerHTML = `<div class="text-amber-900">😄 哈哈，那是「${escapeHtmlSafe(pickedObj ? pickedObj.zh : "")}」喔！提示：${escapeHtmlSafe(target.note)}</div>`;
+        setTimeout(() => { if (typeof speakSlow === "function") speakSlow(target.en); }, 250);
+      }
+    });
+  };
+  renderOrder();
 }
 
 async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
@@ -3740,15 +4121,17 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
 
   const isDex1000Tab = (stageNumOrTab === "dex1000");
   const isPocketTab = (stageNumOrTab === "pocket");
-  if (isDex1000Tab && !Array.isArray(window.SANRIO_EN_VOCAB_1000) && typeof loadEnVocab1000Bank === "function") {
+  if (isDex1000Tab && ((!Array.isArray(window.SANRIO_EN_VOCAB_1000) && typeof loadEnVocab1000Bank === "function") || (!Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) && typeof loadTaiwanFoodPokedexBank === "function"))) {
     showModal("📘 國小 1000 單字圖鑑", `
       <div class="py-10 text-center space-y-2.5">
         <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden animate-bounce"><img src="${ASSETS.pet_hood_dog}" alt="小汪" class="w-full h-full object-contain p-1" /></div>
-        <div class="text-sm font-black text-amber-900">正在打開國小 1000 單字圖鑑＆台灣小吃地圖…</div>
+        <div class="text-sm font-black text-amber-900">正在打開國小 1000 單字圖鑑＆台灣美食圖鑑…</div>
       </div>
     `, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); } });
-    await loadEnVocab1000Bank();
+    if (!Array.isArray(window.SANRIO_EN_VOCAB_1000) && typeof loadEnVocab1000Bank === "function") await loadEnVocab1000Bank();
+    if (!Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) && typeof loadTaiwanFoodPokedexBank === "function") await loadTaiwanFoodPokedexBank();
   }
+  if (isDex1000Tab && typeof migrateTwFoodLegacyMastery === "function") migrateTwFoodLegacyMastery();
   const activeSt = isPocketTab ? enStages[0] : (enStages.find(s => Number(s.stageNum) === Number(stageNumOrTab)) || enStages[0]);
   if (!keepStep && !isPocketTab) {
     _dojoStepTab = "cards";
@@ -3840,14 +4223,26 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       return true;
     });
 
+    const twFoodsAll = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+    const twPass = ensureTwFoodPassport();
+    const twTitle = getTwFoodPassportTitle(twPass.eaten.length);
     const foodieBanner = _dojoDexTier === "3" ? `
-      <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-pink-100 border-2 border-amber-300 shadow-xs flex items-center gap-2.5">
-        <button id="btn-dex-pup-boop" type="button" class="w-14 h-14 rounded-2xl bg-white border-2 border-amber-300 p-1 shrink-0 shadow-xs active:scale-90 transition-transform" title="點點${escapeHtmlSafe(pupName)}！">
-          <img src="${ASSETS.pet_hood_dog}" alt="${escapeHtmlSafe(pupName)}" class="w-full h-full object-contain sprite-cutout" />
-        </button>
-        <div class="min-w-0 flex-1 space-y-1">
-          <div class="text-xs font-black text-amber-950">🐾 ${escapeHtmlSafe(pupName)}的台灣夜市美食地圖</div>
-          <div id="dex-pup-bubble" class="text-[11px] font-bold text-stone-700 leading-snug">${escapeHtmlSafe(pupQuoteNow)}</div>
+      <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-pink-100 border-2 border-amber-300 shadow-xs space-y-2">
+        <div class="flex items-center gap-2.5">
+          <button id="btn-dex-pup-boop" type="button" class="w-14 h-14 rounded-2xl bg-white border-2 border-amber-300 p-1 shrink-0 shadow-xs active:scale-90 transition-transform" title="點點${escapeHtmlSafe(pupName)}！">
+            <img src="${ASSETS.pet_hood_dog}" alt="${escapeHtmlSafe(pupName)}" class="w-full h-full object-contain sprite-cutout" />
+          </button>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center justify-between gap-1 flex-wrap">
+              <span class="text-xs font-black text-amber-950">🐾 ${escapeHtmlSafe(pupName)}的台灣美食圖鑑</span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-900">${twTitle}</span>
+            </div>
+            <div id="dex-pup-bubble" class="text-[11px] font-bold text-stone-700 leading-snug">${escapeHtmlSafe(pupQuoteNow)}</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-amber-200/80 flex-wrap">
+          <span class="text-[11px] font-black text-amber-900">😋 吃貨護照：已吃過 ${twPass.eaten.length}/${twFoodsAll.length}・想吃 ${twPass.want.length}</span>
+          <button id="btn-dex-nightmarket-game" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🛎️ 夜市點餐小老闆</button>
         </div>
       </div>` : "";
 
@@ -3904,7 +4299,51 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           <button id="btn-dex-toggle-todo" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${_dojoDexOnlyTodo ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300"}">${_dojoDexOnlyTodo ? "✅ 只看未點亮" : "○ 顯示全部"}</button>
         </div>
 
-        ${shownList.length === 0 ? `
+        ${_dojoDexTier === "3" && twFoodsAll.length ? (() => {
+          const twSubPills = [
+            { id: "all", lbl: `全部 (${twFoodsAll.length})` },
+            { id: "main_dishes", lbl: "🍚 主食小吃 (10)" },
+            { id: "night_market", lbl: "🍢 夜市點心 (13)" },
+            { id: "breakfast_dessert", lbl: "🧋 早餐甜點 (11)" },
+            { id: "eaten", lbl: `😋 吃過 (${twPass.eaten.length})` },
+            { id: "want", lbl: `🤤 想吃 (${twPass.want.length})` }
+          ];
+          const twFiltered = twFoodsAll.filter(item => {
+            if (_twFoodSubCat === "eaten" && !twPass.eaten.includes(item.id)) return false;
+            else if (_twFoodSubCat === "want" && !twPass.want.includes(item.id)) return false;
+            else if (_twFoodSubCat !== "all" && _twFoodSubCat !== "eaten" && _twFoodSubCat !== "want" && item.category !== _twFoodSubCat) return false;
+            if (qLow && !item.en.toLowerCase().includes(qLow) && !item.zh.toLowerCase().includes(qLow) && !item.note.toLowerCase().includes(qLow)) return false;
+            return true;
+          });
+          return `
+            <div class="flex items-center gap-1 overflow-x-auto pb-1">
+              ${twSubPills.map(p => `<button type="button" data-twf-sub="${p.id}" class="btn-twf-sub shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${_twFoodSubCat === p.id ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-700 border-amber-200"}">${p.lbl}</button>`).join("")}
+            </div>
+            ${twFiltered.length === 0 ? `
+              <div class="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-1.5">
+                <div class="text-3xl">🍢🔍</div>
+                <div class="text-sm font-black text-amber-900">這個分類還沒有美食喔！</div>
+                <div class="text-xs font-bold text-stone-500">點點美食圖片就能蓋上「😋 我吃過」或「🤤 好想吃」印章！</div>
+              </div>` : `
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                ${twFiltered.map(item => {
+                  const isE = twPass.eaten.includes(item.id);
+                  const isW = twPass.want.includes(item.id);
+                  return `
+                    <button type="button" data-open-twf="${item.id}" class="btn-open-twf sanrio-btn p-2 rounded-2xl border-2 ${isE ? "border-emerald-300 bg-emerald-50/40" : "border-[#F3E9D2] bg-[#FDF8EC]"} text-center space-y-1.5 shadow-2xs relative">
+                      ${isE ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9.5px] font-black shadow-xs">😋吃過</span>` : (isW ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9.5px] font-black shadow-xs">🤤想吃</span>` : "")}
+                      <div class="w-full aspect-square max-h-[124px] mx-auto rounded-xl bg-[#FDF8EC] overflow-hidden flex items-center justify-center">
+                        <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                        <div style="display:none;" class="w-full h-full items-center justify-center text-5xl">${item.fallbackEmoji || "🍢"}</div>
+                      </div>
+                      <div class="space-y-0.5">
+                        <div class="text-xs sm:text-sm font-black text-stone-800 truncate">${escapeHtmlSafe(item.zh)}</div>
+                        <div class="text-[10.5px] font-bold text-amber-800 truncate">${escapeHtmlSafe(item.en)}</div>
+                      </div>
+                    </button>`;
+                }).join("")}
+              </div>`}`;
+        })() : (shownList.length === 0 ? `
           <div class="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-1.5">
             <div class="text-3xl">🍮🔍</div>
             <div class="text-sm font-black text-amber-900">沒有找到符合的單字喔！</div>
@@ -3915,6 +4354,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
               const [en, zh, cat, tierN, icon] = r;
               const isM = masteredSet.has(en);
               const isP = pocketSet.has(en);
+              const twMatch = (typeof window.findTaiwanFoodByEn === "function") ? window.findTaiwanFoodByEn(en) : null;
               const tBadge = tierN === 3
                 ? `<span class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-black">🍢小吃</span>`
                 : (tierN === 1
@@ -3931,12 +4371,12 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
                       <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(zh)}</div>
                     </div>
                     <div class="flex flex-col items-end gap-1 shrink-0">
-                      ${tBadge}
+                      ${twMatch ? `<button type="button" data-open-twf="${twMatch.id}" class="btn-open-twf min-w-[32px] min-h-[32px] px-2 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[10.5px] font-black shadow-2xs">🍢 圖鑑</button>` : tBadge}
                       <span class="text-[9.5px] font-bold text-stone-400">${escapeHtmlSafe(cat)}</span>
                     </div>
                   </div>
-                  <div class="flex items-center justify-between gap-1 pt-1 border-t border-stone-100">
-                    <div class="flex items-center gap-1">
+                  <div class="flex items-center justify-between gap-2 pt-1 border-t border-stone-100">
+                    <div class="flex items-center gap-1.5">
                       <button type="button" data-dojo-say="${escapeHtmlSafe(en)}" data-rate="0.92" class="btn-dojo-say px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-xs font-black">🔊</button>
                       <button type="button" data-dojo-say="${escapeHtmlSafe(en)}" data-rate="0.48" class="btn-dojo-say px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black">🐢</button>
                     </div>
@@ -3947,7 +4387,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
                   </div>
                 </div>`;
             }).join("")}
-          </div>`}
+          </div>`)}
 
         ${filtered1000.length > _dojoDexLimit ? `
           <button id="btn-dex-load-more" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">⬇️ 顯示更多單字（還有 ${filtered1000.length - _dojoDexLimit} 字）</button>` : ""}
@@ -4566,6 +5006,16 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
     if (btnTodo) btnTodo.onclick = () => { SFX.click(); _dojoDexOnlyTodo = !_dojoDexOnlyTodo; _dojoDexLimit = 60; openEnglishDojoModal("dex1000", true); };
     const btnMore = document.getElementById("btn-dex-load-more");
     if (btnMore) btnMore.onclick = () => { SFX.click(); _dojoDexLimit += 60; openEnglishDojoModal("dex1000", true); };
+    const btnNmGame = document.getElementById("btn-dex-nightmarket-game");
+    if (btnNmGame) btnNmGame.onclick = () => { SFX.click(); openNightMarketOrderGame(); };
+    document.querySelectorAll(".btn-twf-sub").forEach(b => b.onclick = () => {
+      SFX.click(); _twFoodSubCat = b.dataset.twfSub || "all"; openEnglishDojoModal("dex1000", true);
+    });
+    document.querySelectorAll(".btn-open-twf").forEach(b => b.onclick = (ev) => {
+      ev.stopPropagation(); SFX.click();
+      const fid = b.dataset.openTwf;
+      if (fid) openTaiwanFoodModal(fid, _dojoDexTier === "3" ? _twFoodSubCat : "all", () => openEnglishDojoModal("dex1000", true));
+    });
 
     document.querySelectorAll(".btn-dex-master").forEach(b => b.onclick = () => {
       const en = b.dataset.dexMaster || "";
@@ -4807,9 +5257,10 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         if (oldOv) oldOv.remove();
         const ov = document.createElement("div");
         ov.id = "dojo-purin-quiz-overlay";
-        ov.className = "fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-3";
+        ov.className = "fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-3 overscroll-none";
+        ov.style.touchAction = "none";
         ov.innerHTML = `
-          <div class="w-[94vw] max-w-md rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl p-5 space-y-3.5 text-center relative">
+          <div class="w-[94vw] max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl bg-gradient-to-b from-amber-50 via-white to-pink-50 border-4 border-amber-300 shadow-2xl p-5 space-y-3.5 text-center relative" style="touch-action:pan-y;">
             <div class="flex flex-col items-center gap-1.5">
               <div class="w-20 h-20 rounded-full bg-white border-4 border-amber-300 overflow-hidden shadow-md animate-bounce"><img src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></div>
               <div class="text-lg font-black text-amber-900">🍮 布丁狗突擊抽考！</div>
@@ -4826,8 +5277,9 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
             <button id="btn-dojo-pq-done" type="button" class="hidden sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-base font-black shadow">✨ 繼續練功</button>
           </div>`;
         document.body.appendChild(ov);
+        if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
         setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); }, 120);
-        const closeOv = () => { if (ov && ov.parentNode) ov.remove(); };
+        const closeOv = () => { if (ov && ov.parentNode) ov.remove(); if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock(); };
         document.getElementById("btn-dojo-pq-done").onclick = closeOv;
         document.getElementById("btn-dojo-pq-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.88); };
         document.getElementById("btn-dojo-pq-slow").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); };
@@ -5984,18 +6436,28 @@ function getEnNormRate() {
   return 0.88;
 }
 function speakSlow(text) {
-  if (soundMuted || !("speechSynthesis" in window)) return;
+  if (soundMuted) return;
   try {
     const s = String(text || "").trim();
     if (!s) return;
-    const u = new SpeechSynthesisUtterance(", " + s);
-    u.lang = "en-US";
-    u.rate = getEnSlowRate();
-    const isAndroid = /Android/i.test(navigator.userAgent || "");
-    const v = (!isAndroid && typeof pickBestTtsVoice === "function") ? pickBestTtsVoice("en-US", true) : null;
-    if (v) u.voice = v;
-    u.volume = 1.0;
-    _dispatchSafeTts(u);
+    const _fallbackSlowTts = () => {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
+      const ttsSafe = s
+        .replace(/\b([A-Za-z])\.([A-Za-z])\./g, "$1 $2")
+        .replace(/\b([A-Za-z])\.([A-Za-z])\b/g, "$1 $2")
+        .replace(/\s+/g, " ")
+        .trim();
+      const u = new SpeechSynthesisUtterance(", " + ttsSafe);
+      u.lang = "en-US";
+      u.rate = getEnSlowRate();
+      const isAndroid = /Android/i.test(navigator.userAgent || "");
+      const v = (!isAndroid && typeof pickBestTtsVoice === "function") ? pickBestTtsVoice("en-US", true) : null;
+      if (v) u.voice = v;
+      u.volume = 1.0;
+      _dispatchSafeTts(u);
+    };
+    if (typeof _tryPlayEnMp3 === "function" && _tryPlayEnMp3(s, true, _fallbackSlowTts)) return;
+    _fallbackSlowTts();
   } catch (e) {}
 }
 

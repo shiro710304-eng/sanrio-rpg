@@ -889,3 +889,17 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* v6.8.7: Anti-scroll-chaining & touch-action lock for modals and nested overlays */
+#modal-card-header { touch-action: none; }
+#modal-body .overflow-y-auto,
+#magic-pocket-overlay .overflow-y-auto,
+#zh-companion-play-overlay .overflow-y-auto,
+#dojo-play-quiz-overlay .overflow-y-auto,
+#dojo-purin-quiz-overlay .overflow-y-auto,
+#tw-food-pokedex-overlay .overflow-y-auto,
+#tw-food-order-overlay .overflow-y-auto {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}

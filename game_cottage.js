@@ -6,6 +6,48 @@ let modalLockedClose = false;
 let _modalBackTarget = "special";
 let _modalCloseHandler = null;
 let _cottageSubReturn = false;
+let _bodyScrollLocked = false;
+let _lockedScrollY = 0;
+function syncOverlayScrollLock() {
+  const modalOv = document.getElementById("modal-overlay");
+  const modalOpen = !!(modalOv && !modalOv.classList.contains("hidden"));
+  const secondaryIds = ["magic-pocket-overlay", "dojo-play-quiz-overlay", "zh-companion-play-overlay", "dojo-purin-quiz-overlay", "tw-food-pokedex-overlay", "tw-food-order-overlay"];
+  const hasSecondary = secondaryIds.some(id => !!document.getElementById(id));
+  const shouldLockBody = modalOpen || hasSecondary;
+
+  if (shouldLockBody && !_bodyScrollLocked) {
+    _lockedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    _bodyScrollLocked = true;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${_lockedScrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+  } else if (!shouldLockBody && _bodyScrollLocked) {
+    _bodyScrollLocked = false;
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+    window.scrollTo(0, _lockedScrollY);
+  }
+
+  const modalBody = document.getElementById("modal-body");
+  if (modalBody) {
+    if (hasSecondary) {
+      modalBody.style.overflowY = "hidden";
+      modalBody.style.touchAction = "none";
+    } else {
+      modalBody.style.overflowY = "";
+      modalBody.style.touchAction = "pan-y";
+    }
+  }
+}
 function showModal(title, html, showStarPill = false, opts = {}) {
   const backTo = (opts && opts.backTo) || (opts && opts.backToSpecial ? "special" : "");
   const isGameFocus = !!(opts && opts.gameMode);
@@ -63,8 +105,6 @@ function showModal(title, html, showStarPill = false, opts = {}) {
       backSpBtn.classList.add("hidden");
     }
   }
-  document.documentElement.style.overflow = "hidden";
-  document.body.style.overflow = "hidden";
   const ov = document.getElementById("modal-overlay");
   const card = document.getElementById("modal-card");
   if (ov) {
@@ -80,6 +120,7 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   }
   document.getElementById("modal-body").innerHTML = html;
   if (ov) ov.classList.remove("hidden");
+  syncOverlayScrollLock();
 }
 
 let previewItemId = null;
@@ -147,8 +188,7 @@ function closeModal(force = false) {
   previewBgId = null;
   selectedFurnId = null;
   document.getElementById("modal-overlay").classList.add("hidden");
-  document.documentElement.style.overflow = "";
-  document.body.style.overflow = "";
+  syncOverlayScrollLock();
 }
 
 let dexFilter = "全部";
@@ -2346,13 +2386,7 @@ function speakText(text, langOverride, rateOverride) {
       const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{1,}/g);
       if (engMatch) speakStr = engMatch.join(" ").trim();
     }
-    if (useEnglish) {
-      speakStr = speakStr
-        .replace(/\b([A-Za-z])\.([A-Za-z])\./g, "$1 $2")
-        .replace(/\b([A-Za-z])\.([A-Za-z])\b/g, "$1 $2")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
+
 
     if (!useEnglish) {
       // 1. Math fractions & operators (prevent "3/5" being read as "March 5th"!)
@@ -2389,7 +2423,10 @@ function speakText(text, langOverride, rateOverride) {
     }
     const _isEnSlow = useEnglish && (typeof rateOverride === "number" && rateOverride > 0 && rateOverride <= 0.76);
     const _dispatchTtsFallback = () => {
-      const finalStr = useEnglish ? (", " + speakStr) : speakStr;
+      const ttsSafeStr = useEnglish
+        ? speakStr.replace(/\b([A-Za-z])\.([A-Za-z])\./g, "$1 $2").replace(/\b([A-Za-z])\.([A-Za-z])\b/g, "$1 $2").replace(/\s+/g, " ").trim()
+        : speakStr;
+      const finalStr = useEnglish ? (", " + ttsSafeStr) : ttsSafeStr;
       const u = new SpeechSynthesisUtterance(finalStr);
       const targetLang = useEnglish ? "en-US" : "zh-TW";
       u.lang = targetLang;
@@ -3921,6 +3958,7 @@ function openShopAndCottageModal() {
         <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
         <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
         <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0">📖 小字典</button>
+        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 border border-orange-300 text-orange-900 text-[11px] font-black whitespace-nowrap shrink-0">🍢 美食圖鑑</button>
       </div>
 
       ${cottageRoomExtrasHtml}
@@ -3983,6 +4021,8 @@ function openShopAndCottageModal() {
   window._cottageCompanionQuizActive = false;
   const btnCotZh = document.getElementById("btn-cottage-zh-helper");
   if (btnCotZh) btnCotZh.addEventListener("click", () => { SFX.click(); if (typeof openZhHelperModal === "function") openZhHelperModal({ fromCottage: true }); });
+  const btnCotFood = document.getElementById("btn-cottage-tw-food");
+  if (btnCotFood) btnCotFood.addEventListener("click", () => { SFX.click(); if (typeof openTaiwanFoodFromCottage === "function") openTaiwanFoodFromCottage(); });
   const btnCotPocket = document.getElementById("btn-cottage-pocket");
   if (btnCotPocket) btnCotPocket.addEventListener("click", (ev) => {
     ev.stopPropagation();
