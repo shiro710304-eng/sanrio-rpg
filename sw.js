@@ -9,7 +9,7 @@ const CORE_PRECACHE_URLS = [
   "./game_core.js?v=6.8.4",
   "./game_cottage.js?v=6.8.4",
   "./game_party.js?v=6.8.1",
-  "./game_study.js?v=6.8.4",
+  "./game_study.js?v=6.8.5",
   "./game_systems.js?v=6.8.2",
   "./english_arcade.js?v=6.7.2",
   "./manifest.json",
