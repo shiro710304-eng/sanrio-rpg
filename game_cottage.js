@@ -2334,17 +2334,27 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
       _enAudioPlayer.preload = "auto";
     }
     const a = _enAudioPlayer;
+    const targetRate = isSlow ? 0.68 : 1.0;
+    const applyRate = () => {
+      try {
+        a.preservesPitch = true;
+        a.mozPreservesPitch = true;
+        a.webkitPreservesPitch = true;
+        a.defaultPlaybackRate = targetRate;
+        if (Math.abs(a.playbackRate - targetRate) > 0.01) a.playbackRate = targetRate;
+      } catch (e) {}
+    };
     a.pause();
     a.onended = null;
+    a.onloadedmetadata = applyRate;
+    a.onplay = applyRate;
     a.onerror = () => { if (typeof fallbackFn === "function") fallbackFn(); };
+    a.defaultPlaybackRate = targetRate;
     a.src = `./assets/audio/en/${fname}`;
-    a.preservesPitch = true;
-    a.mozPreservesPitch = true;
-    a.webkitPreservesPitch = true;
-    a.playbackRate = isSlow ? 0.72 : 1.0;
+    applyRate();
     const p = a.play();
-    if (p && typeof p.catch === "function") {
-      p.catch(() => { if (typeof fallbackFn === "function") fallbackFn(); });
+    if (p && typeof p.then === "function") {
+      p.then(applyRate).catch(() => { if (typeof fallbackFn === "function") fallbackFn(); });
     }
     return true;
   } catch (e) {
@@ -2354,6 +2364,7 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
 
 function speakText(text, langOverride, rateOverride) {
   if (!text) return;
+  try { if (_enAudioPlayer && !_enAudioPlayer.paused) _enAudioPlayer.pause(); } catch (e) {}
   state.ttsUses = (state.ttsUses || 0) + 1;
   if (typeof markDailyAction === "function") markDailyAction("tts", 1);
   saveState();
