@@ -11,7 +11,7 @@ let _lockedScrollY = 0;
 function syncOverlayScrollLock() {
   const modalOv = document.getElementById("modal-overlay");
   const modalOpen = !!(modalOv && !modalOv.classList.contains("hidden"));
-  const secondaryIds = ["magic-pocket-overlay", "dojo-play-quiz-overlay", "zh-companion-play-overlay", "dojo-purin-quiz-overlay", "tw-food-pokedex-overlay", "tw-food-order-overlay"];
+  const secondaryIds = ["magic-pocket-overlay", "dojo-play-quiz-overlay", "zh-companion-play-overlay", "dojo-purin-quiz-overlay", "tw-food-pokedex-overlay", "tw-food-order-overlay", "costume-pokedex-overlay", "costume-stylist-overlay", "plant-pokedex-overlay", "plant-florist-overlay", "plant-bouquet-overlay", "plant-bingo-overlay"];
   const hasSecondary = secondaryIds.some(id => !!document.getElementById(id));
   const shouldLockBody = modalOpen || hasSecondary;
 

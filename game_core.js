@@ -338,6 +338,10 @@ function migrateSave(data) {
   if (!Array.isArray(merged.costumePassport.worn)) merged.costumePassport.worn = [];
   if (!Array.isArray(merged.costumePassport.wish)) merged.costumePassport.wish = [];
   if (!Array.isArray(merged.costumePassport.secretClicks)) merged.costumePassport.secretClicks = [];
+  if (!merged.plantPassport || typeof merged.plantPassport !== "object") merged.plantPassport = { seen: [], wish: [], secretClicks: [] };
+  if (!Array.isArray(merged.plantPassport.seen)) merged.plantPassport.seen = [];
+  if (!Array.isArray(merged.plantPassport.wish)) merged.plantPassport.wish = [];
+  if (!Array.isArray(merged.plantPassport.secretClicks)) merged.plantPassport.secretClicks = [];
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.schemaVersion = SAVE_SCHEMA_VERSION;

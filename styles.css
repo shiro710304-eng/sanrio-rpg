@@ -903,3 +903,36 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
+
+/* v6.13.0: Plant Pokedex sensory micro-interactions */
+@keyframes pltShyFold {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(0.84, 0.94) rotate(-3deg); filter: brightness(0.96); }
+  70% { transform: scale(0.88, 0.96) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes pltGentleSway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg) translateX(-2px); }
+  75% { transform: rotate(4deg) translateX(2px); }
+}
+@keyframes pltScentPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); filter: saturate(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes pltFloatUp {
+  0% { opacity: 0; transform: translateY(10px) scale(0.7); }
+  25% { opacity: 1; transform: translateY(-6px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-48px) translateX(var(--plt-dx, 10px)) scale(0.9); }
+}
+.plt-anim-shy { animation: pltShyFold 0.9s ease-in-out; }
+.plt-anim-sway, .plt-anim-puff, .plt-anim-dew { animation: pltGentleSway 0.85s ease-in-out; }
+.plt-anim-scent, .plt-anim-sun, .plt-anim-leaf, .plt-anim-caution { animation: pltScentPulse 0.8s ease-out; }
+.plt-particle {
+  position: absolute;
+  pointer-events: none;
+  font-size: 1.15rem;
+  animation: pltFloatUp 1.05s ease-out forwards;
+  z-index: 20;
+}

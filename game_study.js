@@ -9074,6 +9074,7 @@ function openParentCenterModal(activeTab = "weekly") {
 
   const foodStamps = (state.twFoodPassport && Array.isArray(state.twFoodPassport.eaten)) ? state.twFoodPassport.eaten.length : 0;
   const costumeStamps = (state.costumePassport && Array.isArray(state.costumePassport.worn)) ? state.costumePassport.worn.length : 0;
+  const plantStamps = (state.plantPassport && Array.isArray(state.plantPassport.seen)) ? state.plantPassport.seen.length : 0;
   const bestTower = state.bestTowerFloor || 0;
   const achDone = Array.isArray(state.achievements) ? state.achievements.length : 0;
   const totalCleared = Array.isArray(state.clearedStages) ? state.clearedStages.length : 0;
@@ -9167,12 +9168,13 @@ function openParentCenterModal(activeTab = "weekly") {
 
       <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
         <div class="text-xs font-black text-amber-900">🏠 小屋收藏與五科準度參考</div>
-        <div class="grid grid-cols-5 gap-1 text-center text-[10.5px] font-black">
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 text-center text-[10.5px] font-black">
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-amber-800">通關 ${totalCleared}</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-purple-800">成就 ${achDone}</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-indigo-800">塔 ${bestTower}F</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-orange-800">美食 ${foodStamps}</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-pink-800">服飾 ${costumeStamps}</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-emerald-800">花草 ${plantStamps}</div>
         </div>
         <div class="p-2 rounded-xl bg-white border border-amber-200 text-[11px] font-bold text-stone-700">🎯 各科準度：${parentAccSummary}</div>
         <div class="space-y-1">
@@ -9545,8 +9547,9 @@ function openParentCenterModal(activeTab = "weekly") {
 // ============================================================================
 // v6.12.0 P3: 📚 主題圖鑑整合入口（台灣美食 34 ＋ 文化服飾 30）＆ 4 大互動小彩蛋
 // ============================================================================
-let _themeDexActiveTab = "food"; // "food" | "costumes"
+let _themeDexActiveTab = "food"; // "food" | "costumes" | "plants"
 let _costumeSubCat = "all"; // "all" | "taiwan_heritage" | "festival_seasonal" | "world_costumes" | "worn" | "wish"
+let _plantSubCat = "all"; // "all" | "seasonal_flowers" | "aromatic_herbs" | "campus_wonders" | "seen" | "wish"
 
 function ensureCostumePassport() {
   if (!state.costumePassport || typeof state.costumePassport !== "object") {
@@ -9589,29 +9592,33 @@ function applyCostumeTtsFix(text) {
 
 async function openThemePokedexHubModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
-  if (opts && (opts.tab === "food" || opts.tab === "costumes")) {
+  if (opts && (opts.tab === "food" || opts.tab === "costumes" || opts.tab === "plants")) {
     _themeDexActiveTab = opts.tab;
   }
 
   const needFood = !Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX);
   const needCostume = !Array.isArray(window.SANRIO_COSTUMES_POKEDEX);
-  if (needFood || needCostume) {
+  const needPlant = !Array.isArray(window.SANRIO_PLANTS_POKEDEX);
+  if (needFood || needCostume || needPlant) {
     showModal("📚 主題圖鑑", `
       <div class="p-6 text-center space-y-2">
         <div class="text-4xl animate-bounce">📚</div>
-        <div class="text-sm font-black text-amber-900">正在打開台灣美食＆文化服飾圖鑑…</div>
+        <div class="text-sm font-black text-amber-900">正在打開美食、服飾＆四季花草圖鑑…</div>
       </div>
     `);
     await Promise.all([
       needFood && typeof loadTaiwanFoodPokedexBank === "function" ? loadTaiwanFoodPokedexBank() : Promise.resolve(),
-      needCostume && typeof loadCostumePokedexBank === "function" ? loadCostumePokedexBank() : Promise.resolve()
+      needCostume && typeof loadCostumePokedexBank === "function" ? loadCostumePokedexBank() : Promise.resolve(),
+      needPlant && typeof loadPlantPokedexBank === "function" ? loadPlantPokedexBank() : Promise.resolve()
     ]);
   }
 
   const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
   const costumes = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
+  const plants = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   const fPass = ensureTwFoodPassport();
   const cPass = ensureCostumePassport();
+  const pPass = ensurePlantPassport();
 
   let contentHtml = "";
   if (_themeDexActiveTab === "food") {
@@ -9658,7 +9665,7 @@ async function openThemePokedexHubModal(opts = {}) {
         }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個分類目前還沒有蓋章的美食喔！</div>`}
       </div>
     `;
-  } else {
+  } else if (_themeDexActiveTab === "costumes") {
     const ms = getCostumeMilestoneInfo(cPass.worn.length);
     const cCats = [
       { id: "all", lbl: `👘 全部 (${costumes.length})` },
@@ -9704,13 +9711,62 @@ async function openThemePokedexHubModal(opts = {}) {
         }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個分類目前還沒有蓋章的服飾喔！</div>`}
       </div>
     `;
+  } else {
+    const pms = getPlantMilestoneInfo(pPass.seen.length);
+    const pCats = [
+      { id: "all", lbl: `🌸 全部 (${plants.length})` },
+      { id: "seasonal_flowers", lbl: "🌸 四季花朵" },
+      { id: "aromatic_herbs", lbl: "🌿 香氛草本" },
+      { id: "campus_wonders", lbl: "🍀 校園奧秘" },
+      { id: "seen", lbl: `🌱 見過 (${pPass.seen.length})` },
+      { id: "wish", lbl: `🌼 想種 (${pPass.wish.length})` }
+    ];
+    const shownPlants = plants.filter(item => {
+      if (_plantSubCat === "seen") return pPass.seen.includes(item.id);
+      if (_plantSubCat === "wish") return pPass.wish.includes(item.id);
+      if (_plantSubCat !== "all") return item.category === _plantSubCat;
+      return true;
+    });
+    contentHtml = `
+      <div class="p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-lime-50 to-pink-50 border-2 border-emerald-300 space-y-2">
+        <div class="min-w-0">
+          <div class="text-xs font-black text-emerald-950">${escapeHtmlSafe(pms.title)}・已認識 ${pPass.seen.length}/${plants.length}</div>
+          <div class="text-[11px] font-bold text-stone-600">${escapeHtmlSafe(pms.message)}</div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-hub-florist-game" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🪴 花坊小店長</button>
+          <button id="btn-hub-bouquet-game" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] font-black shadow-xs whitespace-nowrap">💐 花束自由配</button>
+          <button id="btn-hub-bingo-game" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-lime-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🌿 散步賓果</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1">
+        ${pCats.map(c => `<button type="button" data-hub-pcat="${c.id}" class="hub-pcat-btn px-2 py-1 rounded-full text-[11px] font-black border ${_plantSubCat === c.id ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-emerald-900 border-emerald-200"}">${c.lbl}</button>`).join("")}
+      </div>
+      <div class="grid grid-cols-3 gap-2 max-h-[46vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
+        ${shownPlants.length ? shownPlants.map(item => {
+          const isSeen = pPass.seen.includes(item.id);
+          const isWish = pPass.wish.includes(item.id);
+          return `
+            <button type="button" data-hub-open-plant="${escapeHtmlSafe(item.id)}" class="hub-plt-card sanrio-btn p-2 rounded-2xl bg-[#FFFDF7] border-2 ${isSeen ? "border-emerald-400" : "border-amber-200"} flex flex-col items-center text-center gap-1 shadow-2xs">
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center bg-white">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-3xl">${item.fallbackEmoji || "🌸"}</div>
+                ${isSeen ? `<span class="absolute top-0 right-0 text-xs">🌱</span>` : (isWish ? `<span class="absolute top-0 right-0 text-xs">🌼</span>` : "")}
+              </div>
+              <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
+              <div class="text-[9.5px] font-bold text-stone-500 leading-tight line-clamp-1">${escapeHtmlSafe(item.en)}</div>
+            </button>`;
+        }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個分類目前還沒有蓋章的花草喔！</div>`}
+      </div>
+    `;
   }
 
   showModal("📚 主題圖鑑", `
     <div class="space-y-2.5">
-      <div class="grid grid-cols-2 gap-1.5">
-        <button id="btn-hub-tab-food" type="button" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${_themeDexActiveTab === "food" ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-600 shadow-xs" : "bg-white text-amber-900 border-amber-200"}">🍢 台灣美食 (${foods.length})</button>
-        <button id="btn-hub-tab-costumes" type="button" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${_themeDexActiveTab === "costumes" ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white border-purple-600 shadow-xs" : "bg-white text-purple-900 border-purple-200"}">👘 文化服飾 (${costumes.length})</button>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button id="btn-hub-tab-food" type="button" class="sanrio-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${_themeDexActiveTab === "food" ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-600 shadow-xs" : "bg-white text-amber-900 border-amber-200"}">🍢 美食 (${foods.length})</button>
+        <button id="btn-hub-tab-costumes" type="button" class="sanrio-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${_themeDexActiveTab === "costumes" ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white border-purple-600 shadow-xs" : "bg-white text-purple-900 border-purple-200"}">👘 服飾 (${costumes.length})</button>
+        <button id="btn-hub-tab-plants" type="button" class="sanrio-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${_themeDexActiveTab === "plants" ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-emerald-600 shadow-xs" : "bg-white text-emerald-900 border-emerald-200"}">🌸 花草 (${plants.length})</button>
       </div>
       ${contentHtml}
     </div>
@@ -9747,8 +9803,26 @@ async function openThemePokedexHubModal(opts = {}) {
   }));
   const nmBtn = document.getElementById("btn-hub-nm-game");
   if (nmBtn) nmBtn.addEventListener("click", () => { SFX.click(); if (typeof openNightMarketOrderGame === "function") openNightMarketOrderGame(); });
+  const pltTabBtn = document.getElementById("btn-hub-tab-plants");
+  if (pltTabBtn) pltTabBtn.addEventListener("click", () => {
+    SFX.click(); _themeDexActiveTab = "plants"; openThemePokedexHubModal({ fromCottage });
+  });
+  document.querySelectorAll(".hub-pcat-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); _plantSubCat = b.getAttribute("data-hub-pcat") || "all"; openThemePokedexHubModal({ fromCottage });
+  }));
+  document.querySelectorAll(".hub-plt-card").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const pid = b.getAttribute("data-hub-open-plant");
+    if (pid) openPlantPokedexModal(pid, _plantSubCat, () => openThemePokedexHubModal({ fromCottage, tab: "plants" }));
+  }));
   const styBtn = document.getElementById("btn-hub-stylist-game");
   if (styBtn) styBtn.addEventListener("click", () => { SFX.click(); openCostumeStylistGame(() => openThemePokedexHubModal({ fromCottage, tab: "costumes" })); });
+  const flrBtn = document.getElementById("btn-hub-florist-game");
+  if (flrBtn) flrBtn.addEventListener("click", () => { SFX.click(); openPlantFloristGame(() => openThemePokedexHubModal({ fromCottage, tab: "plants" })); });
+  const bqtBtn = document.getElementById("btn-hub-bouquet-game");
+  if (bqtBtn) bqtBtn.addEventListener("click", () => { SFX.click(); openPlantBouquetStudio(() => openThemePokedexHubModal({ fromCottage, tab: "plants" })); });
+  const bngBtn = document.getElementById("btn-hub-bingo-game");
+  if (bngBtn) bngBtn.addEventListener("click", () => { SFX.click(); openPlantWalkBingoModal(() => openThemePokedexHubModal({ fromCottage, tab: "plants" })); });
 }
 
 function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null) {
@@ -10140,4 +10214,947 @@ function openCostumeStylistGame(onDone = null) {
   };
 
   renderRound();
+}
+
+
+// ============================================================================
+// v6.13.0: 🌸 主題圖鑑 Vol. 3《四季花草＆香氛植物圖鑑》＆ 4 大療癒互動玩法
+// ============================================================================
+function ensurePlantPassport() {
+  if (!state.plantPassport || typeof state.plantPassport !== "object") {
+    state.plantPassport = { seen: [], wish: [], secretClicks: [] };
+  }
+  if (!Array.isArray(state.plantPassport.seen)) state.plantPassport.seen = [];
+  if (!Array.isArray(state.plantPassport.wish)) state.plantPassport.wish = [];
+  if (!Array.isArray(state.plantPassport.secretClicks)) state.plantPassport.secretClicks = [];
+  return state.plantPassport;
+}
+
+function getPlantMilestoneInfo(seenCount) {
+  const meta = window.POKEDEX3_PLANTS_META;
+  const list = (meta && Array.isArray(meta.milestones)) ? meta.milestones : [
+    { minCount: 0, title: "🌱 小小花園見習生", message: "歡迎來到香氛小花坊！" },
+    { minCount: 8, title: "🌼 香氛花草小達人", message: "哇！你已經認識好多花草了！" },
+    { minCount: 18, title: "🌿 四季植物園藝師", message: "連 {{CIN_ZH}} 都好想跟你一起賞花！" },
+    { minCount: 30, title: "🌸 魔法花園大精靈", message: "恭喜集滿全部 30 種四季花草！" }
+  ];
+  let cur = list[0];
+  for (const m of list) {
+    if (seenCount >= (m.minCount || 0)) cur = m;
+  }
+  return {
+    title: resolveHeroStoryText(cur.title || ""),
+    message: resolveHeroStoryText(cur.message || "")
+  };
+}
+
+function applyPlantTtsFix(text) {
+  let out = resolveHeroStoryText(String(text || ""));
+  const fix = window.POKEDEX3_PLANTS_TTS_FIX;
+  if (fix && typeof fix === "object") {
+    Object.keys(fix).forEach(k => {
+      if (k && out.includes(k)) out = out.split(k).join(fix[k]);
+    });
+  }
+  return out;
+}
+
+// ----------------------------------------------------------------------------
+// 玩法 2：植物詳情卡（一秒感官微互動 ＋ 雙胞胎比一比 ＋ 連點彩蛋）
+// ----------------------------------------------------------------------------
+function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
+  const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
+  if (!allPlt.length) return;
+  const pass = ensurePlantPassport();
+
+  let list = allPlt;
+  if (filterCat && filterCat !== "all") {
+    if (filterCat === "seen") list = allPlt.filter(x => pass.seen.includes(x.id));
+    else if (filterCat === "wish") list = allPlt.filter(x => pass.wish.includes(x.id));
+    else list = allPlt.filter(x => x.category === filterCat);
+    if (!list.length) list = allPlt;
+  }
+
+  let curIdx = list.findIndex(x => x.id === plantId);
+  if (curIdx < 0) {
+    list = allPlt;
+    curIdx = Math.max(0, list.findIndex(x => x.id === plantId));
+  }
+
+  const oldOv = document.getElementById("plant-pokedex-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "plant-pokedex-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  let pushedHistory = false;
+  try {
+    if (!(typeof onlineRoom !== "undefined" && onlineRoom && !onlineRoom.finished)) {
+      history.pushState({ plantModal: true }, "");
+      pushedHistory = true;
+    }
+  } catch (e) {}
+
+  let imgTapCount = 0;
+  let toastMsg = "";
+  let showTwinOther = false;
+
+  const onKeyDown = (ev) => {
+    if (ev.key === "Escape") closeModalFn(false);
+    else if (ev.key === "ArrowLeft") { SFX.click(); imgTapCount = 0; toastMsg = ""; showTwinOther = false; curIdx = (curIdx - 1 + list.length) % list.length; renderCard(); }
+    else if (ev.key === "ArrowRight") { SFX.click(); imgTapCount = 0; toastMsg = ""; showTwinOther = false; curIdx = (curIdx + 1) % list.length; renderCard(); }
+  };
+  window.addEventListener("keydown", onKeyDown);
+
+  const closeModalFn = (fromPopstate = false) => {
+    window.removeEventListener("keydown", onKeyDown);
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    window._closePlantPokedexModal = null;
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (pushedHistory && !fromPopstate) {
+      pushedHistory = false;
+      try { if (history.state && history.state.plantModal) history.back(); } catch (e) {}
+    }
+    if (typeof onUpdated === "function") onUpdated();
+  };
+  window._closePlantPokedexModal = closeModalFn;
+
+  let touchStartX = 0, touchStartY = 0;
+
+  const spawnParticles = (container, type) => {
+    if (!container) return;
+    const map = {
+      scent: ["✨", "🌿", "🫧", "💫"],
+      shy: ["🍃", "🤫", "✨"],
+      puff: ["🌬️", "🤍", "🌸", "☁️"],
+      sun: ["☀️", "✨", "💛"],
+      dew: ["💧", "✨", "🫧"],
+      caution: ["⚠️", "👀", "🌿"],
+      leaf: ["🍀", "✨", "🌿"],
+      sway: ["🍃", "🌸", "✨"]
+    };
+    const pool = map[type] || ["✨", "🌸", "🌿"];
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement("span");
+      sp.className = "plt-particle";
+      sp.textContent = pool[i % pool.length];
+      sp.style.left = `${22 + Math.random() * 56}%`;
+      sp.style.top = `${30 + Math.random() * 40}%`;
+      sp.style.setProperty("--plt-dx", `${Math.round((Math.random() - 0.5) * 46)}px`);
+      sp.style.animationDelay = `${i * 70}ms`;
+      container.appendChild(sp);
+      setTimeout(() => { try { sp.remove(); } catch (_) {} }, 1250);
+    }
+  };
+
+  const renderCard = () => {
+    const item = list[curIdx] || list[0];
+    const isSeen = pass.seen.includes(item.id);
+    const isWish = pass.wish.includes(item.id);
+    const compItem = item.compareWith ? allPlt.find(x => x.id === item.compareWith) : null;
+    const tagsHtml = (item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-emerald-100/90 border border-emerald-200 text-emerald-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(t)}</span>`).join("");
+    const act = item.sensoryAction || { type: "scent", btnLabel: "🌿 輕輕觀察一下", effectText: "仔細看看葉脈和花瓣，大自然好神奇！" };
+    const twin = item.twinTip || null;
+
+    ov.innerHTML = `
+      <div id="plant-card" class="w-[92vw] max-w-[360px] sm:max-w-[400px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-emerald-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
+        <div class="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1 flex-wrap min-w-0">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.featureBadge || item.categoryLabel)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.seasonBadge || item.seasonTag || "")}</span>
+          </div>
+          <button id="btn-plt-close" type="button" aria-label="關閉" class="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 border-2 border-emerald-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+        </div>
+
+        <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <div class="flex flex-col items-center">
+            <button id="btn-plt-img-say" type="button" title="點圖片聽發音（連點 3 下有小彩蛋！）" class="relative w-[198px] h-[198px] sm:w-[214px] sm:h-[214px] rounded-2xl border-3 border-emerald-100 bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+              <img id="plt-card-img" src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-7xl">${item.fallbackEmoji || "🌸"}</div>
+            </button>
+            <button id="btn-plt-sensory" type="button" class="sanrio-btn mt-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-emerald-100 via-lime-100 to-amber-100 hover:from-emerald-200 hover:to-amber-200 border border-emerald-300 text-emerald-900 text-xs font-black shadow-2xs">
+              ${escapeHtmlSafe(act.btnLabel)}
+            </button>
+            <div id="plt-toast-slot" class="${toastMsg ? "mt-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-100 via-lime-100 to-emerald-100 border border-emerald-300 text-emerald-950 text-[11px] font-black text-center leading-snug" : "hidden"}">${escapeHtmlSafe(toastMsg)}</div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="min-w-0 flex-1">
+              <div class="text-lg sm:text-xl font-black text-stone-800 leading-tight break-words">${escapeHtmlSafe(item.en)}</div>
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="text-sm sm:text-base font-black text-emerald-700">${escapeHtmlSafe(item.zh)}</span>
+                ${item.enAlt ? `<span class="text-[11px] font-bold text-stone-400">(${escapeHtmlSafe(item.enAlt)})</span>` : ""}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-plt-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs whitespace-nowrap">🔊 唸</button>
+              <button id="btn-plt-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1">
+            ${tagsHtml}
+            ${item.scentTag ? `<span class="px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-800 text-[10.5px] font-black whitespace-nowrap">👃 ${escapeHtmlSafe(item.scentTag)}</span>` : ""}
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-plt-seen" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isSeen ? "bg-emerald-500 border-emerald-600 text-white shadow-xs" : "bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50"}">${isSeen ? "✅ 🌱 認識／見過了" : "🌱 認識／見過了"}</button>
+            <button id="btn-plt-wish" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWish ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWish ? "⭐ 🌼 好想種種看" : "🌼 好想種種看"}</button>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-white border-2 border-emerald-200/80 text-left space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-black text-emerald-800">💡 植物小秘密</div>
+              <button id="btn-plt-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-[11px] font-black shadow-2xs whitespace-nowrap">🔊 唸中文</button>
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(item.note)}</div>
+          </div>
+
+          ${twin ? `
+            <div class="p-2.5 rounded-2xl bg-amber-50/90 border-2 border-amber-200 text-left space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[11px] font-black text-amber-900">🔍 雙胞胎比一比：${escapeHtmlSafe(item.zh)} vs. ${escapeHtmlSafe(twin.otherName)}</div>
+                <button id="btn-plt-twin-toggle" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10.5px] font-black shrink-0">${showTwinOther ? "看本尊" : "看雙胞胎"}</button>
+              </div>
+              <div class="text-xs font-bold text-stone-700 leading-snug">
+                ${showTwinOther
+                  ? `<span class="text-rose-700 font-black">▶ ${escapeHtmlSafe(twin.otherName)}：</span>${escapeHtmlSafe(twin.otherTrait)}`
+                  : `<span class="text-emerald-800 font-black">▶ ${escapeHtmlSafe(item.zh)}：</span>${escapeHtmlSafe(twin.myTrait)}`}
+              </div>
+            </div>` : ""}
+
+          ${item.phraseEn ? `
+            <div class="p-2.5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
+              <div class="min-w-0 flex-1">
+                <div class="text-[10.5px] font-black text-sky-800">🗣️ 生活英文這樣說：</div>
+                <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
+                <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(item.phraseZh || "")}</div>
+              </div>
+              <button id="btn-plt-phrase-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shrink-0 flex items-center justify-center shadow-xs">🔊</button>
+            </div>` : ""}
+
+          ${compItem ? `
+            <button id="btn-plt-compare" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-800 text-xs font-black flex items-center justify-between gap-2">
+              <span>🔗 植物比一比：${escapeHtmlSafe(compItem.zh)}（${escapeHtmlSafe(compItem.en)}）</span>
+              <span class="shrink-0">→</span>
+            </button>` : ""}
+        </div>
+
+        <div class="px-3.5 py-2.5 bg-white/90 border-t-2 border-emerald-100 flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-plt-prev" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-950 text-xs font-black">◀ 上一種</button>
+          <span class="text-xs font-black text-stone-500">${curIdx + 1} / ${list.length}</span>
+          <button id="btn-plt-next" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-950 text-xs font-black">下一種 ▶</button>
+        </div>
+      </div>`;
+
+    const cardEl = ov.querySelector("#plant-card");
+    ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
+    ov.querySelector("#btn-plt-close").onclick = () => { SFX.click(); closeModalFn(false); };
+
+    ov.querySelector("#btn-plt-sensory").onclick = () => {
+      if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+      const imgEl = ov.querySelector("#plt-card-img");
+      const boxEl = ov.querySelector("#btn-plt-img-say");
+      const cls = `plt-anim-${act.type || "scent"}`;
+      if (imgEl) {
+        imgEl.classList.remove(cls);
+        void imgEl.offsetWidth;
+        imgEl.classList.add(cls);
+      }
+      spawnParticles(boxEl, act.type || "scent");
+      toastMsg = act.effectText;
+      const slot = ov.querySelector("#plt-toast-slot");
+      if (slot) {
+        slot.textContent = toastMsg;
+        slot.className = "mt-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-100 via-lime-100 to-emerald-100 border border-emerald-300 text-emerald-950 text-[11px] font-black text-center leading-snug";
+      }
+    };
+
+    const twinBtn = ov.querySelector("#btn-plt-twin-toggle");
+    if (twinBtn) {
+      twinBtn.onclick = () => { SFX.click(); showTwinOther = !showTwinOther; renderCard(); };
+    }
+
+    ov.querySelector("#btn-plt-img-say").onclick = () => {
+      if (typeof speakText === "function") speakText(item.en, "en-US", 0.90);
+      imgTapCount += 1;
+      if (imgTapCount >= 3) {
+        imgTapCount = 0;
+        SFX.win();
+        const cinLbl = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("☁️ {{CIN_ZH}}") : "☁️ 雲朵好友";
+        const buddyPool = ["🍮 布丁狗", "🐾 帕恰狗"];
+        if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) buddyPool.push(cinLbl);
+        const buddy = buddyPool[curIdx % buddyPool.length];
+        toastMsg = `✨ 彩蛋發現！${buddy}悄悄說：「下次去散步時，我們一起找找看${item.zh}吧！」`;
+        if (!pass.secretClicks.includes(item.id)) {
+          pass.secretClicks.push(item.id);
+          saveState();
+        }
+        renderCard();
+      }
+    };
+    ov.querySelector("#btn-plt-say").onclick = () => { if (typeof speakText === "function") speakText(item.en, "en-US", 0.90); };
+    ov.querySelector("#btn-plt-slow").onclick = () => { if (typeof speakSlow === "function") speakSlow(item.en); else if (typeof speakText === "function") speakText(item.en, "en-US", 0.50); };
+    const noteSayBtn = ov.querySelector("#btn-plt-note-say");
+    if (noteSayBtn) {
+      noteSayBtn.onclick = () => {
+        if (window.speechSynthesis && window.speechSynthesis.speaking && window._pltNoteReadingId === item.id) {
+          window.speechSynthesis.cancel();
+          window._pltNoteReadingId = "";
+          return;
+        }
+        window._pltNoteReadingId = item.id;
+        if (typeof speakText === "function") speakText(applyPlantTtsFix(item.note), "zh-TW", 0.90);
+      };
+    }
+    const phBtn = ov.querySelector("#btn-plt-phrase-say");
+    if (phBtn) phBtn.onclick = () => { window._pltNoteReadingId = ""; if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.88); };
+
+    ov.querySelector("#btn-plt-seen").onclick = () => {
+      const i = pass.seen.indexOf(item.id);
+      if (i >= 0) { SFX.click(); pass.seen.splice(i, 1); toastMsg = ""; }
+      else {
+        SFX.win();
+        pass.seen.push(item.id);
+        if ([8, 18, 30].includes(pass.seen.length)) {
+          if (typeof confetti === "function") confetti({ particleCount: 75, spread: 75, origin: { y: 0.55 } });
+          const ms = getPlantMilestoneInfo(pass.seen.length);
+          toastMsg = `🎉 達成里程碑！解鎖稱號「${ms.title}」！`;
+        }
+      }
+      saveState();
+      renderCard();
+    };
+    ov.querySelector("#btn-plt-wish").onclick = () => {
+      const i = pass.wish.indexOf(item.id);
+      if (i >= 0) { SFX.click(); pass.wish.splice(i, 1); }
+      else { if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click(); pass.wish.push(item.id); }
+      saveState();
+      renderCard();
+    };
+
+    const cmpBtn = ov.querySelector("#btn-plt-compare");
+    if (cmpBtn && compItem) {
+      cmpBtn.onclick = () => {
+        SFX.click();
+        const prevZh = item.zh;
+        imgTapCount = 0;
+        showTwinOther = false;
+        const ni = list.findIndex(x => x.id === compItem.id);
+        if (ni >= 0) curIdx = ni;
+        else { list = allPlt; curIdx = Math.max(0, list.findIndex(x => x.id === compItem.id)); }
+        toastMsg = `🔗 剛從「${prevZh}」跳過來比一比，看看兩種植物有什麼不同吧！`;
+        renderCard();
+      };
+    }
+
+    ov.querySelector("#btn-plt-prev").onclick = () => { SFX.click(); imgTapCount = 0; toastMsg = ""; showTwinOther = false; curIdx = (curIdx - 1 + list.length) % list.length; renderCard(); };
+    ov.querySelector("#btn-plt-next").onclick = () => { SFX.click(); imgTapCount = 0; toastMsg = ""; showTwinOther = false; curIdx = (curIdx + 1) % list.length; renderCard(); };
+
+    if (cardEl) {
+      cardEl.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      cardEl.addEventListener("touchend", (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          SFX.click();
+          imgTapCount = 0;
+          toastMsg = "";
+          showTwinOther = false;
+          curIdx = dx < 0 ? (curIdx + 1) % list.length : (curIdx - 1 + list.length) % list.length;
+          renderCard();
+        }
+      }, { passive: true });
+    }
+  };
+
+  renderCard();
+}
+
+// ----------------------------------------------------------------------------
+// 玩法 4：🪴 花坊小店長＋佈置小櫥窗（非測驗、無分數、季節窗景＋溫柔休息）
+// ----------------------------------------------------------------------------
+function openPlantFloristGame(onDone = null) {
+  const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
+  if (allPlt.length < 4) return;
+  const oldOv = document.getElementById("plant-florist-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "plant-florist-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  const closeGame = () => {
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
+  const guests = [
+    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～就是這盆！擺在花坊小櫥窗裡一定超美，謝謝小店長！" },
+    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 太厲害了！小店長好懂花草的秘密，聞起來真舒服！" }
+  ];
+  if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) {
+    guests.push({ name: cinName, img: ASSETS.avatarCinnamon, cheer: "☁️ 好喜歡這株植物喔～把它放上櫥窗大家一定都會微笑！" });
+  }
+
+  let deck = [...allPlt].sort(() => Math.random() - 0.5);
+  let deckIdx = 0;
+  let served = 0;
+  let shelfItems = [];
+  let isResting = false;
+  let feedback = "";
+  let currentTarget = null;
+  let currentChoices = [];
+  let transitioning = false;
+
+  const shouldRestAfterGuest = (count) => {
+    if (count < 5) return false;
+    if (count === 5) return Math.random() < 0.25;
+    if (count === 6) return Math.random() < 0.45;
+    if (count === 7) return Math.random() < 0.70;
+    return true;
+  };
+
+  const getSeasonTheme = (seasonTag) => {
+    const s = String(seasonTag || "");
+    if (s.includes("春")) return { box: "bg-pink-50/90 border-pink-200", pill: "from-pink-500 to-rose-400", label: "🌷 春日花窗" };
+    if (s.includes("夏")) return { box: "bg-sky-50/90 border-sky-200", pill: "from-sky-500 to-teal-500", label: "☀️ 夏日花窗" };
+    if (s.includes("秋")) return { box: "bg-orange-50/90 border-orange-200", pill: "from-amber-500 to-orange-500", label: "🍂 秋日花窗" };
+    if (s.includes("冬")) return { box: "bg-indigo-50/90 border-indigo-200", pill: "from-indigo-400 to-sky-500", label: "❄️ 冬日花窗" };
+    return { box: "bg-emerald-50/90 border-emerald-200", pill: "from-emerald-500 to-teal-500", label: "🌿 四季花窗" };
+  };
+
+  const prepareNextGuest = () => {
+    if (deckIdx >= deck.length) {
+      deck = [...allPlt].sort(() => Math.random() - 0.5);
+      deckIdx = 0;
+    }
+    currentTarget = deck[deckIdx++];
+    // 防呆去重：優先挑選不同香氣且不同顏色的干擾項，若不足再由全體補齊
+    const strictPool = allPlt.filter(x => x.id !== currentTarget.id && x.scentTag !== currentTarget.scentTag && x.colorTag !== currentTarget.colorTag);
+    const fallbackPool = allPlt.filter(x => x.id !== currentTarget.id);
+    const chosen = [...strictPool].sort(() => Math.random() - 0.5).slice(0, 3);
+    if (chosen.length < 3) {
+      const more = fallbackPool.filter(x => !chosen.some(c => c.id === x.id)).sort(() => Math.random() - 0.5);
+      while (chosen.length < 3 && more.length) chosen.push(more.shift());
+    }
+    currentChoices = [currentTarget, ...chosen].sort(() => Math.random() - 0.5);
+  };
+  prepareNextGuest();
+
+  const renderShelfHtml = () => {
+    const slots = [];
+    for (let i = 0; i < 5; i++) {
+      const it = shelfItems[i];
+      if (it) {
+        slots.push(`
+          <div class="w-11 h-11 rounded-xl bg-white border-2 border-emerald-300 flex items-center justify-center overflow-hidden shadow-2xs" title="${escapeHtmlSafe(it.zh)}">
+            <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-9 h-9 object-contain" />
+          </div>`);
+      } else {
+        slots.push(`<div class="w-11 h-11 rounded-xl bg-amber-100/50 border-2 border-dashed border-amber-300/80 flex items-center justify-center text-sm text-amber-400">🪴</div>`);
+      }
+    }
+    return `
+      <div class="p-2 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/80 border-2 border-amber-200 space-y-1">
+        <div class="flex items-center justify-between text-[10.5px] font-black text-amber-900 px-1">
+          <span>🪟 今日花坊小櫥窗（已佈置 ${shelfItems.length}/5 盆）</span>
+          ${shelfItems.length >= 5 ? `<span class="text-emerald-700">✨ 櫥窗滿盆！</span>` : ""}
+        </div>
+        <div class="flex items-center justify-around gap-1">${slots.join("")}</div>
+      </div>`;
+  };
+
+  const renderRound = () => {
+    if (isResting) {
+      SFX.win();
+      if (typeof confetti === "function") confetti({ particleCount: 65, spread: 68, origin: { y: 0.55 } });
+      const restHost = guests[served % guests.length];
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[370px] rounded-3xl border-4 border-emerald-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-300 overflow-hidden"><img src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
+          <div class="text-lg font-black text-emerald-900">🍵 花坊小店休息喝花茶囉！</div>
+          ${renderShelfHtml()}
+          <div class="text-sm font-bold text-stone-700 leading-relaxed">
+            小店長今天已經幫了 <strong class="text-emerald-600">${served} 位</strong>小夥伴挑到喜歡的花草，櫥窗變得好繽紛呀～我們先替盆栽澆澆水、喝杯洋甘菊花茶休息一下吧！
+          </div>
+          <button id="btn-flr-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm">📚 回到四季花草圖鑑</button>
+        </div>`;
+      ov.querySelector("#btn-flr-finish").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const target = currentTarget;
+    const guest = guests[served % guests.length];
+    const theme = getSeasonTheme(target.seasonTag);
+    const askLine = target.floristAsk || target.note || "店長～可以幫我推薦一盆可愛的花草嗎？";
+
+    ov.innerHTML = `
+      <div class="w-[92vw] max-w-[396px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-emerald-200 bg-[#FFFDF7] p-3.5 sm:p-4 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r ${theme.pill} text-white text-xs font-black">${theme.label}・第 ${served + 1} 位客人</span>
+          <button id="btn-flr-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-emerald-200 text-stone-500 text-xs font-black">先休息 ✕</button>
+        </div>
+        ${renderShelfHtml()}
+        <div class="p-3 rounded-2xl ${theme.box} border-2 space-y-2">
+          <div class="flex items-start gap-2.5">
+            <img src="${guest.img}" alt="${escapeHtmlSafe(guest.name)}" class="w-11 h-11 rounded-full bg-white border-2 border-emerald-300 object-cover shrink-0 mt-0.5" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-black text-emerald-950">${escapeHtmlSafe(guest.name)}走進花坊說：</div>
+              <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
+            </div>
+          </div>
+          <div class="pt-1.5 border-t border-black/10 flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文小名：<span class="text-emerald-800 font-black">${escapeHtmlSafe(target.en)}</span></div>
+            <button id="btn-flr-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black shrink-0">🔊 聽英文</button>
+          </div>
+        </div>
+        ${feedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center leading-relaxed">${escapeHtmlSafe(feedback)}</div>` : ""}
+        <div class="grid grid-cols-2 gap-2">
+          ${currentChoices.map(c => `
+            <button type="button" data-flr-pick="${escapeHtmlSafe(c.id)}" class="flr-pick-btn sanrio-btn p-2 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-emerald-200 flex flex-col items-center gap-1">
+              <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex items-center justify-center">
+                <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "🌸"}</div>
+              </div>
+              <div class="text-xs font-black text-stone-800">${escapeHtmlSafe(c.zh)}</div>
+            </button>
+          `).join("")}
+        </div>
+      </div>`;
+
+    ov.querySelector("#btn-flr-close").onclick = () => { SFX.click(); closeGame(); };
+    ov.querySelector("#btn-flr-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
+    ov.querySelectorAll(".flr-pick-btn").forEach(b => {
+      b.onclick = () => {
+        if (transitioning) return;
+        const pid = b.getAttribute("data-flr-pick");
+        if (pid === target.id) {
+          transitioning = true;
+          SFX.win();
+          served += 1;
+          if (shelfItems.length < 5) shelfItems.push(target);
+          feedback = guest.cheer;
+          renderRound();
+          setTimeout(() => {
+            transitioning = false;
+            feedback = "";
+            if (shouldRestAfterGuest(served)) isResting = true;
+            else prepareNextGuest();
+            renderRound();
+          }, 850);
+        } else {
+          SFX.click();
+          const pickedItem = currentChoices.find(x => x.id === pid);
+          const pickedLbl = pickedItem ? `「${pickedItem.zh}」` : "這盆";
+          feedback = `💛 ${pickedLbl}也很漂亮耶！不過我想找的是「${target.seasonBadge || target.seasonTag}・${target.colorTag}」的那株，再幫我看看旁邊好嗎？`;
+          renderRound();
+        }
+      };
+    });
+  };
+
+  renderRound();
+}
+
+// ----------------------------------------------------------------------------
+// 玩法 1：💐 花束＆香草小袋自由配（DIY 2～3 種花草組合＋隱藏稱號＋安全彩蛋）
+// ----------------------------------------------------------------------------
+function openPlantBouquetStudio(onDone = null) {
+  const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
+  if (allPlt.length < 3) return;
+  const oldOv = document.getElementById("plant-bouquet-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "plant-bouquet-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  const closeStudio = () => {
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const wishes = [
+    { icon: "🎀", text: "想送一束「春天粉嫩又溫柔」的祝福花束給最喜歡的人！", matchTag: "spring" },
+    { icon: "🦟", text: "想做一個「清香又讓蚊子不敢靠近」的陽台香草小袋！", matchTag: "repel" },
+    { icon: "🌙", text: "想配一束「傍晚會飄出溫柔香氣」的睡前舒壓小花瓶！", matchTag: "relax" },
+    { icon: "☀️", text: "想綁一束「陽光活力滿滿」的打氣花束送給好朋友！", matchTag: "bright" },
+    { icon: "🍂", text: "想收集一束「暖暖秋冬散步風」的書桌小花束！", matchTag: "autumn" }
+  ];
+
+  let wishIdx = Math.floor(Math.random() * wishes.length);
+  let selectedIds = [];
+  let filterCat = "all";
+  let resultCard = null;
+
+  const evaluateBouquet = (items, wish) => {
+    const ids = items.map(x => x.id);
+    const allTags = items.flatMap(x => x.bouquetTags || []);
+    const herbCnt = items.filter(x => x.category === "aromatic_herbs").length;
+    const springCnt = items.filter(x => (x.bouquetTags || []).includes("spring")).length;
+    const repelCnt = items.filter(x => (x.bouquetTags || []).includes("repel")).length;
+    const nightCnt = items.filter(x => (x.bouquetTags || []).includes("night")).length;
+    const brightCnt = items.filter(x => (x.bouquetTags || []).includes("bright")).length;
+    const cinLbl = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
+
+    if (ids.includes("tw_plt_28")) {
+      return {
+        title: "⚠️ 安全觀察小警長",
+        badge: "bg-amber-500",
+        comment: "布丁狗笑著提醒：「呀！姑婆芋全株汁液會咬手，不能直接綁進花束喔～我們幫你改成可愛的姑婆芋觀察畫卡，遠遠欣賞最安全！」"
+      };
+    }
+    if (ids.includes("tw_plt_25")) {
+      return {
+        title: "🌵 沙漠小綠洲設計師",
+        badge: "bg-emerald-600",
+        comment: "帕恰狗拍拍手：「小心手手！仙人掌刺刺的，我們貼心幫它換成迷你小盆栽跟花束一起送，超有創意！」"
+      };
+    }
+    if (repelCnt >= 2) {
+      return {
+        title: "🍋 檸檬驅蚊香草師",
+        badge: "bg-lime-600",
+        comment: `太實用了！清新草本香氣撲鼻而來，小蚊子聞到都要繞路走，${cinLbl}說好想掛一個在小屋門口！`
+      };
+    }
+    if (nightCnt >= 2) {
+      return {
+        title: "🌙 星夜尋香花藝師",
+        badge: "bg-indigo-500",
+        comment: "哇～這束花一到傍晚就越開越香，就像把整片溫柔的夏夜星空包進花束裡一樣夢幻！"
+      };
+    }
+    if (herbCnt >= 2) {
+      return {
+        title: "🌲 森林芳療小達人",
+        badge: "bg-teal-600",
+        comment: "輕輕聞一下就好放鬆！你挑的療癒香草配在一起超和諧，簡直是專業級的香氛小袋！"
+      };
+    }
+    if (springCnt >= 2) {
+      return {
+        title: "🌸 春日櫻雪詩人",
+        badge: "bg-pink-500",
+        comment: "粉嫩又充滿春天的氣息！收到這束花的人，一定會覺得像吹過一陣暖暖的春風一樣幸福！"
+      };
+    }
+    if (brightCnt >= 2) {
+      return {
+        title: "☀️ 陽光元氣花藝師",
+        badge: "bg-amber-500",
+        comment: "亮眼又充滿活力！這束花就像把大太陽的微笑裝進包裝紙裡，看了心情立刻變超級好！"
+      };
+    }
+    const matchedWish = wish && allTags.includes(wish.matchTag);
+    return {
+      title: matchedWish ? "💐 貼心願望花藝師" : "🎨 繽紛魔法調色師",
+      badge: "bg-rose-500",
+      comment: matchedWish
+        ? "你完全聽懂小客人的心願了！色彩跟香氣搭配得好巧妙，是一束獨一無二的暖心花束！"
+        : "好有想像力的自由混搭！每種植物都有自己的個性，湊在一起就是全世界唯一一束專屬花束！"
+    };
+  };
+
+  const renderStudio = () => {
+    const wish = wishes[wishIdx % wishes.length];
+    const pickedItems = selectedIds.map(id => allPlt.find(x => x.id === id)).filter(Boolean);
+
+    if (resultCard) {
+      const { items, evalRes } = resultCard;
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[390px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-pink-200 bg-[#FFFDF7] p-4 text-center space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full ${evalRes.badge} text-white text-xs font-black">${escapeHtmlSafe(evalRes.title)}</span>
+            <button id="btn-bqt-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-pink-200 text-stone-500 text-xs font-black">關閉 ✕</button>
+          </div>
+          <div class="relative mx-auto w-[250px] h-[175px] rounded-3xl bg-gradient-to-b from-pink-50 via-amber-50/70 to-rose-100/80 border-2 border-pink-200 flex items-center justify-center overflow-hidden shadow-inner">
+            ${items.map((it, idx) => {
+              const rot = items.length === 2 ? (idx === 0 ? -14 : 14) : (idx === 0 ? -18 : (idx === 1 ? 0 : 18));
+              const tx = items.length === 2 ? (idx === 0 ? -28 : 28) : (idx === 0 ? -52 : (idx === 1 ? 0 : 52));
+              const ty = items.length === 3 && idx === 1 ? -10 : 4;
+              const z = idx === 1 ? 12 : 10;
+              return `<img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="absolute w-28 h-28 object-contain drop-shadow-sm" style="transform:translate(${tx}px, ${ty}px) rotate(${rot}deg); z-index:${z};" />`;
+            }).join("")}
+            <div class="absolute bottom-2 px-3 py-0.5 rounded-full bg-white/90 border border-pink-300 text-pink-700 text-xs font-black shadow-xs z-20">🎀 專屬手作花束</div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-1">
+            ${items.map(it => `<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900 text-[11px] font-black">${it.fallbackEmoji || "🌸"} ${escapeHtmlSafe(it.zh)}</span>`).join("")}
+          </div>
+          <div class="p-3 rounded-2xl bg-white border-2 border-pink-200 text-xs sm:text-sm font-bold text-stone-700 leading-relaxed text-left">
+            ${escapeHtmlSafe(evalRes.comment)}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-bqt-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-black">💐 再配一束新花</button>
+            <button id="btn-bqt-back" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
+          </div>
+        </div>`;
+      ov.querySelector("#btn-bqt-close").onclick = () => { SFX.click(); closeStudio(); };
+      ov.querySelector("#btn-bqt-back").onclick = () => { SFX.click(); closeStudio(); };
+      ov.querySelector("#btn-bqt-again").onclick = () => {
+        SFX.click();
+        resultCard = null;
+        selectedIds = [];
+        wishIdx = (wishIdx + 1) % wishes.length;
+        renderStudio();
+      };
+      return;
+    }
+
+    const shown = filterCat === "all" ? allPlt : allPlt.filter(x => x.category === filterCat);
+
+    ov.innerHTML = `
+      <div class="w-[94vw] max-w-[410px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-pink-200 bg-[#FFFDF7] p-3.5 space-y-2.5 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-black">💐 花束＆香草小袋自由配</span>
+          <button id="btn-bqt-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-pink-200 text-stone-500 text-xs font-black">關閉 ✕</button>
+        </div>
+
+        <div class="p-2.5 rounded-2xl bg-pink-50/90 border-2 border-pink-200 flex items-center justify-between gap-2 shrink-0">
+          <div class="text-xs font-bold text-stone-800 leading-snug"><span class="font-black text-pink-700">${wish.icon} 靈感許願：</span>${escapeHtmlSafe(wish.text)}</div>
+          <button id="btn-bqt-next-wish" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-pink-300 text-pink-700 text-[10.5px] font-black shrink-0">換靈感</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 p-2 rounded-2xl bg-amber-50/80 border border-amber-200 shrink-0">
+          <div class="flex items-center gap-1.5">
+            ${[0, 1, 2].map(idx => {
+              const it = pickedItems[idx];
+              return it
+                ? `<button type="button" data-bqt-rm="${escapeHtmlSafe(it.id)}" title="點此移除" class="bqt-rm-btn relative w-11 h-11 rounded-xl bg-white border-2 border-pink-400 flex items-center justify-center overflow-hidden"><img src="${escapeHtmlSafe(it.image)}" class="w-9 h-9 object-contain" /><span class="absolute -top-0.5 -right-0.5 text-[9px] bg-pink-500 text-white rounded-full px-1">✕</span></button>`
+                : `<div class="w-11 h-11 rounded-xl bg-white/70 border-2 border-dashed border-amber-300 flex items-center justify-center text-xs text-amber-400">${idx + 1}</div>`;
+            }).join("")}
+          </div>
+          <button id="btn-bqt-wrap" type="button" ${pickedItems.length < 2 ? "disabled" : ""} class="sanrio-btn px-3 py-2 rounded-xl text-xs font-black ${pickedItems.length >= 2 ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow-xs" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
+            🎀 綁花束 (${pickedItems.length}/3)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1 shrink-0">
+          ${[
+            ["all", "全部 (30)"],
+            ["seasonal_flowers", "🌸 四季花朵"],
+            ["aromatic_herbs", "🌿 香氛草本"],
+            ["campus_wonders", "🍀 校園奧秘"]
+          ].map(([k, lbl]) => `<button type="button" data-bqt-cat="${k}" class="bqt-cat-btn px-2 py-0.5 rounded-full text-[11px] font-black border ${filterCat === k ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-900 border-pink-200"}">${lbl}</button>`).join("")}
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain flex-1 pr-0.5" style="touch-action:pan-y;">
+          ${shown.map(item => {
+            const sel = selectedIds.includes(item.id);
+            return `
+              <button type="button" data-bqt-pick="${escapeHtmlSafe(item.id)}" class="bqt-pick-btn sanrio-btn p-1.5 rounded-2xl border-2 flex flex-col items-center text-center gap-0.5 ${sel ? "bg-pink-50 border-pink-500 shadow-xs" : "bg-white border-amber-200"}">
+                <div class="relative w-14 h-14 flex items-center justify-center">
+                  <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" />
+                  ${sel ? `<span class="absolute top-0 right-0 text-xs">✅</span>` : ""}
+                </div>
+                <div class="text-[10.5px] font-black text-stone-800 line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
+              </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+
+    ov.querySelector("#btn-bqt-close").onclick = () => { SFX.click(); closeStudio(); };
+    ov.querySelector("#btn-bqt-next-wish").onclick = () => { SFX.click(); wishIdx = (wishIdx + 1) % wishes.length; renderStudio(); };
+    ov.querySelectorAll(".bqt-cat-btn").forEach(b => b.onclick = () => { SFX.click(); filterCat = b.getAttribute("data-bqt-cat") || "all"; renderStudio(); });
+    ov.querySelectorAll(".bqt-rm-btn").forEach(b => b.onclick = () => {
+      SFX.click();
+      const rid = b.getAttribute("data-bqt-rm");
+      selectedIds = selectedIds.filter(x => x !== rid);
+      renderStudio();
+    });
+    ov.querySelectorAll(".bqt-pick-btn").forEach(b => b.onclick = () => {
+      const pid = b.getAttribute("data-bqt-pick");
+      if (selectedIds.includes(pid)) {
+        SFX.click();
+        selectedIds = selectedIds.filter(x => x !== pid);
+      } else if (selectedIds.length < 3) {
+        if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+        selectedIds.push(pid);
+      } else {
+        SFX.click();
+        selectedIds.shift();
+        selectedIds.push(pid);
+      }
+      renderStudio();
+    });
+    const wrapBtn = ov.querySelector("#btn-bqt-wrap");
+    if (wrapBtn) {
+      wrapBtn.onclick = () => {
+        if (pickedItems.length < 2) return;
+        SFX.win();
+        if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } });
+        resultCard = { items: pickedItems, evalRes: evaluateBouquet(pickedItems, wish) };
+        renderStudio();
+      };
+    }
+  };
+
+  renderStudio();
+}
+
+// ----------------------------------------------------------------------------
+// 玩法 3：🌿 公園散步 3×3 尋寶賓果（直接連動 state.plantPassport.seen，零新存檔欄位）
+// ----------------------------------------------------------------------------
+function openPlantWalkBingoModal(onDone = null) {
+  const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
+  const meta = window.POKEDEX3_PLANTS_META;
+  const boards = (meta && Array.isArray(meta.bingoBoards)) ? meta.bingoBoards : [];
+  if (!allPlt.length || !boards.length) return;
+
+  const oldOv = document.getElementById("plant-bingo-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "plant-bingo-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  const closeBingo = () => {
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const pass = ensurePlantPassport();
+  let boardIdx = 0;
+  let bingoToast = "";
+
+  const LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+  ];
+
+  const countLines = (ids) => {
+    let cnt = 0;
+    const litCells = new Set();
+    for (const ln of LINES) {
+      if (ln.every(idx => pass.seen.includes(ids[idx]))) {
+        cnt += 1;
+        ln.forEach(idx => litCells.add(idx));
+      }
+    }
+    return { cnt, litCells };
+  };
+
+  const getDetectiveRank = (totalLines) => {
+    if (totalLines >= 8) return "👑 四季生態小博士";
+    if (totalLines >= 3) return "🏅 小小植物偵探";
+    if (totalLines >= 1) return "🌿 公園觀察員";
+    return "🔍 散步尋寶見習生";
+  };
+
+  const renderBingo = () => {
+    const board = boards[boardIdx] || boards[0];
+    const { cnt: lineCnt, litCells } = countLines(board.ids);
+    const totalLinesAll = boards.reduce((acc, b) => acc + countLines(b.ids).cnt, 0);
+    const rankLbl = getDetectiveRank(totalLinesAll);
+
+    ov.innerHTML = `
+      <div class="w-[93vw] max-w-[400px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-lime-300 bg-[#FFFDF7] p-3.5 sm:p-4 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-lime-500 text-white text-xs font-black">🌿 公園散步 3×3 賓果</span>
+          <button id="btn-bng-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-lime-300 text-stone-500 text-xs font-black">關閉 ✕</button>
+        </div>
+
+        <div class="p-2.5 rounded-2xl bg-gradient-to-r from-lime-50 to-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black text-emerald-950">${rankLbl}</div>
+            <div class="text-[11px] font-bold text-stone-600">本張已連成 <strong class="text-emerald-700">${lineCnt} 條線</strong>・全 3 張累計 ${totalLinesAll} 條線</div>
+          </div>
+          <span class="text-2xl">🔎</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1">
+          ${boards.map((b, i) => `
+            <button type="button" data-bng-tab="${i}" class="bng-tab-btn py-1.5 px-1 rounded-xl text-[10.5px] font-black border-2 ${i === boardIdx ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-emerald-900 border-emerald-200"}">${escapeHtmlSafe(b.title.replace(" 9 宮格", ""))}</button>
+          `).join("")}
+        </div>
+
+        <div class="text-[11px] font-bold text-stone-600 text-center">${escapeHtmlSafe(board.subtitle)}（點一下即可打勾「我看過！」）</div>
+        ${bingoToast ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black text-center">${escapeHtmlSafe(bingoToast)}</div>` : ""}
+
+        <div class="grid grid-cols-3 gap-2">
+          ${board.ids.map((pid, idx) => {
+            const it = allPlt.find(x => x.id === pid);
+            if (!it) return "";
+            const isSeen = pass.seen.includes(pid);
+            const isLit = litCells.has(idx);
+            return `
+              <div class="relative rounded-2xl border-2 p-1.5 flex flex-col items-center text-center gap-0.5 transition-all ${isLit ? "bg-gradient-to-b from-amber-50 to-emerald-100 border-amber-400 shadow-sm" : (isSeen ? "bg-emerald-50 border-emerald-400" : "bg-white border-stone-200")}">
+                <button type="button" data-bng-toggle="${escapeHtmlSafe(pid)}" class="bng-toggle-btn w-full flex flex-col items-center gap-0.5">
+                  <div class="relative w-16 h-16 flex items-center justify-center">
+                    <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain ${isSeen ? "" : "opacity-65 grayscale-[30%]"}" />
+                    ${isSeen ? `<span class="absolute top-0 right-0 text-sm">${isLit ? "🌟" : "✅"}</span>` : ""}
+                  </div>
+                  <div class="text-[10.5px] font-black text-stone-800 line-clamp-1">${escapeHtmlSafe(it.zh)}</div>
+                </button>
+                <button type="button" data-bng-info="${escapeHtmlSafe(pid)}" class="bng-info-btn text-[9.5px] font-bold text-sky-700 underline">看圖鑑</button>
+              </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+
+    ov.querySelector("#btn-bng-close").onclick = () => { SFX.click(); closeBingo(); };
+    ov.querySelectorAll(".bng-tab-btn").forEach(b => b.onclick = () => {
+      SFX.click();
+      boardIdx = Number(b.getAttribute("data-bng-tab")) || 0;
+      bingoToast = "";
+      renderBingo();
+    });
+    ov.querySelectorAll(".bng-toggle-btn").forEach(b => b.onclick = () => {
+      const pid = b.getAttribute("data-bng-toggle");
+      const beforeLines = countLines(board.ids).cnt;
+      const i = pass.seen.indexOf(pid);
+      if (i >= 0) {
+        SFX.click();
+        pass.seen.splice(i, 1);
+        bingoToast = "";
+      } else {
+        pass.seen.push(pid);
+        const afterLines = countLines(board.ids).cnt;
+        if (afterLines > beforeLines) {
+          SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 75, spread: 75, origin: { y: 0.55 } });
+          bingoToast = `🎉 耶！賓果連成第 ${afterLines} 條線啦！小小植物偵探超棒！`;
+        } else {
+          if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+          const it = allPlt.find(x => x.id === pid);
+          bingoToast = `🌱 已蓋上「${it ? it.zh : "植物"}」觀察印章！`;
+        }
+      }
+      saveState();
+      renderBingo();
+    });
+    ov.querySelectorAll(".bng-info-btn").forEach(b => b.onclick = () => {
+      SFX.click();
+      const pid = b.getAttribute("data-bng-info");
+      if (pid) openPlantPokedexModal(pid, "all", () => renderBingo());
+    });
+  };
+
+  renderBingo();
 }
