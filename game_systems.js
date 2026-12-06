@@ -602,13 +602,24 @@ const HONOR_PASS_TIERS = [
   { step: 4,  req: 42,  cost: 1000, id: "h_dessert",  theme: "🍰 甜點主廚風",     type: "furn",  imgKey: "honor_furn_dessert", title: "焦糖布丁甜點櫃", desc: "非賣品榮譽家具（訂製後可擺小屋，永久 +3% EXP）！" },
   { step: 5,  req: 55,  cost: 1800, id: "h_space",    theme: "🚀 星際探險風",     type: "skin",  skinKey: "space",    title: "雙犬星際探險限定造型", desc: "太空裝、星光披風與火箭背包出擊！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
   { step: 6,  req: 68,  cost: 0,    id: "h_royal",    theme: "👑 皇家慶典風",     type: "art",   imgKey: "honor_art_royal", title: "《星光城堡加冕典禮》SSR", desc: "SSR 限量掛畫 ＋「👑 皇家知識騎士」稱號！" },
-  { step: 7,  req: 80,  cost: 2000, id: "h_yukata",   theme: "👘 日式和風祭典",   type: "skin",  skinKey: "yukata",   title: "雙犬和風祭典浴衣造型", desc: "花火浴衣、狐狸面具與蘋果糖超萌登場！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
+  { step: 7,  req: 80,  cost: 2000, id: "h_yukata",   theme: "🏮 日式和風祭典",   type: "skin",  skinKey: "yukata",   title: "雙犬和風祭典法被造型", desc: "和風祭典法被、海浪紋腰帶與鈴鐺頭帶超萌登場！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
   { step: 8,  req: 92,  cost: 2500, id: "h_pajama",   theme: "💤 雲朵睡衣派對",   type: "bg",    imgKey: "honor_bg_pajama", title: "星夜雲朵睡衣小屋背景", desc: "非賣品夜景小屋背景（訂製永久 +5% EXP）！" },
   { step: 9,  req: 104, cost: 0,    id: "h_detective",theme: "🔍 格紋名偵探",     type: "badge", title: "星光大偵探榮譽徽章",   desc: "永久被動：雙星合體大招傷害 +10！" },
   { step: 10, req: 115, cost: 2200, id: "h_camping",  theme: "🏕️ 森林露營探險",   type: "skin",  skinKey: "camping",  title: "雙犬森林露營限定造型", desc: "探險帽、小提燈與望遠鏡整裝出發！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
   { step: 11, req: 125, cost: 800,  id: "h_concert",  theme: "🎸 閃耀偶像音樂祭", type: "art",   imgKey: "honor_art_concert", title: "《雙犬星光演唱會》SSR", desc: "SSR 限量掛畫 ＋ 戰鬥連擊音符閃耀祝福！" },
-  { step: 12, req: 135, cost: 0,    id: "h_festival", theme: "🧙🎄 節慶奇蹟限定", type: "skin",  skinKey: "festival", title: "終極奇蹟節慶造型＋皇冠", desc: "單學年 45 關全三星制霸終極免費榮耀！" }
+  { step: 12, req: 135, cost: 0,    id: "h_festival", theme: "✨🌌 星夜奇蹟披風", type: "skin",  skinKey: "festival", title: "終極星夜奇蹟披風限定造型", desc: "單學年 45 關全三星制霸終極免費榮耀！換上星光漸層披風與星星蝴蝶結！" }
 ];
+
+(function bustUpdatedHonorSkinCache() {
+  if (typeof ASSETS === "undefined" || !ASSETS) return;
+  ["skin_festival_purin", "skin_festival_pochacco", "skin_festival_cinnamon",
+   "skin_yukata_purin", "skin_yukata_pochacco", "skin_yukata_cinnamon"].forEach(k => {
+    const u = ASSETS[k];
+    if (typeof u === "string" && u && !u.includes("v=6.13.2")) {
+      ASSETS[k] = u + (u.includes("?") ? "&" : "?") + "v=6.13.2";
+    }
+  });
+})();
 
 function getHeroSkinImg(heroId, skinKey) {
   if (!skinKey || skinKey === "default") return HEROES[heroId].img;
@@ -5538,7 +5549,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.13.1";
+const APP_VERSION = "v6.13.2";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
