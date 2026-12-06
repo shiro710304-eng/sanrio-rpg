@@ -88,6 +88,31 @@ function isSlotAvoidedBySkin(heroId, slot, skinKey) {
   return Array.isArray(list) && list.includes(slot);
 }
 
+// v6.13.4: 方案 C 三犬全站造型視覺正規化表（以原始造型為 1.00 基準，抵銷豎耳、高帽與底部透明留白）
+const HERO_SKIN_VISUAL_NORM = {
+  default:  { purin: { s: 1.00, dy: 0 }, pochacco: { s: 1.00, dy: 0 }, cinnamon: { s: 1.00, dy: 0 } },
+  clean:    { purin: { s: 1.00, dy: 0 }, pochacco: { s: 1.00, dy: 0 }, cinnamon: { s: 0.94, dy: 0 } },
+  academy:  { purin: { s: 1.07, dy: 4 }, pochacco: { s: 1.18, dy: 4 }, cinnamon: { s: 0.90, dy: 0 } },
+  beach:    { purin: { s: 1.10, dy: 4 }, pochacco: { s: 1.18, dy: 4 }, cinnamon: { s: 0.90, dy: 0 } },
+  camping:  { purin: { s: 1.10, dy: 4 }, pochacco: { s: 1.18, dy: 4 }, cinnamon: { s: 0.90, dy: 0 } },
+  space:    { purin: { s: 1.07, dy: 4 }, pochacco: { s: 1.18, dy: 4 }, cinnamon: { s: 0.92, dy: 0 } },
+  festival: { purin: { s: 1.00, dy: 0 }, pochacco: { s: 1.10, dy: 0 }, cinnamon: { s: 0.88, dy: 0 } },
+  yukata:   { purin: { s: 1.00, dy: 0 }, pochacco: { s: 1.10, dy: 0 }, cinnamon: { s: 0.88, dy: 0 } }
+};
+
+function getHeroSkinVisualNorm(heroId, skinKey = null, isCleanBase = false) {
+  const key = isCleanBase ? "clean" : (skinKey || (state && state.activeSkin) || "default");
+  const row = HERO_SKIN_VISUAL_NORM[key] || HERO_SKIN_VISUAL_NORM.default;
+  return row[heroId] || { s: 1.0, dy: 0 };
+}
+
+// v6.13.4: 小屋三犬依角色真實體型決定基準寬度（不再依隊長/夥伴站位變形）
+function getCottageHeroWidthPct(heroId) {
+  if (heroId === "pochacco") return 20.6;
+  if (heroId === "cinnamon") return 19.8;
+  return 21.5;
+}
+
 // v6.13.3: 英雄三態武器顯示模式（held 手拿 / float 浮游 / hidden 不顯示）與無武器純淨立繪對照
 const DEFAULT_WEAPON_MODES = { purin: "held", pochacco: "held", cinnamon: "held" };
 const HERO_CLEAN_BASE_IMGS = {
@@ -198,7 +223,9 @@ function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
     }
   }
   if (isPure && !prevSlot && !prevWandId) {
-    return `<img referrerpolicy="no-referrer" src="${skinBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${heroObj.short}" />`;
+    const pNorm = getHeroSkinVisualNorm(heroId, activeSk, false);
+    const pTf = `translateY(${pNorm.dy}%) scale(${pNorm.s})`;
+    return `<div class="hero-norm-wrap relative w-full h-full" style="transform:${pTf}; transform-origin:center bottom;"><img referrerpolicy="no-referrer" src="${skinBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain object-bottom sprite-cutout" alt="${heroObj.short}" /></div>`;
   }
   const maxWands = (opts && opts.mode === "partner") ? 1 : 3;
   const shownWands = activeWands.slice(0, maxWands);
@@ -228,12 +255,16 @@ function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
     if (!it) return "";
     return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; ${getEquipStyle(heroId, it.id, activeSk)}" class="object-contain sprite-cutout pointer-events-none ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
   };
+  const norm = getHeroSkinVisualNorm(heroId, activeSk, useCleanBase);
+  const normTf = `translateY(${norm.dy}%) scale(${norm.s})`;
   return `
-    ${makeLayer("wings")}
-    <img referrerpolicy="no-referrer" src="${resolvedBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${heroObj.short}" />
-    ${weaponsHtml}
-    ${makeLayer("hat")}
-    ${makeLayer("chest")}
+    <div class="hero-norm-wrap relative w-full h-full" style="transform:${normTf}; transform-origin:center bottom;">
+      ${makeLayer("wings")}
+      <img referrerpolicy="no-referrer" src="${resolvedBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain object-bottom sprite-cutout" alt="${heroObj.short}" />
+      ${weaponsHtml}
+      ${makeLayer("hat")}
+      ${makeLayer("chest")}
+    </div>
   `;
 }
 
@@ -1638,8 +1669,8 @@ function renderHUD() {
     const inner = renderHeroLayersHtml(hid, null, { mode });
     if (hid === "cinnamon") {
       const isLead = mode === "lead";
-      const tf = isLead ? "translateY(-9%) scale(1.22)" : "translateY(-24%) scale(1.06)";
-      const shStyle = isLead ? "bottom:-2px;width:48%;opacity:0.65;" : "bottom:-2px;width:46%;opacity:0.6;";
+      const tf = isLead ? "translateY(-11%) scale(1.04)" : "translateY(-22%) scale(0.95)";
+      const shStyle = isLead ? "bottom:-2px;width:44%;opacity:0.62;" : "bottom:-2px;width:40%;opacity:0.55;";
       return `<div class="hero-ground-shadow" style="${shStyle}"></div><div class="relative w-full h-full" style="transform:${tf};transform-origin:center bottom;">${inner}</div>`;
     }
     return `<div class="hero-ground-shadow"></div>` + inner;

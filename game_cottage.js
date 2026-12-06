@@ -3961,22 +3961,28 @@ function openShopAndCottageModal() {
             <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : `<img src="./assets/images/icon_cottage_polaroid.webp" alt="拍立得" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📷'" />`}</button>
             <button id="btn-cottage-mailbox" title="小夥伴的小信箱" aria-label="小信箱" class="cottage-corner-icon absolute bottom-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_mailbox.webp" alt="小信箱" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📬'" />${(() => { const _mc = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0; return _mc > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow animate-bounce">${_mc}</span>` : ""; })()}</button>
             <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /></button>
-          <div id="cottage-pet-lead" data-hero-id="${leadId}" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
-            <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
-              ${renderHeroLayersHtml(leadId, previewItem)}
+          ${(() => {
+            const mkCotHero = (domId, hid, posObj, extraTitle = "") => {
+              const wPct = (typeof getCottageHeroWidthPct === "function") ? getCottageHeroWidthPct(hid) : 21;
+              const isFly = (hid === "cinnamon");
+              const shadowHtml = isFly
+                ? `<div class="cottage-fly-shadow"></div>`
+                : `<div class="cottage-ground-shadow"></div>`;
+              const bodyHtml = isFly
+                ? `<div class="cottage-cinnamon-hover relative w-full h-full">${renderHeroLayersHtml(hid, previewItem)}</div>`
+                : renderHeroLayersHtml(hid, previewItem);
+              return `
+          <div id="${domId}" data-hero-id="${hid}" class="cottage-walker pet-draggable absolute aspect-square" style="width:${wPct}%; left:${posObj.left}%; bottom:${posObj.bottom}%; z-index:${calcDepthZ(posObj.bottom)};"${extraTitle}>
+            ${shadowHtml}
+            <div class="pet-inner relative w-full h-full" style="transform:scaleX(${posObj.face});">
+              ${bodyHtml}
             </div>
-          </div>
-          <div id="cottage-pet-partner" data-hero-id="${partnerId}" class="cottage-walker pet-draggable absolute w-[20%] aspect-square" style="left:${cottagePos.partner.left}%; bottom:${cottagePos.partner.bottom}%; z-index:${calcDepthZ(cottagePos.partner.bottom)};">
-            <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.partner.face});">
-              ${renderHeroLayersHtml(partnerId, previewItem)}
-            </div>
-          </div>
-          ${partner2Id ? `
-          <div id="cottage-pet-third" data-hero-id="${partner2Id}" class="cottage-walker pet-draggable absolute w-[19%] aspect-square" style="left:${cottagePos.third.left}%; bottom:${cottagePos.third.bottom}%; z-index:${calcDepthZ(cottagePos.third.bottom)};" title="點我或拖曳互動！">
-            <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.third.face});">
-              ${renderHeroLayersHtml(partner2Id, previewItem)}
-            </div>
-          </div>` : ""}
+          </div>`;
+            };
+            return mkCotHero("cottage-pet-lead", leadId, cottagePos.lead)
+              + mkCotHero("cottage-pet-partner", partnerId, cottagePos.partner)
+              + (partner2Id ? mkCotHero("cottage-pet-third", partner2Id, cottagePos.third, ' title="點我或拖曳互動！"') : "");
+          })()}
           </div>
           <div id="cottage-polaroid-caption" class="${cottagePolaroidMode ? "flex" : "hidden"} absolute bottom-2 left-3 right-3 items-center justify-between gap-2 text-[10.5px] font-black text-pink-800">
             <span class="truncate">${curBgObj.name}・${playerTitleTxt}</span>

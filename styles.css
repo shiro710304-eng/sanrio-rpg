@@ -974,3 +974,54 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
     transform: rotate(var(--rot, 0deg));
   }
 }
+
+/* v6.13.4: 方案 C 三犬比例正規化、地板陰影與小屋飛行輕浮特效 */
+.hero-norm-wrap {
+  transition: transform 0.25s ease;
+}
+.cottage-ground-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  width: 58%;
+  height: 11%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(92, 61, 46, 0.22) 0%, rgba(92, 61, 46, 0) 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+.cottage-fly-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  width: 46%;
+  height: 10%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(92, 61, 46, 0.26) 0%, rgba(92, 61, 46, 0) 74%);
+  pointer-events: none;
+  z-index: 1;
+  animation: cottageFlyShadowPulse 3.0s ease-in-out infinite;
+}
+@keyframes cottageFlyShadowPulse {
+  0%, 100% { transform: translateX(-50%) scale(1.00); opacity: 0.78; }
+  50% { transform: translateX(-50%) scale(0.84); opacity: 0.52; }
+}
+@keyframes cottageCinnFloat {
+  0%, 100% { transform: translateY(-9%); }
+  50% { transform: translateY(-16%); }
+}
+.cottage-cinnamon-hover {
+  animation: cottageCinnFloat 3.0s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cottage-cinnamon-hover {
+    animation: none !important;
+    transform: translateY(-11%);
+  }
+  .cottage-fly-shadow {
+    animation: none !important;
+  }
+}
