@@ -3720,7 +3720,8 @@ function openShopAndCottageModal() {
         btnLabel = isPlaced ? "📦 收起家具" : "🏠 擺進小屋";
         btnClass = isPlaced ? "bg-stone-200 text-stone-700" : "bg-emerald-500 text-white";
       } else if (isWand) {
-        btnLabel = isEquipped ? "✨ 浮游中" : "⚔️ 開啟浮游";
+        const wModeNow = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(targetHero, activeSkNow) : "held";
+        btnLabel = isEquipped ? (wModeNow === "hidden" ? "🙈 已隱藏" : "✨ 浮游中") : "⚔️ 開啟浮游";
         btnClass = isEquipped ? "bg-indigo-500 text-white" : "bg-white border border-indigo-300 text-indigo-700";
       } else {
         const who = targetHero === "purin" ? "布丁狗" : (targetHero === "cinnamon" ? "大耳狗" : "帕恰狗");
@@ -3740,7 +3741,22 @@ function openShopAndCottageModal() {
         </div>
         <div class="flex items-center gap-1.5 shrink-0 ml-auto">
           ${!owned ? `<button data-preview-id="${item.id}" class="shop-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPreviewing ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">${isPreviewing ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
-          <button data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${btnClass}">${btnLabel}</button>
+          ${(owned && isWand && activeSkNow === "default") ? (() => {
+            const wModeNow = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(targetHero, activeSkNow) : "held";
+            const isHeldThis = (wModeNow === "held" && isEquipped && targetEq && targetEq.wands[0] === item.id);
+            const holdLbl = isHeldThis ? "✋ 手持中" : (isEquipped ? "✋ 換手持" : "✋ 拿手上");
+            const holdCls = isHeldThis
+              ? "bg-amber-500 text-white border border-amber-600 shadow-sm"
+              : "bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100";
+            const floatLbl = isHeldThis ? "✨ 改浮游" : (isEquipped ? (wModeNow === "hidden" ? "🙈 已隱藏" : "✨ 浮游中") : "✨ 開浮游");
+            const floatCls = (!isHeldThis && isEquipped)
+              ? "bg-indigo-500 text-white border border-indigo-600 shadow-sm"
+              : "bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-50";
+            return `
+              <button type="button" data-wand-act="hold" data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-wand-dual-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${holdCls}">${holdLbl}</button>
+              <button type="button" data-wand-act="float" data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-wand-dual-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${floatCls}">${floatLbl}</button>
+            `;
+          })() : `<button data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${btnClass}">${btnLabel}</button>`}
         </div>
       </div>
     `;
@@ -4987,7 +5003,59 @@ function openShopAndCottageModal() {
     });
   });
 
-  document.querySelectorAll(".shop-action-btn").forEach(btn => {
+  document.querySelectorAll(".shop-wand-dual-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const act = btn.getAttribute("data-wand-act");
+      const id = btn.getAttribute("data-shop-id");
+      const targetHero = btn.getAttribute("data-target-hero") || state.hero;
+      const eq = getHeroEquipObj(targetHero);
+      if (!state.heroWeaponMode || typeof state.heroWeaponMode !== "object") {
+        state.heroWeaponMode = { purin: "held", pochacco: "held", cinnamon: "held" };
+      }
+      const curMode = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(targetHero, state.activeSkin || "default") : "held";
+      const isEq = eq.wands.includes(id);
+      const isHeldThis = (curMode === "held" && isEq && eq.wands[0] === id);
+
+      if (act === "hold") {
+        if (isHeldThis) {
+          // 點擊「✋ 手持中」→ 卸下這把武器
+          eq.wands = eq.wands.filter(x => x !== id);
+        } else {
+          // 點擊「✋ 拿手上 / 換手持」→ 切為手拿模式並把這把拉到第 1 位（原本手拿自動退為浮游）
+          state.heroWeaponMode[targetHero] = "held";
+          const rest = eq.wands.filter(x => x !== id);
+          eq.wands = [id, ...rest].slice(0, 3);
+        }
+      } else if (act === "float") {
+        if (isHeldThis) {
+          // 點擊「✨ 改浮游」→ 若只有這把則切全浮游；若有多把則移到隊尾改浮游，由下一把接手拿
+          if (eq.wands.length <= 1) {
+            state.heroWeaponMode[targetHero] = "float";
+          } else {
+            eq.wands = [...eq.wands.filter(x => x !== id), id];
+          }
+        } else if (isEq) {
+          // 點擊「✨ 浮游中 / 已隱藏」→ 卸下這把武器
+          eq.wands = eq.wands.filter(x => x !== id);
+        } else {
+          // 點擊「✨ 開浮游」→ 加入浮游；若原本空手且在手拿/隱藏模式，切為浮游讓它直接浮起來
+          if (eq.wands.length === 0 || curMode === "hidden") {
+            state.heroWeaponMode[targetHero] = "float";
+          }
+          eq.wands = [...eq.wands, id].slice(-3);
+        }
+      }
+      eq.wand = eq.wands[0] || "";
+      previewItemId = null;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
+      saveState();
+      renderHUD();
+      openShopAndCottageModal();
+    });
+  });
+
+    document.querySelectorAll(".shop-action-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
       const id = btn.getAttribute("data-shop-id");
