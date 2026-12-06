@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_core.js (v6.8.1)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_core.js (v6.9.1)
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 let STAGES = [];
@@ -327,6 +327,10 @@ function migrateSave(data) {
   if (!Array.isArray(merged.equippedTreasures)) merged.equippedTreasures = [];
   if (!merged.dailyDouble || typeof merged.dailyDouble !== "object") merged.dailyDouble = { date: "", claimed: [] };
   if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
+  if (!Array.isArray(merged.mailbox)) merged.mailbox = [];
+  if (!Array.isArray(merged.mailboxSeenIds)) merged.mailboxSeenIds = [];
+  if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
+  if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.schemaVersion = SAVE_SCHEMA_VERSION;
   return merged;
 }
@@ -378,6 +382,9 @@ function compactSaveData(st) {
   }
   if (Array.isArray(st.wrongBank) && st.wrongBank.length > 60) {
     st.wrongBank = st.wrongBank.slice(-60);
+  }
+  if (Array.isArray(st.mailboxSeenIds) && st.mailboxSeenIds.length > 30) {
+    st.mailboxSeenIds = st.mailboxSeenIds.slice(-30);
   }
   return st;
 }
@@ -1736,7 +1743,10 @@ function renderHUD() {
     if (wishDot) {
       const wObj = state && state.cottageSouvenirWish;
       const hasGift = !!(wObj && wObj.date === getTodayStr() && wObj.fulfilled && !wObj.claimed);
-      wishDot.classList.toggle("hidden", !hasGift);
+      const unreadMail = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0;
+      const showDot = hasGift || unreadMail > 0;
+      wishDot.classList.toggle("hidden", !showDot);
+      if (showDot) wishDot.textContent = hasGift ? "🎁" : "📬";
     }
     if (dqCta) {
       dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "任務 ➜";
@@ -4096,6 +4106,9 @@ function handleAnswer(chosenIdx) {
     }
     // v6.1.0 Resolve Lucky Q + Confident Bet + Super Jackpot (pooled until victory)
     const funRewardTags = [];
+    if (battle.mode === "tower" && q && q._towerWrongDrill) {
+      funRewardTags.push("✨ 易錯破盾！你把之前卡關的題目攻破啦！");
+    }
     if (wasLuckyQ) {
       if (battle.mode === "tower") {
         battle.towerBonusStars = (battle.towerBonusStars || 0) + 8;
@@ -4287,10 +4300,25 @@ function handleAnswer(chosenIdx) {
       if (!state.tagMistakes) state.tagMistakes = {};
       state.tagMistakes[q.tag] = (state.tagMistakes[q.tag] || 0) + 1;
     }
-    if (!state.wrongBank.some(w => w.q === q.q)) {
+    if (typeof addOrUpdateWrongBankEntry === "function") {
+      addOrUpdateWrongBankEntry({
+        subject: battle.stage.subject,
+        stageName: battle.stage.short || battle.stage.name || "",
+        tag: q.tag,
+        q: q.q,
+        opts: q.opts,
+        ans: q.ans,
+        hint: q.hint,
+        exp: q.explain || q.exp || "",
+        explain: q.explain || q.exp || "",
+        ttsWord: q.ttsWord || "",
+        listenOnly: !!q.listenOnly
+      }, battle.stage.subject);
+    } else if (!state.wrongBank.some(w => w.q === q.q)) {
       state.wrongBank.push({
         subject: battle.stage.subject,
-        tag: q.tag, q: q.q, opts: q.opts, ans: q.ans, hint: q.hint, explain: q.explain
+        tag: q.tag, q: q.q, opts: q.opts, ans: q.ans, hint: q.hint, explain: q.explain,
+        ttsWord: q.ttsWord || "", listenOnly: !!q.listenOnly
       });
     }
 
@@ -4387,7 +4415,7 @@ function handleAnswer(chosenIdx) {
   const isTowerBless = (battle.mode === "tower" && !battle.lastWrong && (battle._towerJustBeatBoss || 0) > 0);
   const isLast = battle.qIndex >= battle.questions.length - 1 || battle.monsterHp <= 0;
   const finalNextLabel = battle.mode === "tower"
-    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerEyeDone ? "🌿 護眼結算領獎" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (battle._towerBossContinue ? `⚔️ 追擊小鳳凰王（剩 ${battle.monsterHp} HP）➜` : (battle.lastWrong ? `重戰第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
+    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (battle._towerBossContinue ? `⚔️ 追擊小鳳凰王（剩 ${battle.monsterHp} HP）➜` : (battle.lastWrong ? `重戰第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
     : (isHeroDefeat ? "查看挑戰結果 💔" : (isLast ? "查看冒險結算 🏆" : "下一題 ➜"));
   if (battleExplainLockTimer) { clearInterval(battleExplainLockTimer); battleExplainLockTimer = null; }
   if (!isCorrect && (battle.mode === "stage" || battle.mode === "dungeon")) {
@@ -4792,7 +4820,7 @@ function finishBattle() {
       <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 text-sky-900 space-y-1">
         <div class="text-xs font-bold text-sky-800">♻️ 重複寶物【${rarityLabel[r.rarity]}】・換成 <strong class="text-amber-600">+${dropRes.dupStars || 40} ⭐</strong></div>
         <div class="text-sm font-black text-sky-950 leading-snug">${r.icon} ${r.name}</div>
-        <div class="text-[11px] text-sky-700">${dropRes.extraEgg ? " ＋ 🥚 孵蛋 +1" : ""}！<br/>
+        <div class="text-[11px] text-sky-700">${dropRes.extraEgg ? "🥚 孵蛋 +1！<br/>" : ""}
         <span class="text-xs font-medium text-sky-700">${dropRes.poolFull ? "（✨ 本科此分級寶物已全收齊，改換星星回饋！）" : `（重複保底進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
       </div>`;
   } else if (dropRes.skippedPurify) {

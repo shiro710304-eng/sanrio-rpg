@@ -1715,6 +1715,10 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   document.getElementById("btn-back-map").addEventListener("click", () => {
     SFX.click();
+    if (battle && battle.mode === "tower" && !battle.finished && typeof openTowerLeaveConfirm === "function") {
+      openTowerLeaveConfirm();
+      return;
+    }
     if (battle && !battle.answered && !battle.finished) {
       state.justReturnedFromBattle = { result: "retreat", fastWrong: ((battle._fastWrongStreak || 0) >= 2), at: Date.now() };
       saveState();
@@ -1755,14 +1759,15 @@ document.addEventListener("DOMContentLoaded", function () {
         finishTowerBattle("summit");
         return;
       }
-      if (battle.towerStartTs && (Date.now() - battle.towerStartTs) >= TOWER_EYECARE_MS) {
-        finishTowerBattle("eyecare");
-        return;
-      }
       if (battle._towerJustBeatBoss > 0 && !battle.lastWrong) {
         const bossF = battle._towerJustBeatBoss;
         battle._towerJustBeatBoss = 0;
         openTowerBlessingModal(bossF);
+        return;
+      }
+      if (battle.towerStartTs && (Date.now() - battle.towerStartTs) >= TOWER_EYECARE_MS) {
+        if (typeof pauseTowerRun === "function") pauseTowerRun("eyecare");
+        else finishTowerBattle("eyecare");
         return;
       }
       const keepHp = !!battle._towerBossContinue || (battle.lastWrong && ((battle.towerFloor || 1) % 5 === 0) && battle.monsterHp > 0 && battle.monsterHp < battle.monsterMaxHp);
@@ -5571,7 +5576,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.9.0";
+const APP_VERSION = "v6.10.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
