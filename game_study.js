@@ -10807,6 +10807,33 @@ function openPlantBouquetStudio(onDone = null) {
   let selectedIds = [];
   let filterCat = "all";
   let resultCard = null;
+  let wrapStyle = "pink"; // "pink" | "kraft" | "mint"
+  let giftedCaptain = null;
+
+  const WRAP_THEMES = {
+    pink:  { label: "🌸 櫻花粉", dot: "#F48FB1", border: "border-pink-200", back: "#FCE7F3", inner: "#FFF5F7", left: "#FBCFE8", right: "#F9A8D4", ribbon: "#EC4899", bow: "#DB2777" },
+    kraft: { label: "📜 復古牛皮", dot: "#D4A373", border: "border-amber-300", back: "#F5E6D3", inner: "#FFFBEB", left: "#E6C79C", right: "#D4A373", ribbon: "#B45309", bow: "#92400E" },
+    mint:  { label: "🌿 薄荷綠", dot: "#6EE7B7", border: "border-emerald-200", back: "#DCFCE7", inner: "#F0FDF4", left: "#A7F3D0", right: "#6EE7B7", ribbon: "#10B981", bow: "#059669" }
+  };
+
+  const getCaptainGiftLine = (cap, items) => {
+    const names = items.map(x => x.zh).join("＋");
+    const hasToxic = items.some(x => x.id === "tw_plt_28");
+    const hasCactus = items.some(x => x.id === "tw_plt_25");
+    if (hasToxic) {
+      if (cap.id === "pochacco") return `🐾 謝謝你這麼貼心！知道姑婆芋不能直接碰，做成觀察畫卡送我超酷的，我要貼在小屋牆上！`;
+      if (cap.id === "cinnamon") return `☁️ 哇～謝謝你的安全觀察小畫卡！我們一起記住姑婆芋只能遠遠欣賞喔！`;
+      return `🍮 哈哈～還好我們改成觀察小畫卡了！這份有「${names}」的知識花束我超喜歡！`;
+    }
+    if (hasCactus) {
+      if (cap.id === "pochacco") return `🐾 哇！連仙人掌都幫我換成可愛小盆栽一起送，擺在書桌上一定超有精神！`;
+      if (cap.id === "cinnamon") return `☁️ 謝謝你溫柔地保護我的手手～這組「${names}」小花束好特別，我會好好照顧它！`;
+      return `🍮 嘿嘿！花束配迷你仙人掌盆栽也太有創意了吧，我要擺在小屋窗邊曬太陽！`;
+    }
+    if (cap.id === "pochacco") return `🐾 哇～這束「${names}」好香好亮眼！謝謝你親手幫我綁花束，今天散步心情滿分！`;
+    if (cap.id === "cinnamon") return `☁️ 收到你親手配的「${names}」花束好幸福喔～我要把它插在雲朵花瓶裡天天欣賞！`;
+    return `🍮 哇呼～「${names}」配在一起好療癒呀！謝謝小花藝師，這是我收過最暖心的花束！`;
+  };
 
   const evaluateBouquet = (items, wish) => {
     const ids = items.map(x => x.id);
@@ -10883,38 +10910,109 @@ function openPlantBouquetStudio(onDone = null) {
 
     if (resultCard) {
       const { items, evalRes } = resultCard;
+      const wt = WRAP_THEMES[wrapStyle] || WRAP_THEMES.pink;
+      const cap = (typeof getActiveCaptainVisual === "function")
+        ? getActiveCaptainVisual()
+        : { id: "purin", name: "布丁狗", avatar: ASSETS.avatarPurin };
+
       ov.innerHTML = `
-        <div class="w-[92vw] max-w-[390px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-pink-200 bg-[#FFFDF7] p-4 text-center space-y-3 shadow-2xl">
+        <div class="w-[92vw] max-w-[392px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 ${wt.border} bg-[#FFFDF7] p-4 text-center space-y-2.5 shadow-2xl">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-0.5 rounded-full ${evalRes.badge} text-white text-xs font-black">${escapeHtmlSafe(evalRes.title)}</span>
             <button id="btn-bqt-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-pink-200 text-stone-500 text-xs font-black">關閉 ✕</button>
           </div>
-          <div class="relative mx-auto w-[250px] h-[175px] rounded-3xl bg-gradient-to-b from-pink-50 via-amber-50/70 to-rose-100/80 border-2 border-pink-200 flex items-center justify-center overflow-hidden shadow-inner">
-            ${items.map((it, idx) => {
-              const rot = items.length === 2 ? (idx === 0 ? -14 : 14) : (idx === 0 ? -18 : (idx === 1 ? 0 : 18));
-              const tx = items.length === 2 ? (idx === 0 ? -28 : 28) : (idx === 0 ? -52 : (idx === 1 ? 0 : 52));
-              const ty = items.length === 3 && idx === 1 ? -10 : 4;
-              const z = idx === 1 ? 12 : 10;
-              return `<img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="absolute w-28 h-28 object-contain drop-shadow-sm" style="transform:translate(${tx}px, ${ty}px) rotate(${rot}deg); z-index:${z};" />`;
-            }).join("")}
-            <div class="absolute bottom-2 px-3 py-0.5 rounded-full bg-white/90 border border-pink-300 text-pink-700 text-xs font-black shadow-xs z-20">🎀 專屬手作花束</div>
+
+          <div id="bqt-stage" class="relative mx-auto w-[274px] h-[222px] rounded-3xl border-2 ${wt.border} overflow-hidden shadow-inner" style="background:#FFFDF7;">
+            <!-- 後層包裝紙扇形（只襯托花束下半，維持花瓣區純淨 #FFFDF7） -->
+            <svg viewBox="0 0 274 222" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index:1;">
+              <path d="M52,98 L137,214 L222,98 Q180,82 137,88 Q94,82 52,98 Z" fill="${wt.back}" opacity="0.88" />
+              <path d="M68,108 L137,208 L206,108 Q172,96 137,102 Q102,96 68,108 Z" fill="${wt.inner}" opacity="0.92" />
+            </svg>
+
+            <!-- 中層：3 株花草以 multiply 魔法融合去背，無方框、不互相遮擋 -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none" style="z-index:10;">
+              ${items.map((it, idx) => {
+                const rot = items.length === 2 ? (idx === 0 ? -16 : 16) : (idx === 0 ? -22 : (idx === 1 ? 0 : 22));
+                const tx = items.length === 2 ? (idx === 0 ? -36 : 36) : (idx === 0 ? -50 : (idx === 1 ? 0 : 50));
+                const ty = items.length === 3 ? (idx === 1 ? -28 : -10) : -18;
+                const sz = items.length === 3 && idx === 1 ? "w-[134px] h-[134px]" : "w-[126px] h-[126px]";
+                return `<img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="absolute ${sz} object-contain" style="transform:translate(${tx}px, ${ty}px) rotate(${rot}deg); mix-blend-mode:multiply;" />`;
+              }).join("")}
+            </div>
+
+            <!-- 前層：V 型精品花束包裝紙＋立體緞帶蝴蝶結 -->
+            <svg viewBox="0 0 274 222" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index:20;">
+              <path d="M74,126 L137,214 L142,158 Z" fill="${wt.left}" />
+              <path d="M200,126 L137,214 L132,158 Z" fill="${wt.right}" />
+              <path d="M84,132 L137,206 L190,132 L137,156 Z" fill="${wt.inner}" opacity="0.32" />
+              <!-- 緞帶束腰 -->
+              <rect x="115" y="164" width="44" height="10" rx="5" fill="${wt.ribbon}" />
+              <!-- 蝴蝶結左右耳與飄帶 -->
+              <path d="M137,169 C122,156 106,161 112,172 C117,181 129,176 137,171 Z" fill="${wt.bow}" />
+              <path d="M137,169 C152,156 168,161 162,172 C157,181 145,176 137,171 Z" fill="${wt.bow}" />
+              <path d="M133,172 L120,198 L128,195 L136,174 Z" fill="${wt.ribbon}" />
+              <path d="M141,172 L154,198 L146,195 L138,174 Z" fill="${wt.ribbon}" />
+              <circle cx="137" cy="170" r="5.5" fill="${wt.ribbon}" stroke="#FFFDF7" stroke-width="1.5" />
+            </svg>
           </div>
+
+          <!-- 包裝紙色系切換列 -->
+          <div class="flex items-center justify-center gap-1.5">
+            ${Object.entries(WRAP_THEMES).map(([k, t]) => `
+              <button type="button" data-bqt-wrap="${k}" class="bqt-wrap-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border-2 flex items-center gap-1 ${wrapStyle === k ? "bg-stone-800 text-white border-stone-800 shadow-xs" : "bg-white text-stone-700 border-stone-200"}">
+                <span class="w-2.5 h-2.5 rounded-full inline-block border border-black/15" style="background:${t.dot};"></span>
+                <span>${t.label}</span>
+              </button>
+            `).join("")}
+          </div>
+
           <div class="flex flex-wrap justify-center gap-1">
             ${items.map(it => `<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900 text-[11px] font-black">${it.fallbackEmoji || "🌸"} ${escapeHtmlSafe(it.zh)}</span>`).join("")}
           </div>
-          <div class="p-3 rounded-2xl bg-white border-2 border-pink-200 text-xs sm:text-sm font-bold text-stone-700 leading-relaxed text-left">
-            ${escapeHtmlSafe(evalRes.comment)}
-          </div>
+
+          ${giftedCaptain ? `
+            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-emerald-50 border-2 border-amber-300 flex items-start gap-2.5 text-left">
+              <img src="${giftedCaptain.avatar}" alt="${escapeHtmlSafe(giftedCaptain.name)}" class="w-11 h-11 rounded-full bg-white border-2 border-amber-300 object-cover shrink-0 mt-0.5" />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-black text-amber-900">💝 ${escapeHtmlSafe(giftedCaptain.name)}開心地收下花束說：</div>
+                <div class="text-xs font-bold text-stone-700 leading-relaxed mt-0.5">${escapeHtmlSafe(giftedCaptain.line)}</div>
+              </div>
+            </div>
+          ` : `
+            <div class="p-2.5 rounded-2xl bg-white border-2 ${wt.border} text-xs sm:text-sm font-bold text-stone-700 leading-relaxed text-left">
+              ${escapeHtmlSafe(evalRes.comment)}
+            </div>
+            <button id="btn-bqt-gift" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-gradient-to-r from-amber-400 via-pink-400 to-rose-400 text-white text-xs font-black shadow-xs">
+              💝 把這束花送給今天的小隊長（${escapeHtmlSafe(cap.name)}）！
+            </button>
+          `}
+
           <div class="grid grid-cols-2 gap-2">
             <button id="btn-bqt-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-black">💐 再配一束新花</button>
             <button id="btn-bqt-back" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
           </div>
         </div>`;
+
       ov.querySelector("#btn-bqt-close").onclick = () => { SFX.click(); closeStudio(); };
       ov.querySelector("#btn-bqt-back").onclick = () => { SFX.click(); closeStudio(); };
+      ov.querySelectorAll(".bqt-wrap-btn").forEach(b => b.onclick = () => {
+        if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+        wrapStyle = b.getAttribute("data-bqt-wrap") || "pink";
+        renderStudio();
+      });
+      const giftBtn = ov.querySelector("#btn-bqt-gift");
+      if (giftBtn) {
+        giftBtn.onclick = () => {
+          SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 75, spread: 72, origin: { y: 0.55 } });
+          giftedCaptain = { name: cap.name, avatar: cap.avatar, line: getCaptainGiftLine(cap, items) };
+          renderStudio();
+        };
+      }
       ov.querySelector("#btn-bqt-again").onclick = () => {
         SFX.click();
         resultCard = null;
+        giftedCaptain = null;
         selectedIds = [];
         wishIdx = (wishIdx + 1) % wishes.length;
         renderStudio();
