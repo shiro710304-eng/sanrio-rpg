@@ -1852,7 +1852,18 @@ const defaultState = {
   equippedTreasures: [],
   dailyDouble: { date: "", claimed: [] },
   bossFirstClearSubjects: [],
-  winStreak: 0
+  winStreak: 0,
+  // v6.13.7: 補齊 v6.10～v6.13 新增存檔欄位（與 migrateSave 保持單一真相來源同步）
+  mailbox: [],
+  mailboxSeenIds: [],
+  weeklyHistory: [],
+  mailAddr: "",
+  mailContacts: [],
+  mailMutedAddrs: [],
+  friendMailEnabled: true,
+  costumePassport: { worn: [], wish: [], secretClicks: [] },
+  plantPassport: { seen: [], wish: [], secretClicks: [] },
+  heroWeaponMode: { purin: "held", pochacco: "held", cinnamon: "held" }
 };
 
 // --- BOND_LEVELS ---

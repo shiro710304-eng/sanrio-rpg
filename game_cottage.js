@@ -5084,6 +5084,9 @@ function openShopAndCottageModal() {
           if (item.type === "wand") {
             if (!eq.wands.includes(id)) eq.wands = [...eq.wands, id].slice(-3);
             eq.wand = eq.wands[0] || "";
+            if (state.heroWeaponMode && state.heroWeaponMode[targetHero] === "hidden") {
+              state.heroWeaponMode[targetHero] = ((state.activeSkin || "default") === "default") ? "held" : "float";
+            }
           } else {
             eq[item.type] = id;
           }
@@ -5097,8 +5100,14 @@ function openShopAndCottageModal() {
         } else {
           const eq = getHeroEquipObj(targetHero);
           if (item.type === "wand") {
-            if (eq.wands.includes(id)) eq.wands = eq.wands.filter(x => x !== id);
-            else eq.wands = [...eq.wands, id].slice(-3);
+            if (eq.wands.includes(id)) {
+              eq.wands = eq.wands.filter(x => x !== id);
+            } else {
+              eq.wands = [...eq.wands, id].slice(-3);
+              if (state.heroWeaponMode && state.heroWeaponMode[targetHero] === "hidden") {
+                state.heroWeaponMode[targetHero] = ((state.activeSkin || "default") === "default") ? "held" : "float";
+              }
+            }
             eq.wand = eq.wands[0] || "";
           } else {
             eq[item.type] = eq[item.type] === id ? "" : id;
