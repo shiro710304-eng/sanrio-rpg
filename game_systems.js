@@ -1157,7 +1157,7 @@ function loadCostumePokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/costumes_pokedex.js";
+      const base = "./banks/costumes_pokedex.js?v=6.12.2";
       s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_COSTUMES_POKEDEX)) resolve(window.SANRIO_COSTUMES_POKEDEX);
@@ -1286,6 +1286,21 @@ async function switchActiveGrade(code, silent = false, skipSyncPrev = false) {
 
 // ====== PARENT 4-DIGIT PIN LOCK (防小孩偷調降主修年級 / 關護眼 / 刪副本) ======
 let parentUnlockedSession = false;
+let _parentUnlockTimer = null;
+
+function lockParentSession() {
+  parentUnlockedSession = false;
+  if (_parentUnlockTimer) { clearTimeout(_parentUnlockTimer); _parentUnlockTimer = null; }
+}
+
+function setParentTempUnlock(ms = 180000) {
+  parentUnlockedSession = true;
+  if (_parentUnlockTimer) clearTimeout(_parentUnlockTimer);
+  _parentUnlockTimer = setTimeout(() => {
+    parentUnlockedSession = false;
+    _parentUnlockTimer = null;
+  }, ms);
+}
 
 function isParentLocked() {
   return !!(state && state.parentPin && !parentUnlockedSession);
@@ -5491,7 +5506,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.12.1";
+const APP_VERSION = "v6.12.3";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

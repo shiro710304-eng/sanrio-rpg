@@ -107,6 +107,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🏮",
     tags: ["🏮 優雅立領", "🌸 盤扣花紋"],
     note: "旗袍有高高的立領和精緻的手工盤扣，過年或喜慶場合穿上它，顯得特別端莊又喜氣！",
+    stylistAsk: "店長～過年想去拜年，我想找一件有高高立領和精緻手工盤扣、穿起來端莊又喜氣的衣服，你推薦哪一套呢？",
     phraseEn: "The qipao has pretty buttons and flower patterns!",
     phraseZh: "這件旗袍有漂亮的盤扣和花朵圖案！",
     compareWith: "tw_cos_02"
@@ -124,6 +125,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🧧",
     tags: ["🧧 傳統男裝", "✨ 吉祥紋樣"],
     note: "馬褂是穿在長袍外面的短外套，對襟設計搭配圓形壽字或雲紋，常在傳統節慶中看到喔！",
+    stylistAsk: "店長！參加傳統節慶時，我想找一件穿在長袍外面的對襟短外套，上面有圓形壽字或雲紋，幫我挑挑看吧！",
     phraseEn: "He wears a traditional jacket for the festival!",
     phraseZh: "他為了參加節慶穿上了傳統馬褂！",
     compareWith: "tw_cos_01"
@@ -141,6 +143,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "💙",
     tags: ["💙 靛藍布料", "🌼 欄杆花邊"],
     note: "客家先民用耐洗又透氣的靛藍布製作藍衫，並在袖口縫上精緻的欄杆花邊，展現勤勞生活裡依然愛美的小巧思！",
+    stylistAsk: "店長你好～聽說客庄先民很愛用耐洗又透氣的靛藍布做上衣，還在袖口縫上精緻的欄杆花邊，我想穿穿看那一套！",
     phraseEn: "The Hakka blue shirt has lovely sleeve trims!",
     phraseZh: "客家藍衫的袖口有很可愛的花邊裝飾！",
     compareWith: "tw_cos_04"
@@ -158,6 +161,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🌂",
     tags: ["🎨 手繪花鳥", "🍀 圓滿祝福"],
     note: "高雄美濃的油紙傘用竹架與棉紙手工製作，傘面畫滿花鳥，象徵圓滿與平安的祝福！",
+    stylistAsk: "店長～聽說高雄美濃有一種用竹架和棉紙手工做的工藝品，上面畫滿花鳥，象徵圓滿與平安祝福，可以幫我找找嗎？",
     phraseEn: "This oil-paper umbrella has painted flowers on it!",
     phraseZh: "這把油紙傘上面畫著美麗的花朵！",
     compareWith: "tw_cos_03"
@@ -175,6 +179,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👜",
     tags: ["❤️ 鮮紅刺繡", "🔔 彩球流蘇"],
     note: "阿美族傳統服飾以鮮紅色為主，斜背的「情人袋」（alofo）繡滿繽紛圖騰，是豐年祭的重要配件！",
+    stylistAsk: "店長～我想找一款鮮紅底色、繡滿繽紛圖騰、參加豐年祭時會斜背在身上的原住民族重要配件，是哪一個呢？",
     phraseEn: "The red bag has colorful tassels and embroidery!",
     phraseZh: "這個紅色背袋有繽紛的流蘇和刺繡！",
     compareWith: "tw_cos_06"
@@ -192,6 +197,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "📿",
     tags: ["💎 祝福圖騰", "👑 華麗盛裝"],
     note: "排灣族盛裝時會戴上繽紛的琉璃珠項鍊，每顆珠子的花紋都有名字與故事，代表家人對彼此最真誠的祝福！",
+    stylistAsk: "店長你好！聽說原住民族盛裝時會戴一種色彩繽紛的項鍊，每顆珠子的花紋都有自己的名字和家人祝福的故事，幫我找找看！",
     phraseEn: "Each colorful glass bead tells a special story!",
     phraseZh: "每一顆彩色琉璃珠都有特別的故事！",
     compareWith: "tw_cos_05"
@@ -209,6 +215,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🧣",
     tags: ["🔺 菱形祖靈眼", "🧵 紅白織紋"],
     note: "泰雅族以精湛織布聞名，紅白相間的布料上織出菱形紋路，代表祖靈的眼睛守護著大家！",
+    stylistAsk: "店長～我想找一件以精湛織布手藝聞名、在紅白布料上織出菱形「祖靈的眼睛」來守護大家的原住民族服飾，你推薦哪一件？",
     phraseEn: "The red and white shawl has diamond patterns!",
     phraseZh: "這條紅白披肩上有整齊的菱形織紋！",
     compareWith: "tw_cos_08"
@@ -226,6 +233,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🦺",
     tags: ["🌊 蘭嶼海洋風", "⚪ 藍白條紋"],
     note: "蘭嶼達悟族的傳統背心以白底搭配深藍條紋為主，象徵大海的波浪，飛魚季時大家都會盛裝出席！",
+    stylistAsk: "店長！聽說蘭嶼飛魚季盛裝時，大家會穿白底搭配深藍條紋、象徵大海波浪的原住民族上衣，可以幫我拿來試穿嗎？",
     phraseEn: "The blue and white stripes look like ocean waves!",
     phraseZh: "藍白相間的條紋看起來就像海浪一樣！",
     compareWith: "tw_cos_07"
@@ -243,6 +251,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🥿",
     tags: ["🌺 緞面刺繡", "👣 輕巧軟底"],
     note: "傳統繡花鞋在柔軟布面上繡出牡丹或蝴蝶圖案，搭配旗袍或漢服穿起來特別精巧可愛！",
+    stylistAsk: "店長～我想找一雙在柔軟布面上縫出牡丹或蝴蝶圖案、搭配傳統喜慶服裝超精巧可愛的鞋子，幫我挑一挑吧！",
     phraseEn: "These pretty shoes have flower embroidery on them!",
     phraseZh: "這雙漂亮的鞋子上面繡著花朵圖案！",
     compareWith: "tw_cos_26"
@@ -260,6 +269,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👝",
     tags: ["🌿 天然香草", "🐯 可愛造型"],
     note: "端午節天氣漸熱，大人會為孩子縫製裝滿艾草與香草的小香包，不僅散發清香，更寄託著平安健康的心意！",
+    stylistAsk: "店長你好～農曆五月天氣變熱了，我想找一個裝滿艾草和香草、散發清香又帶著平安健康心意的小飾品！",
     phraseEn: "My cute sachet smells like fresh herbs!",
     phraseZh: "我可愛的小香包聞起來有清新的香草味！",
     compareWith: "tw_cos_11"
@@ -281,6 +291,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🧧",
     tags: ["🧨 喜氣大紅", "🪙 拜年首選"],
     note: "農曆過年穿的新春小唐裝，紅通通的布料搭配金色滾邊，去領紅包時最有過年氣氛了！",
+    stylistAsk: "店長！農曆過年要去領紅包囉～我想穿紅通通的布料搭配金色滾邊、最有過年喜氣氣氛的節慶服裝，推薦哪一套呢？",
     phraseEn: "I wear my red outfit for Lunar New Year!",
     phraseZh: "我在農曆新年穿上喜氣的紅色唐裝！",
     compareWith: "tw_cos_10"
@@ -298,6 +309,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🐰",
     tags: ["🌕 賞月配件", "🤍 毛絨兔耳"],
     note: "中秋節賞月與烤肉時戴上毛絨絨的玉兔髮箍，就像月亮上的小玉兔跑來陪大家一起過節！",
+    stylistAsk: "店長～農曆八月賞月烤肉時，我想戴一個毛絨絨、像月亮上的可愛小動物跑來陪大家過節的頭飾，幫我找找看！",
     phraseEn: "She wears cute bunny ears for the Moon Festival!",
     phraseZh: "她為了中秋節戴上可愛的兔耳朵髮箍！",
     compareWith: "tw_cos_13"
@@ -315,6 +327,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🧙",
     tags: ["🎃 尖頂巫師帽", "⭐ 星空披風"],
     note: "萬聖節戴上尖尖的巫師帽、披上星星披風去討糖果，記得大聲說出「不給糖就搗蛋」喔！",
+    stylistAsk: "店長！西洋派對晚上要去跟鄰居喊「不給糖就搗蛋」囉～我想戴尖尖的帽子、披上星星裝扮出發，是哪一套呀？",
     phraseEn: "The little witch wears a tall hat and a starry cape!",
     phraseZh: "小巫師戴著高高的帽子和星星披風！",
     compareWith: "tw_cos_12"
@@ -332,6 +345,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🎅",
     tags: ["❄️ 白色毛領", "🎄 冬季派對"],
     note: "聖誕節披上滾著白毛邊的紅色小斗篷，再戴上聖誕帽，就像聖誕老公公的小幫手一樣可愛！",
+    stylistAsk: "店長～冬天歡樂節慶快到了！我想披一件滾著白毛邊的鮮紅披風，打扮成送禮老爺爺的小幫手，幫我拿一下好嗎？",
     phraseEn: "Her red Christmas cape has soft white fur!",
     phraseZh: "她的紅色聖誕斗篷有軟綿綿的白毛邊！",
     compareWith: "tw_cos_19"
@@ -349,6 +363,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🎆",
     tags: ["🎐 輕薄棉布", "🎀 蝴蝶腰帶"],
     note: "浴衣是用透氣棉布做的夏日輕便服裝，比正式和服更清涼，常在夏日祭典與看煙火時穿著！",
+    stylistAsk: "店長你好～夏天想去逛廟會看煙火，想找一件用透氣棉布做的輕便清涼夏日祭典服裝，你推薦哪一套呢？",
     phraseEn: "A light cotton yukata is great for summer festivals!",
     phraseZh: "輕薄的棉質浴衣非常適合夏日祭典！",
     compareWith: "tw_cos_21"
@@ -366,6 +381,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🎓",
     tags: ["📜 方形學士帽", "🌟 成長里程碑"],
     note: "畢業典禮穿的學士服與方形學士帽，戴上它拍下畢業照，代表順利完成一個學習階段、準備邁向新旅程！",
+    stylistAsk: "店長！我要拍校園紀念照囉～想穿一套代表順利完成學習階段、搭配方形帽子的典禮服裝，可以幫我挑嗎？",
     phraseEn: "Students wear caps and gowns on graduation day!",
     phraseZh: "學生們在畢業典禮當天穿上學士服和學士帽！",
     compareWith: "tw_cos_17"
@@ -383,6 +399,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👗",
     tags: ["✨ 蓬蓬紗裙", "🎀 緞帶蝴蝶結"],
     note: "音樂發表會或生日派對穿的蓬蓬紗裙禮服，腰間繫著大蝴蝶結，轉圈圈時裙襬會像花朵綻放！",
+    stylistAsk: "店長～今天要參加音樂發表會和生日派對！我想穿腰間有大蝴蝶結、轉圈圈時蓬蓬紗裙會像花朵綻放的漂亮洋裝！",
     phraseEn: "Her pink party dress has a big ribbon bow!",
     phraseZh: "她的粉色派對禮服上有一個大蝴蝶結！",
     compareWith: "tw_cos_16"
@@ -400,6 +417,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "☔",
     tags: ["☔ 防水裝備", "🌈 晴雨好心情"],
     note: "台灣春夏之交常有綿綿梅雨，穿上防水小雨衣與雨靴保護身體不被淋濕，也是順應天氣變化的生活智慧喔！",
+    stylistAsk: "店長！台灣五六月下起綿綿細雨了～我想找一整套能保護身體不被淋濕的防水穿搭出門踩水花，推薦哪一組呢？",
     phraseEn: "I put on my yellow raincoat on rainy days!",
     phraseZh: "下雨天的時候我會穿上黃色小雨衣！",
     compareWith: "tw_cos_20"
@@ -417,6 +435,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🧣",
     tags: ["🧶 溫暖針織", "⛄ 冬天保暖"],
     note: "冬天寒流來襲時，戴上毛球針織帽並圍上厚厚的毛線圍巾，保護脖子與耳朵不受寒風吹！",
+    stylistAsk: "店長～冬天寒流來了好冷喔！我想找能保護耳朵和脖子不被寒風吹到的毛球針織保暖組合，幫我挑挑看吧！",
     phraseEn: "A warm hat and scarf keep me cozy in winter!",
     phraseZh: "溫暖的毛帽和圍巾讓我在冬天好暖和！",
     compareWith: "tw_cos_14"
@@ -434,6 +453,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👒",
     tags: ["☀️ 防曬遮陽", "🏖️ 海邊出遊"],
     note: "夏天去海邊或戶外郊遊時，寬帽簷的編織草帽與太陽眼鏡能幫我們擋住刺眼的陽光喔！",
+    stylistAsk: "店長！大晴天要去海邊郊遊囉～太陽好刺眼，我想找一組能幫我遮陽又防強光的戶外度假配件！",
     phraseEn: "Wear a sun hat and sunglasses at the sunny beach!",
     phraseZh: "在陽光普照的海邊要戴草帽和太陽眼鏡！",
     compareWith: "tw_cos_18"
@@ -455,6 +475,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👘",
     tags: ["🌸 精緻絲綢", "🎀 寬版腰封"],
     note: "日本正式和服多用絲綢縫製，搭配厚實華麗的寬版腰帶，穿法講究，常在成人式或新年穿著！",
+    stylistAsk: "店長你好～我想找一套用絲綢縫製、搭配厚實華麗寬版腰帶、在成人式或新年常穿的日本正式傳統服裝！",
     phraseEn: "The Japanese kimono has a wide, colorful sash!",
     phraseZh: "日本和服有一條寬寬又色彩繽紛的腰帶！",
     compareWith: "tw_cos_15"
@@ -472,6 +493,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🎎",
     tags: ["🎀 短上衣長裙", "🌈 粉嫩配色"],
     note: "韓服的特色是短巧的上衣搭配高腰寬大的蓬蓬長裙，線條圓潤優雅，色彩粉嫩又柔和！",
+    stylistAsk: "店長～我喜歡粉嫩柔和的色彩！想穿那套短巧上衣搭配高腰寬大蓬蓬長裙、線條圓潤優雅的韓國傳統服飾！",
     phraseEn: "A hanbok has a short jacket and a full long skirt!",
     phraseZh: "韓服有短巧的上衣和寬大的長裙！",
     compareWith: "tw_cos_21"
@@ -489,6 +511,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
     tags: ["🟥 經典格子紋", "🎵 風笛慶典"],
     note: "蘇格蘭格紋裙（Kilt）是蘇格蘭男性的傳統正式服裝，由厚實羊毛呢製成，不同家族擁有專屬的格子顏色組合喔！",
+    stylistAsk: "店長！聽說在英國北部，男生傳統正式場合會穿厚實羊毛呢製成、每個家族還有專屬格子配色花紋的服裝，是哪一套呢？",
     phraseEn: "The Scottish kilt is famous for its plaid patterns!",
     phraseZh: "蘇格蘭格紋裙以經典的格子圖案聞名！",
     compareWith: "tw_cos_24"
@@ -506,6 +529,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👒",
     tags: ["🌞 超大帽簷", "🎨 彩繪刺繡"],
     note: "墨西哥寬邊帽擁有超寬的圓帽簷，既能幫人們遮擋烈日，帽簷上還繡滿熱情的彩色花紋！",
+    stylistAsk: "店長～去陽光熱情的中美洲旅行時，我想戴一頂擁有超寬圓帽簷、上面還繡滿彩色花紋的遮陽大帽子！",
     phraseEn: "A sombrero has a very wide brim to block the sun!",
     phraseZh: "墨西哥寬邊帽有超寬的帽簷可以遮陽！",
     compareWith: "tw_cos_23"
@@ -523,6 +547,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🥻",
     tags: ["✨ 金線滾邊", "🧣 優雅長布"],
     note: "印度紗麗是一塊長達五、六公尺的華麗布料，不用針線縫合，靠巧手纏繞出優雅的垂墜感！",
+    stylistAsk: "店長你好！聽說南亞有一種長達五六公尺、不用針線縫合、全靠巧手纏繞出優雅垂墜感的華麗傳統服飾，幫我找找看！",
     phraseEn: "An Indian sari is wrapped gracefully with gold trim!",
     phraseZh: "印度紗麗鑲著金邊，優雅地纏繞在身上！",
     compareWith: "tw_cos_27"
@@ -540,6 +565,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👞",
     tags: ["🌷 鬱金香彩繪", "🪵 整塊木頭"],
     note: "荷蘭低地容易潮濕，人們用柳木或白楊木雕出防水又保暖的木鞋，上面常彩繪著可愛的鬱金香！",
+    stylistAsk: "店長～聽說在歐洲低地國家，人們用柳木或白楊木雕出防水保暖、上面常彩繪可愛鬱金香的鞋子，我想試穿看看！",
     phraseEn: "Dutch wooden clogs are painted with bright tulips!",
     phraseZh: "荷蘭木鞋上常彩繪著鮮豔的鬱金香！",
     compareWith: "tw_cos_09"
@@ -557,6 +583,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "👘",
     tags: ["🍃 飄逸開衩", "👖 長衫配長褲"],
     note: "越南傳統服飾「奧黛」有合身立領與高開衩長擺，裡面搭配寬鬆長褲，走起路來輕盈又飄逸！",
+    stylistAsk: "店長！我想找一套有合身立領和高開衩長擺、裡面搭寬鬆長褲、走起路來輕盈飄逸的東南亞傳統服飾，你推薦哪一套？",
     phraseEn: "The ao dai is a long tunic worn over wide pants!",
     phraseZh: "越南奧黛是長衫搭配寬鬆長褲的服飾！",
     compareWith: "tw_cos_25"
@@ -574,6 +601,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🌺",
     tags: ["🌴 熱帶海島", "💐 扶桑花環"],
     note: "夏威夷舞者穿著隨風搖擺的草裙，並為遠道而來的朋友戴上繽紛花環（Lei），傳遞熱情歡迎與滿滿祝福！",
+    stylistAsk: "店長～去熱帶海島玩的時候，舞者會穿隨風搖擺的特色裝扮，還會為遠道而來的朋友戴上繽紛花圈傳遞祝福，是哪一組呢？",
     phraseEn: "Dancers wear grass skirts and flower leis in Hawaii!",
     phraseZh: "夏威夷舞者穿著草裙並戴著花環！",
     compareWith: "tw_cos_29"
@@ -591,6 +619,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🦙",
     tags: ["🦙 彩色幾何紋", "⛰️ 安地斯山脈"],
     note: "安地斯山脈日夜溫差大，當地居民用柔軟保暖的羊駝毛織出幾何花紋斗篷，套頭就能自在活動又禦寒！",
+    stylistAsk: "店長你好！聽說安地斯山區日夜溫差很大，當地居民會用柔軟保暖的毛料織出幾何花紋、套頭就能自在禦寒的披風，幫我拿這件！",
     phraseEn: "This warm poncho has bright geometric stripes!",
     phraseZh: "這件保暖斗篷上有亮麗的幾何條紋！",
     compareWith: "tw_cos_28"
@@ -608,6 +637,7 @@ window.POKEDEX2_COSTUMES_DATA = [
     fallbackEmoji: "🎨",
     tags: ["🎨 藝術家氣息", "🖤 經典海魂條紋"],
     note: "圓圓軟軟的羊毛貝雷帽搭配黑白條紋上衣，充滿巴黎街頭小畫家的文藝與優雅氣息！",
+    stylistAsk: "店長～今天想打扮成巴黎街頭的小畫家！我想找圓圓軟軟的羊毛小帽搭配黑白橫紋上衣，看起來好有文藝氣息喔！",
     phraseEn: "She wears a striped shirt and a red beret!",
     phraseZh: "她穿著條紋衫並戴著紅色貝雷帽！",
     compareWith: "tw_cos_19"

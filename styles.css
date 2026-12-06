@@ -488,7 +488,7 @@ body[data-font-scale="xl"] #modal-body .text-\[11px\] {
 }
 body[data-font-scale="lg"] .map-node-label { font-size: 12px !important; }
 body[data-font-scale="xl"] .map-node-label { font-size: 12.5px !important; }
-#modal-body .grid-cols-4 div.zh-grid-char, #modal-body .zh-grid-char { font-size: 30px !important; line-height: 1.15 !important; font-family: 'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif; }
+#modal-body .grid-cols-4 div.zh-grid-char, #modal-body .zh-grid-char { font-size: 30px !important; line-height: 1.15 !important; font-family: 'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif; }
 #modal-body .grid-cols-4 div.zh-grid-zy, #modal-body .zh-grid-zy { font-size: 12.5px !important; line-height: 1.2 !important; }
 /* v6.8.4 Clean Base Font & Capped Scaling: Adventure Book 4-Col Tabs + Radar SVG Labels */
 .book-hub-bar .book-hub-btn { font-size: 12.5px; line-height: 1.25; }

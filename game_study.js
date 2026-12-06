@@ -1292,7 +1292,7 @@ async function openZhHelperModal(opts = {}) {
         ${eggMsg ? `<div class="px-3 py-2 rounded-2xl bg-pink-100 border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800 text-center">${escapeHtmlSafe(eggMsg)}</div>` : ""}
         <div class="flex items-start gap-3">
           <div class="shrink-0 space-y-1.5 text-center">
-            <div id="zh-tianzige-box" class="zh-tianzige w-24 h-24 rounded-2xl border-3 border-amber-400 shadow-inner flex items-center justify-center text-6xl font-black text-stone-800 select-all relative overflow-hidden" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','Noto Serif TC',serif;">${escapeHtmlSafe(ch)}</div>
+            <div id="zh-tianzige-box" class="zh-tianzige w-24 h-24 rounded-2xl border-3 border-amber-400 shadow-inner flex items-center justify-center text-6xl font-black text-stone-800 select-all relative overflow-hidden" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(ch)}</div>
             <button id="btn-zh-stroke-play" type="button" data-stroke-ch="${escapeHtmlSafe(ch)}" class="sanrio-btn w-24 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 text-[11px] font-black">✍️ 看筆順</button>
           </div>
           <div class="min-w-0 flex-1 space-y-1.5">
@@ -1413,7 +1413,7 @@ async function openZhHelperModal(opts = {}) {
               <button id="btn-zh-roll-egg" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🎲 換一個</button>
             </div>
             <div data-pick-zh="${escapeHtmlSafe(sCh)}" class="btn-zh-pick cursor-pointer p-3 rounded-2xl bg-white border-2 border-amber-200 hover:border-pink-300 flex items-center gap-3">
-              <div class="zh-tianzige w-16 h-16 rounded-xl border-2 border-amber-300 flex items-center justify-center text-4xl font-black text-stone-800 shrink-0" style="font-family:'BiauKai','DFKai-SB','Kaiti TC',serif;">${escapeHtmlSafe(sCh)}</div>
+              <div class="zh-tianzige w-16 h-16 rounded-xl border-2 border-amber-300 flex items-center justify-center text-4xl font-black text-stone-800 shrink-0" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(sCh)}</div>
               <div class="min-w-0 flex-1 space-y-1">
                 ${sPys.slice(0, 3).map(p => `<div class="text-xs font-bold text-stone-700 truncate"><span class="px-1.5 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-700 font-black mr-1">${escapeHtmlSafe(p.zy)}</span>${escapeHtmlSafe(p.ex)}</div>`).join("")}
               </div>
@@ -3408,7 +3408,7 @@ function openMagicPocketModal(opts = {}) {
                   <div id="zhp-row-${i}" data-zhp-say="${escapeHtmlSafe(speakStr)}" class="zhp-row px-3 py-2.5 rounded-2xl border-2 ${cardTint} space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                       <div data-zhp-open-type="char" data-zhp-open-key="${escapeHtmlSafe(item.key)}" class="btn-zhp-open flex items-center gap-2.5 min-w-0 cursor-pointer flex-1">
-                        <div class="zh-tianzige w-11 h-11 rounded-xl border-2 border-amber-300 flex items-center justify-center text-2xl font-black text-stone-800 shrink-0" style="font-family:'BiauKai','DFKai-SB','Kaiti TC',serif;">${escapeHtmlSafe(item.key)}</div>
+                        <div class="zh-tianzige w-11 h-11 rounded-xl border-2 border-amber-300 flex items-center justify-center text-2xl font-black text-stone-800 shrink-0" style="font-family:'BiauKai','DFKai-SB','Kaiti TC','PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(item.key)}</div>
                         <div class="min-w-0">
                           <div class="flex items-center gap-1.5">
                             <span class="text-sm font-black text-pink-700">${showHint ? escapeHtmlSafe(item.zy || "—") : "🙈"}</span>
@@ -9294,18 +9294,36 @@ function openParentCenterModal(activeTab = "weekly") {
     `;
   }
 
+  const hasPinLock = !!(state && state.parentPin);
   showModal("🛡️ 家長管理中心", `
     <div class="space-y-3">
       <div class="grid grid-cols-3 gap-1.5">${tabsHtml}</div>
       ${bodyHtml}
+      ${hasPinLock ? `
+        <div class="pt-2 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-stone-500">🔒 離開此視窗時將自動重新上鎖，免擔心忘記鎖</span>
+          <button id="btn-pc-temp-unlock" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-[11px]">⏱️ 暫時維持解鎖 3 分鐘並離開</button>
+        </div>
+      ` : ""}
     </div>
   `, false, {
-    closeLabel: "← 成長紀錄",
+    closeLabel: hasPinLock ? "🔒 上鎖並離開" : "← 成長紀錄",
     onClose: () => {
+      if (hasPinLock && typeof lockParentSession === "function") lockParentSession();
       if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
       else closeModal(true);
     }
   });
+
+  const btnTempUnlock = document.getElementById("btn-pc-temp-unlock");
+  if (btnTempUnlock) {
+    btnTempUnlock.addEventListener("click", () => {
+      SFX.click();
+      if (typeof setParentTempUnlock === "function") setParentTempUnlock(180000);
+      if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
+      else closeModal(true);
+    });
+  }
 
   document.querySelectorAll(".pc-tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -9996,58 +10014,87 @@ function openCostumeStylistGame(onDone = null) {
     if (typeof onDone === "function") onDone();
   };
 
+  const cinName = (typeof resolveHeroText === "function") ? resolveHeroText("{{CIN_ZH}}") : "雲朵好友";
   const guests = [
-    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～穿這套出門一定超帥超可愛！" },
-    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 耶！小店長眼光真準，一眼就挑對了！" }
+    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～就是這套！穿起來一定超可愛，謝謝小店長！" },
+    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 太棒了！小店長好懂我想要的風格，好開心！" }
   ];
-  if (state && state.cinnamonUnlocked) {
-    guests.push({ name: "大耳狗", img: ASSETS.avatarCinnamon, cheer: "☁️ 好喜歡這套文化服飾，謝謝你幫我搭配！" });
+  if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) {
+    guests.push({ name: cinName, img: ASSETS.avatarCinnamon, cheer: "☁️ 好喜歡這套文化服飾，謝謝你溫柔地幫我搭配！" });
   }
 
-  const TOTAL_ROUNDS = 3;
-  const pool = [...allCos].sort(() => Math.random() - 0.5).slice(0, TOTAL_ROUNDS);
-  let round = 0;
-  let score = 0;
+  let deck = [...allCos].sort(() => Math.random() - 0.5);
+  let deckIdx = 0;
+  let served = 0;
+  let isResting = false;
   let feedback = "";
+  let currentTarget = null;
+  let currentChoices = [];
+  let transitioning = false;
+
+  const shouldRestAfterGuest = (count) => {
+    if (count < 5) return false;
+    if (count === 5) return Math.random() < 0.25;
+    if (count === 6) return Math.random() < 0.45;
+    if (count === 7) return Math.random() < 0.70;
+    return true;
+  };
+
+  const prepareNextGuest = () => {
+    if (deckIdx >= deck.length) {
+      deck = [...allCos].sort(() => Math.random() - 0.5);
+      deckIdx = 0;
+    }
+    currentTarget = deck[deckIdx++];
+    const distractors = allCos.filter(x => x.id !== currentTarget.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    currentChoices = [currentTarget, ...distractors].sort(() => Math.random() - 0.5);
+  };
+  prepareNextGuest();
 
   const renderRound = () => {
-    if (round >= TOTAL_ROUNDS) {
+    if (isResting) {
       SFX.win();
-      if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } });
+      if (typeof confetti === "function") confetti({ particleCount: 65, spread: 68, origin: { y: 0.55 } });
+      const restHost = guests[served % guests.length];
       ov.innerHTML = `
-        <div class="w-[92vw] max-w-[360px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-          <div class="text-5xl">👑</div>
-          <div class="text-lg font-black text-purple-900">穿搭小店長下班囉！</div>
-          <div class="text-sm font-bold text-stone-700">這次幫小夥伴成功挑對了 <strong class="text-pink-600">${score} / ${TOTAL_ROUNDS}</strong> 套文化服飾！</div>
+        <div class="w-[92vw] max-w-[360px] rounded-3xl border-4 border-amber-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden"><img src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
+          <div class="text-lg font-black text-amber-900">☕ 穿搭小店休息一下囉！</div>
+          <div class="text-sm font-bold text-stone-700 leading-relaxed">
+            小店長今天已經幫了 <strong class="text-pink-600">${served} 位</strong>小夥伴挑到喜歡的衣服，辛苦啦～我們先把試衣間整理一下、泡杯熱可可休息一會兒吧！下次想玩穿搭時，再來找我開店喔～
+          </div>
           <button id="btn-sty-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-sm">📚 回到主題圖鑑</button>
         </div>`;
       ov.querySelector("#btn-sty-finish").onclick = () => { SFX.click(); closeGame(); };
       return;
     }
 
-    const target = pool[round];
-    const guest = guests[round % guests.length];
-    const distractors = allCos.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
-    const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+    const target = currentTarget;
+    const guest = guests[served % guests.length];
+    const askLine = target.stylistAsk || target.note || "店長～可以幫我推薦一套漂亮又有文化特色的服飾嗎？";
 
     ov.innerHTML = `
-      <div class="w-[92vw] max-w-[380px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
+      <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-xs font-black">🎭 文化穿搭小店長・第 ${round + 1}/${TOTAL_ROUNDS} 題</span>
-          <button id="btn-sty-close" type="button" class="w-8 h-8 rounded-full bg-white border border-purple-200 text-stone-500 font-black">✕</button>
+          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-black">🎀 第 ${served + 1} 位小客人來逛逛</span>
+          <button id="btn-sty-close" type="button" title="先休息囉" class="px-2.5 h-8 rounded-full bg-white border border-purple-200 text-stone-500 text-xs font-black">先休息 ✕</button>
         </div>
-        <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200 flex items-center gap-2.5">
-          <img src="${guest.img}" alt="${guest.name}" class="w-12 h-12 rounded-full bg-white border-2 border-purple-300 object-cover shrink-0" />
-          <div class="min-w-0 flex-1 space-y-1">
-            <div class="text-xs font-black text-purple-900">${guest.name}想試穿：</div>
-            <div class="text-sm font-black text-pink-700">「${escapeHtmlSafe(target.en)}」</div>
-            <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(target.originBadge || "")}・${escapeHtmlSafe(target.cultureBadge || "")}</div>
+        <div class="p-3 rounded-2xl bg-purple-50/90 border-2 border-purple-200 space-y-2">
+          <div class="flex items-start gap-2.5">
+            <img src="${guest.img}" alt="${escapeHtmlSafe(guest.name)}" class="w-12 h-12 rounded-full bg-white border-2 border-purple-300 object-cover shrink-0 mt-0.5" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-black text-purple-900">${escapeHtmlSafe(guest.name)}走進店裡說：</div>
+              <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
+            </div>
           </div>
-          <button id="btn-sty-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 text-white text-sm font-black shrink-0 flex items-center justify-center">🔊</button>
+          <div class="pt-1.5 border-t border-purple-200/70 flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文小名：<span class="text-pink-700 font-black">${escapeHtmlSafe(target.en)}</span></div>
+            <button id="btn-sty-say" type="button" title="聽英文發音" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black shrink-0">🔊 聽英文</button>
+          </div>
         </div>
-        ${feedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center">${escapeHtmlSafe(feedback)}</div>` : ""}
+        ${feedback ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center leading-relaxed">${escapeHtmlSafe(feedback)}</div>` : ""}
         <div class="grid grid-cols-2 gap-2">
-          ${choices.map(c => `
+          ${currentChoices.map(c => `
             <button type="button" data-sty-pick="${escapeHtmlSafe(c.id)}" class="sty-pick-btn sanrio-btn p-2 rounded-2xl bg-white hover:bg-purple-50 border-2 border-purple-200 flex flex-col items-center gap-1">
               <div class="w-20 h-20 rounded-xl overflow-hidden flex items-center justify-center">
                 <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
@@ -10059,22 +10106,33 @@ function openCostumeStylistGame(onDone = null) {
         </div>
       </div>`;
 
-    if (typeof speakText === "function") speakText(target.en, "en-US", 0.90);
     ov.querySelector("#btn-sty-close").onclick = () => { SFX.click(); closeGame(); };
     ov.querySelector("#btn-sty-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
     ov.querySelectorAll(".sty-pick-btn").forEach(b => {
       b.onclick = () => {
+        if (transitioning) return;
         const pid = b.getAttribute("data-sty-pick");
         if (pid === target.id) {
+          transitioning = true;
           SFX.win();
-          score += 1;
+          served += 1;
           feedback = guest.cheer;
-          round += 1;
-          setTimeout(() => { feedback = ""; renderRound(); }, 700);
           renderRound();
+          setTimeout(() => {
+            transitioning = false;
+            feedback = "";
+            if (shouldRestAfterGuest(served)) {
+              isResting = true;
+            } else {
+              prepareNextGuest();
+            }
+            renderRound();
+          }, 800);
         } else {
-          SFX.hit();
-          feedback = `💡 差一點點！提示：這套來自「${target.originBadge || target.categoryLabel}」，再試一次看看～`;
+          SFX.click();
+          const pickedItem = currentChoices.find(x => x.id === pid);
+          const pickedLbl = pickedItem ? `「${pickedItem.zh}」` : "這套";
+          feedback = `💛 ${pickedLbl}也很可愛耶！不過我想找的是來自「${target.originBadge || target.categoryLabel}」的那一套，再幫我看看旁邊好嗎？`;
           renderRound();
         }
       };
