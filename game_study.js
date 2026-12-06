@@ -268,6 +268,13 @@ function openRadarAndBackupModal() {
   showModal("📖 冒險手冊｜成長紀錄與設定", `
     ${getBookHubBar("radar")}
     <div class="space-y-3.5 mt-2">
+      <button id="btn-open-parent-weekly-report" type="button" class="sanrio-btn w-full p-3 rounded-2xl bg-gradient-to-r from-rose-100 via-amber-100 to-pink-100 hover:from-rose-200 border-2 border-rose-300 flex items-center justify-between gap-2 text-left shadow-xs">
+        <div class="min-w-0">
+          <div class="text-sm font-black text-rose-900">📊 家長每週學習週報</div>
+          <div class="text-[11px] font-bold text-rose-800/90">一鍵看本週弱點・成就展示・寄出爸媽驚喜鼓勵信</div>
+        </div>
+        <span class="shrink-0 px-2.5 py-1 rounded-full bg-rose-500 text-white text-xs font-black">開啟 ➜</span>
+      </button>
       <div class="p-3 rounded-2xl bg-gradient-to-br from-pink-50 to-sky-50 border-2 border-pink-200 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="text-sm font-black text-pink-700">📊 五科成長星圖</div>
@@ -386,6 +393,8 @@ function openRadarAndBackupModal() {
       else if (sid) startStage(sid);
     });
   });
+  const pWeeklyBtn = document.getElementById("btn-open-parent-weekly-report");
+  if (pWeeklyBtn) pWeeklyBtn.addEventListener("click", () => { SFX.click(); if (typeof openParentWeeklyReportModal === "function") openParentWeeklyReportModal(); });
   const rPurify = document.getElementById("btn-radar-purify");
   if (rPurify) rPurify.addEventListener("click", () => { SFX.click(); if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); else { closeModal(); startPurifyMode(); } });
 
@@ -9050,3 +9059,229 @@ function runStarlightExam(config) {
 
   renderExamQ();
 }
+
+
+// ====== 📊 P4 PARENT WEEKLY LEARNING REPORT & GIFT LETTER (v6.11.0) ======
+const PARENT_QUICK_NOTES = [
+  "這週寫題好專心，爸媽為你驕傲！",
+  "把不會的錯題慢慢弄懂，你真的超棒！",
+  "每天都有進步一點點，繼續保持喔！",
+  "認真學習又懂得休息，給你一個大擁抱！"
+];
+const PARENT_ROLES = [
+  { id: "mom", label: "👩 媽媽" },
+  { id: "dad", label: "👨 爸爸" },
+  { id: "grand", label: "👴 阿公阿嬤" },
+  { id: "family", label: "💖 家人" }
+];
+
+function openParentWeeklyReportModal() {
+  if (typeof ensureDaily === "function") ensureDaily();
+  if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
+  const w = state.weekly || { weekKey: "", activeDays: [], correctCnt: 0, subjects: [], eggProgress: 0, parentMailSent: false };
+  const tw = state.towerWeekly || { floorsCleared: 0 };
+  const hist = Array.isArray(state.weeklyHistory) ? state.weeklyHistory : [];
+  const prevW = hist.length > 0 ? hist[hist.length - 1] : null;
+
+  const activeDaysCnt = Array.isArray(w.activeDays) ? w.activeDays.length : 0;
+  const correctCnt = Number(w.correctCnt || 0) || 0;
+  const subjList = Array.isArray(w.subjects) ? w.subjects : [];
+  const towerFloors = Number(tw.floorsCleared || 0) || 0;
+  const diffCorrect = prevW ? (correctCnt - (prevW.correctCnt || 0)) : 0;
+  const diffBadge = (prevW && diffCorrect > 0) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">比上週多答對 ${diffCorrect} 題 ✨</span>` : "";
+
+  // Aggregate weekly weaknesses from wrongBank (read-only)
+  const wb = Array.isArray(state.wrongBank) ? state.wrongBank : [];
+  const todayStr = (typeof getTodayStr === "function") ? getTodayStr() : "";
+  const dueCnt = wb.filter(x => x && (!x.nextDue || x.nextDue <= todayStr)).length;
+  const tagMap = {};
+  const subjWeakMap = {};
+  wb.forEach(item => {
+    if (!item) return;
+    const weight = (item.failCnt || 1) >= 2 ? 2 : 1;
+    const subj = item.subject || "綜合";
+    subjWeakMap[subj] = (subjWeakMap[subj] || 0) + weight;
+    const tag = String(item.tag || subj).replace(/^👑塔王複習・/, "").slice(0, 14);
+    const key = `${subj}｜${tag}`;
+    tagMap[key] = (tagMap[key] || 0) + (item.failCnt || 1);
+  });
+  const topWeakTags = Object.entries(tagMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const weakestSubjEntry = Object.entries(subjWeakMap).sort((a, b) => b[1] - a[1])[0];
+  const weakestSubj = (weakestSubjEntry && ["國語","數學","自然","社會","英文"].includes(weakestSubjEntry[0])) ? weakestSubjEntry[0] : "國語";
+
+  // Cottage & long-term collection summary
+  const foodStamps = (state.twFoodStamps && typeof state.twFoodStamps === "object") ? Object.keys(state.twFoodStamps).length : 0;
+  const bestTower = state.bestTowerFloor || 0;
+  const achDone = Array.isArray(state.achievements) ? state.achievements.length : 0;
+  const totalCleared = Array.isArray(state.clearedStages) ? state.clearedStages.length : 0;
+  const alreadySent = !!w.parentMailSent;
+
+  const weakHtml = topWeakTags.length > 0 ? `
+    <div class="space-y-1.5">
+      ${topWeakTags.map(([k, cnt], idx) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-xs">
+          <span class="font-black text-rose-900 truncate">${idx + 1}. ${escapeHtml(k)}</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">累計錯 ${cnt} 次</span>
+        </div>
+      `).join("")}
+    </div>
+  ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前錯題本清得很乾淨，沒有明顯卡關單元！</div>`;
+
+  const parentLetterHtml = alreadySent ? `
+    <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1">
+      <div class="text-sm font-black text-emerald-800">✅ 本週爸媽鼓勵信已寄到小屋信箱囉！</div>
+      <div class="text-[11px] font-bold text-emerald-700">每週一 00:00 自動重置，下週再給孩子一份新驚喜～</div>
+    </div>
+  ` : `
+    <div class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-pink-50 border-2 border-rose-300 space-y-2.5">
+      <div class="space-y-0.5">
+        <div class="text-sm font-black text-rose-900">💌 寄出本週爸媽鼓勵信（每週限 1 封）</div>
+        <div class="text-[11px] font-bold text-amber-900">🎁 系統免費附贈星光驚喜禮盒：保底 <strong>+80⭐・+60 EXP</strong> ＋ 拆信隨機開 🥚蛋進度+2／🌟+70⭐／💖默契+5！</div>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        ${PARENT_ROLES.map((r, i) => `<button type="button" data-parent-role="${escapeHtml(r.label)}" class="btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${i === 0 ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}">${r.label}</button>`).join("")}
+      </div>
+      <div class="flex flex-wrap gap-1">
+        ${PARENT_QUICK_NOTES.map(n => `<button type="button" data-parent-note="${escapeHtml(n)}" class="btn-pr-quick sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${escapeHtml(n)}</button>`).join("")}
+      </div>
+      <div>
+        <textarea id="inp-pr-msg" rows="2" maxlength="40" placeholder="點上方快速語或手寫一句鼓勵孩子的話（限 40 字）" class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-white text-xs sm:text-sm font-bold resize-none">${PARENT_QUICK_NOTES[0]}</textarea>
+      </div>
+      <div id="pr-mail-err" class="text-xs font-black text-rose-600 min-h-[14px]"></div>
+      <button id="btn-pr-send-mail" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-black text-sm shadow">
+        🎁 寄出爸媽鼓勵信到小屋信箱
+      </button>
+    </div>
+  `;
+
+  showModal("📊 家長每週學習週報", `
+    <div class="space-y-3">
+      <div class="p-3 rounded-2xl bg-gradient-to-r from-sky-50 to-indigo-50 border-2 border-sky-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="text-xs sm:text-sm font-black text-indigo-950">📅 本週學習亮點（週一 ${escapeHtml(w.weekKey || "")} 起）</div>
+          ${diffBadge}
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">活躍天數</div><div class="text-sm font-black text-sky-700">${activeDaysCnt}/7 天</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">本週答對</div><div class="text-sm font-black text-emerald-700">${correctCnt} 題</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">已練科目</div><div class="text-sm font-black text-pink-700">${subjList.length}/5 科</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">無限塔</div><div class="text-sm font-black text-indigo-700">${towerFloors} 層</div></div>
+        </div>
+        ${subjList.length > 0 ? `<div class="text-[11px] font-bold text-indigo-800">本週涉獵科目：${subjList.join("・")}</div>` : `<div class="text-[11px] font-bold text-stone-500">這週剛開始，陪孩子挑一關暖暖身吧！</div>`}
+      </div>
+
+      <div class="p-3 rounded-2xl bg-rose-50/70 border-2 border-rose-200 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-rose-900">🎯 一鍵看本週弱點</div>
+          <span class="text-[11px] font-black text-rose-700">到期錯題 ${dueCnt} 題</span>
+        </div>
+        ${weakHtml}
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button id="btn-pr-go-alarm" type="button" class="sanrio-btn py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs">⏰ 複習到期錯題</button>
+          <button id="btn-pr-go-exam" type="button" class="sanrio-btn py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs">🎯 練【${weakestSubj}】考前卷</button>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+        <div class="text-xs font-black text-amber-900">🏠 小屋與長期成就閉環</div>
+        <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] font-black">
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-amber-800">通關 ${totalCleared} 關</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-purple-800">成就 ${achDone} 項</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-indigo-800">塔最高 ${bestTower}F</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-orange-800">美食 ${foodStamps} 印</div>
+        </div>
+      </div>
+
+      ${parentLetterHtml}
+
+      <button id="btn-pr-back-radar" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">← 返回學習雷達</button>
+    </div>
+  `);
+
+  document.getElementById("btn-pr-go-alarm").addEventListener("click", () => {
+    SFX.click();
+    if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal();
+  });
+  document.getElementById("btn-pr-go-exam").addEventListener("click", () => {
+    SFX.click();
+    if (typeof openStarlightExamModal === "function") openStarlightExamModal(weakestSubj);
+  });
+  document.getElementById("btn-pr-back-radar").addEventListener("click", () => {
+    SFX.click();
+    openRadarAndBackupModal();
+  });
+
+  if (!alreadySent) {
+    let pickedRole = PARENT_ROLES[0].label;
+    let prComposing = false;
+    const msgInput = document.getElementById("inp-pr-msg");
+    if (msgInput) {
+      msgInput.addEventListener("compositionstart", () => { prComposing = true; });
+      msgInput.addEventListener("compositionend", () => { prComposing = false; });
+    }
+    document.querySelectorAll(".btn-pr-role").forEach(b => {
+      b.addEventListener("click", () => {
+        SFX.click();
+        pickedRole = b.getAttribute("data-parent-role") || PARENT_ROLES[0].label;
+        document.querySelectorAll(".btn-pr-role").forEach(x => {
+          const act = x === b;
+          x.className = `btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${act ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}`;
+        });
+      });
+    });
+    document.querySelectorAll(".btn-pr-quick").forEach(b => {
+      b.addEventListener("click", () => {
+        SFX.click();
+        if (msgInput) msgInput.value = b.getAttribute("data-parent-note") || "";
+      });
+    });
+
+    const sendBtn = document.getElementById("btn-pr-send-mail");
+    if (sendBtn) {
+      sendBtn.addEventListener("click", () => {
+        if (prComposing) return;
+        SFX.click();
+        const errEl = document.getElementById("pr-mail-err");
+        const bodyTxt = String((msgInput && msgInput.value) || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
+        if (!bodyTxt) {
+          if (errEl) errEl.textContent = "請先選一句或寫一句鼓勵孩子的話喔！";
+          return;
+        }
+        const doSend = () => {
+          if (state.weekly && state.weekly.parentMailSent) {
+            openParentWeeklyReportModal();
+            return;
+          }
+          const wkKey = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : getTodayStr());
+          if (typeof pushMailboxItem === "function") {
+            pushMailboxItem({
+              id: `parent_weekly_${wkKey}`,
+              category: "parent",
+              sender: pickedRole,
+              title: "💌 本週爸媽的星光鼓勵信",
+              body: bodyTxt,
+              rewards: { stars: 80, exp: 60, eggStep: 0 },
+              giftBox: true
+            });
+          }
+          if (state.weekly) state.weekly.parentMailSent = true;
+          saveState();
+          if (typeof renderHUD === "function") renderHUD();
+          if (typeof cloudSession !== "undefined" && cloudSession && cloudSession.loggedIn && typeof pushToCloud === "function") {
+            pushToCloud(true).catch(() => {});
+          }
+          SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+          openParentWeeklyReportModal();
+        };
+
+        if (typeof isParentLocked === "function" && isParentLocked() && typeof openParentPinPrompt === "function") {
+          openParentPinPrompt(doSend, "unlock");
+        } else {
+          doSend();
+        }
+      });
+    }
+  }
+}
+

@@ -1504,16 +1504,34 @@ function ensureDaily() {
     if (!Array.isArray(state.daily.claimedTasks)) state.daily.claimedTasks = [];
     if (!Array.isArray(state.daily.claimedChests)) state.daily.claimedChests = [];
     if (!state.daily.subjectClears || typeof state.daily.subjectClears !== "object") state.daily.subjectClears = {};
-    ["perfectClearsToday","purifyToday","petInteractToday","ttsToday","highTierClearsToday","luckyClearsToday","specialClearsToday","rerollSeed"].forEach(k => {
+    ["perfectClearsToday","purifyToday","petInteractToday","ttsToday","highTierClearsToday","luckyClearsToday","specialClearsToday","rerollSeed","friendMailSent","friendCookieClaimed"].forEach(k => {
       if (typeof state.daily[k] !== "number") state.daily[k] = 0;
     });
   }
+  if (typeof state.daily.friendMailSent !== "number") state.daily.friendMailSent = 0;
+  if (typeof state.daily.friendCookieClaimed !== "number") state.daily.friendCookieClaimed = 0;
   const wk = getWeekKey();
   if (!state.weekly || state.weekly.weekKey !== wk) {
+    if (state.weekly && state.weekly.weekKey && state.weekly.weekKey !== wk) {
+      if (!Array.isArray(state.weeklyHistory)) state.weeklyHistory = [];
+      const oldW = state.weekly;
+      if (!state.weeklyHistory.some(h => h && h.weekKey === oldW.weekKey)) {
+        const oldTwFloors = (state.towerWeekly && state.towerWeekly.weekKey === oldW.weekKey) ? (state.towerWeekly.floorsCleared || 0) : 0;
+        state.weeklyHistory.push({
+          weekKey: oldW.weekKey,
+          activeDays: Array.isArray(oldW.activeDays) ? oldW.activeDays.length : 0,
+          correctCnt: Number(oldW.correctCnt || 0) || 0,
+          subjects: Array.isArray(oldW.subjects) ? oldW.subjects.slice() : [],
+          towerFloors: oldTwFloors
+        });
+        if (state.weeklyHistory.length > 4) state.weeklyHistory = state.weeklyHistory.slice(-4);
+      }
+    }
     state.weekly = {
       weekKey: wk, correctCnt: 0, subjects: [], modes: [], activeDays: [], claimed: [],
       dailyTasksDone: 0, petInteract: 0, eggProgress: 0, perfectClears: 0,
-      purifyCnt: 0, combo3Cnt: 0, specialPlays: 0, themeSeed: 0, themeRerolled: false
+      purifyCnt: 0, combo3Cnt: 0, specialPlays: 0, themeSeed: 0, themeRerolled: false,
+      parentMailSent: false
     };
   } else {
     ["subjects","modes","activeDays","claimed"].forEach(k => {
@@ -1523,6 +1541,7 @@ function ensureDaily() {
       if (typeof state.weekly[k] !== "number") state.weekly[k] = 0;
     });
     if (typeof state.weekly.themeRerolled !== "boolean") state.weekly.themeRerolled = false;
+    if (typeof state.weekly.parentMailSent !== "boolean") state.weekly.parentMailSent = false;
   }
 }
 
@@ -4050,6 +4069,7 @@ function openShopAndCottageModal() {
   });
   bindHomeHubBar();
   window._cottageEnteredAt = Date.now();
+  if (typeof syncFriendMailboxFromCloud === "function") syncFriendMailboxFromCloud(false).catch(() => {});
   window._cottageLastUserInteractAt = Date.now();
   window._cottageSessionTouchCount = 0;
   window._cottageComfortShownCount = 0;
@@ -4987,10 +5007,23 @@ function openShopAndCottageModal() {
   });
 }
 
-// ====== 📬 SHARED MAILBOX SYSTEM (v6.10.0) ======
+// ====== 📬 SHARED MAILBOX & FRIEND POSTCARD SYSTEM (v6.11.0) ======
 const MAILBOX_MAX_ITEMS = 20;
 const MAILBOX_EXPIRE_MS = 14 * 24 * 60 * 60 * 1000;
-const MAILBOX_MAX_PINS = 5;
+const MAILBOX_MAX_PINS = 10;
+const FRIEND_MAIL_DAILY_SEND_CAP = 3;
+const FRIEND_COOKIE_DAILY_CLAIM_CAP = 3;
+const FRIEND_COOKIE_STARS = 5;
+const FRIEND_QUICK_PHRASES = [
+  "一起衝月考！",
+  "你的小屋好可愛！",
+  "今天也辛苦囉！",
+  "無限塔加油！",
+  "我們一起玩雙人打王吧！",
+  "你是最棒的夥伴！"
+];
+const MAIL_BAD_WORDS = ["白痴", "笨蛋", "智障", "去死", "廢物", "幹你", "他媽", "三小", "靠北", "神經病"];
+let _lastFriendMailSyncAt = 0;
 
 function getMailboxSender(preferred = "") {
   if (preferred) return resolveMailboxText(preferred);
@@ -5007,12 +5040,108 @@ function resolveMailboxText(str) {
   return s.replace(/\{\{CIN_ZH\}\}/g, cinZh).replace(/\{\{CIN_EN\}\}/g, cinEn);
 }
 
+function isCloudMailEnabled() {
+  return !!(typeof cloudSession !== "undefined" && cloudSession && cloudSession.loggedIn && cloudSession.username);
+}
+
+function normalizeMailAddr(raw) {
+  return String(raw || "").replace(/[^0-9]/g, "").slice(0, 6);
+}
+
+function formatMailAddr(raw) {
+  const digits = normalizeMailAddr(raw);
+  return digits.length === 6 ? `${digits.slice(0, 3)}-${digits.slice(3)}` : digits;
+}
+
+function generateRandomMailAddr() {
+  return String(100000 + Math.floor(Math.random() * 900000));
+}
+
+function ensureMailAddr() {
+  if (!state) return "";
+  if (!isCloudMailEnabled()) return normalizeMailAddr(state.mailAddr || "");
+  let cur = normalizeMailAddr(state.mailAddr || "");
+  if (cur.length !== 6) {
+    cur = generateRandomMailAddr();
+    state.mailAddr = cur;
+    saveState();
+  }
+  return cur;
+}
+
+function regenerateMailAddr() {
+  if (!state || !isCloudMailEnabled()) return "";
+  state.mailAddr = generateRandomMailAddr();
+  saveState();
+  if (typeof pushToCloud === "function") pushToCloud(true).catch(() => {});
+  return state.mailAddr;
+}
+
+function sanitizeFriendMailText(raw) {
+  let s = String(raw || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
+  if (!s) return { ok: false, reason: "請先輸入或點選一句鼓勵的話喔！" };
+  if (/\d{8,10}/.test(s.replace(/[-\s]/g, ""))) {
+    return { ok: false, reason: "為了保護隱私，信件不能包含電話號碼喔！" };
+  }
+  for (const w of MAIL_BAD_WORDS) {
+    if (s.includes(w)) return { ok: false, reason: "請使用溫馨有禮貌的鼓勵話語喔！" };
+  }
+  return { ok: true, text: s };
+}
+
+function buildCottagePostcardSnapshot() {
+  const hasCinn = !!(state && state.cinnamonUnlocked);
+  const heroId = (hasCinn || state.hero !== "cinnamon") && typeof HEROES !== "undefined" && HEROES[state.hero] ? state.hero : "purin";
+  const furnIds = Array.isArray(state.placedFurniture) ? state.placedFurniture.map(f => (typeof f === "string" ? f : (f && f.id))).filter(Boolean).slice(0, 4) : [];
+  const titleTxt = (typeof getComposedTitleText === "function") ? getComposedTitleText() : "知識小冒險家";
+  return {
+    bgId: state.activeBg || "bg_default",
+    weather: state.activeWeather || "none",
+    hero: heroId,
+    isCin: heroId === "cinnamon",
+    activeSkin: state.activeSkin || "default",
+    title: String(titleTxt || "").slice(0, 22),
+    furnIds
+  };
+}
+
+function renderPostcardPreviewHtml(pc) {
+  if (!pc || typeof pc !== "object") return "";
+  const themes = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES)) ? COTTAGE_THEMES : [];
+  const bgObj = themes.find(b => b && b.id === pc.bgId) || themes[0];
+  const bgUrl = bgObj ? bgObj.img : "";
+  // Zero-spoiler protection: if sender used Cinnamoroll but receiver has not unlocked Cinnamoroll, render safely
+  const receiverHasCin = !!(state && state.cinnamonUnlocked);
+  const safeHeroId = (pc.hero === "cinnamon" && !receiverHasCin) ? "pochacco" : (pc.hero || "purin");
+  const cloudMaskHint = (pc.hero === "cinnamon" && !receiverHasCin) ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-100/95 text-sky-800 text-[10px] font-black shadow">☁️ 神秘雲朵好友來訪</span>` : "";
+  const weatherLabelMap = { none: "", starlight: "✨ 星光夜", sakura: "🌸 櫻花雨", snow: "❄️ 暖雪紛飛", rainbow: "🌈 彩虹晴空", hearts: "💖 愛心泡泡" };
+  const wLabel = weatherLabelMap[pc.weather] || "";
+  const heroVisual = (typeof renderHeroLayersHtml === "function")
+    ? `<div class="w-16 h-16 relative">${renderHeroLayersHtml(safeHeroId)}</div>`
+    : `<div class="text-3xl">${safeHeroId === "pochacco" ? "🐾" : "🍮"}</div>`;
+  return `
+    <div class="p-2 rounded-2xl bg-white border-2 border-pink-200 shadow-xs space-y-1.5">
+      <div class="relative w-full h-28 rounded-xl overflow-hidden bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border border-pink-100 flex items-end justify-center pb-1.5">
+        ${bgUrl ? `<img referrerpolicy="no-referrer" src="${bgUrl}" alt="好友小屋明信片" class="absolute inset-0 w-full h-full object-cover opacity-90 pointer-events-none" />` : ""}
+        <div class="relative z-10 flex items-end gap-2">${heroVisual}</div>
+        <div class="absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
+          <span class="px-2 py-0.5 rounded-full bg-white/90 text-pink-700 text-[10px] font-black shadow-xs">📸 小屋明信片</span>
+          ${wLabel ? `<span class="px-1.5 py-0.5 rounded-full bg-indigo-900/75 text-white text-[10px] font-bold">${wLabel}</span>` : ""}
+        </div>
+        ${cloudMaskHint ? `<div class="absolute top-1.5 right-1.5 z-10">${cloudMaskHint}</div>` : ""}
+      </div>
+      ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtml(pc.title)}</div>` : ""}
+    </div>
+  `;
+}
+
 function ensureMailbox() {
   if (!state) return [];
   if (!Array.isArray(state.mailbox)) state.mailbox = [];
   if (!Array.isArray(state.mailboxSeenIds)) state.mailboxSeenIds = [];
+  if (!Array.isArray(state.mailContacts)) state.mailContacts = [];
+  if (!Array.isArray(state.mailMutedAddrs)) state.mailMutedAddrs = [];
   const now = Date.now();
-  // Clean up claimed & unpinned mails older than 14 days from claimedAt (fallback ts)
   state.mailbox = state.mailbox.filter(m => {
     if (!m || !m.id) return false;
     if (m.pinned) return true;
@@ -5050,6 +5179,10 @@ function pushMailboxItem(raw) {
       eggStep: Math.max(0, Number(r.eggStep || 0) || 0),
       items: Array.isArray(r.items) ? r.items.slice() : []
     },
+    giftBox: !!raw.giftBox,
+    giftRevealed: raw.giftRevealed ? String(raw.giftRevealed) : "",
+    postcard: raw.postcard && typeof raw.postcard === "object" ? raw.postcard : null,
+    fromAddr: raw.fromAddr ? normalizeMailAddr(raw.fromAddr) : "",
     claimed: false,
     claimedAt: 0,
     pinned: !!raw.pinned,
@@ -5059,10 +5192,8 @@ function pushMailboxItem(raw) {
   state.mailboxSeenIds.push(id);
   if (state.mailboxSeenIds.length > 30) state.mailboxSeenIds = state.mailboxSeenIds.slice(-30);
 
-  // Enforce 20-item cap for non-pinned mails without ever losing unclaimed rewards
   const countNonPinned = () => state.mailbox.filter(m => !m.pinned).length;
   while (countNonPinned() > MAILBOX_MAX_ITEMS) {
-    // 1. Prefer removing oldest claimed & non-pinned mail
     let dropIdx = -1;
     for (let i = state.mailbox.length - 1; i >= 0; i--) {
       if (state.mailbox[i].claimed && !state.mailbox[i].pinned) { dropIdx = i; break; }
@@ -5071,11 +5202,10 @@ function pushMailboxItem(raw) {
       state.mailbox.splice(dropIdx, 1);
       continue;
     }
-    // 2. If all non-pinned mails are unclaimed, merge oldest 2 pure-numeric unclaimed mails
     const mergeIdxs = [];
     for (let i = state.mailbox.length - 1; i >= 0 && mergeIdxs.length < 2; i--) {
       const m = state.mailbox[i];
-      if (!m.claimed && !m.pinned && (!m.rewards.items || m.rewards.items.length === 0)) {
+      if (!m.claimed && !m.pinned && !m.giftBox && !m.postcard && (!m.rewards.items || m.rewards.items.length === 0)) {
         mergeIdxs.push(i);
       }
     }
@@ -5095,16 +5225,24 @@ function pushMailboxItem(raw) {
   return true;
 }
 
+function rollParentGiftBoxBonus() {
+  const r = Math.random();
+  if (r < 0.45) return { eggStep: 2, stars: 0, bond: 0, label: "🥚 寵物蛋進度 +2" };
+  if (r < 0.80) return { eggStep: 0, stars: 70, bond: 0, label: "🌟 幸運大加碼 +70 ⭐" };
+  return { eggStep: 0, stars: 0, bond: 5, label: "💖 夥伴默契 +5" };
+}
+
 let _mailboxClaimLock = false;
 function claimMailboxItems(targetIds = null) {
-  if (_mailboxClaimLock) return { count: 0, stars: 0, exp: 0, eggStep: 0 };
+  if (_mailboxClaimLock) return { count: 0, stars: 0, exp: 0, eggStep: 0, bond: 0, giftNotes: [] };
   _mailboxClaimLock = true;
   try {
     ensureMailbox();
     const idSet = Array.isArray(targetIds) ? new Set(targetIds) : null;
     const targets = state.mailbox.filter(m => m && !m.claimed && (!idSet || idSet.has(m.id)));
-    if (targets.length === 0) return { count: 0, stars: 0, exp: 0, eggStep: 0 };
-    let totalStars = 0, totalExp = 0, totalEgg = 0;
+    if (targets.length === 0) return { count: 0, stars: 0, exp: 0, eggStep: 0, bond: 0, giftNotes: [] };
+    let totalStars = 0, totalExp = 0, totalEgg = 0, totalBond = 0;
+    const giftNotes = [];
     const now = Date.now();
     targets.forEach(m => {
       m.claimed = true;
@@ -5113,6 +5251,14 @@ function claimMailboxItems(targetIds = null) {
       totalStars += Math.max(0, Number(rw.stars || 0) || 0);
       totalExp += Math.max(0, Number(rw.exp || 0) || 0);
       totalEgg += Math.max(0, Number(rw.eggStep || 0) || 0);
+      if (m.giftBox && !m.giftRevealed) {
+        const bonus = rollParentGiftBoxBonus();
+        totalStars += bonus.stars;
+        totalEgg += bonus.eggStep;
+        totalBond += bonus.bond;
+        m.giftRevealed = bonus.label;
+        giftNotes.push(bonus.label);
+      }
     });
     if (totalStars > 0) state.stars = (state.stars || 0) + totalStars;
     let expAdded = 0;
@@ -5123,13 +5269,16 @@ function claimMailboxItems(targetIds = null) {
     if (totalEgg > 0 && typeof addPetEggProgress === "function") {
       addPetEggProgress(totalEgg);
     }
+    if (totalBond > 0) {
+      state.bondExp = (state.bondExp || 0) + totalBond;
+    }
     if (typeof syncAchievements === "function") syncAchievements();
     saveState();
     renderHUD();
-    if (typeof cloudSession !== "undefined" && cloudSession && cloudSession.loggedIn && typeof pushToCloud === "function") {
+    if (isCloudMailEnabled() && typeof pushToCloud === "function") {
       pushToCloud(true).catch(() => {});
     }
-    return { count: targets.length, stars: totalStars, exp: expAdded, eggStep: totalEgg };
+    return { count: targets.length, stars: totalStars, exp: expAdded, eggStep: totalEgg, bond: totalBond, giftNotes };
   } finally {
     _mailboxClaimLock = false;
   }
@@ -5150,10 +5299,258 @@ function toggleMailboxPin(mailId) {
   return { ok: true, pinned: target.pinned };
 }
 
+function muteMailboxSenderAddr(addr) {
+  const clean = normalizeMailAddr(addr);
+  if (!clean || !state) return false;
+  if (!Array.isArray(state.mailMutedAddrs)) state.mailMutedAddrs = [];
+  if (!state.mailMutedAddrs.includes(clean)) {
+    state.mailMutedAddrs.push(clean);
+    if (state.mailMutedAddrs.length > 20) state.mailMutedAddrs = state.mailMutedAddrs.slice(-20);
+    saveState();
+  }
+  return true;
+}
+
+async function syncFriendMailboxFromCloud(force = false) {
+  if (!isCloudMailEnabled() || typeof fbReq !== "function") return 0;
+  const now = Date.now();
+  if (!force && (now - _lastFriendMailSyncAt) < 60000) return 0;
+  _lastFriendMailSyncAt = now;
+  const myAddr = ensureMailAddr();
+  if (!myAddr) return 0;
+  try {
+    const data = await fbReq("GET", `rooms/_mailboxes/${myAddr}`);
+    if (!data || typeof data !== "object") return 0;
+    ensureDaily();
+    const muted = Array.isArray(state.mailMutedAddrs) ? state.mailMutedAddrs : [];
+    let addedCnt = 0;
+    const keys = Object.keys(data);
+    for (const k of keys) {
+      const m = data[k];
+      if (!m || typeof m !== "object") {
+        fbReq("DELETE", `rooms/_mailboxes/${myAddr}/${k}`).catch(() => {});
+        continue;
+      }
+      const ageMs = now - Number(m.ts || now);
+      if (ageMs > MAILBOX_EXPIRE_MS) {
+        fbReq("DELETE", `rooms/_mailboxes/${myAddr}/${k}`).catch(() => {});
+        continue;
+      }
+      const fromAddr = normalizeMailAddr(m.fromAddr || "");
+      if (!fromAddr || !muted.includes(fromAddr)) {
+        const canGetCookie = (state.daily.friendCookieClaimed || 0) < FRIEND_COOKIE_DAILY_CLAIM_CAP;
+        const cookieStars = (m.hasCookie && canGetCookie) ? FRIEND_COOKIE_STARS : 0;
+        if (cookieStars > 0) state.daily.friendCookieClaimed = (state.daily.friendCookieClaimed || 0) + 1;
+        const ok = pushMailboxItem({
+          id: m.id || `fr_${k}`,
+          category: "friend",
+          sender: String(m.sender || "💌 好友"),
+          title: m.postcard ? "📸 好友寄來的小屋明信片" : "💌 好友的鼓勵紙條",
+          body: String(m.body || ""),
+          rewards: { stars: cookieStars, exp: 0, eggStep: 0 },
+          postcard: m.postcard || null,
+          fromAddr,
+          ts: Number(m.ts || now)
+        });
+        if (ok) addedCnt += 1;
+      }
+      fbReq("DELETE", `rooms/_mailboxes/${myAddr}/${k}`).catch(() => {});
+    }
+    if (addedCnt > 0) {
+      saveState();
+      if (typeof renderHUD === "function") renderHUD();
+    }
+    return addedCnt;
+  } catch (e) {
+    return 0;
+  }
+}
+
+async function sendFriendMailToCloud(targetAddrRaw, nickRaw, msgRaw, includePostcard = true) {
+  if (!isCloudMailEnabled()) return { ok: false, reason: "請先登入雲端帳號才能寄信給親友喔！" };
+  if (typeof fbReq !== "function") return { ok: false, reason: "目前連線元件尚未就緒，請稍後再試。" };
+  ensureDaily();
+  if ((state.daily.friendMailSent || 0) >= FRIEND_MAIL_DAILY_SEND_CAP) {
+    return { ok: false, reason: `今天已經寄出 ${FRIEND_MAIL_DAILY_SEND_CAP} 封好友信囉，明天再繼續互相打氣！` };
+  }
+  const myAddr = ensureMailAddr();
+  const targetAddr = normalizeMailAddr(targetAddrRaw);
+  if (targetAddr.length !== 6) return { ok: false, reason: "請輸入完整的 6 碼郵遞地址喔！" };
+  if (targetAddr === myAddr) return { ok: false, reason: "不能寄信給自己的郵遞地址喔！" };
+  const clean = sanitizeFriendMailText(msgRaw);
+  if (!clean.ok) return clean;
+
+  const mailId = `fm_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`;
+  const myName = (cloudSession && cloudSession.username) ? cloudSession.username : "小冒險家";
+  const payload = {
+    id: mailId,
+    fromAddr: myAddr,
+    sender: `💌 ${String(myName).slice(0, 12)}`,
+    body: clean.text,
+    hasCookie: true,
+    postcard: includePostcard ? buildCottagePostcardSnapshot() : null,
+    ts: Date.now()
+  };
+
+  try {
+    await fbReq("PUT", `rooms/_mailboxes/${targetAddr}/${mailId}`, payload);
+    state.daily.friendMailSent = (state.daily.friendMailSent || 0) + 1;
+    // Save to frequent contacts (max 10)
+    if (!Array.isArray(state.mailContacts)) state.mailContacts = [];
+    const nick = String(nickRaw || "").trim().slice(0, 10) || `好友 ${formatMailAddr(targetAddr)}`;
+    const existing = state.mailContacts.find(c => c && normalizeMailAddr(c.addr) === targetAddr);
+    if (existing) {
+      if (nickRaw && String(nickRaw).trim()) existing.nick = nick;
+    } else {
+      state.mailContacts.unshift({ addr: targetAddr, nick });
+      if (state.mailContacts.length > 10) state.mailContacts = state.mailContacts.slice(0, 10);
+    }
+    saveState();
+    if (typeof pushToCloud === "function") pushToCloud(true).catch(() => {});
+    return { ok: true, targetAddr };
+  } catch (e) {
+    return { ok: false, reason: "網路連線暫時不穩，信件沒有寄出，請稍後再試一次！" };
+  }
+}
+
 function formatMailboxDate(ts) {
   if (!ts) return "";
   const d = new Date(ts);
   return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function openSendFriendMailModal(opts = {}) {
+  const fromCottage = !!(opts && opts.fromCottage);
+  const presetAddr = normalizeMailAddr((opts && opts.presetAddr) || "");
+  ensureDaily();
+  if (!isCloudMailEnabled()) {
+    showModal("✏️ 寫信給親友好友", `
+      <div class="text-center space-y-3 py-2">
+        <div class="text-4xl">☁️📬</div>
+        <div class="text-sm font-black text-indigo-900">登入雲端帳號後就能和親友互寄明信片！</div>
+        <p class="text-xs font-bold text-stone-600 leading-relaxed">
+          登入後會自動獲得專屬的 <strong>6 碼郵遞地址</strong>，可以和兄弟姊妹或認識的同學互寄鼓勵紙條與小屋拍立得明信片喔！
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-fm-go-cloud" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">☁️ 前往登入</button>
+          <button id="btn-fm-back" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">← 回小信箱</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("btn-fm-go-cloud").addEventListener("click", () => { SFX.click(); closeModal(true); if (typeof openCloudModal === "function") openCloudModal(); });
+    document.getElementById("btn-fm-back").addEventListener("click", () => { SFX.click(); openMailboxModal({ fromCottage }); });
+    return;
+  }
+
+  const leftSend = Math.max(0, FRIEND_MAIL_DAILY_SEND_CAP - (state.daily.friendMailSent || 0));
+  const contacts = Array.isArray(state.mailContacts) ? state.mailContacts : [];
+  const contactsHtml = contacts.length > 0 ? `
+    <div class="space-y-1">
+      <div class="text-[11px] font-black text-stone-600">📒 常用聯絡人（點一下自動帶入）：</div>
+      <div class="flex flex-wrap gap-1.5">
+        ${contacts.map(c => `<button type="button" data-pick-addr="${escapeHtml(c.addr)}" data-pick-nick="${escapeHtml(c.nick)}" class="btn-fm-contact sanrio-btn px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 text-[11px] font-black">${escapeHtml(c.nick)} (${formatMailAddr(c.addr)})</button>`).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  showModal("✏️ 寫信給親友好友", `
+    <div class="space-y-3">
+      <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 flex items-center justify-between gap-2">
+        <span>🍪 每封免費附贈友情小餅乾（對方領 +${FRIEND_COOKIE_STARS}⭐）</span>
+        <span class="shrink-0 font-black">今日剩 ${leftSend}/${FRIEND_MAIL_DAILY_SEND_CAP} 封</span>
+      </div>
+      ${contactsHtml}
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-black text-stone-700 mb-1">對方 6 碼郵遞地址</label>
+          <input id="inp-fm-addr" type="text" inputmode="numeric" maxlength="7" value="${escapeHtml(formatMailAddr(presetAddr))}" placeholder="例如 482-917" class="w-full px-3 py-2 rounded-xl border-2 border-indigo-200 bg-white text-sm font-black tracking-wider" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-stone-700 mb-1">聯絡人暱稱（選填）</label>
+          <input id="inp-fm-nick" type="text" maxlength="10" placeholder="例如 妹妹、小明" class="w-full px-3 py-2 rounded-xl border-2 border-pink-200 bg-white text-sm font-bold" />
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-black text-stone-700">✨ 一鍵溫馨短句（低年級點一下就能寄）：</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${FRIEND_QUICK_PHRASES.map(p => `<button type="button" data-quick-msg="${escapeHtml(p)}" class="btn-fm-quick sanrio-btn px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-black">${escapeHtml(p)}</button>`).join("")}
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between text-[11px] font-black text-stone-700 mb-1">
+          <span>💬 想對對方說的話（限 40 字）</span>
+          <span id="fm-char-cnt" class="text-stone-400">0/40</span>
+        </div>
+        <textarea id="inp-fm-msg" rows="2" maxlength="40" placeholder="寫一句鼓勵的話吧～（請勿填寫電話或個資）" class="w-full px-3 py-2 rounded-xl border-2 border-amber-200 bg-white text-sm font-bold resize-none"></textarea>
+      </div>
+      <label class="flex items-center gap-2 p-2.5 rounded-xl bg-pink-50/80 border border-pink-200 cursor-pointer">
+        <input id="chk-fm-postcard" type="checkbox" checked class="w-4 h-4 accent-pink-500" />
+        <span class="text-xs font-black text-pink-900">📸 附上一張我的「小屋拍立得明信片」（不佔流量、安全繪製）</span>
+      </label>
+      <div id="fm-err-msg" class="text-xs font-black text-rose-600 min-h-[16px] text-center"></div>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btn-fm-cancel" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">← 返回</button>
+        <button id="btn-fm-submit" type="button" ${leftSend <= 0 ? "disabled" : ""} class="col-span-2 sanrio-btn py-2.5 rounded-2xl ${leftSend <= 0 ? "bg-stone-300 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow"} font-black text-sm">📮 寄出明信片</button>
+      </div>
+    </div>
+  `);
+
+  let isComposing = false;
+  const msgEl = document.getElementById("inp-fm-msg");
+  const cntEl = document.getElementById("fm-char-cnt");
+  const errEl = document.getElementById("fm-err-msg");
+  if (msgEl) {
+    msgEl.addEventListener("compositionstart", () => { isComposing = true; });
+    msgEl.addEventListener("compositionend", () => { isComposing = false; if (cntEl) cntEl.textContent = `${msgEl.value.length}/40`; });
+    msgEl.addEventListener("input", () => { if (!isComposing && cntEl) cntEl.textContent = `${msgEl.value.length}/40`; });
+  }
+  document.querySelectorAll(".btn-fm-contact").forEach(b => {
+    b.addEventListener("click", () => {
+      SFX.click();
+      document.getElementById("inp-fm-addr").value = formatMailAddr(b.getAttribute("data-pick-addr"));
+      document.getElementById("inp-fm-nick").value = b.getAttribute("data-pick-nick") || "";
+    });
+  });
+  document.querySelectorAll(".btn-fm-quick").forEach(b => {
+    b.addEventListener("click", () => {
+      SFX.click();
+      const txt = b.getAttribute("data-quick-msg") || "";
+      if (msgEl) { msgEl.value = txt; if (cntEl) cntEl.textContent = `${txt.length}/40`; }
+    });
+  });
+  document.getElementById("btn-fm-cancel").addEventListener("click", () => { SFX.click(); openMailboxModal({ fromCottage }); });
+
+  const submitBtn = document.getElementById("btn-fm-submit");
+  if (submitBtn) {
+    submitBtn.addEventListener("click", async () => {
+      if (submitBtn.disabled) return;
+      SFX.click();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "📮 寄送中...";
+      if (errEl) errEl.textContent = "";
+      const res = await sendFriendMailToCloud(
+        document.getElementById("inp-fm-addr").value,
+        document.getElementById("inp-fm-nick").value,
+        msgEl ? msgEl.value : "",
+        !!(document.getElementById("chk-fm-postcard") && document.getElementById("chk-fm-postcard").checked)
+      );
+      if (res.ok) {
+        SFX.win();
+        if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.55 } });
+        openMailboxModal({ fromCottage });
+        const toast = document.getElementById("mailbox-toast");
+        if (toast) {
+          toast.textContent = `🎉 明信片已成功寄給 ${formatMailAddr(res.targetAddr)}！`;
+          toast.classList.remove("hidden");
+        }
+      } else {
+        SFX.hit();
+        if (errEl) errEl.textContent = res.reason || "寄送失敗";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "📮 寄出明信片";
+      }
+    });
+  }
 }
 
 function openMailboxModal(opts = {}) {
@@ -5162,29 +5559,56 @@ function openMailboxModal(opts = {}) {
   const list = ensureMailbox();
   const unreadCnt = list.filter(m => !m.claimed).length;
   const pinnedCnt = list.filter(m => m.pinned).length;
+  const cloudOn = isCloudMailEnabled();
+  const myAddrFmt = cloudOn ? formatMailAddr(ensureMailAddr()) : "";
 
-  const renderRewardPills = (rw) => {
-    if (!rw) return "";
+  const renderRewardPills = (m) => {
+    const rw = m.rewards || {};
     const parts = [];
+    if (m.giftBox && !m.claimed) {
+      parts.push(`<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-200 to-pink-200 border border-amber-400 text-amber-950 font-black">🎁 驚喜禮盒（保底 +${rw.stars}⭐/+${rw.exp}EXP ＋ 隨機加碼）</span>`);
+      return parts.join(" ");
+    }
     if (rw.stars > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black">+${rw.stars} ⭐</span>`);
     if (rw.exp > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-800 font-black">+${rw.exp} EXP</span>`);
     if (rw.eggStep > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-black">🥚+${rw.eggStep}</span>`);
+    if (m.giftRevealed) parts.push(`<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 font-black">✨ 開出：${escapeHtml(m.giftRevealed)}</span>`);
     return parts.join(" ");
   };
+
+  const addrBarHtml = cloudOn ? `
+    <div class="p-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+      <div class="text-xs font-black text-indigo-950">
+        📮 我的郵遞地址：<span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-300 tracking-wider text-indigo-700">${myAddrFmt}</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btn-mail-copy-addr" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-[11px] font-black">📋 複製</button>
+        <button id="btn-mail-regen-addr" type="button" title="更換新地址（防打擾）" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 text-[11px] font-black">🔄 換號</button>
+        <button id="btn-mail-compose" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs">✏️ 寫信</button>
+      </div>
+    </div>
+  ` : `
+    <div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900 flex items-center justify-between gap-2">
+      <span>☁️ 登入雲端帳號即可啟用「6 碼郵遞地址」與親友互寄明信片，紀念信也會自動備份！</span>
+      <button id="btn-mail-compose" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-sky-500 text-white text-[11px] font-black">✏️ 了解更多</button>
+    </div>
+  `;
 
   const cardsHtml = list.length === 0 ? `
     <div class="p-6 rounded-2xl bg-amber-50/70 border-2 border-dashed border-amber-200 text-center space-y-2">
       <div class="text-4xl">📭</div>
       <div class="text-sm font-black text-amber-900">小信箱目前空空的喔！</div>
-      <p class="text-xs font-bold text-stone-600">上週未用完的無限塔門票折現、登頂賀信與小夥伴的禮物，都會溫柔寄到這裡～</p>
+      <p class="text-xs font-bold text-stone-600">無限塔門票折現、爸媽的週報鼓勵信、以及親友同學寄來的明信片，都會溫柔寄到這裡～</p>
     </div>
   ` : list.map(m => {
     const rw = m.rewards || {};
-    const hasReward = (rw.stars > 0 || rw.exp > 0 || rw.eggStep > 0);
+    const hasReward = m.giftBox || (rw.stars > 0 || rw.exp > 0 || rw.eggStep > 0);
     const cardCls = m.claimed
       ? "bg-stone-50/90 border-stone-200"
-      : "bg-gradient-to-r from-amber-50 via-pink-50 to-white border-amber-300 shadow-sm";
-    const envIcon = m.claimed ? "📩" : "💌";
+      : (m.category === "parent"
+        ? "bg-gradient-to-r from-rose-50 via-amber-50 to-pink-50 border-rose-300 shadow-sm"
+        : "bg-gradient-to-r from-amber-50 via-pink-50 to-white border-amber-300 shadow-sm");
+    const envIcon = m.claimed ? "📩" : (m.giftBox ? "🎁" : (m.postcard ? "📸" : "💌"));
     return `
       <div class="p-3 rounded-2xl border-2 ${cardCls} space-y-2">
         <div class="flex items-center justify-between gap-2">
@@ -5201,20 +5625,28 @@ function openMailboxModal(opts = {}) {
         <div class="text-xs font-bold text-stone-700 leading-relaxed">
           <span class="text-pink-700 font-black">${escapeHtml(m.sender)}：</span>${escapeHtml(m.body)}
         </div>
+        ${m.postcard ? renderPostcardPreviewHtml(m.postcard) : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">${renderRewardPills(rw) || `<span class="text-stone-400 font-bold">💌 溫馨紀念信</span>`}</div>
-          ${!m.claimed ? `
-            <button type="button" data-mail-claim="${escapeHtml(m.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs font-black shadow-xs">
-              ${hasReward ? "🎁 拆信領獎" : "💌 標記已讀"}
-            </button>
-          ` : `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>`}
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">${renderRewardPills(m) || `<span class="text-stone-400 font-bold">💌 溫馨紀念信</span>`}</div>
+          <div class="flex items-center gap-1.5">
+            ${m.category === "friend" && m.fromAddr ? `
+              <button type="button" data-mail-reply="${escapeHtml(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
+              <button type="button" data-mail-mute="${escapeHtml(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
+            ` : ""}
+            ${!m.claimed ? `
+              <button type="button" data-mail-claim="${escapeHtml(m.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs font-black shadow-xs">
+                ${m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀")}
+              </button>
+            ` : `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>`}
+          </div>
         </div>
       </div>
     `;
   }).join("");
 
   showModal("📬 小夥伴的小信箱", `
-    <div class="space-y-3">
+    <div class="space-y-2.5">
+      ${addrBarHtml}
       <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border border-pink-200">
         <div class="text-xs font-black text-pink-900">
           ${unreadCnt > 0 ? `✨ 有 ${unreadCnt} 封新信等你拆開！` : "🌸 所有信件都收好囉"}
@@ -5223,7 +5655,7 @@ function openMailboxModal(opts = {}) {
         ${unreadCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-white text-xs font-black shadow">🎁 全部領取</button>` : ""}
       </div>
       <div id="mailbox-toast" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black text-center"></div>
-      <div class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
+      <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
         ${cardsHtml}
       </div>
       ${fromCottage ? `<button id="btn-mail-back-cottage" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-black text-sm">🏠 回到小屋樂園</button>` : ""}
@@ -5242,19 +5674,60 @@ function openMailboxModal(opts = {}) {
     el.classList.remove("hidden");
   };
 
+  // Trigger silent pull for new friend mail and refresh if new mail arrived
+  if (cloudOn && !opts._skipSync) {
+    syncFriendMailboxFromCloud(false).then(added => {
+      if (added > 0 && document.getElementById("mailbox-toast")) {
+        openMailboxModal({ fromCottage, _skipSync: true });
+        showMailToast(`📬 剛收到 ${added} 封好友寄來的新明信片！`);
+      }
+    }).catch(() => {});
+  }
+
+  const copyAddrBtn = document.getElementById("btn-mail-copy-addr");
+  if (copyAddrBtn) {
+    copyAddrBtn.addEventListener("click", () => {
+      SFX.click();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(myAddrFmt).then(() => showMailToast(`📋 已複製郵遞地址 ${myAddrFmt}！`)).catch(() => showMailToast(`📮 你的郵遞地址是：${myAddrFmt}`));
+      } else {
+        showMailToast(`📮 你的郵遞地址是：${myAddrFmt}`);
+      }
+    });
+  }
+  const regenBtn = document.getElementById("btn-mail-regen-addr");
+  if (regenBtn) {
+    regenBtn.addEventListener("click", () => {
+      SFX.click();
+      const nw = formatMailAddr(regenerateMailAddr());
+      openMailboxModal({ fromCottage, _skipSync: true });
+      showMailToast(`🔄 已更換為新郵遞地址：${nw}`);
+    });
+  }
+  const compBtn = document.getElementById("btn-mail-compose");
+  if (compBtn) {
+    compBtn.addEventListener("click", () => { SFX.click(); openSendFriendMailModal({ fromCottage }); });
+  }
+
+  const formatClaimSummary = (res) => {
+    const parts = [];
+    if (res.stars > 0) parts.push(`+${res.stars} ⭐`);
+    if (res.exp > 0) parts.push(`+${res.exp} EXP`);
+    if (res.eggStep > 0) parts.push(`🥚+${res.eggStep}`);
+    if (res.bond > 0) parts.push(`💖默契+${res.bond}`);
+    return parts.join("・");
+  };
+
   const claimAllBtn = document.getElementById("btn-mail-claim-all");
   if (claimAllBtn) {
     claimAllBtn.addEventListener("click", () => {
       SFX.win();
       const res = claimMailboxItems(null);
-      if (res.count > 0 && typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
-      openMailboxModal({ fromCottage });
+      if (res.count > 0 && typeof confetti === "function") confetti({ particleCount: 60, spread: 68, origin: { y: 0.55 } });
+      openMailboxModal({ fromCottage, _skipSync: true });
       if (res.count > 0) {
-        const parts = [];
-        if (res.stars > 0) parts.push(`+${res.stars} ⭐`);
-        if (res.exp > 0) parts.push(`+${res.exp} EXP`);
-        if (res.eggStep > 0) parts.push(`🥚+${res.eggStep}`);
-        showMailToast(`🎉 已一次領取 ${res.count} 封信${parts.length ? `（${parts.join("・")}）` : ""}！`);
+        const sum = formatClaimSummary(res);
+        showMailToast(`🎉 已一次領取 ${res.count} 封信${sum ? `（${sum}）` : ""}！`);
       }
     });
   }
@@ -5264,14 +5737,12 @@ function openMailboxModal(opts = {}) {
       SFX.win();
       const mid = btn.getAttribute("data-mail-claim");
       const res = claimMailboxItems([mid]);
-      if (res.count > 0 && typeof confetti === "function") confetti({ particleCount: 35, spread: 55, origin: { y: 0.58 } });
-      openMailboxModal({ fromCottage });
+      if (res.count > 0 && typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.58 } });
+      openMailboxModal({ fromCottage, _skipSync: true });
       if (res.count > 0) {
-        const parts = [];
-        if (res.stars > 0) parts.push(`+${res.stars} ⭐`);
-        if (res.exp > 0) parts.push(`+${res.exp} EXP`);
-        if (res.eggStep > 0) parts.push(`🥚+${res.eggStep}`);
-        showMailToast(`🎉 已收下小夥伴的禮物${parts.length ? `（${parts.join("・")}）` : ""}！`);
+        const sum = formatClaimSummary(res);
+        const giftTxt = (res.giftNotes && res.giftNotes.length) ? `・禮盒開出 ${res.giftNotes.join("、")}` : "";
+        showMailToast(`🎉 已收下禮物${sum ? `（${sum}）` : ""}${giftTxt}！`);
       }
     });
   });
@@ -5297,8 +5768,24 @@ function openMailboxModal(opts = {}) {
         showMailToast(`⭐ 最多只能收藏 ${MAILBOX_MAX_PINS} 封紀念信喔！請先取消一封再收藏。`);
         return;
       }
-      openMailboxModal({ fromCottage });
+      openMailboxModal({ fromCottage, _skipSync: true });
       showMailToast(r.pinned ? "⭐ 已加入永久紀念收藏！" : "已取消收藏");
+    });
+  });
+
+  document.querySelectorAll("[data-mail-reply]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openSendFriendMailModal({ fromCottage, presetAddr: btn.getAttribute("data-mail-reply") });
+    });
+  });
+
+  document.querySelectorAll("[data-mail-mute]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const addr = btn.getAttribute("data-mail-mute");
+      muteMailboxSenderAddr(addr);
+      showMailToast(`🔇 已靜音地址 ${formatMailAddr(addr)}，之後不會再收到該地址的來信。`);
     });
   });
 

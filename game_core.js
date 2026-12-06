@@ -329,6 +329,10 @@ function migrateSave(data) {
   if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
   if (!Array.isArray(merged.mailbox)) merged.mailbox = [];
   if (!Array.isArray(merged.mailboxSeenIds)) merged.mailboxSeenIds = [];
+  if (!Array.isArray(merged.weeklyHistory)) merged.weeklyHistory = [];
+  if (typeof merged.mailAddr !== "string") merged.mailAddr = "";
+  if (!Array.isArray(merged.mailContacts)) merged.mailContacts = [];
+  if (!Array.isArray(merged.mailMutedAddrs)) merged.mailMutedAddrs = [];
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.schemaVersion = SAVE_SCHEMA_VERSION;
@@ -385,6 +389,15 @@ function compactSaveData(st) {
   }
   if (Array.isArray(st.mailboxSeenIds) && st.mailboxSeenIds.length > 30) {
     st.mailboxSeenIds = st.mailboxSeenIds.slice(-30);
+  }
+  if (Array.isArray(st.weeklyHistory) && st.weeklyHistory.length > 4) {
+    st.weeklyHistory = st.weeklyHistory.slice(-4);
+  }
+  if (Array.isArray(st.mailContacts) && st.mailContacts.length > 10) {
+    st.mailContacts = st.mailContacts.slice(0, 10);
+  }
+  if (Array.isArray(st.mailMutedAddrs) && st.mailMutedAddrs.length > 20) {
+    st.mailMutedAddrs = st.mailMutedAddrs.slice(-20);
   }
   return st;
 }
