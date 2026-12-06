@@ -1,4 +1,4 @@
-const APP_CACHE = "sanrio-rpg-app-v6-8-9";
+const APP_CACHE = "sanrio-rpg-app-v6-8-10";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
@@ -9,8 +9,8 @@ const CORE_PRECACHE_URLS = [
   "./game_core.js?v=6.8.4",
   "./game_cottage.js?v=6.8.9",
   "./game_party.js?v=6.8.6",
-  "./game_study.js?v=6.8.9",
-  "./game_systems.js?v=6.8.9",
+  "./game_study.js?v=6.8.10",
+  "./game_systems.js?v=6.8.10",
   "./english_arcade.js?v=6.7.2",
   "./manifest.json",
   "./banks/tts_pronounce_fix.js"

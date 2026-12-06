@@ -1853,7 +1853,7 @@ async function openZhHelperModal(opts = {}) {
     };
     const btnGo = document.getElementById("btn-zh-go");
     if (btnGo) btnGo.onclick = () => { SFX.click(); if (inp) runWordSearch(inp.value); };
-    if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runWordSearch(inp.value); } });
+    if (inp) inp.addEventListener("keydown", (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") { e.preventDefault(); runWordSearch(inp.value); } });
     const btnClr = document.getElementById("btn-zh-clear");
     if (btnClr) btnClr.onclick = () => { SFX.click(); queryTxt = ""; pickedCharObj = null; pickedCommonWord = null; onlineWordState = null; activeFilterPanel = null; renderHelper(); };
 
@@ -1877,7 +1877,7 @@ async function openZhHelperModal(opts = {}) {
     };
     const btnIGo = document.getElementById("btn-idiom-go");
     if (btnIGo) btnIGo.onclick = () => { SFX.click(); goIdiomSearch(); };
-    if (inpI) inpI.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); goIdiomSearch(); } });
+    if (inpI) inpI.addEventListener("keydown", (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") { e.preventDefault(); goIdiomSearch(); } });
     const btnIClr = document.getElementById("btn-idiom-clear");
     if (btnIClr) btnIClr.onclick = () => { SFX.click(); idiomQuery = ""; pickedIdiom = null; onlineIdiomState = null; renderHelper(); };
 

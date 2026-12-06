@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_systems.js (v6.8.1)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_systems.js (v6.8.10)
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== 7. INIT ======
@@ -2041,15 +2041,6 @@ function speakVocabEn(text, rate = 1.0) {
     };
     if (_tryPlayEnMp3(s, rate <= 0.76, _fallbackVocabTts)) return;
     _fallbackVocabTts();
-    return;
-    const u = new SpeechSynthesisUtterance(", " + s);
-    u.lang = "en-US";
-    u.rate = (rate <= 0.76) ? getEnSlowRate() : (rate >= 0.88 ? getEnNormRate() : rate);
-    const isAndroid = /Android/i.test(navigator.userAgent || "");
-    const v = (!isAndroid && typeof pickBestTtsVoice === "function") ? pickBestTtsVoice("en-US", true) : null;
-    if (v) u.voice = v;
-    u.volume = 1.0;
-    _dispatchSafeTts(u);
   } catch (e) {}
 }
 
@@ -5575,7 +5566,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.8.9";
+const APP_VERSION = "v6.8.10";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
