@@ -3759,12 +3759,31 @@ function openShopAndCottageModal() {
       const bo = (b.owner === "all" ? 4 : (slotOrd[b.type] || 5));
       return ao - bo || a.price - b.price;
     });
+    const curSkinKey = state.activeSkin || "default";
+    const canHoldWeapon = (curSkinKey === "default");
+    const curWpnMode = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(shopTab, curSkinKey) : "held";
+    const mkWpnBtn = (mKey, label, isDisabled = false) => {
+      const isAct = (curWpnMode === mKey);
+      const cls = isDisabled
+        ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed opacity-75"
+        : (isAct ? "bg-indigo-500 text-white border-indigo-600 shadow-sm" : "bg-white text-stone-600 border-stone-300");
+      return `<button type="button" data-wpn-mode="${mKey}" data-wpn-hero="${shopTab}" ${isDisabled ? 'title="僅原始造型可手拿喔！"' : ""} class="sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${cls}">${label}</button>`;
+    };
     itemsHtml = `
       <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
         <button id="btn-toggle-smart-avoid" class="sanrio-btn px-2.5 py-1 rounded-full border ${smartOn ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300"}">🛡️ 造型防撞：${smartOn ? "開" : "關"}</button>
         <button id="btn-toggle-pure-mode" data-pure-hero="${shopTab}" class="sanrio-btn px-2.5 py-1 rounded-full border ${pureOn ? "bg-violet-500 text-white border-violet-600" : "bg-white text-stone-600 border-stone-300"}">👁️ 純淨立繪：${pureOn ? "開（隱藏疊圖）" : "關"}</button>
       </div>
-      <div class="text-xs font-black text-indigo-800 px-1 pt-1">⚔️ 浮游武器（可同時開 1～3 把｜目前 ${wandCnt}/3）</div>
+      <div class="p-2 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-black text-indigo-800 mr-0.5">⚔️ 武器顯示：</span>
+          ${mkWpnBtn("held", "✋ 手拿", !canHoldWeapon)}
+          ${mkWpnBtn("float", "✨ 浮游", false)}
+          ${mkWpnBtn("hidden", "🙈 不顯示", false)}
+        </div>
+        ${!canHoldWeapon ? `<div class="text-[10px] font-bold text-indigo-600">💡 僅原始造型可手拿喔！目前穿著主題造型，已自動切換為浮游展示。</div>` : `<div class="text-[10px] font-bold text-indigo-600">💡 手拿模式會把第 1 把武器拿在手上，第 2～3 把會在外側浮游喔！</div>`}
+      </div>
+      <div class="text-xs font-black text-indigo-800 px-1 pt-1">⚔️ 專屬武器（可同時開 1～3 把｜目前 ${wandCnt}/3）</div>
       ${weaponsList.map(renderShopCard).join("")}
       <div class="text-xs font-black text-pink-800 px-1 pt-2">🎀 飾品與共用頭飾</div>
       ${accsList.map(renderShopCard).join("")}
@@ -4756,6 +4775,25 @@ function openShopAndCottageModal() {
       openShopAndCottageModal();
     });
   }
+  document.querySelectorAll("[data-wpn-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mKey = btn.getAttribute("data-wpn-mode");
+      const hKey = btn.getAttribute("data-wpn-hero") || shopTab;
+      if (mKey === "held" && (state.activeSkin || "default") !== "default") {
+        SFX.hit();
+        showCottageBubble("僅原始造型可手拿喔！換回預設造型就能手拿武器 ✨");
+        return;
+      }
+      SFX.click();
+      if (!state.heroWeaponMode || typeof state.heroWeaponMode !== "object") {
+        state.heroWeaponMode = { purin: "held", pochacco: "held", cinnamon: "held" };
+      }
+      state.heroWeaponMode[hKey] = mKey;
+      saveState();
+      renderHUD();
+      openShopAndCottageModal();
+    });
+  });
   const unlockSignBtn = document.getElementById("btn-unlock-room-sign");
   if (unlockSignBtn) {
     unlockSignBtn.addEventListener("click", () => {

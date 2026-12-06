@@ -936,3 +936,41 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
   animation: pltFloatUp 1.05s ease-out forwards;
   z-index: 20;
 }
+
+/* v6.13.3: 英雄武器三態切換平滑過渡、手拿微擺與專屬浮游靈氣特效 */
+.wpn-layer {
+  transition: top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              width 0.35s ease,
+              transform 0.35s ease;
+  will-change: transform;
+}
+@keyframes heldWeaponSway {
+  0%, 100% { transform: rotate(var(--rot, 0deg)); }
+  50% { transform: rotate(calc(var(--rot, 0deg) + 2deg)); }
+}
+.wpn-held-layer {
+  animation: heldWeaponSway 2.8s ease-in-out infinite;
+}
+@keyframes floatWeaponPro {
+  0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-6px) rotate(calc(var(--rot, 0deg) + 3deg)); }
+}
+.anim-float-weapon-pro {
+  animation: floatWeaponPro 3.4s ease-in-out infinite;
+}
+.wpn-aura-purin {
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.78)) drop-shadow(0 2px 10px rgba(245, 158, 11, 0.42));
+}
+.wpn-aura-pochacco {
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.80)) drop-shadow(0 2px 10px rgba(14, 165, 233, 0.42));
+}
+.wpn-aura-cinnamon {
+  filter: drop-shadow(0 0 7px rgba(253, 224, 71, 0.82)) drop-shadow(0 2px 12px rgba(186, 230, 253, 0.58));
+}
+@media (prefers-reduced-motion: reduce) {
+  .wpn-held-layer, .anim-float-weapon-pro {
+    animation: none !important;
+    transform: rotate(var(--rot, 0deg));
+  }
+}

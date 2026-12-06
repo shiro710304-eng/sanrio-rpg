@@ -88,28 +88,51 @@ function isSlotAvoidedBySkin(heroId, slot, skinKey) {
   return Array.isArray(list) && list.includes(slot);
 }
 
-// 縮小浮游武器安全弧線座標（z-index:2 在角色身後不遮臉，依 1 / 2 / 3 把自動分布）
+// v6.13.3: 英雄三態武器顯示模式（held 手拿 / float 浮游 / hidden 不顯示）與無武器純淨立繪對照
+const DEFAULT_WEAPON_MODES = { purin: "held", pochacco: "held", cinnamon: "held" };
+const HERO_CLEAN_BASE_IMGS = {
+  purin: "assets/purin_clean.webp?v=6.13.3",
+  pochacco: "assets/pochacco_clean.webp?v=6.13.3",
+  cinnamon: "assets/cinnamon_clean.webp?v=6.13.3"
+};
+
+function getHeroWeaponMode(heroId, skinKey = null) {
+  const sk = skinKey || (state && state.activeSkin) || "default";
+  const raw = (state && state.heroWeaponMode && state.heroWeaponMode[heroId]) || DEFAULT_WEAPON_MODES[heroId] || "held";
+  const valid = (raw === "held" || raw === "float" || raw === "hidden") ? raw : "held";
+  // 僅原始造型允許「手拿」，切換主題造型自動降級為「浮游」避免手位重疊
+  if (valid === "held" && sk !== "default") return "float";
+  return valid;
+}
+
+// 原始造型專屬「手拿」百分比錨點（z-index:7 蓋於角色手部之上，全尺寸容器等比縮放不裁切）
+function getHeldWeaponAnchorStyle(heroId) {
+  if (heroId === "pochacco") return { top: 52, left: 64, width: 34, rot: 8, origin: "50% 50%" };
+  if (heroId === "cinnamon") return { top: 20, left: 52, width: 42, rot: 30, origin: "25% 85%" };
+  return { top: 18, left: -2, width: 34, rot: -18, origin: "50% 88%" };
+}
+
+// v6.13.3: 外圈浮游武器安全百分比弧線（z-index:6 清晰漂浮於外側不遮臉，依 1 / 2 / 3 把自動分布）
 function getFloatWeaponArcStyle(heroId, idx, total) {
-  const sideRight = (heroId !== "purin");
   if (total <= 1) {
-    return sideRight
-      ? { top: 4, left: 74, width: 30, rot: 12, delay: 0 }
-      : { top: 4, left: -6, width: 30, rot: -16, delay: 0 };
+    if (heroId === "pochacco") return { top: 32, left: 78, width: 34, rot: 10, delay: -1.7 };
+    if (heroId === "cinnamon") return { top: -8, left: 76, width: 36, rot: 22, delay: -0.9 };
+    return { top: 2, left: -14, width: 34, rot: -16, delay: 0 };
   }
   if (total === 2) {
     return idx === 0
-      ? { top: 6, left: -8, width: 27, rot: -16, delay: 0 }
-      : { top: 6, left: 79, width: 27, rot: 14, delay: 0.7 };
+      ? { top: 4, left: -15, width: 30, rot: -18, delay: 0 }
+      : { top: 4, left: 84, width: 30, rot: 16, delay: -1.3 };
   }
-  // total === 3: 背光三聖器扇形星陣（布丁狗專屬高拱避開圓頭，其餘雙犬維持標準弧線）
+  // total === 3: 外圈三聖器扇形星陣（布丁狗專屬高拱避開圓頭，其餘雙犬維持標準弧線）
   if (heroId === "purin") {
-    if (idx === 0) return { top: 6, left: -12, width: 25, rot: -22, delay: 0 };
-    if (idx === 1) return { top: -18, left: 37.5, width: 24, rot: 0, delay: 0.55 };
-    return { top: 6, left: 85, width: 25, rot: 20, delay: 1.1 };
+    if (idx === 0) return { top: 6, left: -16, width: 27, rot: -22, delay: 0 };
+    if (idx === 1) return { top: -20, left: 36.5, width: 26, rot: 0, delay: -0.9 };
+    return { top: 6, left: 88, width: 27, rot: 20, delay: -1.8 };
   }
-  if (idx === 0) return { top: 10, left: -9, width: 25, rot: -20, delay: 0 };
-  if (idx === 1) return { top: -6, left: 37.5, width: 24, rot: 0, delay: 0.55 };
-  return { top: 10, left: 82, width: 25, rot: 18, delay: 1.1 };
+  if (idx === 0) return { top: 10, left: -15, width: 27, rot: -20, delay: 0 };
+  if (idx === 1) return { top: -10, left: 36.5, width: 26, rot: 0, delay: -0.9 };
+  return { top: 10, left: 87, width: 27, rot: 18, delay: -1.8 };
 }
 
 function getEquipStyle(heroId, itemId, skinKey = null) {
@@ -179,12 +202,22 @@ function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
   }
   const maxWands = (opts && opts.mode === "partner") ? 1 : 3;
   const shownWands = activeWands.slice(0, maxWands);
-  const floatWandsHtml = shownWands.map((wid, idx) => {
+  const wpnModeRaw = getHeroWeaponMode(heroId, activeSk);
+  // 預覽單一武器時若目前為「不顯示」，暫以「浮游」呈現方便檢視
+  const effectiveWpnMode = (prevWandId && wpnModeRaw === "hidden") ? "float" : wpnModeRaw;
+  const useCleanBase = (activeSk === "default") && !!HERO_CLEAN_BASE_IMGS[heroId] && (effectiveWpnMode === "hidden" || shownWands.length > 0);
+  const resolvedBaseImg = useCleanBase ? HERO_CLEAN_BASE_IMGS[heroId] : skinBaseImg;
+  const auraCls = `wpn-aura-${heroId}`;
+  const weaponsHtml = (effectiveWpnMode === "hidden") ? "" : shownWands.map((wid, idx) => {
     const it = SHOP_ITEMS.find(x => x.id === wid);
     if (!it) return "";
-    const arc = getFloatWeaponArcStyle(heroId, idx, shownWands.length);
     const isP = prevWandId === wid;
-    return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${arc.top}%; left:${arc.left}%; width:${arc.width}%; z-index:2; --rot:${arc.rot}deg; animation-delay:${arc.delay}s;" class="object-contain sprite-cutout pointer-events-none anim-float-weapon ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
+    if (effectiveWpnMode === "held" && idx === 0) {
+      const held = getHeldWeaponAnchorStyle(heroId);
+      return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${held.top}%; left:${held.left}%; width:${held.width}%; z-index:7; --rot:${held.rot}deg; transform-origin:${held.origin};" class="object-contain sprite-cutout pointer-events-none wpn-layer wpn-held-layer ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
+    }
+    const arc = getFloatWeaponArcStyle(heroId, idx, shownWands.length);
+    return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${arc.top}%; left:${arc.left}%; width:${arc.width}%; z-index:6; --rot:${arc.rot}deg; animation-delay:${arc.delay}s;" class="object-contain sprite-cutout pointer-events-none wpn-layer anim-float-weapon-pro ${auraCls} ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
   }).join("");
   const makeLayer = (slot) => {
     const iid = active[slot];
@@ -197,8 +230,8 @@ function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
   };
   return `
     ${makeLayer("wings")}
-    ${floatWandsHtml}
-    <img referrerpolicy="no-referrer" src="${skinBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${heroObj.short}" />
+    <img referrerpolicy="no-referrer" src="${resolvedBaseImg}" style="position:relative; z-index:5;" class="w-full h-full object-contain sprite-cutout" alt="${heroObj.short}" />
+    ${weaponsHtml}
     ${makeLayer("hat")}
     ${makeLayer("chest")}
   `;
@@ -342,6 +375,11 @@ function migrateSave(data) {
   if (!Array.isArray(merged.plantPassport.seen)) merged.plantPassport.seen = [];
   if (!Array.isArray(merged.plantPassport.wish)) merged.plantPassport.wish = [];
   if (!Array.isArray(merged.plantPassport.secretClicks)) merged.plantPassport.secretClicks = [];
+  if (!merged.heroWeaponMode || typeof merged.heroWeaponMode !== "object") merged.heroWeaponMode = { purin: "held", pochacco: "held", cinnamon: "held" };
+  ["purin", "pochacco", "cinnamon"].forEach(hk => {
+    const v = merged.heroWeaponMode[hk];
+    if (v !== "held" && v !== "float" && v !== "hidden") merged.heroWeaponMode[hk] = "held";
+  });
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.schemaVersion = SAVE_SCHEMA_VERSION;
