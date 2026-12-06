@@ -130,40 +130,55 @@ function getHeroWeaponMode(heroId, skinKey = null) {
   return valid;
 }
 
-// 原始造型專屬「手拿」百分比錨點（z-index:7 蓋於角色手部之上，全尺寸容器等比縮放不裁切）
+// v6.13.8: 原始造型專屬「手拿」百分比錨點（配合 object-bottom 校正大耳狗手部高度，z-index:7）
 function getHeldWeaponAnchorStyle(heroId) {
   if (heroId === "pochacco") return { top: 52, left: 64, width: 34, rot: 8, origin: "50% 50%" };
-  if (heroId === "cinnamon") return { top: 20, left: 52, width: 42, rot: 30, origin: "25% 85%" };
+  if (heroId === "cinnamon") return { top: 44, left: 50, width: 40, rot: 28, origin: "25% 85%" };
   return { top: 18, left: -2, width: 34, rot: -18, origin: "50% 88%" };
 }
 
-// v6.13.5: 外圈浮游武器安全百分比弧線（z-index:3 退至角色身後不戳頭/帽子，且外推拉開間距）
+// v6.13.8: 依 object-bottom 貼底座標精準校正三犬浮游高度（帕恰狗降至肩腰避開雙耳、大耳狗下修貼合身形）
 function getFloatWeaponArcStyle(heroId, idx, total, hasHeld = false) {
   if (total <= 1) {
-    // 若已手拿第 1 把，第 2 把浮游改放對側外側避免與手拿重疊
     if (hasHeld) {
-      if (heroId === "purin") return { top: 2, left: 88, width: 30, rot: 16, delay: -0.8 };
-      if (heroId === "pochacco") return { top: 6, left: -20, width: 30, rot: -16, delay: -1.4 };
-      return { top: -4, left: -20, width: 32, rot: -20, delay: -0.9 };
+      if (heroId === "purin") return { top: 18, left: 88, width: 30, rot: 16, delay: -0.8 };
+      if (heroId === "pochacco") return { top: 38, left: -20, width: 28, rot: -14, delay: -1.4 };
+      return { top: 24, left: -18, width: 30, rot: -20, delay: -0.9 };
     }
-    if (heroId === "pochacco") return { top: 26, left: 82, width: 32, rot: 10, delay: -1.7 };
-    if (heroId === "cinnamon") return { top: -10, left: 80, width: 34, rot: 22, delay: -0.9 };
-    return { top: 0, left: -20, width: 32, rot: -16, delay: 0 };
+    if (heroId === "pochacco") return { top: 38, left: 84, width: 30, rot: 10, delay: -1.7 };
+    if (heroId === "cinnamon") return { top: 24, left: 82, width: 32, rot: 22, delay: -0.9 };
+    return { top: 16, left: -20, width: 32, rot: -16, delay: 0 };
   }
   if (total === 2) {
+    if (heroId === "pochacco") {
+      return idx === 0
+        ? { top: 38, left: -22, width: 27, rot: -16, delay: 0 }
+        : { top: 34, left: 88, width: 27, rot: 14, delay: -1.3 };
+    }
+    if (heroId === "cinnamon") {
+      return idx === 0
+        ? { top: 24, left: -18, width: 27, rot: -22, delay: 0 }
+        : { top: 24, left: 86, width: 27, rot: 22, delay: -1.3 };
+    }
     return idx === 0
-      ? { top: -2, left: -23, width: 28, rot: -20, delay: 0 }
-      : { top: -2, left: 91, width: 28, rot: 18, delay: -1.3 };
+      ? { top: 14, left: -26, width: 28, rot: -20, delay: 0 }
+      : { top: 14, left: 90, width: 28, rot: 18, delay: -1.3 };
   }
-  // total === 3: 全浮游三聖器寬距高拱星陣（大幅拉高頂部避開貝雷帽／皇冠／毛髮）
+  // total === 3: 全浮游三聖器貼身均衡星陣（依三犬實際頭頂與肩腰高度分別定位）
   if (heroId === "purin") {
-    if (idx === 0) return { top: 6, left: -24, width: 25, rot: -24, delay: 0 };
-    if (idx === 1) return { top: -36, left: 37.5, width: 23, rot: 0, delay: -0.9 };
-    return { top: 6, left: 92, width: 25, rot: 22, delay: -1.8 };
+    if (idx === 0) return { top: 20, left: -22, width: 25, rot: -22, delay: 0 };
+    if (idx === 1) return { top: -30, left: 37.5, width: 23, rot: 0, delay: -0.9 };
+    return { top: 20, left: 90, width: 25, rot: 20, delay: -1.8 };
   }
-  if (idx === 0) return { top: 8, left: -22, width: 25, rot: -22, delay: 0 };
-  if (idx === 1) return { top: -28, left: 37.5, width: 23, rot: 0, delay: -0.9 };
-  return { top: 8, left: 90, width: 25, rot: 20, delay: -1.8 };
+  if (heroId === "pochacco") {
+    if (idx === 0) return { top: 42, left: -22, width: 25, rot: -18, delay: 0 };
+    if (idx === 1) return { top: -8, left: 38, width: 22, rot: 0, delay: -0.9 };
+    return { top: 42, left: 88, width: 25, rot: 16, delay: -1.8 };
+  }
+  // cinnamon (object-bottom 貼底後本體位於 30%～100%)
+  if (idx === 0) return { top: 30, left: -18, width: 25, rot: -24, delay: 0 };
+  if (idx === 1) return { top: -4, left: 37.5, width: 23, rot: 0, delay: -0.9 };
+  return { top: 30, left: 86, width: 25, rot: 24, delay: -1.8 };
 }
 
 function getEquipStyle(heroId, itemId, skinKey = null) {
