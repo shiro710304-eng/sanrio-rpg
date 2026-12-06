@@ -1860,12 +1860,6 @@ function openDailyModal(forcedTab = null) {
   let bannerRightHtml = "";
   if (curTab === "today") {
     if (doneCount >= 4) {
-      bannerLeftHtml = `
-        <div class="flex items-end -space-x-2 shrink-0">
-          <img src="${getAvatarUrl("purin")}" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow z-10" alt="布丁狗" />
-          ${state.cinnamonUnlocked ? `<img src="${getAvatarUrl("cinnamon")}" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow z-20 -translate-y-1" alt="大耳狗" />` : ""}
-          <img src="${getAvatarUrl("pochacco")}" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow z-10" alt="帕恰狗" />
-        </div>`;
       bannerRightHtml = `
         <div class="text-[11px] font-black text-amber-700">🎉 今日 4 個任務全制霸！</div>
         <div class="text-xs sm:text-sm font-black text-pink-700 leading-snug">哇！已累計答對 ${totalCorrectAll.toLocaleString()} 題！</div>
@@ -1885,7 +1879,6 @@ function openDailyModal(forcedTab = null) {
     const stampTip = leftTo5 === 0
       ? "下次蓋章就能帶走第 5 天 +100⭐ 驚喜禮！"
       : `累計不歸零！再集 ${leftTo5} 天領 +100⭐`;
-    bannerLeftHtml = `<img src="${getAvatarUrl("pochacco")}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow shrink-0" alt="帕恰狗" />`;
     bannerRightHtml = `
       <span class="inline-block px-2 py-0.5 rounded-full bg-violet-100 border border-violet-300 text-violet-800 text-[10px] font-black">${weeklyBuilt.themeBadge}</span>
       <div class="text-xs sm:text-sm font-black text-indigo-800 leading-snug mt-0.5">已累積 ${stampCount} 個乖寶寶印章！</div>
