@@ -137,27 +137,33 @@ function getHeldWeaponAnchorStyle(heroId) {
   return { top: 18, left: -2, width: 34, rot: -18, origin: "50% 88%" };
 }
 
-// v6.13.3: 外圈浮游武器安全百分比弧線（z-index:6 清晰漂浮於外側不遮臉，依 1 / 2 / 3 把自動分布）
-function getFloatWeaponArcStyle(heroId, idx, total) {
+// v6.13.5: 外圈浮游武器安全百分比弧線（z-index:3 退至角色身後不戳頭/帽子，且外推拉開間距）
+function getFloatWeaponArcStyle(heroId, idx, total, hasHeld = false) {
   if (total <= 1) {
-    if (heroId === "pochacco") return { top: 32, left: 78, width: 34, rot: 10, delay: -1.7 };
-    if (heroId === "cinnamon") return { top: -8, left: 76, width: 36, rot: 22, delay: -0.9 };
-    return { top: 2, left: -14, width: 34, rot: -16, delay: 0 };
+    // 若已手拿第 1 把，第 2 把浮游改放對側外側避免與手拿重疊
+    if (hasHeld) {
+      if (heroId === "purin") return { top: 2, left: 88, width: 30, rot: 16, delay: -0.8 };
+      if (heroId === "pochacco") return { top: 6, left: -20, width: 30, rot: -16, delay: -1.4 };
+      return { top: -4, left: -20, width: 32, rot: -20, delay: -0.9 };
+    }
+    if (heroId === "pochacco") return { top: 26, left: 82, width: 32, rot: 10, delay: -1.7 };
+    if (heroId === "cinnamon") return { top: -10, left: 80, width: 34, rot: 22, delay: -0.9 };
+    return { top: 0, left: -20, width: 32, rot: -16, delay: 0 };
   }
   if (total === 2) {
     return idx === 0
-      ? { top: 4, left: -15, width: 30, rot: -18, delay: 0 }
-      : { top: 4, left: 84, width: 30, rot: 16, delay: -1.3 };
+      ? { top: -2, left: -23, width: 28, rot: -20, delay: 0 }
+      : { top: -2, left: 91, width: 28, rot: 18, delay: -1.3 };
   }
-  // total === 3: 外圈三聖器扇形星陣（布丁狗專屬高拱避開圓頭，其餘雙犬維持標準弧線）
+  // total === 3: 全浮游三聖器寬距高拱星陣（大幅拉高頂部避開貝雷帽／皇冠／毛髮）
   if (heroId === "purin") {
-    if (idx === 0) return { top: 6, left: -16, width: 27, rot: -22, delay: 0 };
-    if (idx === 1) return { top: -20, left: 36.5, width: 26, rot: 0, delay: -0.9 };
-    return { top: 6, left: 88, width: 27, rot: 20, delay: -1.8 };
+    if (idx === 0) return { top: 6, left: -24, width: 25, rot: -24, delay: 0 };
+    if (idx === 1) return { top: -36, left: 37.5, width: 23, rot: 0, delay: -0.9 };
+    return { top: 6, left: 92, width: 25, rot: 22, delay: -1.8 };
   }
-  if (idx === 0) return { top: 10, left: -15, width: 27, rot: -20, delay: 0 };
-  if (idx === 1) return { top: -10, left: 36.5, width: 26, rot: 0, delay: -0.9 };
-  return { top: 10, left: 87, width: 27, rot: 18, delay: -1.8 };
+  if (idx === 0) return { top: 8, left: -22, width: 25, rot: -22, delay: 0 };
+  if (idx === 1) return { top: -28, left: 37.5, width: 23, rot: 0, delay: -0.9 };
+  return { top: 8, left: 90, width: 25, rot: 20, delay: -1.8 };
 }
 
 function getEquipStyle(heroId, itemId, skinKey = null) {
@@ -243,8 +249,11 @@ function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
       const held = getHeldWeaponAnchorStyle(heroId);
       return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${held.top}%; left:${held.left}%; width:${held.width}%; z-index:7; --rot:${held.rot}deg; transform-origin:${held.origin};" class="object-contain sprite-cutout pointer-events-none wpn-layer wpn-held-layer ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
     }
-    const arc = getFloatWeaponArcStyle(heroId, idx, shownWands.length);
-    return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${arc.top}%; left:${arc.left}%; width:${arc.width}%; z-index:6; --rot:${arc.rot}deg; animation-delay:${arc.delay}s;" class="object-contain sprite-cutout pointer-events-none wpn-layer anim-float-weapon-pro ${auraCls} ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
+    const isHeldMode = (effectiveWpnMode === "held");
+    const floatIdx = isHeldMode ? (idx - 1) : idx;
+    const floatTotal = isHeldMode ? Math.max(1, shownWands.length - 1) : shownWands.length;
+    const arc = getFloatWeaponArcStyle(heroId, floatIdx, floatTotal, isHeldMode);
+    return `<img referrerpolicy="no-referrer" src="${it.img}" style="position:absolute; top:${arc.top}%; left:${arc.left}%; width:${arc.width}%; z-index:3; --rot:${arc.rot}deg; animation-delay:${arc.delay}s;" class="object-contain sprite-cutout pointer-events-none wpn-layer anim-float-weapon-pro ${auraCls} ${isP ? "preview-glow" : ""}" alt="${it.name}" />`;
   }).join("");
   const makeLayer = (slot) => {
     const iid = active[slot];
