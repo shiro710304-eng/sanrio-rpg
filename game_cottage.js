@@ -1531,7 +1531,8 @@ function ensureDaily() {
       weekKey: wk, correctCnt: 0, subjects: [], modes: [], activeDays: [], claimed: [],
       dailyTasksDone: 0, petInteract: 0, eggProgress: 0, perfectClears: 0,
       purifyCnt: 0, combo3Cnt: 0, specialPlays: 0, themeSeed: 0, themeRerolled: false,
-      parentMailSent: false
+      parentMailSent: false,
+      parentQuestClaimed: false
     };
   } else {
     ["subjects","modes","activeDays","claimed"].forEach(k => {
@@ -1542,6 +1543,7 @@ function ensureDaily() {
     });
     if (typeof state.weekly.themeRerolled !== "boolean") state.weekly.themeRerolled = false;
     if (typeof state.weekly.parentMailSent !== "boolean") state.weekly.parentMailSent = false;
+    if (typeof state.weekly.parentQuestClaimed !== "boolean") state.weekly.parentQuestClaimed = false;
   }
 }
 
@@ -3942,10 +3944,10 @@ function openShopAndCottageModal() {
             ${placedHtml}
             ${miniPetsStageHtml}
             ${weatherOverlayHtml}
-            <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🪧</button>
-            <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">🔮</button>
-            <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : "📷"}</button>
-            <button id="btn-cottage-mailbox" title="小夥伴的小信箱" aria-label="小信箱" class="cottage-corner-icon absolute bottom-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}">📬${(() => { const _mc = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0; return _mc > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow animate-bounce">${_mc}</span>` : ""; })()}</button>
+            <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_chalkboard.webp" alt="留言板" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🪧'" /></button>
+            <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_weather.webp" alt="天氣球" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🔮'" /></button>
+            <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : `<img src="./assets/images/icon_cottage_polaroid.webp" alt="拍立得" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📷'" />`}</button>
+            <button id="btn-cottage-mailbox" title="小夥伴的小信箱" aria-label="小信箱" class="cottage-corner-icon absolute bottom-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_mailbox.webp" alt="小信箱" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📬'" />${(() => { const _mc = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0; return _mc > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow animate-bounce">${_mc}</span>` : ""; })()}</button>
             <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /></button>
           <div id="cottage-pet-lead" data-hero-id="${leadId}" class="cottage-walker pet-draggable absolute w-[22%] aspect-square" style="left:${cottagePos.lead.left}%; bottom:${cottagePos.lead.bottom}%; z-index:${calcDepthZ(cottagePos.lead.bottom)};">
             <div class="pet-inner relative w-full h-full" style="transform:scaleX(${cottagePos.lead.face});">
@@ -5184,6 +5186,9 @@ function pushMailboxItem(raw) {
     giftRevealed: raw.giftRevealed ? String(raw.giftRevealed) : "",
     postcard: raw.postcard && typeof raw.postcard === "object" ? raw.postcard : null,
     fromAddr: raw.fromAddr ? normalizeMailAddr(raw.fromAddr) : "",
+    questType: raw.questType ? String(raw.questType) : "",
+    questSubject: raw.questSubject ? String(raw.questSubject) : "",
+    questDone: !!raw.questDone,
     claimed: false,
     claimedAt: 0,
     pinned: !!raw.pinned,
@@ -5240,7 +5245,7 @@ function claimMailboxItems(targetIds = null) {
   try {
     ensureMailbox();
     const idSet = Array.isArray(targetIds) ? new Set(targetIds) : null;
-    const targets = state.mailbox.filter(m => m && !m.claimed && (!idSet || idSet.has(m.id)));
+    const targets = state.mailbox.filter(m => m && !m.claimed && !(m.category === "quest" && !m.questDone) && (!idSet || idSet.has(m.id)));
     if (targets.length === 0) return { count: 0, stars: 0, exp: 0, eggStep: 0, bond: 0, giftNotes: [] };
     let totalStars = 0, totalExp = 0, totalEgg = 0, totalBond = 0;
     const giftNotes = [];
@@ -5249,9 +5254,20 @@ function claimMailboxItems(targetIds = null) {
       m.claimed = true;
       m.claimedAt = now;
       const rw = m.rewards || {};
-      totalStars += Math.max(0, Number(rw.stars || 0) || 0);
-      totalExp += Math.max(0, Number(rw.exp || 0) || 0);
-      totalEgg += Math.max(0, Number(rw.eggStep || 0) || 0);
+      if (m.category === "quest") {
+        if (state.weekly && state.weekly.parentQuestClaimed) {
+          m.rewards = { stars: 0, exp: 0, eggStep: 0, items: [] };
+        } else {
+          totalStars += Math.max(0, Number(rw.stars || 0) || 0);
+          totalExp += Math.max(0, Number(rw.exp || 0) || 0);
+          totalEgg += Math.max(0, Number(rw.eggStep || 0) || 0);
+          if (state.weekly && (rw.stars > 0 || rw.eggStep > 0)) state.weekly.parentQuestClaimed = true;
+        }
+      } else {
+        totalStars += Math.max(0, Number(rw.stars || 0) || 0);
+        totalExp += Math.max(0, Number(rw.exp || 0) || 0);
+        totalEgg += Math.max(0, Number(rw.eggStep || 0) || 0);
+      }
       if (m.giftBox && !m.giftRevealed) {
         const bonus = rollParentGiftBoxBonus();
         totalStars += bonus.stars;
@@ -5283,6 +5299,91 @@ function claimMailboxItems(targetIds = null) {
   } finally {
     _mailboxClaimLock = false;
   }
+}
+
+// v6.12.1: 家長一鍵派發「小夥伴任務便條」到孩子的小信箱（每週最多領 1 次 +40⭐・🥚+1）
+function dispatchCompanionStudyQuest(type, subject = "") {
+  if (!state) return { ok: false, reason: "no_state" };
+  if (typeof ensureDaily === "function") ensureDaily();
+  ensureMailbox();
+  const qType = type === "exam" ? "exam" : "alarm";
+  const qSubj = qType === "exam" ? String(subject || "國語").trim() : "";
+  const alreadyActive = state.mailbox.some(m =>
+    m && !m.claimed && m.category === "quest" && m.questType === qType && (qType !== "exam" || m.questSubject === qSubj)
+  );
+  if (alreadyActive) return { ok: false, reason: "already_active" };
+
+  const companions = [
+    {
+      sender: "布丁狗 🍮",
+      alarmBody: "小主人～我幫你把之前還沒記熟的題目放進記憶小鬧鐘囉！陪我一起去複習一次，走完我就把藏好的小謝禮送給你～",
+      examBody: `小主人～今天想邀請你陪我一起去挑戰「${qSubj}」考前卷！不用緊張，陪我一起練完一次，我就把偷偷準備的小謝禮送給你喔～`
+    },
+    {
+      sender: "帕恰狗 🐾",
+      alarmBody: "小主人！我剛剛整理好記憶小鬧鐘了，要不要陪我去把錯題再跑一次？完成後我們一起領小謝禮慶祝吧！",
+      examBody: `小主人！要不要跟我一起去星光考前大挑戰暖身一下「${qSubj}」？輕鬆練完一次就有小謝禮可以領喔！`
+    }
+  ];
+  if (state.cinnamorollUnlocked) {
+    companions.push({
+      sender: "{{CIN_ZH}} ☁️",
+      alarmBody: "小主人～我帶著記憶小鬧鐘飛來找你囉！陪我輕鬆複習一次錯題，完成後有軟綿綿的小謝禮要送給你喔～",
+      examBody: `小主人～想邀請你陪我一起去看看「${qSubj}」考前卷！按照自己的節奏走完一次，我就把小謝禮交給你喔～`
+    });
+  }
+  const picked = companions[Math.floor(Math.random() * companions.length)];
+  const alreadyClaimedThisWeek = !!(state.weekly && state.weekly.parentQuestClaimed);
+  const wkKey = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : "wk");
+  const rewards = alreadyClaimedThisWeek
+    ? { stars: 0, exp: 0, eggStep: 0 }
+    : { stars: 40, exp: 0, eggStep: 1 };
+  const title = qType === "alarm"
+    ? "📝 小夥伴邀請便條・一起複習錯題"
+    : `📝 小夥伴邀請便條・挑戰【${qSubj}】考前卷`;
+  const baseBody = qType === "alarm" ? picked.alarmBody : picked.examBody;
+  const body = alreadyClaimedThisWeek ? `${baseBody}（本週謝禮已領過，這次是小夥伴的純加油便條喔！）` : baseBody;
+
+  const ok = pushMailboxItem({
+    id: `companion_quest_${wkKey}_${qType}_${Date.now()}`,
+    category: "quest",
+    sender: picked.sender,
+    title,
+    body,
+    rewards,
+    questType: qType,
+    questSubject: qSubj,
+    questDone: false
+  });
+  if (!ok) return { ok: false, reason: "push_failed" };
+  saveState();
+  if (typeof renderHUD === "function") renderHUD();
+  if (isCloudMailEnabled() && typeof pushToCloud === "function") {
+    pushToCloud(true).catch(() => {});
+  }
+  return { ok: true, sender: resolveMailboxText(picked.sender), hasReward: !alreadyClaimedThisWeek };
+}
+
+function markCompanionQuestDone(type, subject = "") {
+  if (!state || !Array.isArray(state.mailbox)) return 0;
+  const qType = type === "exam" ? "exam" : "alarm";
+  const qSubj = String(subject || "").trim();
+  let updated = 0;
+  state.mailbox.forEach(m => {
+    if (!m || m.claimed || m.category !== "quest" || m.questDone) return;
+    if (m.questType !== qType) return;
+    if (qType === "exam" && m.questSubject && qSubj && m.questSubject !== qSubj) return;
+    m.questDone = true;
+    updated += 1;
+  });
+  if (updated > 0) {
+    saveState();
+    if (typeof renderHUD === "function") renderHUD();
+    if (isCloudMailEnabled() && typeof pushToCloud === "function") {
+      pushToCloud(true).catch(() => {});
+    }
+  }
+  return updated;
 }
 
 function toggleMailboxPin(mailId) {
@@ -5559,6 +5660,7 @@ function openMailboxModal(opts = {}) {
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
   const list = ensureMailbox();
   const unreadCnt = list.filter(m => !m.claimed).length;
+  const claimableCnt = list.filter(m => !m.claimed && !(m.category === "quest" && !m.questDone)).length;
   const pinnedCnt = list.filter(m => m.pinned).length;
   const cloudOn = isCloudMailEnabled();
   const myAddrFmt = cloudOn ? formatMailAddr(ensureMailAddr()) : "";
@@ -5608,12 +5710,17 @@ function openMailboxModal(opts = {}) {
   ` : list.map(m => {
     const rw = m.rewards || {};
     const hasReward = m.giftBox || (rw.stars > 0 || rw.exp > 0 || rw.eggStep > 0);
+    const isQuest = m.category === "quest";
     const cardCls = m.claimed
       ? "bg-stone-50/90 border-stone-200"
-      : (m.category === "parent"
-        ? "bg-gradient-to-r from-rose-50 via-amber-50 to-pink-50 border-rose-300 shadow-sm"
-        : "bg-gradient-to-r from-amber-50 via-pink-50 to-white border-amber-300 shadow-sm");
-    const envIcon = m.claimed ? "📩" : (m.giftBox ? "🎁" : (m.postcard ? "📸" : "💌"));
+      : (isQuest
+        ? (m.questDone
+          ? "bg-gradient-to-r from-emerald-50 via-amber-50 to-pink-50 border-emerald-400 shadow-sm"
+          : "bg-gradient-to-r from-yellow-50 via-amber-50 to-pink-50 border-amber-400 border-dashed shadow-sm")
+        : (m.category === "parent"
+          ? "bg-gradient-to-r from-rose-50 via-amber-50 to-pink-50 border-rose-300 shadow-sm"
+          : "bg-gradient-to-r from-amber-50 via-pink-50 to-white border-amber-300 shadow-sm"));
+    const envIcon = m.claimed ? "📩" : (isQuest ? (m.questDone ? "🎉" : "📝") : (m.giftBox ? "🎁" : (m.postcard ? "📸" : "💌")));
     return `
       <div class="p-3 rounded-2xl border-2 ${cardCls} space-y-2">
         <div class="flex items-center justify-between gap-2">
@@ -5638,11 +5745,15 @@ function openMailboxModal(opts = {}) {
               <button type="button" data-mail-reply="${escapeHtmlSafe(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
               <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
             ` : ""}
-            ${!m.claimed ? `
-              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs font-black shadow-xs">
-                ${m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀")}
+            ${!m.claimed ? (isQuest && !m.questDone ? `
+              <button type="button" data-mail-quest-go="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs">
+                ✨ 陪小夥伴出發！
               </button>
-            ` : `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>`}
+            ` : `
+              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full ${isQuest ? "bg-gradient-to-r from-emerald-500 to-amber-500 animate-pulse" : "bg-gradient-to-r from-amber-400 to-pink-500"} text-white text-xs font-black shadow-xs">
+                ${isQuest ? (hasReward ? "🎁 領取小夥伴謝禮" : "✨ 完成打勾") : (m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀"))}
+              </button>
+            `) : `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>`}
           </div>
         </div>
       </div>
@@ -5657,7 +5768,7 @@ function openMailboxModal(opts = {}) {
           ${unreadCnt > 0 ? `✨ 有 ${unreadCnt} 封新信等你拆開！` : "🌸 所有信件都收好囉"}
           <div class="text-[11px] font-bold text-stone-500">⭐ 紀念收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS}・未收藏已領信 14 天後自動整理</div>
         </div>
-        ${unreadCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-white text-xs font-black shadow">🎁 全部領取</button>` : ""}
+        ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-white text-xs font-black shadow">🎁 全部領取</button>` : ""}
       </div>
       <div id="mailbox-toast" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black text-center"></div>
       <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
@@ -5740,6 +5851,21 @@ function openMailboxModal(opts = {}) {
       }
     });
   }
+
+  document.querySelectorAll("[data-mail-quest-go]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const mid = btn.getAttribute("data-mail-quest-go");
+      const item = list.find(x => x && x.id === mid);
+      if (!item) return;
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      if (item.questType === "exam") {
+        if (typeof openStarlightExamModal === "function") openStarlightExamModal(item.questSubject || null);
+      } else {
+        if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal();
+      }
+    });
+  });
 
   document.querySelectorAll("[data-mail-claim]").forEach(btn => {
     btn.addEventListener("click", () => {

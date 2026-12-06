@@ -183,6 +183,8 @@ function openRadarAndBackupModal() {
 
   const bestSubj = [...rates].filter(r => r.tot >= 3).sort((a, b) => b.acc - a.acc)[0];
   const leastSubj = [...rates].sort((a, b) => a.tot - b.tot)[0];
+  const _answeredRates = rates.filter(r => r.tot > 0);
+  const studentWeakSubj = (_answeredRates.length ? [..._answeredRates].sort((a, b) => a.acc - b.acc)[0] : leastSubj).subj;
   const capR = getActiveCaptainVisual();
   const todayKey = (typeof getTodayDateStr === "function") ? getTodayDateStr() : "2026-12-03";
   const dayNum = Number(String(todayKey).replace(/\D/g, "")) || 1;
@@ -322,9 +324,12 @@ function openRadarAndBackupModal() {
       </div>
 
       <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-2">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
           <div class="text-xs sm:text-sm font-black text-amber-900">🎯 下次可以再熟練的主題</div>
-          ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">⏰ 記憶小鬧鐘 (${typeof getDueWrongEntries === "function" ? getDueWrongEntries().length : wrongCnt}/${wrongCnt})</button>` : ""}
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">⏰ 記憶小鬧鐘 (${typeof getDueWrongEntries === "function" ? getDueWrongEntries().length : wrongCnt}/${wrongCnt})</button>` : ""}
+            <button id="btn-radar-exam" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black whitespace-nowrap">🎯 練【${studentWeakSubj}】考前卷</button>
+          </div>
         </div>
         <div class="space-y-1.5">${weakHtml}</div>
       </div>
@@ -361,6 +366,14 @@ function openRadarAndBackupModal() {
       }
       if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
       openRadarAndBackupModal();
+    });
+  }
+
+  const btnRadarExam = document.getElementById("btn-radar-exam");
+  if (btnRadarExam) {
+    btnRadarExam.addEventListener("click", () => {
+      SFX.click();
+      if (typeof openStarlightExamModal === "function") openStarlightExamModal(studentWeakSubj);
     });
   }
 
@@ -8429,8 +8442,10 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
       confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 } });
     }
 
+    const _alarmQuestDone = (total > 0 && typeof markCompanionQuestDone === "function") ? markCompanionQuestDone("alarm") : 0;
     showModal("🎉 記憶小鬧鐘・複習結算", `
       <div class="space-y-3.5 text-center">
+        ${_alarmQuestDone > 0 ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-amber-50 border-2 border-emerald-300 text-xs font-black text-emerald-900">📝 小信箱裡的小夥伴任務便條已完成！記得回小屋小信箱領取小夥伴謝禮喔！</div>` : ""}
         <div class="text-4xl">${acc === 100 ? "🏆" : acc >= 70 ? "🌟" : "💪"}</div>
         <div class="text-base font-black text-purple-950">本輪完成 ${total} 題・答對 ${qState.correct} 題（${acc}%）</div>
         <div class="grid grid-cols-3 gap-2">
@@ -8901,8 +8916,10 @@ function runStarlightExam(config) {
 
     const wrongCnt = ex.wrongItems.length;
 
+    const _examQuestDone = (total > 0 && typeof markCompanionQuestDone === "function") ? markCompanionQuestDone("exam", ex.subj) : 0;
     showModal(`📊 【${ex.subj}】星光診斷成績單`, `
       <div class="space-y-3">
+        ${_examQuestDone > 0 ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-amber-50 border-2 border-emerald-300 text-xs font-black text-emerald-900 text-center">📝 小信箱裡的小夥伴任務便條已完成！記得回小屋小信箱領取小夥伴謝禮喔！</div>` : ""}
         <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300 text-center space-y-1">
           <div class="text-xs font-black text-amber-800">${ex.isRetry ? "🔁 錯題重練成果" : "🎯 星光考前大挑戰"}</div>
           <div class="text-4xl font-black ${score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-rose-600"}">${score} <span class="text-base">分</span></div>
@@ -9131,9 +9148,18 @@ function openParentCenterModal(activeTab = "weekly") {
           <span class="text-[11px] font-black text-rose-700">到期錯題 ${dueCnt} 題</span>
         </div>
         ${weakHtml}
-        <div class="grid grid-cols-2 gap-2 pt-0.5">
-          <button id="btn-pr-go-alarm" type="button" class="sanrio-btn py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs">⏰ 複習到期錯題</button>
-          <button id="btn-pr-go-exam" type="button" class="sanrio-btn py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs">🎯 練【${weakestSubj}】考前卷</button>
+        <div class="text-[11px] font-bold text-rose-800">💡 派小夥伴把溫柔任務便條放進孩子的小信箱，孩子自己完成就能領 <strong class="text-amber-800">+40⭐・🥚+1</strong>（每週限領 1 次）！</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+          <button id="btn-pr-dispatch-alarm" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子複習錯題</button>
+          <button id="btn-pr-dispatch-exam" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子練【${weakestSubj}】考前卷</button>
+        </div>
+        <div id="pr-quest-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
+        <div class="pt-1 border-t border-rose-200/70 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+          <span class="font-bold text-stone-500">親子共學在旁直接開：</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-pr-go-alarm" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-black text-[11px]">⏰ 記憶小鬧鐘</button>
+            <button id="btn-pr-go-exam" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-black text-[11px]">🎯 【${weakestSubj}】考前卷</button>
+          </div>
         </div>
       </div>
 
@@ -9289,6 +9315,28 @@ function openParentCenterModal(activeTab = "weekly") {
   });
 
   if (activeTab === "weekly") {
+    const questMsgEl = document.getElementById("pr-quest-msg");
+    const bindDispatch = (btnId, qType, qSubj) => {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        SFX.win();
+        const res = (typeof dispatchCompanionStudyQuest === "function") ? dispatchCompanionStudyQuest(qType, qSubj) : { ok: false };
+        if (!questMsgEl) return;
+        if (res.ok) {
+          questMsgEl.className = "text-xs font-black text-emerald-700 min-h-[14px]";
+          questMsgEl.textContent = res.hasReward
+            ? `✅ ${res.sender} 已把任務便條放進小屋小信箱！孩子完成即可領 +40⭐・🥚+1`
+            : `✅ ${res.sender} 已把加油任務便條放進小屋小信箱囉！（本週謝禮已領過）`;
+        } else if (res.reason === "already_active") {
+          questMsgEl.className = "text-xs font-black text-amber-700 min-h-[14px]";
+          questMsgEl.textContent = "📬 小信箱裡已經有這張進行中的任務便條囉，等孩子去完成吧！";
+        }
+      });
+    };
+    bindDispatch("btn-pr-dispatch-alarm", "alarm", "");
+    bindDispatch("btn-pr-dispatch-exam", "exam", weakestSubj);
+
     const goAlarm = document.getElementById("btn-pr-go-alarm");
     if (goAlarm) goAlarm.addEventListener("click", () => { SFX.click(); if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); });
     const goExam = document.getElementById("btn-pr-go-exam");
