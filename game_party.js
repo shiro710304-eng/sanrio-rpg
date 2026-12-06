@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.8.1)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.9.0)
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
@@ -205,8 +205,13 @@ function bindSaveWrongsBtn(wrongList) {
     if (!Array.isArray(state.wrongBank)) state.wrongBank = [];
     let added = 0;
     wrongList.forEach(w => {
-      if (!state.wrongBank.some(x => x.q === w.q)) {
+      const existed = state.wrongBank.some(x => x && x.q === w.q);
+      if (typeof addOrUpdateWrongBankEntry === "function") {
+        addOrUpdateWrongBankEntry({ subject: w.subject || "綜合", tag: w.tag || "雙人錯題", q: w.q, opts: w.opts, ans: w.ans, exp: w.explain || w.exp || "", hint: w.hint || "" }, w.subject || "綜合");
+        if (!existed) added += 1;
+      } else if (!existed) {
         state.wrongBank.push({ subject: w.subject || "綜合", tag: w.tag || "雙人錯題", q: w.q, opts: w.opts, ans: w.ans, hint: w.hint || "", explain: w.explain || "" });
+        if (state.wrongBank.length > 60) state.wrongBank = state.wrongBank.slice(0, 60);
         added += 1;
       }
     });
@@ -344,7 +349,7 @@ function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p
       </div>
       ${shieldActive ? `
         <div class="mt-1 p-2 rounded-xl bg-white/90 border border-sky-300 text-center text-[11px] font-black text-sky-900 space-y-0.5">
-          <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾爆擊 -${safeMax >= 2000 ? 350 : 300} HP！）</div>
+          <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾爆擊 -350 HP！）</div>
           <div>${escapeHtmlSafe(p1Label)}：${p1Hit ? '✅ 已破盾' : '⚔️ 待擊破'} ｜ ${escapeHtmlSafe(p2Label)}：${p2Hit ? '✅ 已破盾' : '⚔️ 待擊破'}</div>
         </div>
       ` : `
@@ -618,7 +623,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
   };
   document.getElementById("btn-ol-join").addEventListener("click", doJoin);
   const joinIn = document.getElementById("ol-join-code");
-  if (joinIn) joinIn.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin(); });
+  if (joinIn) joinIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) doJoin(); });
 }
 
 // =========================================================================
@@ -1181,9 +1186,9 @@ function handleCoopAnswer(player, idx) {
           SFX.bossCrit();
           coop.bossShieldActive = false;
           coop.bossShieldDone = true;
-          coop.bossHp = Math.max(0, coop.bossHp - 300);
-          coop.bossLastHit = { dmg: 300, isBreak: true, label: "🛡️ 破盾 -300!!", ts: Date.now() };
-          msg = `💥 雙人聯手擊碎水晶護盾！爆擊 -300 HP！`;
+          coop.bossHp = Math.max(0, coop.bossHp - 350);
+          coop.bossLastHit = { dmg: 350, isBreak: true, label: "🛡️ 破盾 -350!!", ts: Date.now() };
+          msg = `💥 雙人聯手擊碎水晶護盾！爆擊 -350 HP！`;
         } else {
           SFX.attack();
           coop.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
@@ -1950,7 +1955,7 @@ function bindMiniChatBox(code, role, initialChat) {
   const sBtn = document.getElementById("btn-ol-chat-send");
   if (sBtn) sBtn.addEventListener("click", sendNow);
   const inp = document.getElementById("ol-chat-input");
-  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sendNow(); });
+  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) sendNow(); });
   document.querySelectorAll(".ol-qchat-btn").forEach(b => b.addEventListener("click", () => {
     sendTextSafe(b.dataset.qchat);
   }));

@@ -1657,7 +1657,8 @@ function buildTodayDailyQuests() {
       };
 
   const seedBase = Number(String(d.date || "").replace(/-/g, "")) || 1;
-  const hasWrongs = (state.wrongBank || []).length >= 3;
+  const dueWrongCnt = (typeof getDueWrongEntries === "function") ? getDueWrongEntries().length : (state.wrongBank || []).length;
+  const hasWrongs = (state.wrongBank || []).length >= 3 || dueWrongCnt >= 1;
   const funTask = isLowGrade
     ? { id: "d3_tts", name: "請布丁狗唸 1 次題目或單字", cur: Math.min(1, d.ttsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" }
     : { id: "d3_special", name: "玩 1 場特別挑戰小遊戲", cur: Math.min(1, d.specialClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "special" };
@@ -1666,7 +1667,7 @@ function buildTodayDailyQuests() {
     funTask,
     { id: "d3_pet", name: "回小屋摸摸寵物互動 1 次", cur: Math.min(1, d.petInteractToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "cottage" },
     { id: "d3_perf", name: "達成 1 次全對零失誤過關", cur: Math.min(1, d.perfectClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
-    { id: "d3_purify", name: (hasWrongs ? "在錯題道場消滅 3 題錯題" : "在戰鬥中打出 1 次 3 連擊"), cur: (hasWrongs ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: (hasWrongs ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: (hasWrongs ? "purify" : "map") }
+    { id: "d3_purify", name: (hasWrongs ? (dueWrongCnt > 0 ? `記憶小鬧鐘到期 ${dueWrongCnt} 題：複習 3 題` : "在記憶小鬧鐘複習 3 題錯題") : "在戰鬥中打出 1 次 3 連擊"), cur: (hasWrongs ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: (hasWrongs ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: (hasWrongs ? "purify" : "map") }
   ];
   const t3Pick = t3Pool[(seedBase + (d.rerollSeed || 0)) % t3Pool.length];
   const t3 = {
@@ -2170,7 +2171,7 @@ function openDailyModal(forcedTab = null) {
       const go = btn.getAttribute("data-dq-go");
       closeModal();
       if (go === "cottage") openShopAndCottageModal();
-      else if (go === "purify") startPurifyMode();
+      else if (go === "purify") { if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); else startPurifyMode(); }
       else if (go === "special") openSpecialHubModal();
       else if (go === "world3") {
         switchWorld(3);

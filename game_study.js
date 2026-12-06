@@ -323,7 +323,7 @@ function openRadarAndBackupModal() {
       <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs sm:text-sm font-black text-amber-900">🎯 下次可以再熟練的主題</div>
-          ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">✨ 淨化錯題 (${wrongCnt})</button>` : ""}
+          ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">⏰ 記憶小鬧鐘 (${typeof getDueWrongEntries === "function" ? getDueWrongEntries().length : wrongCnt}/${wrongCnt})</button>` : ""}
         </div>
         <div class="space-y-1.5">${weakHtml}</div>
       </div>
@@ -387,7 +387,7 @@ function openRadarAndBackupModal() {
     });
   });
   const rPurify = document.getElementById("btn-radar-purify");
-  if (rPurify) rPurify.addEventListener("click", () => { SFX.click(); closeModal(); startPurifyMode(); });
+  if (rPurify) rPurify.addEventListener("click", () => { SFX.click(); if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); else { closeModal(); startPurifyMode(); } });
 
   const copyRepBtn = document.getElementById("btn-copy-study-report");
   if (copyRepBtn) {
@@ -5604,6 +5604,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
 
 function openSpecialHubModal() {
   const wrongCnt = (state.wrongBank || []).length;
+  const dueWrongCnt = (typeof getDueWrongEntries === "function") ? getDueWrongEntries().length : wrongCnt;
   const bestFloor = state.bestTowerFloor || 0;
   const coopPlays = state.coopPlays || 0;
   const dungeonCnt = (state.dungeons || []).filter(d => !d.archived).length;
@@ -5621,6 +5622,20 @@ function openSpecialHubModal() {
         </div>
         <div class="text-[11px] font-bold text-amber-800/90 leading-snug">${spRem > 0 ? "🌟 每天前 3 場大星星拿滿滿，小夥伴陪你一起去闖關～" : "🎉 今日 3 顆大星星全收齊啦！繼續練功也有小星星唷～"}</div>
       </div>
+      <button id="hub-go-starlight-exam" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 flex items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2.5 text-left min-w-0">
+          <span class="text-2xl sm:text-3xl shrink-0">🎯</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光考前大挑戰</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white whitespace-nowrap">自選 1–6 關模擬卷</span>
+            </div>
+            <div class="text-[11px] font-bold text-stone-600 truncate">自由勾選單元・10/20 題零扣血測驗＋弱點診斷成績單！</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-amber-800 shrink-0 whitespace-nowrap">開考 ➜</span>
+      </button>
+
       <button id="hub-go-dungeon" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-pink-50 to-amber-50 hover:from-fuchsia-100 hover:to-amber-100 flex items-center justify-between gap-2 shadow-sm">
         <div class="flex items-center gap-2.5 text-left min-w-0">
           <span class="text-2xl sm:text-3xl shrink-0">📜</span>
@@ -5664,10 +5679,10 @@ function openSpecialHubModal() {
       </button>
 
       <div class="grid grid-cols-2 gap-2.5">
-        <button id="hub-go-purify" class="sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-purple-50/80 hover:bg-purple-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">✨</span>
-          <span class="text-sm font-black text-purple-900 whitespace-nowrap">錯題淨化道場</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-500 text-white">待淨化 ${wrongCnt} 題</span>
+        <button id="hub-go-purify" class="sanrio-btn p-3 rounded-2xl border-2 ${dueWrongCnt > 0 ? "border-rose-400 bg-gradient-to-br from-rose-50 to-purple-50" : "border-purple-300 bg-purple-50/80"} hover:bg-purple-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+          <span class="text-3xl leading-none">⏰</span>
+          <span class="text-sm font-black text-purple-900 whitespace-nowrap">記憶小鬧鐘</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${dueWrongCnt > 0 ? "bg-rose-500 text-white" : "bg-purple-500 text-white"}">${dueWrongCnt > 0 ? `今日到期 ${dueWrongCnt} 題` : (wrongCnt > 0 ? `共 ${wrongCnt} 題待記` : "錯題全清空 ✨")}</span>
         </button>
 
         <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
@@ -5721,7 +5736,9 @@ function openSpecialHubModal() {
         const spPocketPill = document.getElementById("hub-sp-pocket-pill");
   if (spPocketPill) spPocketPill.addEventListener("click", (ev) => { ev.stopPropagation(); SFX.click(); if (typeof openMagicPocketModal === "function") openMagicPocketModal({ fromCottage: false }); });
   const dojoHubBtn = document.getElementById("hub-go-en-dojo"); if (dojoHubBtn) dojoHubBtn.addEventListener("click", () => { SFX.click(); openEnglishDojoModal(1); });
-  document.getElementById("hub-go-purify").addEventListener("click", () => { SFX.click(); closeModal(); startPurifyMode(); });
+  const examHubBtn = document.getElementById("hub-go-starlight-exam");
+  if (examHubBtn) examHubBtn.addEventListener("click", () => { SFX.click(); openStarlightExamModal(); });
+  document.getElementById("hub-go-purify").addEventListener("click", () => { SFX.click(); openMemoryAlarmModal(); });
   document.getElementById("hub-go-tower").addEventListener("click", () => { SFX.click(); closeModal(); startTowerMode(); });
   document.getElementById("hub-go-tf").addEventListener("click", () => { SFX.click(); openTfLauncher(); });
   document.getElementById("hub-go-match").addEventListener("click", () => { SFX.click(); openMatchLauncher(); });
@@ -7908,4 +7925,1010 @@ function openGuideModal(tab = null) {
   if (ptBtn && curPage.portal) {
     ptBtn.addEventListener("click", () => goGuideTarget(curPage.portal.id));
   }
+}
+// ============================================================================
+// v6.9.0 P2: ⏰ 記憶小鬧鐘 (Spaced Repetition 1 → 3 → 7 天) & 🎯 星光考前大挑戰
+// ============================================================================
+const SRS_STANDARD_INTERVALS = { 1: 1, 2: 3, 3: 7 };
+const SRS_SUBJECTS = ["全科", "國語", "數學", "自然", "社會", "英文"];
+const EXAM_SUBJECTS = ["國語", "數學", "自然", "社會", "英文"];
+const EXAM_SUBJ_META = {
+  "國語": { icon: "📖", badge: "bg-rose-500", border: "border-rose-300", bg: "bg-rose-50", text: "text-rose-900" },
+  "數學": { icon: "🧮", badge: "bg-sky-500", border: "border-sky-300", bg: "bg-sky-50", text: "text-sky-900" },
+  "自然": { icon: "🔬", badge: "bg-emerald-500", border: "border-emerald-300", bg: "bg-emerald-50", text: "text-emerald-900" },
+  "社會": { icon: "🗺️", badge: "bg-amber-500", border: "border-amber-300", bg: "bg-amber-50", text: "text-amber-900" },
+  "英文": { icon: "🔤", badge: "bg-indigo-500", border: "border-indigo-300", bg: "bg-indigo-50", text: "text-indigo-900" }
+};
+
+function _v69Esc(s) {
+  if (typeof escapeHtmlSafe === "function") return escapeHtmlSafe(s);
+  return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function _v69HeroText(s) {
+  const raw = String(s == null ? "" : s);
+  return (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(raw) : raw;
+}
+
+function getSrsTodayStr() {
+  if (typeof getTodayStr === "function") return getTodayStr();
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function addDaysToYmd(ymd, days) {
+  const parts = String(ymd || getSrsTodayStr()).split("-").map(Number);
+  const dt = new Date(parts[0] || new Date().getFullYear(), (parts[1] || 1) - 1, (parts[2] || 1) + Number(days || 0));
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function diffDaysYmd(fromYmd, toYmd) {
+  const a = String(fromYmd || "").split("-").map(Number);
+  const b = String(toYmd || "").split("-").map(Number);
+  if (a.length !== 3 || b.length !== 3) return 0;
+  const d1 = new Date(a[0], a[1] - 1, a[2]);
+  const d2 = new Date(b[0], b[1] - 1, b[2]);
+  return Math.round((d2 - d1) / 86400000);
+}
+
+function normalizeWrongEntrySrs(entry) {
+  if (!entry || typeof entry !== "object") return entry;
+  const lv = Number(entry.srsLv);
+  if (!Number.isFinite(lv) || lv < 1 || lv > 4) entry.srsLv = 1;
+  if (typeof entry.nextDue !== "string") entry.nextDue = "";
+  if (!Number.isFinite(Number(entry.failCnt)) || Number(entry.failCnt) < 0) entry.failCnt = 0;
+  return entry;
+}
+
+function isWrongEntryDue(entry, todayStr = getSrsTodayStr()) {
+  if (!entry) return false;
+  normalizeWrongEntrySrs(entry);
+  return !entry.nextDue || entry.nextDue <= todayStr;
+}
+
+function sortWrongEntriesForSrs(list, todayStr = getSrsTodayStr()) {
+  return list.slice().sort((a, b) => {
+    const fa = (Number(a.failCnt) || 0) >= 2 ? 1 : 0;
+    const fb = (Number(b.failCnt) || 0) >= 2 ? 1 : 0;
+    if (fa !== fb) return fb - fa;
+    const da = isWrongEntryDue(a, todayStr) ? 1 : 0;
+    const db = isWrongEntryDue(b, todayStr) ? 1 : 0;
+    if (da !== db) return db - da;
+    const la = Number(a.srsLv) || 1;
+    const lb = Number(b.srsLv) || 1;
+    if (la !== lb) return la - lb;
+    return String(a.nextDue || "").localeCompare(String(b.nextDue || ""));
+  });
+}
+
+function getDueWrongEntries(subjFilter = "全科") {
+  const wb = Array.isArray(state.wrongBank) ? state.wrongBank : [];
+  const today = getSrsTodayStr();
+  const filtered = wb.filter(w => {
+    if (!w || !w.q) return false;
+    normalizeWrongEntrySrs(w);
+    if (subjFilter && subjFilter !== "全科" && w.subject !== subjFilter) return false;
+    return isWrongEntryDue(w, today);
+  });
+  return sortWrongEntriesForSrs(filtered, today);
+}
+
+function addOrUpdateWrongBankEntry(qObj, fallbackSubj = "") {
+  if (!qObj || !qObj.q || !Array.isArray(qObj.opts) || qObj.opts.length < 2) return false;
+  if (!Array.isArray(state.wrongBank)) state.wrongBank = [];
+  const today = getSrsTodayStr();
+  const stem = String(qObj.q).trim();
+  const existing = state.wrongBank.find(w => w && String(w.q || "").trim() === stem);
+  if (existing) {
+    normalizeWrongEntrySrs(existing);
+    existing.srsLv = 1;
+    existing.nextDue = today;
+    existing.failCnt = (Number(existing.failCnt) || 0) + 1;
+    if (!existing.subject && (qObj.subject || fallbackSubj)) existing.subject = qObj.subject || fallbackSubj;
+    return true;
+  }
+  const cleanItem = {
+    q: stem,
+    opts: qObj.opts.slice(),
+    ans: Number(qObj.ans) || 0,
+    exp: qObj.exp || "",
+    subject: qObj.subject || fallbackSubj || "綜合",
+    tag: qObj.tag || "",
+    stageName: qObj.stageName || "",
+    srsLv: 1,
+    nextDue: today,
+    failCnt: 1
+  };
+  state.wrongBank.unshift(cleanItem);
+  if (state.wrongBank.length > 60) state.wrongBank = state.wrongBank.slice(0, 60);
+  return true;
+}
+
+function recordWrongSrsResult(entry, isCorrect) {
+  if (!entry || !Array.isArray(state.wrongBank)) return { action: "noop", label: "" };
+  normalizeWrongEntrySrs(entry);
+  const today = getSrsTodayStr();
+  const idx = state.wrongBank.indexOf(entry);
+  if (isCorrect) {
+    const curLv = Number(entry.srsLv) || 1;
+    if (typeof syncDailyProgress === "function") syncDailyProgress(true, false, false, { isPurify: true });
+    if (curLv >= 4) {
+      if (idx >= 0) state.wrongBank.splice(idx, 1);
+      state.purifyTotalCount = (state.purifyTotalCount || 0) + 1;
+      return { action: "graduated", label: "🎓 7 天總檢定過關！徹底畢業移出錯題本！" };
+    }
+    const waitDays = SRS_STANDARD_INTERVALS[curLv] || 1;
+    entry.srsLv = curLv + 1;
+    entry.nextDue = addDaysToYmd(today, waitDays);
+    entry.lastSeen = today;
+    return { action: "upgraded", nextLv: entry.srsLv, waitDays, label: `⬆️ 升級 Lv.${entry.srsLv}！小鬧鐘會在 ${waitDays} 天後提醒複習` };
+  } else {
+    entry.srsLv = 1;
+    entry.nextDue = addDaysToYmd(today, 1);
+    entry.failCnt = (Number(entry.failCnt) || 0) + 1;
+    entry.lastSeen = today;
+    return { action: "reset", failCnt: entry.failCnt, label: "💪 沒關係！已設為明天再複習一次" };
+  }
+}
+
+function _getSrsLvBadge(entry, todayStr) {
+  normalizeWrongEntrySrs(entry);
+  const lv = Number(entry.srsLv) || 1;
+  const lvMap = {
+    1: { text: "🌱 Lv.1 新錯題", cls: "bg-amber-100 text-amber-900 border-amber-300" },
+    2: { text: "🌿 Lv.2 記1天", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" },
+    3: { text: "🌳 Lv.3 記3天", cls: "bg-sky-100 text-sky-900 border-sky-300" },
+    4: { text: "👑 Lv.4 7天檢定", cls: "bg-violet-100 text-violet-900 border-violet-300" }
+  };
+  const info = lvMap[lv] || lvMap[1];
+  const due = isWrongEntryDue(entry, todayStr);
+  let dueText = "⏰ 今日到期";
+  let dueCls = "bg-rose-500 text-white";
+  if (!due && entry.nextDue) {
+    const diff = Math.max(1, diffDaysYmd(todayStr, entry.nextDue));
+    dueText = `📅 ${diff} 天後`;
+    dueCls = "bg-stone-100 text-stone-600 border border-stone-200";
+  }
+  return { lvText: info.text, lvCls: info.cls, dueText, dueCls, due };
+}
+
+let _memoryAlarmFilter = "全科";
+let _memoryAlarmNotice = "";
+
+function openMemoryAlarmModal(subjFilter = null) {
+  if (subjFilter !== null) _memoryAlarmFilter = subjFilter;
+  const curSubj = SRS_SUBJECTS.includes(_memoryAlarmFilter) ? _memoryAlarmFilter : "全科";
+  const today = getSrsTodayStr();
+  const allWb = Array.isArray(state.wrongBank) ? state.wrongBank.filter(w => w && w.q) : [];
+  allWb.forEach(normalizeWrongEntrySrs);
+
+  const filtered = curSubj === "全科" ? allWb : allWb.filter(w => w.subject === curSubj);
+  const sorted = sortWrongEntriesForSrs(filtered, today);
+  const dueList = sorted.filter(w => isWrongEntryDue(w, today));
+  const hotCnt = filtered.filter(w => (Number(w.failCnt) || 0) >= 2).length;
+  const allDueCnt = allWb.filter(w => isWrongEntryDue(w, today)).length;
+  const dailyBonusDone = !!(state.daily && state.daily.memoryAlarmRewardDate === today);
+
+  const subjTabsHtml = SRS_SUBJECTS.map(s => {
+    const cnt = s === "全科" ? allWb.length : allWb.filter(w => w.subject === s).length;
+    const active = s === curSubj;
+    return `<button type="button" data-ma-subj="${s}" class="ma-subj-tab sanrio-btn px-2.5 py-1 rounded-full border-2 text-[11px] font-black whitespace-nowrap ${active ? "bg-purple-500 border-purple-600 text-white shadow-sm" : "bg-white border-purple-200 text-purple-800 hover:bg-purple-50"}">${s}${cnt > 0 ? ` (${cnt})` : ""}</button>`;
+  }).join("");
+
+  const listHtml = sorted.length === 0
+    ? `<div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1.5">
+         <div class="text-3xl">🎉</div>
+         <div class="text-sm font-black text-emerald-900">${curSubj === "全科" ? "記憶小鬧鐘目前空空的，超厲害！" : `「${curSubj}」目前沒有待複習的錯題喔！`}</div>
+         <div class="text-xs font-bold text-emerald-700">之後在闖關或星光考前大挑戰遇到錯題，都可以自動或一鍵送進來排程複習！</div>
+       </div>`
+    : sorted.map((w, idx) => {
+        const realIdx = state.wrongBank.indexOf(w);
+        const b = _getSrsLvBadge(w, today);
+        const isHot = (Number(w.failCnt) || 0) >= 2;
+        const stem = _v69HeroText(w.q);
+        return `
+          <div class="p-2.5 rounded-2xl bg-white border-2 ${b.due ? "border-rose-200" : "border-purple-100"} space-y-1.5 shadow-sm">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-black">${_v69Esc(w.subject || "綜合")}</span>
+                <span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${b.lvCls}">${b.lvText}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${b.dueCls}">${b.dueText}</span>
+                ${isHot ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black">🔥 易錯 ×${w.failCnt}</span>` : ""}
+              </div>
+              <button type="button" data-ma-rm="${realIdx}" data-ma-armed="0" class="ma-self-remove-btn sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 hover:bg-emerald-100 border border-stone-300 text-stone-700 text-[10px] font-black whitespace-nowrap">✓ 我會了</button>
+            </div>
+            <div class="text-xs font-bold text-stone-800 leading-snug line-clamp-2">${_v69Esc(stem)}</div>
+          </div>`;
+      }).join("");
+
+  const noticeHtml = _memoryAlarmNotice
+    ? `<div id="ma-notice-bar" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] font-black text-amber-900 text-center">${_v69Esc(_memoryAlarmNotice)}</div>`
+    : "";
+  _memoryAlarmNotice = "";
+
+  showModal("⏰ 記憶小鬧鐘・錯題複習中心", `
+    <div class="space-y-3">
+      <div class="p-3 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs sm:text-sm font-black text-purple-950">🧠 黃金遺忘曲線排程（1天 → 3天 → 7天 → 🎓畢業）</div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-400 text-amber-950"}">${dailyBonusDone ? "✓ 今日首輪獎勵已領" : "🎁 每日首輪 +20⭐/+25EXP"}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-1.5 rounded-xl bg-white border border-rose-200">
+            <div class="text-[10px] font-bold text-stone-500">今日到期</div>
+            <div class="text-sm font-black ${allDueCnt > 0 ? "text-rose-600" : "text-emerald-600"}">${allDueCnt} 題</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-white border border-purple-200">
+            <div class="text-[10px] font-bold text-stone-500">錯題總數</div>
+            <div class="text-sm font-black text-purple-800">${allWb.length} / 60</div>
+          </div>
+          <div class="p-1.5 rounded-xl bg-white border border-orange-200">
+            <div class="text-[10px] font-bold text-stone-500">🔥 易錯標記</div>
+            <div class="text-sm font-black text-orange-600">${hotCnt} 題</div>
+          </div>
+        </div>
+      </div>
+
+      ${noticeHtml}
+
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1">${subjTabsHtml}</div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button id="btn-ma-start-due" type="button" ${dueList.length === 0 ? "disabled" : ""} class="sanrio-btn py-2.5 px-3 rounded-2xl border-2 ${dueList.length > 0 ? "border-rose-400 bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} font-black text-xs sm:text-sm">
+          ⏰ 今日到期複習（${Math.min(8, dueList.length)}/${dueList.length} 題）
+        </button>
+        <button id="btn-ma-start-all" type="button" ${sorted.length === 0 ? "disabled" : ""} class="sanrio-btn py-2.5 px-3 rounded-2xl border-2 ${sorted.length > 0 ? "border-purple-400 bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-sm" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} font-black text-xs sm:text-sm">
+          ⚡ 考前全部提前練（${Math.min(12, sorted.length)}/${sorted.length} 題）
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-stone-500 px-1">
+        <span>點「✓ 我會了」兩下可自主移出（不計星星）</span>
+        ${allWb.length > 0 ? `<button id="btn-ma-classic-battle" type="button" class="text-purple-700 underline font-black whitespace-nowrap">⚔️ 傳統錯題戰鬥道場</button>` : ""}
+      </div>
+
+      <div class="space-y-2 max-h-[36dvh] overflow-y-auto pr-0.5">${listHtml}</div>
+    </div>
+  `, false, { backToSpecial: true });
+
+  document.querySelectorAll(".ma-subj-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openMemoryAlarmModal(btn.getAttribute("data-ma-subj") || "全科");
+    });
+  });
+
+  const btnDue = document.getElementById("btn-ma-start-due");
+  if (btnDue && dueList.length > 0) {
+    btnDue.addEventListener("click", () => {
+      SFX.click();
+      startMemoryAlarmQuiz(dueList.slice(0, 8), "⏰ 今日到期複習");
+    });
+  }
+
+  const btnAll = document.getElementById("btn-ma-start-all");
+  if (btnAll && sorted.length > 0) {
+    btnAll.addEventListener("click", () => {
+      SFX.click();
+      startMemoryAlarmQuiz(sorted.slice(0, 12), "⚡ 考前提前總複習");
+    });
+  }
+
+  const btnClassic = document.getElementById("btn-ma-classic-battle");
+  if (btnClassic) {
+    btnClassic.addEventListener("click", () => {
+      SFX.click();
+      closeModal(true);
+      startPurifyMode();
+    });
+  }
+
+  document.querySelectorAll(".ma-self-remove-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-ma-rm"));
+      const armed = btn.getAttribute("data-ma-armed") === "1";
+      if (!armed) {
+        SFX.click();
+        btn.setAttribute("data-ma-armed", "1");
+        btn.textContent = "確定移除？";
+        btn.className = "ma-self-remove-btn sanrio-btn px-2.5 py-0.5 rounded-full bg-rose-500 border border-rose-600 text-white text-[10px] font-black whitespace-nowrap";
+        setTimeout(() => {
+          if (btn && document.body.contains(btn) && btn.getAttribute("data-ma-armed") === "1") {
+            btn.setAttribute("data-ma-armed", "0");
+            btn.textContent = "✓ 我會了";
+            btn.className = "ma-self-remove-btn sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 hover:bg-emerald-100 border border-stone-300 text-stone-700 text-[10px] font-black whitespace-nowrap";
+          }
+        }, 4000);
+        return;
+      }
+      if (Array.isArray(state.wrongBank) && idx >= 0 && idx < state.wrongBank.length) {
+        SFX.click();
+        state.wrongBank.splice(idx, 1);
+        saveState();
+        _memoryAlarmNotice = "✓ 已自主移出錯題本（自主移除不計星星，太誠實了！）";
+        openMemoryAlarmModal(curSubj);
+      }
+    });
+  });
+}
+
+function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
+  if (!Array.isArray(entries) || entries.length === 0) {
+    openMemoryAlarmModal();
+    return;
+  }
+  const qState = {
+    list: entries.slice(),
+    idx: 0,
+    correct: 0,
+    graduated: 0,
+    upgraded: 0,
+    resetCnt: 0,
+    modeLabel,
+    finished: false
+  };
+
+  const renderQ = () => {
+    if (qState.idx >= qState.list.length) {
+      finishQuiz();
+      return;
+    }
+    const item = qState.list[qState.idx];
+    normalizeWrongEntrySrs(item);
+    const stem = _v69HeroText(item.q);
+    const pct = Math.round(((qState.idx) / qState.list.length) * 100);
+    const isHot = (Number(item.failCnt) || 0) >= 2;
+    const b = _getSrsLvBadge(item, getSrsTodayStr());
+
+    showModal(`${modeLabel}（${qState.idx + 1}/${qState.list.length}）`, `
+      <div class="space-y-3">
+        <div class="w-full h-2 rounded-full bg-purple-100 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all" style="width:${pct}%"></div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 via-white to-pink-50 border-2 border-purple-200 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-black">${_v69Esc(item.subject || "綜合")}</span>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${b.lvCls}">${b.lvText}</span>
+              ${isHot ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black">🔥 易錯</span>` : ""}
+            </div>
+            <button id="ma-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">🔊 唸題</button>
+          </div>
+          <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          ${(item.opts || []).map((o, oi) => `
+            <button type="button" data-ma-oi="${oi}" class="ma-opt-btn sanrio-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-purple-200 bg-white hover:bg-purple-50 text-xs sm:text-sm font-black text-stone-800">
+              <span class="inline-block w-6 text-purple-600">${["A", "B", "C", "D"][oi] || (oi + 1)}.</span>${_v69Esc(_v69HeroText(o))}
+            </button>
+          `).join("")}
+        </div>
+
+        <div id="ma-q-fb" class="hidden p-3 rounded-2xl border-2 text-xs font-bold space-y-1.5"></div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="ma-q-exit" type="button" class="sanrio-btn px-3 py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-black">← 返回鬧鐘清單</button>
+          <button id="ma-q-next" type="button" class="hidden sanrio-btn flex-1 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-sm">${qState.idx + 1 >= qState.list.length ? "查看複習成果 🎉" : "下一題 ➜"}</button>
+        </div>
+      </div>
+    `, false, { lockClose: true, gameMode: true });
+
+    const spk = document.getElementById("ma-q-speak");
+    if (spk) spk.addEventListener("click", () => speakText(stem));
+    const exitBtn = document.getElementById("ma-q-exit");
+    if (exitBtn) exitBtn.addEventListener("click", () => { SFX.click(); openMemoryAlarmModal(); });
+
+    let answered = false;
+    document.querySelectorAll(".ma-opt-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (answered) return;
+        answered = true;
+        const oi = Number(btn.getAttribute("data-ma-oi"));
+        const ok = oi === Number(item.ans);
+        const res = recordWrongSrsResult(item, ok);
+        if (ok) {
+          qState.correct += 1;
+          if (res.action === "graduated") qState.graduated += 1;
+          else qState.upgraded += 1;
+          SFX.attack();
+        } else {
+          qState.resetCnt += 1;
+          SFX.wrong();
+        }
+        saveState();
+
+        document.querySelectorAll(".ma-opt-btn").forEach(ob => {
+          const idx2 = Number(ob.getAttribute("data-ma-oi"));
+          ob.disabled = true;
+          if (idx2 === Number(item.ans)) {
+            ob.className = "ma-opt-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-black text-emerald-900";
+          } else if (idx2 === oi && !ok) {
+            ob.className = "ma-opt-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-xs sm:text-sm font-black text-rose-800";
+          } else {
+            ob.className = "ma-opt-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-stone-200 bg-stone-50 text-xs sm:text-sm font-bold text-stone-400";
+          }
+        });
+
+        const fb = document.getElementById("ma-q-fb");
+        if (fb) {
+          fb.classList.remove("hidden");
+          fb.className = `p-3 rounded-2xl border-2 text-xs font-bold space-y-1 ${ok ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-rose-50 border-rose-300 text-rose-900"}`;
+          const expTxt = item.exp ? `<div class="text-stone-700 leading-relaxed">💡 解析：${_v69Esc(_v69HeroText(item.exp))}</div>` : "";
+          fb.innerHTML = `<div class="font-black">${ok ? "✅ 答對了！" : "❌ 再記一次！"} ${res.label}</div>${expTxt}`;
+        }
+        const nxt = document.getElementById("ma-q-next");
+        if (nxt) {
+          nxt.classList.remove("hidden");
+          nxt.addEventListener("click", () => {
+            SFX.click();
+            qState.idx += 1;
+            renderQ();
+          });
+        }
+      });
+    });
+  };
+
+  const finishQuiz = () => {
+    if (qState.finished) return;
+    qState.finished = true;
+    if (typeof ensureDaily === "function") ensureDaily();
+    const today = getSrsTodayStr();
+    const total = qState.list.length;
+    const acc = total > 0 ? Math.round((qState.correct / total) * 100) : 0;
+
+    let gotDailyBonus = false;
+    if (state.daily && state.daily.memoryAlarmRewardDate !== today && qState.correct > 0) {
+      state.daily.memoryAlarmRewardDate = today;
+      state.stars = (state.stars || 0) + 20;
+      if (typeof grantExp === "function") grantExp(25);
+      gotDailyBonus = true;
+    }
+    if (typeof recordSpecialPlayProgress === "function") {
+      recordSpecialPlayProgress("memory_alarm", qState.correct);
+    }
+    saveState();
+    if (typeof renderHUD === "function") renderHUD();
+    SFX.win();
+    if (typeof confetti === "function" && acc >= 60) {
+      confetti({ particleCount: 55, spread: 70, origin: { y: 0.6 } });
+    }
+
+    showModal("🎉 記憶小鬧鐘・複習結算", `
+      <div class="space-y-3.5 text-center">
+        <div class="text-4xl">${acc === 100 ? "🏆" : acc >= 70 ? "🌟" : "💪"}</div>
+        <div class="text-base font-black text-purple-950">本輪完成 ${total} 題・答對 ${qState.correct} 題（${acc}%）</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[10px] font-bold text-stone-500">🎓 徹底畢業</div>
+            <div class="text-base font-black text-emerald-700">${qState.graduated} 題</div>
+          </div>
+          <div class="p-2 rounded-2xl bg-sky-50 border border-sky-200">
+            <div class="text-[10px] font-bold text-stone-500">⬆️ 記憶升級</div>
+            <div class="text-base font-black text-sky-700">${qState.upgraded} 題</div>
+          </div>
+          <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-[10px] font-bold text-stone-500">🔁 明日再練</div>
+            <div class="text-base font-black text-amber-700">${qState.resetCnt} 題</div>
+          </div>
+        </div>
+        ${gotDailyBonus
+          ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-xs font-black text-amber-950">🎁 今日記憶小鬧鐘首輪獎勵：+20 ⭐・+25 EXP！</div>`
+          : `<div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">小鬧鐘已幫你排好下次複習時間，每天一點點最輕鬆！</div>`}
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="ma-fin-alarm" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white text-xs sm:text-sm font-black">⏰ 回記憶小鬧鐘</button>
+          <button id="ma-fin-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
+        </div>
+      </div>
+    `, false, { lockClose: true });
+
+    const b1 = document.getElementById("ma-fin-alarm");
+    if (b1) b1.addEventListener("click", () => { SFX.click(); openMemoryAlarmModal(); });
+    const b2 = document.getElementById("ma-fin-hub");
+    if (b2) b2.addEventListener("click", () => { SFX.click(); openSpecialHubModal(); });
+  };
+
+  renderQ();
+}
+
+// ============================================================================
+// 🎯 星光考前大挑戰 (Self-Selected Unit Mock Quiz)
+// ============================================================================
+let _starlightExamTimerId = null;
+let _starlightExamSetup = {
+  subj: "國語",
+  selectedIds: null,
+  qCount: 10
+};
+
+function stopStarlightExamTimer() {
+  if (_starlightExamTimerId) {
+    clearInterval(_starlightExamTimerId);
+    _starlightExamTimerId = null;
+  }
+}
+
+function _formatElapsedSec(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function _getExamStagesForSubject(subj) {
+  const list = (Array.isArray(STAGES) ? STAGES : []).filter(s => s && s.subject === subj);
+  const numbered = list.filter(s => Number(s.stageNum) >= 1 && Number(s.stageNum) <= 6);
+  const target = numbered.length > 0 ? numbered : list.slice(0, 6);
+  return target.slice().sort((a, b) => (Number(a.stageNum) || 99) - (Number(b.stageNum) || 99));
+}
+
+function _isExamQuestionEligible(q) {
+  if (!q || !q.q || !Array.isArray(q.opts) || q.opts.length < 2) return false;
+  if (q.listenOnly) return false;
+  return true;
+}
+
+function buildStarlightExamPool(subj, stageIds, targetCount) {
+  const idSet = new Set(stageIds || []);
+  const stages = _getExamStagesForSubject(subj).filter(s => idSet.has(s.id));
+  const wrongStemSet = new Set((state.wrongBank || []).map(w => String((w && w.q) || "").trim()));
+  const masteryMap = state.stageMastery || {};
+
+  const priorityWrong = [];
+  const priorityUnmastered = [];
+  const normalPool = [];
+  const seen = new Set();
+
+  stages.forEach((st, stIdx) => {
+    const unitLabel = st.short || st.name || `第 ${st.stageNum || (stIdx + 1)} 關`;
+    const isUnmastered = (Number(masteryMap[st.id]) || 0) < 3;
+    const rawQs = Array.isArray(st.questions) ? st.questions : [];
+    const eligible = rawQs.filter(_isExamQuestionEligible);
+    const useQs = eligible.length > 0 ? eligible : rawQs.filter(q => q && q.q && Array.isArray(q.opts) && q.opts.length >= 2);
+
+    useQs.forEach(q => {
+      const stem = String(q.q || "").trim();
+      if (!stem || seen.has(stem)) return;
+      seen.add(stem);
+      const item = {
+        ...q,
+        q: stem,
+        subject: subj,
+        stageId: st.id,
+        stageName: unitLabel
+      };
+      if (wrongStemSet.has(stem)) priorityWrong.push(item);
+      else if (isUnmastered) priorityUnmastered.push(item);
+      else normalPool.push(item);
+    });
+  });
+
+  const shuf = (arr) => (typeof shuffle === "function") ? shuffle(arr) : arr.slice().sort(() => Math.random() - 0.5);
+  const wShuf = shuf(priorityWrong);
+  const uShuf = shuf(priorityUnmastered);
+  const nShuf = shuf(normalPool);
+
+  const maxWrongQuota = Math.max(1, Math.floor(targetCount * 0.4));
+  const picked = [];
+  picked.push(...wShuf.slice(0, maxWrongQuota));
+  for (const cand of [...uShuf, ...nShuf, ...wShuf.slice(maxWrongQuota)]) {
+    if (picked.length >= targetCount) break;
+    picked.push(cand);
+  }
+  return shuf(picked).slice(0, targetCount);
+}
+
+async function openStarlightExamModal(presetSubj = null) {
+  stopStarlightExamTimer();
+  const subj = (presetSubj && EXAM_SUBJECTS.includes(presetSubj)) ? presetSubj : _starlightExamSetup.subj;
+  const subjChanged = subj !== _starlightExamSetup.subj;
+  _starlightExamSetup.subj = subj;
+  if (subjChanged) _starlightExamSetup.selectedIds = null;
+
+  // Lazy-load modular subject bank if needed
+  const needLoad = typeof ensureSubjectBankLoaded === "function" &&
+    (!Array.isArray(STAGES) || !STAGES.some(s => s && s.subject === subj && Array.isArray(s.questions) && s.questions.length > 0));
+  if (needLoad) {
+    showModal("🎯 星光考前大挑戰", `
+      <div class="py-10 text-center space-y-2.5">
+        <div class="text-4xl animate-bounce">📚</div>
+        <div class="text-sm font-black text-amber-900">正在幫你準備【${subj}】題庫，請稍等一下下...</div>
+      </div>
+    `, false, { backToSpecial: true });
+    try {
+      await ensureSubjectBankLoaded(CLOUD_GRADE, subj);
+    } catch (e) {}
+  }
+
+  const stages = _getExamStagesForSubject(subj);
+  if (!Array.isArray(_starlightExamSetup.selectedIds) || _starlightExamSetup.selectedIds.length === 0) {
+    _starlightExamSetup.selectedIds = stages.slice(0, 3).map(s => s.id);
+    if (_starlightExamSetup.selectedIds.length === 0) _starlightExamSetup.selectedIds = stages.map(s => s.id);
+  } else {
+    const validIds = new Set(stages.map(s => s.id));
+    _starlightExamSetup.selectedIds = _starlightExamSetup.selectedIds.filter(id => validIds.has(id));
+    if (_starlightExamSetup.selectedIds.length === 0) _starlightExamSetup.selectedIds = stages.map(s => s.id);
+  }
+
+  const selSet = new Set(_starlightExamSetup.selectedIds);
+  const today = getSrsTodayStr();
+  const dailyBonusDone = !!(state.daily && state.daily.starlightExamRewardDate === today);
+
+  const availCount = stages.reduce((acc, st) => {
+    if (!selSet.has(st.id)) return acc;
+    const qs = (st.questions || []).filter(q => q && q.q && Array.isArray(q.opts) && q.opts.length >= 2);
+    return acc + qs.length;
+  }, 0);
+
+  const subjBtnsHtml = EXAM_SUBJECTS.map(s => {
+    const m = EXAM_SUBJ_META[s] || EXAM_SUBJ_META["國語"];
+    const active = s === subj;
+    return `<button type="button" data-ex-subj="${s}" class="ex-subj-btn sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs font-black ${active ? `${m.badge} border-transparent text-white shadow-sm` : `bg-white ${m.border} ${m.text} hover:${m.bg}`}">${m.icon} ${s}</button>`;
+  }).join("");
+
+  const stageChecksHtml = stages.length === 0
+    ? `<div class="p-3 rounded-xl bg-stone-50 text-xs font-bold text-stone-500 text-center">此科目目前尚無可用關卡題庫</div>`
+    : stages.map((st, idx) => {
+        const checked = selSet.has(st.id);
+        const qCnt = (st.questions || []).filter(q => q && q.q && Array.isArray(q.opts) && q.opts.length >= 2).length;
+        const label = st.short || st.name || `第 ${st.stageNum || (idx + 1)} 關`;
+        return `
+          <label class="flex items-center justify-between gap-2 p-2 rounded-xl border-2 cursor-pointer transition-colors ${checked ? "border-amber-400 bg-amber-50/90" : "border-stone-200 bg-white hover:bg-stone-50"}">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" class="ex-stage-chk w-4 h-4 accent-amber-500 shrink-0" value="${_v69Esc(st.id)}" ${checked ? "checked" : ""} />
+              <span class="text-xs font-black text-stone-800 truncate">第 ${st.stageNum || (idx + 1)} 關・${_v69Esc(label)}</span>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-800 whitespace-nowrap">${qCnt} 題</span>
+          </label>`;
+      }).join("");
+
+  const actualDraw = Math.min(_starlightExamSetup.qCount, availCount);
+
+  showModal("🎯 星光考前大挑戰", `
+    <div class="space-y-3">
+      <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 flex items-center justify-between gap-2 flex-wrap">
+        <div class="text-xs font-black text-amber-950">✨ 自由勾選單元・零扣血・不倒數壓力</div>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-500 text-white"}">${dailyBonusDone ? "✓ 今日首考獎勵已領" : "🎁 每日首考 +30⭐/+40EXP"}</span>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-black text-stone-700">1️⃣ 選擇科目</div>
+        <div class="grid grid-cols-5 gap-1.5">${subjBtnsHtml}</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="text-xs font-black text-stone-700">2️⃣ 勾選考試單元（已選 ${selSet.size} 關）</div>
+          <div class="flex items-center gap-1">
+            <button id="ex-pick-sem1" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black">⚡ 上學期 1–3 關</button>
+            <button id="ex-pick-sem2" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-black">🌱 下學期 4–6 關</button>
+            <button id="ex-pick-all" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✅ 全選</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${stageChecksHtml}</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-black text-stone-700">3️⃣ 選擇題數</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-ex-cnt="10" class="ex-cnt-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs font-black ${_starlightExamSetup.qCount === 10 ? "border-amber-500 bg-amber-500 text-white shadow-sm" : "border-amber-200 bg-white text-amber-900"}">⚡ 10 題快速卷</button>
+          <button type="button" data-ex-cnt="20" class="ex-cnt-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs font-black ${_starlightExamSetup.qCount === 20 ? "border-amber-500 bg-amber-500 text-white shadow-sm" : "border-amber-200 bg-white text-amber-900"}">📝 20 題正式卷</button>
+        </div>
+      </div>
+
+      <div class="text-[11px] font-bold text-stone-500 text-center">🧠 智慧抽題：優先抽出「記憶小鬧鐘錯題」與「尚未 3★ 單元題目」</div>
+
+      <button id="btn-ex-launch" type="button" ${actualDraw === 0 ? "disabled" : ""} class="sanrio-btn w-full py-3 rounded-2xl border-2 ${actualDraw > 0 ? "border-amber-500 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 text-white shadow-md" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} text-sm font-black">
+        ${actualDraw > 0 ? `🚀 開始【${subj}】星光考前大挑戰（共 ${actualDraw} 題）` : "請至少勾選 1 個有題目的單元"}
+      </button>
+    </div>
+  `, false, { backToSpecial: true });
+
+  document.querySelectorAll(".ex-subj-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openStarlightExamModal(btn.getAttribute("data-ex-subj"));
+    });
+  });
+
+  document.querySelectorAll(".ex-stage-chk").forEach(chk => {
+    chk.addEventListener("change", () => {
+      const checkedIds = Array.from(document.querySelectorAll(".ex-stage-chk:checked")).map(el => el.value);
+      _starlightExamSetup.selectedIds = checkedIds;
+      openStarlightExamModal(subj);
+    });
+  });
+
+  const p1 = document.getElementById("ex-pick-sem1");
+  if (p1) p1.addEventListener("click", () => {
+    SFX.click();
+    _starlightExamSetup.selectedIds = stages.filter((s, i) => (Number(s.stageNum) || (i + 1)) <= 3).map(s => s.id);
+    openStarlightExamModal(subj);
+  });
+  const p2 = document.getElementById("ex-pick-sem2");
+  if (p2) p2.addEventListener("click", () => {
+    SFX.click();
+    _starlightExamSetup.selectedIds = stages.filter((s, i) => (Number(s.stageNum) || (i + 1)) >= 4).map(s => s.id);
+    openStarlightExamModal(subj);
+  });
+  const pAll = document.getElementById("ex-pick-all");
+  if (pAll) pAll.addEventListener("click", () => {
+    SFX.click();
+    _starlightExamSetup.selectedIds = stages.map(s => s.id);
+    openStarlightExamModal(subj);
+  });
+
+  document.querySelectorAll(".ex-cnt-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      _starlightExamSetup.qCount = Number(btn.getAttribute("data-ex-cnt")) || 10;
+      openStarlightExamModal(subj);
+    });
+  });
+
+  const launchBtn = document.getElementById("btn-ex-launch");
+  if (launchBtn && actualDraw > 0) {
+    launchBtn.addEventListener("click", () => {
+      SFX.click();
+      const pool = buildStarlightExamPool(subj, _starlightExamSetup.selectedIds, _starlightExamSetup.qCount);
+      if (!pool.length) return;
+      runStarlightExam({ subj, questions: pool, isRetry: false });
+    });
+  }
+}
+
+function runStarlightExam(config) {
+  stopStarlightExamTimer();
+  const qs = Array.isArray(config && config.questions) ? config.questions : [];
+  if (!qs.length) {
+    openStarlightExamModal();
+    return;
+  }
+  const ex = {
+    subj: (config && config.subj) || "國語",
+    isRetry: !!(config && config.isRetry),
+    questions: qs,
+    idx: 0,
+    correct: 0,
+    wrongItems: [],
+    unitStats: {},
+    startMs: Date.now(),
+    elapsedSec: 0,
+    finished: false
+  };
+
+  _starlightExamTimerId = setInterval(() => {
+    ex.elapsedSec = Math.floor((Date.now() - ex.startMs) / 1000);
+    const el = document.getElementById("ex-elapsed-pill");
+    if (el) el.textContent = `⏱️ ${_formatElapsedSec(ex.elapsedSec)}`;
+  }, 1000);
+
+  const renderExamQ = () => {
+    if (ex.idx >= ex.questions.length) {
+      finishExam();
+      return;
+    }
+    const q = ex.questions[ex.idx];
+    const stem = _v69HeroText(q.q);
+    const pct = Math.round((ex.idx / ex.questions.length) * 100);
+    const titlePrefix = ex.isRetry ? `🔁 【${ex.subj}】錯題重練` : `🎯 【${ex.subj}】星光考前大挑戰`;
+
+    showModal(`${titlePrefix}（${ex.idx + 1}/${ex.questions.length}）`, `
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2 text-xs font-black">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 truncate">${_v69Esc(q.stageName || ex.subj)}</span>
+          <span id="ex-elapsed-pill" class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap">⏱️ ${_formatElapsedSec(ex.elapsedSec)}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-amber-500 to-pink-500 transition-all" style="width:${pct}%"></div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50/70 via-white to-orange-50/60 border-2 border-amber-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black text-amber-800">第 ${ex.idx + 1} 題・答錯不扣血，安心作答！</span>
+            <button id="ex-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">🔊 唸題</button>
+          </div>
+          <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          ${(q.opts || []).map((o, oi) => `
+            <button type="button" data-ex-oi="${oi}" class="ex-opt-btn sanrio-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-amber-200 bg-white hover:bg-amber-50 text-xs sm:text-sm font-black text-stone-800">
+              <span class="inline-block w-6 text-amber-600">${["A", "B", "C", "D"][oi] || (oi + 1)}.</span>${_v69Esc(_v69HeroText(o))}
+            </button>
+          `).join("")}
+        </div>
+
+        <div id="ex-q-fb" class="hidden p-3 rounded-2xl border-2 text-xs font-bold space-y-1"></div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="ex-q-abort" type="button" class="sanrio-btn px-3 py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-black">← 放棄返回</button>
+          <button id="ex-q-next" type="button" class="hidden sanrio-btn flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-sm">${ex.idx + 1 >= ex.questions.length ? "查看診斷成績單 📊" : "下一題 ➜"}</button>
+        </div>
+      </div>
+    `, false, { lockClose: true, gameMode: true });
+
+    const spk = document.getElementById("ex-q-speak");
+    if (spk) spk.addEventListener("click", () => speakText(stem));
+    const abortBtn = document.getElementById("ex-q-abort");
+    if (abortBtn) abortBtn.addEventListener("click", () => {
+      SFX.click();
+      stopStarlightExamTimer();
+      openStarlightExamModal(ex.subj);
+    });
+
+    let answered = false;
+    document.querySelectorAll(".ex-opt-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (answered) return;
+        answered = true;
+        const oi = Number(btn.getAttribute("data-ex-oi"));
+        const ok = oi === Number(q.ans);
+        const uKey = q.stageName || ex.subj;
+        if (!ex.unitStats[uKey]) ex.unitStats[uKey] = { total: 0, correct: 0 };
+        ex.unitStats[uKey].total += 1;
+
+        if (ok) {
+          ex.correct += 1;
+          ex.unitStats[uKey].correct += 1;
+          SFX.attack();
+        } else {
+          ex.wrongItems.push(q);
+          SFX.wrong();
+        }
+
+        document.querySelectorAll(".ex-opt-btn").forEach(ob => {
+          const idx2 = Number(ob.getAttribute("data-ex-oi"));
+          ob.disabled = true;
+          if (idx2 === Number(q.ans)) {
+            ob.className = "ex-opt-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-black text-emerald-900";
+          } else if (idx2 === oi && !ok) {
+            ob.className = "ex-opt-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-xs sm:text-sm font-black text-rose-800";
+          } else {
+            ob.className = "ex-opt-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-stone-200 bg-stone-50 text-xs sm:text-sm font-bold text-stone-400";
+          }
+        });
+
+        const fb = document.getElementById("ex-q-fb");
+        if (fb) {
+          fb.classList.remove("hidden");
+          fb.className = `p-3 rounded-2xl border-2 text-xs font-bold space-y-1 ${ok ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-rose-50 border-rose-300 text-rose-900"}`;
+          const expTxt = q.exp ? `<div class="text-stone-700 leading-relaxed">💡 解析：${_v69Esc(_v69HeroText(q.exp))}</div>` : "";
+          fb.innerHTML = `<div class="font-black">${ok ? "✅ 答對了！好棒！" : `❌ 正確答案是 ${["A", "B", "C", "D"][Number(q.ans)] || ""}`}</div>${expTxt}`;
+        }
+
+        const nxt = document.getElementById("ex-q-next");
+        if (nxt) {
+          nxt.classList.remove("hidden");
+          nxt.addEventListener("click", () => {
+            SFX.click();
+            ex.idx += 1;
+            renderExamQ();
+          });
+        }
+      });
+    });
+  };
+
+  const finishExam = () => {
+    if (ex.finished) return;
+    ex.finished = true;
+    stopStarlightExamTimer();
+    ex.elapsedSec = Math.floor((Date.now() - ex.startMs) / 1000);
+
+    const total = ex.questions.length;
+    const score = total > 0 ? Math.round((ex.correct / total) * 100) : 0;
+    const today = getSrsTodayStr();
+    if (typeof ensureDaily === "function") ensureDaily();
+
+    let gotDailyBonus = false;
+    if (!ex.isRetry && state.daily && state.daily.starlightExamRewardDate !== today) {
+      state.daily.starlightExamRewardDate = today;
+      state.stars = (state.stars || 0) + 30;
+      if (typeof grantExp === "function") grantExp(40);
+      gotDailyBonus = true;
+    }
+    if (typeof recordSpecialPlayProgress === "function") {
+      recordSpecialPlayProgress("starlight_exam", ex.correct);
+    }
+    saveState();
+    if (typeof renderHUD === "function") renderHUD();
+    SFX.win();
+    if (typeof confetti === "function" && score >= 80) {
+      confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
+    }
+
+    const cheerMsg = score === 100
+      ? "🍮 布丁狗：「滿分 100 分！你完全準備好迎接考試啦，太耀眼了 ✨」"
+      : score >= 80
+      ? "🐾 帕恰狗：「考得超穩！把少數錯題送進記憶小鬧鐘，考試一定拿高分！」"
+      : score >= 60
+      ? "🍮 布丁狗：「不錯喔！從成績單看得出哪個單元要再加把勁，馬上來補強吧！」"
+      : "🐾 帕恰狗：「考前先發現不熟的題目最棒了！按下方重練錯題，一下就會變強！」";
+
+    const unitBarsHtml = Object.entries(ex.unitStats).map(([uName, st]) => {
+      const pct = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
+      const barCls = pct >= 80 ? "bg-emerald-500" : pct >= 60 ? "bg-amber-500" : "bg-rose-500";
+      const txtCls = pct >= 80 ? "text-emerald-700" : pct >= 60 ? "text-amber-700" : "text-rose-700";
+      return `
+        <div class="space-y-0.5">
+          <div class="flex items-center justify-between text-[11px] font-black">
+            <span class="text-stone-700 truncate">${_v69Esc(uName)}</span>
+            <span class="${txtCls} whitespace-nowrap">${st.correct}/${st.total} 題（${pct}%）</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
+            <div class="h-full ${barCls}" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+    }).join("");
+
+    const wrongCnt = ex.wrongItems.length;
+
+    showModal(`📊 【${ex.subj}】星光診斷成績單`, `
+      <div class="space-y-3">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300 text-center space-y-1">
+          <div class="text-xs font-black text-amber-800">${ex.isRetry ? "🔁 錯題重練成果" : "🎯 星光考前大挑戰"}</div>
+          <div class="text-4xl font-black ${score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-rose-600"}">${score} <span class="text-base">分</span></div>
+          <div class="text-xs font-bold text-stone-600">答對 ${ex.correct} / ${total} 題・作答時間 ${_formatElapsedSec(ex.elapsedSec)}</div>
+        </div>
+
+        <div class="p-2.5 rounded-2xl bg-white border-2 border-pink-200 text-xs font-bold text-stone-700 leading-relaxed">${_v69HeroText(cheerMsg)}</div>
+
+        ${gotDailyBonus ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-950 text-center">🎁 今日首考獎勵入袋：+30 ⭐・+40 EXP！</div>` : ""}
+
+        <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-2">
+          <div class="text-xs font-black text-amber-900">📈 各單元正確率診斷</div>
+          <div class="space-y-2">${unitBarsHtml}</div>
+        </div>
+
+        ${wrongCnt > 0 ? `
+          <div class="space-y-2">
+            <button id="btn-ex-send-srs" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-sm">
+              📥 錯題全部送進記憶小鬧鐘（${wrongCnt} 題）
+            </button>
+            <button id="btn-ex-retry-wrong" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs sm:text-sm font-black">
+              🔁 只重練剛才錯的題目（${wrongCnt} 題）
+            </button>
+          </div>
+        ` : `<div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🏆 零失誤全對！沒有任何錯題喔！</div>`}
+
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button id="btn-ex-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">🎯 再考一回</button>
+          <button id="btn-ex-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
+        </div>
+      </div>
+    `, false, { lockClose: true });
+
+    const btnSend = document.getElementById("btn-ex-send-srs");
+    if (btnSend && wrongCnt > 0) {
+      btnSend.addEventListener("click", () => {
+        SFX.win();
+        ex.wrongItems.forEach(w => addOrUpdateWrongBankEntry(w, ex.subj));
+        saveState();
+        btnSend.disabled = true;
+        btnSend.textContent = `✓ 已將 ${wrongCnt} 題送進記憶小鬧鐘！`;
+        btnSend.className = "w-full py-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-800 text-xs sm:text-sm font-black";
+      });
+    }
+
+    const btnRetry = document.getElementById("btn-ex-retry-wrong");
+    if (btnRetry && wrongCnt > 0) {
+      btnRetry.addEventListener("click", () => {
+        SFX.click();
+        runStarlightExam({ subj: ex.subj, questions: ex.wrongItems.slice(), isRetry: true });
+      });
+    }
+
+    const btnAgain = document.getElementById("btn-ex-again");
+    if (btnAgain) btnAgain.addEventListener("click", () => { SFX.click(); openStarlightExamModal(ex.subj); });
+    const btnHub = document.getElementById("btn-ex-hub");
+    if (btnHub) btnHub.addEventListener("click", () => { SFX.click(); openSpecialHubModal(); });
+  };
+
+  renderExamQ();
 }

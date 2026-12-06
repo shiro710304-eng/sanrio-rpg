@@ -1991,6 +1991,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (typeof stopTfTimer === "function") stopTfTimer();
     if (typeof stopMathTimer === "function") stopMathTimer();
     if (typeof stopMonopolyTimers === "function") stopMonopolyTimers();
+    if (typeof stopStarlightExamTimer === "function") stopStarlightExamTimer();
     const tgt = _modalBackTarget || "special";
     if (tgt === "vocab") openVocabDojoHub("active");
     else if (tgt === "arcade") openVocabDojoHub("arcade");
@@ -4771,6 +4772,7 @@ function openChalkboardModal(skipAiRefresh = false) {
   const ownerNoteObj = (state.chalkOwnerNote && state.chalkOwnerNote.date === today) ? state.chalkOwnerNote : null;
   const presetMoods = ["🍮 今天元氣滿滿！", "⚔️ 要去打敗大魔王！", "🍜 想跟小汪吃好料！", "💤 休息一下再出發", "🫂 今天有點累／想討抱抱"];
   const wrongCnt = (state.wrongBank || []).length;
+  const dueWrongCnt = (typeof getDueWrongEntries === "function") ? getDueWrongEntries().length : wrongCnt;
 
   showModal("🪧 小夥伴塗鴉留言板", `
     <div class="space-y-2.5">
@@ -4848,7 +4850,7 @@ function openChalkboardModal(skipAiRefresh = false) {
           const hamIcon = (hamObj && state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0) ? "🐹" : "🍮";
           return `<div class="grid grid-cols-2 gap-2">
             <button id="btn-chalk-go-en" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-[11px] font-black">🐾 跟${escapeHtmlSafe(dogLabel)}：玩英文單字</button>
-            <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black">${wrongCnt > 0 ? `${hamIcon} 跟${escapeHtmlSafe(hamLabel)}：消滅錯題 (${wrongCnt})` : `${hamIcon} 跟${escapeHtmlSafe(hamLabel)}：打今日雙倍關`}</button>
+            <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black">${wrongCnt > 0 ? `${hamIcon} 記憶小鬧鐘 (${dueWrongCnt > 0 ? `到期 ${dueWrongCnt}` : `共 ${wrongCnt}`})` : `${hamIcon} 跟${escapeHtmlSafe(hamLabel)}：打今日雙倍關`}</button>
           </div>`;
         })()}
       </div>
@@ -4968,7 +4970,10 @@ function openChalkboardModal(skipAiRefresh = false) {
   document.getElementById("btn-chalk-go-en").addEventListener("click", () => { SFX.click(); closeModal(); openSpellingLauncher(); });
   document.getElementById("btn-chalk-go-chal").addEventListener("click", () => {
     SFX.click(); closeModal();
-    if (wrongCnt > 0) startPurifyMode();
+    if (wrongCnt > 0) {
+      if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal();
+      else startPurifyMode();
+    }
   });
 
   if (!skipAiRefresh && (!aiC || aiC.cityId !== city.id)) {
@@ -5566,7 +5571,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.8.10";
+const APP_VERSION = "v6.9.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
