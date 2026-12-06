@@ -39,6 +39,7 @@ function escapeHtmlSafe(str) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+function escapeHtml(str) { return escapeHtmlSafe(str); }
 
 function getCoopFontLevel() {
   const lv = (state && typeof state.coopFontScale === "number") ? state.coopFontScale : 1;

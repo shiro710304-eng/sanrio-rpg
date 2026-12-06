@@ -268,13 +268,7 @@ function openRadarAndBackupModal() {
   showModal("📖 冒險手冊｜成長紀錄與設定", `
     ${getBookHubBar("radar")}
     <div class="space-y-3.5 mt-2">
-      <button id="btn-open-parent-weekly-report" type="button" class="sanrio-btn w-full p-3 rounded-2xl bg-gradient-to-r from-rose-100 via-amber-100 to-pink-100 hover:from-rose-200 border-2 border-rose-300 flex items-center justify-between gap-2 text-left shadow-xs">
-        <div class="min-w-0">
-          <div class="text-sm font-black text-rose-900">📊 家長每週學習週報</div>
-          <div class="text-[11px] font-bold text-rose-800/90">一鍵看本週弱點・成就展示・寄出爸媽驚喜鼓勵信</div>
-        </div>
-        <span class="shrink-0 px-2.5 py-1 rounded-full bg-rose-500 text-white text-xs font-black">開啟 ➜</span>
-      </button>
+
       <div class="p-3 rounded-2xl bg-gradient-to-br from-pink-50 to-sky-50 border-2 border-pink-200 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="text-sm font-black text-pink-700">📊 五科成長星圖</div>
@@ -335,30 +329,16 @@ function openRadarAndBackupModal() {
         <div class="space-y-1.5">${weakHtml}</div>
       </div>
 
-      <details class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2.5">
-        <summary class="text-xs sm:text-sm font-black text-amber-950 cursor-pointer select-none">⚙️ 家長工具・週報備份與版本更新 ▾</summary>
-        <div class="space-y-2.5 pt-2">
-          <div class="flex flex-wrap gap-1 text-[10px] font-black text-stone-700">
-            <span class="px-2 py-0.5 rounded-full bg-white border border-pink-200">基礎攻擊 +${flatAtk}（${ultNeed}連大絕）</span>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-amber-200">星星 +${tb.starPct + cb.starPct + (petR.starPct || 0)}%</span>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200">普通 ${simNormal.label} / 魔王 ${simBoss.label}</span>
+      <button id="btn-open-parent-center" type="button" class="sanrio-btn w-full p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50 via-sky-50 to-amber-50 hover:from-indigo-100 border-2 border-indigo-300 flex items-center justify-between gap-2 text-left shadow-xs">
+        <div class="min-w-0">
+          <div class="text-sm font-black text-indigo-950 flex items-center gap-1.5">
+            <span>🛡️ 家長管理中心</span>
+            ${(typeof isParentLocked === "function" && isParentLocked()) ? `<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">🔒 需密碼</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">🔓 可開啟</span>`}
           </div>
-          <div class="p-2 rounded-xl bg-white border border-amber-200 text-[11px] font-bold text-stone-700">🎯 各科準度參考：${parentAccSummary}</div>
-          <div class="space-y-1">
-            <div class="text-[11px] font-black text-stone-600">五科作答比重：</div>
-            ${shareBarHtml}
-          </div>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <button id="btn-copy-study-report" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製學習週報</button>
-            <button id="btn-export-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
-            <button id="btn-import-save" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
-            <button id="btn-check-pwa-update" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.7.2"}）</button>
-          </div>
-          <div id="study-report-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
-          <textarea id="txt-save-code" rows="2" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-amber-300 text-xs font-mono bg-white"></textarea>
-          <div id="save-code-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
+          <div class="text-[11px] font-bold text-stone-600 mt-0.5">每週學習週報・爸媽鼓勵信・主修與護眼・好友信箱・存檔備份</div>
         </div>
-      </details>
+        <span class="shrink-0 px-3 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-black">進入 ➜</span>
+      </button>
     </div>
   `, false, { closeLabel: "🗺️ 返回地圖" });
 
@@ -393,102 +373,13 @@ function openRadarAndBackupModal() {
       else if (sid) startStage(sid);
     });
   });
-  const pWeeklyBtn = document.getElementById("btn-open-parent-weekly-report");
-  if (pWeeklyBtn) pWeeklyBtn.addEventListener("click", () => { SFX.click(); if (typeof openParentWeeklyReportModal === "function") openParentWeeklyReportModal(); });
+  const pCenterBtn = document.getElementById("btn-open-parent-center");
+  if (pCenterBtn) pCenterBtn.addEventListener("click", () => {
+    SFX.click();
+    if (typeof openParentCenterEntry === "function") openParentCenterEntry("weekly");
+  });
   const rPurify = document.getElementById("btn-radar-purify");
   if (rPurify) rPurify.addEventListener("click", () => { SFX.click(); if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); else { closeModal(); startPurifyMode(); } });
-
-  const copyRepBtn = document.getElementById("btn-copy-study-report");
-  if (copyRepBtn) {
-    copyRepBtn.addEventListener("click", () => {
-      SFX.click();
-      const gradeLbl = getGradeMeta(CLOUD_GRADE).label;
-      const subjLines = rates.map(r => `・${r.subj}：正確率 ${r.tot > 0 ? r.acc + "%" : "未作答"}｜精通 ${r.starsSum}/${r.maxStars}★（作答 ${r.tot} 題）`).join("\n");
-      const weakLine = weakTags.length ? weakTags.map(([t, c]) => `${t}(錯${c}次)`).join("、") : "無明顯弱點";
-      const reportTxt = [
-        `🌟 三麗鷗學科 RPG 學習戰報（${getTodayStr()}）`,
-        `📚 年級：${gradeLbl}｜勇者：${getLevelInfo()}（戰力 ${cpRank.code}）`,
-        `🔥 累計答對：${state.totalCorrect || 0} 題｜近 7 天打卡：${recent7Days}/7 天｜連勝：${state.winStreak || 0} 場`,
-        `📊 五科表現：`,
-        subjLines,
-        `🎯 建議優先複習：${weakLine}`
-      ].join("\n");
-      const msgEl = document.getElementById("study-report-msg");
-      const done = () => { if (msgEl) msgEl.textContent = "✅ 已複製學習週報！可直接貼到 LINE 或記事本保存。"; };
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(reportTxt).then(done).catch(() => {
-            const ta = document.getElementById("txt-save-code");
-            if (ta) { ta.value = reportTxt; ta.select(); document.execCommand("copy"); }
-            done();
-          });
-        } else {
-          const ta = document.getElementById("txt-save-code");
-          if (ta) { ta.value = reportTxt; ta.select(); document.execCommand("copy"); }
-          done();
-        }
-      } catch (e) { done(); }
-    });
-  }
-
-  const updBtn = document.getElementById("btn-check-pwa-update");
-  if (updBtn) {
-    updBtn.addEventListener("click", () => {
-      SFX.click();
-      const msg = document.getElementById("save-code-msg");
-      if (msg) msg.textContent = "🔍 正在連線檢查最新版本...";
-      if (typeof checkForAppUpdate === "function") {
-        checkForAppUpdate(true).then((res) => {
-          if (!msg) return;
-          if (res && res.hasUpdate) {
-            msg.textContent = `🎉 發現新版 ${res.remoteVer}！正在清除快取並更新...`;
-            forceReloadLatestApp(res.remoteVer);
-          } else {
-            msg.innerHTML = `✅ 目前已是最新版（${APP_VERSION}）！<button id="btn-force-hard-reload" class="ml-2 underline text-pink-600 font-black">點此強制重整畫面</button>`;
-            const hr = document.getElementById("btn-force-hard-reload");
-            if (hr) hr.addEventListener("click", () => forceReloadLatestApp(APP_VERSION));
-          }
-        });
-      }
-    });
-  }
-
-  document.getElementById("btn-export-save").addEventListener("click", () => {
-    SFX.click();
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-    const box = document.getElementById("txt-save-code");
-    box.value = code;
-    box.select();
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).catch(() => document.execCommand("copy"));
-      } else {
-        document.execCommand("copy");
-      }
-    } catch (e) {}
-    document.getElementById("save-code-msg").textContent = "✅ 已產生並複製存檔代碼！請妥善保存。";
-  });
-
-  document.getElementById("btn-import-save").addEventListener("click", () => {
-    const raw = (document.getElementById("txt-save-code").value || "").trim();
-    const msg = document.getElementById("save-code-msg");
-    if (!raw) { msg.textContent = "⚠️ 請先貼上存檔代碼再點還原喔！"; return; }
-    try {
-      const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
-      if (typeof parsed !== "object" || parsed === null || typeof parsed.stars !== "number") {
-        throw new Error("Invalid save");
-      }
-      state = { ...cloneDefaultState(), ...parsed };
-      saveState();
-      applyFontScale(state.fontScale || "md");
-      renderHUD();
-      renderMap();
-      SFX.win();
-      msg.textContent = "🎉 存檔還原成功！所有等級、寶物與成就都已載入。";
-    } catch (e) {
-      msg.textContent = "❌ 存檔代碼格式不正確，請確認是否完整複製。";
-    }
-  });
 }
 
 
@@ -4265,7 +4156,10 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         </div>
         <div class="flex items-center justify-between gap-2 pt-1 border-t border-amber-200/80 flex-wrap">
           <span class="text-[11px] font-black text-amber-900">😋 吃貨護照：已吃過 ${twPass.eaten.length}/${twFoodsAll.length}・想吃 ${twPass.want.length}</span>
-          <button id="btn-dex-nightmarket-game" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🛎️ 夜市點餐小老闆</button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-dex-open-costumes" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-[11px] font-black shadow-2xs whitespace-nowrap">👘 文化服飾圖鑑</button>
+            <button id="btn-dex-nightmarket-game" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🛎️ 夜市點餐小老闆</button>
+          </div>
         </div>
       </div>` : "";
 
@@ -5187,6 +5081,8 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       updateDex1000ResultsOnly();
       if (inpQ) inpQ.focus();
     };
+    const cosDojoBtn = document.getElementById("btn-dex-open-costumes");
+    if (cosDojoBtn) cosDojoBtn.addEventListener("click", () => { SFX.click(); if (typeof openThemePokedexHubModal === "function") openThemePokedexHubModal({ tab: "costumes" }); });
     const btnNmGame = document.getElementById("btn-dex-nightmarket-game");
     if (btnNmGame) btnNmGame.onclick = () => { SFX.click(); openNightMarketOrderGame(); };
 
@@ -7752,7 +7648,7 @@ function openGuideModal(tab = null) {
     study: "寫作業遇到不會的國字或成語，隨時找布丁狗小字典，可以看田字格筆順、查多音字和成語！英文不會唸就進星光英文練功房，聽發音暖身完再去打關卡，經驗值直接加百分之十五！還有魔法寶箱可以找小夥伴陪你輕鬆玩喔！",
     play: "想換換口味玩小遊戲嗎？特別挑戰裡有星光無限塔，每五層打小鳳凰王抽祝福卡，每十層可以見好就收！還有三麗鷗大富翁、心算大鍵盤、是非快打，也能跟爸媽或同學在同一支手機面對面拔河，或輸入四碼房號連線對戰喔！",
     tips: "偷偷告訴你三個省星星大秘訣！第一，百寶圖鑑收滿二十五顆寶物，免費送第二格裝備槽！第二，擴建二號甜點吧，免費送第三個小跟班位子！第三，去星星樂園玩知識七折抽，答對一題只要兩百星，還會順便幫你消掉錯題喔！",
-    parent: "給爸媽的安心工具都在這裡！點畫面頂部可以切換標準、大字、特大三種護眼字體，點年級標籤可設定四碼密碼與護眼定時休息。登入雲端帳號後，換手機會自動比對新舊進度防止覆蓋；在特別挑戰裡還可以把課本和考卷拍照變成專屬副本與單字本喔！"
+    parent: "給爸媽的安心工具都在這裡！點畫面頂部可以切換標準、大字、特大三種護眼字體；打開冒險手冊裡的家長管理中心，可以查看每週學習週報、寄出爸媽驚喜鼓勵信，並設定四碼家長鎖、主修年級、護眼定時休息與好友信箱開關。登入雲端帳號後，換手機會自動比對新舊進度防止覆蓋；在特別挑戰裡還可以把課本和考卷拍照變成專屬副本與單字本喔！"
   };
 
   const microBtn = (pid, label, cls = "bg-white hover:bg-pink-50 border-pink-300 text-pink-700") =>
@@ -7784,6 +7680,13 @@ function openGuideModal(tab = null) {
               ${microBtn("egg", "去孵蛋", "bg-white border-emerald-300 text-emerald-800")}
             </div>
             <p class="text-stone-700">答對題目就會累積孵蛋進度！小汪加經驗、倉鼠加星星、龍貓幫打怪、小貓掉寶、小鴨加友誼、獨角獸加攻擊，<strong>Lv.3</strong> 還會出來 3 連擊追擊喔！</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sky-900 text-sm">📬 小信箱＆📚 主題圖鑑</strong>
+              ${microBtn("themeDex", "逛圖鑑", "bg-white border-sky-300 text-sky-800")}
+            </div>
+            <p class="text-stone-700">左下角 <strong>📬 小信箱</strong> 會收下無限塔門票折現、爸媽驚喜鼓勵信與親友明信片；上方 <strong>📚 主題圖鑑</strong> 收錄台灣美食與世界文化服飾，點開就能聽發音玩小遊戲！</p>
           </div>
         </div>`
     },
@@ -7853,7 +7756,7 @@ function openGuideModal(tab = null) {
               <strong class="text-indigo-900 text-sm">🗼 星光無限塔（最高 50 層）</strong>
               ${microBtn("tower", "去爬塔", "bg-white border-indigo-300 text-indigo-800")}
             </div>
-            <p class="text-stone-700">每日 2 張有獎門票（0 層退出不扣票）！每 5 層打 <strong>小鳳凰王抽祝福卡</strong>，每 10 層可 <strong>見好就收</strong> 帶走全額獎勵。</p>
+            <p class="text-stone-700">每週 <strong>3 張有獎門票</strong>（未用完週一自動折現進小信箱）、免費 <strong>星光電梯</strong> 直達已解鎖樓層！每 5 層打 <strong>小鳳凰王抽祝福卡</strong>，支援 15 分鐘護眼提醒與中途暫存。</p>
           </div>
           <div class="p-3 rounded-2xl bg-pink-50/90 border-2 border-pink-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -7901,15 +7804,15 @@ function openGuideModal(tab = null) {
     },
     parent: {
       buddy: { name: "🛡️ 家長小幫手", img: ASSETS.avatarPochacco, line: "護眼、防覆蓋存檔與 AI 考卷副本設定都整理在這裡。" },
-      portal: { id: "radar", label: "📊 查看成長紀錄與週報備份", cls: "bg-indigo-500 hover:bg-indigo-600 text-white" },
+      portal: { id: "parentCenter", label: "🛡️ 開啟家長管理中心（週報・護眼・備份）", cls: "bg-indigo-500 hover:bg-indigo-600 text-white" },
       html: `
         <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
           <div class="p-3 rounded-2xl bg-teal-50/90 border-2 border-teal-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-teal-900 text-sm">👀 護眼字級＆4 碼 PIN 碼定時</strong>
-              ${microBtn("grade", "年級設定", "bg-white border-teal-300 text-teal-800")}
+              <strong class="text-teal-900 text-sm">🛡️ 家長管理中心・週報與護眼鎖</strong>
+              ${microBtn("parentCenter", "家長中心", "bg-white border-teal-300 text-teal-800")}
             </div>
-            <p class="text-stone-700">頂部 <strong>🔤 按鈕</strong> 可切換標準／大字／特大字體；點 <strong>🎓 年級按鈕</strong> 可設 4 碼家長鎖與護眼休息計時，休息結束僅播輕柔提示音。</p>
+            <p class="text-stone-700">頂部 <strong>🔤 按鈕</strong> 可切換標準／大字／特大字體；點冒險手冊內的 <strong>🛡️ 家長管理中心</strong> 可看每週學習週報、寄出爸媽驚喜鼓勵信，並集中設定 4 碼家長鎖、主修年級、護眼定時與好友信箱開關。</p>
           </div>
           <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -7968,6 +7871,8 @@ function openGuideModal(tab = null) {
     else if (pid === "cloud") openCloudModal();
     else if (pid === "dungeon") openDungeonHub();
     else if (pid === "grade" && typeof openGradeSwitcherModal === "function") openGradeSwitcherModal();
+    else if (pid === "parentCenter" && typeof openParentCenterEntry === "function") openParentCenterEntry("weekly");
+    else if (pid === "themeDex" && typeof openThemePokedexHubModal === "function") openThemePokedexHubModal({ tab: "costumes" });
   };
 
   document.querySelectorAll(".guide-tab-btn").forEach(btn => {
@@ -9075,14 +8980,56 @@ const PARENT_ROLES = [
   { id: "family", label: "💖 家人" }
 ];
 
+function openParentCenterEntry(tab = "weekly") {
+  if (typeof isParentLocked === "function" && isParentLocked() && typeof openParentPinPrompt === "function") {
+    openParentPinPrompt(() => openParentCenterModal(tab), "unlock", () => {
+      if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
+      else closeModal(true);
+    });
+  } else {
+    openParentCenterModal(tab);
+  }
+}
+
 function openParentWeeklyReportModal() {
+  openParentCenterEntry("weekly");
+}
+
+function openParentCenterModal(activeTab = "weekly") {
+  if (!["weekly", "settings", "system"].includes(activeTab)) activeTab = "weekly";
   if (typeof ensureDaily === "function") ensureDaily();
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
+
+  const subjs = ["國語", "數學", "自然", "社會", "英文"];
+  const subjColors = { "國語": "bg-pink-400", "數學": "bg-sky-400", "自然": "bg-emerald-400", "社會": "bg-amber-400", "英文": "bg-purple-400" };
+  const stats = state.subjectStats || {};
+  const rates = subjs.map(s => {
+    const st = stats[s] || { ok: 0, ng: 0 };
+    const tot = st.ok + st.ng;
+    const acc = tot > 0 ? Math.round((st.ok / tot) * 100) : 0;
+    const subjStages = STAGES.filter(x => x.subject === s);
+    const starsSum = subjStages.reduce((accS, x) => accS + Math.min(3, getStageMasteryInfo(x.id).stars), 0);
+    const maxStars = Math.max(27, subjStages.length * 3);
+    return { subj: s, ok: st.ok, ng: st.ng, tot, acc, starsSum, maxStars };
+  });
+  const totalAnsAll = rates.reduce((a, r) => a + r.tot, 0);
+  const parentAccSummary = rates.map(r => `${r.subj} ${r.tot > 0 ? r.acc + "%" : "未作答"}`).join("｜");
+  const shareBarHtml = totalAnsAll > 0
+    ? `<div class="w-full h-3 rounded-full overflow-hidden flex border border-pink-200 bg-stone-100">
+        ${rates.map(r => {
+          const p = Math.round((r.tot / totalAnsAll) * 100);
+          return p > 0 ? `<div class="${subjColors[r.subj]} h-full" style="width:${p}%" title="${r.subj} ${p}%"></div>` : "";
+        }).join("")}
+      </div>
+      <div class="flex flex-wrap justify-between gap-1 text-[10px] font-bold text-stone-600">
+        ${rates.map(r => `<span>${r.subj} ${Math.round((r.tot / totalAnsAll) * 100)}%</span>`).join("")}
+      </div>`
+    : `<div class="text-[11px] text-stone-500 text-center">尚未累積各科作答紀錄</div>`;
+
   const w = state.weekly || { weekKey: "", activeDays: [], correctCnt: 0, subjects: [], eggProgress: 0, parentMailSent: false };
   const tw = state.towerWeekly || { floorsCleared: 0 };
   const hist = Array.isArray(state.weeklyHistory) ? state.weeklyHistory : [];
   const prevW = hist.length > 0 ? hist[hist.length - 1] : null;
-
   const activeDaysCnt = Array.isArray(w.activeDays) ? w.activeDays.length : 0;
   const correctCnt = Number(w.correctCnt || 0) || 0;
   const subjList = Array.isArray(w.subjects) ? w.subjects : [];
@@ -9090,7 +9037,6 @@ function openParentWeeklyReportModal() {
   const diffCorrect = prevW ? (correctCnt - (prevW.correctCnt || 0)) : 0;
   const diffBadge = (prevW && diffCorrect > 0) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">比上週多答對 ${diffCorrect} 題 ✨</span>` : "";
 
-  // Aggregate weekly weaknesses from wrongBank (read-only)
   const wb = Array.isArray(state.wrongBank) ? state.wrongBank : [];
   const todayStr = (typeof getTodayStr === "function") ? getTodayStr() : "";
   const dueCnt = wb.filter(x => x && (!x.nextDue || x.nextDue <= todayStr)).length;
@@ -9109,56 +9055,65 @@ function openParentWeeklyReportModal() {
   const weakestSubjEntry = Object.entries(subjWeakMap).sort((a, b) => b[1] - a[1])[0];
   const weakestSubj = (weakestSubjEntry && ["國語","數學","自然","社會","英文"].includes(weakestSubjEntry[0])) ? weakestSubjEntry[0] : "國語";
 
-  // Cottage & long-term collection summary
-  const foodStamps = (state.twFoodStamps && typeof state.twFoodStamps === "object") ? Object.keys(state.twFoodStamps).length : 0;
+  const foodStamps = (state.twFoodPassport && Array.isArray(state.twFoodPassport.eaten)) ? state.twFoodPassport.eaten.length : 0;
+  const costumeStamps = (state.costumePassport && Array.isArray(state.costumePassport.worn)) ? state.costumePassport.worn.length : 0;
   const bestTower = state.bestTowerFloor || 0;
   const achDone = Array.isArray(state.achievements) ? state.achievements.length : 0;
   const totalCleared = Array.isArray(state.clearedStages) ? state.clearedStages.length : 0;
   const alreadySent = !!w.parentMailSent;
 
-  const weakHtml = topWeakTags.length > 0 ? `
-    <div class="space-y-1.5">
-      ${topWeakTags.map(([k, cnt], idx) => `
-        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-xs">
-          <span class="font-black text-rose-900 truncate">${idx + 1}. ${escapeHtml(k)}</span>
-          <span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">累計錯 ${cnt} 次</span>
+  const tabsHtml = [
+    ["weekly", "📊 每週週報"],
+    ["settings", "🛡️ 學習與護眼"],
+    ["system", "💾 備份與系統"]
+  ].map(([k, lbl]) => `
+    <button type="button" data-pc-tab="${k}" class="pc-tab-btn py-2 px-2 rounded-xl text-xs font-black border-2 transition-all ${activeTab === k ? "bg-indigo-500 text-white border-indigo-600 shadow-xs" : "bg-white text-indigo-900 border-indigo-200 hover:bg-indigo-50"}">${lbl}</button>
+  `).join("");
+
+  let bodyHtml = "";
+  if (activeTab === "weekly") {
+    const weakHtml = topWeakTags.length > 0 ? `
+      <div class="space-y-1.5">
+        ${topWeakTags.map(([k, cnt], idx) => `
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-xs">
+            <span class="font-black text-rose-900 truncate">${idx + 1}. ${escapeHtmlSafe(k)}</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">累計錯 ${cnt} 次</span>
+          </div>
+        `).join("")}
+      </div>
+    ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前錯題本清得很乾淨，沒有明顯卡關單元！</div>`;
+
+    const parentLetterHtml = alreadySent ? `
+      <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1">
+        <div class="text-sm font-black text-emerald-800">✅ 本週爸媽鼓勵信已寄到小屋信箱囉！</div>
+        <div class="text-[11px] font-bold text-emerald-700">每週一 00:00 自動重置，下週再給孩子一份新驚喜～</div>
+      </div>
+    ` : `
+      <div class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-pink-50 border-2 border-rose-300 space-y-2.5">
+        <div class="space-y-0.5">
+          <div class="text-sm font-black text-rose-900">💌 寄出本週爸媽鼓勵信（每週限 1 封）</div>
+          <div class="text-[11px] font-bold text-amber-900">🎁 系統免費附贈星光驚喜禮盒：保底 <strong>+80⭐・+60 EXP</strong> ＋ 拆信隨機開 🥚蛋進度+2／🌟+70⭐／💖默契+5！</div>
         </div>
-      `).join("")}
-    </div>
-  ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前錯題本清得很乾淨，沒有明顯卡關單元！</div>`;
+        <div class="flex flex-wrap gap-1.5">
+          ${PARENT_ROLES.map((r, i) => `<button type="button" data-parent-role="${escapeHtmlSafe(r.label)}" class="btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${i === 0 ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}">${r.label}</button>`).join("")}
+        </div>
+        <div class="flex flex-wrap gap-1">
+          ${PARENT_QUICK_NOTES.map(n => `<button type="button" data-parent-note="${escapeHtmlSafe(n)}" class="btn-pr-quick sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${escapeHtmlSafe(n)}</button>`).join("")}
+        </div>
+        <div>
+          <textarea id="inp-pr-msg" rows="2" maxlength="40" placeholder="點上方快速語或手寫一句鼓勵孩子的話（限 40 字）" class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-white text-xs sm:text-sm font-bold resize-none">${PARENT_QUICK_NOTES[0]}</textarea>
+        </div>
+        <div id="pr-mail-err" class="text-xs font-black text-rose-600 min-h-[14px]"></div>
+        <button id="btn-pr-send-mail" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-black text-sm shadow">
+          🎁 寄出爸媽鼓勵信到小屋信箱
+        </button>
+      </div>
+    `;
 
-  const parentLetterHtml = alreadySent ? `
-    <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1">
-      <div class="text-sm font-black text-emerald-800">✅ 本週爸媽鼓勵信已寄到小屋信箱囉！</div>
-      <div class="text-[11px] font-bold text-emerald-700">每週一 00:00 自動重置，下週再給孩子一份新驚喜～</div>
-    </div>
-  ` : `
-    <div class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-pink-50 border-2 border-rose-300 space-y-2.5">
-      <div class="space-y-0.5">
-        <div class="text-sm font-black text-rose-900">💌 寄出本週爸媽鼓勵信（每週限 1 封）</div>
-        <div class="text-[11px] font-bold text-amber-900">🎁 系統免費附贈星光驚喜禮盒：保底 <strong>+80⭐・+60 EXP</strong> ＋ 拆信隨機開 🥚蛋進度+2／🌟+70⭐／💖默契+5！</div>
-      </div>
-      <div class="flex flex-wrap gap-1.5">
-        ${PARENT_ROLES.map((r, i) => `<button type="button" data-parent-role="${escapeHtml(r.label)}" class="btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${i === 0 ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}">${r.label}</button>`).join("")}
-      </div>
-      <div class="flex flex-wrap gap-1">
-        ${PARENT_QUICK_NOTES.map(n => `<button type="button" data-parent-note="${escapeHtml(n)}" class="btn-pr-quick sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${escapeHtml(n)}</button>`).join("")}
-      </div>
-      <div>
-        <textarea id="inp-pr-msg" rows="2" maxlength="40" placeholder="點上方快速語或手寫一句鼓勵孩子的話（限 40 字）" class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-white text-xs sm:text-sm font-bold resize-none">${PARENT_QUICK_NOTES[0]}</textarea>
-      </div>
-      <div id="pr-mail-err" class="text-xs font-black text-rose-600 min-h-[14px]"></div>
-      <button id="btn-pr-send-mail" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-black text-sm shadow">
-        🎁 寄出爸媽鼓勵信到小屋信箱
-      </button>
-    </div>
-  `;
-
-  showModal("📊 家長每週學習週報", `
-    <div class="space-y-3">
+    bodyHtml = `
       <div class="p-3 rounded-2xl bg-gradient-to-r from-sky-50 to-indigo-50 border-2 border-sky-200 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <div class="text-xs sm:text-sm font-black text-indigo-950">📅 本週學習亮點（週一 ${escapeHtml(w.weekKey || "")} 起）</div>
+          <div class="text-xs sm:text-sm font-black text-indigo-950">📅 本週學習亮點（週一 ${escapeHtmlSafe(w.weekKey || "")} 起）</div>
           ${diffBadge}
         </div>
         <div class="grid grid-cols-4 gap-1.5 text-center">
@@ -9182,74 +9137,224 @@ function openParentWeeklyReportModal() {
         </div>
       </div>
 
-      <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5">
-        <div class="text-xs font-black text-amber-900">🏠 小屋與長期成就閉環</div>
-        <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] font-black">
-          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-amber-800">通關 ${totalCleared} 關</div>
-          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-purple-800">成就 ${achDone} 項</div>
-          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-indigo-800">塔最高 ${bestTower}F</div>
-          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-orange-800">美食 ${foodStamps} 印</div>
+      ${parentLetterHtml}
+
+      <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+        <div class="text-xs font-black text-amber-900">🏠 小屋收藏與五科準度參考</div>
+        <div class="grid grid-cols-5 gap-1 text-center text-[10.5px] font-black">
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-amber-800">通關 ${totalCleared}</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-purple-800">成就 ${achDone}</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-indigo-800">塔 ${bestTower}F</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-orange-800">美食 ${foodStamps}</div>
+          <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-pink-800">服飾 ${costumeStamps}</div>
+        </div>
+        <div class="p-2 rounded-xl bg-white border border-amber-200 text-[11px] font-bold text-stone-700">🎯 各科準度：${parentAccSummary}</div>
+        <div class="space-y-1">
+          <div class="text-[11px] font-black text-stone-600">五科作答比重：</div>
+          ${shareBarHtml}
+        </div>
+        <button id="btn-pc-copy-report" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製文字學習週報（可貼到 LINE）</button>
+        <div id="pc-report-msg" class="text-xs font-black text-emerald-700 text-center min-h-[14px]"></div>
+      </div>
+    `;
+  } else if (activeTab === "settings") {
+    const maj = state.majorGrade || CLOUD_GRADE;
+    const eyeOn = state.eyeRestEnabled !== false;
+    const friendMailOn = state.friendMailEnabled !== false;
+    bodyHtml = `
+      <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black text-sky-950">🎯 主修年級（防偷降級刷星）</div>
+            <div class="text-[11px] font-bold text-stone-600">切回低於主修年級複習時，星星折算為 30%</div>
+          </div>
+          <select id="pc-sel-major-grade" class="px-2.5 py-1.5 rounded-xl border-2 border-sky-300 bg-white text-xs font-black text-sky-900">
+            ${GRADE_CATALOG.filter(g => g.ready).map(g => `<option value="${g.code}" ${g.code === maj ? "selected" : ""}>${g.label}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="pt-2.5 border-t border-sky-200/80 space-y-2">
+          <label class="flex items-center justify-between gap-2 text-xs font-black text-stone-800 cursor-pointer">
+            <span>👀 護眼休息提醒（不打斷對局，結算後跳出）</span>
+            <input id="pc-chk-eye-rest" type="checkbox" ${eyeOn ? "checked" : ""} class="w-4 h-4 accent-pink-500" />
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-[11px] ${eyeOn ? "" : "opacity-50"}">
+            <div class="bg-white rounded-xl border border-sky-200 p-2 space-y-1.5">
+              <div class="font-black text-sky-900">⏱️ 提醒間隔（分）</div>
+              <div class="flex items-center gap-1">
+                <input id="pc-inp-eye-interval" type="number" min="5" max="60" value="${state.eyeRestIntervalMin || 20}" class="w-14 px-1.5 py-0.5 rounded-lg border border-sky-300 text-center font-black text-sky-900" />
+                <span class="text-stone-500 font-bold">分鐘</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${[15,20,25,30].map(m => `<button type="button" data-pc-eye-min="${m}" class="pc-eye-min-pill px-1.5 py-0.5 rounded-md text-[10px] font-black border ${(state.eyeRestIntervalMin||20)===m ? "bg-sky-500 text-white border-sky-600" : "bg-sky-50 text-sky-800 border-sky-200"}">${m}分</button>`).join("")}
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-emerald-200 p-2 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-black text-emerald-900">🔒 強制休息（秒）</span>
+                <button type="button" id="pc-btn-test-chime" class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">🔔 試聽</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <input id="pc-inp-eye-lock" type="number" min="0" max="600" value="${state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60}" class="w-14 px-1.5 py-0.5 rounded-lg border border-emerald-300 text-center font-black text-emerald-900" />
+                <span class="text-stone-500 font-bold">秒</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${[[0,"不鎖"],[30,"30秒"],[60,"1分"],[180,"3分"],[300,"5分"]].map(([s,lbl]) => `<button type="button" data-pc-eye-sec="${s}" class="pc-eye-sec-pill px-1.5 py-0.5 rounded-md text-[10px] font-black border ${(state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60)===s ? "bg-emerald-500 text-white border-emerald-600" : "bg-emerald-50 text-emerald-800 border-emerald-200"}">${lbl}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2.5 border-t border-sky-200/80">
+          <label class="flex items-center justify-between gap-2 text-xs font-black text-stone-800 cursor-pointer">
+            <div>
+              <div>📬 親友互寄明信片功能</div>
+              <div class="text-[11px] font-bold text-stone-500">關閉後隱藏 6 碼地址與寫信；系統信與爸媽鼓勵信不受影響</div>
+            </div>
+            <input id="pc-chk-friend-mail" type="checkbox" ${friendMailOn ? "checked" : ""} class="w-4 h-4 accent-indigo-500 shrink-0" />
+          </label>
         </div>
       </div>
 
-      ${parentLetterHtml}
+      <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <div class="text-xs font-black text-amber-950">🔐 4 碼家長密碼鎖</div>
+            <div class="text-[11px] font-bold text-stone-600">${state.parentPin ? "目前保護中：進入家長管理中心或刪除考卷副本時需輸入密碼" : "尚未設定密碼，建議設定 4 碼以防孩子誤改設定"}</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${state.parentPin ? `
+              <button id="pc-btn-pin-change" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-xl bg-sky-500 text-white font-black text-xs">🔄 變更密碼</button>
+              <button id="pc-btn-pin-lock" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-xl bg-amber-500 text-white font-black text-xs">🔒 立即上鎖</button>
+            ` : `
+              <button id="pc-btn-pin-setup" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 text-white font-black text-xs">🔐 設定 4 碼密碼</button>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    const tb = getTreasureBonuses("");
+    const cb = getCollectionBonuses();
+    const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
+    const petR = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, starPct: 0 };
+    const flatAtk = tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 2 + getLevelAtkBonus() + (petR.atkBonus || 0);
+    const ultNeed = tb.ultThreshold || 5;
+    bodyHtml = `
+      <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2.5">
+        <div class="text-xs font-black text-amber-950">⚔️ 角色數值摘要</div>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-black text-stone-700">
+          <span class="px-2.5 py-1 rounded-full bg-white border border-pink-200">基礎攻擊 +${flatAtk}（${ultNeed}連大絕）</span>
+          <span class="px-2.5 py-1 rounded-full bg-white border border-amber-200">星星加成 +${tb.starPct + cb.starPct + (petR.starPct || 0)}%</span>
+          <span class="px-2.5 py-1 rounded-full bg-white border border-sky-200">目前版本 ${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.12.0"}</span>
+        </div>
+      </div>
 
-      <button id="btn-pr-back-radar" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">← 返回學習雷達</button>
+      <div class="p-3 rounded-2xl bg-white border-2 border-sky-200 space-y-2.5">
+        <div class="text-xs font-black text-sky-950">💾 離線存檔代碼備份與還原</div>
+        <div class="flex flex-wrap gap-2">
+          <button id="pc-btn-export-save" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
+          <button id="pc-btn-import-save" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
+        </div>
+        <textarea id="pc-txt-save-code" rows="3" placeholder="點擊「複製存檔代碼」產生備份碼，或在此貼上備份碼後點選「貼上代碼還原」..." class="w-full p-2 rounded-xl border border-sky-300 text-xs font-mono bg-sky-50/40"></textarea>
+        <div id="pc-save-code-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-pink-50/80 border-2 border-pink-200 space-y-2">
+        <div class="text-xs font-black text-pink-900">🔄 PWA 版本檢查與強制更新</div>
+        <button id="pc-btn-check-update" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.12.0"}）</button>
+        <div id="pc-update-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
+      </div>
+    `;
+  }
+
+  showModal("🛡️ 家長管理中心", `
+    <div class="space-y-3">
+      <div class="grid grid-cols-3 gap-1.5">${tabsHtml}</div>
+      ${bodyHtml}
     </div>
-  `);
-
-  document.getElementById("btn-pr-go-alarm").addEventListener("click", () => {
-    SFX.click();
-    if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal();
-  });
-  document.getElementById("btn-pr-go-exam").addEventListener("click", () => {
-    SFX.click();
-    if (typeof openStarlightExamModal === "function") openStarlightExamModal(weakestSubj);
-  });
-  document.getElementById("btn-pr-back-radar").addEventListener("click", () => {
-    SFX.click();
-    openRadarAndBackupModal();
-  });
-
-  if (!alreadySent) {
-    let pickedRole = PARENT_ROLES[0].label;
-    let prComposing = false;
-    const msgInput = document.getElementById("inp-pr-msg");
-    if (msgInput) {
-      msgInput.addEventListener("compositionstart", () => { prComposing = true; });
-      msgInput.addEventListener("compositionend", () => { prComposing = false; });
+  `, false, {
+    closeLabel: "← 成長紀錄",
+    onClose: () => {
+      if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
+      else closeModal(true);
     }
-    document.querySelectorAll(".btn-pr-role").forEach(b => {
-      b.addEventListener("click", () => {
+  });
+
+  document.querySelectorAll(".pc-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openParentCenterModal(btn.getAttribute("data-pc-tab"));
+    });
+  });
+
+  if (activeTab === "weekly") {
+    const goAlarm = document.getElementById("btn-pr-go-alarm");
+    if (goAlarm) goAlarm.addEventListener("click", () => { SFX.click(); if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); });
+    const goExam = document.getElementById("btn-pr-go-exam");
+    if (goExam) goExam.addEventListener("click", () => { SFX.click(); if (typeof openStarlightExamModal === "function") openStarlightExamModal(weakestSubj); });
+
+    const copyBtn = document.getElementById("btn-pc-copy-report");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", () => {
         SFX.click();
-        pickedRole = b.getAttribute("data-parent-role") || PARENT_ROLES[0].label;
-        document.querySelectorAll(".btn-pr-role").forEach(x => {
-          const act = x === b;
-          x.className = `btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${act ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}`;
+        const gradeLbl = getGradeMeta(CLOUD_GRADE).label;
+        const subjLines = rates.map(r => `・${r.subj}：正確率 ${r.tot > 0 ? r.acc + "%" : "未作答"}｜精通 ${r.starsSum}/${r.maxStars}★（作答 ${r.tot} 題）`).join("\n");
+        const weakLine = topWeakTags.length ? topWeakTags.map(([t, c]) => `${t}(錯${c}次)`).join("、") : "無明顯弱點";
+        const reportTxt = [
+          `🌟 三麗鷗學科 RPG 學習週報（${getTodayStr()}）`,
+          `📚 年級：${gradeLbl}｜本週活躍：${activeDaysCnt}/7 天｜本週答對：${correctCnt} 題`,
+          `📊 五科表現：`,
+          subjLines,
+          `🎯 建議優先複習：${weakLine}`
+        ].join("\n");
+        const msgEl = document.getElementById("pc-report-msg");
+        const done = () => { if (msgEl) msgEl.textContent = "✅ 已複製學習週報！可直接貼到 LINE 或記事本保存。"; };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(reportTxt).then(done).catch(done);
+          } else done();
+        } catch (e) { done(); }
+      });
+    }
+
+    if (!alreadySent) {
+      let pickedRole = PARENT_ROLES[0].label;
+      let prComposing = false;
+      const msgInput = document.getElementById("inp-pr-msg");
+      if (msgInput) {
+        msgInput.addEventListener("compositionstart", () => { prComposing = true; });
+        msgInput.addEventListener("compositionend", () => { prComposing = false; });
+      }
+      document.querySelectorAll(".btn-pr-role").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          pickedRole = b.getAttribute("data-parent-role") || PARENT_ROLES[0].label;
+          document.querySelectorAll(".btn-pr-role").forEach(x => {
+            const act = x === b;
+            x.className = `btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${act ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}`;
+          });
         });
       });
-    });
-    document.querySelectorAll(".btn-pr-quick").forEach(b => {
-      b.addEventListener("click", () => {
-        SFX.click();
-        if (msgInput) msgInput.value = b.getAttribute("data-parent-note") || "";
+      document.querySelectorAll(".btn-pr-quick").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          if (msgInput) msgInput.value = b.getAttribute("data-parent-note") || "";
+        });
       });
-    });
-
-    const sendBtn = document.getElementById("btn-pr-send-mail");
-    if (sendBtn) {
-      sendBtn.addEventListener("click", () => {
-        if (prComposing) return;
-        SFX.click();
-        const errEl = document.getElementById("pr-mail-err");
-        const bodyTxt = String((msgInput && msgInput.value) || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
-        if (!bodyTxt) {
-          if (errEl) errEl.textContent = "請先選一句或寫一句鼓勵孩子的話喔！";
-          return;
-        }
-        const doSend = () => {
+      const sendBtn = document.getElementById("btn-pr-send-mail");
+      if (sendBtn) {
+        sendBtn.addEventListener("click", () => {
+          if (prComposing) return;
+          SFX.click();
+          const errEl = document.getElementById("pr-mail-err");
+          const bodyTxt = String((msgInput && msgInput.value) || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
+          if (!bodyTxt) {
+            if (errEl) errEl.textContent = "請先選一句或寫一句鼓勵孩子的話喔！";
+            return;
+          }
           if (state.weekly && state.weekly.parentMailSent) {
-            openParentWeeklyReportModal();
+            openParentCenterModal("weekly");
             return;
           }
           const wkKey = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : getTodayStr());
@@ -9272,16 +9377,661 @@ function openParentWeeklyReportModal() {
           }
           SFX.win();
           if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
-          openParentWeeklyReportModal();
-        };
-
-        if (typeof isParentLocked === "function" && isParentLocked() && typeof openParentPinPrompt === "function") {
-          openParentPinPrompt(doSend, "unlock");
-        } else {
-          doSend();
-        }
+          openParentCenterModal("weekly");
+        });
+      }
+    }
+  } else if (activeTab === "settings") {
+    const selMaj = document.getElementById("pc-sel-major-grade");
+    if (selMaj) {
+      selMaj.addEventListener("change", () => {
+        state.majorGrade = selMaj.value;
+        saveState();
+        const meta = getGradeMeta(CLOUD_GRADE);
+        const sub = document.getElementById("header-grade-subtitle");
+        if (sub) sub.textContent = isReviewMode() ? `${meta.label}｜📚 複習模式（星星 30%）` : `${meta.label}｜國・數・自・社・英`;
+        openParentCenterModal("settings");
       });
     }
+    const chkEye = document.getElementById("pc-chk-eye-rest");
+    if (chkEye) chkEye.addEventListener("change", () => { state.eyeRestEnabled = chkEye.checked; saveState(); openParentCenterModal("settings"); });
+    const inpMin = document.getElementById("pc-inp-eye-interval");
+    if (inpMin) inpMin.addEventListener("change", () => {
+      state.eyeRestIntervalMin = Math.max(5, Math.min(60, Math.round(Number(inpMin.value) || 20)));
+      eyeActiveElapsedSec = 0; eyeRestPending = false; saveState(); openParentCenterModal("settings");
+    });
+    document.querySelectorAll(".pc-eye-min-pill").forEach(b => b.addEventListener("click", () => {
+      SFX.click(); state.eyeRestIntervalMin = Number(b.dataset.pcEyeMin) || 20;
+      eyeActiveElapsedSec = 0; eyeRestPending = false; saveState(); openParentCenterModal("settings");
+    }));
+    const inpLock = document.getElementById("pc-inp-eye-lock");
+    if (inpLock) inpLock.addEventListener("change", () => {
+      state.eyeRestLockSec = Math.max(0, Math.min(600, Math.round(Number(inpLock.value) || 0)));
+      saveState(); openParentCenterModal("settings");
+    });
+    document.querySelectorAll(".pc-eye-sec-pill").forEach(b => b.addEventListener("click", () => {
+      SFX.click(); state.eyeRestLockSec = Number(b.dataset.pcEyeSec); saveState(); openParentCenterModal("settings");
+    }));
+    const chimeBtn = document.getElementById("pc-btn-test-chime");
+    if (chimeBtn) chimeBtn.addEventListener("click", () => { unlockEyeChimeAudio(); playEyeRestCompleteChime(); });
+    const chkFm = document.getElementById("pc-chk-friend-mail");
+    if (chkFm) chkFm.addEventListener("change", () => {
+      state.friendMailEnabled = chkFm.checked; saveState();
+      if (typeof cloudSession !== "undefined" && cloudSession && cloudSession.loggedIn && typeof pushToCloud === "function") pushToCloud(true).catch(() => {});
+      openParentCenterModal("settings");
+    });
+    const btnSetup = document.getElementById("pc-btn-pin-setup");
+    if (btnSetup) btnSetup.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openRadarAndBackupModal(), "setup", () => openParentCenterModal("settings")); });
+    const btnChg = document.getElementById("pc-btn-pin-change");
+    if (btnChg) btnChg.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openRadarAndBackupModal(), "setup", () => openParentCenterModal("settings")); });
+    const btnLock = document.getElementById("pc-btn-pin-lock");
+    if (btnLock) btnLock.addEventListener("click", () => { SFX.click(); parentUnlockedSession = false; openRadarAndBackupModal(); });
+  } else {
+    const expBtn = document.getElementById("pc-btn-export-save");
+    if (expBtn) expBtn.addEventListener("click", () => {
+      SFX.click();
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      const box = document.getElementById("pc-txt-save-code");
+      box.value = code; box.select();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => document.execCommand("copy"));
+        else document.execCommand("copy");
+      } catch (e) {}
+      document.getElementById("pc-save-code-msg").textContent = "✅ 已產生並複製存檔代碼！請妥善保存。";
+    });
+    const impBtn = document.getElementById("pc-btn-import-save");
+    if (impBtn) impBtn.addEventListener("click", () => {
+      const raw = (document.getElementById("pc-txt-save-code").value || "").trim();
+      const msg = document.getElementById("pc-save-code-msg");
+      if (!raw) { msg.textContent = "⚠️ 請先貼上存檔代碼再點還原喔！"; return; }
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (typeof parsed !== "object" || parsed === null || typeof parsed.stars !== "number") throw new Error("Invalid save");
+        state = { ...cloneDefaultState(), ...parsed };
+        saveState(); applyFontScale(state.fontScale || "md"); renderHUD(); renderMap(); SFX.win();
+        msg.textContent = "🎉 存檔還原成功！所有等級、寶物與成就都已載入。";
+      } catch (e) {
+        msg.textContent = "❌ 存檔代碼格式不正確，請確認是否完整複製。";
+      }
+    });
+    const updBtn = document.getElementById("pc-btn-check-update");
+    if (updBtn) updBtn.addEventListener("click", () => {
+      SFX.click();
+      const msg = document.getElementById("pc-update-msg");
+      if (msg) msg.textContent = "🔍 正在連線檢查最新版本...";
+      if (typeof checkForAppUpdate === "function") {
+        checkForAppUpdate(true).then((res) => {
+          if (!msg) return;
+          if (res && res.hasUpdate) {
+            msg.textContent = `🎉 發現新版 ${res.remoteVer}！正在清除快取並更新...`;
+            forceReloadLatestApp(res.remoteVer);
+          } else {
+            msg.innerHTML = `✅ 目前已是最新版（${APP_VERSION}）！<button id="pc-btn-hard-reload" class="ml-2 underline text-pink-600 font-black">點此強制重整畫面</button>`;
+            const hr = document.getElementById("pc-btn-hard-reload");
+            if (hr) hr.addEventListener("click", () => forceReloadLatestApp(APP_VERSION));
+          }
+        });
+      }
+    });
   }
 }
 
+// ============================================================================
+// v6.12.0 P3: 📚 主題圖鑑整合入口（台灣美食 34 ＋ 文化服飾 30）＆ 4 大互動小彩蛋
+// ============================================================================
+let _themeDexActiveTab = "food"; // "food" | "costumes"
+let _costumeSubCat = "all"; // "all" | "taiwan_heritage" | "festival_seasonal" | "world_costumes" | "worn" | "wish"
+
+function ensureCostumePassport() {
+  if (!state.costumePassport || typeof state.costumePassport !== "object") {
+    state.costumePassport = { worn: [], wish: [], secretClicks: [] };
+  }
+  if (!Array.isArray(state.costumePassport.worn)) state.costumePassport.worn = [];
+  if (!Array.isArray(state.costumePassport.wish)) state.costumePassport.wish = [];
+  if (!Array.isArray(state.costumePassport.secretClicks)) state.costumePassport.secretClicks = [];
+  return state.costumePassport;
+}
+
+function getCostumeMilestoneInfo(wornCount) {
+  const meta = window.POKEDEX2_COSTUMES_META;
+  const list = (meta && Array.isArray(meta.milestones)) ? meta.milestones : [
+    { minCount: 0, title: "🌱 試衣間見習生", message: "歡迎來到魔法試衣間！" },
+    { minCount: 8, title: "🎀 可愛穿搭小達人", message: "你已經認識好多特色服裝了！" },
+    { minCount: 18, title: "👑 文化服飾造型師", message: "太厲害了！連 {{CIN_ZH}} 都好佩服！" },
+    { minCount: 30, title: "🌟 環遊世界時尚大使", message: "恭喜集滿全部 30 套文化服飾！" }
+  ];
+  let cur = list[0];
+  for (const m of list) {
+    if (wornCount >= (m.minCount || 0)) cur = m;
+  }
+  return {
+    title: resolveHeroStoryText(cur.title || ""),
+    message: resolveHeroStoryText(cur.message || "")
+  };
+}
+
+function applyCostumeTtsFix(text) {
+  let out = resolveHeroStoryText(String(text || ""));
+  const fix = window.POKEDEX2_COSTUMES_TTS_FIX;
+  if (fix && typeof fix === "object") {
+    Object.keys(fix).forEach(k => {
+      if (k && out.includes(k)) out = out.split(k).join(fix[k]);
+    });
+  }
+  return out;
+}
+
+async function openThemePokedexHubModal(opts = {}) {
+  const fromCottage = !!(opts && opts.fromCottage);
+  if (opts && (opts.tab === "food" || opts.tab === "costumes")) {
+    _themeDexActiveTab = opts.tab;
+  }
+
+  const needFood = !Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX);
+  const needCostume = !Array.isArray(window.SANRIO_COSTUMES_POKEDEX);
+  if (needFood || needCostume) {
+    showModal("📚 主題圖鑑", `
+      <div class="p-6 text-center space-y-2">
+        <div class="text-4xl animate-bounce">📚</div>
+        <div class="text-sm font-black text-amber-900">正在打開台灣美食＆文化服飾圖鑑…</div>
+      </div>
+    `);
+    await Promise.all([
+      needFood && typeof loadTaiwanFoodPokedexBank === "function" ? loadTaiwanFoodPokedexBank() : Promise.resolve(),
+      needCostume && typeof loadCostumePokedexBank === "function" ? loadCostumePokedexBank() : Promise.resolve()
+    ]);
+  }
+
+  const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  const costumes = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
+  const fPass = ensureTwFoodPassport();
+  const cPass = ensureCostumePassport();
+
+  let contentHtml = "";
+  if (_themeDexActiveTab === "food") {
+    const fTitle = getTwFoodPassportTitle(fPass.eaten.length);
+    const fCats = [
+      { id: "all", lbl: `🍢 全部 (${foods.length})` },
+      { id: "main_dishes", lbl: "🍚 主食" },
+      { id: "night_market", lbl: "🍢 夜市" },
+      { id: "breakfast_dessert", lbl: "🧋 早餐甜點" },
+      { id: "eaten", lbl: `😋 吃過 (${fPass.eaten.length})` },
+      { id: "want", lbl: `🤤 想吃 (${fPass.want.length})` }
+    ];
+    const shownFoods = foods.filter(item => {
+      if (_twFoodSubCat === "eaten") return fPass.eaten.includes(item.id);
+      if (_twFoodSubCat === "want") return fPass.want.includes(item.id);
+      if (_twFoodSubCat !== "all") return item.category === _twFoodSubCat;
+      return true;
+    });
+    contentHtml = `
+      <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-pink-50 border-2 border-amber-300 flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <div class="text-xs font-black text-amber-950">${fTitle}・吃過 ${fPass.eaten.length}/${foods.length}</div>
+          <div class="text-[11px] font-bold text-stone-600">點圖鑑卡聽道地英文發音，蒐集吃貨護照印章！</div>
+        </div>
+        <button id="btn-hub-nm-game" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs whitespace-nowrap">🛎️ 夜市點餐小老闆</button>
+      </div>
+      <div class="flex flex-wrap gap-1">
+        ${fCats.map(c => `<button type="button" data-hub-fcat="${c.id}" class="hub-fcat-btn px-2 py-1 rounded-full text-[11px] font-black border ${_twFoodSubCat === c.id ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-900 border-amber-200"}">${c.lbl}</button>`).join("")}
+      </div>
+      <div class="grid grid-cols-3 gap-2 max-h-[48vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
+        ${shownFoods.length ? shownFoods.map(item => {
+          const isE = fPass.eaten.includes(item.id);
+          const isW = fPass.want.includes(item.id);
+          return `
+            <button type="button" data-hub-open-food="${escapeHtmlSafe(item.id)}" class="hub-food-card sanrio-btn p-2 rounded-2xl bg-[#FDF8EC] border-2 ${isE ? "border-emerald-400" : "border-[#F3E9D2]"} flex flex-col items-center text-center gap-1 shadow-2xs">
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center bg-white/70">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-3xl">${item.fallbackEmoji || "🍢"}</div>
+                ${isE ? `<span class="absolute top-0 right-0 text-xs">😋</span>` : (isW ? `<span class="absolute top-0 right-0 text-xs">🤤</span>` : "")}
+              </div>
+              <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
+              <div class="text-[9.5px] font-bold text-stone-500 leading-tight line-clamp-1">${escapeHtmlSafe(item.en)}</div>
+            </button>`;
+        }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個分類目前還沒有蓋章的美食喔！</div>`}
+      </div>
+    `;
+  } else {
+    const ms = getCostumeMilestoneInfo(cPass.worn.length);
+    const cCats = [
+      { id: "all", lbl: `👘 全部 (${costumes.length})` },
+      { id: "taiwan_heritage", lbl: "🏮 台灣原民" },
+      { id: "festival_seasonal", lbl: "🎀 節慶四季" },
+      { id: "world_costumes", lbl: "🌍 世界文化" },
+      { id: "worn", lbl: `👗 認識 (${cPass.worn.length})` },
+      { id: "wish", lbl: `✨ 想穿 (${cPass.wish.length})` }
+    ];
+    const shownCos = costumes.filter(item => {
+      if (_costumeSubCat === "worn") return cPass.worn.includes(item.id);
+      if (_costumeSubCat === "wish") return cPass.wish.includes(item.id);
+      if (_costumeSubCat !== "all") return item.category === _costumeSubCat;
+      return true;
+    });
+    contentHtml = `
+      <div class="p-2.5 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-300 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-purple-950">${escapeHtmlSafe(ms.title)}・已認識 ${cPass.worn.length}/${costumes.length}</div>
+            <div class="text-[11px] font-bold text-stone-600">${escapeHtmlSafe(ms.message)}</div>
+          </div>
+          <button id="btn-hub-stylist-game" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-black shadow-xs whitespace-nowrap">🎭 文化穿搭小店長</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1">
+        ${cCats.map(c => `<button type="button" data-hub-ccat="${c.id}" class="hub-ccat-btn px-2 py-1 rounded-full text-[11px] font-black border ${_costumeSubCat === c.id ? "bg-purple-500 text-white border-purple-600" : "bg-white text-purple-900 border-purple-200"}">${c.lbl}</button>`).join("")}
+      </div>
+      <div class="grid grid-cols-3 gap-2 max-h-[48vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
+        ${shownCos.length ? shownCos.map(item => {
+          const isWorn = cPass.worn.includes(item.id);
+          const isWish = cPass.wish.includes(item.id);
+          return `
+            <button type="button" data-hub-open-costume="${escapeHtmlSafe(item.id)}" class="hub-cos-card sanrio-btn p-2 rounded-2xl bg-[#FFFDF7] border-2 ${isWorn ? "border-purple-400" : "border-amber-200"} flex flex-col items-center text-center gap-1 shadow-2xs">
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center bg-white">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-3xl">${item.fallbackEmoji || "👒"}</div>
+                ${isWorn ? `<span class="absolute top-0 right-0 text-xs">👗</span>` : (isWish ? `<span class="absolute top-0 right-0 text-xs">✨</span>` : "")}
+              </div>
+              <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
+              <div class="text-[9.5px] font-bold text-stone-500 leading-tight line-clamp-1">${escapeHtmlSafe(item.en)}</div>
+            </button>`;
+        }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個分類目前還沒有蓋章的服飾喔！</div>`}
+      </div>
+    `;
+  }
+
+  showModal("📚 主題圖鑑", `
+    <div class="space-y-2.5">
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-hub-tab-food" type="button" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${_themeDexActiveTab === "food" ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-600 shadow-xs" : "bg-white text-amber-900 border-amber-200"}">🍢 台灣美食 (${foods.length})</button>
+        <button id="btn-hub-tab-costumes" type="button" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${_themeDexActiveTab === "costumes" ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white border-purple-600 shadow-xs" : "bg-white text-purple-900 border-purple-200"}">👘 文化服飾 (${costumes.length})</button>
+      </div>
+      ${contentHtml}
+    </div>
+  `, false, {
+    closeLabel: fromCottage ? "← 小屋" : "關閉",
+    onClose: () => {
+      if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
+      else closeModal(true);
+    }
+  });
+
+  document.getElementById("btn-hub-tab-food").addEventListener("click", () => {
+    SFX.click(); _themeDexActiveTab = "food"; openThemePokedexHubModal({ fromCottage });
+  });
+  document.getElementById("btn-hub-tab-costumes").addEventListener("click", () => {
+    SFX.click(); _themeDexActiveTab = "costumes"; openThemePokedexHubModal({ fromCottage });
+  });
+
+  document.querySelectorAll(".hub-fcat-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); _twFoodSubCat = b.getAttribute("data-hub-fcat") || "all"; openThemePokedexHubModal({ fromCottage });
+  }));
+  document.querySelectorAll(".hub-ccat-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); _costumeSubCat = b.getAttribute("data-hub-ccat") || "all"; openThemePokedexHubModal({ fromCottage });
+  }));
+  document.querySelectorAll(".hub-food-card").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const fid = b.getAttribute("data-hub-open-food");
+    if (fid) openTaiwanFoodModal(fid, _twFoodSubCat, () => openThemePokedexHubModal({ fromCottage, tab: "food" }));
+  }));
+  document.querySelectorAll(".hub-cos-card").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const cid = b.getAttribute("data-hub-open-costume");
+    if (cid) openCostumePokedexModal(cid, _costumeSubCat, () => openThemePokedexHubModal({ fromCottage, tab: "costumes" }));
+  }));
+  const nmBtn = document.getElementById("btn-hub-nm-game");
+  if (nmBtn) nmBtn.addEventListener("click", () => { SFX.click(); if (typeof openNightMarketOrderGame === "function") openNightMarketOrderGame(); });
+  const styBtn = document.getElementById("btn-hub-stylist-game");
+  if (styBtn) styBtn.addEventListener("click", () => { SFX.click(); openCostumeStylistGame(() => openThemePokedexHubModal({ fromCottage, tab: "costumes" })); });
+}
+
+function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null) {
+  const allCos = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
+  if (!allCos.length) return;
+  const pass = ensureCostumePassport();
+
+  let list = allCos;
+  if (filterCat && filterCat !== "all") {
+    if (filterCat === "worn") list = allCos.filter(x => pass.worn.includes(x.id));
+    else if (filterCat === "wish") list = allCos.filter(x => pass.wish.includes(x.id));
+    else list = allCos.filter(x => x.category === filterCat);
+    if (!list.length) list = allCos;
+  }
+
+  let curIdx = list.findIndex(x => x.id === costumeId);
+  if (curIdx < 0) {
+    list = allCos;
+    curIdx = Math.max(0, list.findIndex(x => x.id === costumeId));
+  }
+
+  const oldOv = document.getElementById("costume-pokedex-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "costume-pokedex-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  let pushedHistory = false;
+  try {
+    if (!(typeof onlineRoom !== "undefined" && onlineRoom && !onlineRoom.finished)) {
+      history.pushState({ costumeModal: true }, "");
+      pushedHistory = true;
+    }
+  } catch (e) {}
+
+  let imgTapCount = 0;
+  let toastMsg = "";
+
+  const onKeyDown = (ev) => {
+    if (ev.key === "Escape") closeModalFn(false);
+    else if (ev.key === "ArrowLeft") { SFX.click(); imgTapCount = 0; toastMsg = ""; curIdx = (curIdx - 1 + list.length) % list.length; renderCard(); }
+    else if (ev.key === "ArrowRight") { SFX.click(); imgTapCount = 0; toastMsg = ""; curIdx = (curIdx + 1) % list.length; renderCard(); }
+  };
+  window.addEventListener("keydown", onKeyDown);
+
+  const closeModalFn = (fromPopstate = false) => {
+    window.removeEventListener("keydown", onKeyDown);
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    window._closeCostumePokedexModal = null;
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (pushedHistory && !fromPopstate) {
+      pushedHistory = false;
+      try { if (history.state && history.state.costumeModal) history.back(); } catch (e) {}
+    }
+    if (typeof onUpdated === "function") onUpdated();
+  };
+  window._closeCostumePokedexModal = closeModalFn;
+
+  let touchStartX = 0, touchStartY = 0;
+
+  const renderCard = () => {
+    const item = list[curIdx] || list[0];
+    const isWorn = pass.worn.includes(item.id);
+    const isWish = pass.wish.includes(item.id);
+    const compItem = item.compareWith ? allCos.find(x => x.id === item.compareWith) : null;
+    const tagsHtml = (item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-purple-100/90 border border-purple-200 text-purple-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(t)}</span>`).join("");
+
+    ov.innerHTML = `
+      <div id="costume-card" class="w-[92vw] max-w-[360px] sm:max-w-[400px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-purple-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
+        <div class="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1 flex-wrap min-w-0">
+            <span class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.cultureBadge || item.categoryLabel)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.originBadge || "")}</span>
+          </div>
+          <button id="btn-cos-close" type="button" aria-label="關閉" class="w-10 h-10 rounded-full bg-white hover:bg-purple-50 border-2 border-purple-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+        </div>
+
+        <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <div class="flex flex-col items-center">
+            <button id="btn-cos-img-say" type="button" title="點圖片聽發音（連點 3 下有小彩蛋！）" class="relative w-[200px] h-[200px] sm:w-[216px] sm:h-[216px] rounded-2xl border-3 border-purple-100 bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+              <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-7xl">${item.fallbackEmoji || "👒"}</div>
+            </button>
+            ${toastMsg ? `<div class="mt-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-100 via-pink-100 to-purple-100 border border-pink-300 text-pink-900 text-[11px] font-black text-center">${escapeHtmlSafe(toastMsg)}</div>` : ""}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="min-w-0 flex-1">
+              <div class="text-lg sm:text-xl font-black text-stone-800 leading-tight break-words">${escapeHtmlSafe(item.en)}</div>
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="text-sm sm:text-base font-black text-purple-700">${escapeHtmlSafe(item.zh)}</span>
+                ${item.enAlt ? `<span class="text-[11px] font-bold text-stone-400">(${escapeHtmlSafe(item.enAlt)})</span>` : ""}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-cos-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs whitespace-nowrap">🔊 唸</button>
+              <button id="btn-cos-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1">${tagsHtml}</div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-cos-worn" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWorn ? "bg-purple-500 border-purple-600 text-white shadow-xs" : "bg-white border-purple-200 text-purple-800 hover:bg-purple-50"}">${isWorn ? "✅ 👗 認識／穿過了" : "👗 認識／穿過了"}</button>
+            <button id="btn-cos-wish" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWish ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWish ? "⭐ ✨ 下次想穿" : "✨ 下次想穿"}</button>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-white border-2 border-purple-200/80 text-left space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-black text-purple-800">💡 文化小故事</div>
+              <button id="btn-cos-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-[11px] font-black shadow-2xs whitespace-nowrap">🔊 唸中文</button>
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(item.note)}</div>
+          </div>
+
+          ${item.phraseEn ? `
+            <div class="p-2.5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
+              <div class="min-w-0 flex-1">
+                <div class="text-[10.5px] font-black text-sky-800">🗣️ 生活英文這樣說：</div>
+                <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
+                <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(item.phraseZh || "")}</div>
+              </div>
+              <button id="btn-cos-phrase-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shrink-0 flex items-center justify-center shadow-xs">🔊</button>
+            </div>` : ""}
+
+          ${compItem ? `
+            <button id="btn-cos-compare" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-800 text-xs font-black flex items-center justify-between gap-2">
+              <span>🔗 文化比一比：${escapeHtmlSafe(compItem.zh)}（${escapeHtmlSafe(compItem.en)}）</span>
+              <span class="shrink-0">→</span>
+            </button>` : ""}
+        </div>
+
+        <div class="px-3.5 py-2.5 bg-white/90 border-t-2 border-purple-100 flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-cos-prev" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-950 text-xs font-black">◀ 上一套</button>
+          <span class="text-xs font-black text-stone-500">${curIdx + 1} / ${list.length}</span>
+          <button id="btn-cos-next" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-950 text-xs font-black">下一套 ▶</button>
+        </div>
+      </div>`;
+
+    const cardEl = ov.querySelector("#costume-card");
+    ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
+    ov.querySelector("#btn-cos-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    ov.querySelector("#btn-cos-img-say").onclick = () => {
+      if (typeof speakText === "function") speakText(item.en, "en-US", 0.90);
+      imgTapCount += 1;
+      if (imgTapCount >= 3) {
+        imgTapCount = 0;
+        SFX.win();
+        const buddyPool = ["🍮 布丁狗", "🐾 帕恰狗"];
+        if (state && state.cinnamonUnlocked) buddyPool.push("☁️ 大耳狗");
+        const buddy = buddyPool[curIdx % buddyPool.length];
+        toastMsg = `✨ 彩蛋發現！${buddy}悄悄說：「穿上${item.zh}一定超可愛！」`;
+        if (!pass.secretClicks.includes(item.id)) {
+          pass.secretClicks.push(item.id);
+          saveState();
+        }
+        renderCard();
+      }
+    };
+    ov.querySelector("#btn-cos-say").onclick = () => { if (typeof speakText === "function") speakText(item.en, "en-US", 0.90); };
+    ov.querySelector("#btn-cos-slow").onclick = () => { if (typeof speakSlow === "function") speakSlow(item.en); else if (typeof speakText === "function") speakText(item.en, "en-US", 0.50); };
+    const noteSayBtn = ov.querySelector("#btn-cos-note-say");
+    if (noteSayBtn) {
+      noteSayBtn.onclick = () => {
+        if (window.speechSynthesis && window.speechSynthesis.speaking && window._cosNoteReadingId === item.id) {
+          window.speechSynthesis.cancel();
+          window._cosNoteReadingId = "";
+          return;
+        }
+        window._cosNoteReadingId = item.id;
+        if (typeof speakText === "function") speakText(applyCostumeTtsFix(item.note), "zh-TW", 0.90);
+      };
+    }
+    const phBtn = ov.querySelector("#btn-cos-phrase-say");
+    if (phBtn) phBtn.onclick = () => { window._cosNoteReadingId = ""; if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.88); };
+
+    ov.querySelector("#btn-cos-worn").onclick = () => {
+      const i = pass.worn.indexOf(item.id);
+      if (i >= 0) { SFX.click(); pass.worn.splice(i, 1); toastMsg = ""; }
+      else {
+        SFX.win();
+        pass.worn.push(item.id);
+        if ([8, 18, 30].includes(pass.worn.length)) {
+          if (typeof confetti === "function") confetti({ particleCount: 75, spread: 75, origin: { y: 0.55 } });
+          const ms = getCostumeMilestoneInfo(pass.worn.length);
+          toastMsg = `🎉 達成里程碑！解鎖稱號「${ms.title}」！`;
+        }
+      }
+      saveState();
+      renderCard();
+    };
+    ov.querySelector("#btn-cos-wish").onclick = () => {
+      const i = pass.wish.indexOf(item.id);
+      if (i >= 0) { SFX.click(); pass.wish.splice(i, 1); }
+      else { if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click(); pass.wish.push(item.id); }
+      saveState();
+      renderCard();
+    };
+
+    const cmpBtn = ov.querySelector("#btn-cos-compare");
+    if (cmpBtn && compItem) {
+      cmpBtn.onclick = () => {
+        SFX.click();
+        const prevZh = item.zh;
+        imgTapCount = 0;
+        const ni = list.findIndex(x => x.id === compItem.id);
+        if (ni >= 0) { curIdx = ni; }
+        else { list = allCos; curIdx = Math.max(0, list.findIndex(x => x.id === compItem.id)); }
+        toastMsg = `🔗 剛從「${prevZh}」跳過來比一比，看看兩套服飾有什麼特色吧！`;
+        renderCard();
+      };
+    }
+
+    ov.querySelector("#btn-cos-prev").onclick = () => { SFX.click(); imgTapCount = 0; toastMsg = ""; curIdx = (curIdx - 1 + list.length) % list.length; renderCard(); };
+    ov.querySelector("#btn-cos-next").onclick = () => { SFX.click(); imgTapCount = 0; toastMsg = ""; curIdx = (curIdx + 1) % list.length; renderCard(); };
+
+    if (cardEl) {
+      cardEl.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      cardEl.addEventListener("touchend", (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          SFX.click();
+          imgTapCount = 0;
+          toastMsg = "";
+          curIdx = dx < 0 ? (curIdx + 1) % list.length : (curIdx - 1 + list.length) % list.length;
+          renderCard();
+        }
+      }, { passive: true });
+    }
+  };
+
+  renderCard();
+}
+
+function openCostumeStylistGame(onDone = null) {
+  const allCos = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
+  if (allCos.length < 4) return;
+  const oldOv = document.getElementById("costume-stylist-overlay");
+  if (oldOv) oldOv.remove();
+
+  const ov = document.createElement("div");
+  ov.id = "costume-stylist-overlay";
+  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.touchAction = "none";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+
+  const closeGame = () => {
+    if (ov && ov.parentNode) ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const guests = [
+    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～穿這套出門一定超帥超可愛！" },
+    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 耶！小店長眼光真準，一眼就挑對了！" }
+  ];
+  if (state && state.cinnamonUnlocked) {
+    guests.push({ name: "大耳狗", img: ASSETS.avatarCinnamon, cheer: "☁️ 好喜歡這套文化服飾，謝謝你幫我搭配！" });
+  }
+
+  const TOTAL_ROUNDS = 3;
+  const pool = [...allCos].sort(() => Math.random() - 0.5).slice(0, TOTAL_ROUNDS);
+  let round = 0;
+  let score = 0;
+  let feedback = "";
+
+  const renderRound = () => {
+    if (round >= TOTAL_ROUNDS) {
+      SFX.win();
+      if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } });
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[360px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="text-5xl">👑</div>
+          <div class="text-lg font-black text-purple-900">穿搭小店長下班囉！</div>
+          <div class="text-sm font-bold text-stone-700">這次幫小夥伴成功挑對了 <strong class="text-pink-600">${score} / ${TOTAL_ROUNDS}</strong> 套文化服飾！</div>
+          <button id="btn-sty-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-sm">📚 回到主題圖鑑</button>
+        </div>`;
+      ov.querySelector("#btn-sty-finish").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const target = pool[round];
+    const guest = guests[round % guests.length];
+    const distractors = allCos.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+    ov.innerHTML = `
+      <div class="w-[92vw] max-w-[380px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-xs font-black">🎭 文化穿搭小店長・第 ${round + 1}/${TOTAL_ROUNDS} 題</span>
+          <button id="btn-sty-close" type="button" class="w-8 h-8 rounded-full bg-white border border-purple-200 text-stone-500 font-black">✕</button>
+        </div>
+        <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200 flex items-center gap-2.5">
+          <img src="${guest.img}" alt="${guest.name}" class="w-12 h-12 rounded-full bg-white border-2 border-purple-300 object-cover shrink-0" />
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-xs font-black text-purple-900">${guest.name}想試穿：</div>
+            <div class="text-sm font-black text-pink-700">「${escapeHtmlSafe(target.en)}」</div>
+            <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(target.originBadge || "")}・${escapeHtmlSafe(target.cultureBadge || "")}</div>
+          </div>
+          <button id="btn-sty-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 text-white text-sm font-black shrink-0 flex items-center justify-center">🔊</button>
+        </div>
+        ${feedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center">${escapeHtmlSafe(feedback)}</div>` : ""}
+        <div class="grid grid-cols-2 gap-2">
+          ${choices.map(c => `
+            <button type="button" data-sty-pick="${escapeHtmlSafe(c.id)}" class="sty-pick-btn sanrio-btn p-2 rounded-2xl bg-white hover:bg-purple-50 border-2 border-purple-200 flex flex-col items-center gap-1">
+              <div class="w-20 h-20 rounded-xl overflow-hidden flex items-center justify-center">
+                <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "👒"}</div>
+              </div>
+              <div class="text-xs font-black text-stone-800">${escapeHtmlSafe(c.zh)}</div>
+            </button>
+          `).join("")}
+        </div>
+      </div>`;
+
+    if (typeof speakText === "function") speakText(target.en, "en-US", 0.90);
+    ov.querySelector("#btn-sty-close").onclick = () => { SFX.click(); closeGame(); };
+    ov.querySelector("#btn-sty-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
+    ov.querySelectorAll(".sty-pick-btn").forEach(b => {
+      b.onclick = () => {
+        const pid = b.getAttribute("data-sty-pick");
+        if (pid === target.id) {
+          SFX.win();
+          score += 1;
+          feedback = guest.cheer;
+          round += 1;
+          setTimeout(() => { feedback = ""; renderRound(); }, 700);
+          renderRound();
+        } else {
+          SFX.hit();
+          feedback = `💡 差一點點！提示：這套來自「${target.originBadge || target.categoryLabel}」，再試一次看看～`;
+          renderRound();
+        }
+      };
+    });
+  };
+
+  renderRound();
+}

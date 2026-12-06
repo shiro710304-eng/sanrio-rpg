@@ -333,6 +333,11 @@ function migrateSave(data) {
   if (typeof merged.mailAddr !== "string") merged.mailAddr = "";
   if (!Array.isArray(merged.mailContacts)) merged.mailContacts = [];
   if (!Array.isArray(merged.mailMutedAddrs)) merged.mailMutedAddrs = [];
+  if (typeof merged.friendMailEnabled !== "boolean") merged.friendMailEnabled = true;
+  if (!merged.costumePassport || typeof merged.costumePassport !== "object") merged.costumePassport = { worn: [], wish: [], secretClicks: [] };
+  if (!Array.isArray(merged.costumePassport.worn)) merged.costumePassport.worn = [];
+  if (!Array.isArray(merged.costumePassport.wish)) merged.costumePassport.wish = [];
+  if (!Array.isArray(merged.costumePassport.secretClicks)) merged.costumePassport.secretClicks = [];
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.schemaVersion = SAVE_SCHEMA_VERSION;

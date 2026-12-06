@@ -3990,7 +3990,7 @@ function openShopAndCottageModal() {
         <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
         <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
         <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0">📖 小字典</button>
-        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 border border-orange-300 text-orange-900 text-[11px] font-black whitespace-nowrap shrink-0">🍢 美食圖鑑</button>
+        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 border border-orange-300 text-orange-900 text-[11px] font-black whitespace-nowrap shrink-0">📚 主題圖鑑</button>
       </div>
 
       ${cottageRoomExtrasHtml}
@@ -4054,7 +4054,7 @@ function openShopAndCottageModal() {
   const btnCotZh = document.getElementById("btn-cottage-zh-helper");
   if (btnCotZh) btnCotZh.addEventListener("click", () => { SFX.click(); if (typeof openZhHelperModal === "function") openZhHelperModal({ fromCottage: true }); });
   const btnCotFood = document.getElementById("btn-cottage-tw-food");
-  if (btnCotFood) btnCotFood.addEventListener("click", () => { SFX.click(); if (typeof openTaiwanFoodFromCottage === "function") openTaiwanFoodFromCottage(); });
+  if (btnCotFood) btnCotFood.addEventListener("click", () => { SFX.click(); if (typeof openThemePokedexHubModal === "function") openThemePokedexHubModal({ fromCottage: true }); else if (typeof openTaiwanFoodFromCottage === "function") openTaiwanFoodFromCottage(); });
   const btnCotMail = document.getElementById("btn-cottage-mailbox");
   if (btnCotMail) btnCotMail.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -5041,6 +5041,7 @@ function resolveMailboxText(str) {
 }
 
 function isCloudMailEnabled() {
+  if (state && state.friendMailEnabled === false) return false;
   return !!(typeof cloudSession !== "undefined" && cloudSession && cloudSession.loggedIn && cloudSession.username);
 }
 
@@ -5130,7 +5131,7 @@ function renderPostcardPreviewHtml(pc) {
         </div>
         ${cloudMaskHint ? `<div class="absolute top-1.5 right-1.5 z-10">${cloudMaskHint}</div>` : ""}
       </div>
-      ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtml(pc.title)}</div>` : ""}
+      ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtmlSafe(pc.title)}</div>` : ""}
     </div>
   `;
 }
@@ -5448,7 +5449,7 @@ function openSendFriendMailModal(opts = {}) {
     <div class="space-y-1">
       <div class="text-[11px] font-black text-stone-600">📒 常用聯絡人（點一下自動帶入）：</div>
       <div class="flex flex-wrap gap-1.5">
-        ${contacts.map(c => `<button type="button" data-pick-addr="${escapeHtml(c.addr)}" data-pick-nick="${escapeHtml(c.nick)}" class="btn-fm-contact sanrio-btn px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 text-[11px] font-black">${escapeHtml(c.nick)} (${formatMailAddr(c.addr)})</button>`).join("")}
+        ${contacts.map(c => `<button type="button" data-pick-addr="${escapeHtmlSafe(c.addr)}" data-pick-nick="${escapeHtmlSafe(c.nick)}" class="btn-fm-contact sanrio-btn px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 text-[11px] font-black">${escapeHtmlSafe(c.nick)} (${formatMailAddr(c.addr)})</button>`).join("")}
       </div>
     </div>
   ` : "";
@@ -5463,7 +5464,7 @@ function openSendFriendMailModal(opts = {}) {
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block text-[11px] font-black text-stone-700 mb-1">對方 6 碼郵遞地址</label>
-          <input id="inp-fm-addr" type="text" inputmode="numeric" maxlength="7" value="${escapeHtml(formatMailAddr(presetAddr))}" placeholder="例如 482-917" class="w-full px-3 py-2 rounded-xl border-2 border-indigo-200 bg-white text-sm font-black tracking-wider" />
+          <input id="inp-fm-addr" type="text" inputmode="numeric" maxlength="7" value="${escapeHtmlSafe(formatMailAddr(presetAddr))}" placeholder="例如 482-917" class="w-full px-3 py-2 rounded-xl border-2 border-indigo-200 bg-white text-sm font-black tracking-wider" />
         </div>
         <div>
           <label class="block text-[11px] font-black text-stone-700 mb-1">聯絡人暱稱（選填）</label>
@@ -5473,7 +5474,7 @@ function openSendFriendMailModal(opts = {}) {
       <div class="space-y-1.5">
         <div class="text-[11px] font-black text-stone-700">✨ 一鍵溫馨短句（低年級點一下就能寄）：</div>
         <div class="flex flex-wrap gap-1.5">
-          ${FRIEND_QUICK_PHRASES.map(p => `<button type="button" data-quick-msg="${escapeHtml(p)}" class="btn-fm-quick sanrio-btn px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-black">${escapeHtml(p)}</button>`).join("")}
+          ${FRIEND_QUICK_PHRASES.map(p => `<button type="button" data-quick-msg="${escapeHtmlSafe(p)}" class="btn-fm-quick sanrio-btn px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-black">${escapeHtmlSafe(p)}</button>`).join("")}
         </div>
       </div>
       <div>
@@ -5572,7 +5573,7 @@ function openMailboxModal(opts = {}) {
     if (rw.stars > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black">+${rw.stars} ⭐</span>`);
     if (rw.exp > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-800 font-black">+${rw.exp} EXP</span>`);
     if (rw.eggStep > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-black">🥚+${rw.eggStep}</span>`);
-    if (m.giftRevealed) parts.push(`<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 font-black">✨ 開出：${escapeHtml(m.giftRevealed)}</span>`);
+    if (m.giftRevealed) parts.push(`<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 font-black">✨ 開出：${escapeHtmlSafe(m.giftRevealed)}</span>`);
     return parts.join(" ");
   };
 
@@ -5587,12 +5588,16 @@ function openMailboxModal(opts = {}) {
         <button id="btn-mail-compose" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs">✏️ 寫信</button>
       </div>
     </div>
+  ` : (state && state.friendMailEnabled === false ? `
+    <div class="p-2 rounded-xl bg-stone-50 border border-stone-200 text-[11px] font-bold text-stone-600">
+      🔒 家長已於「🛡️ 家長管理中心」暫停親友互寄明信片；系統信件與爸媽鼓勵信仍會正常寄到這裡喔！
+    </div>
   ` : `
     <div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900 flex items-center justify-between gap-2">
       <span>☁️ 登入雲端帳號即可啟用「6 碼郵遞地址」與親友互寄明信片，紀念信也會自動備份！</span>
       <button id="btn-mail-compose" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-sky-500 text-white text-[11px] font-black">✏️ 了解更多</button>
     </div>
-  `;
+  `);
 
   const cardsHtml = list.length === 0 ? `
     <div class="p-6 rounded-2xl bg-amber-50/70 border-2 border-dashed border-amber-200 text-center space-y-2">
@@ -5614,27 +5619,27 @@ function openMailboxModal(opts = {}) {
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0 flex items-center gap-1.5 font-black text-sm text-indigo-950 truncate">
             <span class="shrink-0">${envIcon}</span>
-            <span class="truncate">${escapeHtml(m.title)}</span>
+            <span class="truncate">${escapeHtmlSafe(m.title)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <span class="text-[11px] font-bold text-stone-400">${formatMailboxDate(m.ts)}</span>
-            <button type="button" data-mail-speak="${escapeHtml(m.id)}" title="唸給我聽" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 唸信</button>
-            <button type="button" data-mail-pin="${escapeHtml(m.id)}" title="${m.pinned ? "取消收藏" : "收藏紀念信"}" class="sanrio-btn w-7 h-7 rounded-full border text-xs flex items-center justify-center ${m.pinned ? "bg-amber-200 border-amber-400 text-amber-900" : "bg-white border-stone-200 text-stone-400"}">${m.pinned ? "⭐" : "☆"}</button>
+            <button type="button" data-mail-speak="${escapeHtmlSafe(m.id)}" title="唸給我聽" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 唸信</button>
+            <button type="button" data-mail-pin="${escapeHtmlSafe(m.id)}" title="${m.pinned ? "取消收藏" : "收藏紀念信"}" class="sanrio-btn w-7 h-7 rounded-full border text-xs flex items-center justify-center ${m.pinned ? "bg-amber-200 border-amber-400 text-amber-900" : "bg-white border-stone-200 text-stone-400"}">${m.pinned ? "⭐" : "☆"}</button>
           </div>
         </div>
         <div class="text-xs font-bold text-stone-700 leading-relaxed">
-          <span class="text-pink-700 font-black">${escapeHtml(m.sender)}：</span>${escapeHtml(m.body)}
+          <span class="text-pink-700 font-black">${escapeHtmlSafe(m.sender)}：</span>${escapeHtmlSafe(m.body)}
         </div>
         ${m.postcard ? renderPostcardPreviewHtml(m.postcard) : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">${renderRewardPills(m) || `<span class="text-stone-400 font-bold">💌 溫馨紀念信</span>`}</div>
           <div class="flex items-center gap-1.5">
             ${m.category === "friend" && m.fromAddr ? `
-              <button type="button" data-mail-reply="${escapeHtml(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
-              <button type="button" data-mail-mute="${escapeHtml(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
+              <button type="button" data-mail-reply="${escapeHtmlSafe(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
+              <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
             ` : ""}
             ${!m.claimed ? `
-              <button type="button" data-mail-claim="${escapeHtml(m.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs font-black shadow-xs">
+              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs font-black shadow-xs">
                 ${m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀")}
               </button>
             ` : `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>`}
@@ -5658,12 +5663,16 @@ function openMailboxModal(opts = {}) {
       <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
         ${cardsHtml}
       </div>
-      ${fromCottage ? `<button id="btn-mail-back-cottage" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-black text-sm">🏠 回到小屋樂園</button>` : ""}
     </div>
   `, false, {
     closeLabel: fromCottage ? "← 小屋" : "關閉",
     onClose: () => {
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      if (fromCottage && typeof openShopAndCottageModal === "function") {
+        openShopAndCottageModal();
+      } else {
+        closeModal(true);
+      }
     }
   });
 
@@ -5789,14 +5798,7 @@ function openMailboxModal(opts = {}) {
     });
   });
 
-  const backCotBtn = document.getElementById("btn-mail-back-cottage");
-  if (backCotBtn) {
-    backCotBtn.addEventListener("click", () => {
-      SFX.click();
-      closeModal(true);
-      if (typeof openCottageModal === "function") openCottageModal();
-    });
-  }
+
 }
 
 // ====== 🗼 STARLIGHT INFINITE TOWER v6.10.0 ======

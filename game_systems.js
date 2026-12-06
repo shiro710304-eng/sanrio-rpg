@@ -1150,6 +1150,30 @@ function loadTaiwanFoodPokedexBank(maxRetries = 2) {
   });
 }
 
+function loadCostumePokedexBank(maxRetries = 2) {
+  return new Promise((resolve) => {
+    if (Array.isArray(window.SANRIO_COSTUMES_POKEDEX)) { resolve(window.SANRIO_COSTUMES_POKEDEX); return; }
+    let attempt = 0;
+    const tryOnce = () => {
+      attempt += 1;
+      const s = document.createElement("script");
+      const base = "./banks/costumes_pokedex.js";
+      s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+      s.onload = () => {
+        if (Array.isArray(window.SANRIO_COSTUMES_POKEDEX)) resolve(window.SANRIO_COSTUMES_POKEDEX);
+        else resolve([]);
+      };
+      s.onerror = () => {
+        try { s.remove(); } catch (e) {}
+        if (attempt < maxRetries) setTimeout(tryOnce, 400 * attempt);
+        else resolve([]);
+      };
+      document.head.appendChild(s);
+    };
+    tryOnce();
+  });
+}
+
 function loadGradeScript(code, maxRetries = 3) {
   return new Promise((resolve, reject) => {
     if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
@@ -1267,7 +1291,7 @@ function isParentLocked() {
   return !!(state && state.parentPin && !parentUnlockedSession);
 }
 
-function openParentPinPrompt(onSuccess, mode = "unlock") {
+function openParentPinPrompt(onSuccess, mode = "unlock", onCancel = null) {
   const hasPin = !!(state && state.parentPin);
   const isSetup = mode === "setup" || !hasPin;
   showModal(isSetup ? "🔒 設定 4 碼家長密碼" : "🔓 輸入 4 碼家長密碼", `
@@ -1275,8 +1299,8 @@ function openParentPinPrompt(onSuccess, mode = "unlock") {
       <div class="text-4xl">${isSetup ? "🔐" : "🔑"}</div>
       <p class="text-xs text-stone-600 leading-relaxed">
         ${isSetup
-          ? "設定一組 4 碼數字密碼（同步存入雲端存檔），用來保護「主修年級調降」、「護眼提醒開關」與「刪除考卷副本」。"
-          : "請輸入 4 碼家長密碼以解鎖本場家長權限。"}
+          ? "設定一組 4 碼數字密碼（同步存入雲端存檔），用來保護「🛡️ 家長管理中心」（週報與鼓勵信、主修年級、護眼定時、好友信箱開關與存檔備份）以及「刪除考卷副本」。"
+          : "請輸入 4 碼家長密碼以解鎖本場家長管理權限。"}
       </p>
       <input id="parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="請輸入 4 位數字" class="w-44 mx-auto block text-center tracking-[0.4em] text-lg font-black px-3 py-2 rounded-2xl border-2 border-sky-300 bg-sky-50/50" />
       <div id="parent-pin-err" class="text-xs font-bold text-rose-600 min-h-[18px]"></div>
@@ -1286,7 +1310,11 @@ function openParentPinPrompt(onSuccess, mode = "unlock") {
       </div>
     </div>
   `);
-  document.getElementById("btn-ppin-cancel").addEventListener("click", () => { SFX.click(); openGradeSwitcherModal(); });
+  document.getElementById("btn-ppin-cancel").addEventListener("click", () => {
+    SFX.click();
+    if (typeof onCancel === "function") onCancel();
+    else closeModal(true);
+  });
   document.getElementById("btn-ppin-ok").addEventListener("click", () => {
     const val = String(document.getElementById("parent-pin-input").value || "").trim();
     const errEl = document.getElementById("parent-pin-err");
@@ -1300,7 +1328,8 @@ function openParentPinPrompt(onSuccess, mode = "unlock") {
       saveState();
       SFX.attack();
       if (typeof onSuccess === "function") onSuccess();
-      else openGradeSwitcherModal();
+      else if (typeof openParentCenterModal === "function") openParentCenterModal("settings");
+      else closeModal(true);
     } else {
       if (val !== String(state.parentPin)) {
         SFX.hit();
@@ -1310,7 +1339,8 @@ function openParentPinPrompt(onSuccess, mode = "unlock") {
       SFX.attack();
       parentUnlockedSession = true;
       if (typeof onSuccess === "function") onSuccess();
-      else openGradeSwitcherModal();
+      else if (typeof openParentCenterModal === "function") openParentCenterModal("weekly");
+      else closeModal(true);
     }
   });
 }
@@ -1318,7 +1348,6 @@ function openParentPinPrompt(onSuccess, mode = "unlock") {
 function openGradeSwitcherModal() {
   const maj = state.majorGrade || CLOUD_GRADE;
   const grad = state.gradeGradBadges || {};
-  const eyeOn = state.eyeRestEnabled !== false;
   const cardsHtml = GRADE_CATALOG.map(g => {
     const active = g.code === CLOUD_GRADE;
     const isMajor = g.code === maj;
@@ -1343,64 +1372,14 @@ function openGradeSwitcherModal() {
     `;
   }).join("");
 
-  showModal("🎓 選擇年級與主修設定", `
-    <div class="space-y-3.5">
+  showModal("🎓 選擇年級", `
+    <div class="space-y-3">
       <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-stone-700 leading-relaxed">
-        <strong>✨ 跨年級規則：</strong>小屋、家具、裝扮、100 種寶物與星星<strong>全 6 年級共用</strong>；45 關進度與錯題本按年級獨立紀錄。切回低於「主修年級」複習時，星星自動折算為 <strong>30%</strong> 以防溢出！
+        <strong>✨ 跨年級規則：</strong>小屋、家具、裝扮、100 種寶物與星星<strong>全 6 年級共用</strong>；45 關進度與錯題本按年級獨立紀錄。切回低於「🎯 主修年級」複習時，星星自動折算為 <strong>30%</strong> 以防溢出！
       </div>
       <div class="grid grid-cols-2 gap-2">${cardsHtml}</div>
-      <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-sky-900">${isParentLocked() ? "🔒" : "🎯"} 主修年級（防偷降級）</span>
-          <select id="sel-major-grade" ${isParentLocked() ? "disabled" : ""} class="px-2.5 py-1 rounded-xl border border-sky-300 bg-white text-xs font-black text-sky-900 ${isParentLocked() ? "opacity-60" : ""}">
-            ${GRADE_CATALOG.filter(g => g.ready).map(g => {
-              const majNum = getGradeMeta(maj).num;
-              const canDowngrade = parentUnlockedSession;
-              const optDisabled = (!canDowngrade && g.num < majNum) ? "disabled" : "";
-              return `<option value="${g.code}" ${g.code === maj ? "selected" : ""} ${optDisabled}>${g.label}${optDisabled ? "（需家長解鎖）" : ""}</option>`;
-            }).join("")}
-          </select>
-        </div>
-        <div class="pt-1.5 border-t border-sky-200/70 space-y-2">
-          <label class="flex items-center justify-between gap-2 text-xs font-bold text-stone-700">
-            <span>👀 護眼休息提醒（不打斷對局，結算後跳出）</span>
-            <input id="chk-eye-rest" type="checkbox" ${eyeOn ? "checked" : ""} ${isParentLocked() ? "disabled" : ""} class="w-4 h-4 accent-pink-500" />
-          </label>
-          <div class="grid grid-cols-2 gap-2 text-[11px] ${eyeOn ? '' : 'opacity-50'}">
-            <div class="bg-white rounded-xl border border-sky-200 p-2 space-y-1">
-              <div class="font-black text-sky-900">⏱️ 提醒間隔（分）</div>
-              <div class="flex items-center gap-1">
-                <input id="inp-eye-interval" type="number" min="5" max="60" value="${state.eyeRestIntervalMin || 20}" ${isParentLocked() ? "disabled" : ""} class="w-14 px-1.5 py-0.5 rounded-lg border border-sky-300 text-center font-black text-sky-900" />
-                <span class="text-stone-500 font-bold">分鐘</span>
-              </div>
-              <div class="flex flex-wrap gap-1">
-                ${[15,20,25,30].map(m => `<button type="button" data-eye-min="${m}" ${isParentLocked() ? "disabled" : ""} class="eye-min-pill px-1.5 py-0.5 rounded-md text-[10px] font-black border ${(state.eyeRestIntervalMin||20)===m ? 'bg-sky-500 text-white border-sky-600' : 'bg-sky-50 text-sky-800 border-sky-200'}">${m}分</button>`).join("")}
-              </div>
-            </div>
-            <div class="bg-white rounded-xl border border-emerald-200 p-2 space-y-1">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-black text-emerald-900">🔒 強制休息（秒）</span>
-                <button type="button" id="btn-test-eye-chime" class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">🔔 試聽</button>
-              </div>
-              <div class="flex items-center gap-1">
-                <input id="inp-eye-lock" type="number" min="0" max="600" value="${state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60}" ${isParentLocked() ? "disabled" : ""} class="w-14 px-1.5 py-0.5 rounded-lg border border-emerald-300 text-center font-black text-emerald-900" />
-                <span class="text-stone-500 font-bold">秒</span>
-              </div>
-              <div class="flex flex-wrap gap-1">
-                ${[[0,'不鎖'],[30,'30秒'],[60,'1分'],[180,'3分'],[300,'5分']].map(([s,lbl]) => `<button type="button" data-eye-sec="${s}" ${isParentLocked() ? "disabled" : ""} class="eye-sec-pill px-1.5 py-0.5 rounded-md text-[10px] font-black border ${(state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60)===s ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">${lbl}</button>`).join("")}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-sky-200/70">
-          <span class="text-[11px] font-bold text-sky-800">${state.parentPin ? (parentUnlockedSession ? "🔓 家長權限已暫時解鎖" : "🔒 家長密碼鎖保護中") : "🛡️ 建議設定 4 碼家長鎖"}</span>
-          ${state.parentPin
-            ? (parentUnlockedSession
-                ? `<button id="btn-parent-lock-now" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 text-white font-black text-[11px]">🔒 立即上鎖</button>`
-                : `<button id="btn-parent-unlock" class="sanrio-btn px-2.5 py-1 rounded-xl bg-sky-500 text-white font-black text-[11px]">🔓 家長解鎖</button>`)
-            : `<button id="btn-parent-setup" class="sanrio-btn px-2.5 py-1 rounded-xl bg-pink-500 text-white font-black text-[11px]">🔐 設定家長鎖</button>`
-          }
-        </div>
+      <div class="p-2.5 rounded-xl bg-sky-50/80 border border-sky-200 text-[11px] font-bold text-sky-900 text-center">
+        🛡️ 主修年級、護眼定時與家長鎖已整合至「冒險手冊 → 家長管理中心」
       </div>
     </div>
   `);
@@ -1411,70 +1390,6 @@ function openGradeSwitcherModal() {
       switchActiveGrade(btn.dataset.pickGrade, false);
     });
   });
-  const selMaj = document.getElementById("sel-major-grade");
-  if (selMaj) {
-    selMaj.addEventListener("change", () => {
-      state.majorGrade = selMaj.value;
-      saveState();
-      const meta = getGradeMeta(CLOUD_GRADE);
-      const sub = document.getElementById("header-grade-subtitle");
-      if (sub) sub.textContent = isReviewMode() ? `${meta.label}｜📚 複習模式（星星 30%）` : `${meta.label}｜國・數・自・社・英`;
-      openGradeSwitcherModal();
-    });
-  }
-  const chkEye = document.getElementById("chk-eye-rest");
-  if (chkEye) {
-    chkEye.addEventListener("change", () => {
-      state.eyeRestEnabled = chkEye.checked;
-      saveState();
-      openGradeSwitcherModal();
-    });
-  }
-  const inpEyeMin = document.getElementById("inp-eye-interval");
-  if (inpEyeMin) {
-    inpEyeMin.addEventListener("change", () => {
-      const v = Math.max(5, Math.min(60, Math.round(Number(inpEyeMin.value) || 20)));
-      state.eyeRestIntervalMin = v;
-      eyeActiveElapsedSec = 0;
-      eyeRestPending = false;
-      saveState();
-      openGradeSwitcherModal();
-    });
-  }
-  document.querySelectorAll(".eye-min-pill").forEach(b => b.addEventListener("click", () => {
-    if (b.disabled) return;
-    SFX.click();
-    state.eyeRestIntervalMin = Number(b.dataset.eyeMin) || 20;
-    eyeActiveElapsedSec = 0;
-    eyeRestPending = false;
-    saveState();
-    openGradeSwitcherModal();
-  }));
-  const inpEyeLock = document.getElementById("inp-eye-lock");
-  if (inpEyeLock) {
-    inpEyeLock.addEventListener("change", () => {
-      const v = Math.max(0, Math.min(600, Math.round(Number(inpEyeLock.value) || 0)));
-      state.eyeRestLockSec = v;
-      saveState();
-      openGradeSwitcherModal();
-    });
-  }
-  document.querySelectorAll(".eye-sec-pill").forEach(b => b.addEventListener("click", () => {
-    if (b.disabled) return;
-    SFX.click();
-    state.eyeRestLockSec = Number(b.dataset.eyeSec);
-    saveState();
-    openGradeSwitcherModal();
-  }));
-  const testChimeBtn = document.getElementById("btn-test-eye-chime");
-  if (testChimeBtn) testChimeBtn.addEventListener("click", () => { unlockEyeChimeAudio(); playEyeRestCompleteChime(); });
-
-  const btnPSetup = document.getElementById("btn-parent-setup");
-  if (btnPSetup) btnPSetup.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openGradeSwitcherModal(), "setup"); });
-  const btnPUnlock = document.getElementById("btn-parent-unlock");
-  if (btnPUnlock) btnPUnlock.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openGradeSwitcherModal(), "unlock"); });
-  const btnPLock = document.getElementById("btn-parent-lock-now");
-  if (btnPLock) btnPLock.addEventListener("click", () => { SFX.click(); parentUnlockedSession = false; openGradeSwitcherModal(); });
 }
 
 // ====== v4.1.0 SMART EYE-CARE ENGINE (Custom Interval + Forced Lock Countdown + Chime + Never Interrupts Gameplay) ======
@@ -5576,7 +5491,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.11.0";
+const APP_VERSION = "v6.12.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
