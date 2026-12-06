@@ -5602,117 +5602,93 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
   }
 }
 
-function openSpecialHubModal() {
+function openSpecialHubModal(activeTab = null) {
   const wrongCnt = (state.wrongBank || []).length;
   const dueWrongCnt = (typeof getDueWrongEntries === "function") ? getDueWrongEntries().length : wrongCnt;
   const bestFloor = state.bestTowerFloor || 0;
-  const coopPlays = state.coopPlays || 0;
   const dungeonCnt = (state.dungeons || []).filter(d => !d.archived).length;
   const vocabDeckCnt = (state.vocabDecks || []).filter(d => !d.archived).length;
   const spRem = (typeof getSpecialFullQuotaLeft === "function") ? getSpecialFullQuotaLeft() : 3;
-  showModal("⚔️ 特別挑戰中心", `
-    <div class="space-y-3">
-      <div class="px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-200 space-y-1">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-amber-900">⚡ 今日滿星挑戰</span>
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-xs font-black text-amber-800">
-            <span>${"⭐".repeat(Math.max(0, Math.min(3, spRem)))}${"☆".repeat(Math.max(0, 3 - Math.min(3, spRem)))}</span>
-            <span>還剩 ${spRem} 次</span>
-          </span>
-        </div>
-        <div class="text-[11px] font-bold text-amber-800/90 leading-snug">${spRem > 0 ? "🌟 每天前 3 場大星星拿滿滿，小夥伴陪你一起去闖關～" : "🎉 今日 3 顆大星星全收齊啦！繼續練功也有小星星唷～"}</div>
-      </div>
-      <button id="hub-go-starlight-exam" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 flex items-center justify-between gap-2 shadow-sm">
-        <div class="flex items-center gap-2.5 text-left min-w-0">
-          <span class="text-2xl sm:text-3xl shrink-0">🎯</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光考前大挑戰</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white whitespace-nowrap">自選 1–6 關模擬卷</span>
-            </div>
-            <div class="text-[11px] font-bold text-stone-600 truncate">自由勾選單元・10/20 題零扣血測驗＋弱點診斷成績單！</div>
-          </div>
-        </div>
-        <span class="text-xs font-black text-amber-800 shrink-0 whitespace-nowrap">開考 ➜</span>
-      </button>
+  const pocketCnt = (ensureEnglishDojoState().pocket || []).length;
 
-      <button id="hub-go-dungeon" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-pink-50 to-amber-50 hover:from-fuchsia-100 hover:to-amber-100 flex items-center justify-between gap-2 shadow-sm">
-        <div class="flex items-center gap-2.5 text-left min-w-0">
-          <span class="text-2xl sm:text-3xl shrink-0">📜</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-sm font-black text-fuchsia-900 whitespace-nowrap">AI 拍照專屬副本館</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-500 text-white whitespace-nowrap">已有 ${dungeonCnt} 座</span>
-            </div>
-            <div class="text-[11px] font-bold text-stone-600 truncate">拍課本／考卷自動變 RPG 魔王關！</div>
-          </div>
-        </div>
-        <span class="text-xs font-black text-fuchsia-700 shrink-0 whitespace-nowrap">進入 ➜</span>
-      </button>
+  // v6.9.1 Plan B: 智慧動態預設（有到期錯題先開「考前練功」，已清完則直開「遊戲派對」）
+  const validTabs = ["study", "party", "ai"];
+  const curTab = (activeTab && validTabs.includes(activeTab)) ? activeTab : (dueWrongCnt > 0 ? "study" : "party");
 
-                <button id="hub-go-en-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-amber-50 to-pink-50 hover:from-sky-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm mb-2">
-        <div class="flex items-center gap-2.5 text-left min-w-0">
-          <span class="text-2xl sm:text-3xl shrink-0">🏫</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-sm font-black text-sky-900 whitespace-nowrap">星光英文練功房</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white whitespace-nowrap">對應 1–6 關教學</span>
-              <span id="hub-sp-pocket-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 whitespace-nowrap">🎒 口袋 ${(ensureEnglishDojoState().pocket || []).length}</span>
-            </div>
-            <div class="text-[11px] font-bold text-stone-600 truncate">拆音字卡＋布丁小劇場＋零扣血暖身，練完再戰 EXP +15%！</div>
-          </div>
-        </div>
-        <span class="text-xs font-black text-sky-700 shrink-0 whitespace-nowrap">練功 ➜</span>
-      </button>
-<button id="hub-go-vocab-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-indigo-50 to-purple-50 hover:from-sky-100 hover:to-purple-100 flex items-center justify-between gap-2 shadow-sm">
-        <div class="flex items-center gap-2.5 text-left min-w-0">
-          <span class="text-2xl sm:text-3xl shrink-0">📘</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-sm font-black text-indigo-900 whitespace-nowrap">AI 拍照英文單字道場</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500 text-white whitespace-nowrap">已有 ${vocabDeckCnt} 本</span>
-            </div>
-            <div class="text-[11px] font-bold text-stone-600 truncate">帶讀＋闖關＋5 款英文遊樂場，背單字像玩遊戲！</div>
-          </div>
-        </div>
-        <span class="text-xs font-black text-indigo-700 shrink-0 whitespace-nowrap">進入 ➜</span>
-      </button>
+  const tabMeta = [
+    { id: "study", label: "🎯 考前練功", activeCls: "bg-gradient-to-r from-amber-500 to-rose-500 text-white border-transparent shadow-sm", badge: dueWrongCnt > 0 ? dueWrongCnt : 0 },
+    { id: "party", label: "🎮 遊戲派對", activeCls: "bg-gradient-to-r from-indigo-500 to-pink-500 text-white border-transparent shadow-sm", badge: 0 },
+    { id: "ai", label: "📷 AI 拍照館", activeCls: "bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white border-transparent shadow-sm", badge: 0 }
+  ];
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <button id="hub-go-purify" class="sanrio-btn p-3 rounded-2xl border-2 ${dueWrongCnt > 0 ? "border-rose-400 bg-gradient-to-br from-rose-50 to-purple-50" : "border-purple-300 bg-purple-50/80"} hover:bg-purple-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">⏰</span>
-          <span class="text-sm font-black text-purple-900 whitespace-nowrap">記憶小鬧鐘</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${dueWrongCnt > 0 ? "bg-rose-500 text-white" : "bg-purple-500 text-white"}">${dueWrongCnt > 0 ? `今日到期 ${dueWrongCnt} 題` : (wrongCnt > 0 ? `共 ${wrongCnt} 題待記` : "錯題全清空 ✨")}</span>
+  const tabsHtml = tabMeta.map(t => {
+    const isAct = t.id === curTab;
+    const badgeHtml = t.badge > 0
+      ? `<span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black leading-none ${isAct ? "bg-white text-rose-600" : "bg-rose-500 text-white animate-pulse"}">${t.badge > 99 ? "99+" : t.badge}</span>`
+      : "";
+    return `<button type="button" data-hub-tab="${t.id}" class="hub-tab-btn sanrio-btn py-2 px-1.5 rounded-2xl border-2 text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap transition-all ${isAct ? t.activeCls : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}"><span>${t.label}</span>${badgeHtml}</button>`;
+  }).join("");
+
+  let panelHtml = "";
+  if (curTab === "study") {
+    panelHtml = `
+      <div class="space-y-2.5">
+        <button id="hub-go-starlight-exam" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">🎯</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光考前大挑戰</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white whitespace-nowrap">自選 1–6 關模擬卷</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">自由勾選單元・10/20 題零扣血測驗＋弱點診斷成績單！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-amber-800 shrink-0 whitespace-nowrap">開考 ➜</span>
         </button>
 
-        <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-purify" class="sanrio-btn w-full p-3 rounded-2xl border-2 ${dueWrongCnt > 0 ? "border-rose-400 bg-gradient-to-r from-rose-50 via-pink-50 to-purple-50 hover:from-rose-100 hover:to-purple-100" : "border-purple-300 bg-gradient-to-r from-purple-50 via-white to-pink-50 hover:bg-purple-100"} flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">⏰</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-purple-900 whitespace-nowrap">記憶小鬧鐘</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dueWrongCnt > 0 ? "bg-rose-500 text-white" : "bg-purple-500 text-white"} whitespace-nowrap">${dueWrongCnt > 0 ? `今日到期 ${dueWrongCnt} 題` : (wrongCnt > 0 ? `共 ${wrongCnt} 題待記` : "錯題全清空 ✨")}</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">1→3→7 天間隔記憶複習・每日首輪 +20⭐/+25EXP！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black ${dueWrongCnt > 0 ? "text-rose-700" : "text-purple-700"} shrink-0 whitespace-nowrap">複習 ➜</span>
+        </button>
+
+        <button id="hub-go-en-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-amber-50 to-pink-50 hover:from-sky-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">🏫</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-sky-900 whitespace-nowrap">星光英文練功房</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white whitespace-nowrap">對應 1–6 關教學</span>
+                <span id="hub-sp-pocket-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 whitespace-nowrap">🎒 口袋 ${pocketCnt}</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">拆音字卡＋布丁小劇場＋零扣血暖身，練完再戰 EXP +15%！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-sky-700 shrink-0 whitespace-nowrap">練功 ➜</span>
+        </button>
+      </div>`;
+  } else if (curTab === "party") {
+    panelHtml = `
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-indigo-300 bg-indigo-50/85 hover:bg-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
           <span class="text-3xl leading-none">🗼</span>
           <span class="text-sm font-black text-indigo-900 whitespace-nowrap">星光無限塔</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500 text-white">最高第 ${bestFloor} 層</span>
         </button>
 
-        <button id="hub-go-tf" class="sanrio-btn p-3 rounded-2xl border-2 border-rose-300 bg-rose-50/80 hover:bg-rose-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">⚡</span>
-          <span class="text-sm font-black text-rose-900 whitespace-nowrap">是非快打作戰</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500 text-white">最高 ${state.bestTfScore || 0} 題</span>
-        </button>
-
-        <button id="hub-go-match" class="sanrio-btn p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/80 hover:bg-amber-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">🃏</span>
-          <span class="text-sm font-black text-amber-900 whitespace-nowrap">知識配對連連看</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-white">過關 ${state.matchClears || 0} 次</span>
-        </button>
-
-        <button id="hub-go-math" class="sanrio-btn p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/80 hover:bg-sky-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">🧮</span>
-          <span class="text-sm font-black text-sky-900 whitespace-nowrap">數學心算大鍵盤</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500 text-white">最高 ${state.bestMathScore || 0} 題</span>
-        </button>
-
-        <button id="hub-go-spell" class="sanrio-btn p-3 rounded-2xl border-2 border-violet-300 bg-violet-50/80 hover:bg-violet-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">🎧</span>
-          <span class="text-sm font-black text-violet-900 whitespace-nowrap">英文聽力＆拼字</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-500 text-white">通關 ${state.spellClears || 0} 次</span>
+        <button id="hub-go-coop" class="sanrio-btn p-3 rounded-2xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 to-indigo-50 hover:from-teal-100 hover:to-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+          <span class="text-3xl leading-none">🎮</span>
+          <span class="text-sm font-black text-teal-900 whitespace-nowrap">雙人派對＆連線</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500 text-white">同機5玩法＋連線PK</span>
         </button>
 
         <button id="hub-go-monopoly" class="sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-pink-50/85 hover:bg-pink-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
@@ -5721,32 +5697,115 @@ function openSpecialHubModal() {
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500 text-white">完賽 ${state.monopolyClears || 0} 局</span>
         </button>
 
-        <button id="hub-go-coop" class="sanrio-btn p-3 rounded-2xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 to-indigo-50 hover:from-teal-100 hover:to-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
-          <span class="text-3xl leading-none">🎮</span>
-          <span class="text-sm font-black text-teal-900 whitespace-nowrap">雙人派對＆連線</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500 text-white">同機5玩法＋連線PK</span>
+        <button id="hub-go-tf" class="sanrio-btn p-3 rounded-2xl border-2 border-rose-300 bg-rose-50/85 hover:bg-rose-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+          <span class="text-3xl leading-none">⚡</span>
+          <span class="text-sm font-black text-rose-900 whitespace-nowrap">是非快打作戰</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500 text-white">最高 ${state.bestTfScore || 0} 題</span>
         </button>
+
+        <button id="hub-go-match" class="sanrio-btn p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/85 hover:bg-amber-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+          <span class="text-3xl leading-none">🃏</span>
+          <span class="text-sm font-black text-amber-900 whitespace-nowrap">知識配對連連看</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-white">過關 ${state.matchClears || 0} 次</span>
+        </button>
+
+        <button id="hub-go-math" class="sanrio-btn p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/85 hover:bg-sky-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+          <span class="text-3xl leading-none">🧮</span>
+          <span class="text-sm font-black text-sky-900 whitespace-nowrap">數學心算大鍵盤</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500 text-white">最高 ${state.bestMathScore || 0} 題</span>
+        </button>
+
+        <button id="hub-go-spell" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-purple-50 to-pink-50 hover:from-violet-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">🎧</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-violet-900 whitespace-nowrap">英文聽力＆拼字</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500 text-white whitespace-nowrap">通關 ${state.spellClears || 0} 次</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">聽發音拼出正確英文單字，鍛鍊耳朵與拼字力！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-violet-700 shrink-0 whitespace-nowrap">開始 ➜</span>
+        </button>
+      </div>`;
+  } else {
+    panelHtml = `
+      <div class="space-y-2.5">
+        <div class="px-3 py-2 rounded-2xl bg-fuchsia-50/80 border border-fuchsia-200 text-[11px] font-bold text-fuchsia-900">
+          ✨ 拍下課本、習作或考卷，AI 幫你秒變專屬 RPG 關卡與單字本！
+        </div>
+        <button id="hub-go-dungeon" class="sanrio-btn w-full p-3.5 rounded-2xl border-2 border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-pink-50 to-amber-50 hover:from-fuchsia-100 hover:to-amber-100 flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">📜</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-fuchsia-900 whitespace-nowrap">AI 拍照專屬副本館</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-500 text-white whitespace-nowrap">已有 ${dungeonCnt} 座</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">拍課本／考卷自動變 RPG 魔王關，考前精準刷題！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-fuchsia-700 shrink-0 whitespace-nowrap">進入 ➜</span>
+        </button>
+
+        <button id="hub-go-vocab-dojo" class="sanrio-btn w-full p-3.5 rounded-2xl border-2 border-indigo-300 bg-gradient-to-r from-sky-50 via-indigo-50 to-purple-50 hover:from-sky-100 hover:to-purple-100 flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">📘</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-indigo-900 whitespace-nowrap">AI 拍照英文單字道場</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500 text-white whitespace-nowrap">已有 ${vocabDeckCnt} 本</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">帶讀＋闖關＋5 款英文遊樂場，背單字像玩遊戲！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-indigo-700 shrink-0 whitespace-nowrap">進入 ➜</span>
+        </button>
+      </div>`;
+  }
+
+  showModal("⚔️ 特別挑戰中心", `
+    <div class="space-y-2.5">
+      <div class="px-3 py-1.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border border-amber-300 flex items-center justify-between gap-2">
+        <span class="text-xs font-black text-amber-900 truncate">⚡ 今日滿星挑戰${spRem > 0 ? "・前3場大星星" : "・已全收齊🎉"}</span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-[11px] font-black text-amber-800 shrink-0 whitespace-nowrap">
+          <span>${"⭐".repeat(Math.max(0, Math.min(3, spRem)))}${"☆".repeat(Math.max(0, 3 - Math.min(3, spRem)))}</span>
+          <span>剩 ${spRem} 次</span>
+        </span>
       </div>
 
-      <button id="hub-go-guide" class="sanrio-btn w-full py-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 font-black text-xs">📖 查看特別挑戰規則與獎勵說明</button>
+      <div class="grid grid-cols-3 gap-1.5">${tabsHtml}</div>
+
+      ${panelHtml}
+
+      <button id="hub-go-guide" class="sanrio-btn w-full py-2 rounded-2xl border-2 border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 font-black text-xs">📖 查看特別挑戰規則與獎勵說明</button>
     </div>
   `, false, { closeLabel: "🗺️ 返回地圖" });
-  document.getElementById("hub-go-dungeon").addEventListener("click", () => { SFX.click(); openDungeonHub(); });
-  document.getElementById("hub-go-vocab-dojo").addEventListener("click", () => { SFX.click(); openVocabDojoHub(); });
-        const spPocketPill = document.getElementById("hub-sp-pocket-pill");
+
+  document.querySelectorAll(".hub-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openSpecialHubModal(btn.getAttribute("data-hub-tab"));
+    });
+  });
+
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
+  bind("hub-go-dungeon", () => { SFX.click(); openDungeonHub(); });
+  bind("hub-go-vocab-dojo", () => { SFX.click(); openVocabDojoHub(); });
+  const spPocketPill = document.getElementById("hub-sp-pocket-pill");
   if (spPocketPill) spPocketPill.addEventListener("click", (ev) => { ev.stopPropagation(); SFX.click(); if (typeof openMagicPocketModal === "function") openMagicPocketModal({ fromCottage: false }); });
-  const dojoHubBtn = document.getElementById("hub-go-en-dojo"); if (dojoHubBtn) dojoHubBtn.addEventListener("click", () => { SFX.click(); openEnglishDojoModal(1); });
-  const examHubBtn = document.getElementById("hub-go-starlight-exam");
-  if (examHubBtn) examHubBtn.addEventListener("click", () => { SFX.click(); openStarlightExamModal(); });
-  document.getElementById("hub-go-purify").addEventListener("click", () => { SFX.click(); openMemoryAlarmModal(); });
-  document.getElementById("hub-go-tower").addEventListener("click", () => { SFX.click(); closeModal(); startTowerMode(); });
-  document.getElementById("hub-go-tf").addEventListener("click", () => { SFX.click(); openTfLauncher(); });
-  document.getElementById("hub-go-match").addEventListener("click", () => { SFX.click(); openMatchLauncher(); });
-  document.getElementById("hub-go-math").addEventListener("click", () => { SFX.click(); openMathKeypadLauncher(); });
-  document.getElementById("hub-go-spell").addEventListener("click", () => { SFX.click(); openSpellingLauncher(); });
-  document.getElementById("hub-go-monopoly").addEventListener("click", () => { SFX.click(); openMonopolyGame(); });
-  document.getElementById("hub-go-coop").addEventListener("click", () => { SFX.click(); openCoopLauncher(); });
-  document.getElementById("hub-go-guide").addEventListener("click", () => { SFX.click(); openGuideModal("tower"); });
+  bind("hub-go-en-dojo", () => { SFX.click(); openEnglishDojoModal(1); });
+  bind("hub-go-starlight-exam", () => { SFX.click(); openStarlightExamModal(); });
+  bind("hub-go-purify", () => { SFX.click(); openMemoryAlarmModal(); });
+  bind("hub-go-tower", () => { SFX.click(); closeModal(); startTowerMode(); });
+  bind("hub-go-tf", () => { SFX.click(); openTfLauncher(); });
+  bind("hub-go-match", () => { SFX.click(); openMatchLauncher(); });
+  bind("hub-go-math", () => { SFX.click(); openMathKeypadLauncher(); });
+  bind("hub-go-spell", () => { SFX.click(); openSpellingLauncher(); });
+  bind("hub-go-monopoly", () => { SFX.click(); openMonopolyGame(); });
+  bind("hub-go-coop", () => { SFX.click(); openCoopLauncher(); });
+  bind("hub-go-guide", () => { SFX.click(); openGuideModal("tower"); });
 }
 
 // ====== MODE 1: 60s TRUE/FALSE BLITZ (是非快打大作戰) ======
@@ -7933,11 +7992,11 @@ const SRS_STANDARD_INTERVALS = { 1: 1, 2: 3, 3: 7 };
 const SRS_SUBJECTS = ["全科", "國語", "數學", "自然", "社會", "英文"];
 const EXAM_SUBJECTS = ["國語", "數學", "自然", "社會", "英文"];
 const EXAM_SUBJ_META = {
-  "國語": { icon: "📖", badge: "bg-rose-500", border: "border-rose-300", bg: "bg-rose-50", text: "text-rose-900" },
-  "數學": { icon: "🧮", badge: "bg-sky-500", border: "border-sky-300", bg: "bg-sky-50", text: "text-sky-900" },
-  "自然": { icon: "🔬", badge: "bg-emerald-500", border: "border-emerald-300", bg: "bg-emerald-50", text: "text-emerald-900" },
-  "社會": { icon: "🗺️", badge: "bg-amber-500", border: "border-amber-300", bg: "bg-amber-50", text: "text-amber-900" },
-  "英文": { icon: "🔤", badge: "bg-indigo-500", border: "border-indigo-300", bg: "bg-indigo-50", text: "text-indigo-900" }
+  "國語": { icon: "🌸", badge: "bg-rose-500", border: "border-rose-300", bg: "bg-rose-50", text: "text-rose-900" },
+  "數學": { icon: "⭐", badge: "bg-sky-500", border: "border-sky-300", bg: "bg-sky-50", text: "text-sky-900" },
+  "自然": { icon: "🌿", badge: "bg-emerald-500", border: "border-emerald-300", bg: "bg-emerald-50", text: "text-emerald-900" },
+  "社會": { icon: "⛵", badge: "bg-amber-500", border: "border-amber-300", bg: "bg-amber-50", text: "text-amber-900" },
+  "英文": { icon: "🪄", badge: "bg-indigo-500", border: "border-indigo-300", bg: "bg-indigo-50", text: "text-indigo-900" }
 };
 
 function _v69Esc(s) {
@@ -8031,16 +8090,21 @@ function addOrUpdateWrongBankEntry(qObj, fallbackSubj = "") {
     existing.nextDue = today;
     existing.failCnt = (Number(existing.failCnt) || 0) + 1;
     if (!existing.subject && (qObj.subject || fallbackSubj)) existing.subject = qObj.subject || fallbackSubj;
+    if (!existing.ttsWord && qObj.ttsWord) existing.ttsWord = String(qObj.ttsWord);
+    if (qObj.listenOnly) existing.listenOnly = true;
     return true;
   }
   const cleanItem = {
     q: stem,
     opts: qObj.opts.slice(),
     ans: Number(qObj.ans) || 0,
-    exp: qObj.exp || "",
+    exp: qObj.exp || qObj.explain || "",
+    hint: qObj.hint || "",
     subject: qObj.subject || fallbackSubj || "綜合",
     tag: qObj.tag || "",
     stageName: qObj.stageName || "",
+    ttsWord: qObj.ttsWord ? String(qObj.ttsWord) : "",
+    listenOnly: !!qObj.listenOnly,
     srsLv: 1,
     nextDue: today,
     failCnt: 1
@@ -8258,6 +8322,54 @@ function openMemoryAlarmModal(subjFilter = null) {
   });
 }
 
+
+function resolveWrongTtsWord(item) {
+  if (!item) return "";
+  if (item.ttsWord && String(item.ttsWord).trim()) return String(item.ttsWord).trim();
+  const stem = String(item.q || "").trim();
+  // 1) Try matching original question in STAGES to recover ttsWord
+  if (typeof STAGES !== "undefined" && Array.isArray(STAGES)) {
+    for (const st of STAGES) {
+      if (!st || !Array.isArray(st.questions)) continue;
+      const hit = st.questions.find(q => q && String(q.q || "").trim() === stem && q.ttsWord);
+      if (hit && String(hit.ttsWord).trim()) {
+        item.ttsWord = String(hit.ttsWord).trim();
+        return item.ttsWord;
+      }
+    }
+  }
+  // 2) Detect listening question stem & reconstruct from fill-in-the-blank (e.g. 「__orts」 + "sh" => "shorts")
+  const isListenCue = !!item.listenOnly || /🔊|聽英文|點喇叭|聽聽看|慢速聽|聽發音/.test(stem);
+  if (isListenCue) {
+    const ansOpt = (Array.isArray(item.opts) && item.opts[Number(item.ans)] != null) ? String(item.opts[Number(item.ans)]).trim() : "";
+    const blankM = stem.match(/[「"']([A-Za-z_\-\s]*_{2,}[A-Za-z_\-\s]*)[」"']/);
+    if (blankM && ansOpt && /^[A-Za-z\s'\-]+$/.test(ansOpt)) {
+      const rebuilt = blankM[1].replace(/_{2,}/, ansOpt).trim();
+      if (rebuilt && /^[A-Za-z][A-Za-z\s'\-]{0,30}$/.test(rebuilt)) return rebuilt;
+    }
+    const pureAns = ansOpt.replace(/\s*[（(].*$/, "").trim();
+    if (pureAns && /^[A-Za-z][A-Za-z\s'?!.,\-]{1,40}$/.test(pureAns)) return pureAns;
+  }
+  return "";
+}
+
+function buildListeningAudioBarHtml(ttsWord, idPrefix) {
+  if (!ttsWord) return "";
+  return `
+    <div class="flex items-center gap-2 flex-wrap pt-1">
+      <button id="${idPrefix}-en-play" type="button" class="sanrio-btn flex-1 min-w-[120px] py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white text-xs sm:text-sm font-black shadow-sm">🔊 聽英文發音</button>
+      <button id="${idPrefix}-en-slow" type="button" class="sanrio-btn py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs sm:text-sm font-black">🐢 慢速聽</button>
+    </div>`;
+}
+
+function bindListeningAudioBar(ttsWord, idPrefix) {
+  if (!ttsWord) return;
+  const pBtn = document.getElementById(`${idPrefix}-en-play`);
+  const sBtn = document.getElementById(`${idPrefix}-en-slow`);
+  if (pBtn) pBtn.addEventListener("click", () => { if (typeof speakText === "function") speakText(ttsWord, "en-US", 0.92); });
+  if (sBtn) sBtn.addEventListener("click", () => { if (typeof speakText === "function") speakText(ttsWord, "en-US", 0.48); });
+}
+
 function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
   if (!Array.isArray(entries) || entries.length === 0) {
     openMemoryAlarmModal();
@@ -8285,6 +8397,7 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
     const pct = Math.round(((qState.idx) / qState.list.length) * 100);
     const isHot = (Number(item.failCnt) || 0) >= 2;
     const b = _getSrsLvBadge(item, getSrsTodayStr());
+    const ttsWord = resolveWrongTtsWord(item);
 
     showModal(`${modeLabel}（${qState.idx + 1}/${qState.list.length}）`, `
       <div class="space-y-3">
@@ -8301,6 +8414,7 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
             <button id="ma-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">🔊 唸題</button>
           </div>
           <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
+          ${buildListeningAudioBarHtml(ttsWord, "ma-q")}
         </div>
 
         <div class="grid grid-cols-1 gap-2">
@@ -8321,6 +8435,7 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
 
     const spk = document.getElementById("ma-q-speak");
     if (spk) spk.addEventListener("click", () => speakText(stem));
+    bindListeningAudioBar(ttsWord, "ma-q");
     const exitBtn = document.getElementById("ma-q-exit");
     if (exitBtn) exitBtn.addEventListener("click", () => { SFX.click(); openMemoryAlarmModal(); });
 
@@ -8718,6 +8833,7 @@ function runStarlightExam(config) {
     const stem = _v69HeroText(q.q);
     const pct = Math.round((ex.idx / ex.questions.length) * 100);
     const titlePrefix = ex.isRetry ? `🔁 【${ex.subj}】錯題重練` : `🎯 【${ex.subj}】星光考前大挑戰`;
+    const ttsWord = resolveWrongTtsWord(q);
 
     showModal(`${titlePrefix}（${ex.idx + 1}/${ex.questions.length}）`, `
       <div class="space-y-3">
@@ -8735,6 +8851,7 @@ function runStarlightExam(config) {
             <button id="ex-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">🔊 唸題</button>
           </div>
           <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
+          ${buildListeningAudioBarHtml(ttsWord, "ex-q")}
         </div>
 
         <div class="grid grid-cols-1 gap-2">
@@ -8755,6 +8872,7 @@ function runStarlightExam(config) {
 
     const spk = document.getElementById("ex-q-speak");
     if (spk) spk.addEventListener("click", () => speakText(stem));
+    bindListeningAudioBar(ttsWord, "ex-q");
     const abortBtn = document.getElementById("ex-q-abort");
     if (abortBtn) abortBtn.addEventListener("click", () => {
       SFX.click();

@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.9.0)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.9.1)
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
@@ -321,7 +321,7 @@ function getTerritoryThreatSet(board) {
   return threat;
 }
 
-function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p1Label, p2Label, lastHitObj = null) {
+function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p1Label, p2Label, lastHitObj = null, compact = false) {
   const safeMax = Math.max(1, Number(maxHp) || 1800);
   const safeHp = Math.max(0, Number(hp) || 0);
   const pct = Math.max(0, Math.min(100, Math.round((safeHp / safeMax) * 100)));
@@ -330,18 +330,18 @@ function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p
   const isBig = freshHit && (lastHitObj.isUlt || lastHitObj.isBreak);
   const orbs = [0,1,2,3].map(i => `<span class="inline-block w-3 h-3 rounded-full border ${i < orbFilled ? 'bg-amber-400 border-amber-600 shadow-xs scale-110' : 'bg-white/70 border-purple-300'}"></span>`).join("");
   return `
-    <div class="relative rounded-2xl border-2 ${shieldActive ? 'border-sky-400 bg-gradient-to-br from-sky-100 via-indigo-50 to-purple-100' : 'border-purple-300 bg-gradient-to-br from-purple-100 via-pink-50 to-amber-50'} p-3 overflow-hidden shadow-inner ${isBig ? 'boss-ult-shake' : ''}">
-      <div class="flex items-center justify-between gap-2 text-xs font-black mb-1.5">
+    <div class="relative rounded-2xl border-2 ${shieldActive ? 'border-sky-400 bg-gradient-to-br from-sky-100 via-indigo-50 to-purple-100' : 'border-purple-300 bg-gradient-to-br from-purple-100 via-pink-50 to-amber-50'} ${compact ? 'p-2' : 'p-3'} overflow-hidden shadow-inner ${isBig ? 'boss-ult-shake' : ''}">
+      <div class="flex items-center justify-between gap-2 text-xs font-black ${compact ? 'mb-1' : 'mb-1.5'}">
         <span class="text-purple-900">🐉 彩虹水晶龍</span>
         <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-sky-500 text-white animate-pulse' : 'bg-rose-500 text-white'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} HP</span>
       </div>
-      <div class="h-3.5 rounded-full bg-white/90 border border-purple-300 overflow-hidden shadow-inner mb-2">
+      <div class="${compact ? 'h-3 mb-1' : 'h-3.5 mb-2'} rounded-full bg-white/90 border border-purple-300 overflow-hidden shadow-inner">
         <div class="h-full transition-all duration-300 ${shieldActive ? 'bg-gradient-to-r from-sky-400 to-indigo-500' : (pct <= 30 ? 'bg-gradient-to-r from-rose-500 to-orange-400' : 'bg-gradient-to-r from-purple-500 via-pink-500 to-rose-400')}" style="width:${pct}%"></div>
       </div>
-      <div class="relative flex items-center justify-center py-1 min-h-[104px]">
-        ${isBig ? `<div class="boss-shockwave absolute w-24 h-24 rounded-full border-amber-400 pointer-events-none"></div>` : ""}
-        <div class="relative inline-flex items-center justify-center ${shieldActive ? 'rounded-full p-2 bg-sky-200/40 boss-shield-aura' : ''}">
-          <img src="./assets/dragon.webp" class="w-24 h-24 object-contain drop-shadow-lg ${freshHit ? 'boss-hit-flash' : ''}" alt="彩虹水晶龍" />
+      <div class="relative flex items-center justify-center ${compact ? 'py-0.5 min-h-[78px]' : 'py-1 min-h-[104px]'}">
+        ${isBig ? `<div class="boss-shockwave absolute ${compact ? 'w-20 h-20' : 'w-24 h-24'} rounded-full border-amber-400 pointer-events-none"></div>` : ""}
+        <div class="relative inline-flex items-center justify-center ${shieldActive ? 'rounded-full p-1.5 bg-sky-200/40 boss-shield-aura' : ''}">
+          <img src="./assets/dragon.webp" class="${compact ? 'w-20 h-20' : 'w-24 h-24'} object-contain drop-shadow-lg ${freshHit ? 'boss-hit-flash' : ''}" alt="彩虹水晶龍" />
           ${shieldActive ? `<span class="absolute -top-1 -right-2 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black shadow">🛡️ 護盾</span>` : ""}
           ${freshHit ? `<div class="boss-slash-arc absolute w-28 h-2.5 rounded-full pointer-events-none"></div>` : ""}
         </div>
@@ -756,6 +756,10 @@ function startCoopGame(subMode) {
   }
 
   document.getElementById("coop-classic-card").classList.remove("hidden");
+  const _sb = document.getElementById("coop-stage-banner");
+  if (_sb) _sb.classList.toggle("hidden", subMode === "boss");
+  const _p2OptsEl = document.getElementById("coop-p2-opts");
+  if (_p2OptsEl && _p2OptsEl.parentElement) _p2OptsEl.parentElement.classList.toggle("hidden", subMode === "boss");
   if (subMode === "territory") {
     document.getElementById("coop-standard-body").classList.add("hidden");
     document.getElementById("coop-dynamic-arena").classList.remove("hidden");
@@ -1037,20 +1041,63 @@ function renderCoopState(bannerMsg = "") {
   if (!coop) return;
   const q = coop.pool[coop.idx % coop.pool.length];
   const fc = getCoopFontClasses();
-  document.getElementById("coop-p1-score").textContent = `${coop.p1} 分`;
-  document.getElementById("coop-p2-score").textContent = `${coop.p2} 分`;
-  if (coop.subMode === "boss") {
-    document.getElementById("coop-boss-bar").style.width = Math.max(0, Math.round((coop.bossHp / coop.bossMaxHp) * 100)) + "%";
-    document.getElementById("coop-center-label").textContent = coop.bossShieldActive
+  const isBoss = coop.subMode === "boss";
+  const stageBanner = document.getElementById("coop-stage-banner");
+  if (stageBanner) stageBanner.classList.toggle("hidden", isBoss);
+  const p2OptsWrap = document.getElementById("coop-p2-opts") && document.getElementById("coop-p2-opts").parentElement;
+  if (p2OptsWrap) p2OptsWrap.classList.toggle("hidden", isBoss);
+
+  const p1ScoreEl = document.getElementById("coop-p1-score");
+  const p2ScoreEl = document.getElementById("coop-p2-score");
+  if (p1ScoreEl) p1ScoreEl.textContent = `${coop.p1} 分`;
+  if (p2ScoreEl) p2ScoreEl.textContent = `${coop.p2} 分`;
+
+  if (isBoss) {
+    const bossBarEl = document.getElementById("coop-boss-bar");
+    if (bossBarEl) bossBarEl.style.width = Math.max(0, Math.round((coop.bossHp / coop.bossMaxHp) * 100)) + "%";
+    const centerLbl = document.getElementById("coop-center-label");
+    if (centerLbl) centerLbl.textContent = coop.bossShieldActive
       ? `🛡️ 半血護盾啟動！雙方各答 1 題破盾！`
       : `🐉 魔王 HP ${coop.bossHp.toLocaleString()}/${coop.bossMaxHp.toLocaleString()}（合擊 ${coop.teamCombo % 4}/4）`;
     const dyn = document.getElementById("coop-dynamic-arena");
-    if (dyn) dyn.innerHTML = renderCoopBossStageHtml(
-      coop.bossHp, coop.bossMaxHp, coop.teamCombo, coop.bossShieldActive,
-      coop.bossShieldP1, coop.bossShieldP2,
-      `${coop.p1Icon || "🍮"} ${coop.p1Name}`, `${coop.p2Icon || "🐾"} ${coop.p2Name}`,
-      coop.bossLastHit
-    );
+    if (dyn) {
+      const p1TurnCls = coop.turn === 1
+        ? "border-amber-400 bg-amber-100/95 text-amber-950 shadow-sm ring-2 ring-amber-300/70"
+        : "border-stone-200 bg-white/80 text-stone-500";
+      const p2TurnCls = coop.turn === 2
+        ? "border-sky-400 bg-sky-100/95 text-sky-950 shadow-sm ring-2 ring-sky-300/70"
+        : "border-stone-200 bg-white/80 text-stone-500";
+      const compactScoreBar = `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border-2 transition-all ${p1TurnCls}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img src="./assets/purin.webp" class="w-7 h-7 object-contain shrink-0 sprite-cutout" alt="P1" />
+              <span class="text-xs font-black truncate">${escapeHtmlSafe(coop.p1Name)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${coop.turn === 1 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">作答中</span>` : ""}
+              <span class="text-xs font-black tabular-nums text-pink-600">${coop.p1}分</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border-2 transition-all ${p2TurnCls}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img src="./assets/pochacco.webp" class="w-7 h-7 object-contain shrink-0 sprite-cutout" alt="P2" />
+              <span class="text-xs font-black truncate">${escapeHtmlSafe(coop.p2Name)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${coop.turn === 2 ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-black">作答中</span>` : ""}
+              <span class="text-xs font-black tabular-nums text-sky-700">${coop.p2}分</span>
+            </div>
+          </div>
+        </div>`;
+      dyn.innerHTML = compactScoreBar + renderCoopBossStageHtml(
+        coop.bossHp, coop.bossMaxHp, coop.teamCombo, coop.bossShieldActive,
+        coop.bossShieldP1, coop.bossShieldP2,
+        `${coop.p1Icon || "🍮"} ${coop.p1Name}`, `${coop.p2Icon || "🐾"} ${coop.p2Name}`,
+        coop.bossLastHit,
+        true
+      );
+    }
   } else if (coop.subMode === "tug") {
     const tSteps = coop.tugMaxSteps || 6;
     const pct = Math.max(6, Math.min(94, 50 + (coop.ropePos / tSteps) * 44));
@@ -1069,6 +1116,48 @@ function renderCoopState(bannerMsg = "") {
   if (qEl) { qEl.className = `${fc.q} font-black text-stone-800`; qEl.textContent = cleanMiniPrompt(q.q); }
   document.getElementById("coop-feedback").textContent = bannerMsg || "";
 
+  const labels = ["A", "B", "C", "D"];
+
+  if (isBoss) {
+    // v6.9.1: 單屏防誤觸變色作答區（點擊 click 觸發，避免滑動誤觸換人）
+    const activeP = coop.turn === 2 ? 2 : 1;
+    const p1Opts = document.getElementById("coop-p1-opts");
+    const p1Zone = p1Opts && p1Opts.parentElement;
+    const p1Lbl = document.getElementById("coop-p1-zone-label");
+    const p1Turn = document.getElementById("coop-p1-turn");
+    if (p1Zone) {
+      p1Zone.className = activeP === 1
+        ? "p-3 rounded-2xl border-2 border-amber-400 bg-amber-50/90 space-y-2 transition-colors md:col-span-2"
+        : "p-3 rounded-2xl border-2 border-sky-400 bg-sky-50/90 space-y-2 transition-colors md:col-span-2";
+    }
+    if (p1Lbl) {
+      p1Lbl.textContent = activeP === 1
+        ? `${coop.p1Icon || "🍮"} ${coop.p1Name} 作答區`
+        : `${coop.p2Icon || "🐾"} ${coop.p2Name} 作答區`;
+    }
+    if (p1Turn) p1Turn.textContent = "👉 輪到你！";
+    if (p1Opts) {
+      p1Opts.innerHTML = "";
+      q.shuffledOpts.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = !!coop.locked;
+        btn.className = `sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${activeP === 1 ? "bg-white border-amber-300 hover:bg-amber-100/70 text-stone-800" : "bg-white border-sky-300 hover:bg-sky-100/70 text-stone-800"}`;
+        btn.textContent = `${labels[i]}. ${opt}`;
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          handleCoopAnswer(activeP, i);
+        });
+        p1Opts.appendChild(btn);
+      });
+    }
+    window._updateSideBySidePlayer = null;
+    return;
+  }
+
+  const p1LblReset = document.getElementById("coop-p1-zone-label");
+  if (p1LblReset) p1LblReset.textContent = `${coop.p1Icon || "🍮"} ${coop.p1Name} 作答區`;
+
   applyHandicapLockIfNeeded(() => {
     document.querySelectorAll("#coop-p2-opts button").forEach(b => {
       if (!coop || coop.frozen[2] || b.dataset.wrong === "1") return;
@@ -1078,10 +1167,9 @@ function renderCoopState(bannerMsg = "") {
     if (t2 && coop && !coop.frozen[2]) t2.textContent = "搶答！";
   });
 
-  document.getElementById("coop-p1-turn").textContent = coop.subMode === "boss" ? (coop.turn === 1 ? "👉 輪到你！" : "等待中") : (coop.frozen[1] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[1], coop.freezeLeftMs && coop.freezeLeftMs[1]) : "搶答！");
-  document.getElementById("coop-p2-turn").textContent = coop.subMode === "boss" ? (coop.turn === 2 ? "👉 輪到你！" : "等待中") : (coop.frozen[2] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[2], coop.freezeLeftMs && coop.freezeLeftMs[2]) : (coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
+  document.getElementById("coop-p1-turn").textContent = coop.frozen[1] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[1], coop.freezeLeftMs && coop.freezeLeftMs[1]) : "搶答！";
+  document.getElementById("coop-p2-turn").textContent = coop.frozen[2] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[2], coop.freezeLeftMs && coop.freezeLeftMs[2]) : (coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！");
 
-  const labels = ["A", "B", "C", "D"];
   [1, 2].forEach(player => {
     const container = document.getElementById(`coop-p${player}-opts`);
     container.innerHTML = "";
@@ -1092,7 +1180,7 @@ function renderCoopState(bannerMsg = "") {
         ? `p-3 rounded-2xl border-2 ${wsP >= 3 ? 'border-indigo-500 bg-indigo-100/80' : 'border-sky-400 bg-sky-100/80'} space-y-2 transition-colors`
         : (player === 1 ? "p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 space-y-2 transition-colors" : "p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 space-y-2 transition-colors");
     }
-    const disabledTurn = (coop.subMode === "boss" && coop.turn !== player) || coop.frozen[player] || (player === 2 && coop.handicapLockP2);
+    const disabledTurn = coop.frozen[player] || (player === 2 && coop.handicapLockP2);
     q.shuffledOpts.forEach((opt, i) => {
       const triedWrong = !!(coop.wrongTried && coop.wrongTried[player] && coop.wrongTried[player].includes(i));
       const optDis = disabledTurn || triedWrong;
@@ -1115,9 +1203,7 @@ function renderCoopState(bannerMsg = "") {
     const fcNow = getCoopFontClasses();
     const tEl = document.getElementById(`coop-p${targetPlayer}-turn`);
     if (tEl) {
-      tEl.textContent = coop.subMode === "boss"
-        ? (coop.turn === targetPlayer ? "👉 輪到你！" : "等待中")
-        : (coop.frozen[targetPlayer] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[targetPlayer], coop.freezeLeftMs && coop.freezeLeftMs[targetPlayer]) : (targetPlayer === 2 && coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！"));
+      tEl.textContent = coop.frozen[targetPlayer] ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[targetPlayer], coop.freezeLeftMs && coop.freezeLeftMs[targetPlayer]) : (targetPlayer === 2 && coop.handicapLockP2 ? "🐣 讓分中..." : "搶答！");
     }
     const cEl = document.getElementById(`coop-p${targetPlayer}-opts`);
     if (cEl) {
@@ -1128,7 +1214,7 @@ function renderCoopState(bannerMsg = "") {
           ? `p-3 rounded-2xl border-2 ${wsP >= 3 ? 'border-indigo-500 bg-indigo-100/80' : 'border-sky-400 bg-sky-100/80'} space-y-2 transition-colors`
           : (targetPlayer === 1 ? "p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/70 space-y-2 transition-colors" : "p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/70 space-y-2 transition-colors");
       }
-      const disTurn = (coop.subMode === "boss" && coop.turn !== targetPlayer) || coop.frozen[targetPlayer] || (targetPlayer === 2 && coop.handicapLockP2);
+      const disTurn = coop.frozen[targetPlayer] || (targetPlayer === 2 && coop.handicapLockP2);
       cEl.innerHTML = "";
       qNow.shuffledOpts.forEach((optText, i) => {
         const triedW = !!(coop.wrongTried && coop.wrongTried[targetPlayer] && coop.wrongTried[targetPlayer].includes(i));
@@ -1264,7 +1350,7 @@ function handleCoopAnswer(player, idx) {
           finishCoopGame(rWinner);
         }
       } else {
-        coop.idx += 1; coop.wrongTried = { 1: [], 2: [] };
+        coop.idx += 1; coop.wrongTried = { 1: [], 2: [] }; coop.bossLastHit = null;
         if (isSplit) renderFaceToFaceSplit(); else renderCoopState();
       }
     }, isSplit ? 460 : 650);
@@ -1324,7 +1410,7 @@ function handleCoopAnswer(player, idx) {
       coop.teamCombo = 0;
       const fb = document.getElementById("coop-feedback");
       if (fb) fb.textContent = `❌ ${pName} 答錯囉！正確答案是「${q.opts[q.ans]}」`;
-      if (coop.subMode === "boss") { coop.turn = coop.turn === 1 ? 2 : 1; setTimeout(() => { if (coop) renderCoopState(); }, 650); }
+      if (coop.subMode === "boss") { coop.locked = true; coop.bossLastHit = null; coop.turn = coop.turn === 1 ? 2 : 1; setTimeout(() => { if (!coop) return; coop.locked = false; renderCoopState(); }, 650); }
     }
   }
 }
