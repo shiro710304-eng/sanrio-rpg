@@ -12997,13 +12997,13 @@ function openSkyAltitudeGame(onDone) {
     timers = [];
   };
 
-  // 對應 sky_delivery_bg.webp 的 5 層高度百分比（從底部算起）
+  // 對應 4:5 星空加高版 sky_delivery_bg.webp 的 5 層高度百分比（從底部算起）
   const TIER_BOTTOM_PCT = {
-    tier_1: 5,
-    tier_2: 24,
-    tier_3: 45,
-    tier_4: 66,
-    tier_5: 82
+    tier_1: 3,
+    tier_2: 18,
+    tier_3: 34,
+    tier_4: 58,
+    tier_5: 80
   };
   const TIER_SHORT_BTN = {
     tier_1: "走路",
@@ -13052,11 +13052,11 @@ function openSkyAltitudeGame(onDone) {
     const bubbleText = feedback || defaultPrompt;
 
     const altitudeTags = [
-      { id: "tier_5", label: "遙遠星海", top: "7%", dark: true },
-      { id: "tier_4", label: "月亮附近", top: "24%", dark: true },
-      { id: "tier_3", label: "高空大氣", top: "48%", dark: false },
-      { id: "tier_2", label: "抬頭雲端", top: "68%", dark: false },
-      { id: "tier_1", label: "就在身邊", top: "86%", dark: false }
+      { id: "tier_5", label: "遙遠星海", top: "6%", dark: true },
+      { id: "tier_4", label: "月亮附近", top: "31%", dark: true },
+      { id: "tier_3", label: "高空大氣", top: "57%", dark: false },
+      { id: "tier_2", label: "抬頭雲端", top: "73%", dark: false },
+      { id: "tier_1", label: "就在身邊", top: "88%", dark: false }
     ];
 
     ov.innerHTML = `
@@ -13070,21 +13070,20 @@ function openSkyAltitudeGame(onDone) {
           </div>
         </div>
 
-        <!-- 上方大舞台：5 層繪本天空→宇宙底圖＋透明載具航道 -->
-        <div id="sky-delivery-stage" class="relative w-full aspect-[4/3] max-h-[44dvh] rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-inner bg-slate-900 select-none">
-          <img src="./assets/images/pokedex5/sky_delivery_bg.webp" alt="天空到宇宙航道" class="w-full h-full object-cover" />
+        <!-- 上方大舞台：4:5 星空加高版 5 層繪本天空→宇宙底圖＋透明載具航道 -->
+        <div id="sky-delivery-stage" class="relative w-full h-[52dvh] min-h-[330px] max-h-[470px] rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-inner bg-slate-900 select-none">
+          <img src="./assets/images/pokedex5/sky_delivery_bg.webp?v=6.16.4" alt="天空到宇宙航道" class="w-full h-full object-cover object-center" />
 
-          <!-- 大氣層邊界提示虛線 -->
-          <div class="absolute inset-x-0 pointer-events-none flex items-center justify-end pr-2.5" style="top: 37%;">
-            <div class="w-full border-t border-dashed border-amber-200/80"></div>
-            <span class="absolute right-2 -top-2.5 px-2 py-0.5 rounded-full bg-indigo-950/75 text-amber-200 text-[10px] font-black backdrop-blur-xs border border-amber-300/40">✨ 跨出大氣層</span>
+          <!-- 居中貼合地球大氣層弧線頂點（起飛穿越時柔和淡出不擋視線） -->
+          <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none transition-opacity duration-300 ${phase === "flying" ? "opacity-25" : "opacity-95"}" style="top: 46.5%;">
+            <span class="px-3 py-0.5 rounded-full bg-indigo-950/70 text-amber-200 text-[11px] font-black backdrop-blur-xs border border-cyan-200/50 shadow-sm whitespace-nowrap">✨ 跨出地球大氣層 ✨</span>
           </div>
 
-          <!-- 左側 5 層精簡高度標籤 -->
+          <!-- 左側 5 層放大高度標籤 -->
           ${altitudeTags.map(tag => {
             const lit = showFlyingVehicle && pickedTierId === tag.id;
             return `
-              <div class="absolute left-2 pointer-events-none px-2 py-0.5 rounded-full text-[10.5px] font-black transition-all ${lit ? "bg-amber-400 text-amber-950 scale-105 shadow-md ring-2 ring-white" : (tag.dark ? "bg-indigo-950/65 text-indigo-100 border border-indigo-300/30" : "bg-white/80 text-indigo-950 border border-indigo-200/70")}" style="top:${tag.top};">
+              <div class="absolute left-2.5 pointer-events-none px-2.5 py-1 rounded-full text-xs sm:text-[13px] font-black backdrop-blur-xs transition-all ${lit ? "bg-amber-400 text-amber-950 scale-105 shadow-md ring-2 ring-white" : (tag.dark ? "bg-indigo-950/70 text-indigo-100 border border-indigo-300/35 shadow-xs" : "bg-white/85 text-indigo-950 border border-indigo-200/80 shadow-xs")}" style="top:${tag.top};">
                 ${tag.label}
               </div>`;
           }).join("")}

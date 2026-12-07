@@ -4,13 +4,13 @@ const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=6.16.3",
-  "./game_data.js?v=6.16.3",
+  "./styles.css?v=6.16.4",
+  "./game_data.js?v=6.16.4",
   "./game_core.js?v=6.15.0",
-  "./game_cottage.js?v=6.16.3",
+  "./game_cottage.js?v=6.16.4",
   "./game_party.js?v=6.12.0",
-  "./game_study.js?v=6.16.3",
-  "./game_systems.js?v=6.16.3",
+  "./game_study.js?v=6.16.4",
+  "./game_systems.js?v=6.16.4",
   "./english_arcade.js?v=6.7.2",
   "./manifest.json",
   "./banks/tts_pronounce_fix.js?v=6.7.3"
