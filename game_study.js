@@ -7701,6 +7701,9 @@ function openGuideModal(tab = null) {
             </div>
             <p class="text-stone-700">左下角 <strong>📬 小信箱</strong> 會收下無限塔門票折現、爸媽驚喜鼓勵信與親友明信片；上方 <strong>📚 主題圖鑑</strong> 收錄台灣美食與世界文化服飾，點開就能聽發音玩小遊戲！</p>
           </div>
+          <button id="btn-guide-replay-cottage-onboard" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 font-black text-xs sm:text-sm">
+            🏠 重看「秘密小天地」首次引導
+          </button>
         </div>`
     },
     battle: {
@@ -7899,6 +7902,15 @@ function openGuideModal(tab = null) {
     btn.addEventListener("click", () => goGuideTarget(btn.getAttribute("data-guide-go")));
   });
 
+  const replayOnboardBtn = document.getElementById("btn-guide-replay-cottage-onboard");
+  if (replayOnboardBtn) {
+    replayOnboardBtn.addEventListener("click", () => {
+      SFX.click();
+      closeModal(true);
+      if (typeof openCottageWelcomeInvite === "function") openCottageWelcomeInvite(true);
+    });
+  }
+
   const spkBtn = document.getElementById("btn-guide-speak");
   if (spkBtn) {
     spkBtn.addEventListener("click", () => {
@@ -7920,7 +7932,7 @@ const SRS_SUBJECTS = ["全科", "國語", "數學", "自然", "社會", "英文"
 const EXAM_SUBJECTS = ["國語", "數學", "自然", "社會", "英文"];
 const EXAM_SUBJ_META = {
   "國語": { icon: "🌸", badge: "bg-rose-500", border: "border-rose-300", bg: "bg-rose-50", text: "text-rose-900" },
-  "數學": { icon: "⭐", badge: "bg-sky-500", border: "border-sky-300", bg: "bg-sky-50", text: "text-sky-900" },
+  "數學": { icon: "💎", badge: "bg-sky-500", border: "border-sky-300", bg: "bg-sky-50", text: "text-sky-900" },
   "自然": { icon: "🌿", badge: "bg-emerald-500", border: "border-emerald-300", bg: "bg-emerald-50", text: "text-emerald-900" },
   "社會": { icon: "⛵", badge: "bg-amber-500", border: "border-amber-300", bg: "bg-amber-50", text: "text-amber-900" },
   "英文": { icon: "🪄", badge: "bg-indigo-500", border: "border-indigo-300", bg: "bg-indigo-50", text: "text-indigo-900" }

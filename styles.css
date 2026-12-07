@@ -1094,3 +1094,67 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 .ani-detective-stamp {
   animation: aniStampSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* ====== v6.15.0: World 3 Pastel Ambient Glow + Scheme A Stepped Node Glow ====== */
+.map-w3-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: background 0.45s ease, opacity 0.45s ease;
+  opacity: 0.92;
+}
+.map-w3-ambient[data-w3-subj="國語"] {
+  background: radial-gradient(circle at 22% 24%, rgba(244, 114, 182, 0.22), transparent 52%),
+              radial-gradient(circle at 78% 74%, rgba(251, 207, 232, 0.28), transparent 55%);
+}
+.map-w3-ambient[data-w3-subj="數學"] {
+  background: radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.22), transparent 52%),
+              radial-gradient(circle at 78% 74%, rgba(186, 230, 253, 0.28), transparent 55%);
+}
+.map-w3-ambient[data-w3-subj="自然"] {
+  background: radial-gradient(circle at 22% 24%, rgba(52, 211, 153, 0.22), transparent 52%),
+              radial-gradient(circle at 78% 74%, rgba(167, 243, 208, 0.28), transparent 55%);
+}
+.map-w3-ambient[data-w3-subj="社會"] {
+  background: radial-gradient(circle at 22% 24%, rgba(251, 191, 36, 0.22), transparent 52%),
+              radial-gradient(circle at 78% 74%, rgba(253, 230, 138, 0.28), transparent 55%);
+}
+.map-w3-ambient[data-w3-subj="英文"] {
+  background: radial-gradient(circle at 22% 24%, rgba(167, 139, 250, 0.24), transparent 52%),
+              radial-gradient(circle at 78% 74%, rgba(221, 214, 254, 0.28), transparent 55%);
+}
+@keyframes w3SparkleTwinkle {
+  0%, 100% { transform: scale(0.65) rotate(0deg); opacity: 0.25; }
+  50% { transform: scale(1.18) rotate(22deg); opacity: 0.92; }
+}
+.w3-sparkle {
+  position: absolute;
+  pointer-events: none;
+  animation: w3SparkleTwinkle 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
+}
+@keyframes w3NodeGlowPulse7 {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 0 12px rgba(245, 158, 11, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.55), 0 0 18px rgba(245, 158, 11, 0.72); }
+}
+@keyframes w3NodeGlowPulse8 {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.38), 0 0 16px rgba(168, 85, 247, 0.52); }
+  50% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.55), 0 0 24px rgba(236, 72, 153, 0.78); }
+}
+@keyframes w3NodeGlowPulse9 {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.50), 0 0 20px rgba(236, 72, 153, 0.65), 0 0 32px rgba(168, 85, 247, 0.42); }
+  50% { box-shadow: 0 0 0 8px rgba(253, 224, 71, 0.72), 0 0 28px rgba(236, 72, 153, 0.92), 0 0 44px rgba(168, 85, 247, 0.65); }
+}
+.w3-node-glow-7 { animation: w3NodeGlowPulse7 2.4s ease-in-out infinite; }
+.w3-node-glow-8 { animation: w3NodeGlowPulse8 2.1s ease-in-out infinite; }
+.w3-node-glow-9 { animation: w3NodeGlowPulse9 1.9s ease-in-out infinite; }
+
+/* ====== v6.15.0: Gentle Cottage Onboarding Nudge ====== */
+@keyframes cottageOnboardPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.55); transform: scale(1); }
+  50% { box-shadow: 0 0 0 7px rgba(236, 72, 153, 0); transform: scale(1.04); }
+}
+.cottage-onboard-nudge {
+  animation: cottageOnboardPulse 1.7s ease-in-out infinite;
+}

@@ -1651,7 +1651,7 @@ function buildTodayDailyQuests() {
   const d = state.daily;
   const dow = new Date().getDay();
   const daySubjMap = { 1: "國語", 2: "數學", 3: "自然", 4: "社會", 5: "英文" };
-  const daySubjIcons = { "國語": "🌸", "數學": "⭐", "自然": "🌿", "社會": "⛵", "英文": "🪄" };
+  const daySubjIcons = { "國語": "🌸", "數學": "💎", "自然": "🌿", "社會": "⛵", "英文": "🪄" };
   const targetSubj = daySubjMap[dow] || "";
   const gNum = (typeof getGradeMeta === "function") ? getGradeMeta(CLOUD_GRADE).num : 4;
   const isLowGrade = gNum <= 2;
@@ -3611,6 +3611,79 @@ function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 140
 
 let shopTab = "furniture";
 
+
+// ====== v6.15.0: 溫柔「秘密小天地」2 步首次引導（點選式語音、不自動播放、不鎖死跳過） ======
+window.openCottageWelcomeInvite = function(isReplay = false) {
+  if (!isReplay) {
+    if (state.cottageOnboarded) return;
+    if (Array.isArray(state.clearedStages) && state.clearedStages.length > 0) return;
+    const ov = document.getElementById("modal-overlay");
+    if (ov && !ov.classList.contains("hidden")) return;
+  }
+  const inviteLine = "嗨～出發冒險前，要不要先來看看為你準備好的秘密小天地？";
+  const markSeen = () => {
+    if (!state.cottageOnboarded) {
+      state.cottageOnboarded = true;
+      saveState();
+    }
+  };
+  showModal("🏠 秘密小天地邀請函", `
+    <div class="text-center space-y-3.5 py-1">
+      <div class="flex items-end justify-center gap-3 pt-1">
+        <div class="w-20 h-20 rounded-full bg-amber-50 border-2 border-amber-300 shadow-sm overflow-hidden flex items-center justify-center p-1">
+          <img referrerpolicy="no-referrer" src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-contain" />
+        </div>
+        <div class="w-20 h-20 rounded-full bg-sky-50 border-2 border-sky-300 shadow-sm overflow-hidden flex items-center justify-center p-1">
+          <img referrerpolicy="no-referrer" src="${ASSETS.avatarPochacco}" alt="帕恰狗" class="w-full h-full object-contain" />
+        </div>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 space-y-2.5">
+        <p class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">「${inviteLine}」</p>
+        <button id="btn-onboard-speak" type="button" class="sanrio-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs sm:text-sm font-black shadow-xs">
+          🔊 聽布丁狗唸給我聽
+        </button>
+      </div>
+      <div class="space-y-2 pt-0.5">
+        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white font-black text-sm sm:text-base shadow-md">
+          🏠 推開門看看小天地
+        </button>
+        <button id="btn-onboard-go-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-700 font-black text-xs sm:text-sm">
+          🗺️ 我想直接看地圖
+        </button>
+      </div>
+    </div>
+  `, false, {
+    closeLabel: "先看地圖",
+    onClose: () => { markSeen(); }
+  });
+
+  const spkBtn = document.getElementById("btn-onboard-speak");
+  if (spkBtn) {
+    spkBtn.addEventListener("click", () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(inviteLine);
+    });
+  }
+  const enterBtn = document.getElementById("btn-onboard-enter-cottage");
+  if (enterBtn) {
+    enterBtn.addEventListener("click", () => {
+      SFX.click();
+      markSeen();
+      window._cottageOnboardWelcomePending = true;
+      closeModal(true);
+      openShopAndCottageModal();
+    });
+  }
+  const mapBtn = document.getElementById("btn-onboard-go-map");
+  if (mapBtn) {
+    mapBtn.addEventListener("click", () => {
+      SFX.click();
+      markSeen();
+      closeModal(true);
+    });
+  }
+};
+
 function openShopAndCottageModal() {
   stopCottageWalk();
   if (typeof ensureCottageRooms === "function") ensureCottageRooms();
@@ -4007,6 +4080,21 @@ function openShopAndCottageModal() {
         </div>
       </div>
       <div id="cottage-companion-quiz-host" class="hidden"></div>
+      <div id="cottage-onboard-banner" class="hidden p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-300 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-pink-800 leading-relaxed">
+            🐾 這裡是我們的秘密基地！可以摸摸我們、餵免費布丁、擺喜歡的家具；去外面冒險完，隨時都可以再一起回來這裡休息喔！
+          </div>
+          <button id="btn-onboard-banner-close" type="button" class="text-stone-400 hover:text-stone-600 font-black text-sm shrink-0 px-1" aria-label="關閉引導">✕</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-onboard-cottage-speak" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">🔊 聽布丁狗唸給我聽</button>
+          <span class="text-[11px] font-bold text-pink-700">👆 試著點點「🍮 免費布丁」或摸摸小狗吧！</span>
+        </div>
+        <button id="btn-onboard-back-map" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white text-xs sm:text-sm font-black shadow-xs">
+          🗺️ 跟小夥伴出發去冒險！
+        </button>
+      </div>
       <div id="cottage-lower-wrap" class="space-y-3">
       ${(() => {
         const wish = ensurePetWishState();
@@ -4109,6 +4197,56 @@ function openShopAndCottageModal() {
   window._cottageLastUserInteractAt = Date.now();
   window._cottageSessionTouchCount = 0;
   window._cottageComfortShownCount = 0;
+  if (window._cottageOnboardWelcomePending) {
+    window._cottageOnboardWelcomePending = false;
+    const obBanner = document.getElementById("cottage-onboard-banner");
+    const snkBtnEl = document.getElementById("btn-cottage-quick-snack");
+    const leadEl = document.getElementById("cottage-pet-lead");
+    const clearNudge = () => {
+      if (snkBtnEl) snkBtnEl.classList.remove("cottage-onboard-nudge");
+      if (leadEl) leadEl.classList.remove("cottage-onboard-nudge");
+    };
+    if (obBanner) obBanner.classList.remove("hidden");
+    if (snkBtnEl && !snkSt.freeUsed) {
+      snkBtnEl.classList.add("cottage-onboard-nudge");
+      snkBtnEl.addEventListener("click", clearNudge, { once: true });
+    }
+    if (leadEl) {
+      leadEl.classList.add("cottage-onboard-nudge");
+      leadEl.addEventListener("pointerdown", clearNudge, { once: true });
+    }
+    const obSpk = document.getElementById("btn-onboard-cottage-speak");
+    if (obSpk) {
+      obSpk.addEventListener("click", () => {
+        SFX.click();
+        if (typeof speakText === "function") speakText("這裡是我們的秘密基地！可以摸摸我們、餵免費布丁、擺喜歡的家具；去外面冒險完，隨時都可以再一起回來這裡休息喔！");
+      });
+    }
+    const obClose = document.getElementById("btn-onboard-banner-close");
+    if (obClose) {
+      obClose.addEventListener("click", () => {
+        SFX.click();
+        clearNudge();
+        if (obBanner) obBanner.classList.add("hidden");
+      });
+    }
+    const obMap = document.getElementById("btn-onboard-back-map");
+    if (obMap) {
+      obMap.addEventListener("click", () => {
+        SFX.click();
+        clearNudge();
+        closeModal(true);
+      });
+    }
+    setTimeout(() => {
+      if (!cottageWalkActive) return;
+      ["cottage-pet-lead", "cottage-pet-partner"].forEach((pid) => {
+        const pEl = document.getElementById(pid);
+        if (pEl) spawnFloatingCottageFx(pEl, "heartPink");
+      });
+      showCottageBubble("🐾 這裡是我們的秘密基地！摸摸我們或餵免費布丁吧～");
+    }, 420);
+  }
   if (state.justReturnedFromBattle && state.justReturnedFromBattle.at && (Date.now() - state.justReturnedFromBattle.at) < 600000 && !state.pendingBondBubble) {
     const retInfo = state.justReturnedFromBattle;
     delete state.justReturnedFromBattle;

@@ -2200,7 +2200,7 @@ function renderMap() {
   const mapHdrTitle = document.getElementById("map-header-title");
   if (w === 1) {
     mapImg.src = ASSETS.map1;
-    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-pink-600">🌸 國語</span><span class="text-stone-400">・</span><span class="text-sky-600">⭐ 數學</span>`;
+    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-pink-600">🌸 國語</span><span class="text-stone-400">・</span><span class="text-sky-600">💎 數學</span>`;
     subBar.innerHTML = "";
     subBar.classList.add("hidden");
   } else if (w === 2) {
@@ -2212,11 +2212,17 @@ function renderMap() {
     mapImg.src = ASSETS.map3;
     if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-purple-700">🌈 菁英・英雄・魔王</span>`;
     subBar.classList.remove("hidden");
-    const w3Subjs = [["國語","🌸","國"],["數學","⭐","數"],["自然","🌿","自"],["社會","⛵","社"],["英文","🪄","英"]];
+    const w3Subjs = [
+      ["國語", "🌸", "國", "bg-pink-500 text-white border-pink-600 shadow-sm", "bg-white text-pink-700 border-pink-200 hover:bg-pink-50"],
+      ["數學", "💎", "數", "bg-sky-500 text-white border-sky-600 shadow-sm", "bg-white text-sky-700 border-sky-200 hover:bg-sky-50"],
+      ["自然", "🌿", "自", "bg-emerald-500 text-white border-emerald-600 shadow-sm", "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50"],
+      ["社會", "⛵", "社", "bg-amber-500 text-white border-amber-600 shadow-sm", "bg-white text-amber-800 border-amber-200 hover:bg-amber-50"],
+      ["英文", "🪄", "英", "bg-purple-500 text-white border-purple-600 shadow-sm", "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"]
+    ];
     subBar.innerHTML = `
       <div class="w-full grid grid-cols-5 gap-1">
-        ${w3Subjs.map(([s, ic, sh]) => `
-          <button data-w3-subj="${s}" class="w3-subj-btn sanrio-btn py-1 px-1 rounded-full text-[11px] sm:text-xs font-black border-2 text-center whitespace-nowrap ${world3Subject === s ? "bg-purple-500 text-white border-purple-600" : "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"}">${ic}${sh}</button>
+        ${w3Subjs.map(([s, ic, sh, actCls, idleCls]) => `
+          <button data-w3-subj="${s}" class="w3-subj-btn sanrio-btn py-1 px-1 rounded-full text-[11px] sm:text-xs font-black border-2 text-center whitespace-nowrap ${world3Subject === s ? actCls : idleCls}">${ic}${sh}</button>
         `).join("")}
       </div>
     `;
@@ -2227,6 +2233,23 @@ function renderMap() {
         renderMap();
       });
     });
+  }
+
+  const w3Ambient = document.getElementById("map-w3-ambient");
+  if (w3Ambient) {
+    if (w === 3) {
+      const sparkTint = { "國語": "#f472b6", "數學": "#38bdf8", "自然": "#34d399", "社會": "#fbbf24", "英文": "#a78bfa" }[world3Subject] || "#c084fc";
+      w3Ambient.classList.remove("hidden");
+      w3Ambient.setAttribute("data-w3-subj", world3Subject);
+      const pts = [[12, 18, 16, 0], [82, 16, 14, 0.7], [46, 12, 13, 1.3], [16, 82, 15, 0.4], [88, 76, 16, 1.1], [54, 66, 12, 1.8]];
+      w3Ambient.innerHTML = pts.map(([lx, ty, sz, dl]) =>
+        `<svg class="w3-sparkle" style="left:${lx}%;top:${ty}%;width:${sz}px;height:${sz}px;animation-delay:${dl}s;" viewBox="0 0 24 24" fill="${sparkTint}"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4Z"/></svg>`
+      ).join("");
+    } else {
+      w3Ambient.classList.add("hidden");
+      w3Ambient.removeAttribute("data-w3-subj");
+      w3Ambient.innerHTML = "";
+    }
   }
 
   const worldStages = w === 3
@@ -2240,7 +2263,7 @@ function renderMap() {
   // Clean non-overlapping display coordinates for World 1 (6 nodes) & World 3 (6 nodes per subject)
   const w1Coords = {
     M1: [16, 76], M2: [31, 48], M3: [35, 22],
-    S1: [65, 23], S2: [85, 48], S3: [67, 77]
+    S1: [67, 77], S2: [85, 48], S3: [65, 23]
   };
   const w3SlotCoords = {
     4: [14, 66], 5: [21, 20], 6: [67, 17],
@@ -2270,7 +2293,7 @@ function renderMap() {
 
   const subjectStyle = {
     "國語": { icon: "🌸", node: "bg-pink-500", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", activeHeader: "bg-pink-500 text-white border-pink-600", badge: "bg-pink-200 text-pink-800" },
-    "數學": { icon: "⭐", node: "bg-sky-500", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", activeHeader: "bg-sky-500 text-white border-sky-600", badge: "bg-sky-200 text-sky-800" },
+    "數學": { icon: "💎", node: "bg-sky-500", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", activeHeader: "bg-sky-500 text-white border-sky-600", badge: "bg-sky-200 text-sky-800" },
     "自然": { icon: "🌿", node: "bg-emerald-500", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", activeHeader: "bg-emerald-500 text-white border-emerald-600", badge: "bg-emerald-200 text-emerald-800" },
     "社會": { icon: "⛵", node: "bg-amber-500", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", activeHeader: "bg-amber-500 text-white border-amber-600", badge: "bg-amber-200 text-amber-800" },
     "英文": { icon: "🪄", node: "bg-purple-500", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", activeHeader: "bg-purple-500 text-white border-purple-600", badge: "bg-purple-200 text-purple-800" }
@@ -2291,7 +2314,7 @@ function renderMap() {
   ];
   const slotBgMap = {
     "國語": { bg: "#fce7f3", col: "#db2777", icon: "🌸" },
-    "數學": { bg: "#e0f2fe", col: "#0284c7", icon: "⭐" },
+    "數學": { bg: "#e0f2fe", col: "#0284c7", icon: "💎" },
     "自然": { bg: "#dcfce7", col: "#059669", icon: "🌿" },
     "社會": { bg: "#fef3c7", col: "#d97706", icon: "⛵" },
     "英文": { bg: "#ede9fe", col: "#7c3aed", icon: "🪄" }
@@ -2319,7 +2342,7 @@ function renderMap() {
       window._slotSpinning = true;
       SFX.click();
       const finalIds = spinDailyBonusStages(isReroll);
-      const poolIcons = ["🌸 國語", "⭐ 數學", "🌿 自然", "⛵ 社會", "🪄 英文"];
+      const poolIcons = ["🌸 國語", "💎 數學", "🌿 自然", "⛵ 社會", "🪄 英文"];
       const slotEls = Array.from(luckyBtnWrap.querySelectorAll(".slot-reel-btn"));
       let tick = 0;
       const iv = setInterval(() => {
@@ -2427,7 +2450,7 @@ function renderMap() {
     if (isW3Boss) {
       node.style.zIndex = "25";
       node.innerHTML = `
-        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full p-1 bg-gradient-to-br ${unlocked ? "from-amber-300 via-pink-400 to-purple-500 shadow-[0_0_16px_rgba(236,72,153,0.5)]" : "from-stone-300 to-purple-300 opacity-80"} border-2 border-white flex items-center justify-center">
+        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full p-1 bg-gradient-to-br ${unlocked ? "from-amber-300 via-pink-400 to-purple-500 w3-node-glow-9" : "from-stone-300 to-purple-300 opacity-80"} border-2 border-white flex items-center justify-center">
           <div class="w-full h-full rounded-full bg-white/95 flex items-center justify-center overflow-hidden p-0.5">
             <img referrerpolicy="no-referrer" src="${ASSETS.dragon}" alt="彩虹大魔王" class="w-full h-full object-contain ${unlocked ? "" : "grayscale opacity-65"}" />
           </div>
@@ -2444,7 +2467,7 @@ function renderMap() {
         ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-amber-950/90 border border-amber-300 text-amber-300 text-[9px] sm:text-[10px] leading-tight whitespace-nowrap shadow-sm tracking-tight">${"⭐".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
         : "";
       node.innerHTML = `
-        <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
+        <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} ${(w === 3 && unlocked && st.stageNum === 7) ? "w3-node-glow-7" : ((w === 3 && unlocked && st.stageNum === 8) ? "w3-node-glow-8" : "")} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
           ${cleared ? (mastery.stars >= 3 ? "👑" : "✓") : (!unlocked ? "🔒" : (isW3Hero ? "👑" : (isW3Elite ? st.stageNum : (st.isBoss ? "👑" : st.stageNum || st.id))))}
           ${starBadgeHtml}
           ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-rose-500 border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap">🔥2x</span>` : ""}
@@ -2557,7 +2580,7 @@ function renderMap() {
 function openSubjectStagesModal(subj, activeTier = null) {
   const subjectStyle = {
     "國語": { icon: "🌸", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", badge: "bg-pink-200 text-pink-800", tab: "bg-pink-500 text-white border-pink-600", bar: "bg-pink-400" },
-    "數學": { icon: "⭐", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", badge: "bg-sky-200 text-sky-800", tab: "bg-sky-500 text-white border-sky-600", bar: "bg-sky-400" },
+    "數學": { icon: "💎", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", badge: "bg-sky-200 text-sky-800", tab: "bg-sky-500 text-white border-sky-600", bar: "bg-sky-400" },
     "自然": { icon: "🌿", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", badge: "bg-emerald-200 text-emerald-800", tab: "bg-emerald-500 text-white border-emerald-600", bar: "bg-emerald-400" },
     "社會": { icon: "⛵", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", badge: "bg-amber-200 text-amber-800", tab: "bg-amber-500 text-white border-amber-600", bar: "bg-amber-400" },
     "英文": { icon: "🪄", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", badge: "bg-purple-200 text-purple-800", tab: "bg-purple-500 text-white border-purple-600", bar: "bg-purple-400" }

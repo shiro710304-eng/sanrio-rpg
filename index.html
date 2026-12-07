@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.14.0" />
+  <link rel="stylesheet" href="./styles.css?v=6.15.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -224,7 +224,7 @@
       <div class="sanrio-card p-1 sm:p-2 overflow-hidden">
         <div class="flex items-center justify-between gap-2 px-1 pb-2 border-b border-pink-100 mb-2">
           <div id="map-header-title" class="flex items-center gap-1 text-xs sm:text-sm font-black text-pink-700 min-w-0 truncate">
-            <span>🌸 國語・⭐ 數學</span>
+            <span>🌸 國語・💎 數學</span>
           </div>
           <div class="inline-flex rounded-full bg-pink-50 border-2 border-pink-200 p-0.5 shrink-0">
             <button id="btn-mapview-map" class="sanrio-btn px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap bg-pink-500 text-white">🗺️ 地圖</button>
@@ -234,7 +234,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 pb-2 text-xs sm:text-sm font-bold" id="map-subtitle-bar">
           <span class="text-pink-600">🌸 國語文糖果森林（M1～M3）</span>
           <span class="hidden sm:inline text-amber-700">👆 點擊地圖上的關卡圓點開始戰鬥！</span>
-          <span class="text-sky-600">⭐ 數學星星王國（S1～S3）</span>
+          <span class="text-sky-600">💎 數學星星王國（S1～S3）</span>
         </div>
 
         <!-- Big-Font Card List View (Scheme B) -->
@@ -242,6 +242,7 @@
 
         <div class="relative w-full min-h-[225px] sm:min-h-0 aspect-[4/3] rounded-2xl overflow-hidden border-2 border-pink-200 bg-pink-50 select-none" id="map-container">
           <img referrerpolicy="no-referrer" id="map-bg-img" src="./assets/map1.webp" alt="三麗鷗RPG冒險地圖" class="w-full h-full object-cover block" />
+          <div id="map-w3-ambient" class="map-w3-ambient hidden" aria-hidden="true"></div>
 
           <!-- Floating Hero Marker on Map -->
           <div id="map-hero-marker" class="absolute pointer-events-none z-20 anim-map-hop transition-all duration-500" style="left: 8%; top: 72%;">
@@ -517,12 +518,12 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.14.0"></script>
-  <script src="./game_core.js?v=6.14.0"></script>
-  <script src="./game_cottage.js?v=6.13.7"></script>
+  <script src="./game_data.js?v=6.15.0"></script>
+  <script src="./game_core.js?v=6.15.0"></script>
+  <script src="./game_cottage.js?v=6.15.0"></script>
   <script src="./game_party.js?v=6.12.0"></script>
-  <script src="./game_study.js?v=6.14.0"></script>
-  <script src="./game_systems.js?v=6.14.1"></script>
+  <script src="./game_study.js?v=6.15.0"></script>
+  <script src="./game_systems.js?v=6.15.0"></script>
 
   <script src="english_arcade.js?v=6.7.2">
   </script>
