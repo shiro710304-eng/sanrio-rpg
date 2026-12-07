@@ -2508,6 +2508,7 @@ let cottageRoleHeroes = { lead: "purin", partner: "pochacco", third: null };
 let cottageLastFlew = {};
 let selectedFurnId = null;
 let cottageBonusOpen = false;
+let cottageDecorOpen = false;
 let cottagePolaroidMode = false;
 let _lastFurnEggTs = 0;
 let _snackConfirmTimer = null;
@@ -3990,11 +3991,10 @@ function openShopAndCottageModal() {
     const giftPin = (idx === 0 && walkGiftReady) ? `<span class="absolute -top-5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-black shadow animate-bounce whitespace-nowrap">🎁 點我收禮</span>` : "";
     const crownPin = lv >= 5 ? `<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-xs sm:text-sm drop-shadow">👑</span>` : "";
     return `
-      <div data-minipet-id="${pet.id}" class="cottage-minipet cottage-waddling cursor-pointer select-none" title="${dName} Lv.${lv}（點我互動！）"
+      <div data-minipet-id="${pet.id}" class="cottage-minipet cottage-waddling cursor-pointer select-none" title="${dName}（點我互動！）"
            style="position:absolute; left:${spot.left}%; bottom:${spot.bottom}%; width:${widthPct}; z-index:${spot.z}; animation-delay:${idx * 0.45}s;">
         ${giftPin || crownPin}
         <img referrerpolicy="no-referrer" src="${pet.img}" alt="${dName}" class="w-full h-auto object-contain sprite-cutout ${glowCls}" />
-        ${lv >= 2 ? `<span class="absolute -top-1 -right-1 text-[9px] font-black px-1 rounded-full ${lv >= 5 ? "bg-gradient-to-r from-amber-400 to-pink-500" : "bg-amber-400"} text-white shadow">Lv.${lv}</span>` : ""}
       </div>
     `;
   }).join("");
@@ -4109,12 +4109,27 @@ function openShopAndCottageModal() {
         return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 flex items-center justify-between gap-2.5 text-left"><div class="min-w-0 flex-1"><div class="text-[11px] font-black text-amber-900">${getSouvenirWishPetIcon(wish.petId)} ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？</div></div><span class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-amber-400 text-white text-xs font-black">好呀!</span></button>`;
       })()}
 
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <button id="btn-cottage-quick-snack" type="button" class="${snkBtnCls}">${snkLabel}</button>
-        <button id="btn-cottage-to-egg" class="${eggBtnCls} py-1.5">${eggBtnLabel}</button>
-        <button id="btn-cottage-to-wardrobe" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-[11px] font-black whitespace-nowrap shrink-0">👗 衣櫃</button>
-        <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0">📖 小字典</button>
-        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-orange-100 hover:bg-orange-200 border border-orange-300 text-orange-900 text-[11px] font-black whitespace-nowrap shrink-0">📚 主題圖鑑</button>
+      <div class="grid grid-cols-5 gap-1.5 py-0.5">
+        <button id="btn-cottage-quick-snack" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${!snkSt.freeUsed ? "bg-gradient-to-b from-pink-500 to-rose-400 text-white shadow-sm" : (snkFull ? "bg-stone-100 border border-stone-200 text-stone-400" : "bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800")}">
+          <span class="text-base leading-none">🍮</span>
+          <span class="text-[10.5px] font-black whitespace-nowrap">${!snkSt.freeUsed ? "免費布丁" : (snkFull ? "吃飽囉" : `點心(${3 - (snkSt.paidCount || 0)})`)}</span>
+        </button>
+        <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-amber-400 to-orange-400 text-white shadow-sm animate-pulse" : "bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900"}">
+          <span class="text-base leading-none">🥚</span>
+          <span class="text-[10.5px] font-black whitespace-nowrap">${eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 4) || "寵物蛋"}</span>
+        </button>
+        <button id="btn-cottage-to-wardrobe" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 flex flex-col items-center justify-center gap-0.5 leading-tight">
+          <span class="text-base leading-none">👗</span>
+          <span class="text-[10.5px] font-black whitespace-nowrap">衣櫃</span>
+        </button>
+        <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 flex flex-col items-center justify-center gap-0.5 leading-tight">
+          <span class="text-base leading-none">📖</span>
+          <span class="text-[10.5px] font-black whitespace-nowrap">小字典</span>
+        </button>
+        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-gradient-to-b from-indigo-50 to-orange-100 hover:from-indigo-100 hover:to-orange-200 border-2 border-orange-300 text-orange-950 flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <span class="text-base leading-none">📚</span>
+          <span class="text-[10.5px] font-black whitespace-nowrap">圖書館</span>
+        </button>
       </div>
 
       ${cottageRoomExtrasHtml}
@@ -4168,8 +4183,16 @@ function openShopAndCottageModal() {
           </div>
         </div>
       </div>
-      <div class="grid grid-cols-3 gap-1.5">${shopTabsHtml}</div>
-      <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
+      <div class="rounded-2xl border-2 border-pink-200/90 bg-white/90 overflow-hidden">
+        <button id="btn-toggle-cottage-decor" type="button" class="w-full px-3 py-2.5 bg-gradient-to-r from-pink-50/90 via-white to-amber-50/90 flex items-center justify-between gap-2 text-left">
+          <span class="text-xs font-black text-pink-800">🛋️ 佈置小屋・換角色與家具</span>
+          <span id="cottage-decor-arrow" class="text-xs font-black text-pink-500 shrink-0">${cottageDecorOpen ? "收合 ▴" : "展開 ▾"}</span>
+        </button>
+        <div id="cottage-decor-panel" class="${cottageDecorOpen ? "" : "hidden"} p-2.5 pt-2 border-t border-pink-100 space-y-2.5">
+          <div class="grid grid-cols-3 gap-1.5">${shopTabsHtml}</div>
+          <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
+        </div>
+      </div>
       </div>
     </div>
   `, true, { closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-card-header"); if (mh) mh.classList.remove("hidden"); const mb = document.getElementById("modal-body"); if (mb) mb.style.padding = ""; if (typeof showCottageHandoverToast === "function") showCottageHandoverToast(""); } });
@@ -4611,6 +4634,17 @@ function openShopAndCottageModal() {
     });
   });
 
+  const decorToggleBtn = document.getElementById("btn-toggle-cottage-decor");
+  if (decorToggleBtn) {
+    decorToggleBtn.addEventListener("click", () => {
+      SFX.click();
+      cottageDecorOpen = !cottageDecorOpen;
+      const pan = document.getElementById("cottage-decor-panel");
+      const arr = document.getElementById("cottage-decor-arrow");
+      if (pan) pan.classList.toggle("hidden", !cottageDecorOpen);
+      if (arr) arr.textContent = cottageDecorOpen ? "收合 ▴" : "展開 ▾";
+    });
+  }
   const bonusToggleBtn = document.getElementById("btn-toggle-cottage-bonus");
   if (bonusToggleBtn) {
     bonusToggleBtn.addEventListener("click", () => {

@@ -9645,6 +9645,19 @@ async function openThemePokedexHubModal(opts = {}) {
   const sPass = ensureSkyPassport();
 
   if (_themeDexActiveTab === "shelf") {
+    const pickDailyCoverImg = (list, salt, fallback) => {
+      if (!Array.isArray(list) || !list.length) return fallback || "";
+      const valid = list.filter(x => x && x.image);
+      if (!valid.length) return fallback || "";
+      const d = new Date();
+      const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${salt}`;
+      let h = 2166136261;
+      for (let i = 0; i < key.length; i++) {
+        h ^= key.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return valid[Math.abs(h) % valid.length].image;
+    };
     const books = [
       {
         tab: "food",
@@ -9652,7 +9665,7 @@ async function openThemePokedexHubModal(opts = {}) {
         icon: "🍢",
         title: "台灣美食圖鑑",
         sub: "小吃雙語＆夜市點餐",
-        thumb: foods[0] ? foods[0].image : "",
+        thumb: pickDailyCoverImg(foods, "food", ""),
         done: fPass.eaten.length,
         total: foods.length || 34,
         grad: "from-amber-50 via-orange-50 to-yellow-50",
@@ -9666,7 +9679,7 @@ async function openThemePokedexHubModal(opts = {}) {
         icon: "👘",
         title: "文化服飾圖鑑",
         sub: "原民與世界穿搭趣",
-        thumb: costumes[0] ? costumes[0].image : "",
+        thumb: pickDailyCoverImg(costumes, "costumes", ""),
         done: cPass.worn.length,
         total: costumes.length || 30,
         grad: "from-purple-50 via-pink-50 to-rose-50",
@@ -9680,7 +9693,7 @@ async function openThemePokedexHubModal(opts = {}) {
         icon: "🌸",
         title: "四季花草＆香氛植物",
         sub: "花坊、花束與散步賓果",
-        thumb: plants[0] ? plants[0].image : "",
+        thumb: pickDailyCoverImg(plants, "plants", ""),
         done: pPass.seen.length,
         total: plants.length || 30,
         grad: "from-emerald-50 via-lime-50 to-teal-50",
@@ -9694,7 +9707,7 @@ async function openThemePokedexHubModal(opts = {}) {
         icon: "🐾",
         title: "台灣野生動物＆保育萌寵",
         sub: "從山到海、夜行＆小偵探",
-        thumb: animals[0] ? animals[0].image : "./assets/images/pokedex4/tw_ani_01_black_bear.webp",
+        thumb: pickDailyCoverImg(animals, "animals", "./assets/images/pokedex4/tw_ani_01_black_bear.webp"),
         done: aPass.seen.length,
         total: animals.length || 30,
         grad: "from-sky-50 via-teal-50 to-amber-50",
@@ -9708,8 +9721,8 @@ async function openThemePokedexHubModal(opts = {}) {
         isNew: true,
         icon: "🌌",
         title: "星空宇宙＆奇幻氣象",
-        sub: "氣象主播、望遠鏡＆探險尺",
-        thumb: "",
+        sub: "氣象主播、望遠鏡＆宅急便",
+        thumb: pickDailyCoverImg(skies, "sky", "./assets/images/pokedex5/sky_26.webp"),
         done: sPass.seen.length,
         total: skies.length || 30,
         grad: "from-indigo-50 via-sky-50 to-purple-50",
@@ -12959,7 +12972,7 @@ function openSkyTelescopeGame(onDone) {
 // 4. 小遊戲 C｜🚀 星光宅急便（方案 A：5 層繪本天空底圖＋隊長全身待機＋透明載具打包起飛動畫）
 function openSkyAltitudeGame(onDone) {
   const allSkies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
-  const tiers = (window.POKEDEX5_SKY_META && Array.isArray(window.POKEDEX5_SKY_META.tiers)) ? window.POKEDEX5_SKY_META.tiers : [];
+  const tiers = (window.POKEDEX5_SKY_META && Array.isArray(window.POKEDEX5_SKY_META.altitudeTiers)) ? window.POKEDEX5_SKY_META.altitudeTiers : [];
   if (!allSkies.length || !tiers.length) return;
 
   // 從 5 個空間層各抽 1 題，確保孩子一次完整飛過草地 → 雲端 → 高空 → 大氣層邊界 → 遙遠星海
