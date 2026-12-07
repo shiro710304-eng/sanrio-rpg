@@ -1209,6 +1209,30 @@ function loadPlantPokedexBank(maxRetries = 2) {
   });
 }
 
+function loadAnimalPokedexBank(maxRetries = 2) {
+  return new Promise((resolve) => {
+    if (Array.isArray(window.SANRIO_ANIMALS_POKEDEX)) { resolve(window.SANRIO_ANIMALS_POKEDEX); return; }
+    let attempt = 0;
+    const tryOnce = () => {
+      attempt += 1;
+      const s = document.createElement("script");
+      const base = "./banks/animals_pokedex.js?v=6.14.1";
+      s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
+      s.onload = () => {
+        if (Array.isArray(window.SANRIO_ANIMALS_POKEDEX)) resolve(window.SANRIO_ANIMALS_POKEDEX);
+        else resolve([]);
+      };
+      s.onerror = () => {
+        try { s.remove(); } catch (e) {}
+        if (attempt < maxRetries) setTimeout(tryOnce, 400 * attempt);
+        else resolve([]);
+      };
+      document.head.appendChild(s);
+    };
+    tryOnce();
+  });
+}
+
 function loadGradeScript(code, maxRetries = 3) {
   return new Promise((resolve, reject) => {
     if (window.SANRIO_BANKS && window.SANRIO_BANKS[code]) {
@@ -1951,6 +1975,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const pltOv = document.getElementById("plant-pokedex-overlay");
     if (pltOv && typeof window._closePlantPokedexModal === "function") {
       window._closePlantPokedexModal(true);
+    }
+    const aniOv = document.getElementById("animal-pokedex-overlay");
+    if (aniOv && typeof window._closeAnimalPokedexModal === "function") {
+      window._closeAnimalPokedexModal(true);
     }
   });
   const coopFontBtn = document.getElementById("btn-coop-font");
@@ -5549,7 +5577,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.13.10";
+const APP_VERSION = "v6.14.1";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

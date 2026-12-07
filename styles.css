@@ -1025,3 +1025,72 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
     animation: none !important;
   }
 }
+
+
+/* === v6.14.0: 主題圖鑑第四冊《台灣野生動物＆保育萌寵圖鑑》微互動＆日夜手電筒＆小偵探 === */
+@keyframes aniFxBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-10px) scale(1.06); }
+  65% { transform: translateY(-3px) scale(0.98); }
+}
+@keyframes aniFxCurl {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(0.82) rotate(-14deg); }
+  75% { transform: scale(1.04) rotate(5deg); }
+}
+@keyframes aniFxWave {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-7deg) scale(1.04); }
+  55% { transform: rotate(7deg) scale(1.04); }
+  80% { transform: rotate(-3deg) scale(1.02); }
+}
+@keyframes aniFxGlow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0)); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.95)); transform: scale(1.06); }
+}
+@keyframes aniFxGlide {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  40% { transform: translate(8px, -7px) rotate(-4deg); }
+  75% { transform: translate(-5px, -3px) rotate(3deg); }
+}
+@keyframes aniFxDive {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-8px) rotate(-6deg); }
+  65% { transform: translateY(7px) rotate(8deg); }
+}
+@keyframes aniFxNod {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-10deg); }
+  65% { transform: rotate(10deg); }
+}
+.ani-fx-bounce { animation: aniFxBounce 0.85s ease-in-out; }
+.ani-fx-curl   { animation: aniFxCurl   0.90s ease-in-out; }
+.ani-fx-wave   { animation: aniFxWave   0.85s ease-in-out; }
+.ani-fx-glow   { animation: aniFxGlow   0.95s ease-in-out; }
+.ani-fx-glide  { animation: aniFxGlide  0.90s ease-in-out; }
+.ani-fx-dive   { animation: aniFxDive   0.85s ease-in-out; }
+.ani-fx-nod    { animation: aniFxNod    0.85s ease-in-out; }
+
+.ani-night-panel {
+  background: linear-gradient(165deg, #172554 0%, #1e1b4b 55%, #0f172a 100%);
+  border-color: #6366f1 !important;
+  color: #f8fafc;
+}
+.ani-night-card {
+  background: rgba(30, 41, 59, 0.85) !important;
+  border-color: rgba(100, 116, 139, 0.55) !important;
+  color: #e2e8f0 !important;
+}
+.ani-night-star {
+  background: linear-gradient(180deg, rgba(49, 46, 129, 0.96), rgba(30, 27, 75, 0.96)) !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.45), inset 0 0 8px rgba(251, 191, 36, 0.18) !important;
+}
+@keyframes aniStampSlam {
+  0%   { transform: scale(2.1) rotate(-18deg); opacity: 0; }
+  65%  { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+.ani-detective-stamp {
+  animation: aniStampSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

@@ -431,6 +431,11 @@ function migrateSave(data) {
   if (!Array.isArray(merged.plantPassport.seen)) merged.plantPassport.seen = [];
   if (!Array.isArray(merged.plantPassport.wish)) merged.plantPassport.wish = [];
   if (!Array.isArray(merged.plantPassport.secretClicks)) merged.plantPassport.secretClicks = [];
+  if (!merged.animalPassport || typeof merged.animalPassport !== "object") merged.animalPassport = { seen: [], wish: [], secretClicks: [], badges: [] };
+  if (!Array.isArray(merged.animalPassport.seen)) merged.animalPassport.seen = [];
+  if (!Array.isArray(merged.animalPassport.wish)) merged.animalPassport.wish = [];
+  if (!Array.isArray(merged.animalPassport.secretClicks)) merged.animalPassport.secretClicks = [];
+  if (!Array.isArray(merged.animalPassport.badges)) merged.animalPassport.badges = [];
   if (!merged.heroWeaponMode || typeof merged.heroWeaponMode !== "object") merged.heroWeaponMode = { purin: "held", pochacco: "held", cinnamon: "held" };
   ["purin", "pochacco", "cinnamon"].forEach(hk => {
     const v = merged.heroWeaponMode[hk];

@@ -1449,8 +1449,8 @@ const SKIN_EQUIP_OFFSETS = {
 
 // --- SKIN_CONFLICT_SLOTS ---
 const SKIN_CONFLICT_SLOTS = {
-  purin:    { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
-  pochacco: { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
+  purin:    { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["hat", "chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
+  pochacco: { academy: ["chest"], beach: ["hat", "chest"], space: ["hat", "chest"], yukata: ["hat", "chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] },
   cinnamon: { academy: ["chest"], beach: ["hat", "chest"], space: ["chest"], yukata: ["hat", "chest"], camping: ["hat", "chest"], festival: ["hat", "chest"] }
 };
 
@@ -1863,6 +1863,7 @@ const defaultState = {
   friendMailEnabled: true,
   costumePassport: { worn: [], wish: [], secretClicks: [] },
   plantPassport: { seen: [], wish: [], secretClicks: [] },
+  animalPassport: { seen: [], wish: [], secretClicks: [], badges: [] },
   heroWeaponMode: { purin: "held", pochacco: "held", cinnamon: "held" }
 };
 
