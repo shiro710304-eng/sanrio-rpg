@@ -1774,6 +1774,7 @@ const defaultState = {
   furniturePos: {},
   furnitureLocked: false,
   cottageOnboarded: false,
+  skyPassport: { seen: [], wish: [], coLearned: [], secretClicks: [], badges: [] },
   bondExp: 0,
   bestTowerFloor: 0,
   daily: { date: "", clearCnt: 0, correctCnt: 0, combo3Cnt: 0, stampedDates: [] },

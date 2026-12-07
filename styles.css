@@ -1158,3 +1158,52 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 .cottage-onboard-nudge {
   animation: cottageOnboardPulse 1.7s ease-in-out infinite;
 }
+
+/* ====== v6.16.0: Starlight Library Vol. 5 — Sky & Astronomy Pokedex ====== */
+.sky-night-panel {
+  background: linear-gradient(165deg, #0f172a 0%, #1e1b4b 52%, #172554 100%);
+  border-color: #818cf8 !important;
+  color: #f8fafc;
+}
+.sky-night-card {
+  background: rgba(30, 41, 59, 0.86) !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  color: #e2e8f0 !important;
+}
+.sky-night-star {
+  background: linear-gradient(180deg, rgba(49, 46, 129, 0.96), rgba(30, 27, 75, 0.96)) !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.5), inset 0 0 8px rgba(251, 191, 36, 0.2) !important;
+}
+.sky-telescope-lens {
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+  box-shadow: inset 0 0 28px rgba(15, 23, 42, 0.72), 0 0 0 5px rgba(251, 191, 36, 0.55), 0 10px 26px rgba(15, 23, 42, 0.35);
+}
+.sky-telescope-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(15, 23, 42, 0.52) 100%);
+}
+@keyframes skyFocusFlash {
+  0% { box-shadow: inset 0 0 20px rgba(253, 224, 71, 0.7), 0 0 0 4px #fbbf24, 0 0 26px rgba(251, 191, 36, 0.9); transform: scale(1.04); }
+  100% { box-shadow: inset 0 0 22px rgba(15, 23, 42, 0.55), 0 0 0 5px rgba(251, 191, 36, 0.65), 0 10px 26px rgba(15, 23, 42, 0.35); transform: scale(1); }
+}
+.sky-focus-flash {
+  animation: skyFocusFlash 0.65s ease-out;
+}
+.sky-altitude-track {
+  background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 22%, #1d4ed8 46%, #7dd3fc 72%, #bbf7d0 100%);
+}
+@keyframes skyFxBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-8px) scale(1.05); }
+  75% { transform: translateY(2px) scale(0.98); }
+}
+.sky-fx-pop {
+  animation: skyFxBounce 0.65s ease-in-out;
+}

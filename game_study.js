@@ -9606,7 +9606,7 @@ function applyCostumeTtsFix(text) {
 
 async function openThemePokedexHubModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
-  if (opts && (opts.tab === "shelf" || opts.tab === "food" || opts.tab === "costumes" || opts.tab === "plants" || opts.tab === "animals")) {
+  if (opts && (opts.tab === "shelf" || opts.tab === "food" || opts.tab === "costumes" || opts.tab === "plants" || opts.tab === "animals" || opts.tab === "sky")) {
     _themeDexActiveTab = opts.tab;
   } else if (opts && opts.fromCottage && !opts.keepTab) {
     _themeDexActiveTab = "shelf";
@@ -9616,7 +9616,8 @@ async function openThemePokedexHubModal(opts = {}) {
   const needCostume = !Array.isArray(window.SANRIO_COSTUMES_POKEDEX);
   const needPlant = !Array.isArray(window.SANRIO_PLANTS_POKEDEX);
   const needAnimal = !Array.isArray(window.SANRIO_ANIMALS_POKEDEX);
-  if (needFood || needCostume || needPlant || needAnimal) {
+  const needSky = !Array.isArray(window.SANRIO_SKY_POKEDEX);
+  if (needFood || needCostume || needPlant || needAnimal || needSky) {
     showModal("✨ 星光圖書館", `
       <div class="p-6 text-center space-y-2">
         <div class="text-4xl animate-bounce">📚</div>
@@ -9627,7 +9628,8 @@ async function openThemePokedexHubModal(opts = {}) {
       needFood && typeof loadTaiwanFoodPokedexBank === "function" ? loadTaiwanFoodPokedexBank() : Promise.resolve(),
       needCostume && typeof loadCostumePokedexBank === "function" ? loadCostumePokedexBank() : Promise.resolve(),
       needPlant && typeof loadPlantPokedexBank === "function" ? loadPlantPokedexBank() : Promise.resolve(),
-      needAnimal && typeof loadAnimalPokedexBank === "function" ? loadAnimalPokedexBank() : Promise.resolve()
+      needAnimal && typeof loadAnimalPokedexBank === "function" ? loadAnimalPokedexBank() : Promise.resolve(),
+      needSky && typeof loadSkyPokedexBank === "function" ? loadSkyPokedexBank() : Promise.resolve()
     ]);
   }
 
@@ -9635,10 +9637,12 @@ async function openThemePokedexHubModal(opts = {}) {
   const costumes = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
   const plants = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   const animals = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
+  const skies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
   const fPass = ensureTwFoodPassport();
   const cPass = ensureCostumePassport();
   const pPass = ensurePlantPassport();
   const aPass = ensureAnimalPassport();
+  const sPass = ensureSkyPassport();
 
   if (_themeDexActiveTab === "shelf") {
     const books = [
@@ -9687,7 +9691,6 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "animals",
         badge: "第 4 冊",
-        isNew: true,
         icon: "🐾",
         title: "台灣野生動物＆保育萌寵",
         sub: "從山到海、夜行＆小偵探",
@@ -9698,6 +9701,21 @@ async function openThemePokedexHubModal(opts = {}) {
         border: "border-teal-400",
         bar: "bg-teal-500",
         titleCol: "text-teal-950"
+      },
+      {
+        tab: "sky",
+        badge: "第 5 冊",
+        isNew: true,
+        icon: "🌌",
+        title: "星空宇宙＆奇幻氣象",
+        sub: "氣象主播、望遠鏡＆探險尺",
+        thumb: "",
+        done: sPass.seen.length,
+        total: skies.length || 30,
+        grad: "from-indigo-50 via-sky-50 to-purple-50",
+        border: "border-indigo-400",
+        bar: "bg-indigo-500",
+        titleCol: "text-indigo-950"
       }
     ];
 
@@ -9891,7 +9909,7 @@ async function openThemePokedexHubModal(opts = {}) {
         }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個分類目前還沒有蓋章的花草喔！</div>`}
       </div>
     `;
-  } else {
+  } else if (_themeDexActiveTab === "animals") {
     const ams = getAnimalMilestoneInfo(aPass.seen.length);
     const aCats = [
       { id: "all", lbl: `🐾 全部 (${animals.length})` },
@@ -9947,6 +9965,65 @@ async function openThemePokedexHubModal(opts = {}) {
         }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold ${isNight ? "text-indigo-200" : "text-stone-500"}">這個分類目前還沒有蓋章的動物喔！</div>`}
       </div>
     `;
+  } else if (_themeDexActiveTab === "sky") {
+    const ms = getSkyMilestoneInfo(sPass.seen.length);
+    const isNight = !!_skyNightMode;
+    const sCats = [
+      { id: "all", lbl: `✨ 全部 (${skies.length})` },
+      { id: "clouds_light", lbl: "☀️ 雲朵光影" },
+      { id: "tw_weather", lbl: "🌧️ 台灣氣象" },
+      { id: "sun_moon_earth", lbl: "🌙 日月地" },
+      { id: "planets_stars", lbl: "🪐 行星星空" },
+      { id: "coLearned", lbl: `💗 親子章 (${sPass.coLearned.length})` },
+      { id: "wish", lbl: `⭐ 想看 (${sPass.wish.length})` }
+    ];
+    const shownSkies = skies.filter(item => {
+      if (_skySubCat === "coLearned") return sPass.coLearned.includes(item.id);
+      if (_skySubCat === "wish") return sPass.wish.includes(item.id);
+      if (_skySubCat !== "all") return item.zone === _skySubCat;
+      return true;
+    });
+    contentHtml = `
+      <div class="p-2.5 rounded-2xl ${isNight ? "sky-night-panel border-2" : "bg-gradient-to-r from-indigo-50 via-sky-50 to-purple-50 border-2 border-indigo-300"} space-y-2 transition-colors">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-black ${isNight ? "text-amber-200" : "text-indigo-950"}">${escapeHtmlSafe(ms.title)}・已認識 ${sPass.seen.length}/${skies.length}・💗 ${sPass.coLearned.length}</div>
+            <div class="text-[11px] font-bold ${isNight ? "text-indigo-200" : "text-stone-600"} leading-snug">${escapeHtmlSafe(resolveHeroStoryText(ms.message))}</div>
+          </div>
+          <button id="btn-hub-sky-night" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border-2 ${isNight ? "bg-amber-400 text-slate-950 border-amber-200" : "bg-indigo-950 text-amber-200 border-indigo-700"}">${isNight ? "☀️ 白晝觀雲" : "🌙 星空模式"}</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-hub-sky-weather" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🎒 氣象主播</button>
+          <button id="btn-hub-sky-telescope" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🔭 望遠鏡</button>
+          <button id="btn-hub-sky-altitude" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🚀 探險尺</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1">
+        ${sCats.map(c => `<button type="button" data-hub-scat="${c.id}" class="hub-scat-btn px-2 py-1 rounded-full text-[11px] font-black border ${_skySubCat === c.id ? "bg-indigo-600 text-white border-indigo-700" : "bg-white text-indigo-900 border-indigo-200"}">${c.lbl}</button>`).join("")}
+      </div>
+      <div class="grid grid-cols-3 gap-2 max-h-[45vh] overflow-y-auto p-1 rounded-2xl transition-colors ${isNight ? "sky-night-panel border" : ""}" style="overscroll-behavior:contain;">
+        ${shownSkies.length ? shownSkies.map(item => {
+          const isSeen = sPass.seen.includes(item.id);
+          const isCo = sPass.coLearned.includes(item.id);
+          const isStar = isNight && item.isNightStar;
+          const cardCls = isNight
+            ? (isStar ? "sky-night-star" : "sky-night-card opacity-75")
+            : (isSeen ? "bg-[#FFFDF7] border-indigo-400" : "bg-[#FFFDF7] border-sky-200");
+          const tObj = getSkyTierObj(item.tier);
+          return `
+            <button type="button" data-hub-open-sky="${escapeHtmlSafe(item.id)}" class="hub-sky-card sanrio-btn p-2 rounded-2xl border-2 ${cardCls} flex flex-col items-center text-center gap-1 shadow-2xs">
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center bg-gradient-to-br ${item.cardGrad || "from-sky-50 to-indigo-50"}">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-3xl">${item.fallbackEmoji || "✨"}</div>
+                ${isStar ? `<span class="absolute top-0 left-0 px-1 rounded-br-lg bg-amber-400 text-slate-950 text-[9px] font-black">🌙</span>` : ""}
+                ${isCo ? `<span class="absolute top-0 right-0 text-xs">💗</span>` : (isSeen ? `<span class="absolute top-0 right-0 text-xs">✨</span>` : "")}
+              </div>
+              <div class="text-[11px] font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} leading-tight line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
+              <div class="text-[9.5px] font-bold ${isNight ? "text-indigo-200/80" : "text-stone-500"} leading-tight line-clamp-1">${escapeHtmlSafe(tObj ? tObj.name : "")}</div>
+            </button>`;
+        }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold ${isNight ? "text-indigo-200" : "text-stone-500"}">這個分類目前還沒有蓋章的卡片喔！</div>`}
+      </div>
+    `;
   }
 
   showModal("✨ 星光圖書館", `
@@ -9957,6 +10034,7 @@ async function openThemePokedexHubModal(opts = {}) {
         <button id="btn-hub-tab-costumes" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "costumes" ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white border-purple-600 shadow-xs" : "bg-white text-purple-900 border-purple-200"}">👘 服飾</button>
         <button id="btn-hub-tab-plants" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "plants" ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-emerald-600 shadow-xs" : "bg-white text-emerald-900 border-emerald-200"}">🌸 花草</button>
         <button id="btn-hub-tab-animals" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "animals" ? "bg-gradient-to-r from-teal-500 to-sky-500 text-white border-teal-600 shadow-xs" : "bg-white text-teal-900 border-teal-200"}">🐾 動物</button>
+        <button id="btn-hub-tab-sky" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "sky" ? "bg-gradient-to-r from-indigo-600 to-purple-500 text-white border-indigo-700 shadow-xs" : "bg-white text-indigo-900 border-indigo-200"}">🌌 星空</button>
       </div>
       ${contentHtml}
     </div>
@@ -10045,6 +10123,38 @@ async function openThemePokedexHubModal(opts = {}) {
   if (aniDetBtn) aniDetBtn.addEventListener("click", () => {
     SFX.click();
     openAnimalDetectiveGame(() => openThemePokedexHubModal({ fromCottage, tab: "animals", keepTab: true }));
+  });
+
+  const skyTabBtn = document.getElementById("btn-hub-tab-sky");
+  if (skyTabBtn) skyTabBtn.addEventListener("click", () => {
+    SFX.click(); _themeDexActiveTab = "sky"; openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true });
+  });
+  const skyNightBtn = document.getElementById("btn-hub-sky-night");
+  if (skyNightBtn) skyNightBtn.addEventListener("click", () => {
+    SFX.click(); _skyNightMode = !_skyNightMode; openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true });
+  });
+  document.querySelectorAll(".hub-scat-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); _skySubCat = b.getAttribute("data-hub-scat") || "all"; openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true });
+  }));
+  document.querySelectorAll(".hub-sky-card").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const sid = b.getAttribute("data-hub-open-sky");
+    if (sid) openSkyPokedexModal(sid, _skySubCat, () => openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true }));
+  }));
+  const skyWeaBtn = document.getElementById("btn-hub-sky-weather");
+  if (skyWeaBtn) skyWeaBtn.addEventListener("click", () => {
+    SFX.click();
+    openSkyWeatherAnchorGame(() => openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true }));
+  });
+  const skyTelBtn = document.getElementById("btn-hub-sky-telescope");
+  if (skyTelBtn) skyTelBtn.addEventListener("click", () => {
+    SFX.click();
+    openSkyTelescopeGame(() => openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true }));
+  });
+  const skyAltBtn = document.getElementById("btn-hub-sky-altitude");
+  if (skyAltBtn) skyAltBtn.addEventListener("click", () => {
+    SFX.click();
+    openSkyAltitudeGame(() => openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true }));
   });
 }
 function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null) {
@@ -10383,9 +10493,12 @@ function openCostumeStylistGame(onDone = null) {
               <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
             </div>
           </div>
-          <div class="pt-1.5 border-t border-purple-200/70 flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文小名：<span class="text-pink-700 font-black">${escapeHtmlSafe(target.en)}</span></div>
-            <button id="btn-sty-say" type="button" title="聽英文發音" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black shrink-0">🔊 聽英文</button>
+          <div class="pt-1.5 border-t border-purple-200/70 flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文：<span class="text-pink-700 font-black">${escapeHtmlSafe(target.en)}</span></div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-sty-say-zh" type="button" title="唸中文委託題目" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">🔊 唸題目</button>
+              <button id="btn-sty-say" type="button" title="聽英文發音" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 聽英文</button>
+            </div>
           </div>
         </div>
         ${feedback ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center leading-relaxed">${escapeHtmlSafe(feedback)}</div>` : ""}
@@ -10404,6 +10517,8 @@ function openCostumeStylistGame(onDone = null) {
 
     ov.querySelector("#btn-sty-close").onclick = () => { SFX.click(); closeGame(); };
     ov.querySelector("#btn-sty-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
+    const styZhBtn = ov.querySelector("#btn-sty-say-zh");
+    if (styZhBtn) styZhBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyCostumeTtsFix(`${guest.name}說：${askLine}`), "zh-TW", 0.92); };
     ov.querySelectorAll(".sty-pick-btn").forEach(b => {
       b.onclick = () => {
         if (transitioning) return;
@@ -10942,9 +11057,12 @@ function openPlantFloristGame(onDone = null) {
               <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
             </div>
           </div>
-          <div class="pt-1.5 border-t border-black/10 flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文小名：<span class="text-emerald-800 font-black">${escapeHtmlSafe(target.en)}</span></div>
-            <button id="btn-flr-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black shrink-0">🔊 聽英文</button>
+          <div class="pt-1.5 border-t border-black/10 flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文：<span class="text-emerald-800 font-black">${escapeHtmlSafe(target.en)}</span></div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-flr-say-zh" type="button" title="唸中文花坊需求" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">🔊 唸題目</button>
+              <button id="btn-flr-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 聽英文</button>
+            </div>
           </div>
         </div>
         ${feedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center leading-relaxed">${escapeHtmlSafe(feedback)}</div>` : ""}
@@ -10963,6 +11081,8 @@ function openPlantFloristGame(onDone = null) {
 
     ov.querySelector("#btn-flr-close").onclick = () => { SFX.click(); closeGame(); };
     ov.querySelector("#btn-flr-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
+    const flrZhBtn = ov.querySelector("#btn-flr-say-zh");
+    if (flrZhBtn) flrZhBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyPlantTtsFix(`${guest.name}說：${askLine}`), "zh-TW", 0.92); };
     ov.querySelectorAll(".flr-pick-btn").forEach(b => {
       b.onclick = () => {
         if (transitioning) return;
@@ -11662,9 +11782,12 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
             </div>
           </div>
 
-          <div class="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 text-[11.5px] font-bold text-sky-950 flex items-start gap-1.5">
-            <span class="shrink-0">📍</span>
-            <span><strong class="font-black">台灣常見地點：</strong>${escapeHtmlSafe(item.spotHint)}（${escapeHtmlSafe(item.dayNightLabel)}）</span>
+          <div class="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 text-[11.5px] font-bold text-sky-950 flex items-start justify-between gap-1.5">
+            <div class="flex items-start gap-1.5 min-w-0">
+              <span class="shrink-0">📍</span>
+              <span><strong class="font-black">台灣常見地點：</strong>${escapeHtmlSafe(item.spotHint)}（${escapeHtmlSafe(item.dayNightLabel)}）</span>
+            </div>
+            <button id="btn-ani-say-spot" type="button" title="唸地點" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-sky-300 text-sky-800 text-[10px] font-black">🔊</button>
           </div>
 
           <div class="p-3 rounded-2xl bg-white border-2 border-amber-100 text-xs sm:text-[13px] font-bold text-stone-700 leading-relaxed">
@@ -11672,12 +11795,16 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
           </div>
 
           ${item.nightWhisper ? `
-            <div class="p-2.5 rounded-2xl ${nightGlow ? "bg-indigo-950 text-amber-100 border-2 border-amber-400" : "bg-indigo-50 text-indigo-950 border border-indigo-200"} text-xs font-bold leading-relaxed">
-              ${escapeHtmlSafe(item.nightWhisper)}
+            <div class="p-2.5 rounded-2xl ${nightGlow ? "bg-indigo-950 text-amber-100 border-2 border-amber-400" : "bg-indigo-50 text-indigo-950 border border-indigo-200"} text-xs font-bold leading-relaxed flex items-start justify-between gap-2">
+              <span class="min-w-0">${escapeHtmlSafe(item.nightWhisper)}</span>
+              <button id="btn-ani-say-night" type="button" title="唸夜行悄悄話" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white/90 border border-indigo-300 text-indigo-900 text-[10px] font-black">🔊</button>
             </div>` : ""}
 
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-950 leading-relaxed">
-            <div class="font-black text-emerald-800 mb-0.5">🤝 溫柔相處守則</div>
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span class="font-black text-emerald-800">🤝 溫柔相處守則</span>
+              <button id="btn-ani-say-rule" type="button" title="唸溫柔相處守則" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-emerald-300 text-emerald-800 text-[10px] font-black">🔊 點我唸</button>
+            </div>
             <div>${escapeHtmlSafe(item.gentleRule)}</div>
           </div>
 
@@ -11743,6 +11870,12 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
         speakText(item.en, "en-US", 0.90);
       }
     };
+    const aniSpotBtn = ov.querySelector("#btn-ani-say-spot");
+    if (aniSpotBtn) aniSpotBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyAnimalTtsFix(`台灣常見地點：${item.spotHint}，${item.dayNightLabel}`), "zh-TW", 0.92); };
+    const aniNightBtn = ov.querySelector("#btn-ani-say-night");
+    if (aniNightBtn) aniNightBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyAnimalTtsFix(item.nightWhisper), "zh-TW", 0.92); };
+    const aniRuleBtn = ov.querySelector("#btn-ani-say-rule");
+    if (aniRuleBtn) aniRuleBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyAnimalTtsFix(`溫柔相處守則：${item.gentleRule}`), "zh-TW", 0.92); };
 
     ov.querySelector("#btn-ani-seen").onclick = () => {
       const before = pass.seen.length;
@@ -12047,4 +12180,905 @@ function openAnimalDetectiveGame(onBack = null) {
 
   setupRound();
   renderCase();
+}
+
+// =========================================================================
+// ✨ 星光圖書館第 5 冊｜星空宇宙＆奇幻氣象圖鑑（v6.16.0 完整互動引擎）
+// 包含：5 階交通工具空間尺、小老師出題翻轉卡、全段點選式中文朗讀、
+//       🎒 氣象打包主播台、🔭 星空望遠鏡 3 段對焦、🚀 宇宙探險尺
+// =========================================================================
+let _skySubCat = "all";
+let _skyNightMode = false;
+
+function ensureSkyPassport() {
+  if (!state.skyPassport || typeof state.skyPassport !== "object") {
+    state.skyPassport = { seen: [], wish: [], coLearned: [], secretClicks: [], badges: [] };
+  }
+  ["seen", "wish", "coLearned", "secretClicks", "badges"].forEach(k => {
+    if (!Array.isArray(state.skyPassport[k])) state.skyPassport[k] = [];
+  });
+  return state.skyPassport;
+}
+
+function applySkyTtsFix(text) {
+  let out = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(String(text || "")) : String(text || "");
+  const fix = window.POKEDEX5_SKY_TTS_FIX;
+  if (fix && typeof fix === "object") {
+    Object.keys(fix).forEach(k => {
+      if (k && out.includes(k)) out = out.split(k).join(fix[k]);
+    });
+  }
+  return out;
+}
+
+function getSkyTierObj(tierId) {
+  const meta = window.POKEDEX5_SKY_META;
+  const arr = (meta && Array.isArray(meta.altitudeTiers)) ? meta.altitudeTiers : [];
+  return arr.find(t => t.id === tierId) || arr[1] || { id: "tier_2", rank: 2, name: "抬頭雲端", vehicle: "搭熱氣球", distanceHint: "白雲彩虹" };
+}
+
+function getSkyMilestoneInfo(seenCount) {
+  const meta = window.POKEDEX5_SKY_META;
+  const list = (meta && Array.isArray(meta.milestones)) ? meta.milestones : [
+    { minCount: 0, title: "☁️ 抬頭看雲新手", message: "歡迎來到星光圖書館第 5 冊！", nextHint: "" }
+  ];
+  let cur = list[0];
+  for (const m of list) {
+    if (seenCount >= (m.minCount || 0)) cur = m;
+  }
+  return cur;
+}
+
+function getSkyBuddyPool() {
+  const pool = [
+    { id: "purin", name: "布丁狗", emoji: "🍮", img: ASSETS.avatarPurin, ring: "border-amber-400" },
+    { id: "pochacco", name: "帕恰狗", emoji: "🐾", img: ASSETS.avatarPochacco, ring: "border-emerald-400" }
+  ];
+  const hasCinn = (typeof isCinnamonUnlocked === "function") ? isCinnamonUnlocked() : !!(state && (state.cinnamorollUnlocked || state.cinnamonUnlocked));
+  if (hasCinn) {
+    const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "大耳狗";
+    pool.push({ id: "cinnamon", name: cinName, emoji: "☁️", img: ASSETS.avatarCinnamon, ring: "border-sky-400" });
+  }
+  return pool;
+}
+
+function getSkyActiveBuddy(preferredId) {
+  const pool = getSkyBuddyPool();
+  const want = preferredId || (state && state.hero) || "purin";
+  return pool.find(b => b.id === want) || pool[0];
+}
+
+// 5 枚柔彩水彩風格圓潤內嵌 SVG（作為 tier_1~tier_5.webp 的精緻自動備援）
+function getSkyTierSvg(tierId) {
+  const map = {
+    tier_1: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="22" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="2.5"/><path d="M14 29c0-5 4-9 8-9h2c2 0 4 2 4 5v2h5c2.2 0 4 1.8 4 4v2H14v-4z" fill="#FBBF24" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/><circle cx="22" cy="24" r="2" fill="#FEF3C7"/><path d="M12 34h25" stroke="#10B981" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+    tier_2: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="22" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="2.5"/><ellipse cx="24" cy="19" rx="11" ry="12" fill="#F472B6" stroke="#BE185D" stroke-width="2"/><path d="M24 7c-4 3-4 21 0 24M24 7c4 3 4 21 0 24" fill="none" stroke="#FDE68A" stroke-width="2"/><line x1="20" y1="30" x2="21" y2="35" stroke="#92400E" stroke-width="1.8"/><line x1="28" y1="30" x2="27" y2="35" stroke="#92400E" stroke-width="1.8"/><rect x="19" y="34" width="10" height="6" rx="2" fill="#F59E0B" stroke="#92400E" stroke-width="1.8"/></svg>`,
+    tier_3: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="22" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="2.5"/><path d="M10 27l24-9c3-1 5 1 4 4l-7 5 3 8-4 2-6-7-7 3-2 4-3-1 1-5-4-2z" fill="#38BDF8" stroke="#0369A1" stroke-width="2" stroke-linejoin="round"/><circle cx="27" cy="21" r="2.2" fill="#FFFDF7"/></svg>`,
+    tier_4: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="22" fill="#1E1B4B" stroke="#FCD34D" stroke-width="2.5"/><path d="M24 8c5 4 8 11 8 19l-4 5h-8l-4-5c0-8 3-15 8-19z" fill="#FFFDF7" stroke="#F59E0B" stroke-width="2"/><circle cx="24" cy="20" r="4" fill="#38BDF8" stroke="#0284C7" stroke-width="1.8"/><path d="M16 25l-5 5 5 1M32 25l5 5-5 1" fill="#FB7185" stroke="#E11D48" stroke-width="1.8" stroke-linejoin="round"/><path d="M21 33c1 4 3 6 3 6s2-2 3-6" fill="#FBBF24"/></svg>`,
+    tier_5: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="22" fill="#0F172A" stroke="#C084FC" stroke-width="2.5"/><ellipse cx="24" cy="26" rx="15" ry="6" fill="#A78BFA" stroke="#E9D5FF" stroke-width="2"/><path d="M15 24c1-7 17-7 18 0" fill="#67E8F9" stroke="#CFFAFE" stroke-width="1.8"/><circle cx="15" cy="26" r="1.8" fill="#FDE047"/><circle cx="24" cy="28" r="1.8" fill="#FDE047"/><circle cx="33" cy="26" r="1.8" fill="#FDE047"/><circle cx="12" cy="13" r="1.5" fill="#FDE047"/><circle cx="37" cy="14" r="1.2" fill="#F9A8D4"/></svg>`
+  };
+  return map[tierId] || map.tier_2;
+}
+
+function renderSkyTierIconHtml(tierId, sizeCls = "w-9 h-9") {
+  const tObj = getSkyTierObj(tierId);
+  return `
+    <span class="relative inline-flex ${sizeCls} rounded-full overflow-hidden shrink-0 items-center justify-center">
+      <img src="${escapeHtmlSafe(tObj.img || "")}" alt="${escapeHtmlSafe(tObj.vehicle)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+      <span style="display:none;" class="w-full h-full">${getSkyTierSvg(tierId)}</span>
+    </span>`;
+}
+
+// =========================================================================
+// 1. 第 5 冊卡片詳情視窗（含 5 階空間條、全段點選式朗讀、🎤 小老師翻轉卡）
+// =========================================================================
+function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
+  const allSkies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
+  if (!allSkies.length) return;
+  const pass = ensureSkyPassport();
+  const list = allSkies.filter(item => {
+    if (filterCat === "coLearned") return pass.coLearned.includes(item.id);
+    if (filterCat === "wish") return pass.wish.includes(item.id);
+    if (filterCat && filterCat !== "all") return item.zone === filterCat;
+    return true;
+  });
+  let curIdx = Math.max(0, list.findIndex(x => x.id === skyId));
+  if (!list.length) return;
+
+  const meta = window.POKEDEX5_SKY_META || {};
+  const tiers = Array.isArray(meta.altitudeTiers) ? meta.altitudeTiers : [];
+
+  let ov = document.getElementById("sky-pokedex-overlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "sky-pokedex-overlay";
+    ov.className = "fixed inset-0 z-[95] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4";
+    document.body.appendChild(ov);
+  }
+
+  let imgTapCount = 0;
+  let toastMsg = "";
+  let toastIcon = "";
+  let quizPanelOpen = false;
+  let quizRevealed = false;
+  let parentOutcomeMsg = "";
+
+  const closeModalFn = (fromPop = false) => {
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    window._closeSkyPokedexModal = null;
+    if (!fromPop && typeof onUpdated === "function") onUpdated();
+  };
+  window._closeSkyPokedexModal = closeModalFn;
+
+  const renderCard = () => {
+    const item = list[curIdx];
+    const isSeen = pass.seen.includes(item.id);
+    const isWish = pass.wish.includes(item.id);
+    const isCo = pass.coLearned.includes(item.id);
+    const isNight = !!_skyNightMode;
+    const nightGlow = isNight && item.isNightStar;
+    const tObj = getSkyTierObj(item.tier);
+    const buddy = getSkyActiveBuddy();
+
+    const tierBarHtml = tiers.map(t => {
+      const active = t.id === item.tier;
+      return `
+        <div class="flex flex-col items-center gap-0.5 flex-1 min-w-0">
+          <div class="relative ${active ? "scale-110 ring-2 ring-amber-400 rounded-full shadow-sm" : "opacity-45"} transition-transform">
+            ${renderSkyTierIconHtml(t.id, "w-7 h-7")}
+            ${active ? `<img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-4 h-4 rounded-full border border-white bg-white absolute -bottom-1 -right-1 shadow-xs object-cover" />` : ""}
+          </div>
+          <span class="text-[8.5px] font-black leading-tight truncate max-w-full ${active ? (isNight ? "text-amber-300" : "text-indigo-800") : "text-stone-400"}">${escapeHtmlSafe(t.name)}</span>
+        </div>`;
+    }).join("");
+
+    ov.innerHTML = `
+      <div class="w-full max-w-[420px] max-h-[92dvh] rounded-3xl border-4 ${nightGlow ? "border-amber-400 bg-slate-900 text-slate-100" : "border-indigo-300 bg-[#FFFDF7] text-stone-800"} shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2.5 ${nightGlow ? "bg-indigo-950/90 border-indigo-700" : "bg-gradient-to-r from-indigo-50 via-sky-50 to-purple-50 border-indigo-100"} border-b-2 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black shrink-0">${escapeHtmlSafe(item.gradeTag || "天文氣象")}</span>
+            <span class="text-xs font-black truncate ${nightGlow ? "text-amber-200" : "text-indigo-950"}">${escapeHtmlSafe(tObj.vehicle)}・${escapeHtmlSafe(tObj.name)}</span>
+          </div>
+          <button id="btn-sky-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-indigo-200 text-stone-600 text-xs font-black shrink-0">關閉 ✕</button>
+        </div>
+
+        <div class="px-4 py-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <div class="p-2 rounded-2xl ${nightGlow ? "bg-slate-800/80 border border-indigo-700" : "bg-indigo-50/70 border border-indigo-100"}">
+            <div class="flex items-center justify-between gap-1">${tierBarHtml}</div>
+          </div>
+
+          <div class="flex flex-col items-center">
+            <button id="btn-sky-tap" type="button" title="輕點插畫看小互動（連點 3 下有彩蛋！）" class="relative w-[192px] h-[192px] sm:w-[208px] sm:h-[208px] rounded-2xl border-3 ${nightGlow ? "border-amber-300 shadow-lg" : "border-sky-200 shadow-sm"} bg-gradient-to-br ${item.cardGrad || "from-sky-50 to-indigo-50"} overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+              <img id="sky-card-img" src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center gap-1 p-2">
+                <span class="text-6xl">${item.fallbackEmoji || "✨"}</span>
+                <span class="text-[11px] font-black text-indigo-800 bg-white/80 px-2 py-0.5 rounded-full">${escapeHtmlSafe(item.zh)}</span>
+              </div>
+            </button>
+            <div class="text-[10.5px] font-bold ${nightGlow ? "text-indigo-200/80" : "text-stone-400"} mt-1">👆 輕點插畫看天空小反應！</div>
+            <div id="sky-toast-slot" class="${toastMsg ? "mt-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 via-sky-50 to-purple-50 border border-indigo-300 text-indigo-950 text-[11.5px] font-black text-center leading-snug" : "hidden"}">${toastIcon ? `<span class="mr-1">${escapeHtmlSafe(toastIcon)}</span>` : ""}${escapeHtmlSafe(toastMsg)}</div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-baseline justify-between gap-2 flex-wrap">
+              <div class="text-xl font-black ${nightGlow ? "text-amber-200" : "text-stone-800"} leading-tight">${escapeHtmlSafe(item.zh)}</div>
+              <div class="text-xs font-bold ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${escapeHtmlSafe(item.en)}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs whitespace-nowrap">🔊 唸故事（中文）</button>
+              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs whitespace-nowrap">🔊 聽英文名稱</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl ${nightGlow ? "bg-slate-800/90 border border-indigo-700 text-slate-100" : "bg-white border-2 border-amber-100 text-stone-700"} text-xs sm:text-[13px] font-bold leading-relaxed">
+            ${escapeHtmlSafe(item.story)}
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-950 leading-relaxed space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-sky-800">🔎 比一比小秘密</span>
+              <button id="btn-sky-say-cmp" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-sky-300 text-sky-800 text-[10px] font-black shrink-0">🔊 點我唸</button>
+            </div>
+            <div>${escapeHtmlSafe(item.compareTip)}</div>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-950 leading-relaxed space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-emerald-800">🛡️ 抬頭與安全叮嚀</span>
+              <button id="btn-sky-say-rule" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-emerald-300 text-emerald-800 text-[10px] font-black shrink-0">🔊 點我唸</button>
+            </div>
+            <div>${escapeHtmlSafe(item.skyRule)}</div>
+          </div>
+
+          ${item.nightWhisper ? `
+            <div class="p-2.5 rounded-2xl ${nightGlow ? "bg-indigo-950 text-amber-100 border-2 border-amber-400" : "bg-indigo-50 text-indigo-950 border border-indigo-200"} text-xs font-bold leading-relaxed flex items-start justify-between gap-2">
+              <span class="min-w-0">🌙 ${escapeHtmlSafe(item.nightWhisper)}</span>
+              <button id="btn-sky-say-night" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white/95 border border-indigo-300 text-indigo-900 text-[10px] font-black">🔊</button>
+            </div>` : ""}
+
+          <!-- 🎤 收合式「小老師出題翻轉卡」（不擠版面、答案先藏起來！） -->
+          <div class="rounded-2xl border-2 ${quizPanelOpen ? "border-pink-300 bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50" : "border-pink-200 bg-pink-50/70"} p-2.5 space-y-2 text-stone-800">
+            <button id="btn-sky-toggle-quiz" type="button" class="sanrio-btn w-full flex items-center justify-between gap-2 text-left">
+              <span class="text-xs sm:text-sm font-black text-pink-800">🎤 拿去考考爸媽！當小小老師 ${isCo ? "💗" : ""}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10.5px] font-black shrink-0">${quizPanelOpen ? "收合 ▴" : "出題 ▾"}</span>
+            </button>
+            ${quizPanelOpen ? `
+              <div class="pt-1.5 border-t border-pink-200/80 space-y-2">
+                <div class="p-2.5 rounded-xl bg-white border border-pink-200 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10.5px] font-black text-pink-600">📋 遞給爸媽看（答案先藏起來！）</span>
+                    <button id="btn-sky-say-paq" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black shrink-0">🔊 幫我唸題目</button>
+                  </div>
+                  <div class="text-xs sm:text-sm font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskQ)}</div>
+                </div>
+                ${!quizRevealed ? `
+                  <button id="btn-sky-reveal-ans" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs">✨ 揭曉小老師解答！</button>
+                ` : `
+                  <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10.5px] font-black text-amber-900">💡 小老師解答揭曉</span>
+                      <button id="btn-sky-say-paa" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10px] font-black shrink-0">🔊 點我唸</button>
+                    </div>
+                    <div class="text-xs font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskA)}</div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btn-sky-parent-stumped" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black">😆 爸媽被我考倒了！</button>
+                    <button id="btn-sky-parent-right" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-black">👏 爸媽答對了！</button>
+                  </div>
+                  ${parentOutcomeMsg ? `<div class="p-2 rounded-xl bg-white border border-pink-200 text-[11.5px] font-black text-pink-700 text-center">${escapeHtmlSafe(parentOutcomeMsg)}</div>` : ""}
+                  <div class="p-2.5 rounded-xl bg-white/90 border border-sky-200 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10.5px] font-black text-sky-800">🐾 10 秒親子小約定</span>
+                      <button id="btn-sky-say-task" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-black shrink-0">🔊 點我唸</button>
+                    </div>
+                    <div class="text-xs font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(resolveHeroStoryText(item.togetherTask))}</div>
+                    <button id="btn-sky-colearn-stamp" type="button" class="sanrio-btn w-full py-1.5 rounded-xl border-2 text-xs font-black ${isCo ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">${isCo ? "💗 已蓋下親子共學章 ✓" : "💗 蓋下親子共學章"}</button>
+                  </div>
+                `}
+              </div>` : ""}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button id="btn-sky-seen" type="button" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs font-black ${isSeen ? "bg-indigo-600 text-white border-indigo-700" : "bg-white text-indigo-900 border-indigo-300"}">${isSeen ? "✨ 已認識了 ✓" : "✨ 蓋章：認識了"}</button>
+            <button id="btn-sky-wish" type="button" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs font-black ${isWish ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-amber-900 border-amber-300"}">${isWish ? "⭐ 想親眼看看 ✓" : "⭐ 想親眼看看"}</button>
+          </div>
+        </div>
+
+        <div class="px-3.5 py-2.5 ${nightGlow ? "bg-indigo-950/90 border-indigo-700" : "bg-white/95 border-indigo-100"} border-t-2 flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-sky-prev" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 border border-indigo-300 text-indigo-950 text-xs font-black">◀ 上一張</button>
+          <span class="text-xs font-black ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${curIdx + 1} / ${list.length}</span>
+          <button id="btn-sky-next" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 border border-indigo-300 text-indigo-950 text-xs font-black">下一張 ▶</button>
+        </div>
+      </div>`;
+
+    ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
+    ov.querySelector("#btn-sky-close").onclick = () => { SFX.click(); closeModalFn(false); };
+
+    ov.querySelector("#btn-sky-tap").onclick = () => {
+      if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
+      const imgEl = ov.querySelector("#sky-card-img");
+      if (imgEl) {
+        imgEl.classList.remove("sky-fx-pop");
+        void imgEl.offsetWidth;
+        imgEl.classList.add("sky-fx-pop");
+      }
+      imgTapCount += 1;
+      if (imgTapCount >= 3) {
+        imgTapCount = 0;
+        if (typeof SFX.win === "function") SFX.win();
+        const pool = getSkyBuddyPool();
+        const chosen = pool[curIdx % pool.length];
+        toastIcon = "✨";
+        toastMsg = `小彩蛋！${chosen.emoji} ${chosen.name}悄悄說：「下次一起抬頭尋找${item.zh}的身影吧！」`;
+        if (!pass.secretClicks.includes(item.id)) {
+          pass.secretClicks.push(item.id);
+          saveState();
+        }
+      } else {
+        toastIcon = item.tapIcon || "✨";
+        toastMsg = item.tapText || "";
+      }
+      const slot = ov.querySelector("#sky-toast-slot");
+      if (slot) {
+        slot.innerHTML = `${toastIcon ? `<span class="mr-1">${escapeHtmlSafe(toastIcon)}</span>` : ""}${escapeHtmlSafe(toastMsg)}`;
+        slot.className = "mt-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 via-sky-50 to-purple-50 border border-indigo-300 text-indigo-950 text-[11.5px] font-black text-center leading-snug";
+      }
+    };
+
+    ov.querySelector("#btn-sky-say-zh").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(`${item.zh}。${item.story}`), "zh-TW", 0.92);
+    };
+    ov.querySelector("#btn-sky-say-en").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(item.en, "en-US", 0.90);
+    };
+    ov.querySelector("#btn-sky-say-cmp").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(`比一比小秘密：${item.compareTip}`), "zh-TW", 0.92);
+    };
+    ov.querySelector("#btn-sky-say-rule").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(`抬頭與安全叮嚀：${item.skyRule}`), "zh-TW", 0.92);
+    };
+    const nwBtn = ov.querySelector("#btn-sky-say-night");
+    if (nwBtn) nwBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(item.nightWhisper), "zh-TW", 0.92);
+    };
+
+    ov.querySelector("#btn-sky-toggle-quiz").onclick = () => {
+      SFX.click();
+      quizPanelOpen = !quizPanelOpen;
+      renderCard();
+    };
+    const paqBtn = ov.querySelector("#btn-sky-say-paq");
+    if (paqBtn) paqBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(item.parentAskQ), "zh-TW", 0.92);
+    };
+    const revBtn = ov.querySelector("#btn-sky-reveal-ans");
+    if (revBtn) revBtn.onclick = () => {
+      SFX.click();
+      quizRevealed = true;
+      renderCard();
+    };
+    const paaBtn = ov.querySelector("#btn-sky-say-paa");
+    if (paaBtn) paaBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(item.parentAskA), "zh-TW", 0.92);
+    };
+    const taskBtn = ov.querySelector("#btn-sky-say-task");
+    if (taskBtn) taskBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(item.togetherTask), "zh-TW", 0.92);
+    };
+    const stumpedBtn = ov.querySelector("#btn-sky-parent-stumped");
+    if (stumpedBtn) stumpedBtn.onclick = () => {
+      if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+      if (typeof confetti === "function") confetti({ particleCount: 28, spread: 50, origin: { y: 0.7 } });
+      parentOutcomeMsg = `🎉 哇～${buddy.name}幫你拍拍手！連大人都從小老師身上學到新知識囉！`;
+      if (!pass.coLearned.includes(item.id)) { pass.coLearned.push(item.id); saveState(); }
+      renderCard();
+    };
+    const rightBtn = ov.querySelector("#btn-sky-parent-right");
+    if (rightBtn) rightBtn.onclick = () => {
+      if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+      parentOutcomeMsg = `👏 好強喔！${buddy.name}說你們是最有默契的親子觀星小隊！`;
+      if (!pass.coLearned.includes(item.id)) { pass.coLearned.push(item.id); saveState(); }
+      renderCard();
+    };
+    const coBtn = ov.querySelector("#btn-sky-colearn-stamp");
+    if (coBtn) coBtn.onclick = () => {
+      const idx = pass.coLearned.indexOf(item.id);
+      if (idx >= 0) { SFX.click(); pass.coLearned.splice(idx, 1); }
+      else { if (typeof SFX.win === "function") SFX.win(); else SFX.click(); pass.coLearned.push(item.id); }
+      saveState();
+      renderCard();
+    };
+
+    ov.querySelector("#btn-sky-seen").onclick = () => {
+      const idx = pass.seen.indexOf(item.id);
+      if (idx >= 0) { SFX.click(); pass.seen.splice(idx, 1); }
+      else { if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click(); pass.seen.push(item.id); }
+      saveState();
+      renderCard();
+    };
+    ov.querySelector("#btn-sky-wish").onclick = () => {
+      SFX.click();
+      const idx = pass.wish.indexOf(item.id);
+      if (idx >= 0) pass.wish.splice(idx, 1);
+      else pass.wish.push(item.id);
+      saveState();
+      renderCard();
+    };
+    ov.querySelector("#btn-sky-prev").onclick = () => {
+      SFX.click();
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      curIdx = (curIdx - 1 + list.length) % list.length;
+      imgTapCount = 0; toastMsg = ""; quizPanelOpen = false; quizRevealed = false; parentOutcomeMsg = "";
+      renderCard();
+    };
+    ov.querySelector("#btn-sky-next").onclick = () => {
+      SFX.click();
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      curIdx = (curIdx + 1) % list.length;
+      imgTapCount = 0; toastMsg = ""; quizPanelOpen = false; quizRevealed = false; parentOutcomeMsg = "";
+      renderCard();
+    };
+  };
+
+  renderCard();
+}
+
+// =========================================================================
+// 2. 小遊戲 A｜🎒 小小氣象台：幫小夥伴打包＋開播！（零扣分裝備箱 × 主播台）
+// =========================================================================
+function openSkyWeatherAnchorGame(onDone) {
+  const meta = window.POKEDEX5_SKY_META || {};
+  const cases = Array.isArray(meta.weatherCases) ? [...meta.weatherCases] : [];
+  const gearPool = Array.isArray(meta.weatherGearPool) ? meta.weatherGearPool : [];
+  if (!cases.length || !gearPool.length) return;
+  const buddies = getSkyBuddyPool();
+  const roundCases = cases.sort(() => Math.random() - 0.5).slice(0, 5);
+  let idx = 0;
+  let picked = [];
+  let hintMsg = "";
+  let broadcastMode = false;
+  let readToParentDone = false;
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-[96] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    if (typeof onDone === "function") onDone();
+  };
+
+  const getChoicesForCase = (c) => {
+    const req = gearPool.filter(g => c.correctGear.includes(g.id));
+    const others = gearPool.filter(g => !c.correctGear.includes(g.id)).sort(() => Math.random() - 0.5).slice(0, 4);
+    return [...req, ...others].sort(() => Math.random() - 0.5);
+  };
+  let curGearChoices = getChoicesForCase(roundCases[0]);
+
+  const render = () => {
+    if (idx >= roundCases.length) {
+      const pass = ensureSkyPassport();
+      if (!pass.badges.includes("weather_anchor")) { pass.badges.push("weather_anchor"); saveState(); }
+      if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-sky-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="text-5xl">🎙️🌦️</div>
+          <div class="text-lg font-black text-sky-900">獲得「小小氣象主播」貼紙！</div>
+          <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">太棒了！你成功幫小夥伴打包完 5 趟天氣裝備，還完成了超專業的氣象播報！</p>
+          <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white font-black text-sm">🌌 回到星空圖鑑</button>
+        </div>`;
+      ov.querySelector("#btn-wtr-done").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const c = roundCases[idx];
+    const buddy = buddies[idx % buddies.length];
+
+    if (broadcastMode) {
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-amber-300 bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-xs font-black animate-pulse">🔴 ON AIR・三麗鷗氣象台</span>
+            <button id="btn-wtr-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">離開 ✕</button>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50 via-white to-amber-50 border-3 border-sky-300 shadow-inner space-y-2.5">
+            <div class="flex items-center gap-2.5">
+              <img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-12 h-12 rounded-full border-2 ${buddy.ring} bg-white object-cover shrink-0" />
+              <div>
+                <div class="text-xs font-black text-sky-900">🎙️ 今日小主播：${escapeHtmlSafe(c.title)}</div>
+                <div class="text-[11px] font-bold text-stone-500">試著大聲唸給身邊的爸爸媽媽聽吧！</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-sky-200 text-xs sm:text-sm font-black text-stone-800 leading-relaxed">
+              「${escapeHtmlSafe(c.broadcastScript)}」
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-wtr-say-script" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">🔊 聽${escapeHtmlSafe(buddy.name)}示範播報</button>
+              <button id="btn-wtr-parent-clap" type="button" class="sanrio-btn px-3 py-1.5 rounded-full ${readToParentDone ? "bg-pink-500 text-white" : "bg-pink-100 text-pink-800 border border-pink-300"} text-xs font-black">${readToParentDone ? "💗 播報完成 ✓" : "💗 我唸給爸媽聽了"}</button>
+            </div>
+          </div>
+          <button id="btn-wtr-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white font-black text-sm shadow-sm">${idx + 1 < roundCases.length ? "下一則氣象播報 ➜" : "🎉 領取小主播貼紙！"}</button>
+        </div>`;
+      ov.querySelector("#btn-wtr-close").onclick = () => { SFX.click(); closeGame(); };
+      ov.querySelector("#btn-wtr-say-script").onclick = () => {
+        SFX.click();
+        if (typeof speakText === "function") speakText(applySkyTtsFix(c.broadcastScript), "zh-TW", 0.92);
+      };
+      ov.querySelector("#btn-wtr-parent-clap").onclick = () => {
+        if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+        readToParentDone = true;
+        render();
+      };
+      ov.querySelector("#btn-wtr-next").onclick = () => {
+        SFX.click();
+        idx += 1;
+        picked = []; hintMsg = ""; broadcastMode = false; readToParentDone = false;
+        if (idx < roundCases.length) curGearChoices = getChoicesForCase(roundCases[idx]);
+        render();
+      };
+      return;
+    }
+
+    ov.innerHTML = `
+      <div class="w-[92vw] max-w-[400px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-sky-300 bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-sky-500 to-teal-500 text-white text-xs font-black">🎒 小小氣象台・第 ${idx + 1}/${roundCases.length} 題</span>
+          <button id="btn-wtr-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-sky-200 text-stone-500 text-xs font-black">先休息 ✕</button>
+        </div>
+        <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2">
+          <div class="flex items-start gap-2.5">
+            <img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-12 h-12 rounded-full bg-white border-2 ${buddy.ring} object-cover shrink-0 mt-0.5" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-black text-sky-900">${escapeHtmlSafe(buddy.name)}要出門囉（${escapeHtmlSafe(c.title)}）：</div>
+              <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(c.prompt)}」</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-sky-200/70">
+            <span class="text-[11px] font-black text-teal-800">🎒 背包已裝：${picked.length} / 2 樣</span>
+            <button id="btn-wtr-say-q" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">🔊 唸題目</button>
+          </div>
+        </div>
+        ${hintMsg ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 leading-relaxed flex items-center justify-between gap-2"><span>💡 ${escapeHtmlSafe(hintMsg)}</span><button id="btn-wtr-say-hint" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px]">🔊</button></div>` : ""}
+        <div class="grid grid-cols-3 gap-2">
+          ${curGearChoices.map(g => {
+            const sel = picked.includes(g.id);
+            return `
+              <button type="button" data-gear-id="${g.id}" class="wtr-gear-btn sanrio-btn p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 ${sel ? "bg-sky-500 text-white border-sky-600 shadow-sm scale-[1.03]" : "bg-white text-stone-800 border-sky-200 hover:bg-sky-50"}">
+                <span class="text-2xl">${g.icon}</span>
+                <span class="text-[11px] font-black leading-tight">${escapeHtmlSafe(g.label)}</span>
+              </button>`;
+          }).join("")}
+        </div>
+        <button id="btn-wtr-launch" type="button" ${picked.length < 2 ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-sm ${picked.length === 2 ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
+          ${picked.length === 2 ? "🎙️ 裝備 OK！開始氣象播報！" : "請點選 2 樣裝備放進背包"}
+        </button>
+      </div>`;
+
+    ov.querySelector("#btn-wtr-close").onclick = () => { SFX.click(); closeGame(); };
+    ov.querySelector("#btn-wtr-say-q").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(`${buddy.name}說：${c.prompt}`), "zh-TW", 0.92);
+    };
+    const hBtn = ov.querySelector("#btn-wtr-say-hint");
+    if (hBtn) hBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(hintMsg), "zh-TW", 0.92);
+    };
+    ov.querySelectorAll(".wtr-gear-btn").forEach(b => {
+      b.onclick = () => {
+        SFX.click();
+        const gid = b.getAttribute("data-gear-id");
+        const pIdx = picked.indexOf(gid);
+        if (pIdx >= 0) picked.splice(pIdx, 1);
+        else if (picked.length < 2) picked.push(gid);
+        else { picked.shift(); picked.push(gid); }
+        hintMsg = "";
+        render();
+      };
+    });
+    ov.querySelector("#btn-wtr-launch").onclick = () => {
+      if (picked.length < 2) return;
+      const ok = c.correctGear.every(g => picked.includes(g));
+      if (ok) {
+        if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+        broadcastMode = true;
+        render();
+      } else {
+        SFX.click();
+        hintMsg = c.wrongHint;
+        render();
+      }
+    };
+  };
+
+  render();
+}
+
+// =========================================================================
+// 3. 小遊戲 B｜🔭 星空望遠鏡：3 段調焦找神秘天體（零扣分＋自動日夜目鏡）
+// =========================================================================
+function openSkyTelescopeGame(onDone) {
+  const allSkies = (Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : []).filter(x => x.inTelescope !== false);
+  if (allSkies.length < 4) return;
+  const buddy = getSkyActiveBuddy();
+  const targets = [...allSkies].sort(() => Math.random() - 0.5).slice(0, 5);
+
+  let idx = 0;
+  let focusLv = 1; // 1 (blur 14px) -> 2 (blur 6px) -> 3 (blur 1.5px)
+  let solved = false;
+  let gentleMsg = "";
+  let choices = [];
+
+  const buildChoices = (tgt) => {
+    const others = allSkies.filter(x => x.id !== tgt.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    return [tgt, ...others].sort(() => Math.random() - 0.5);
+  };
+  choices = buildChoices(targets[0]);
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    if (typeof onDone === "function") onDone();
+  };
+
+  const render = () => {
+    if (idx >= targets.length) {
+      const pass = ensureSkyPassport();
+      if (!pass.badges.includes("sky_telescope")) { pass.badges.push("sky_telescope"); saveState(); }
+      if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-amber-300 bg-slate-900 text-amber-50 p-5 text-center space-y-3 shadow-2xl">
+          <div class="text-5xl">🔭✨</div>
+          <div class="text-lg font-black text-amber-300">獲得「星光望遠鏡小天文家」貼紙！</div>
+          <p class="text-xs sm:text-sm font-bold text-indigo-100 leading-relaxed">太厲害了！你成功調好焦距，認出了 5 個天空與宇宙的神祕主角！</p>
+          <button id="btn-tel-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 font-black text-sm">🌌 回到星空圖鑑</button>
+        </div>`;
+      ov.querySelector("#btn-tel-done").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const tgt = targets[idx];
+    const isNightView = !!tgt.isNightStar;
+    const blurPx = solved ? 0 : (focusLv === 1 ? 14 : (focusLv === 2 ? 6 : 1.5));
+    const activeClues = (tgt.clues || []).slice(0, solved ? 3 : focusLv);
+
+    ov.innerHTML = `
+      <div class="w-[92vw] max-w-[404px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 ${isNightView ? "border-indigo-400 bg-slate-900 text-slate-100" : "border-sky-300 bg-[#F8FCFF] text-stone-800"} p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full ${isNightView ? "bg-indigo-600 text-amber-200" : "bg-sky-500 text-white"} text-xs font-black">🔭 望遠鏡對焦・第 ${idx + 1}/${targets.length} 題</span>
+          <button id="btn-tel-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-600 text-xs font-black">先休息 ✕</button>
+        </div>
+
+        <div class="flex items-center justify-center gap-3">
+          <div class="sky-telescope-lens ${solved ? "sky-focus-flash" : ""} w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center ${isNightView ? "bg-slate-950" : "bg-gradient-to-br from-sky-100 to-amber-50"}">
+            <div style="filter:blur(${blurPx}px); transition:filter 0.35s ease;" class="w-full h-full flex items-center justify-center p-2">
+              <img src="${escapeHtmlSafe(tgt.image)}" alt="神秘天體" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-6xl">${tgt.fallbackEmoji || "✨"}</div>
+            </div>
+            <div class="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-amber-300/25"></div>
+            <div class="pointer-events-none absolute inset-y-0 left-1/2 w-[1px] bg-amber-300/25"></div>
+          </div>
+          <div class="flex flex-col items-center gap-1.5">
+            <div class="w-14 h-14 rounded-full bg-white border-2 ${buddy.ring} overflow-hidden shadow-md ${solved ? "animate-bounce" : ""}">
+              <img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover" />
+            </div>
+            <span class="text-[10.5px] font-black ${isNightView ? "text-amber-200" : "text-sky-800"}">${isNightView ? "🌙 夜空目鏡" : "☀️ 晴空目鏡"}</span>
+          </div>
+        </div>
+
+        ${!solved ? `
+          <div class="p-2.5 rounded-2xl ${isNightView ? "bg-slate-800/90 border border-indigo-600" : "bg-white border border-sky-200"} space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black ${isNightView ? "text-amber-300" : "text-sky-900"}">🔍 調焦輪（第 ${focusLv}/3 段）</span>
+              <button id="btn-tel-focus-up" type="button" ${focusLv >= 3 ? "disabled" : ""} class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black ${focusLv < 3 ? "bg-amber-400 text-slate-950" : "bg-stone-300 text-stone-500"}">${focusLv < 3 ? "🔍 轉清楚一點 ＋" : "已對到最清晰"}</button>
+            </div>
+            <input id="tel-focus-slider" type="range" min="1" max="3" step="1" value="${focusLv}" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+        ` : ""}
+
+        <div class="p-2.5 rounded-2xl ${isNightView ? "bg-indigo-950/90 border border-indigo-600" : "bg-amber-50 border border-amber-200"} space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black ${isNightView ? "text-amber-200" : "text-amber-900"}">✨ 觀測線索（已解鎖 ${activeClues.length}/3）</span>
+            <button id="btn-tel-say-clues" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10.5px] font-black">🔊 唸線索</button>
+          </div>
+          <ul class="space-y-1 text-xs font-bold leading-snug">
+            ${activeClues.map((cl, ci) => `<li>⭐ ${ci + 1}. ${escapeHtmlSafe(cl)}</li>`).join("")}
+          </ul>
+        </div>
+
+        ${gentleMsg ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black text-center">${escapeHtmlSafe(gentleMsg)}</div>` : ""}
+
+        ${solved ? `
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white space-y-2 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-black">🎯 咔嚓！是「${escapeHtmlSafe(tgt.zh)}」！</span>
+              <button id="btn-tel-say-solved" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white text-emerald-800 text-[10.5px] font-black">🔊 點我唸</button>
+            </div>
+            <div class="text-xs font-bold leading-relaxed">${escapeHtmlSafe(tgt.caseSolved)}</div>
+          </div>
+          <button id="btn-tel-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 font-black text-sm shadow-sm">${idx + 1 < targets.length ? "尋找下一個目標 ➜" : "🎉 領取天文家貼紙！"}</button>
+        ` : `
+          <div class="grid grid-cols-2 gap-2">
+            ${choices.map(c => `
+              <button type="button" data-tel-pick="${c.id}" class="tel-pick-btn sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-xs font-black ${isNightView ? "bg-slate-800 hover:bg-indigo-900 border-indigo-500 text-white" : "bg-white hover:bg-sky-50 border-sky-200 text-stone-800"}">
+                ${escapeHtmlSafe(c.zh)}
+              </button>`).join("")}
+          </div>
+        `}
+      </div>`;
+
+    ov.querySelector("#btn-tel-close").onclick = () => { SFX.click(); closeGame(); };
+    const sl = ov.querySelector("#tel-focus-slider");
+    if (sl) sl.oninput = (e) => {
+      focusLv = Number(e.target.value) || 1;
+      SFX.click();
+      render();
+    };
+    const upBtn = ov.querySelector("#btn-tel-focus-up");
+    if (upBtn) upBtn.onclick = () => {
+      if (focusLv < 3) { focusLv += 1; SFX.click(); render(); }
+    };
+    ov.querySelector("#btn-tel-say-clues").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(activeClues.join("。")), "zh-TW", 0.92);
+    };
+    const solSpk = ov.querySelector("#btn-tel-say-solved");
+    if (solSpk) solSpk.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(`${tgt.zh}說：${tgt.caseSolved}`), "zh-TW", 0.92);
+    };
+    const nxtBtn = ov.querySelector("#btn-tel-next");
+    if (nxtBtn) nxtBtn.onclick = () => {
+      SFX.click();
+      idx += 1; focusLv = 1; solved = false; gentleMsg = "";
+      if (idx < targets.length) choices = buildChoices(targets[idx]);
+      render();
+    };
+    ov.querySelectorAll(".tel-pick-btn").forEach(b => {
+      b.onclick = () => {
+        const pid = b.getAttribute("data-tel-pick");
+        if (pid === tgt.id) {
+          if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+          solved = true;
+          gentleMsg = focusLv === 1 ? "🌟 哇！霧濛濛就猜出來了，你是千里眼小天文家！" : "";
+          render();
+        } else {
+          SFX.click();
+          gentleMsg = focusLv < 3 ? "差一點點～把調焦輪再往右轉清楚一點再猜一次吧！" : "再聽一次線索，答案就藏在望遠鏡裡喔！";
+          render();
+        }
+      };
+    });
+  };
+
+  render();
+}
+
+// =========================================================================
+// 4. 小遊戲 C｜🚀 交通工具宇宙探險尺（5 階空間尺度＋大氣層邊界＋可切換小夥伴駕駛）
+// =========================================================================
+function openSkyAltitudeGame(onDone) {
+  const allSkies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
+  const meta = window.POKEDEX5_SKY_META || {};
+  const tiers = Array.isArray(meta.altitudeTiers) ? meta.altitudeTiers : [];
+  if (!allSkies.length || tiers.length < 5) return;
+
+  // Pick 1 random card from each of the 5 spatial tiers so kids feel the full scale!
+  const deck = tiers.map(t => {
+    const pool = allSkies.filter(s => s.tier === t.id);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }).filter(Boolean).sort(() => Math.random() - 0.5);
+
+  const buddyPool = getSkyBuddyPool();
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
+  let idx = 0;
+  let curTierId = "tier_2";
+  let solved = false;
+  let feedback = "";
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-[96] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-3";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    if (typeof onDone === "function") onDone();
+  };
+
+  const render = () => {
+    if (idx >= deck.length) {
+      const pass = ensureSkyPassport();
+      if (!pass.badges.includes("sky_altitude")) { pass.badges.push("sky_altitude"); saveState(); }
+      if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-amber-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="text-5xl">🚀🪐</div>
+          <div class="text-lg font-black text-indigo-950">獲得「宇宙探險小船長」貼紙！</div>
+          <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">太棒了！你從草地一路飛出地球大氣層，把 5 位天空與宇宙小夥伴全都送到正確高度囉！</p>
+          <button id="btn-alt-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 text-white font-black text-sm">🌌 回到星空圖鑑</button>
+        </div>`;
+      ov.querySelector("#btn-alt-done").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const card = deck[idx];
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const reversedTiers = [...tiers].reverse(); // tier_5 top -> tier_1 bottom
+
+    ov.innerHTML = `
+      <div class="w-[95vw] max-w-[430px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-indigo-300 bg-[#FFFDF7] p-3.5 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white text-xs font-black">🚀 宇宙探險尺・${idx + 1}/${deck.length}</span>
+          <div class="flex items-center gap-1">
+            ${buddyPool.length > 1 ? `<button id="btn-alt-swap-buddy" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-black">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}開</button>` : ""}
+            <button id="btn-alt-close" type="button" class="px-2 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2 items-stretch">
+          <!-- 左欄：直立 5 階天空→宇宙漸層軌道＋交通工具錨點 -->
+          <div class="col-span-7 sky-altitude-track rounded-2xl p-2 flex flex-col justify-between gap-1.5 border-2 border-indigo-200">
+            ${reversedTiers.map(t => {
+              const isHere = curTierId === t.id;
+              const divider = t.id === "tier_4"
+                ? `<div class="text-center text-[9px] font-black text-amber-200 tracking-tight py-0.5 border-b border-dashed border-amber-300/75">✨ 跨出地球大氣層邊界 ✨</div>`
+                : "";
+              return `
+                <button type="button" data-alt-tier="${t.id}" class="alt-tier-btn sanrio-btn w-full p-1.5 rounded-xl border-2 bg-gradient-to-r ${t.bgCls} flex items-center gap-1.5 text-left ${isHere ? "ring-2 ring-amber-400 scale-[1.02] shadow-md" : "opacity-95"}">
+                  <div class="relative shrink-0">
+                    ${renderSkyTierIconHtml(t.id, "w-8 h-8")}
+                    ${isHere ? `<img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-5 h-5 rounded-full border-2 border-white bg-white absolute -top-1.5 -right-1.5 shadow object-cover" />` : ""}
+                  </div>
+                  <div class="min-w-0 flex-1 leading-tight">
+                    <div class="text-[11px] font-black truncate">${escapeHtmlSafe(t.vehicle)}</div>
+                    <div class="text-[9.5px] font-bold opacity-85 truncate">${escapeHtmlSafe(t.name)}</div>
+                  </div>
+                </button>${divider}`;
+            }).join("")}
+          </div>
+
+          <!-- 右欄：來訪的天空小夥伴卡片 -->
+          <div class="col-span-5 flex flex-col justify-between gap-2">
+            <div class="p-2.5 rounded-2xl bg-gradient-to-br ${card.cardGrad || "from-sky-50 to-indigo-50"} border-2 border-indigo-200 flex flex-col items-center text-center gap-1.5 flex-1 justify-center">
+              <div class="text-[10px] font-black text-indigo-700 bg-white/85 px-2 py-0.5 rounded-full">點左邊送它回家！</div>
+              <div class="w-24 h-24 rounded-2xl bg-white/85 border border-white overflow-hidden flex items-center justify-center p-1 shadow-xs">
+                <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-5xl">${card.fallbackEmoji || "✨"}</div>
+              </div>
+              <div class="text-sm font-black text-stone-800 leading-tight">${escapeHtmlSafe(card.zh)}</div>
+              <button id="btn-alt-say-card" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10.5px] font-black">🔊 點我唸</button>
+            </div>
+          </div>
+        </div>
+
+        ${feedback ? `
+          <div class="p-2.5 rounded-2xl ${solved ? "bg-emerald-50 border-2 border-emerald-300 text-emerald-950" : "bg-amber-50 border border-amber-300 text-amber-950"} text-xs font-bold leading-relaxed flex items-start justify-between gap-2">
+            <span>${escapeHtmlSafe(feedback)}</span>
+            <button id="btn-alt-say-fb" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black">🔊</button>
+          </div>` : ""}
+
+        ${solved ? `<button id="btn-alt-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-500 text-white font-black text-sm shadow-sm">${idx + 1 < deck.length ? "送下一位小夥伴回家 ➜" : "🎉 領取宇宙船長貼紙！"}</button>` : ""}
+      </div>`;
+
+    ov.querySelector("#btn-alt-close").onclick = () => { SFX.click(); closeGame(); };
+    const swapBtn = ov.querySelector("#btn-alt-swap-buddy");
+    if (swapBtn) swapBtn.onclick = () => {
+      SFX.click();
+      buddyIdx = (buddyIdx + 1) % buddyPool.length;
+      render();
+    };
+    ov.querySelector("#btn-alt-say-card").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(`${card.zh}，它住在哪一層天空呢？點左邊的交通工具送它回家吧！`), "zh-TW", 0.92);
+    };
+    const fbBtn = ov.querySelector("#btn-alt-say-fb");
+    if (fbBtn) fbBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applySkyTtsFix(feedback), "zh-TW", 0.92);
+    };
+    const nxtBtn = ov.querySelector("#btn-alt-next");
+    if (nxtBtn) nxtBtn.onclick = () => {
+      SFX.click();
+      idx += 1; solved = false; feedback = "";
+      render();
+    };
+    ov.querySelectorAll(".alt-tier-btn").forEach(b => {
+      b.onclick = () => {
+        if (solved) return;
+        const pickedTier = b.getAttribute("data-alt-tier");
+        curTierId = pickedTier;
+        const pRank = getSkyTierObj(pickedTier).rank || 2;
+        const tRank = getSkyTierObj(card.tier).rank || 2;
+        if (pickedTier === card.tier) {
+          if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+          solved = true;
+          feedback = `🎉 ${buddy.name}：${card.tierFunFact}`;
+        } else if (pRank < tRank) {
+          SFX.click();
+          feedback = `🚀 ${buddy.name}：太低囉～「${card.zh}」比這裡還要高、還要遠，我們再往上飛看看！`;
+        } else {
+          SFX.click();
+          feedback = `🎈 ${buddy.name}：飛太高超過頭囉～「${card.zh}」離地球比較近，我們往下降一點看看！`;
+        }
+        render();
+      };
+    });
+  };
+
+  render();
 }
