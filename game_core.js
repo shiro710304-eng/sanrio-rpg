@@ -133,7 +133,7 @@ function getHeroWeaponMode(heroId, skinKey = null) {
 // v6.13.8: 原始造型專屬「手拿」百分比錨點（配合 object-bottom 校正大耳狗手部高度，z-index:7）
 function getHeldWeaponAnchorStyle(heroId) {
   if (heroId === "pochacco") return { top: 52, left: 64, width: 34, rot: 8, origin: "50% 50%" };
-  if (heroId === "cinnamon") return { top: 44, left: 50, width: 40, rot: 28, origin: "25% 85%" };
+  if (heroId === "cinnamon") return { top: 36, left: 46, width: 42, rot: 2, origin: "25% 85%" };
   return { top: 18, left: -2, width: 34, rot: -18, origin: "50% 88%" };
 }
 
@@ -253,7 +253,8 @@ function renderHeroLayersHtml(heroId, previewItem = null, opts = {}) {
   const wpnModeRaw = getHeroWeaponMode(heroId, activeSk);
   // 預覽單一武器時若目前為「不顯示」，暫以「浮游」呈現方便檢視
   const effectiveWpnMode = (prevWandId && wpnModeRaw === "hidden") ? "float" : wpnModeRaw;
-  const useCleanBase = (activeSk === "default") && !!HERO_CLEAN_BASE_IMGS[heroId] && (effectiveWpnMode === "hidden" || shownWands.length > 0);
+  // v6.13.10: 僅「原始造型＋手持模式且有裝備武器」切無武器圖；浮游與不顯示均保留原版有武器圖
+  const useCleanBase = (activeSk === "default") && !!HERO_CLEAN_BASE_IMGS[heroId] && (effectiveWpnMode === "held") && (shownWands.length > 0);
   const resolvedBaseImg = useCleanBase ? HERO_CLEAN_BASE_IMGS[heroId] : skinBaseImg;
   const auraCls = `wpn-aura-${heroId}`;
   const weaponsHtml = (effectiveWpnMode === "hidden") ? "" : shownWands.map((wid, idx) => {
