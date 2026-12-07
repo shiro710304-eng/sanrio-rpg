@@ -12959,7 +12959,7 @@ function openSkyTelescopeGame(onDone) {
 // 4. 小遊戲 C｜🚀 星光宅急便（方案 A：5 層繪本天空底圖＋隊長全身待機＋透明載具打包起飛動畫）
 function openSkyAltitudeGame(onDone) {
   const allSkies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
-  const tiers = Array.isArray(window.SANRIO_SKY_TIERS) ? window.SANRIO_SKY_TIERS : [];
+  const tiers = (window.POKEDEX5_SKY_META && Array.isArray(window.POKEDEX5_SKY_META.tiers)) ? window.POKEDEX5_SKY_META.tiers : [];
   if (!allSkies.length || !tiers.length) return;
 
   // 從 5 個空間層各抽 1 題，確保孩子一次完整飛過草地 → 雲端 → 高空 → 大氣層邊界 → 遙遠星海
