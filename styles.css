@@ -1207,3 +1207,39 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 .sky-fx-pop {
   animation: skyFxBounce 0.65s ease-in-out;
 }
+
+/* === Vol.5 Starlight Delivery Animations === */
+@keyframes skyBuddyIdle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.03); }
+}
+.sky-buddy-idle {
+  animation: skyBuddyIdle 2.2s ease-in-out infinite;
+}
+@keyframes skyPackShrink {
+  0% { transform: scale(1) translate(0, 0); opacity: 1; }
+  65% { transform: scale(0.35) translate(-38px, -22px); opacity: 0.9; filter: drop-shadow(0 0 10px #fde047); }
+  100% { transform: scale(0.12) translate(-58px, -42px); opacity: 0; }
+}
+.sky-pack-shrink {
+  animation: skyPackShrink 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes skyParcelPop {
+  0% { transform: scale(0.2) rotate(-10deg); opacity: 0; }
+  65% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.sky-parcel-pop {
+  animation: skyParcelPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes skyVehicleWobble {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  25% { transform: translateX(calc(-50% - 7px)) rotate(-6deg); }
+  75% { transform: translateX(calc(-50% + 7px)) rotate(6deg); }
+}
+.sky-vehicle-wobble {
+  animation: skyVehicleWobble 0.45s ease-in-out 2;
+}
+.sky-fly-glow {
+  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.92)) drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
+}
