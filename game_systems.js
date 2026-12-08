@@ -1265,7 +1265,7 @@ function loadLandmarksPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/landmarks_pokedex.js?v=6.18.1";
+      const base = "./banks/landmarks_pokedex.js?v=6.18.2";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_LANDMARKS_POKEDEX)) resolve(window.SANRIO_LANDMARKS_POKEDEX);
@@ -1753,6 +1753,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   document.getElementById("btn-back-map").addEventListener("click", () => {
     SFX.click();
+    if (typeof applyBattleLocalFont === "function") applyBattleLocalFont(0);
     if (battle && battle.mode === "tower" && !battle.finished && typeof openTowerLeaveConfirm === "function") {
       openTowerLeaveConfirm();
       return;
@@ -5607,6 +5608,34 @@ function toggleGlobalFontScale() {
   }
 }
 
+
+// ====== 🔍 v6.18.2 讀題區臨時局部放大 A+（不影響全站預設，離開關卡自動歸零） ======
+let _battleLocalFontStep = 0; // 0: 預設, 1: lg, 2: xl
+function applyBattleLocalFont(step) {
+  _battleLocalFontStep = Number(step) || 0;
+  const qCard = document.getElementById("battle-question-card");
+  const btn = document.getElementById("btn-battle-local-font");
+  const mapVal = _battleLocalFontStep === 2 ? "xl" : (_battleLocalFontStep === 1 ? "lg" : "");
+  if (qCard) {
+    if (mapVal) qCard.setAttribute("data-local-font", mapVal);
+    else qCard.removeAttribute("data-local-font");
+  }
+  if (btn) {
+    btn.textContent = _battleLocalFontStep === 2 ? "A++" : (_battleLocalFontStep === 1 ? "A+ 大" : "A+");
+    btn.classList.toggle("bg-amber-400", _battleLocalFontStep > 0);
+    btn.classList.toggle("text-amber-950", _battleLocalFontStep > 0);
+    btn.classList.toggle("bg-amber-50", _battleLocalFontStep === 0);
+    btn.classList.toggle("text-amber-900", _battleLocalFontStep === 0);
+  }
+}
+const _battleLocalFontBtn = document.getElementById("btn-battle-local-font");
+if (_battleLocalFontBtn) {
+  _battleLocalFontBtn.addEventListener("click", () => {
+    SFX.click();
+    applyBattleLocalFont((_battleLocalFontStep + 1) % 3);
+  });
+}
+
 const fontBtnEl = document.getElementById("btn-font-scale");
 if (fontBtnEl) fontBtnEl.addEventListener("click", toggleGlobalFontScale);
 const homeFontBtnEl = document.getElementById("btn-home-font");
@@ -5631,7 +5660,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.18.1";
+const APP_VERSION = "v6.18.2";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

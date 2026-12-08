@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.16.8" />
+  <link rel="stylesheet" href="./styles.css?v=6.18.2" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -363,6 +363,7 @@
                 <button id="btn-speak" class="sanrio-btn bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 rounded-xl px-2.5 py-1 text-xs font-black whitespace-nowrap">
                   🔊 唸題
                 </button>
+                <button id="btn-battle-local-font" type="button" class="sanrio-btn bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 rounded-xl px-2 py-1 text-xs font-black whitespace-nowrap" title="暫時放大題目與選項字體（不影響預設）">A+</button>
                 <button id="btn-hint" class="sanrio-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 rounded-xl px-2.5 py-1 text-xs font-black whitespace-nowrap">
                   💡 提示
                 </button>
@@ -510,7 +511,8 @@
         <div class="flex items-center gap-2 shrink-0">
           <span id="modal-star-pill" class="hidden whitespace-nowrap bg-amber-100 border-2 border-amber-300 text-amber-900 rounded-full px-2.5 py-0.5 text-xs sm:text-sm font-black shadow-sm">⭐ 0</span>
           <button id="modal-back-special" class="hidden sanrio-btn shrink-0 px-3 py-1 rounded-full bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">← 返回</button>
-          <button id="modal-close" class="w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0">✕</button>
+          <button id="btn-modal-local-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0" title="暫時放大視窗文字（關閉後恢復預設）">A+</button>
+                    <button id="modal-close" class="w-8 h-8 rounded-full bg-white border border-pink-200 text-stone-500 hover:text-pink-600 font-black shrink-0">✕</button>
           <button id="modal-extra-action" type="button" class="hidden sanrio-btn px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap shrink-0"></button>
         </div>
       </div>
@@ -520,10 +522,10 @@
 
   <script src="./game_data.js?v=6.18.0"></script>
   <script src="./game_core.js?v=6.15.0"></script>
-  <script src="./game_cottage.js?v=6.16.8"></script>
+  <script src="./game_cottage.js?v=6.18.2"></script>
   <script src="./game_party.js?v=6.12.0"></script>
-  <script src="./game_study.js?v=6.18.1"></script>
-  <script src="./game_systems.js?v=6.18.1"></script>
+  <script src="./game_study.js?v=6.18.2"></script>
+  <script src="./game_systems.js?v=6.18.2"></script>
 
   <script src="./english_arcade.js?v=6.7.2">
   </script>

@@ -48,6 +48,36 @@ function syncOverlayScrollLock() {
     }
   }
 }
+
+// ====== 🔍 v6.18.2 視窗臨時局部放大 A+（不影響全站預設，關閉視窗自動歸零） ======
+let _modalLocalFontStep = 0;
+function applyModalLocalFont(step) {
+  _modalLocalFontStep = Number(step) || 0;
+  const card = document.getElementById("modal-card");
+  const btn = document.getElementById("btn-modal-local-font");
+  const mapVal = _modalLocalFontStep === 2 ? "xl" : (_modalLocalFontStep === 1 ? "lg" : "");
+  if (card) {
+    if (mapVal) card.setAttribute("data-local-font", mapVal);
+    else card.removeAttribute("data-local-font");
+  }
+  if (btn) {
+    btn.textContent = _modalLocalFontStep === 2 ? "A++" : (_modalLocalFontStep === 1 ? "A+ 大" : "A+");
+    btn.classList.toggle("bg-amber-400", _modalLocalFontStep > 0);
+    btn.classList.toggle("text-amber-950", _modalLocalFontStep > 0);
+    btn.classList.toggle("bg-amber-50", _modalLocalFontStep === 0);
+    btn.classList.toggle("text-amber-900", _modalLocalFontStep === 0);
+  }
+}
+(function initModalLocalFontBtn() {
+  const b = document.getElementById("btn-modal-local-font");
+  if (b) {
+    b.addEventListener("click", () => {
+      if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+      applyModalLocalFont((_modalLocalFontStep + 1) % 3);
+    });
+  }
+})();
+
 function showModal(title, html, showStarPill = false, opts = {}) {
   const backTo = (opts && opts.backTo) || (opts && opts.backToSpecial ? "special" : "");
   const isGameFocus = !!(opts && opts.gameMode);
@@ -187,6 +217,7 @@ function closeModal(force = false) {
   previewItemId = null;
   previewBgId = null;
   selectedFurnId = null;
+  if (typeof applyModalLocalFont === "function") applyModalLocalFont(0);
   document.getElementById("modal-overlay").classList.add("hidden");
   syncOverlayScrollLock();
 }
