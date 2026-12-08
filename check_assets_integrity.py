@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-布丁狗＆帕恰狗的知識大冒險｜一鍵專案健康與素材完整性檢核腳本 (v6.16.9)
+布丁狗＆帕恰狗的知識大冒險｜一鍵專案健康與素材完整性檢核腳本 (v6.18.0)
 使用方式：
   1. 放於專案根目錄（與 index.html 同層）
   2. 執行：python3 check_assets_integrity.py
@@ -79,9 +79,10 @@ def check_pokedex_images():
         ("第3冊 四季花草", "banks/plants_pokedex.js"),
         ("第4冊 台灣野生動物", "banks/animals_pokedex.js"),
         ("第5冊 星空宇宙氣象", "banks/sky_pokedex.js"),
+        ("第6冊 台灣地標與環島交通", "banks/landmarks_pokedex.js"),
     ]
     all_ok = True
-    print("📚 星光圖書館 5 冊圖片資產檢核：")
+    print("📚 星光圖書館 6 冊圖片資產檢核：")
     for label, rel in books:
         p = ROOT / rel
         if not p.exists():
@@ -108,6 +109,8 @@ def check_pokedex_images():
         "assets/images/pokedex5/sky_altitude_bg.webp",
         "assets/images/pokedex5/sky_telescope_bg.webp",
         "assets/images/pokedex5/sky_mini_telescope.webp",
+        "assets/images/pokedex6/landmarks_monopoly_bg.webp",
+        "assets/images/pokedex6/landmarks_guide_bg.webp",
     ]
     miss_extra = [im for im in extra if not (ROOT / im).exists()]
     print(f"   互動小遊戲專屬素材：{len(extra) - len(miss_extra)}/{len(extra)} 張 {'✅' if not miss_extra else '⚠️'}")

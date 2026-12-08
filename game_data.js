@@ -1868,6 +1868,7 @@ const defaultState = {
   plantPassport: { seen: [], wish: [], secretClicks: [] },
   animalPassport: { seen: [], wish: [], secretClicks: [], badges: [] },
   twFoodPassport: { eaten: [], want: [] },
+  landmarksPassport: { seen: [], wish: [], secretClicks: [], badges: [] },
   towerSavedRun: null,
   heroWeaponMode: { purin: "held", pochacco: "held", cinnamon: "held" }
 };

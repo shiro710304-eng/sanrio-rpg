@@ -3661,7 +3661,7 @@ function ensureTwFoodPassport() {
 }
 
 function getTwFoodPassportTitle(eatenCount) {
-  if (eatenCount >= 34) return "👑 台灣美食大博士";
+  if (eatenCount >= 42) return "👑 台灣美食大博士";
   if (eatenCount >= 20) return "🏆 台灣吃貨王";
   if (eatenCount >= 10) return "🌟 夜市美食家";
   return "🐾 小吃探險家";
@@ -9604,9 +9604,12 @@ function applyCostumeTtsFix(text) {
   return out;
 }
 
+let _landmarkSubCat = "all";
+let _landmarkNatureCat = "all";
+
 async function openThemePokedexHubModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
-  if (opts && (opts.tab === "shelf" || opts.tab === "food" || opts.tab === "costumes" || opts.tab === "plants" || opts.tab === "animals" || opts.tab === "sky")) {
+  if (opts && (opts.tab === "shelf" || opts.tab === "food" || opts.tab === "costumes" || opts.tab === "plants" || opts.tab === "animals" || opts.tab === "sky" || opts.tab === "landmarks")) {
     _themeDexActiveTab = opts.tab;
   } else if (opts && opts.fromCottage && !opts.keepTab) {
     _themeDexActiveTab = "shelf";
@@ -9617,7 +9620,8 @@ async function openThemePokedexHubModal(opts = {}) {
   const needPlant = !Array.isArray(window.SANRIO_PLANTS_POKEDEX);
   const needAnimal = !Array.isArray(window.SANRIO_ANIMALS_POKEDEX);
   const needSky = !Array.isArray(window.SANRIO_SKY_POKEDEX);
-  if (needFood || needCostume || needPlant || needAnimal || needSky) {
+  const needLandmarks = !Array.isArray(window.SANRIO_LANDMARKS_POKEDEX);
+  if (needFood || needCostume || needPlant || needAnimal || needSky || needLandmarks) {
     showModal("✨ 星光圖書館", `
       <div class="p-6 text-center space-y-2">
         <div class="text-4xl animate-bounce">📚</div>
@@ -9629,7 +9633,8 @@ async function openThemePokedexHubModal(opts = {}) {
       needCostume && typeof loadCostumePokedexBank === "function" ? loadCostumePokedexBank() : Promise.resolve(),
       needPlant && typeof loadPlantPokedexBank === "function" ? loadPlantPokedexBank() : Promise.resolve(),
       needAnimal && typeof loadAnimalPokedexBank === "function" ? loadAnimalPokedexBank() : Promise.resolve(),
-      needSky && typeof loadSkyPokedexBank === "function" ? loadSkyPokedexBank() : Promise.resolve()
+      needSky && typeof loadSkyPokedexBank === "function" ? loadSkyPokedexBank() : Promise.resolve(),
+      needLandmarks && typeof loadLandmarksPokedexBank === "function" ? loadLandmarksPokedexBank() : Promise.resolve()
     ]);
   }
 
@@ -9638,11 +9643,13 @@ async function openThemePokedexHubModal(opts = {}) {
   const plants = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   const animals = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
   const skies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
+  const landmarks = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
   const fPass = ensureTwFoodPassport();
   const cPass = ensureCostumePassport();
   const pPass = ensurePlantPassport();
   const aPass = ensureAnimalPassport();
   const sPass = ensureSkyPassport();
+  const lPass = ensureLandmarksPassport();
 
   if (_themeDexActiveTab === "shelf") {
     const pickDailyCoverImg = (list, salt, fallback) => {
@@ -9667,7 +9674,7 @@ async function openThemePokedexHubModal(opts = {}) {
         sub: "小吃雙語＆夜市點餐",
         thumb: pickDailyCoverImg(foods, "food", ""),
         done: fPass.eaten.length,
-        total: foods.length || 34,
+        total: foods.length || 42,
         grad: "from-amber-50 via-orange-50 to-yellow-50",
         border: "border-amber-300",
         bar: "bg-amber-500",
@@ -9718,7 +9725,6 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "sky",
         badge: "第 5 冊",
-        isNew: true,
         icon: "🌌",
         title: "星空宇宙＆奇幻氣象",
         sub: "氣象主播、望遠鏡＆宅急便",
@@ -9729,6 +9735,21 @@ async function openThemePokedexHubModal(opts = {}) {
         border: "border-indigo-400",
         bar: "bg-indigo-500",
         titleCol: "text-indigo-950"
+      },
+      {
+        tab: "landmarks",
+        badge: "第 6 冊",
+        isNew: true,
+        icon: "🗺️",
+        title: "台灣地標古蹟＆環島交通",
+        sub: "環島大富翁、小導遊＆明信片",
+        thumb: pickDailyCoverImg(landmarks, "landmarks", "./assets/images/pokedex6/tw_lm_01.webp"),
+        done: lPass.seen.length,
+        total: landmarks.length || 30,
+        grad: "from-rose-50 via-amber-50 to-sky-50",
+        border: "border-rose-400",
+        bar: "bg-rose-500",
+        titleCol: "text-rose-950"
       }
     ];
 
@@ -10037,6 +10058,74 @@ async function openThemePokedexHubModal(opts = {}) {
         }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold ${isNight ? "text-indigo-200" : "text-stone-500"}">這個分類目前還沒有蓋章的卡片喔！</div>`}
       </div>
     `;
+  } else if (_themeDexActiveTab === "landmarks") {
+    const lms = getLandmarksMilestoneInfo(lPass.seen.length);
+    const lRegions = [
+      { id: "all", lbl: `🗺️ 全部 (${landmarks.length})` },
+      { id: "north", lbl: "🏙️ 北台灣 (7)" },
+      { id: "central", lbl: "⛰️ 中台灣 (6)" },
+      { id: "south", lbl: "🏯 南台灣 (5)" },
+      { id: "east_island", lbl: "🌊 東台灣＆離島 (6)" },
+      { id: "transport", lbl: "🚆 環島交通 (6)" },
+      { id: "seen", lbl: `📌 認識 (${lPass.seen.length})` },
+      { id: "wish", lbl: `⭐ 想去 (${lPass.wish.length})` }
+    ];
+    const lNatures = [
+      { id: "all", lbl: "✨ 全部性質" },
+      { id: "cultural", lbl: "🏛️ 人文古蹟" },
+      { id: "natural", lbl: "🌿 自然地景" },
+      { id: "transport", lbl: "🚆 環島交通" }
+    ];
+    const shownLandmarks = landmarks.filter(item => {
+      let okRegion = true;
+      if (_landmarkSubCat === "seen") okRegion = lPass.seen.includes(item.id);
+      else if (_landmarkSubCat === "wish") okRegion = lPass.wish.includes(item.id);
+      else if (_landmarkSubCat !== "all") okRegion = item.region === _landmarkSubCat;
+      if (!okRegion) return false;
+      if (_landmarkNatureCat !== "all") {
+        return item.nature === _landmarkNatureCat || item.secondaryNature === _landmarkNatureCat;
+      }
+      return true;
+    });
+    contentHtml = `
+      <div class="p-2.5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 border-2 border-rose-300 space-y-2">
+        <div class="min-w-0">
+          <div class="text-xs font-black text-rose-950">${escapeHtmlSafe(lms.title)}・已認識 ${lPass.seen.length}/${landmarks.length}</div>
+          <div class="text-[11px] font-bold text-stone-600 leading-snug">${escapeHtmlSafe(resolveHeroStoryText(lms.message))}</div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-hub-lm-monopoly" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🎲 環島大富翁</button>
+          <button id="btn-hub-lm-guide" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🗺️ 環島小導遊</button>
+          <button id="btn-hub-lm-postcard" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🧳 環島明信片</button>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <div class="flex flex-wrap gap-1">
+          ${lRegions.map(c => `<button type="button" data-hub-lcat="${c.id}" class="hub-lcat-btn px-2 py-1 rounded-full text-[11px] font-black border ${_landmarkSubCat === c.id ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-900 border-rose-200"}">${c.lbl}</button>`).join("")}
+        </div>
+        <div class="flex items-center gap-1 overflow-x-auto pb-0.5" style="scrollbar-width:none;">
+          ${lNatures.map(n => `<button type="button" data-hub-lnat="${n.id}" class="hub-lnat-btn shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-black border ${_landmarkNatureCat === n.id ? "bg-amber-500 text-white border-amber-600" : "bg-amber-50/70 text-amber-900 border-amber-200"}">${n.lbl}</button>`).join("")}
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 max-h-[43vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
+        ${shownLandmarks.length ? shownLandmarks.map(item => {
+          const isSeen = lPass.seen.includes(item.id);
+          const isWish = lPass.wish.includes(item.id);
+          const hasDual = !!item.secondaryNature;
+          return `
+            <button type="button" data-hub-open-landmark="${escapeHtmlSafe(item.id)}" class="hub-lm-card sanrio-btn p-2 rounded-2xl bg-[#FFFDF7] border-2 ${isSeen ? "border-rose-400" : "border-amber-200"} flex flex-col items-center text-center gap-1 shadow-2xs">
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center bg-white">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;" class="w-full h-full items-center justify-center text-3xl">${item.fallbackEmoji || "🗺️"}</div>
+                ${hasDual ? `<span class="absolute top-0 left-0 px-1 rounded-br-lg bg-amber-100/95 text-amber-900 text-[8.5px] font-black" title="兼具自然與人文特色">🌿🏛️</span>` : ""}
+                ${isSeen ? `<span class="absolute top-0 right-0 text-xs">📌</span>` : (isWish ? `<span class="absolute top-0 right-0 text-xs">⭐</span>` : "")}
+              </div>
+              <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
+              <div class="text-[9.5px] font-bold text-rose-700/90 leading-tight line-clamp-1">${escapeHtmlSafe(item.locationShort)}</div>
+            </button>`;
+        }).join("") : `<div class="col-span-3 p-5 text-center text-xs font-bold text-stone-500">這個條件下目前還沒有符合的地標卡片喔！</div>`}
+      </div>
+    `;
   }
 
   showModal("✨ 星光圖書館", `
@@ -10048,6 +10137,7 @@ async function openThemePokedexHubModal(opts = {}) {
         <button id="btn-hub-tab-plants" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "plants" ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-emerald-600 shadow-xs" : "bg-white text-emerald-900 border-emerald-200"}">🌸 花草</button>
         <button id="btn-hub-tab-animals" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "animals" ? "bg-gradient-to-r from-teal-500 to-sky-500 text-white border-teal-600 shadow-xs" : "bg-white text-teal-900 border-teal-200"}">🐾 動物</button>
         <button id="btn-hub-tab-sky" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "sky" ? "bg-gradient-to-r from-indigo-600 to-purple-500 text-white border-indigo-700 shadow-xs" : "bg-white text-indigo-900 border-indigo-200"}">🌌 星空</button>
+        <button id="btn-hub-tab-landmarks" type="button" class="sanrio-btn shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-black border-2 ${_themeDexActiveTab === "landmarks" ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white border-rose-600 shadow-xs" : "bg-white text-rose-900 border-rose-200"}">🗺️ 地標</button>
       </div>
       ${contentHtml}
     </div>
@@ -10168,6 +10258,37 @@ async function openThemePokedexHubModal(opts = {}) {
   if (skyAltBtn) skyAltBtn.addEventListener("click", () => {
     SFX.click();
     openSkyAltitudeGame(() => openThemePokedexHubModal({ fromCottage, tab: "sky", keepTab: true }));
+  });
+
+  const lmTabBtn = document.getElementById("btn-hub-tab-landmarks");
+  if (lmTabBtn) lmTabBtn.addEventListener("click", () => {
+    SFX.click(); _themeDexActiveTab = "landmarks"; openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true });
+  });
+  document.querySelectorAll(".hub-lcat-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); _landmarkSubCat = b.getAttribute("data-hub-lcat") || "all"; openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true });
+  }));
+  document.querySelectorAll(".hub-lnat-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); _landmarkNatureCat = b.getAttribute("data-hub-lnat") || "all"; openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true });
+  }));
+  document.querySelectorAll(".hub-lm-card").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const lid = b.getAttribute("data-hub-open-landmark");
+    if (lid) openLandmarkPokedexModal(lid, () => openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true }));
+  }));
+  const lmMonoBtn = document.getElementById("btn-hub-lm-monopoly");
+  if (lmMonoBtn) lmMonoBtn.addEventListener("click", () => {
+    SFX.click();
+    openLandmarksMonopolyGame(() => openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true }));
+  });
+  const lmGuideBtn = document.getElementById("btn-hub-lm-guide");
+  if (lmGuideBtn) lmGuideBtn.addEventListener("click", () => {
+    SFX.click();
+    openLandmarksGuideGame(() => openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true }));
+  });
+  const lmPostBtn = document.getElementById("btn-hub-lm-postcard");
+  if (lmPostBtn) lmPostBtn.addEventListener("click", () => {
+    SFX.click();
+    openLandmarksPostcardGame(() => openThemePokedexHubModal({ fromCottage, tab: "landmarks", keepTab: true }));
   });
 }
 function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null) {
@@ -12147,7 +12268,7 @@ function openAnimalHabitatGame(onBack = null) {
         <div class="flex items-center justify-between gap-1.5">
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-xs sm:text-sm font-black shadow-xs">🐾 送小動物回家・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
-            ${buddyPool.length > 1 ? `<button id="btn-hab-swap-buddy" type="button" ${isBusy ? "disabled" : ""} class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black ${isBusy ? "opacity-50" : ""}">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
             <button id="btn-hab-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -12243,13 +12364,7 @@ function openAnimalHabitatGame(onBack = null) {
     }
 
     ov.querySelector("#btn-hab-close").onclick = () => { SFX.click(); closeGame(); };
-    const swapBtn = ov.querySelector("#btn-hab-swap-buddy");
-    if (swapBtn) swapBtn.onclick = () => {
-      if (isBusy) return;
-      SFX.click();
-      buddyIdx = (buddyIdx + 1) % buddyPool.length;
-      render();
-    };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, isBusy);
     const openAniZoom = () => {
       SFX.click();
       openPokedexQuickZoomModal({
@@ -12475,7 +12590,7 @@ function openAnimalDetectiveGame(onBack = null) {
         <div class="flex items-center justify-between gap-1.5">
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs sm:text-sm font-black shadow-xs">🔍 保育小偵探・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
-            ${buddyPool.length > 1 ? `<button id="btn-det-swap" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, false)}
             <button id="btn-det-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -12590,8 +12705,7 @@ function openAnimalDetectiveGame(onBack = null) {
     };
 
     ov.querySelector("#btn-det-close").onclick = () => { SFX.click(); closeGame(); };
-    const swapBtn = ov.querySelector("#btn-det-swap");
-    if (swapBtn) swapBtn.onclick = () => { SFX.click(); buddyIdx = (buddyIdx + 1) % buddyPool.length; render(); };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, false);
 
     const advanceClue = () => {
       if (maxClue >= 3 || solved) return;
@@ -12727,6 +12841,33 @@ function getSkyTierFlyImg(tierId) {
   const valid = ["tier_1", "tier_2", "tier_3", "tier_4", "tier_5"];
   const tid = valid.includes(tierId) ? tierId : "tier_2";
   return `./assets/images/pokedex5/${tid}_fly.webp`;
+}
+
+function renderMiniGameBuddyPickerHtml(buddyPool, activeIdx, disabled = false) {
+  if (!Array.isArray(buddyPool) || buddyPool.length <= 1) return "";
+  const curIdx = ((activeIdx % buddyPool.length) + buddyPool.length) % buddyPool.length;
+  return `<div class="mini-buddy-picker inline-flex items-center gap-1 bg-amber-50/95 border border-amber-200 rounded-full px-1.5 py-0.5 shadow-2xs" title="點頭像切換小夥伴">
+    ${buddyPool.map((b, i) => {
+      const isAct = i === curIdx;
+      return `<button type="button" data-pick-buddy-idx="${i}" ${disabled ? "disabled" : ""} aria-label="切換為${escapeHtmlSafe(b.name)}" title="${escapeHtmlSafe(b.name)}" class="mini-buddy-avatar-btn relative w-7 h-7 rounded-full overflow-hidden border-2 transition-all flex items-center justify-center bg-white ${isAct ? `${b.ring || "border-amber-400"} ring-2 ring-amber-300 scale-105 shadow-xs z-10` : "border-stone-200 opacity-60 hover:opacity-100"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}">
+        <img src="${escapeHtmlSafe(b.img || "")}" alt="${escapeHtmlSafe(b.name)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <span style="display:none;" class="w-full h-full items-center justify-center text-xs">${b.emoji || "🐾"}</span>
+      </button>`;
+    }).join("")}
+  </div>`;
+}
+
+function bindMiniGameBuddyPicker(container, buddyPool, onPick, disabled = false) {
+  if (!container || !Array.isArray(buddyPool) || buddyPool.length <= 1) return;
+  container.querySelectorAll(".mini-buddy-avatar-btn").forEach(btn => {
+    btn.onclick = () => {
+      if (disabled) return;
+      const ni = Number(btn.getAttribute("data-pick-buddy-idx"));
+      if (!Number.isFinite(ni) || ni < 0 || ni >= buddyPool.length) return;
+      SFX.click();
+      if (typeof onPick === "function") onPick(ni);
+    };
+  });
 }
 
 function getSkyActiveBuddy(preferredId) {
@@ -13361,7 +13502,7 @@ function openSkyTelescopeGame(onDone) {
         <div class="flex items-center justify-between gap-1.5">
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-purple-500 text-white text-xs sm:text-sm font-black shadow-xs">🔭 星空望遠鏡・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
-            ${buddyPool.length > 1 ? `<button id="btn-tel-swap" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, false)}
             <button id="btn-tel-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -13476,8 +13617,7 @@ function openSkyTelescopeGame(onDone) {
     };
 
     ov.querySelector("#btn-tel-close").onclick = () => { SFX.click(); closeGame(); };
-    const swapBtn = ov.querySelector("#btn-tel-swap");
-    if (swapBtn) swapBtn.onclick = () => { SFX.click(); buddyIdx = (buddyIdx + 1) % buddyPool.length; render(); };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, false);
 
     const advanceClue = () => {
       if (maxClue >= 3 || solved) return;
@@ -13647,7 +13787,7 @@ function openSkyAltitudeGame(onDone) {
         <div class="flex items-center justify-between gap-1.5">
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white text-xs sm:text-sm font-black shadow-xs">🚀 星光宅急便・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
-            ${buddyPool.length > 1 ? `<button id="btn-alt-swap-buddy" type="button" ${isBusy ? "disabled" : ""} class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black ${isBusy ? "opacity-50" : ""}">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
             <button id="btn-alt-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -13745,13 +13885,7 @@ function openSkyAltitudeGame(onDone) {
     }
 
     ov.querySelector("#btn-alt-close").onclick = () => { SFX.click(); closeGame(); };
-    const swapBtn = ov.querySelector("#btn-alt-swap-buddy");
-    if (swapBtn) swapBtn.onclick = () => {
-      if (isBusy) return;
-      SFX.click();
-      buddyIdx = (buddyIdx + 1) % buddyPool.length;
-      render();
-    };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, isBusy);
     const openSkyZoom = () => {
       SFX.click();
       openPokedexQuickZoomModal({
@@ -13833,6 +13967,772 @@ function openSkyAltitudeGame(onDone) {
         }, 460));
       };
     });
+  };
+
+  render();
+}
+
+// =========================================================================
+// 🗺️ v6.18.0 星光圖書館第 6 冊《台灣地標古蹟＆環島交通圖鑑》
+// 30 張手繪粉彩水彩卡片＋雙尺度地點＋雙軸性質雙標＋跨冊 Vol.1 美食串聯
+// 三大無壓力互動小遊戲：🎲 台灣環島小富翁 / 🗺️ 環島小導遊 / 🧳 小夥伴環島明信片
+// =========================================================================
+
+function ensureLandmarksPassport() {
+  if (!state.landmarksPassport || typeof state.landmarksPassport !== "object") {
+    state.landmarksPassport = { seen: [], wish: [], secretClicks: [], badges: [] };
+  }
+  ["seen", "wish", "secretClicks", "badges"].forEach(k => {
+    if (!Array.isArray(state.landmarksPassport[k])) state.landmarksPassport[k] = [];
+  });
+  return state.landmarksPassport;
+}
+
+function getLandmarksMilestoneInfo(seenCount) {
+  const list = [
+    { minCount: 0,  title: "🎒 環島小小背包客", message: "翻開台灣地標與交通卡片，跟著布丁狗和帕恰狗展開環島探險吧！" },
+    { minCount: 8,  title: "🚃 鐵道山海小旅人", message: "已經走訪好多縣市囉！點開圖片還能發現可愛小彩蛋呢！" },
+    { minCount: 16, title: "🧭 台灣環島小導遊", message: "從北台灣到離島都難不倒你，順道看看 Vol.1 美食有沒有也蓋章吧！" },
+    { minCount: 24, title: "🏆 寶島地標大達人", message: "快把全台灣 30 張地標與環島交通全部收集完成了！" },
+    { minCount: 30, title: "👑 台灣環島全制霸王", message: "太厲害啦！30 張台灣地標古蹟與陸海空交通全部點亮完成！" }
+  ];
+  let cur = list[0];
+  for (const m of list) {
+    if (seenCount >= m.minCount) cur = m;
+  }
+  return cur;
+}
+
+function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
+  const all = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
+  if (!all.length) return;
+  const pass = ensureLandmarksPassport();
+  const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  const fPass = ensureTwFoodPassport();
+
+  let filtered = all.filter(item => {
+    let okR = true;
+    if (_landmarkSubCat === "seen") okR = pass.seen.includes(item.id);
+    else if (_landmarkSubCat === "wish") okR = pass.wish.includes(item.id);
+    else if (_landmarkSubCat !== "all") okR = item.region === _landmarkSubCat;
+    if (!okR) return false;
+    if (_landmarkNatureCat !== "all") return item.nature === _landmarkNatureCat || item.secondaryNature === _landmarkNatureCat;
+    return true;
+  });
+  if (!filtered.length || !filtered.some(x => x.id === landmarkId)) filtered = all;
+
+  let curIdx = Math.max(0, filtered.findIndex(x => x.id === landmarkId));
+  let tapRevealed = false;
+
+  const renderCard = () => {
+    const item = filtered[curIdx] || all[0];
+    const isSeen = pass.seen.includes(item.id);
+    const isWish = pass.wish.includes(item.id);
+    const nearbyFood = foods.find(f => f.id === item.nearbyFoodId) || null;
+    const foodEaten = nearbyFood ? fPass.eaten.includes(nearbyFood.id) : false;
+
+    showModal(`🗺️ ${item.zh}`, `
+      <div class="space-y-2.5">
+        <!-- 雙尺度地點與性質雙標 -->
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-900 text-[11px] font-black">📍 ${escapeHtmlSafe(item.locationFull)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black">${escapeHtmlSafe(item.natureBadge)}</span>
+          </div>
+          <span class="text-[11px] font-black text-stone-400">${curIdx + 1} / ${filtered.length}</span>
+        </div>
+
+        <!-- 手繪插畫主舞台（輕點觸發彩蛋） -->
+        <div class="relative rounded-2xl border-2 border-amber-200 bg-[#FFFDF7] overflow-hidden shadow-xs">
+          <button id="btn-lm-tap-art" type="button" class="block w-full text-left group relative focus:outline-none">
+            <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" class="w-full max-h-[260px] object-contain mx-auto bg-[#FFFDF7]" />
+            <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-white/90 border border-amber-300 text-[10.5px] font-black text-amber-900 shadow-xs">✨ 點圖看小彩蛋</span>
+          </button>
+          ${tapRevealed ? `
+            <div class="mx-2.5 mb-2.5 p-2.5 rounded-xl bg-gradient-to-r from-amber-50 via-rose-50 to-sky-50 border-2 border-amber-300 text-xs font-bold text-stone-800 space-y-1">
+              <div class="font-black text-rose-700">${escapeHtmlSafe(item.tapIcon || "✨")} ${escapeHtmlSafe(item.tapTitle || "小夥伴發現彩蛋！")}</div>
+              <div>${escapeHtmlSafe(resolveHeroStoryText(item.tapText || ""))}</div>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- 中英雙語標題＋點擊朗讀 -->
+        <div class="p-2.5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 border-2 border-rose-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-base font-black text-stone-800 leading-tight">${escapeHtmlSafe(item.zh)}</div>
+            <div class="text-xs font-black text-rose-700 mt-0.5">${escapeHtmlSafe(item.en)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black shadow-xs">🔊 英文</button>
+            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-black shadow-xs">🔊 唸故事</button>
+          </div>
+        </div>
+
+        <!-- 護照蓋章列 -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-lm-stamp-seen" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black border-2 ${isSeen ? "bg-rose-500 text-white border-rose-600 shadow-xs" : "bg-white text-rose-900 border-rose-200"}">${isSeen ? "📌 已認識／去過 ✓" : "📌 蓋上認識章"}</button>
+          <button id="btn-lm-stamp-wish" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black border-2 ${isWish ? "bg-amber-400 text-amber-950 border-amber-500 shadow-xs" : "bg-white text-amber-900 border-amber-200"}">${isWish ? "⭐ 已加入想去清單 ✓" : "⭐ 我想去看看"}</button>
+        </div>
+
+        <!-- 故事與自然/人文拆解 -->
+        <div class="p-3 rounded-2xl bg-white border-2 border-stone-200 space-y-2 text-xs leading-relaxed text-stone-700 font-bold">
+          <p>${escapeHtmlSafe(resolveHeroStoryText(item.story))}</p>
+          <div class="p-2 rounded-xl bg-emerald-50/90 border border-emerald-200 text-[11px] text-emerald-950">
+            <span class="font-black">🧭 自然與人文小筆記：</span>${escapeHtmlSafe(item.natureExplain)}
+          </div>
+          <div class="p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-amber-950">
+            <span class="font-black">💡 你知道嗎？</span>${escapeHtmlSafe(item.funFact)}
+          </div>
+        </div>
+
+        <!-- 實用旅行英文短句 -->
+        <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-sky-900 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
+            <div class="text-[11px] font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(item.phraseZh)}</div>
+          </div>
+          <button id="btn-lm-say-phrase" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-white border border-sky-300 text-sky-800 text-xs font-black">🔊 唸句子</button>
+        </div>
+
+        <!-- 跨冊串聯：順道吃什麼？（第 1 冊台灣美食圖鑑） -->
+        ${nearbyFood ? `
+          <button id="btn-lm-jump-food" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 border-2 border-amber-300 flex items-center justify-between gap-2 text-left">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-12 h-12 rounded-xl object-contain bg-white border border-amber-200 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-[10.5px] font-black text-amber-700">🍽️ 順道吃什麼？（第 1 冊台灣美食）${foodEaten ? "・⭐ 已吃過！" : ""}</div>
+                <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(nearbyFood.zh)} <span class="text-stone-500 font-bold">(${escapeHtmlSafe(nearbyFood.en)})</span></div>
+              </div>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[11px] font-black">去看看 →</span>
+          </button>
+        ` : ""}
+
+        <!-- 上一張 / 下一張 -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btn-lm-prev" type="button" class="sanrio-btn flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">⬅️ 上一張</button>
+          <button id="btn-lm-next" type="button" class="sanrio-btn flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">下一張 ➡️</button>
+        </div>
+      </div>
+    `, false, {
+      closeLabel: "← 返回圖鑑",
+      onClose: () => { if (typeof onUpdated === "function") onUpdated(); else closeModal(true); }
+    });
+
+    const tapBtn = document.getElementById("btn-lm-tap-art");
+    if (tapBtn) tapBtn.onclick = () => {
+      SFX.click();
+      tapRevealed = !tapRevealed;
+      if (tapRevealed && !pass.secretClicks.includes(item.id)) {
+        pass.secretClicks.push(item.id);
+        saveState();
+      }
+      renderCard();
+    };
+    const sayEn = document.getElementById("btn-lm-say-en");
+    if (sayEn) sayEn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(item.en, "en-US", 0.9); };
+    const sayZh = document.getElementById("btn-lm-say-zh");
+    if (sayZh) sayZh.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(`${item.zh}。${resolveHeroStoryText(item.story)}`, "zh-TW", 0.92); };
+    const sayPh = document.getElementById("btn-lm-say-phrase");
+    if (sayPh) sayPh.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.9); };
+
+    const seenBtn = document.getElementById("btn-lm-stamp-seen");
+    if (seenBtn) seenBtn.onclick = () => {
+      SFX.click();
+      const idxS = pass.seen.indexOf(item.id);
+      if (idxS >= 0) pass.seen.splice(idxS, 1);
+      else {
+        pass.seen.push(item.id);
+        if (typeof confetti === "function") confetti({ particleCount: 22, spread: 45, origin: { y: 0.6 } });
+      }
+      saveState();
+      renderCard();
+    };
+    const wishBtn = document.getElementById("btn-lm-stamp-wish");
+    if (wishBtn) wishBtn.onclick = () => {
+      SFX.click();
+      const idxW = pass.wish.indexOf(item.id);
+      if (idxW >= 0) pass.wish.splice(idxW, 1);
+      else pass.wish.push(item.id);
+      saveState();
+      renderCard();
+    };
+
+    const jumpFoodBtn = document.getElementById("btn-lm-jump-food");
+    if (jumpFoodBtn && nearbyFood) jumpFoodBtn.onclick = () => {
+      SFX.click();
+      openTaiwanFoodModal(nearbyFood.id, "all", () => openLandmarkPokedexModal(item.id, onUpdated));
+    };
+
+    document.getElementById("btn-lm-prev").onclick = () => {
+      SFX.click(); tapRevealed = false; curIdx = (curIdx - 1 + filtered.length) % filtered.length; renderCard();
+    };
+    document.getElementById("btn-lm-next").onclick = () => {
+      SFX.click(); tapRevealed = false; curIdx = (curIdx + 1) % filtered.length; renderCard();
+    };
+  };
+
+  renderCard();
+}
+
+// =========================================================================
+// Game A: 🎲 台灣環島小富翁（4:5 真實比例台灣底圖＋12 站動態輪替池＋便當補給站＋離島任意門）
+// =========================================================================
+function openLandmarksMonopolyGame(onDone) {
+  const all = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
+  const slotsDef = Array.isArray(window.SANRIO_LANDMARKS_MONOPOLY_SLOTS) ? window.SANRIO_LANDMARKS_MONOPOLY_SLOTS : [];
+  if (!all.length || !slotsDef.length) return;
+
+  const pass = ensureLandmarksPassport();
+  const buddyPool = getSkyBuddyPool();
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
+  const byId = Object.fromEntries(all.map(x => [x.id, x]));
+
+  // 每局為 12 站動態抽選 1 個地標，讓 24 個地標輪番登場零擁擠
+  const board = slotsDef.map(s => {
+    const pickId = s.pool[Math.floor(Math.random() * s.pool.length)];
+    return Object.assign({}, s, { activeId: pickId });
+  });
+
+  const ISLAND_COORDS = {
+    tw_lm_22: { x: 20, y: 56, label: "澎湖七美" },
+    tw_lm_23: { x: 18, y: 21, label: "金門" },
+    tw_lm_24: { x: 84, y: 81, label: "蘭嶼" }
+  };
+
+  let curPos = 0; // 0..11
+  let laps = 0;
+  let stampsEarned = 0;
+  let lastRoll = 0;
+  let isRolling = false;
+  let customCoord = null; // used when teleporting to specific island inset
+  let pendingIslandChoice = false;
+  let feedback = "🎲 點下方骰子出發！跟著小夥伴繞台灣一圈蒐集地標印章吧！";
+  const visitedSlots = new Set([0]);
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-3";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    ov.remove();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const getBentoLine = (buddy) => {
+    if (buddy.id === "purin") return `🍱 ${buddy.name}：「哇～池上木盒飯包（Chishang Bento）香噴噴！木片吸走水氣飯好 Q 彈，印章加倍送給你！」`;
+    if (buddy.id === "pochacco") return `🍱 ${buddy.name}：「騎完伯朗大道正好肚子餓！一起吃池上木盒飯包（Chishang Bento）補充體力，獲得雙倍印章！」`;
+    return `🍱 ${buddy.name}：「呼～飛過花東縱谷聞到好香的池上木盒飯包（Chishang Bento）！大家一起野餐拿雙倍印章吧！」`;
+  };
+
+  const render = () => {
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const slot = board[curPos] || board[0];
+    const card = byId[slot.activeId] || all[0];
+    const posX = customCoord ? customCoord.x : slot.x;
+    const posY = customCoord ? customCoord.y : slot.y;
+    const isStamped = pass.seen.includes(card.id);
+
+    ov.innerHTML = `
+      <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-rose-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
+        <!-- 頂部標題列＋統一 2/3 隻狗狗圓形頭像切換列 -->
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-2.5 py-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-white text-xs font-black shadow-xs">🎲 台灣環島小富翁・第 ${laps + 1} 圈</span>
+          <div class="flex items-center gap-1.5">
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isRolling)}
+            <button id="btn-mono-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+
+        <!-- 4:5 真實比例台灣手繪底圖＋12 站圓點＋小夥伴棋子 -->
+        <div class="relative w-full aspect-[4/5] max-h-[45dvh] mx-auto rounded-2xl overflow-hidden border-2 border-amber-200 shadow-inner bg-sky-50 select-none">
+          <img src="./assets/images/pokedex6/landmarks_monopoly_bg.webp?v=6.18.0" alt="台灣環島手繪地圖" class="w-full h-full object-cover object-center" />
+          ${board.map((s, i) => {
+            const isHere = i === curPos && !customCoord;
+            const isVis = visitedSlots.has(i);
+            const dotCls = s.special === "bento"
+              ? "bg-amber-400 border-white text-amber-950"
+              : (s.special === "island"
+                ? "bg-sky-500 border-white text-white"
+                : (isVis ? "bg-rose-500 border-white text-white" : "bg-white/90 border-rose-400 text-rose-800"));
+            return `<button type="button" data-mono-peek="${i}" title="${escapeHtmlSafe(s.name)}" style="left:${s.x}%;top:${s.y}%;transform:translate(-50%,-50%);" class="mono-dot-btn absolute w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 ${dotCls} text-[10px] font-black shadow-md flex items-center justify-center transition-transform ${isHere ? "scale-110 ring-2 ring-amber-300 z-20" : "z-10 hover:scale-110"}">
+              ${s.special === "bento" ? "🍱" : (s.special === "island" ? "🚪" : s.slot)}
+            </button>`;
+          }).join("")}
+
+          <!-- 小夥伴動態移動棋子 -->
+          <div style="left:${posX}%;top:${posY}%;transform:translate(-50%,-105%);transition:left 550ms cubic-bezier(.22,1,.36,1), top 550ms cubic-bezier(.22,1,.36,1);" class="absolute z-30 pointer-events-none flex flex-col items-center">
+            <div class="w-10 h-10 rounded-full border-2 ${buddy.ring || "border-amber-400"} bg-white shadow-lg overflow-hidden ring-2 ring-white">
+              <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover" />
+            </div>
+            <div class="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-amber-500 -mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- 離島任意門選擇面板（停在第 12 站時出現） -->
+        ${pendingIslandChoice ? `
+          <div class="p-2.5 rounded-2xl bg-gradient-to-r from-sky-50 via-cyan-50 to-amber-50 border-2 border-sky-300 space-y-2">
+            <div class="text-xs font-black text-sky-900">🚪 離島任意門開啟！選一座離島搭渡輪或小飛機出發吧：</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${["tw_lm_22", "tw_lm_23", "tw_lm_24"].map(iid => {
+                const ic = byId[iid];
+                return `<button type="button" data-pick-island="${iid}" class="mono-island-btn sanrio-btn p-1.5 rounded-xl bg-white border-2 border-sky-200 hover:border-sky-400 flex flex-col items-center gap-1 text-center">
+                  <img src="${escapeHtmlSafe(ic.image)}" alt="${escapeHtmlSafe(ic.zh)}" class="w-11 h-11 rounded-lg object-contain" />
+                  <div class="text-[10.5px] font-black text-sky-950 leading-tight">${escapeHtmlSafe(ISLAND_COORDS[iid].label)}</div>
+                </button>`;
+              }).join("")}
+            </div>
+          </div>
+        ` : `
+          <!-- 目前停靠地標小卡 -->
+          <div class="p-2.5 rounded-2xl bg-white border-2 border-amber-200 flex items-center gap-2.5 shadow-2xs">
+            <button id="btn-mono-zoom" type="button" class="shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-amber-200 bg-[#FFFDF7]">
+              <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
+            </button>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black">第 ${slot.slot} 站・${escapeHtmlSafe(card.locationFull)}</span>
+              </div>
+              <div class="text-sm font-black text-stone-800 truncate">${escapeHtmlSafe(card.zh)}</div>
+              <div class="text-[11px] font-bold text-rose-700 truncate">${escapeHtmlSafe(card.en)}</div>
+              <div class="flex items-center gap-1.5 pt-0.5">
+                <button id="btn-mono-say" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[10.5px] font-black">🔊 英文</button>
+                <button id="btn-mono-stamp" type="button" class="sanrio-btn px-2 py-0.5 rounded-full ${isStamped ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-rose-500 text-white border-rose-600"} border text-[10.5px] font-black">${isStamped ? "📌 已蓋章" : "📌 蓋圖鑑章"}</button>
+              </div>
+            </div>
+          </div>
+        `}
+
+        <!-- 小夥伴對話氣泡 -->
+        <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs font-bold text-stone-700 leading-snug">
+          ${escapeHtmlSafe(feedback)}
+        </div>
+
+        <!-- 擲骰控制列 -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-amber-900 bg-amber-100/90 border border-amber-300 rounded-xl px-3 py-2">
+            🎟️ 本局印章：${stampsEarned}
+          </div>
+          <button id="btn-mono-roll" type="button" ${isRolling || pendingIslandChoice ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 via-amber-500 to-orange-500 text-white text-sm font-black shadow-md ${isRolling || pendingIslandChoice ? "opacity-50" : ""}">
+            ${isRolling ? "🎲 骰子滾動中…" : (lastRoll ? `🎲 再擲一次（剛擲出 ${lastRoll} 步）` : "🎲 擲骰子環島出發！")}
+          </button>
+        </div>
+      </div>
+    `;
+
+    ov.querySelector("#btn-mono-close").onclick = () => { SFX.click(); closeGame(); };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, isRolling);
+
+    const sayBtn = ov.querySelector("#btn-mono-say");
+    if (sayBtn) sayBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(card.en, "en-US", 0.9); };
+
+    const zoomBtn = ov.querySelector("#btn-mono-zoom");
+    if (zoomBtn) zoomBtn.onclick = () => {
+      SFX.click();
+      openPokedexQuickZoomModal({
+        image: card.image,
+        zh: card.zh,
+        en: card.en,
+        badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-black">📍 ${escapeHtmlSafe(card.locationFull)}</span>`,
+        story: resolveHeroStoryText(card.story),
+        ruleLabel: "🧭 自然與人文小筆記",
+        ruleText: card.natureExplain,
+        unlocked: true,
+        accentBorder: "border-rose-300",
+        btnGrad: "from-rose-500 to-amber-500"
+      });
+    };
+
+    const stampBtn = ov.querySelector("#btn-mono-stamp");
+    if (stampBtn) stampBtn.onclick = () => {
+      SFX.click();
+      if (!pass.seen.includes(card.id)) {
+        pass.seen.push(card.id);
+        saveState();
+        if (typeof confetti === "function") confetti({ particleCount: 20, spread: 45, origin: { y: 0.55 } });
+      }
+      render();
+    };
+
+    ov.querySelectorAll(".mono-dot-btn").forEach(btn => {
+      btn.onclick = () => {
+        if (isRolling) return;
+        const si = Number(btn.getAttribute("data-mono-peek"));
+        const sObj = board[si];
+        if (!sObj) return;
+        const sc = byId[sObj.activeId];
+        if (!sc) return;
+        SFX.click();
+        feedback = `👀 第 ${sObj.slot} 站（${sObj.name}）本局登場景點：${sc.zh}（${sc.locationFull}）！`;
+        render();
+      };
+    });
+
+    ov.querySelectorAll(".mono-island-btn").forEach(btn => {
+      btn.onclick = () => {
+        const iid = btn.getAttribute("data-pick-island");
+        if (!iid || !byId[iid]) return;
+        SFX.click();
+        if (typeof SFX.win === "function") SFX.win();
+        board[11].activeId = iid;
+        customCoord = ISLAND_COORDS[iid];
+        pendingIslandChoice = false;
+        stampsEarned += 2;
+        if (!pass.seen.includes(iid)) { pass.seen.push(iid); saveState(); }
+        if (typeof confetti === "function") confetti({ particleCount: 28, spread: 60, origin: { y: 0.45 } });
+        const ic = byId[iid];
+        feedback = `⛴️✈️ ${buddy.name} 順利飛抵「${ic.zh}（${ic.locationFull}）」！收集到 2 枚離島特別紀念章！`;
+        render();
+      };
+    });
+
+    const rollBtn = ov.querySelector("#btn-mono-roll");
+    if (rollBtn) rollBtn.onclick = () => {
+      if (isRolling || pendingIslandChoice) return;
+      SFX.click();
+      isRolling = true;
+      customCoord = null;
+      render();
+      setTimeout(() => {
+        const step = 1 + Math.floor(Math.random() * 3); // 1~3 steps for lively tour
+        lastRoll = step;
+        const nextPos = (curPos + step) % board.length;
+        if (curPos + step >= board.length) laps += 1;
+        curPos = nextPos;
+        visitedSlots.add(curPos);
+        isRolling = false;
+
+        const landed = board[curPos];
+        const landedCard = byId[landed.activeId] || all[0];
+        if (landed.special === "bento") {
+          stampsEarned += 2;
+          if (!pass.seen.includes(landedCard.id)) { pass.seen.push(landedCard.id); saveState(); }
+          if (typeof SFX.win === "function") SFX.win();
+          if (typeof confetti === "function") confetti({ particleCount: 25, spread: 55, origin: { y: 0.5 } });
+          feedback = getBentoLine(buddy);
+        } else if (landed.special === "island") {
+          pendingIslandChoice = true;
+          feedback = `🚪 ${buddy.name} 抵達離島任意門！快選一座離島搭船或搭小飛機出發吧！`;
+        } else {
+          stampsEarned += 1;
+          if (!pass.seen.includes(landedCard.id)) { pass.seen.push(landedCard.id); saveState(); }
+          feedback = `🎉 擲出 ${step} 步！${buddy.name} 抵達「${landedCard.zh}（${landedCard.locationFull}）」！點縮圖可以看詳細故事喔！`;
+        }
+        render();
+      }, 420);
+    };
+  };
+
+  render();
+}
+
+// =========================================================================
+// Game B: 🗺️ 環島小導遊（16:9 海岸導遊橫幅＋3 漸進線索＋分齡 4/6 卡＋零懲罰排除）
+// =========================================================================
+function openLandmarksGuideGame(onDone) {
+  const all = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
+  if (all.length < 4) return;
+  const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  const pass = ensureLandmarksPassport();
+  const buddyPool = getSkyBuddyPool();
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
+
+  const deck = all.slice().sort(() => Math.random() - 0.5).slice(0, 6);
+  let idx = 0;
+  let maxClue = 1;
+  let activeClue = 1;
+  let solved = false;
+  let eliminated = new Set();
+  let feedback = "";
+  let roundMeta = null;
+
+  const prepRound = () => {
+    const target = deck[idx];
+    roundMeta = buildGradedDetectiveChoices(all, target, "region", (c, t) => c.nature === t.nature);
+    maxClue = 1;
+    activeClue = 1;
+    solved = false;
+    eliminated = new Set();
+    feedback = "";
+  };
+  prepRound();
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-3";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    ov.remove();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const render = () => {
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const target = deck[idx];
+    if (!target) {
+      ov.innerHTML = `
+        <div class="w-[94vw] max-w-[420px] rounded-3xl border-4 border-teal-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="text-5xl">🗺️🎉</div>
+          <div class="text-lg font-black text-teal-900">環島小導遊任務大成功！</div>
+          <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(buddy.name)} 幫你頒發「台灣環島導遊金牌」囉！</div>
+          <button id="btn-guide-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white text-sm font-black">回到台灣地標圖鑑</button>
+        </div>
+      `;
+      ov.querySelector("#btn-guide-finish").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const choices = roundMeta.choices;
+    const gridCls = roundMeta.totalCount <= 4 ? "grid-cols-2" : "grid-cols-3";
+    const imgSizeCls = roundMeta.totalCount <= 4 ? "w-20 h-20" : "w-14 h-14 sm:w-16 sm:h-16";
+    const clueText = (target.clues && target.clues[activeClue - 1]) || target.story;
+    const nearbyFood = foods.find(f => f.id === target.nearbyFoodId) || null;
+
+    ov.innerHTML = `
+      <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-sky-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-sky-500 to-teal-500 text-white text-xs sm:text-sm font-black shadow-xs">🗺️ 環島小導遊・${idx + 1}/${deck.length}</span>
+          <div class="flex items-center gap-1.5">
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, false)}
+            <button id="btn-guide-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+
+        <!-- 16:9 海岸山谷導遊橫幅 -->
+        <div class="relative w-full h-[138px] sm:h-[154px] rounded-2xl overflow-hidden border-2 border-sky-200 shadow-inner bg-sky-50 select-none">
+          <img src="./assets/images/pokedex6/landmarks_guide_bg.webp?v=6.18.0" alt="台灣海岸環島風景" class="w-full h-full object-cover object-center" />
+          <div class="absolute bottom-2 left-2 flex items-center gap-1.5 bg-white/90 border border-sky-200 rounded-full px-2 py-1 shadow-sm">
+            <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full object-cover border ${buddy.ring || "border-amber-400"}" />
+            <span class="text-[11px] font-black text-sky-950">${escapeHtmlSafe(buddy.name)} 導遊帶路中！</span>
+          </div>
+        </div>
+
+        <!-- 3 步驟線索切換 -->
+        <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1">
+              ${[1, 2, 3].map(n => {
+                const locked = n > maxClue && !solved;
+                const isAct = n === activeClue;
+                return `<button type="button" data-guide-clue="${n}" ${locked ? "disabled" : ""} class="guide-clue-btn px-2 py-0.5 rounded-full text-[10.5px] font-black border ${isAct ? "bg-sky-600 text-white border-sky-700" : (locked ? "bg-stone-100 text-stone-400 border-stone-200" : "bg-white text-sky-800 border-sky-300")}">線索 ${n}</button>`;
+              }).join("")}
+            </div>
+            <div class="flex items-center gap-1">
+              ${maxClue < 3 && !solved ? `<button id="btn-guide-more" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10.5px] font-black">+ 看下一條</button>` : ""}
+              <button id="btn-guide-say" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-sky-300 text-sky-800 text-[10.5px] font-black">🔊 唸</button>
+            </div>
+          </div>
+          <div class="text-xs font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(clueText)}</div>
+        </div>
+
+        ${feedback ? `
+          <div class="p-2.5 rounded-2xl ${solved ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-amber-50 border-amber-300 text-amber-950"} border-2 text-xs font-black space-y-2">
+            <div>${escapeHtmlSafe(feedback)}</div>
+            ${solved ? `
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btn-guide-zoom" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-emerald-900 text-[11px] font-black">🔍 放大看故事</button>
+                ${nearbyFood ? `<button id="btn-guide-food" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black">🍽️ 順道吃：${escapeHtmlSafe(nearbyFood.zh)}</button>` : ""}
+                <button id="btn-guide-next" type="button" class="sanrio-btn ml-auto px-3 py-1 rounded-full bg-gradient-to-r from-sky-500 to-teal-500 text-white text-xs font-black">下一題 ➡️</button>
+              </div>
+            ` : ""}
+          </div>
+        ` : ""}
+
+        <!-- 候選地標卡（分齡 4 / 6 張） -->
+        <div class="grid ${gridCls} gap-2">
+          ${choices.map(c => {
+            const isElim = eliminated.has(c.id);
+            const isWin = solved && c.id === target.id;
+            return `<button type="button" data-guide-pick="${escapeHtmlSafe(c.id)}" ${solved || isElim ? "disabled" : ""} class="guide-pick-btn sanrio-btn p-2 rounded-2xl border-2 ${isWin ? "bg-emerald-50 border-emerald-500 ring-2 ring-emerald-300" : (isElim ? "bg-stone-100 border-stone-200 opacity-45" : "bg-white border-amber-200 hover:border-sky-400")} flex flex-col items-center text-center gap-1">
+              <div class="${imgSizeCls} rounded-xl overflow-hidden bg-[#FFFDF7] flex items-center justify-center">
+                <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" />
+              </div>
+              <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(c.zh)}</div>
+              <div class="text-[9.5px] font-bold text-stone-500 leading-tight">${escapeHtmlSafe(c.locationShort)}</div>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>
+    `;
+
+    ov.querySelector("#btn-guide-close").onclick = () => { SFX.click(); closeGame(); };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, false);
+
+    ov.querySelectorAll(".guide-clue-btn").forEach(b => {
+      b.onclick = () => {
+        const n = Number(b.getAttribute("data-guide-clue"));
+        if (n <= maxClue || solved) { SFX.click(); activeClue = n; render(); }
+      };
+    });
+    const moreBtn = ov.querySelector("#btn-guide-more");
+    if (moreBtn) moreBtn.onclick = () => { SFX.click(); maxClue = Math.min(3, maxClue + 1); activeClue = maxClue; render(); };
+
+    const sayBtn = ov.querySelector("#btn-guide-say");
+    if (sayBtn) sayBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(clueText, "zh-TW", 0.92); };
+
+    ov.querySelectorAll(".guide-pick-btn").forEach(b => {
+      b.onclick = () => {
+        if (solved) return;
+        const pid = b.getAttribute("data-guide-pick");
+        if (!pid) return;
+        if (pid === target.id) {
+          if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+          if (typeof confetti === "function") confetti({ particleCount: 28, spread: 55, origin: { y: 0.5 } });
+          solved = true;
+          maxClue = 3;
+          if (!pass.seen.includes(target.id)) { pass.seen.push(target.id); saveState(); }
+          feedback = `🎉 ${buddy.name}：${target.caseSolved}`;
+        } else {
+          SFX.click();
+          eliminated.add(pid);
+          if (maxClue < 3) { maxClue += 1; activeClue = maxClue; }
+          feedback = `🔍 ${buddy.name}：差一點點～已幫你畫掉這個選項，再看一條新線索試試看喔！`;
+        }
+        render();
+      };
+    });
+
+    const zoomBtn = ov.querySelector("#btn-guide-zoom");
+    if (zoomBtn) zoomBtn.onclick = () => {
+      SFX.click();
+      openPokedexQuickZoomModal({
+        image: target.image, zh: target.zh, en: target.en,
+        badgeHtml: `<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-black">📍 ${escapeHtmlSafe(target.locationFull)}</span>`,
+        story: resolveHeroStoryText(target.story),
+        ruleLabel: "🧭 自然與人文小筆記", ruleText: target.natureExplain,
+        unlocked: true, accentBorder: "border-sky-300", btnGrad: "from-sky-500 to-teal-500"
+      });
+    };
+    const foodBtn = ov.querySelector("#btn-guide-food");
+    if (foodBtn && nearbyFood) foodBtn.onclick = () => {
+      SFX.click();
+      ov.style.display = "none";
+      openTaiwanFoodModal(nearbyFood.id, "all", () => { ov.style.display = "flex"; });
+    };
+    const nextBtn = ov.querySelector("#btn-guide-next");
+    if (nextBtn) nextBtn.onclick = () => {
+      SFX.click();
+      idx += 1;
+      if (idx < deck.length) prepRound();
+      render();
+    };
+  };
+
+  render();
+}
+
+// =========================================================================
+// Game C: 🧳 小夥伴環島明信片（自動偵測 Vol.1 美食護照觸發隱藏 ⭐ 地標＋美食雙制霸！）
+// =========================================================================
+function openLandmarksPostcardGame(onDone) {
+  const all = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
+  if (!all.length) return;
+  const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  const fPass = ensureTwFoodPassport();
+  const lPass = ensureLandmarksPassport();
+  const buddyPool = getSkyBuddyPool();
+
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
+  // 優先挑選已認識的地標，若還沒認識則從第一張開始
+  let lmIdx = Math.max(0, all.findIndex(x => lPass.seen.includes(x.id)));
+  const STAMPS = [
+    { id: "train", icon: "🚂", label: "環島火車章", border: "border-rose-400 text-rose-700 bg-rose-50" },
+    { id: "light", icon: "🗼", label: "台灣燈塔章", border: "border-sky-400 text-sky-700 bg-sky-50" },
+    { id: "food",  icon: "🍱", label: "美食旅行章", border: "border-amber-400 text-amber-800 bg-amber-50" }
+  ];
+  let stampIdx = 0;
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-3";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    ov.remove();
+    if (typeof onDone === "function") onDone();
+  };
+
+  const render = () => {
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const card = all[lmIdx % all.length];
+    const st = STAMPS[stampIdx % STAMPS.length];
+    const nearbyFood = foods.find(f => f.id === card.nearbyFoodId) || null;
+    const isDualMaster = !!(nearbyFood && fPass.eaten.includes(nearbyFood.id));
+
+    ov.innerHTML = `
+      <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-pink-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-xs">🧳 小夥伴環島明信片</span>
+          <div class="flex items-center gap-1.5">
+            ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, false)}
+            <button id="btn-pc-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+
+        <!-- 明信片成品預覽 -->
+        <div class="relative p-3 rounded-2xl bg-gradient-to-br from-[#FFFDF7] via-amber-50/50 to-rose-50/50 border-4 border-dashed border-amber-300 shadow-md space-y-2">
+          ${isDualMaster ? `
+            <div class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 border border-amber-500 text-amber-950 text-[11px] font-black text-center shadow-xs">
+              ⭐ 地標＋美食雙制霸！你也在第 1 冊吃過「${escapeHtmlSafe(nearbyFood.zh)}」囉！
+            </div>
+          ` : ""}
+          <div class="relative rounded-xl overflow-hidden border-2 border-amber-200 bg-white">
+            <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full max-h-[220px] object-contain mx-auto bg-[#FFFDF7]" />
+            <!-- 右上角紀念郵戳 -->
+            <div class="absolute top-2 right-2 w-14 h-14 rounded-full border-2 border-dashed ${st.border} flex flex-col items-center justify-center rotate-12 shadow-sm bg-white/90">
+              <span class="text-lg leading-none">${st.icon}</span>
+              <span class="text-[8.5px] font-black leading-tight mt-0.5">${escapeHtmlSafe(st.label.slice(0, 4))}</span>
+            </div>
+            <!-- 左下角小夥伴留影 -->
+            <div class="absolute bottom-2 left-2 flex items-center gap-1.5 bg-white/95 border-2 ${buddy.ring || "border-amber-400"} rounded-full pr-2.5 pl-1 py-0.5 shadow-md">
+              <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-8 h-8 rounded-full object-cover" />
+              <div class="text-left leading-tight">
+                <div class="text-[10px] font-black text-stone-800">${escapeHtmlSafe(buddy.name)} 寄自</div>
+                <div class="text-[9.5px] font-bold text-rose-700">${escapeHtmlSafe(card.locationFull)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div class="min-w-0">
+              <div class="text-sm font-black text-stone-800">Greetings from ${escapeHtmlSafe(card.en)}!</div>
+              <div class="text-[11px] font-bold text-stone-600 leading-snug mt-0.5">${escapeHtmlSafe(card.phraseEn)}</div>
+              <div class="text-[10.5px] font-bold text-rose-700">${escapeHtmlSafe(card.phraseZh)}</div>
+            </div>
+            <button id="btn-pc-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black shadow-xs">🔊 朗讀</button>
+          </div>
+        </div>
+
+        <!-- 選景點＋選郵戳 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-pc-prev-lm" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border-2 border-amber-200 text-xs font-black text-stone-700">⬅️ 換景點</button>
+            <div class="text-xs font-black text-stone-700 truncate">${escapeHtmlSafe(card.zh)} (${lmIdx + 1}/${all.length})</div>
+            <button id="btn-pc-next-lm" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border-2 border-amber-200 text-xs font-black text-stone-700">換景點 ➡️</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${STAMPS.map((s, i) => `<button type="button" data-pc-stamp="${i}" class="pc-stamp-btn sanrio-btn py-1.5 px-1 rounded-xl border-2 text-[11px] font-black ${i === stampIdx ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-stone-700"}">${s.icon} ${s.label}</button>`).join("")}
+          </div>
+          <button id="btn-pc-celebrate" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 text-white text-xs font-black shadow-sm">📮 蓋上紀念郵戳寄出明信片！</button>
+        </div>
+      </div>
+    `;
+
+    ov.querySelector("#btn-pc-close").onclick = () => { SFX.click(); closeGame(); };
+    bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, false);
+    ov.querySelector("#btn-pc-say").onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(`Greetings from ${card.en}! ${card.phraseEn}`, "en-US", 0.9);
+    };
+    ov.querySelector("#btn-pc-prev-lm").onclick = () => { SFX.click(); lmIdx = (lmIdx - 1 + all.length) % all.length; render(); };
+    ov.querySelector("#btn-pc-next-lm").onclick = () => { SFX.click(); lmIdx = (lmIdx + 1) % all.length; render(); };
+    ov.querySelectorAll(".pc-stamp-btn").forEach(b => {
+      b.onclick = () => { SFX.click(); stampIdx = Number(b.getAttribute("data-pc-stamp")) || 0; render(); };
+    });
+    ov.querySelector("#btn-pc-celebrate").onclick = () => {
+      if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+      if (!lPass.seen.includes(card.id)) { lPass.seen.push(card.id); saveState(); }
+      if (typeof confetti === "function") confetti({ particleCount: isDualMaster ? 45 : 24, spread: 60, origin: { y: 0.45 } });
+    };
   };
 
   render();
