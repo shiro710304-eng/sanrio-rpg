@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-布丁狗＆帕恰狗的知識大冒險｜一鍵專案健康與素材完整性檢核腳本 (v6.18.0)
+布丁狗＆帕恰狗的知識大冒險｜一鍵專案健康與素材完整性檢核腳本 (v6.18.1)
 使用方式：
   1. 放於專案根目錄（與 index.html 同層）
   2. 執行：python3 check_assets_integrity.py
@@ -106,7 +106,7 @@ def check_pokedex_images():
         "assets/images/pokedex4/hab_4_boat.webp",
         "assets/images/pokedex4/animal_detective_bg.webp",
         "assets/images/pokedex4/detective_magnifier.webp",
-        "assets/images/pokedex5/sky_altitude_bg.webp",
+        "assets/images/pokedex5/sky_delivery_bg.webp",
         "assets/images/pokedex5/sky_telescope_bg.webp",
         "assets/images/pokedex5/sky_mini_telescope.webp",
         "assets/images/pokedex6/landmarks_monopoly_bg.webp",

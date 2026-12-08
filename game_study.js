@@ -14195,9 +14195,9 @@ function openLandmarksMonopolyGame(onDone) {
   });
 
   const ISLAND_COORDS = {
-    tw_lm_22: { x: 20, y: 56, label: "澎湖七美" },
-    tw_lm_23: { x: 18, y: 21, label: "金門" },
-    tw_lm_24: { x: 84, y: 81, label: "蘭嶼" }
+    tw_lm_22: { x: 16, y: 59, label: "澎湖七美" },
+    tw_lm_23: { x: 19, y: 14, label: "金門" },
+    tw_lm_24: { x: 69, y: 88, label: "蘭嶼" }
   };
 
   let curPos = 0; // 0..11
@@ -14245,8 +14245,8 @@ function openLandmarksMonopolyGame(onDone) {
         </div>
 
         <!-- 4:5 真實比例台灣手繪底圖＋12 站圓點＋小夥伴棋子 -->
-        <div class="relative w-full aspect-[4/5] max-h-[45dvh] mx-auto rounded-2xl overflow-hidden border-2 border-amber-200 shadow-inner bg-sky-50 select-none">
-          <img src="./assets/images/pokedex6/landmarks_monopoly_bg.webp?v=6.18.0" alt="台灣環島手繪地圖" class="w-full h-full object-cover object-center" />
+        <div class="relative w-full max-w-[320px] aspect-[4/5] mx-auto rounded-2xl overflow-hidden border-2 border-amber-200 shadow-inner bg-sky-50 select-none">
+          <img src="./assets/images/pokedex6/landmarks_monopoly_bg.webp?v=6.18.0" alt="台灣環島手繪地圖" class="block w-full h-full object-fill" />
           ${board.map((s, i) => {
             const isHere = i === curPos && !customCoord;
             const isVis = visitedSlots.has(i);
