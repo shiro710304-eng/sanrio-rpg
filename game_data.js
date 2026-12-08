@@ -1315,6 +1315,7 @@ const ACHIEVEMENTS = [
   { id: "a60", cat: "挑戰模式", tier: "silver", reward: 250, icon: "🎟️", title: "生活獎勵達成", desc: "使用星星兌換 1 張親子現實獎勵券", check: s => (((s.redeemedVouchers || []).length) >= 1) },
   { id: "a61", cat: "戰鬥技巧", tier: "diamond", reward: 1000, icon: "📚", title: "千二學海大師", desc: "累計答對 1,200 題題目", check: s => ((s.totalCorrect || 0) >= 1200) },
   { id: "a62", cat: "戰鬥技巧", tier: "diamond", reward: 1200, icon: "👑", title: "千五題傳說賢者", desc: "累計答對 1,500 題題目", check: s => ((s.totalCorrect || 0) >= 1500) },
+  // 註：a63 為早期保留空號（連同 a35b 全站維持 120 項成就）
   // === v3.7 擴充：冒險通關 (+6 -> 24) ===
   { id: "a64", cat: "冒險通關", tier: "gold", reward: 400, icon: "🌌", title: "星穹魔導王", desc: "勇者等級達到 Lv.60", check: s => (s.level || 1) >= 60 },
   { id: "a65", cat: "冒險通關", tier: "gold", reward: 500, icon: "🌈", title: "彩虹創世賢者", desc: "勇者等級達到 Lv.80", check: s => (s.level || 1) >= 80 },
@@ -1369,8 +1370,8 @@ const ACHIEVEMENTS = [
   { id: "a108", cat: "寵物小屋", tier: "silver", reward: 200, icon: "👗", title: "榮譽時尚達人", desc: "獲得任意 1 套榮譽通行證限定造型", check: s => (s.ownedHonorItems || []).length >= 1 },
 
   // === v3.7 擴充：習慣複習 (+6 -> 16) ===
-  { id: "a109", cat: "習慣複習", tier: "silver", reward: 200, icon: "📅", title: "雙週堅持之星", desc: "累積完成每日打卡印章達 14 天", check: s => ((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 14 },
-  { id: "a110", cat: "習慣複習", tier: "gold", reward: 400, icon: "🗓️", title: "滿月自律勇者", desc: "累積完成每日打卡印章達 30 天", check: s => ((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 30 },
+  { id: "a109", cat: "習慣複習", tier: "silver", reward: 200, icon: "📅", title: "三週習慣養成家", desc: "累積完成每日打卡印章達 21 天", check: s => ((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 21 },
+  { id: "a110", cat: "習慣複習", tier: "gold", reward: 400, icon: "🗓️", title: "四十五天自律勇者", desc: "累積完成每日打卡印章達 45 天", check: s => ((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 45 },
   { id: "a111", cat: "習慣複習", tier: "diamond", reward: 800, icon: "🏅", title: "雙月學習傳奇", desc: "累積完成每日打卡印章達 60 天", check: s => ((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 60 },
   { id: "a112", cat: "習慣複習", tier: "bronze", reward: 150, icon: "📜", title: "首次每週大委託", desc: "完成並領取 1 項每週大委託獎勵", check: s => (s.weeklyQuestsDone || 0) >= 1 },
   { id: "a113", cat: "習慣複習", tier: "silver", reward: 300, icon: "🏆", title: "週委託常勝軍", desc: "累計完成並領取 4 項以上每週大委託", check: s => (s.weeklyQuestsDone || 0) >= 4 },
@@ -1382,7 +1383,7 @@ const ACHIEVEMENTS = [
   { id: "a117", cat: "挑戰模式", tier: "bronze", reward: 150, icon: "📸", title: "AI 副本初體驗", desc: "通關任意 1 次 AI 拍照專屬考卷副本", check: s => (s.dungeons || []).some(d => d && d.cleared) },
   { id: "a118", cat: "挑戰模式", tier: "silver", reward: 300, icon: "🗺️", title: "副本征服專家", desc: "累計通關 AI 專屬副本達 5 次以上", check: s => (s.dungeons || []).reduce((acc, d) => acc + ((d && d.plays) ? d.plays : 0), 0) >= 5 },
   { id: "a119", cat: "挑戰模式", tier: "gold", reward: 400, icon: "🗼", title: "星光塔三十層", desc: "在星光無限塔突破第 30 層", check: s => (s.bestTowerFloor || 0) >= 30 },
-  { id: "a120", cat: "挑戰模式", tier: "diamond", reward: 800, icon: "🌌", title: "星光塔五十層傳說", desc: "在星光無限塔突破第 50 層", check: s => (s.bestTowerFloor || 0) >= 50 }
+  { id: "a120", cat: "挑戰模式", tier: "diamond", reward: 800, icon: "🌌", title: "星光塔四十層賢者", desc: "在星光無限塔突破第 40 層", check: s => (s.bestTowerFloor || 0) >= 40 }
 ];
 
 // --- HERO_EQUIP_ANCHORS ---
@@ -1866,6 +1867,8 @@ const defaultState = {
   costumePassport: { worn: [], wish: [], secretClicks: [] },
   plantPassport: { seen: [], wish: [], secretClicks: [] },
   animalPassport: { seen: [], wish: [], secretClicks: [], badges: [] },
+  twFoodPassport: { eaten: [], want: [] },
+  towerSavedRun: null,
   heroWeaponMode: { purin: "held", pochacco: "held", cinnamon: "held" }
 };
 

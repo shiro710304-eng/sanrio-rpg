@@ -12344,161 +12344,323 @@ function openAnimalHabitatGame(onBack = null) {
   render();
 }
 
-// 玩法 4：🔍 保育小偵探：誰來過花園？（漸進線索＋免費放大鏡＋破案蓋章＋動物自首小劇場）
+// 共用分齡候選抽題器：1–2 年級 4 隻（2×2），3–6 年級 6 隻（3×2），依年級提高同棲地／同分區干擾比例
+function pickDetectiveGradeNum() {
+  try {
+    const raw = (typeof CLOUD_GRADE !== "undefined" ? CLOUD_GRADE : (state && state.grade)) || "G4";
+    const m = String(raw).match(/(\d+)/);
+    const n = m ? parseInt(m[1], 10) : 4;
+    return (n >= 1 && n <= 6) ? n : 4;
+  } catch (_) {
+    return 4;
+  }
+}
+
+function buildGradedDetectiveChoices(allItems, target, groupKey, extraMatchFn) {
+  const grade = pickDetectiveGradeNum();
+  const totalCount = grade <= 2 ? 4 : 6; // 1–2 年級 4 隻 (2×2)，3–6 年級 6 隻 (3×2)
+  const needOthers = totalCount - 1;
+  const sameTarget = grade === 1 ? 0 : (grade === 2 ? 1 : (grade <= 4 ? 2 : 3));
+
+  const others = allItems.filter(x => x.id !== target.id);
+  const samePool = others.filter(x =>
+    (groupKey && x[groupKey] === target[groupKey]) ||
+    (grade >= 5 && typeof extraMatchFn === "function" && extraMatchFn(x, target))
+  ).sort(() => Math.random() - 0.5);
+  const diffPool = others.filter(x => !samePool.some(s => s.id === x.id)).sort(() => Math.random() - 0.5);
+
+  const picked = [];
+  const takeFrom = (arr, limit) => {
+    for (let i = 0; i < arr.length && picked.length < needOthers && i < limit; i++) {
+      if (!picked.some(p => p.id === arr[i].id)) picked.push(arr[i]);
+    }
+  };
+  if (sameTarget > 0) takeFrom(samePool, sameTarget);
+  takeFrom(diffPool, needOthers - picked.length);
+  takeFrom(samePool, needOthers);
+
+  return {
+    grade,
+    totalCount,
+    choices: [target, ...picked.slice(0, needOthers)].sort(() => Math.random() - 0.5)
+  };
+}
+
+// 玩法 4：🔍 保育小偵探：誰來過花園？（橫幅三站搜證小徑＋全身隊長拿放大鏡＋頁籤顯眼線索＋分齡 4/6 隻同棲地干擾＋刪去法）
 function openAnimalDetectiveGame(onBack = null) {
   const allAni = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
-  if (allAni.length < 3) return;
+  if (allAni.length < 6) return;
   const pass = ensureAnimalPassport();
 
-  let pool = [...allAni].sort(() => Math.random() - 0.5);
+  const buildDeck = () => [...allAni].sort(() => Math.random() - 0.5).slice(0, 5);
+  let deck = buildDeck();
+  const buddyPool = (typeof getSkyBuddyPool === "function") ? getSkyBuddyPool() : [
+    { id: "purin", name: "布丁狗", img: ASSETS.avatarPurin || ASSETS.purin, fullImg: ASSETS.purin }
+  ];
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
   let idx = 0;
-  let solvedCases = 0;
-  let usedMagnifier = false;
-  let solvedCurrent = false;
-  let hintBubble = "";
-  let choices = [];
+  let maxClue = 1;
+  let activeClue = 1;
+  let solved = false;
+  let wrongIds = new Set();
+  let feedback = "";
+  let roundMeta = null;
+
+  const STEP_META = [
+    { step: 1, label: "① 現場痕跡", left: 18 },
+    { step: 2, label: "② 習性體型", left: 50 },
+    { step: 3, label: "③ 放大鏡特寫", left: 78 }
+  ];
 
   const setupRound = () => {
-    if (idx >= pool.length) {
-      pool = [...allAni].sort(() => Math.random() - 0.5);
-      idx = 0;
-    }
-    const target = pool[idx];
-    const others = allAni.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 2);
-    choices = [target, ...others].sort(() => Math.random() - 0.5);
-    usedMagnifier = false;
-    solvedCurrent = false;
-    hintBubble = "";
+    const target = deck[idx];
+    roundMeta = buildGradedDetectiveChoices(
+      allAni,
+      target,
+      "habitat",
+      (a, b) => a.isNocturnal === b.isNocturnal || a.sizeTier === b.sizeTier
+    );
+    maxClue = 1;
+    activeClue = 1;
+    solved = false;
+    wrongIds = new Set();
+    feedback = "";
   };
 
-  const renderCase = () => {
-    const target = pool[idx];
-    const clues = Array.isArray(target.clues) ? target.clues : [target.story];
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
+  document.body.appendChild(ov);
 
-    showModal("🔍 保育小偵探：誰來過花園？", `
-      <div class="space-y-2.5">
-        <div class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-[#FFFDF7] to-lime-50 border-2 border-amber-300 space-y-2 shadow-2xs">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-black text-amber-950">🌿 現場線索便條紙（第 ${solvedCases + (solvedCurrent ? 0 : 1)} 件委託）</span>
-            <button id="btn-det-read-clues" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-500 text-white text-[11px] font-black whitespace-nowrap">🔊 唸線索給我聽</button>
+  const closeGame = () => {
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    ov.remove();
+    if (typeof onBack === "function") onBack();
+  };
+
+  const render = () => {
+    if (idx >= deck.length) {
+      if (!pass.badges.includes("detective_star")) { pass.badges.push("detective_star"); saveState(); }
+      if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.65 } });
+      const buddy = buddyPool[buddyIdx % buddyPool.length];
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-amber-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="flex justify-center">
+            <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
           </div>
-          <div class="space-y-1.5 text-xs font-bold text-stone-700 leading-relaxed">
-            <div class="p-2 rounded-xl bg-white/90 border border-amber-200"><span class="font-black text-amber-700">線索 ①：</span>${escapeHtmlSafe(clues[0] || "")}</div>
-            ${clues[1] ? `<div class="p-2 rounded-xl bg-white/90 border border-amber-200"><span class="font-black text-amber-700">線索 ②：</span>${escapeHtmlSafe(clues[1])}</div>` : ""}
-            ${usedMagnifier && clues[2] ? `
-              <div class="p-2 rounded-xl bg-gradient-to-r from-yellow-100 to-amber-100 border-2 border-amber-400 text-amber-950">
-                <span class="font-black">🔎 線索 ③：</span>${escapeHtmlSafe(clues[2])}
-              </div>` : ""}
+          <div class="text-xl font-black text-amber-950">🏆 保育小偵探 5 案全破！</div>
+          <p class="text-sm font-bold text-stone-700 leading-relaxed">太厲害了！你和${escapeHtmlSafe(buddy.name)}拿著放大鏡沿著花園小徑抽絲剝繭，成功找出 5 位神秘台灣小動物囉！</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button id="btn-det-again" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-sm shadow-sm">🔍 再挑戰 5 件新委託</button>
+            <button id="btn-det-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white border-2 border-amber-200 text-amber-950 font-black text-sm">📚 回到動物圖鑑</button>
           </div>
-          ${(!usedMagnifier && !solvedCurrent && clues[2]) ? `
-            <button id="btn-det-magnifier" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-500 hover:to-yellow-500 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs">
-              🔎 拿出放大鏡（再看第 3 條關鍵線索）
-            </button>` : ""}
+        </div>`;
+      ov.querySelector("#btn-det-again").onclick = () => {
+        SFX.click();
+        deck = buildDeck(); idx = 0; setupRound(); render();
+      };
+      ov.querySelector("#btn-det-done").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const target = deck[idx];
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const clues = Array.isArray(target.clues) ? target.clues : [target.story];
+    const currentClueText = clues[activeClue - 1] || clues[0] || "";
+    const actorLeft = solved ? 72 : (STEP_META[activeClue - 1] ? STEP_META[activeClue - 1].left : 18);
+    const gridCls = roundMeta.totalCount <= 4 ? "grid-cols-2" : "grid-cols-3";
+    const imgSizeCls = roundMeta.totalCount <= 4 ? "w-20 h-20" : "w-14 h-14 sm:w-16 sm:h-16";
+
+    ov.innerHTML = `
+      <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-amber-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs sm:text-sm font-black shadow-xs">🔍 保育小偵探・${idx + 1}/${deck.length}</span>
+          <div class="flex items-center gap-1.5">
+            ${buddyPool.length > 1 ? `<button id="btn-det-swap" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            <button id="btn-det-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
+          </div>
         </div>
 
-        ${hintBubble && !solvedCurrent ? `
-          <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 text-xs font-bold text-sky-950 leading-relaxed">
-            ${escapeHtmlSafe(hintBubble)}
-          </div>` : ""}
+        <div class="relative w-full h-[142px] sm:h-[158px] rounded-2xl overflow-hidden border-2 border-amber-200 shadow-inner bg-emerald-50 select-none">
+          <img src="./assets/images/pokedex4/animal_detective_bg.webp?v=6.16.8" alt="花園搜證小徑" class="w-full h-full object-cover object-center" />
+          ${STEP_META.map(st => {
+            const isUnlocked = st.step <= maxClue;
+            const isNext = !solved && st.step === maxClue + 1;
+            const isCurrent = st.step === activeClue && !solved;
+            return `
+              <button type="button" data-det-step="${st.step}" ${!isUnlocked && !isNext ? "disabled" : ""}
+                class="det-step-dot absolute top-2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[11px] font-black transition-all shadow-sm border ${isCurrent ? "bg-amber-400 text-amber-950 border-white scale-105 ring-2 ring-amber-200" : isUnlocked ? "text-emerald-950 border-emerald-300 cursor-pointer" : isNext ? "bg-amber-100 text-amber-950 border-amber-400 animate-pulse cursor-pointer" : "text-stone-500 border-stone-300 opacity-75"}"
+                style="left:${st.left}%;${(!isCurrent && !isNext) ? " background: rgba(255, 253, 247, 0.92);" : ""}">
+                ${isUnlocked ? `✓ ${st.step}` : isNext ? `🔍 ${st.step}` : `🔒 ${st.step}`}
+              </button>`;
+          }).join("")}
 
-        ${solvedCurrent ? `
-          <div class="relative p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 via-[#FFFDF7] to-amber-50 border-2 border-emerald-400 space-y-2.5">
-            <div class="ani-detective-stamp absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-lg bg-rose-500 text-white text-xs font-black border-2 border-white shadow-md">🔍 破案成功！</div>
-            <div class="flex items-center gap-3">
-              <div class="w-20 h-20 rounded-2xl bg-[#FFFDF7] border-2 border-emerald-300 overflow-hidden shrink-0 flex items-center justify-center">
-                <img src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain ani-fx-bounce" />
-              </div>
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="text-base font-black text-emerald-950">${escapeHtmlSafe(target.zh)}</div>
-                <div>${renderAnimalSizeBadgeHtml(target)}</div>
-                <button id="btn-det-read-solved" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-black">🔊 聽牠說什麼</button>
-              </div>
+          <div id="det-buddy-actor" class="absolute bottom-2 flex items-end pointer-events-none" style="left: ${actorLeft}%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);">
+            <div class="relative">
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-[68px] sm:h-[76px] w-auto object-contain drop-shadow-md sky-buddy-idle" />
+              <img src="./assets/images/pokedex4/detective_magnifier.webp?v=6.16.8" alt="放大鏡" class="w-9 h-9 object-contain absolute -right-3 bottom-3 drop-shadow-sm" />
             </div>
-            <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-stone-800 leading-relaxed">
-              ${escapeHtmlSafe(target.tapIcon || "✨")}「${escapeHtmlSafe(target.caseSolved || target.tapText)}」
+          </div>
+
+          ${solved ? `
+            <button id="btn-det-zoom-stage" type="button" title="點我看大圖與完整故事" class="cursor-pointer sky-parcel-pop absolute right-3 bottom-3 w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg p-0.5 flex items-center justify-center active:scale-95 transition-transform">
+              <img src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" />
+              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-amber-300 text-[9px] flex items-center justify-center">🔍</span>
+            </button>
+          ` : `
+            <div class="absolute right-3 bottom-3 w-11 h-11 rounded-full border-2 border-amber-200/90 flex items-center justify-center text-lg shadow-sm pointer-events-none" style="background: rgba(255, 253, 247, 0.88);">❓</div>
+          `}
+        </div>
+
+        ${solved ? `
+          <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-black text-emerald-900">🎉 破案成功！就是「${escapeHtmlSafe(target.zh)}」${maxClue === 1 ? "（🌟 神探直覺！）" : ""}</span>
+              <button id="btn-det-say-solved" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-black">🔊 聽牠說</button>
             </div>
-            ${solvedCases >= 5 && solvedCases % 5 === 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-center text-[11px] font-black text-amber-900">🌟 小偵探今天已經破了 ${solvedCases} 件案子！放大鏡跟眼睛都該休息一下囉～</div>` : ""}
-            <button id="btn-det-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-black shadow-sm">✨ 接下一件偵探委託</button>
+            <p class="text-sm font-bold text-emerald-950 leading-relaxed">${escapeHtmlSafe(target.caseSolved)}</p>
+            <div class="flex gap-2">
+              <button id="btn-det-zoom-story" type="button" class="sanrio-btn flex-1 py-2 rounded-xl bg-white border-2 border-emerald-300 text-emerald-900 text-xs font-black">🔍 看大圖與完整故事</button>
+              <button id="btn-det-next" type="button" class="sanrio-btn flex-1 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-black shadow-xs">${idx + 1 < deck.length ? "下一件委託 ➜" : "🏆 領取小偵探徽章"}</button>
+            </div>
           </div>
         ` : `
-          <div class="space-y-1.5">
-            <div class="text-xs font-black text-stone-600 text-center">👇 點點看，你覺得是哪一位神祕訪客來過？</div>
-            <div class="grid grid-cols-3 gap-2">
-              ${choices.map(c => `
-                <button type="button" data-det-pick="${escapeHtmlSafe(c.id)}" class="det-pick-btn sanrio-btn p-2 rounded-2xl bg-[#FFFDF7] hover:bg-amber-50 border-2 border-amber-200 flex flex-col items-center text-center gap-1 shadow-2xs">
-                  <div class="w-20 h-20 rounded-xl bg-white overflow-hidden flex items-center justify-center">
-                    <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" />
-                  </div>
-                  <div class="text-[11.5px] font-black text-stone-800 leading-tight">${escapeHtmlSafe(c.zh)}</div>
-                </button>`).join("")}
+          <div class="p-2.5 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1">
+                ${STEP_META.map(st => {
+                  const unlocked = st.step <= maxClue;
+                  const active = st.step === activeClue;
+                  return `
+                    <button type="button" data-det-tab="${st.step}" ${!unlocked ? "disabled" : ""}
+                      class="det-clue-tab px-2.5 py-1 rounded-full text-[11px] font-black transition-all ${active ? "bg-amber-500 text-white shadow-xs" : unlocked ? "bg-white text-amber-950 border border-amber-300" : "bg-amber-100/60 text-stone-400 border border-amber-200/60"}">
+                      ${unlocked ? st.label : `🔒 線索 ${st.step}`}
+                    </button>`;
+                }).join("")}
+              </div>
+              <button id="btn-det-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-400 text-amber-950 text-[11px] font-black shadow-2xs">🔊 唸線索</button>
             </div>
+
+            <div class="p-3 rounded-xl bg-white border-l-4 border-amber-500 shadow-2xs">
+              <div class="text-[15px] sm:text-base font-black text-stone-900 leading-relaxed">${escapeHtmlSafe(currentClueText)}</div>
+            </div>
+
+            ${feedback ? `<div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-900">${escapeHtmlSafe(feedback)}</div>` : ""}
+
+            ${maxClue < 3 ? `
+              <button id="btn-det-more" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 text-xs sm:text-sm font-black shadow-xs">
+                ${maxClue === 1 ? "🐾 往前走！尋找第 2 條線索（習性體型）" : "🔎 拿出放大鏡！照亮第 3 條關鍵線索"}
+              </button>
+            ` : ""}
           </div>
         `}
-      </div>
-    `, false, {
-      closeLabel: "← 回圖鑑",
-      onClose: () => {
-        if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
-        if (typeof onBack === "function") onBack();
-        else closeModal(true);
-      }
+
+        <div class="grid ${gridCls} gap-2">
+          ${roundMeta.choices.map(c => {
+            const isElim = wrongIds.has(c.id);
+            const isWin = solved && c.id === target.id;
+            return `
+              <button type="button" data-det-pick="${c.id}" ${(solved || isElim) ? "disabled" : ""}
+                class="det-pick-btn sanrio-btn relative p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${isWin ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200 scale-[1.02]" : isElim ? "bg-stone-100 border-stone-200 opacity-45 grayscale" : "bg-white hover:bg-amber-50 border-amber-200 shadow-2xs"}">
+                <div class="${imgSizeCls} rounded-xl bg-[#FFFDF7] overflow-hidden flex items-center justify-center">
+                  <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" />
+                </div>
+                <div class="text-xs font-black text-stone-800 leading-tight text-center truncate max-w-full">${escapeHtmlSafe(c.zh)}</div>
+                ${isElim ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-stone-500/85 text-white text-[9px] font-black">不是牠</span>` : ""}
+                ${isWin ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black">✓ 破案</span>` : ""}
+              </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+
+    const openTargetZoom = () => {
+      SFX.click();
+      openPokedexQuickZoomModal({
+        image: target.image,
+        zh: target.zh,
+        en: target.en,
+        badgeHtml: `${renderAnimalSizeBadgeHtml(target)}<span class="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-black">${escapeHtmlSafe(target.dayNightLabel || "")}</span>`,
+        story: target.story,
+        ruleLabel: "🌿 溫柔守護小叮嚀",
+        ruleText: target.gentleRule,
+        unlocked: true,
+        ttsFixFn: applyAnimalTtsFix,
+        accentBorder: "border-amber-300",
+        btnGrad: "from-amber-500 to-orange-500"
+      });
+    };
+
+    ov.querySelector("#btn-det-close").onclick = () => { SFX.click(); closeGame(); };
+    const swapBtn = ov.querySelector("#btn-det-swap");
+    if (swapBtn) swapBtn.onclick = () => { SFX.click(); buddyIdx = (buddyIdx + 1) % buddyPool.length; render(); };
+
+    const advanceClue = () => {
+      if (maxClue >= 3 || solved) return;
+      SFX.click();
+      maxClue += 1;
+      activeClue = maxClue;
+      feedback = "";
+      render();
+    };
+    const moreBtn = ov.querySelector("#btn-det-more");
+    if (moreBtn) moreBtn.onclick = advanceClue;
+
+    ov.querySelectorAll(".det-step-dot").forEach(b => b.onclick = () => {
+      const s = parseInt(b.getAttribute("data-det-step"), 10);
+      if (s <= maxClue) { SFX.click(); activeClue = s; render(); }
+      else if (s === maxClue + 1 && !solved) advanceClue();
+    });
+    ov.querySelectorAll(".det-clue-tab").forEach(b => b.onclick = () => {
+      const s = parseInt(b.getAttribute("data-det-tab"), 10);
+      if (s <= maxClue) { SFX.click(); activeClue = s; render(); }
     });
 
-    const readCluesBtn = document.getElementById("btn-det-read-clues");
-    if (readCluesBtn) readCluesBtn.onclick = () => {
+    const sayBtn = ov.querySelector("#btn-det-say");
+    if (sayBtn) sayBtn.onclick = () => {
       SFX.click();
-      if (typeof speakText === "function") {
-        const activeClues = usedMagnifier ? clues.slice(0, 3) : clues.slice(0, 2);
-        speakText(applyAnimalTtsFix(activeClues.join(" ")), "zh-TW", 0.92);
-      }
+      if (typeof speakText === "function") speakText(applyAnimalTtsFix(currentClueText), "zh-TW", 0.92);
     };
-
-    const magBtn = document.getElementById("btn-det-magnifier");
-    if (magBtn) magBtn.onclick = () => {
-      if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-      usedMagnifier = true;
-      renderCase();
-    };
-
-    const readSolvedBtn = document.getElementById("btn-det-read-solved");
-    if (readSolvedBtn) readSolvedBtn.onclick = () => {
+    const saySolvedBtn = ov.querySelector("#btn-det-say-solved");
+    if (saySolvedBtn) saySolvedBtn.onclick = () => {
       SFX.click();
-      if (typeof speakText === "function") {
-        speakText(applyAnimalTtsFix(`${target.zh}說：${target.caseSolved || target.tapText}`), "zh-TW", 0.92);
-      }
+      if (typeof speakText === "function") speakText(applyAnimalTtsFix(target.caseSolved), "zh-TW", 0.92);
     };
-
-    const nextBtn = document.getElementById("btn-det-next");
+    const zoomStageBtn = ov.querySelector("#btn-det-zoom-stage");
+    if (zoomStageBtn) zoomStageBtn.onclick = openTargetZoom;
+    const zoomStoryBtn = ov.querySelector("#btn-det-zoom-story");
+    if (zoomStoryBtn) zoomStoryBtn.onclick = openTargetZoom;
+    const nextBtn = ov.querySelector("#btn-det-next");
     if (nextBtn) nextBtn.onclick = () => {
       SFX.click();
-      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
       idx += 1;
-      setupRound();
-      renderCase();
+      if (idx < deck.length) setupRound();
+      render();
     };
 
-    document.querySelectorAll(".det-pick-btn").forEach(b => b.onclick = () => {
-      const pid = b.getAttribute("data-det-pick");
-      if (pid === target.id) {
+    ov.querySelectorAll(".det-pick-btn").forEach(b => b.onclick = () => {
+      if (solved) return;
+      const pick = b.getAttribute("data-det-pick");
+      if (pick === target.id) {
         if (typeof SFX.win === "function") SFX.win(); else SFX.click();
-        if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.58 } });
-        solvedCurrent = true;
-        solvedCases += 1;
+        if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+        solved = true;
         if (!pass.seen.includes(target.id)) pass.seen.push(target.id);
-        if (!pass.badges.includes("conservation_detective")) pass.badges.push("conservation_detective");
+        if (!pass.badges.includes("detective_star")) pass.badges.push("detective_star");
         saveState();
-        renderCase();
+        render();
       } else {
         SFX.click();
-        const picked = allAni.find(x => x.id === pid);
-        hintBubble = `🔎 放大鏡比對了一下…「${picked ? picked.zh : "這位朋友"}」好像沒有符合線索的特徵喔！要不要再看看線索${!usedMagnifier ? "，或拿出放大鏡看第 3 條線索" : ""}？`;
-        renderCase();
+        wrongIds.add(pick);
+        const pickedAni = roundMeta.choices.find(x => x.id === pick);
+        feedback = maxClue < 3
+          ? `💡 不是「${pickedAni ? pickedAni.zh : "這隻"}」喔！已幫你刪去，可以點上方往前找下一條線索！`
+          : `💡 不是「${pickedAni ? pickedAni.zh : "這隻"}」喔！已幫你刪去，再對照看看 3 條線索吧！`;
+        render();
       }
     });
   };
 
   setupRound();
-  renderCase();
+  render();
 }
 
 // =========================================================================
@@ -13115,162 +13277,276 @@ function openSkyWeatherAnchorGame(onDone) {
 // =========================================================================
 function openSkyTelescopeGame(onDone) {
   const allSkies = (Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : []).filter(x => x.inTelescope !== false);
-  if (allSkies.length < 4) return;
-  const buddy = getSkyActiveBuddy();
-  const targets = [...allSkies].sort(() => Math.random() - 0.5).slice(0, 5);
+  if (allSkies.length < 6) return;
 
+  const buildDeck = () => [...allSkies].sort(() => Math.random() - 0.5).slice(0, 5);
+  let deck = buildDeck();
+  const buddyPool = getSkyBuddyPool();
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
   let idx = 0;
-  let focusLv = 1; // 1 (blur 14px) -> 2 (blur 6px) -> 3 (blur 1.5px)
+  let maxClue = 1;
+  let activeClue = 1;
   let solved = false;
-  let gentleMsg = "";
-  let choices = [];
+  let wrongIds = new Set();
+  let feedback = "";
+  let roundMeta = null;
 
-  const buildChoices = (tgt) => {
-    const others = allSkies.filter(x => x.id !== tgt.id).sort(() => Math.random() - 0.5).slice(0, 3);
-    return [tgt, ...others].sort(() => Math.random() - 0.5);
+  const STEP_META = [
+    { step: 1, label: "① 調整方向", left: 18 },
+    { step: 2, label: "② 轉動焦距", left: 50 },
+    { step: 3, label: "③ 星光鎖定", left: 78 }
+  ];
+
+  const setupRound = () => {
+    const target = deck[idx];
+    roundMeta = buildGradedDetectiveChoices(
+      allSkies,
+      target,
+      "zone",
+      (a, b) => a.tier === b.tier
+    );
+    maxClue = 1;
+    activeClue = 1;
+    solved = false;
+    wrongIds = new Set();
+    feedback = "";
   };
-  choices = buildChoices(targets[0]);
 
   const ov = document.createElement("div");
-  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3";
+  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
   document.body.appendChild(ov);
 
   const closeGame = () => {
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
-    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    ov.remove();
     if (typeof onDone === "function") onDone();
   };
 
   const render = () => {
-    if (idx >= targets.length) {
+    if (idx >= deck.length) {
       const pass = ensureSkyPassport();
       if (!pass.badges.includes("sky_telescope")) { pass.badges.push("sky_telescope"); saveState(); }
-      if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
+      if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.65 } });
+      const buddy = buddyPool[buddyIdx % buddyPool.length];
       ov.innerHTML = `
-        <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-amber-300 bg-slate-900 text-amber-50 p-5 text-center space-y-3 shadow-2xl">
-          <div class="text-5xl">🔭✨</div>
-          <div class="text-lg font-black text-amber-300">獲得「星光望遠鏡小天文家」貼紙！</div>
-          <p class="text-xs sm:text-sm font-bold text-indigo-100 leading-relaxed">太厲害了！你成功調好焦距，認出了 5 個天空與宇宙的神祕主角！</p>
-          <button id="btn-tel-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 font-black text-sm">🌌 回到星空圖鑑</button>
+        <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-indigo-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="flex justify-center">
+            <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
+          </div>
+          <div class="text-xl font-black text-indigo-950">🔭 獲得「星空望遠鏡小神探」貼紙！</div>
+          <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}在星空觀測台一步步調準焦距，成功對焦 5 個天空與宇宙奇景囉！</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button id="btn-tel-again" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-500 text-white font-black text-sm shadow-sm">🔭 再觀測 5 個新奇景</button>
+            <button id="btn-tel-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white border-2 border-indigo-200 text-indigo-950 font-black text-sm">🌌 回到星空圖鑑</button>
+          </div>
         </div>`;
+      ov.querySelector("#btn-tel-again").onclick = () => {
+        SFX.click();
+        deck = buildDeck(); idx = 0; setupRound(); render();
+      };
       ov.querySelector("#btn-tel-done").onclick = () => { SFX.click(); closeGame(); };
       return;
     }
 
-    const tgt = targets[idx];
-    const isNightView = !!tgt.isNightStar;
-    const blurPx = solved ? 0 : (focusLv === 1 ? 14 : (focusLv === 2 ? 6 : 1.5));
-    const activeClues = (tgt.clues || []).slice(0, solved ? 3 : focusLv);
+    const target = deck[idx];
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const clues = Array.isArray(target.clues) ? target.clues : [target.story];
+    const currentClueText = clues[activeClue - 1] || clues[0] || "";
+    const actorLeft = solved ? 70 : (STEP_META[activeClue - 1] ? STEP_META[activeClue - 1].left : 18);
+    const gridCls = roundMeta.totalCount <= 4 ? "grid-cols-2" : "grid-cols-3";
+    const imgSizeCls = roundMeta.totalCount <= 4 ? "w-20 h-20" : "w-14 h-14 sm:w-16 sm:h-16";
 
     ov.innerHTML = `
-      <div class="w-[92vw] max-w-[404px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 ${isNightView ? "border-indigo-400 bg-slate-900 text-slate-100" : "border-sky-300 bg-[#F8FCFF] text-stone-800"} p-4 space-y-3 shadow-2xl">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full ${isNightView ? "bg-indigo-600 text-amber-200" : "bg-sky-500 text-white"} text-xs font-black">🔭 望遠鏡對焦・第 ${idx + 1}/${targets.length} 題</span>
-          <button id="btn-tel-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-600 text-xs font-black">先休息 ✕</button>
-        </div>
-
-        <div class="flex items-center justify-center gap-3">
-          <div class="sky-telescope-lens ${solved ? "sky-focus-flash" : ""} w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center ${isNightView ? "bg-slate-950" : "bg-gradient-to-br from-sky-100 to-amber-50"}">
-            <div style="filter:blur(${blurPx}px); transition:filter 0.35s ease;" class="w-full h-full flex items-center justify-center p-2">
-              <img src="${escapeHtmlSafe(tgt.image)}" alt="神秘天體" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full items-center justify-center text-6xl">${tgt.fallbackEmoji || "✨"}</div>
-            </div>
-            <div class="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-amber-300/25"></div>
-            <div class="pointer-events-none absolute inset-y-0 left-1/2 w-[1px] bg-amber-300/25"></div>
-          </div>
-          <div class="flex flex-col items-center gap-1.5">
-            <div class="w-14 h-14 rounded-full bg-white border-2 ${buddy.ring} overflow-hidden shadow-md ${solved ? "animate-bounce" : ""}">
-              <img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover" />
-            </div>
-            <span class="text-[10.5px] font-black ${isNightView ? "text-amber-200" : "text-sky-800"}">${isNightView ? "🌙 夜空目鏡" : "☀️ 晴空目鏡"}</span>
+      <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-indigo-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-purple-500 text-white text-xs sm:text-sm font-black shadow-xs">🔭 星空望遠鏡・${idx + 1}/${deck.length}</span>
+          <div class="flex items-center gap-1.5">
+            ${buddyPool.length > 1 ? `<button id="btn-tel-swap" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            <button id="btn-tel-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
 
-        ${!solved ? `
-          <div class="p-2.5 rounded-2xl ${isNightView ? "bg-slate-800/90 border border-indigo-600" : "bg-white border border-sky-200"} space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-black ${isNightView ? "text-amber-300" : "text-sky-900"}">🔍 調焦輪（第 ${focusLv}/3 段）</span>
-              <button id="btn-tel-focus-up" type="button" ${focusLv >= 3 ? "disabled" : ""} class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black ${focusLv < 3 ? "bg-amber-400 text-slate-950" : "bg-stone-300 text-stone-500"}">${focusLv < 3 ? "🔍 轉清楚一點 ＋" : "已對到最清晰"}</button>
+        <div class="relative w-full h-[142px] sm:h-[158px] rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-inner bg-slate-900 select-none">
+          <img src="./assets/images/pokedex5/sky_telescope_bg.webp?v=6.16.8" alt="星空觀測台" class="w-full h-full object-cover object-center" />
+          ${STEP_META.map(st => {
+            const isUnlocked = st.step <= maxClue;
+            const isNext = !solved && st.step === maxClue + 1;
+            const isCurrent = st.step === activeClue && !solved;
+            return `
+              <button type="button" data-tel-step="${st.step}" ${!isUnlocked && !isNext ? "disabled" : ""}
+                class="tel-step-dot absolute top-2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[11px] font-black transition-all shadow-sm border ${isCurrent ? "bg-amber-400 text-amber-950 border-white scale-105 ring-2 ring-amber-200" : isUnlocked ? "text-indigo-950 border-indigo-200 cursor-pointer" : isNext ? "bg-amber-100 text-amber-950 border-amber-400 animate-pulse cursor-pointer" : "text-indigo-200 border-indigo-400/50 opacity-80"}"
+                style="left:${st.left}%;${isCurrent || isNext ? "" : isUnlocked ? " background: rgba(255, 253, 247, 0.92);" : " background: rgba(30, 27, 75, 0.72);"}">
+                ${isUnlocked ? `✓ ${st.step}` : isNext ? `🔭 ${st.step}` : `🔒 ${st.step}`}
+              </button>`;
+          }).join("")}
+
+          <div id="tel-buddy-actor" class="absolute bottom-2 flex items-end pointer-events-none" style="left: ${actorLeft}%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);">
+            <div class="relative">
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-[66px] sm:h-[74px] w-auto object-contain drop-shadow-md sky-buddy-idle" />
+              <img src="./assets/images/pokedex5/sky_mini_telescope.webp?v=6.16.8" alt="小望遠鏡" class="w-10 h-10 object-contain absolute -right-4 bottom-1 drop-shadow-sm" />
             </div>
-            <input id="tel-focus-slider" type="range" min="1" max="3" step="1" value="${focusLv}" class="w-full accent-amber-400 cursor-pointer" />
           </div>
-        ` : ""}
 
-        <div class="p-2.5 rounded-2xl ${isNightView ? "bg-indigo-950/90 border border-indigo-600" : "bg-amber-50 border border-amber-200"} space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-black ${isNightView ? "text-amber-200" : "text-amber-900"}">✨ 觀測線索（已解鎖 ${activeClues.length}/3）</span>
-            <button id="btn-tel-say-clues" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10.5px] font-black">🔊 唸線索</button>
-          </div>
-          <ul class="space-y-1 text-xs font-bold leading-snug">
-            ${activeClues.map((cl, ci) => `<li>⭐ ${ci + 1}. ${escapeHtmlSafe(cl)}</li>`).join("")}
-          </ul>
+          ${solved ? `
+            <button id="btn-tel-zoom-stage" type="button" title="點我看大圖與完整故事" class="cursor-pointer sky-parcel-pop absolute right-3 bottom-3 w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg p-0.5 flex items-center justify-center active:scale-95 transition-transform">
+              <img src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" />
+              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-indigo-300 text-[9px] flex items-center justify-center">🔍</span>
+            </button>
+          ` : `
+            <div class="absolute right-3 top-9 w-11 h-11 rounded-full border-2 border-amber-300/80 flex items-center justify-center text-lg shadow-md pointer-events-none" style="background: rgba(30, 27, 75, 0.72);">✨</div>
+          `}
         </div>
-
-        ${gentleMsg ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black text-center">${escapeHtmlSafe(gentleMsg)}</div>` : ""}
 
         ${solved ? `
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white space-y-2 shadow-sm">
+          <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-black">🎯 咔嚓！是「${escapeHtmlSafe(tgt.zh)}」！</span>
-              <button id="btn-tel-say-solved" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white text-emerald-800 text-[10.5px] font-black">🔊 點我唸</button>
+              <span class="text-sm font-black text-emerald-900">✨ 對焦成功！就是「${escapeHtmlSafe(target.zh)}」${maxClue === 1 ? "（🌟 星光神眼！）" : ""}</span>
+              <button id="btn-tel-say-solved" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-black">🔊 聽介紹</button>
             </div>
-            <div class="text-xs font-bold leading-relaxed">${escapeHtmlSafe(tgt.caseSolved)}</div>
+            <p class="text-sm font-bold text-emerald-950 leading-relaxed">${escapeHtmlSafe(target.caseSolved || target.story)}</p>
+            <div class="flex gap-2">
+              <button id="btn-tel-zoom-story" type="button" class="sanrio-btn flex-1 py-2 rounded-xl bg-white border-2 border-emerald-300 text-emerald-900 text-xs font-black">🔍 看大圖與完整故事</button>
+              <button id="btn-tel-next" type="button" class="sanrio-btn flex-1 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-500 text-white text-xs sm:text-sm font-black shadow-xs">${idx + 1 < deck.length ? "對焦下一個奇景 ➜" : "🎉 領取望遠鏡貼紙"}</button>
+            </div>
           </div>
-          <button id="btn-tel-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 font-black text-sm shadow-sm">${idx + 1 < targets.length ? "尋找下一個目標 ➜" : "🎉 領取天文家貼紙！"}</button>
         ` : `
-          <div class="grid grid-cols-2 gap-2">
-            ${choices.map(c => `
-              <button type="button" data-tel-pick="${c.id}" class="tel-pick-btn sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-xs font-black ${isNightView ? "bg-slate-800 hover:bg-indigo-900 border-indigo-500 text-white" : "bg-white hover:bg-sky-50 border-sky-200 text-stone-800"}">
-                ${escapeHtmlSafe(c.zh)}
-              </button>`).join("")}
+          <div class="p-2.5 rounded-2xl bg-indigo-50/90 border-2 border-indigo-200 space-y-2">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1">
+                ${STEP_META.map(st => {
+                  const unlocked = st.step <= maxClue;
+                  const active = st.step === activeClue;
+                  return `
+                    <button type="button" data-tel-tab="${st.step}" ${!unlocked ? "disabled" : ""}
+                      class="tel-clue-tab px-2.5 py-1 rounded-full text-[11px] font-black transition-all ${active ? "bg-indigo-600 text-white shadow-xs" : unlocked ? "bg-white text-indigo-950 border border-indigo-300" : "bg-indigo-100/60 text-stone-400 border border-indigo-200/60"}">
+                      ${unlocked ? st.label : `🔒 線索 ${st.step}`}
+                    </button>`;
+                }).join("")}
+              </div>
+              <button id="btn-tel-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-indigo-300 text-indigo-950 text-[11px] font-black shadow-2xs">🔊 唸線索</button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border-l-4 border-indigo-500 shadow-2xs">
+              <div class="text-[15px] sm:text-base font-black text-stone-900 leading-relaxed">${escapeHtmlSafe(currentClueText)}</div>
+            </div>
+
+            ${feedback ? `<div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-900">${escapeHtmlSafe(feedback)}</div>` : ""}
+
+            ${maxClue < 3 ? `
+              <button id="btn-tel-more" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs sm:text-sm font-black shadow-xs">
+                ${maxClue === 1 ? "🔭 往前走！轉動焦距看第 2 條線索" : "✨ 星光鎖定！看第 3 條關鍵線索"}
+              </button>
+            ` : ""}
           </div>
         `}
+
+        <div class="grid ${gridCls} gap-2">
+          ${roundMeta.choices.map(c => {
+            const isElim = wrongIds.has(c.id);
+            const isWin = solved && c.id === target.id;
+            return `
+              <button type="button" data-tel-pick="${c.id}" ${(solved || isElim) ? "disabled" : ""}
+                class="tel-pick-btn sanrio-btn relative p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${isWin ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200 scale-[1.02]" : isElim ? "bg-stone-100 border-stone-200 opacity-45 grayscale" : "bg-white hover:bg-indigo-50 border-indigo-200 shadow-2xs"}">
+                <div class="${imgSizeCls} rounded-xl bg-[#FFFDF7] overflow-hidden flex items-center justify-center">
+                  <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" />
+                </div>
+                <div class="text-xs font-black text-stone-800 leading-tight text-center truncate max-w-full">${escapeHtmlSafe(c.zh)}</div>
+                ${isElim ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-stone-500/85 text-white text-[9px] font-black">不是這個</span>` : ""}
+                ${isWin ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black">✓ 對焦</span>` : ""}
+              </button>`;
+          }).join("")}
+        </div>
       </div>`;
 
+    const openTargetZoom = () => {
+      SFX.click();
+      openPokedexQuickZoomModal({
+        image: target.image,
+        zh: target.zh,
+        en: target.en,
+        badgeHtml: target.gradeTag ? `<span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black">${escapeHtmlSafe(target.gradeTag)}</span>` : "",
+        story: target.story,
+        ruleLabel: "🔭 安全觀測小叮嚀",
+        ruleText: target.skyRule,
+        unlocked: true,
+        ttsFixFn: applySkyTtsFix,
+        accentBorder: "border-indigo-300",
+        btnGrad: "from-indigo-500 to-purple-500"
+      });
+    };
+
     ov.querySelector("#btn-tel-close").onclick = () => { SFX.click(); closeGame(); };
-    const sl = ov.querySelector("#tel-focus-slider");
-    if (sl) sl.oninput = (e) => {
-      focusLv = Number(e.target.value) || 1;
+    const swapBtn = ov.querySelector("#btn-tel-swap");
+    if (swapBtn) swapBtn.onclick = () => { SFX.click(); buddyIdx = (buddyIdx + 1) % buddyPool.length; render(); };
+
+    const advanceClue = () => {
+      if (maxClue >= 3 || solved) return;
       SFX.click();
+      maxClue += 1;
+      activeClue = maxClue;
+      feedback = "";
       render();
     };
-    const upBtn = ov.querySelector("#btn-tel-focus-up");
-    if (upBtn) upBtn.onclick = () => {
-      if (focusLv < 3) { focusLv += 1; SFX.click(); render(); }
-    };
-    ov.querySelector("#btn-tel-say-clues").onclick = () => {
+    const moreBtn = ov.querySelector("#btn-tel-more");
+    if (moreBtn) moreBtn.onclick = advanceClue;
+
+    ov.querySelectorAll(".tel-step-dot").forEach(b => b.onclick = () => {
+      const s = parseInt(b.getAttribute("data-tel-step"), 10);
+      if (s <= maxClue) { SFX.click(); activeClue = s; render(); }
+      else if (s === maxClue + 1 && !solved) advanceClue();
+    });
+    ov.querySelectorAll(".tel-clue-tab").forEach(b => b.onclick = () => {
+      const s = parseInt(b.getAttribute("data-tel-tab"), 10);
+      if (s <= maxClue) { SFX.click(); activeClue = s; render(); }
+    });
+
+    const sayBtn = ov.querySelector("#btn-tel-say");
+    if (sayBtn) sayBtn.onclick = () => {
       SFX.click();
-      if (typeof speakText === "function") speakText(applySkyTtsFix(activeClues.join("。")), "zh-TW", 0.92);
+      if (typeof speakText === "function") speakText(applySkyTtsFix(currentClueText), "zh-TW", 0.92);
     };
-    const solSpk = ov.querySelector("#btn-tel-say-solved");
-    if (solSpk) solSpk.onclick = () => {
+    const saySolvedBtn = ov.querySelector("#btn-tel-say-solved");
+    if (saySolvedBtn) saySolvedBtn.onclick = () => {
       SFX.click();
-      if (typeof speakText === "function") speakText(applySkyTtsFix(`${tgt.zh}說：${tgt.caseSolved}`), "zh-TW", 0.92);
+      if (typeof speakText === "function") speakText(applySkyTtsFix(target.caseSolved || target.story), "zh-TW", 0.92);
     };
-    const nxtBtn = ov.querySelector("#btn-tel-next");
-    if (nxtBtn) nxtBtn.onclick = () => {
+    const zoomStageBtn = ov.querySelector("#btn-tel-zoom-stage");
+    if (zoomStageBtn) zoomStageBtn.onclick = openTargetZoom;
+    const zoomStoryBtn = ov.querySelector("#btn-tel-zoom-story");
+    if (zoomStoryBtn) zoomStoryBtn.onclick = openTargetZoom;
+    const nextBtn = ov.querySelector("#btn-tel-next");
+    if (nextBtn) nextBtn.onclick = () => {
       SFX.click();
-      idx += 1; focusLv = 1; solved = false; gentleMsg = "";
-      if (idx < targets.length) choices = buildChoices(targets[idx]);
+      idx += 1;
+      if (idx < deck.length) setupRound();
       render();
     };
-    ov.querySelectorAll(".tel-pick-btn").forEach(b => {
-      b.onclick = () => {
-        const pid = b.getAttribute("data-tel-pick");
-        if (pid === tgt.id) {
-          if (typeof SFX.win === "function") SFX.win(); else SFX.click();
-          solved = true;
-          gentleMsg = focusLv === 1 ? "🌟 哇！霧濛濛就猜出來了，你是千里眼小天文家！" : "";
-          render();
-        } else {
-          SFX.click();
-          gentleMsg = focusLv < 3 ? "差一點點～把調焦輪再往右轉清楚一點再猜一次吧！" : "再聽一次線索，答案就藏在望遠鏡裡喔！";
-          render();
-        }
-      };
+
+    ov.querySelectorAll(".tel-pick-btn").forEach(b => b.onclick = () => {
+      if (solved) return;
+      const pick = b.getAttribute("data-tel-pick");
+      if (pick === target.id) {
+        if (typeof SFX.win === "function") SFX.win(); else SFX.click();
+        if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+        solved = true;
+        const pass = ensureSkyPassport();
+        if (!pass.seen.includes(target.id)) pass.seen.push(target.id);
+        if (!pass.badges.includes("sky_telescope")) pass.badges.push("sky_telescope");
+        saveState();
+        render();
+      } else {
+        SFX.click();
+        wrongIds.add(pick);
+        const pickedSky = roundMeta.choices.find(x => x.id === pick);
+        feedback = maxClue < 3
+          ? `💡 不是「${pickedSky ? pickedSky.zh : "這個"}」喔！已幫你刪去，可以點上方往前看下一條線索！`
+          : `💡 不是「${pickedSky ? pickedSky.zh : "這個"}」喔！已幫你刪去，再對照 3 條線索試試看！`;
+        render();
+      }
     });
   };
 
+  setupRound();
   render();
 }
 
