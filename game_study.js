@@ -11932,110 +11932,311 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
   renderCard();
 }
 
-// 玩法 3：🔭 送迷路小動物回家（零扣分、支援次要棲地溫柔鼓勵）
+// 玩法 3：🐾 送迷路小動物回家（台灣生態專車版：4:5 山海分層舞台＋全身隊長＋去背專車出發＋次要棲地溫柔鼓勵）
 function openAnimalHabitatGame(onBack = null) {
   const allAni = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
-  if (!allAni.length) return;
   const meta = window.POKEDEX4_ANIMALS_META;
   const habitats = (meta && Array.isArray(meta.habitats)) ? meta.habitats : [];
+  if (!allAni.length || !habitats.length) return;
   const pass = ensureAnimalPassport();
 
-  let pool = [...allAni].sort(() => Math.random() - 0.5);
-  let idx = 0;
-  let solvedCount = 0;
-  let feedbackHtml = "";
-  let solvedCurrent = false;
-
-  const renderRound = () => {
-    if (idx >= pool.length) {
-      pool = [...allAni].sort(() => Math.random() - 0.5);
-      idx = 0;
+  // 每趟 5 隻一輪：先從 4 個棲地各抽 1 隻，再隨機補 1 隻，讓孩子一趟走遍台灣山海！
+  const buildDeck = () => {
+    const picked = [];
+    const usedIds = new Set();
+    habitats.forEach(h => {
+      const pool = allAni.filter(a => a.habitat === h.id);
+      if (pool.length) {
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        picked.push(chosen);
+        usedIds.add(chosen.id);
+      }
+    });
+    const rest = allAni.filter(a => !usedIds.has(a.id));
+    if (rest.length) {
+      picked.push(rest[Math.floor(Math.random() * rest.length)]);
     }
-    const item = pool[idx];
-    const mainHab = getAnimalHabitatMeta(item.habitat);
+    return picked.sort(() => Math.random() - 0.5);
+  };
 
-    showModal("🔭 送迷路小動物回家", `
-      <div class="space-y-2.5">
-        <div class="p-3 rounded-2xl bg-gradient-to-b from-sky-50 to-[#FFFDF7] border-2 border-teal-200 flex flex-col items-center text-center gap-1.5">
-          <div class="text-xs font-black text-teal-900">這位台灣小動物迷路了！幫牠選一個最舒服的家吧：</div>
-          <div class="w-36 h-36 rounded-2xl bg-[#FFFDF7] border-2 border-amber-200 shadow-xs overflow-hidden flex items-center justify-center">
-            <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" class="w-full h-full object-contain" />
+  let deck = buildDeck();
+  const buddyPool = (typeof getSkyBuddyPool === "function") ? getSkyBuddyPool() : [
+    { id: "purin", name: "布丁狗", img: ASSETS.avatarPurin || ASSETS.purin, fullImg: ASSETS.purin }
+  ];
+  let buddyIdx = Math.max(0, buddyPool.findIndex(b => b.id === (state && state.hero)));
+  let idx = 0;
+  let phase = "idle"; // "idle" | "packing" | "traveling" | "landed" | "alt" | "wrong"
+  let pickedHabId = "forest";
+  let solved = false;
+  let feedback = "";
+  let timers = [];
+
+  const clearTimers = () => {
+    timers.forEach(t => clearTimeout(t));
+    timers = [];
+  };
+
+  // 對應 4:5 animal_habitat_bg.webp 的四層台灣山海座標（left%, bottom%）
+  const HAB_TARGET_POS = {
+    mountain: { left: 54, bottom: 78 },
+    forest:   { left: 58, bottom: 53 },
+    wetland:  { left: 52, bottom: 30 },
+    ocean:    { left: 62, bottom: 7 }
+  };
+  const HAB_TAGS = [
+    { id: "mountain", label: "⛰️ 高山雲霧", top: "9%" },
+    { id: "forest",   label: "🌳 淺山公園", top: "34%" },
+    { id: "wetland",  label: "🏞️ 溪流濕地", top: "59%" },
+    { id: "ocean",    label: "🌊 海岸海洋", top: "83%" }
+  ];
+  const HAB_VEHICLE_FALLBACK = {
+    mountain: { name: "高山小火車", img: "./assets/images/pokedex4/hab_1_train.webp" },
+    forest:   { name: "森林腳踏車", img: "./assets/images/pokedex4/hab_2_bike.webp" },
+    wetland:  { name: "溪流小木舟", img: "./assets/images/pokedex4/hab_3_canoe.webp" },
+    ocean:    { name: "海洋小帆船", img: "./assets/images/pokedex4/hab_4_boat.webp" }
+  };
+
+  const getHabVehicle = (habId) => {
+    const h = habitats.find(x => x.id === habId);
+    const fb = HAB_VEHICLE_FALLBACK[habId] || HAB_VEHICLE_FALLBACK.forest;
+    return {
+      name: (h && h.vehicleName) || fb.name,
+      img: ((h && h.vehicleImg) || fb.img) + "?v=6.16.6"
+    };
+  };
+
+  const getTargetPos = (habId, animal) => {
+    // 陸寄居蟹住海岸沙灘與防風林，落點精準停在沙灘防風林區、不停在深海！
+    if (habId === "ocean" && animal && animal.id === "tw_ani_29") {
+      return { left: 42, bottom: 13 };
+    }
+    return HAB_TARGET_POS[habId] || { left: 55, bottom: 48 };
+  };
+
+  const ov = document.createElement("div");
+  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
+  document.body.appendChild(ov);
+
+  const closeGame = () => {
+    clearTimers();
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    ov.remove();
+    if (typeof onBack === "function") onBack();
+  };
+
+  const render = () => {
+    if (idx >= deck.length) {
+      if (!pass.badges.includes("habitat_helper")) { pass.badges.push("habitat_helper"); saveState(); }
+      if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.65 } });
+      const buddy = buddyPool[buddyIdx % buddyPool.length];
+      ov.innerHTML = `
+        <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-teal-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+          <div class="flex justify-center">
+            <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
           </div>
-          <div class="flex items-center gap-2 flex-wrap justify-center">
-            <span class="text-base font-black text-stone-800">${escapeHtmlSafe(item.zh)}</span>
-            ${renderAnimalSizeBadgeHtml(item)}
-            <button id="btn-hab-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-[11px] font-black">🔊 唸名字</button>
+          <div class="text-xl font-black text-teal-950">🎉 本趟生態護送任務完成！</div>
+          <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}一起搭著專車走遍高山、淺山、溪流與海洋，把 5 隻台灣小動物全都平安送回家囉！</p>
+          <div class="flex flex-col gap-2 pt-1">
+            <button id="btn-hab-again" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-black text-sm shadow-sm">🐾 再送 5 隻小動物回家</button>
+            <button id="btn-hab-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white border-2 border-teal-200 text-teal-900 font-black text-sm">📚 回到動物圖鑑</button>
+          </div>
+        </div>`;
+      ov.querySelector("#btn-hab-again").onclick = () => {
+        SFX.click();
+        deck = buildDeck();
+        idx = 0; solved = false; phase = "idle"; feedback = "";
+        render();
+      };
+      ov.querySelector("#btn-hab-done").onclick = () => { SFX.click(); closeGame(); };
+      return;
+    }
+
+    const card = deck[idx];
+    const buddy = buddyPool[buddyIdx % buddyPool.length];
+    const isBusy = phase === "packing" || phase === "traveling" || phase === "wrong" || phase === "alt";
+    const showVehicle = phase === "traveling" || phase === "landed" || phase === "wrong" || phase === "alt";
+    const targetPos = getTargetPos(pickedHabId, card);
+    const veh = getHabVehicle(pickedHabId);
+    const defaultPrompt = `「${card.zh}」最舒服的家在哪裡呢？點下方專車，讓我載牠平安回家吧！`;
+    const bubbleText = feedback || defaultPrompt;
+
+    ov.innerHTML = `
+      <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-teal-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
+        <!-- 頂部標題列 -->
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-xs sm:text-sm font-black shadow-xs">🐾 送小動物回家・${idx + 1}/${deck.length}</span>
+          <div class="flex items-center gap-1.5">
+            ${buddyPool.length > 1 ? `<button id="btn-hab-swap-buddy" type="button" ${isBusy ? "disabled" : ""} class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black ${isBusy ? "opacity-50" : ""}">🔄 換${escapeHtmlSafe(buddyPool[(buddyIdx + 1) % buddyPool.length].name)}</button>` : ""}
+            <button id="btn-hab-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
 
-        ${feedbackHtml ? `<div class="p-2.5 rounded-2xl text-xs font-bold leading-relaxed ${solvedCurrent ? "bg-emerald-50 border-2 border-emerald-400 text-emerald-950" : "bg-amber-50 border-2 border-amber-300 text-amber-950"}">${feedbackHtml}</div>` : ""}
+        <!-- 上方大舞台：4:5 台灣山海四層生態底圖＋透明專車護送動畫 -->
+        <div id="ani-habitat-stage" class="relative w-full h-[50dvh] min-h-[320px] max-h-[460px] rounded-2xl overflow-hidden border-2 border-teal-200 shadow-inner bg-emerald-50 select-none">
+          <img src="./assets/images/pokedex4/animal_habitat_bg.webp?v=6.16.6" alt="台灣山海生態地圖" class="w-full h-full object-cover object-center" />
 
-        ${solvedCurrent ? `
-          <div class="flex flex-col gap-1.5">
-            ${solvedCount >= 5 && solvedCount % 5 === 0 ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-center text-[11px] font-black text-sky-900">🌟 你已經送了 ${solvedCount} 隻小動物回家囉！眼睛休息一下也可以隨時回來玩～</div>` : ""}
-            <button id="btn-hab-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-sm font-black shadow-sm">➡️ 幫下一隻小動物回家</button>
-          </div>
-        ` : `
-          <div class="grid grid-cols-2 gap-2">
-            ${habitats.map(h => `
-              <button type="button" data-pick-hab="${h.id}" class="hab-pick-btn sanrio-btn p-2.5 rounded-2xl bg-white hover:bg-teal-50 border-2 border-teal-200 text-left space-y-0.5 shadow-2xs">
-                <div class="text-sm font-black text-stone-800">${h.icon} ${escapeHtmlSafe(h.shortLabel)}</div>
-                <div class="text-[10.5px] font-bold text-stone-500 leading-snug">${escapeHtmlSafe(h.label)}</div>
-              </button>`).join("")}
-          </div>
-        `}
-      </div>
-    `, false, {
-      closeLabel: "← 回圖鑑",
-      onClose: () => {
-        if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
-        if (typeof onBack === "function") onBack();
-        else closeModal(true);
-      }
-    });
+          <!-- 左側 4 層放大棲地標籤 -->
+          ${HAB_TAGS.map(tag => {
+            const lit = showVehicle && pickedHabId === tag.id;
+            return `
+              <div class="absolute left-2.5 pointer-events-none px-2.5 py-1 rounded-full text-xs sm:text-[13px] font-black backdrop-blur-xs transition-all ${lit ? "bg-amber-400 text-amber-950 scale-105 shadow-md ring-2 ring-white" : "bg-white/88 text-teal-950 border border-teal-200/90 shadow-xs"}" style="top:${tag.top};">
+                ${tag.label}
+              </div>`;
+          }).join("")}
 
-    const sayBtn = document.getElementById("btn-hab-say");
-    if (sayBtn) sayBtn.onclick = () => {
+          <!-- 中央移動專車＋隊長圓頭像＋小動物卡 -->
+          ${showVehicle ? `
+            <div id="ani-hab-actor" class="absolute flex items-center gap-1.5 pointer-events-none ${(phase === "wrong" || phase === "alt") ? "sky-vehicle-wobble" : ""}" style="left: ${phase === "traveling" ? "55%" : `${targetPos.left}%`}; bottom: ${phase === "traveling" ? "46%" : `${targetPos.bottom}%`}; transform: translateX(-50%); transition: bottom 0.85s cubic-bezier(0.22, 1, 0.36, 1), left 0.85s cubic-bezier(0.22, 1, 0.36, 1);">
+              <div class="relative shrink-0">
+                <img src="${escapeHtmlSafe(veh.img)}" alt="${escapeHtmlSafe(veh.name)}" class="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain sky-fly-glow" />
+                <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full border-2 border-white bg-white shadow-md object-cover absolute -top-1.5 -right-1.5" />
+                ${phase !== "landed" ? `
+                  <div class="w-7 h-7 rounded-full bg-amber-100 border-2 border-amber-400 shadow-md overflow-hidden flex items-center justify-center absolute -bottom-1 -left-2">
+                    <img src="${escapeHtmlSafe(card.image)}" alt="" class="w-full h-full object-contain" />
+                  </div>` : ""}
+              </div>
+              ${phase === "landed" ? `
+                <div class="sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0">
+                  <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
+                </div>` : ""}
+            </div>
+          ` : `
+            <div class="absolute pointer-events-none flex flex-col items-center" style="left: 56%; bottom: 46%; transform: translateX(-50%);">
+              <div class="px-2.5 py-0.5 rounded-full bg-white/88 border border-teal-300 text-teal-900 text-[10.5px] font-black shadow-xs">🚩 生態專車出發站</div>
+            </div>
+          `}
+        </div>
+
+        <!-- 中段任務列：左＝全身隊長待機與對話／右＝迷路小動物＋體型比例尺 -->
+        <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl ${solved ? "bg-emerald-50 border-2 border-emerald-300" : (phase === "alt" ? "bg-amber-50 border-2 border-amber-300" : "bg-gradient-to-r from-teal-50/80 via-white to-emerald-50/80 border-2 border-teal-100")}">
+          <div class="col-span-7 flex items-center gap-2 min-w-0">
+            <div class="shrink-0 transition-all duration-300 ${showVehicle ? "scale-75 opacity-35" : "scale-100 opacity-100"}">
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-16 sm:h-[72px] w-auto object-contain ${!showVehicle ? "sky-buddy-idle" : ""}" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs sm:text-[13px] font-bold ${solved ? "text-emerald-950" : "text-stone-700"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
+              <button id="btn-hab-say-fb" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-teal-300 text-teal-900 text-[11px] font-black">🔊 唸給我聽</button>
+            </div>
+          </div>
+
+          <div class="col-span-5 flex flex-col items-center text-center gap-1 border-l border-teal-100 pl-2">
+            <div class="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-300 opacity-45" : "border-amber-200"} overflow-hidden flex items-center justify-center shadow-xs ${phase === "packing" ? "sky-pack-shrink" : ""}">
+              <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
+            </div>
+            <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight truncate max-w-full">${escapeHtmlSafe(card.zh)}</div>
+            <div class="scale-90 origin-center">${renderAnimalSizeBadgeHtml(card)}</div>
+            ${solved ? `<span class="text-[10.5px] font-black text-emerald-700">✨ 已平安到家！</span>` : ""}
+          </div>
+        </div>
+
+        <!-- 底部 4 格透明生態專車按鈕 -->
+        <div class="grid grid-cols-4 gap-1.5">
+          ${habitats.map(h => {
+            const hv = getHabVehicle(h.id);
+            const active = showVehicle && pickedHabId === h.id;
+            return `
+              <button type="button" data-hab-pick="${h.id}" ${isBusy || solved ? "disabled" : ""} class="hab-pick-btn sanrio-btn p-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300 scale-105 shadow-sm" : "border-teal-200 bg-white hover:bg-teal-50/70"} ${(isBusy || solved) && !active ? "opacity-55" : ""}">
+                <img src="${escapeHtmlSafe(hv.img)}" alt="${escapeHtmlSafe(hv.name)}" class="w-11 h-11 object-contain" />
+                <span class="text-[11px] font-black text-teal-950 leading-tight whitespace-nowrap">${escapeHtmlSafe(h.shortLabel)}</span>
+                <span class="text-[9.5px] font-bold text-stone-500 leading-none whitespace-nowrap">${escapeHtmlSafe(hv.name)}</span>
+              </button>`;
+          }).join("")}
+        </div>
+
+        ${solved ? `<button id="btn-hab-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-black text-sm shadow-sm">${idx + 1 < deck.length ? "送下一隻小動物回家 ➜" : "🎉 完成本趟生態護送任務！"}</button>` : ""}
+      </div>`;
+
+    // 進入移動階段時，於下一幀觸發 CSS 平順移動到目標棲地
+    if (phase === "traveling") {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const actor = ov.querySelector("#ani-hab-actor");
+          if (actor) {
+            actor.style.left = `${targetPos.left}%`;
+            actor.style.bottom = `${targetPos.bottom}%`;
+          }
+        });
+      });
+    }
+
+    ov.querySelector("#btn-hab-close").onclick = () => { SFX.click(); closeGame(); };
+    const swapBtn = ov.querySelector("#btn-hab-swap-buddy");
+    if (swapBtn) swapBtn.onclick = () => {
+      if (isBusy) return;
       SFX.click();
-      if (typeof speakText === "function") speakText(applyAnimalTtsFix(item.zh), "zh-TW", 0.92);
+      buddyIdx = (buddyIdx + 1) % buddyPool.length;
+      render();
+    };
+    const fbBtn = ov.querySelector("#btn-hab-say-fb");
+    if (fbBtn) fbBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(applyAnimalTtsFix(bubbleText), "zh-TW", 0.92);
+    };
+    const nxtBtn = ov.querySelector("#btn-hab-next");
+    if (nxtBtn) nxtBtn.onclick = () => {
+      SFX.click();
+      clearTimers();
+      idx += 1; solved = false; phase = "idle"; feedback = "";
+      render();
     };
 
-    const nextBtn = document.getElementById("btn-hab-next");
-    if (nextBtn) nextBtn.onclick = () => {
-      SFX.click();
-      idx += 1;
-      solvedCurrent = false;
-      feedbackHtml = "";
-      renderRound();
-    };
-
-    document.querySelectorAll(".hab-pick-btn").forEach(b => b.onclick = () => {
-      const pick = b.getAttribute("data-pick-hab");
-      if (pick === item.habitat) {
-        if (typeof SFX.win === "function") SFX.win(); else SFX.click();
-        if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.6 } });
-        solvedCurrent = true;
-        solvedCount += 1;
-        if (!pass.seen.includes(item.id)) pass.seen.push(item.id);
-        if (!pass.badges.includes("habitat_helper")) pass.badges.push("habitat_helper");
-        saveState();
-        feedbackHtml = `🎉 <strong>安全到家啦！</strong>${escapeHtmlSafe(item.zh)}最喜歡住在「${mainHab.icon} ${escapeHtmlSafe(mainHab.label)}」（常見地點：${escapeHtmlSafe(item.spotHint)}）喔！`;
-        renderRound();
-      } else if (item.altHabitat && pick === item.altHabitat) {
-        if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-        const altMeta = getAnimalHabitatMeta(pick);
-        feedbackHtml = `✨ <strong>你好懂生態喔！</strong>${escapeHtmlSafe(item.zh)}偶爾也會來「${altMeta.icon} ${escapeHtmlSafe(altMeta.label)}」散步，不過牠最常住的家是另一區，再點點看！`;
-        renderRound();
-      } else {
+    ov.querySelectorAll(".hab-pick-btn").forEach(b => {
+      b.onclick = () => {
+        if (solved || isBusy) return;
+        const picked = b.getAttribute("data-hab-pick");
+        if (!picked) return;
         SFX.click();
-        const pickMeta = getAnimalHabitatMeta(pick);
-        feedbackHtml = `💡 ${escapeHtmlSafe(pickMeta.hintMiss)}`;
-        renderRound();
-      }
+        clearTimers();
+        pickedHabId = picked;
+        phase = "packing";
+        feedback = `${buddy.name}正搭著「${getHabVehicle(picked).name}」載${card.zh}出發囉！`;
+        render();
+
+        timers.push(setTimeout(() => {
+          phase = "traveling";
+          render();
+        }, 280));
+
+        timers.push(setTimeout(() => {
+          const mainHab = getAnimalHabitatMeta(card.habitat);
+          if (picked === card.habitat) {
+            phase = "landed";
+            solved = true;
+            if (!pass.seen.includes(card.id)) pass.seen.push(card.id);
+            if (!pass.badges.includes("habitat_helper")) pass.badges.push("habitat_helper");
+            saveState();
+            if (typeof SFX.win === "function") SFX.win();
+            if (typeof confetti === "function") confetti({ particleCount: 40, spread: 60, origin: { y: 0.4 } });
+            feedback = `🎉 ${buddy.name}：平安到家啦！${card.zh}最喜歡住在「${mainHab.shortLabel}」（常見地點：${card.spotHint}）喔！`;
+            render();
+          } else if (card.altHabitat && picked === card.altHabitat) {
+            phase = "alt";
+            if (typeof SFX.petBoop === "function") SFX.petBoop();
+            const altMeta = getAnimalHabitatMeta(picked);
+            feedback = card.id === "tw_ani_15"
+              ? `✨ 你好懂生態喔！有些水生螢火蟲住溪邊，不過黑翅螢幼蟲住在潮濕森林落葉堆裡，再挑一台專車試試看！`
+              : `✨ 你好懂生態喔！${card.zh}偶爾也會來「${altMeta.shortLabel}」散步，不過牠最常住的家在另一區，再點點看！`;
+            render();
+            timers.push(setTimeout(() => {
+              phase = "idle";
+              render();
+            }, 1000));
+          } else {
+            phase = "wrong";
+            const pickMeta = getAnimalHabitatMeta(picked);
+            feedback = `💡 ${pickMeta.hintMiss}`;
+            render();
+            timers.push(setTimeout(() => {
+              phase = "idle";
+              render();
+            }, 950));
+          }
+        }, 1220));
+      };
     });
   };
 
-  renderRound();
+  render();
 }
 
 // 玩法 4：🔍 保育小偵探：誰來過花園？（漸進線索＋免費放大鏡＋破案蓋章＋動物自首小劇場）

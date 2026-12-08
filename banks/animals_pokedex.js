@@ -23,6 +23,8 @@ window.POKEDEX4_ANIMALS_META = {
       label: "高山與雲霧林",
       shortLabel: "高山雲霧",
       icon: "⛰️",
+      vehicleName: "高山小火車",
+      vehicleImg: "./assets/images/pokedex4/hab_1_train.webp",
       desc: "海拔 1,500～3,000 公尺以上、涼爽多霧的高山森林",
       hintMiss: "這裡海拔好高、霧氣涼涼的，試試看別的家吧！"
     },
@@ -31,6 +33,8 @@ window.POKEDEX4_ANIMALS_META = {
       label: "淺山、森林與公園",
       shortLabel: "淺山公園",
       icon: "🌳",
+      vehicleName: "森林腳踏車",
+      vehicleImg: "./assets/images/pokedex4/hab_2_bike.webp",
       desc: "海拔 1,000 公尺以下丘陵、農林交錯帶與公園綠地",
       hintMiss: "這裡有很多大樹和草叢，但牠好像更喜歡別的地方喔！"
     },
@@ -39,6 +43,8 @@ window.POKEDEX4_ANIMALS_META = {
       label: "溪流與河口濕地",
       shortLabel: "溪流濕地",
       icon: "🏞️",
+      vehicleName: "溪流小木舟",
+      vehicleImg: "./assets/images/pokedex4/hab_3_canoe.webp",
       desc: "高山冷溪、清澈溪畔、紅樹林泥灘與河口濕地",
       hintMiss: "這裡水草豐富又濕潤，但不是牠最常住的地方喔！"
     },
@@ -47,6 +53,8 @@ window.POKEDEX4_ANIMALS_META = {
       label: "海岸與蔚藍海洋",
       shortLabel: "海岸海洋",
       icon: "🌊",
+      vehicleName: "海洋小帆船",
+      vehicleImg: "./assets/images/pokedex4/hab_4_boat.webp",
       desc: "海岸防風林、沙灘、西部近岸淺海與東部外海",
       hintMiss: "這裡海浪鹹鹹的，試試看往山上或陸地找找吧！"
     }
@@ -100,7 +108,7 @@ window.POKEDEX4_ANIMALS_TTS_FIX = {
   "嘓": "郭",
   "犄角": "基角",
   "嘴喙": "嘴會",
-  "鳴囊": "鳴囊",
+  "長長": "常常",
   "大螯": "大熬",
   "清白招潮蟹": "清白招潮謝"
 };
@@ -404,7 +412,7 @@ window.SANRIO_ANIMALS_POKEDEX = [
   {
     id: "tw_ani_13",
     zh: "紫斑蝶",
-    en: "Crow Butterfly",
+    en: "Purple Crow Butterfly",
     habitat: "forest",
     altHabitat: null,
     spotHint: "高雄茂林紫蝶幽谷（冬季）與全台淺山花叢",
@@ -437,7 +445,7 @@ window.SANRIO_ANIMALS_POKEDEX = [
     sizeTier: "bottle",
     sizeLabel: "手掌／寶特瓶級",
     image: "./assets/images/pokedex4/tw_ani_14_rhino_beetle.webp",
-    story: "夏天光臘樹上的大力士甲蟲王者！公獨角仙頭上有一支帥氣的 Y 字形大犄角，含犄角全長約 5～8 公分（母獨角仙沒有長角，約 4～6 公分），大概像半個手掌大。牠一生會經歷卵、白胖幼蟲（大家常叫牠雞母蟲）、蛹、成蟲四個神奇階段，最喜歡舔樹皮上甜甜的樹液！",
+    story: "夏天光臘樹上的大力士甲蟲王者！公獨角仙頭上有一支帥氣的 Y 字形大犄角，含犄角全長約 5～8 公分（母獨角仙沒有長角，約 4～6 公分），大概像半個手掌大。牠一生會經歷卵、白胖幼蟲（大家常叫牠雞母蟲）、蛹、成蟲四個神奇階段，最喜歡舔樹皮上甜甜的樹液！小知識：牠的英文叫 Japanese Rhinoceros Beetle，是因為在日本夏天超受歡迎而得名，但其實牠是台灣、日本等東亞地區共同的原住民喔！",
     gentleRule: "在大自然看到獨角仙時，觀察完就讓牠留在樹上自由生活，不要把牠抓回家當玩具喔！",
     tapFx: "bounce",
     tapIcon: "💪",
@@ -454,7 +462,7 @@ window.SANRIO_ANIMALS_POKEDEX = [
     zh: "黑翅螢",
     en: "Taiwanese Firefly",
     habitat: "forest",
-    altHabitat: null,
+    altHabitat: "wetland",
     spotHint: "全台無光害淺山林緣與田園（4～5 月）",
     isNocturnal: true,
     dayNightLabel: "🌙 夜行明星",
@@ -610,7 +618,7 @@ window.SANRIO_ANIMALS_POKEDEX = [
     sizeTier: "eraser",
     sizeLabel: "橡皮擦級",
     image: "./assets/images/pokedex4/tw_ani_21_tree_frog.webp",
-    story: "別被名字騙了，牠不只住台北，整個台灣中北部淺山都找得到這位翠綠小精靈！牠體長只有 3.5～5.5 公分（像一塊大橡皮擦），每根小指頭前端都有圓圓的綠色吸盤，可以穩穩吸在葉子上。冬天夜晚牠會鼓起泡泡般的鳴囊「呱——」地深情唱歌喔！",
+    story: "別被名字騙了，牠不只住台北，整個台灣中北部淺山都找得到這位翠綠小精靈！牠體長只有 3.5～5.5 公分（像一塊大橡皮擦），每根小指頭前端都有圓圓的綠色吸盤，可以穩穩吸在葉子上。冬天夜晚男生會鼓起泡泡般的鳴囊「呱——」地深情唱歌喔！",
     gentleRule: "看到樹蛙用眼睛靜靜觀察就好，不要用手直接抓（人類手心的體溫對小小青蛙來說太燙了喔！）。",
     tapFx: "bounce",
     tapIcon: "🎵",
@@ -709,7 +717,7 @@ window.SANRIO_ANIMALS_POKEDEX = [
     sizeLabel: "腳踏車／大人級",
     image: "./assets/images/pokedex4/tw_ani_25_sea_turtle.webp",
     story: "小琉球海洋裡最溫柔的人氣明星！長大後的背甲有 90～120 公分長（圓圓大片像一張小餐桌！），因為愛吃海草和海藻，體內脂肪帶著淡淡綠色才叫「綠蠵龜」。長大後的媽媽不管游到多遠的大海，都記得游回自己出生的沙灘下蛋喔！",
-    gentleRule: "在海邊遇到海龜要保持 5 公尺以上距離、絕對不觸摸，並且記得把海灘垃圾帶走，才不會讓牠把塑膠袋誤認成水母吃下肚！",
+    gentleRule: "在海邊遇到海龜要保持 5 公尺以上距離、絕對不觸摸，並且記得把海灘垃圾帶走，才不會讓牠把塑膠袋誤認成海草或水母吃下肚！",
     tapFx: "glide",
     tapIcon: "🌊",
     tapText: "慢慢划水～吃一口鮮嫩海草最幸福了！",
