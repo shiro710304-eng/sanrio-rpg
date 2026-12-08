@@ -11932,6 +11932,87 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
   renderCard();
 }
 
+// 共用輕量放大檢視卡：遊戲中點擊縮圖或已送達卡片，開啟超大插畫（答題中防劇透、送達後解鎖完整故事與點選朗讀）
+function openPokedexQuickZoomModal(opts) {
+  if (!opts) return;
+  const old = document.getElementById("pokedex-quick-zoom-overlay");
+  if (old) old.remove();
+
+  const zov = document.createElement("div");
+  zov.id = "pokedex-quick-zoom-overlay";
+  zov.className = "fixed inset-0 z-[99] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3";
+  const borderCls = opts.accentBorder || "border-teal-300";
+  const btnGrad = opts.btnGrad || "from-teal-500 to-emerald-500";
+  const unlocked = !!opts.unlocked;
+
+  zov.innerHTML = `
+    <div id="pokedex-zoom-card" class="w-[92vw] max-w-[400px] max-h-[90dvh] overflow-y-auto rounded-3xl border-4 ${borderCls} bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xl font-black text-stone-800 leading-tight">${escapeHtmlSafe(opts.zh || "")}</div>
+          ${opts.en ? `<div class="text-xs font-extrabold text-stone-500 mt-0.5">${escapeHtmlSafe(opts.en)}</div>` : ""}
+        </div>
+        <button id="btn-pzoom-close" type="button" class="shrink-0 w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-500 text-sm font-black shadow-2xs">✕</button>
+      </div>
+
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-[66vw] max-w-[270px] aspect-square rounded-2xl bg-[#FFFDF7] border-2 border-amber-200 shadow-sm overflow-hidden flex items-center justify-center p-1">
+          <img src="${escapeHtmlSafe(opts.image || "")}" alt="${escapeHtmlSafe(opts.zh || "")}" class="w-full h-full object-contain" />
+        </div>
+        ${opts.badgeHtml ? `<div class="flex items-center justify-center flex-wrap gap-1.5">${opts.badgeHtml}</div>` : ""}
+      </div>
+
+      ${unlocked ? `
+        <div class="p-3 rounded-2xl bg-white border border-stone-200/90 space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-teal-900">📖 生態與知識小故事</span>
+            <button id="btn-pzoom-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r ${btnGrad} text-white text-[11px] font-black shadow-2xs">🔊 唸故事給我聽</button>
+          </div>
+          <p class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(opts.story || "")}</p>
+          ${opts.ruleText ? `
+            <div class="p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-amber-950 leading-relaxed">
+              <span class="font-black">${escapeHtmlSafe(opts.ruleLabel || "💡 溫柔小叮嚀")}：</span>${escapeHtmlSafe(opts.ruleText)}
+            </div>` : ""}
+        </div>
+      ` : `
+        <div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-center space-y-2">
+          <div class="text-xs font-black text-amber-950">🔒 ${escapeHtmlSafe(opts.unlockHint || "平安送回家後，就能解鎖完整小故事喔！✨")}</div>
+          <button id="btn-pzoom-say-name" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-black shadow-2xs">🔊 唸名字</button>
+        </div>
+      `}
+
+      <button id="btn-pzoom-back" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r ${btnGrad} text-white font-black text-sm shadow-sm">回到護送遊戲</button>
+    </div>`;
+
+  document.body.appendChild(zov);
+
+  const closeZoom = () => {
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    zov.remove();
+  };
+
+  zov.onclick = (e) => {
+    if (e.target === zov) { SFX.click(); closeZoom(); }
+  };
+  zov.querySelector("#btn-pzoom-close").onclick = () => { SFX.click(); closeZoom(); };
+  zov.querySelector("#btn-pzoom-back").onclick = () => { SFX.click(); closeZoom(); };
+
+  const sayBtn = zov.querySelector("#btn-pzoom-say");
+  if (sayBtn) sayBtn.onclick = () => {
+    SFX.click();
+    const raw = `${opts.zh || ""}。${opts.story || ""}`;
+    const fixed = typeof opts.ttsFixFn === "function" ? opts.ttsFixFn(raw) : raw;
+    if (typeof speakText === "function") speakText(fixed, "zh-TW", 0.92);
+  };
+  const sayNameBtn = zov.querySelector("#btn-pzoom-say-name");
+  if (sayNameBtn) sayNameBtn.onclick = () => {
+    SFX.click();
+    const raw = opts.zh || "";
+    const fixed = typeof opts.ttsFixFn === "function" ? opts.ttsFixFn(raw) : raw;
+    if (typeof speakText === "function") speakText(fixed, "zh-TW", 0.92);
+  };
+}
+
 // 玩法 3：🐾 送迷路小動物回家（台灣生態專車版：4:5 山海分層舞台＋全身隊長＋去背專車出發＋次要棲地溫柔鼓勵）
 function openAnimalHabitatGame(onBack = null) {
   const allAni = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
@@ -11987,7 +12068,7 @@ function openAnimalHabitatGame(onBack = null) {
     { id: "mountain", label: "⛰️ 高山雲霧", top: "9%" },
     { id: "forest",   label: "🌳 淺山公園", top: "34%" },
     { id: "wetland",  label: "🏞️ 溪流濕地", top: "59%" },
-    { id: "ocean",    label: "🌊 海岸海洋", top: "83%" }
+    { id: "ocean",    label: "🌊 海岸海洋", top: "85%" }
   ];
   const HAB_VEHICLE_FALLBACK = {
     mountain: { name: "高山小火車", img: "./assets/images/pokedex4/hab_1_train.webp" },
@@ -12079,7 +12160,7 @@ function openAnimalHabitatGame(onBack = null) {
           ${HAB_TAGS.map(tag => {
             const lit = showVehicle && pickedHabId === tag.id;
             return `
-              <div class="absolute left-2.5 pointer-events-none px-2.5 py-1 rounded-full text-xs sm:text-[13px] font-black backdrop-blur-xs transition-all ${lit ? "bg-amber-400 text-amber-950 scale-105 shadow-md ring-2 ring-white" : "bg-white/88 text-teal-950 border border-teal-200/90 shadow-xs"}" style="top:${tag.top};">
+              <div class="absolute left-2.5 pointer-events-none px-2.5 py-1 rounded-full text-xs sm:text-[13px] font-black backdrop-blur-xs transition-all ${lit ? "bg-amber-400 text-amber-950 scale-105 shadow-md ring-2 ring-white" : "text-teal-950 border border-teal-200 shadow-sm"}" style="top:${tag.top};${lit ? "" : " background: rgba(255, 253, 247, 0.92);"}">
                 ${tag.label}
               </div>`;
           }).join("")}
@@ -12096,13 +12177,14 @@ function openAnimalHabitatGame(onBack = null) {
                   </div>` : ""}
               </div>
               ${phase === "landed" ? `
-                <div class="sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0">
+                <button id="btn-hab-zoom-landed" type="button" title="點我看大圖與小故事" class="pointer-events-auto cursor-pointer relative sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0 active:scale-95 transition-transform">
                   <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
-                </div>` : ""}
+                  <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-teal-200 text-[9px] flex items-center justify-center shadow-2xs">🔍</span>
+                </button>` : ""}
             </div>
           ` : `
             <div class="absolute pointer-events-none flex flex-col items-center" style="left: 56%; bottom: 46%; transform: translateX(-50%);">
-              <div class="px-2.5 py-0.5 rounded-full bg-white/88 border border-teal-300 text-teal-900 text-[10.5px] font-black shadow-xs">🚩 生態專車出發站</div>
+              <div class="px-2.5 py-0.5 rounded-full border border-teal-300 text-teal-950 text-[10.5px] font-black shadow-sm backdrop-blur-xs" style="background: rgba(255, 253, 247, 0.92);">🚩 生態專車出發站</div>
             </div>
           `}
         </div>
@@ -12120,9 +12202,10 @@ function openAnimalHabitatGame(onBack = null) {
           </div>
 
           <div class="col-span-5 flex flex-col items-center text-center gap-1 border-l border-teal-100 pl-2">
-            <div class="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-300 opacity-45" : "border-amber-200"} overflow-hidden flex items-center justify-center shadow-xs ${phase === "packing" ? "sky-pack-shrink" : ""}">
+            <button id="btn-hab-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-amber-200 hover:border-teal-400"} overflow-hidden flex items-center justify-center shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
               <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
-            </div>
+              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-teal-200 text-[9px] flex items-center justify-center shadow-2xs">🔍</span>
+            </button>
             <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight truncate max-w-full">${escapeHtmlSafe(card.zh)}</div>
             <div class="scale-90 origin-center">${renderAnimalSizeBadgeHtml(card)}</div>
             ${solved ? `<span class="text-[10.5px] font-black text-emerald-700">✨ 已平安到家！</span>` : ""}
@@ -12167,6 +12250,28 @@ function openAnimalHabitatGame(onBack = null) {
       buddyIdx = (buddyIdx + 1) % buddyPool.length;
       render();
     };
+    const openAniZoom = () => {
+      SFX.click();
+      openPokedexQuickZoomModal({
+        image: card.image,
+        zh: card.zh,
+        en: card.en,
+        badgeHtml: `${renderAnimalSizeBadgeHtml(card)}<span class="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-black">${escapeHtmlSafe(card.dayNightLabel || "")}</span>`,
+        story: card.story,
+        ruleLabel: "🌿 溫柔守護小叮嚀",
+        ruleText: card.gentleRule,
+        unlocked: solved,
+        unlockHint: "把牠平安送回家後，就能解鎖完整小故事喔！✨",
+        ttsFixFn: applyAnimalTtsFix,
+        accentBorder: "border-teal-300",
+        btnGrad: "from-teal-500 to-emerald-500"
+      });
+    };
+    const zoomCardBtn = ov.querySelector("#btn-hab-zoom-card");
+    if (zoomCardBtn) zoomCardBtn.onclick = openAniZoom;
+    const zoomLandedBtn = ov.querySelector("#btn-hab-zoom-landed");
+    if (zoomLandedBtn) zoomLandedBtn.onclick = openAniZoom;
+
     const fbBtn = ov.querySelector("#btn-hab-say-fb");
     if (fbBtn) fbBtn.onclick = () => {
       SFX.click();
@@ -13301,9 +13406,10 @@ function openSkyAltitudeGame(onDone) {
                   </div>` : ""}
               </div>
               ${phase === "landed" ? `
-                <div class="sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0">
+                <button id="btn-alt-zoom-landed" type="button" title="點我看大圖與小故事" class="pointer-events-auto cursor-pointer relative sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0 active:scale-95 transition-transform">
                   <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
-                </div>` : ""}
+                  <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-indigo-200 text-[9px] flex items-center justify-center shadow-2xs">🔍</span>
+                </button>` : ""}
             </div>
           ` : `
             <div class="absolute pointer-events-none flex flex-col items-center" style="left: 55%; bottom: 5%; transform: translateX(-50%);">
@@ -13327,10 +13433,11 @@ function openSkyAltitudeGame(onDone) {
 
           <!-- 右側：待送回家的小夥伴卡片 -->
           <div class="col-span-5 flex flex-col items-center text-center gap-1 border-l border-indigo-100 pl-2">
-            <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-300 opacity-45" : "border-sky-200"} overflow-hidden flex items-center justify-center shadow-xs ${phase === "packing" ? "sky-pack-shrink" : ""}">
+            <button id="btn-alt-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-sky-200 hover:border-indigo-400"} overflow-hidden flex items-center justify-center shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
               <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
               <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${card.fallbackEmoji || "✨"}</div>
-            </div>
+              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-indigo-200 text-[9px] flex items-center justify-center shadow-2xs">🔍</span>
+            </button>
             <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight truncate max-w-full">${escapeHtmlSafe(card.zh)}</div>
             ${solved ? `<span class="text-[10.5px] font-black text-emerald-700">✨ 已平安送達！</span>` : `<span class="text-[10.5px] font-bold text-indigo-600">選下方交通工具</span>`}
           </div>
@@ -13369,6 +13476,28 @@ function openSkyAltitudeGame(onDone) {
       buddyIdx = (buddyIdx + 1) % buddyPool.length;
       render();
     };
+    const openSkyZoom = () => {
+      SFX.click();
+      openPokedexQuickZoomModal({
+        image: card.image,
+        zh: card.zh,
+        en: card.en,
+        badgeHtml: card.gradeTag ? `<span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black">${escapeHtmlSafe(card.gradeTag)}</span>` : "",
+        story: card.story,
+        ruleLabel: "🔭 安全觀測小叮嚀",
+        ruleText: card.skyRule,
+        unlocked: solved,
+        unlockHint: "把它平安送回家後，就能解鎖完整小故事喔！✨",
+        ttsFixFn: applySkyTtsFix,
+        accentBorder: "border-indigo-300",
+        btnGrad: "from-indigo-500 to-purple-500"
+      });
+    };
+    const skyZoomCardBtn = ov.querySelector("#btn-alt-zoom-card");
+    if (skyZoomCardBtn) skyZoomCardBtn.onclick = openSkyZoom;
+    const skyZoomLandedBtn = ov.querySelector("#btn-alt-zoom-landed");
+    if (skyZoomLandedBtn) skyZoomLandedBtn.onclick = openSkyZoom;
+
     const fbBtn = ov.querySelector("#btn-alt-say-fb");
     if (fbBtn) fbBtn.onclick = () => {
       SFX.click();
