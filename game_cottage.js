@@ -5778,6 +5778,7 @@ function openShopAndCottageModal() {
 // ====== 📬 SHARED MAILBOX & FRIEND POSTCARD SYSTEM (v6.11.0) ======
 const MAILBOX_MAX_ITEMS = 20;
 const MAILBOX_EXPIRE_MS = 14 * 24 * 60 * 60 * 1000;
+const MAILBOX_UNPIN_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAILBOX_MAX_PINS = 10;
 const FRIEND_MAIL_DAILY_SEND_CAP = 3;
 const FRIEND_COOKIE_DAILY_CLAIM_CAP = 3;
@@ -5919,8 +5920,13 @@ function ensureMailbox() {
       return false; // 跨週一自動過期，不留紅點壓力
     }
     if (m.claimed) {
-      const refTs = Number(m.claimedAt || m.ts || 0);
-      if (refTs > 0 && (now - refTs) > MAILBOX_EXPIRE_MS) return false;
+      const expTs = Number(m.expireAt || 0);
+      if (expTs > 0) {
+        if (now > expTs) return false;
+      } else {
+        const refTs = Number(m.claimedAt || m.ts || 0);
+        if (refTs > 0 && (now - refTs) > MAILBOX_EXPIRE_MS) return false;
+      }
     }
     return true;
   });
@@ -6190,11 +6196,27 @@ function toggleMailboxPin(mailId) {
     const curPins = state.mailbox.filter(m => m && m.pinned).length;
     if (curPins >= MAILBOX_MAX_PINS) return { ok: false, reason: "limit" };
     target.pinned = true;
+    delete target.expireAt;
   } else {
     target.pinned = false;
+    if (target.claimed) {
+      target.expireAt = Date.now() + MAILBOX_UNPIN_GRACE_MS;
+    }
   }
   saveState();
-  return { ok: true, pinned: target.pinned };
+  return { ok: true, pinned: target.pinned, graceDays: (!target.pinned && target.claimed) ? 7 : 0 };
+}
+
+function deleteMailboxSystemItem(mailId) {
+  ensureMailbox();
+  const idx = state.mailbox.findIndex(m => m && m.id === mailId);
+  if (idx < 0) return false;
+  const target = state.mailbox[idx];
+  if (!target.claimed || target.pinned) return false;
+  if (target.category !== "system" && target.category !== "quest") return false;
+  state.mailbox.splice(idx, 1);
+  saveState();
+  return true;
 }
 
 function muteMailboxSenderAddr(addr) {
@@ -6562,7 +6584,17 @@ function openMailboxModal(opts = {}) {
               <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full ${isQuest ? "bg-gradient-to-r from-emerald-500 to-amber-500 animate-pulse" : "bg-gradient-to-r from-amber-400 to-pink-500"} text-white text-xs font-black shadow-xs">
                 ${isQuest ? (hasReward ? "🎁 領取小夥伴謝禮" : "✨ 完成打勾") : (m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀"))}
               </button>
-            `) : `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>`}
+            `) : (() => {
+              let cdHtml = "";
+              if (!m.pinned) {
+                const expTs = Number(m.expireAt || 0) > 0 ? Number(m.expireAt) : (Number(m.claimedAt || m.ts || 0) + MAILBOX_EXPIRE_MS);
+                const leftDays = Math.max(1, Math.ceil((expTs - Date.now()) / 86400000));
+                cdHtml = `<span class="text-[11px] font-bold text-stone-400">· ${leftDays <= 1 ? "明天清理" : `${leftDays}天後清理`}</span>`;
+              }
+              const canDel = !m.pinned && (m.category === "system" || m.category === "quest");
+              const delHtml = canDel ? `<button type="button" data-mail-del="${escapeHtmlSafe(m.id)}" title="刪除這封系統信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-50 hover:bg-rose-50 border border-stone-200 text-stone-400 hover:text-rose-600 text-[11px] font-bold transition-colors">🗑️</button>` : "";
+              return `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>${cdHtml}${delHtml}`;
+            })()}
           </div>
         </div>
       </div>
@@ -6575,7 +6607,7 @@ function openMailboxModal(opts = {}) {
       <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border border-pink-200">
         <div class="text-xs font-black text-pink-900">
           ${unreadCnt > 0 ? `✨ 有 ${unreadCnt} 封新信等你拆開！` : "🌸 所有信件都收好囉"}
-          <div class="text-[11px] font-bold text-stone-500">⭐ 紀念收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS}・未收藏已領信 14 天後自動整理</div>
+          <div class="text-[11px] font-bold text-stone-500">⭐ 紀念收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS}・未收藏已領信 14 天後自動清理</div>
         </div>
         ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-white text-xs font-black shadow">🎁 全部領取</button>` : ""}
       </div>
@@ -6782,7 +6814,34 @@ function openMailboxModal(opts = {}) {
         return;
       }
       openMailboxModal({ fromCottage, _skipSync: true });
-      showMailToast(r.pinned ? "⭐ 已加入永久紀念收藏！" : "已取消收藏");
+      showMailToast(r.pinned ? "⭐ 已加入永久紀念收藏！" : (r.graceDays ? `已取消收藏（${r.graceDays} 天後自動清理）` : "已取消收藏"));
+    });
+  });
+
+  document.querySelectorAll("[data-mail-del]").forEach(btn => {
+    let resetTimer = null;
+    btn.addEventListener("click", () => {
+      SFX.click();
+      if (btn.getAttribute("data-armed") !== "1") {
+        btn.setAttribute("data-armed", "1");
+        btn.textContent = "確定刪除？";
+        btn.classList.remove("bg-stone-50", "border-stone-200", "text-stone-400");
+        btn.classList.add("bg-rose-50", "border-rose-300", "text-rose-600", "font-black");
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          btn.removeAttribute("data-armed");
+          btn.textContent = "🗑️";
+          btn.classList.remove("bg-rose-50", "border-rose-300", "text-rose-600", "font-black");
+          btn.classList.add("bg-stone-50", "border-stone-200", "text-stone-400");
+        }, 3000);
+        return;
+      }
+      if (resetTimer) clearTimeout(resetTimer);
+      const mid = btn.getAttribute("data-mail-del");
+      if (deleteMailboxSystemItem(mid)) {
+        openMailboxModal({ fromCottage, _skipSync: true });
+        showMailToast("🗑️ 已清理這封系統信");
+      }
     });
   });
 

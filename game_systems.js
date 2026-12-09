@@ -1033,7 +1033,8 @@ function ensureSubjectBankLoaded(gradeCode, subj, maxRetries = 3) {
       attempt += 1;
       const s = document.createElement("script");
       const base = `./banks/${gradeCode.toLowerCase()}/${fileKey}.js`;
-      s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+      const verTag = (typeof APP_VERSION === "string" && APP_VERSION) ? `?v=${encodeURIComponent(APP_VERSION)}` : "";
+      s.src = attempt === 1 ? `${base}${verTag}` : `${base}?r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode] && window.SANRIO_SUBJECT_BANKS[gradeCode][subj]) {
           hydrateModularSubjectIntoStages(gradeCode, subj);
@@ -5694,7 +5695,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.20.2";
+const APP_VERSION = "v6.21.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

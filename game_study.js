@@ -11132,15 +11132,22 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
     const isWish = pass.wish.includes(item.id);
     const compItem = item.compareWith ? allCos.find(x => x.id === item.compareWith) : null;
     const tagsHtml = (item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-purple-100/90 border border-purple-200 text-purple-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(t)}</span>`).join("");
+    const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
-      <div id="costume-card" class="w-[92vw] max-w-[360px] sm:max-w-[400px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-purple-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
+      <div id="costume-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 border-purple-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
         <div class="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-1 flex-wrap min-w-0">
             <span class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.cultureBadge || item.categoryLabel)}</span>
             <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.originBadge || "")}</span>
           </div>
-          <button id="btn-cos-close" type="button" aria-label="關閉" class="w-10 h-10 rounded-full bg-white hover:bg-purple-50 border-2 border-purple-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-cos-local-font" type="button" class="btn-detail-local-font sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black whitespace-nowrap shadow-2xs ${fontBtnCls}" title="暫時放大圖卡文字（關閉後恢復預設）">${fontLbl}</button>
+            <button id="btn-cos-close" type="button" aria-label="關閉" class="w-9 h-9 rounded-full bg-white hover:bg-purple-50 border-2 border-purple-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+          </div>
         </div>
 
         <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
@@ -11154,9 +11161,9 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
 
           <div class="flex items-center justify-between gap-2 pt-0.5">
             <div class="min-w-0 flex-1">
-              <div class="text-lg sm:text-xl font-black text-stone-800 leading-tight break-words">${escapeHtmlSafe(item.en)}</div>
+              <div class="dex-detail-en font-black text-stone-800 break-words">${escapeHtmlSafe(item.en)}</div>
               <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-                <span class="text-sm sm:text-base font-black text-purple-700">${escapeHtmlSafe(item.zh)}</span>
+                <span class="dex-detail-zh font-black text-purple-700">${escapeHtmlSafe(item.zh)}</span>
                 ${item.enAlt ? `<span class="text-[11px] font-bold text-stone-400">(${escapeHtmlSafe(item.enAlt)})</span>` : ""}
               </div>
             </div>
@@ -11178,17 +11185,20 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
               <div class="text-[11px] font-black text-purple-800">💡 文化小故事</div>
               <button id="btn-cos-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-[11px] font-black shadow-2xs whitespace-nowrap">🔊 唸中文</button>
             </div>
-            <div class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(item.note)}</div>
+            <div class="dex-detail-prose font-bold text-stone-700">${escapeHtmlSafe(item.note)}</div>
           </div>
 
           ${item.phraseEn ? `
-            <div class="p-2.5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
-              <div class="min-w-0 flex-1">
-                <div class="text-[10.5px] font-black text-sky-800">🗣️ 生活英文這樣說：</div>
-                <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
-                <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(item.phraseZh || "")}</div>
+            <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="text-[11px] font-black text-sky-800">🗣️ 生活英文這樣說：</div>
+                <div class="dex-detail-phrase font-black text-stone-800 break-words">${escapeHtmlSafe(item.phraseEn)}</div>
+                <div class="text-xs font-bold text-stone-500 leading-snug">${escapeHtmlSafe(item.phraseZh || "")}</div>
               </div>
-              <button id="btn-cos-phrase-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shrink-0 flex items-center justify-center shadow-xs">🔊</button>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button id="btn-cos-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black flex items-center justify-center shadow-xs" title="正常唸例句">🔊</button>
+                <button id="btn-cos-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
+              </div>
             </div>` : ""}
 
           ${compItem ? `
@@ -11208,6 +11218,12 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
     const cardEl = ov.querySelector("#costume-card");
     ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
     ov.querySelector("#btn-cos-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    const cosLfBtn = ov.querySelector("#btn-cos-local-font");
+    if (cosLfBtn) cosLfBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+    };
     ov.querySelector("#btn-cos-img-say").onclick = () => {
       if (typeof speakText === "function") speakText(item.en, "en-US", 0.90);
       imgTapCount += 1;
@@ -11241,6 +11257,8 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
     }
     const phBtn = ov.querySelector("#btn-cos-phrase-say");
     if (phBtn) phBtn.onclick = () => { window._cosNoteReadingId = ""; if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.88); };
+    const phSlowBtn = ov.querySelector("#btn-cos-phrase-slow");
+    if (phSlowBtn) phSlowBtn.onclick = () => { window._cosNoteReadingId = ""; if (typeof speakSlow === "function") speakSlow(item.phraseEn); else if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.52); };
 
     ov.querySelector("#btn-cos-worn").onclick = () => {
       const i = pass.worn.indexOf(item.id);
@@ -11605,15 +11623,22 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
     const tagsHtml = (item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-emerald-100/90 border border-emerald-200 text-emerald-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(t)}</span>`).join("");
     const act = item.sensoryAction || { type: "scent", btnLabel: "🌿 輕輕觀察一下", effectText: "仔細看看葉脈和花瓣，大自然好神奇！" };
     const twin = item.twinTip || null;
+    const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
-      <div id="plant-card" class="w-[92vw] max-w-[360px] sm:max-w-[400px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-emerald-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
+      <div id="plant-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 border-emerald-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
         <div class="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-1 flex-wrap min-w-0">
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.featureBadge || item.categoryLabel)}</span>
             <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(item.seasonBadge || item.seasonTag || "")}</span>
           </div>
-          <button id="btn-plt-close" type="button" aria-label="關閉" class="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 border-2 border-emerald-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-plt-local-font" type="button" class="btn-detail-local-font sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black whitespace-nowrap shadow-2xs ${fontBtnCls}" title="暫時放大圖卡文字（關閉後恢復預設）">${fontLbl}</button>
+            <button id="btn-plt-close" type="button" aria-label="關閉" class="w-9 h-9 rounded-full bg-white hover:bg-emerald-50 border-2 border-emerald-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+          </div>
         </div>
 
         <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
@@ -11630,9 +11655,9 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
 
           <div class="flex items-center justify-between gap-2 pt-0.5">
             <div class="min-w-0 flex-1">
-              <div class="text-lg sm:text-xl font-black text-stone-800 leading-tight break-words">${escapeHtmlSafe(item.en)}</div>
+              <div class="dex-detail-en font-black text-stone-800 break-words">${escapeHtmlSafe(item.en)}</div>
               <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-                <span class="text-sm sm:text-base font-black text-emerald-700">${escapeHtmlSafe(item.zh)}</span>
+                <span class="dex-detail-zh font-black text-emerald-700">${escapeHtmlSafe(item.zh)}</span>
                 ${item.enAlt ? `<span class="text-[11px] font-bold text-stone-400">(${escapeHtmlSafe(item.enAlt)})</span>` : ""}
               </div>
             </div>
@@ -11657,7 +11682,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
               <div class="text-[11px] font-black text-emerald-800">💡 植物小秘密</div>
               <button id="btn-plt-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-[11px] font-black shadow-2xs whitespace-nowrap">🔊 唸中文</button>
             </div>
-            <div class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(item.note)}</div>
+            <div class="dex-detail-prose font-bold text-stone-700">${escapeHtmlSafe(item.note)}</div>
           </div>
 
           ${twin ? `
@@ -11674,13 +11699,16 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
             </div>` : ""}
 
           ${item.phraseEn ? `
-            <div class="p-2.5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
-              <div class="min-w-0 flex-1">
-                <div class="text-[10.5px] font-black text-sky-800">🗣️ 生活英文這樣說：</div>
-                <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
-                <div class="text-[11px] font-bold text-stone-500">${escapeHtmlSafe(item.phraseZh || "")}</div>
+            <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex items-center justify-between gap-2 text-left">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="text-[11px] font-black text-sky-800">🗣️ 生活英文這樣說：</div>
+                <div class="dex-detail-phrase font-black text-stone-800 break-words">${escapeHtmlSafe(item.phraseEn)}</div>
+                <div class="text-xs font-bold text-stone-500 leading-snug">${escapeHtmlSafe(item.phraseZh || "")}</div>
               </div>
-              <button id="btn-plt-phrase-say" type="button" class="sanrio-btn w-9 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shrink-0 flex items-center justify-center shadow-xs">🔊</button>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button id="btn-plt-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black flex items-center justify-center shadow-xs" title="正常唸例句">🔊</button>
+                <button id="btn-plt-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
+              </div>
             </div>` : ""}
 
           ${compItem ? `
@@ -11700,6 +11728,12 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
     const cardEl = ov.querySelector("#plant-card");
     ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
     ov.querySelector("#btn-plt-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    const pltLfBtn = ov.querySelector("#btn-plt-local-font");
+    if (pltLfBtn) pltLfBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+    };
 
     ov.querySelector("#btn-plt-sensory").onclick = () => {
       if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
@@ -11759,6 +11793,8 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
     }
     const phBtn = ov.querySelector("#btn-plt-phrase-say");
     if (phBtn) phBtn.onclick = () => { window._pltNoteReadingId = ""; if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.88); };
+    const phSlowBtn = ov.querySelector("#btn-plt-phrase-slow");
+    if (phSlowBtn) phSlowBtn.onclick = () => { window._pltNoteReadingId = ""; if (typeof speakSlow === "function") speakSlow(item.phraseEn); else if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.52); };
 
     ov.querySelector("#btn-plt-seen").onclick = () => {
       const i = pass.seen.indexOf(item.id);
@@ -12660,16 +12696,23 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
     const isWish = pass.wish.includes(item.id);
     const hab = getAnimalHabitatMeta(item.habitat);
     const nightGlow = !!(_animalNightMode && item.isNocturnal);
+    const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
-      <div id="animal-card" class="w-[92vw] max-w-[372px] sm:max-w-[410px] max-h-[92dvh] flex flex-col rounded-3xl border-4 ${nightGlow ? "border-amber-400" : "border-teal-200"} shadow-2xl overflow-hidden" style="background:#FFFDF7;">
+      <div id="animal-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 ${nightGlow ? "border-amber-400" : "border-teal-200"} shadow-2xl overflow-hidden" style="background:#FFFDF7;">
         <div class="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-1.5 shrink-0">
           <div class="flex items-center gap-1 flex-wrap min-w-0">
             <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10.5px] font-black whitespace-nowrap">${hab.icon} ${escapeHtmlSafe(hab.shortLabel)}</span>
             ${renderAnimalSizeBadgeHtml(item)}
             ${item.isNocturnal ? `<span class="px-1.5 py-0.5 rounded-full bg-indigo-900 text-amber-200 text-[10px] font-black whitespace-nowrap">🌙 夜行</span>` : ""}
           </div>
-          <button id="btn-ani-close" type="button" aria-label="關閉" class="w-9 h-9 rounded-full bg-white hover:bg-teal-50 border-2 border-teal-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-ani-local-font" type="button" class="btn-detail-local-font sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black whitespace-nowrap shadow-2xs ${fontBtnCls}" title="暫時放大圖卡文字（關閉後恢復預設）">${fontLbl}</button>
+            <button id="btn-ani-close" type="button" aria-label="關閉" class="w-9 h-9 rounded-full bg-white hover:bg-teal-50 border-2 border-teal-200 text-stone-600 font-black text-base flex items-center justify-center shrink-0 shadow-xs">✕</button>
+          </div>
         </div>
 
         <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
@@ -12683,8 +12726,8 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
 
           <div class="space-y-1.5 pt-0.5">
             <div class="flex items-baseline justify-between gap-2 flex-wrap">
-              <div class="text-xl font-black text-stone-800 leading-tight">${escapeHtmlSafe(item.zh)}</div>
-              <div class="text-xs font-bold text-stone-500">${escapeHtmlSafe(item.en)}</div>
+              <div class="dex-detail-en font-black text-stone-800 leading-tight">${escapeHtmlSafe(item.zh)}</div>
+              <div class="dex-detail-zh font-bold text-stone-500">${escapeHtmlSafe(item.en)}</div>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               <button id="btn-ani-say-zh" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-black shadow-xs whitespace-nowrap">🔊 聽小故事（中文）</button>
@@ -12700,7 +12743,7 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
             <button id="btn-ani-say-spot" type="button" title="唸地點" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-sky-300 text-sky-800 text-[10px] font-black">🔊</button>
           </div>
 
-          <div class="p-3 rounded-2xl bg-white border-2 border-amber-100 text-xs sm:text-[13px] font-bold text-stone-700 leading-relaxed">
+          <div class="p-3 rounded-2xl bg-white border-2 border-amber-100 dex-detail-prose font-bold text-stone-700">
             ${escapeHtmlSafe(item.story)}
           </div>
 
@@ -12733,6 +12776,12 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
 
     ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
     ov.querySelector("#btn-ani-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    const aniLfBtn = ov.querySelector("#btn-ani-local-font");
+    if (aniLfBtn) aniLfBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+    };
 
     ov.querySelector("#btn-ani-tap").onclick = () => {
       if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
@@ -13790,8 +13839,12 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
         </div>
       </div>` : "";
 
+    const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
     ov.innerHTML = `
-      <div class="relative w-full max-w-[440px] max-h-[94dvh] rounded-3xl border-4 ${nightGlow ? "border-amber-400 bg-slate-900 text-slate-100" : "border-indigo-300 bg-[#FFFDF7] text-stone-800"} shadow-2xl flex flex-col overflow-hidden">
+      <div id="sky-card" ${fontAttr} class="dex-detail-card relative w-[94vw] max-w-[430px] max-h-[94dvh] rounded-3xl border-4 ${nightGlow ? "border-amber-400 bg-slate-900 text-slate-100" : "border-indigo-300 bg-[#FFFDF7] text-stone-800"} shadow-2xl flex flex-col overflow-hidden">
         ${quizOverlayHtml}
 
         <div class="px-4 py-2.5 ${nightGlow ? "bg-indigo-950/90 border-indigo-700" : "bg-gradient-to-r from-indigo-50 via-sky-50 to-purple-50 border-indigo-100"} border-b-2 flex items-center justify-between gap-2 shrink-0">
@@ -13799,7 +13852,10 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
             <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-black shrink-0">${escapeHtmlSafe(item.gradeTag || "天文氣象")}</span>
             <span class="text-xs sm:text-sm font-black truncate ${nightGlow ? "text-amber-200" : "text-indigo-950"}">${escapeHtmlSafe(tObj.vehicle)}・${escapeHtmlSafe(tObj.name)}</span>
           </div>
-          <button id="btn-sky-close" type="button" class="px-3 h-8 rounded-full bg-white border border-indigo-200 text-stone-600 text-xs font-black shrink-0">關閉 ✕</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-sky-local-font" type="button" class="btn-detail-local-font sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black whitespace-nowrap shadow-2xs ${fontBtnCls}" title="暫時放大圖卡文字（關閉後恢復預設）">${fontLbl}</button>
+            <button id="btn-sky-close" type="button" class="px-3 h-8 rounded-full bg-white border border-indigo-200 text-stone-600 text-xs font-black shrink-0">關閉 ✕</button>
+          </div>
         </div>
 
         <div class="px-4 py-3 overflow-y-auto overscroll-contain space-y-3 flex-1" style="touch-action:pan-y;">
@@ -13817,8 +13873,8 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
 
           <div class="space-y-2">
             <div class="flex items-baseline justify-between gap-2 flex-wrap">
-              <div class="text-2xl font-black ${nightGlow ? "text-amber-200" : "text-stone-800"} leading-tight">${escapeHtmlSafe(item.zh)}</div>
-              <div class="text-sm font-bold ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${escapeHtmlSafe(item.en)}</div>
+              <div class="dex-detail-en font-black ${nightGlow ? "text-amber-200" : "text-stone-800"} leading-tight">${escapeHtmlSafe(item.zh)}</div>
+              <div class="dex-detail-zh font-bold ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${escapeHtmlSafe(item.en)}</div>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-black shadow-xs whitespace-nowrap">🔊 唸故事（中文）</button>
@@ -13826,7 +13882,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
             </div>
           </div>
 
-          <div class="p-3.5 rounded-2xl ${nightGlow ? "bg-slate-800/90 border border-indigo-700 text-slate-100" : "bg-white border-2 border-amber-100 text-stone-700"} text-sm sm:text-[15px] font-bold leading-relaxed">
+          <div class="p-3.5 rounded-2xl ${nightGlow ? "bg-slate-800/90 border border-indigo-700 text-slate-100" : "bg-white border-2 border-amber-100 text-stone-700"} dex-detail-prose font-bold">
             ${escapeHtmlSafe(item.story)}
           </div>
 
@@ -13881,6 +13937,12 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
 
     ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
     ov.querySelector("#btn-sky-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    const skyLfBtn = ov.querySelector("#btn-sky-local-font");
+    if (skyLfBtn) skyLfBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+    };
 
     ov.querySelector("#btn-sky-tap").onclick = () => {
       if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
@@ -14811,8 +14873,12 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
     const nearbyFood = foods.find(f => f.id === item.nearbyFoodId) || null;
     const foodEaten = nearbyFood ? fPass.eaten.includes(nearbyFood.id) : false;
 
+    const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
     showModal(`🗺️ ${item.zh}`, `
-      <div class="space-y-2.5">
+      <div ${fontAttr} class="dex-detail-card space-y-2.5">
         <!-- 雙尺度地點與性質雙標 -->
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -14839,8 +14905,8 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
         <!-- 中英雙語標題＋點擊朗讀 -->
         <div class="p-2.5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 border-2 border-rose-200 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-base font-black text-stone-800 leading-tight">${escapeHtmlSafe(item.zh)}</div>
-            <div class="text-xs font-black text-rose-700 mt-0.5">${escapeHtmlSafe(item.en)}</div>
+            <div class="dex-detail-en font-black text-stone-800 leading-tight">${escapeHtmlSafe(item.zh)}</div>
+            <div class="dex-detail-zh font-black text-rose-700 mt-0.5">${escapeHtmlSafe(item.en)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black shadow-xs">🔊 英文</button>
@@ -14856,7 +14922,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
 
         <!-- 故事與自然/人文拆解 -->
         <div class="p-3 rounded-2xl bg-white border-2 border-stone-200 space-y-2 text-xs leading-relaxed text-stone-700 font-bold">
-          <p>${escapeHtmlSafe(resolveHeroStoryText(item.story))}</p>
+          <p class="dex-detail-prose">${escapeHtmlSafe(resolveHeroStoryText(item.story))}</p>
           <div class="p-2 rounded-xl bg-emerald-50/90 border border-emerald-200 text-[11px] text-emerald-950">
             <span class="font-black">🧭 自然與人文小筆記：</span>${escapeHtmlSafe(item.natureExplain)}
           </div>
@@ -14867,11 +14933,14 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
 
         <!-- 實用旅行英文短句 -->
         <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-black text-sky-900 leading-snug">${escapeHtmlSafe(item.phraseEn)}</div>
-            <div class="text-[11px] font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(item.phraseZh)}</div>
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="dex-detail-phrase font-black text-sky-900 break-words">${escapeHtmlSafe(item.phraseEn)}</div>
+            <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(item.phraseZh)}</div>
           </div>
-          <button id="btn-lm-say-phrase" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-white border border-sky-300 text-sky-800 text-xs font-black">🔊 唸句子</button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs" title="正常唸例句">🔊</button>
+            <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs" title="慢速唸例句">🐢</button>
+          </div>
         </div>
 
         <!-- 跨冊串聯：順道吃什麼？（第 1 冊台灣美食圖鑑） -->
@@ -14915,6 +14984,8 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
     if (sayZh) sayZh.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(`${item.zh}。${resolveHeroStoryText(item.story)}`, "zh-TW", 0.92); };
     const sayPh = document.getElementById("btn-lm-say-phrase");
     if (sayPh) sayPh.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.9); };
+    const sayPhSlow = document.getElementById("btn-lm-say-phrase-slow");
+    if (sayPhSlow) sayPhSlow.onclick = () => { SFX.click(); if (typeof speakSlow === "function") speakSlow(item.phraseEn); else if (typeof speakText === "function") speakText(item.phraseEn, "en-US", 0.52); };
 
     const seenBtn = document.getElementById("btn-lm-stamp-seen");
     if (seenBtn) seenBtn.onclick = () => {
