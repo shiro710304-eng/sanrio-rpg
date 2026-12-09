@@ -1791,12 +1791,7 @@ const defaultState = {
   gachaDiscountDaily: { date: "", used: 0 },
   arcadeDaily: { date: "", claimed: false, plays: 0 },
   enSlowPreset: "std",
-  customRewards: [
-    { id: "rw1", icon: "📺", name: "看卡通／動畫 15 分鐘", price: 1500 },
-    { id: "rw2", icon: "🍮", name: "週末享用布丁或冰淇淋", price: 3000 },
-    { id: "rw3", icon: "📖", name: "挑選一本喜歡的故事書", price: 5000 },
-    { id: "rw4", icon: "🎡", name: "週末全家出遊指定行程", price: 8000 }
-  ],
+  customRewards: [],
   redeemedVouchers: [],
   bag: { item_candy: 0, item_shield: 0, item_skip: 0 },
   subjectStats: {
@@ -1875,8 +1870,211 @@ const defaultState = {
   recentSubjLog: {},
   gentleInviteBonusDate: "",
   pokedexDailyPraiseDate: "",
-  maxPetFootprints: {}
+  maxPetFootprints: {},
+  // v6.20.0: 特別下午茶收集與星幣溫柔轉換每日上限
+  afternoonTeaCollected: [],
+  starSinkDaily: { date: "", bondCount: 0, eggCount: 0 }
 };
+
+// v6.20.0: 親子兌換券 12 項三階範本庫（預設未啟用，由爸媽於家長管理中心挑選加入）
+const VOUCHER_TEMPLATES = [
+  { id: "tpl_d1", tier: "日常微獎勵", icon: "🎵", name: "睡前多聽一個喜歡的故事／音樂", price: 500, repeatable: true },
+  { id: "tpl_d2", tier: "日常微獎勵", icon: "🖍️", name: "親子一起畫畫或貼紙手作 15 分鐘", price: 700, repeatable: true },
+  { id: "tpl_d3", tier: "日常微獎勵", icon: "📺", name: "看卡通／動畫 15 分鐘", price: 1000, repeatable: true },
+  { id: "tpl_d4", tier: "日常微獎勵", icon: "🍓", name: "挑選一份飯後小點心或水果切盤", price: 1200, repeatable: true },
+  { id: "tpl_w1", tier: "週末小確幸", icon: "🍮", name: "週末享用布丁或冰淇淋", price: 1800, repeatable: true },
+  { id: "tpl_w2", tier: "週末小確幸", icon: "🎲", name: "週末晚飯後全家玩 1 場桌遊", price: 2000, repeatable: true },
+  { id: "tpl_w3", tier: "週末小確幸", icon: "🚲", name: "公園騎腳踏車／散步放風 30 分鐘", price: 2400, repeatable: true },
+  { id: "tpl_w4", tier: "週末小確幸", icon: "🍱", name: "指定一次週末晚餐菜色或外帶", price: 3000, repeatable: true },
+  { id: "tpl_m1", tier: "大目標里程碑", icon: "📖", name: "去書店挑選一本喜歡的課外書", price: 4500, repeatable: false },
+  { id: "tpl_m2", tier: "大目標里程碑", icon: "🎬", name: "週末家庭電影夜（含自選點心）", price: 5500, repeatable: false },
+  { id: "tpl_m3", tier: "大目標里程碑", icon: "🎡", name: "週末全家出遊指定一個想去的地方", price: 7000, repeatable: false },
+  { id: "tpl_m4", tier: "大目標里程碑", icon: "🎁", name: "達成階段小目標・挑選心願小禮物", price: 8000, repeatable: false }
+];
+
+// v6.20.0: 18 篇小夥伴特別下午茶故事集（大耳狗篇於解鎖後開放）
+const AFTERNOON_TEA_PACK = [
+  {
+    "id": "tea_purin_01",
+    "hero": "purin",
+    "teaName": "焦糖雲朵烤布丁",
+    "teaIcon": "🍮",
+    "cost": 180,
+    "story": "午後陽光斜斜灑在小屋木桌上，布丁狗戴正棕色貝雷帽，小心翼翼挖起一口滑嫩的焦糖布丁。他幸福地瞇起眼睛說：「跟小主人一起分享的下午茶，比平常還要甜上十倍呢！」",
+    "thankNote": "謝謝小主人請我吃焦糖烤布丁！我把最香的那一口留給你，下次再一起午睡喔。",
+    "polaroidCaption": "陽光、焦糖香與最棒的午茶時光"
+  },
+  {
+    "id": "tea_purin_02",
+    "hero": "purin",
+    "teaName": "蜂蜜奶油厚鬆餅",
+    "teaIcon": "🥞",
+    "cost": 200,
+    "story": "廚房飄出陣陣蜂蜜與奶油香氣，布丁狗踮起腳尖把熱呼呼的厚鬆餅端上桌。金黃糖漿順著鬆軟餅皮緩緩流下，他一邊搖著小尾巴，一邊開心哼著輕柔的小曲。",
+    "thankNote": "厚鬆餅軟綿綿的好像雲朵一樣！吃飽飽之後，我們一起躺在沙發上發呆吧。",
+    "polaroidCaption": "軟綿綿的蜂蜜鬆餅與暖洋洋午後"
+  },
+  {
+    "id": "tea_purin_03",
+    "hero": "purin",
+    "teaName": "紅豆牛奶布丁杯",
+    "teaIcon": "🍨",
+    "cost": 210,
+    "story": "窗外吹進微涼的晚風，布丁狗捧著冰涼的紅豆牛奶布丁坐在窗邊。綿密的紅豆配上香濃奶香，他滿足地打了個小小的哈欠，眼皮開始變得軟軟重重的。",
+    "thankNote": "冰涼的紅豆牛奶布丁超順口！謝謝你陪我度過舒服的下午，晚安前再抱一下。",
+    "polaroidCaption": "微風裡的紅豆奶香與甜甜哈欠"
+  },
+  {
+    "id": "tea_purin_04",
+    "hero": "purin",
+    "teaName": "珍珠奶茶小泡芙",
+    "teaIcon": "🧋",
+    "cost": 230,
+    "story": "台灣街角的茶香讓人忍不住停下腳步，布丁狗咬開酥脆的小泡芙，裡頭藏著QQ的珍珠奶茶內餡。他眼睛亮晶晶地看著新收藏的小鞋子，嘴角沾著一點白白的奶油。",
+    "thankNote": "珍珠奶茶泡芙太幸福啦！等我把鞋子排整齊，再帶你去逛逛喜歡的散步路線。",
+    "polaroidCaption": "QQ茶香小泡芙與新鞋小收藏"
+  },
+  {
+    "id": "tea_purin_05",
+    "hero": "purin",
+    "teaName": "楓糖香蕉煎餅捲",
+    "teaIcon": "🍌",
+    "cost": 190,
+    "story": "陽光照亮了木地板上的小腳印，布丁狗把煎得金黃的香蕉煎餅捲成可愛的小卷。楓糖的清甜在舌尖化開，他輕輕靠在抱枕旁邊，聽著時鐘滴答滴答地陪伴午睡。",
+    "thankNote": "楓糖香蕉煎餅捲好香好甜！謝謝小主人給我的驚喜，我們一起做個香甜的夢。",
+    "polaroidCaption": "楓糖香蕉捲與抱枕旁的午覺時光"
+  },
+  {
+    "id": "tea_purin_06",
+    "hero": "purin",
+    "teaName": "烤布蕾脆糖塔",
+    "teaIcon": "🥧",
+    "cost": 250,
+    "story": "小屋裡瀰漫著焦糖被輕輕烤過的暖香，布丁狗用小湯匙敲開酥脆的糖衣。底下是溫熱綿密的布蕾，他微笑著把另一半推到你面前，一起享受安靜又美好的時光。",
+    "thankNote": "敲開脆糖的那一刻好療癒！有你一起分享的點心，每一口都變得特別溫暖。",
+    "polaroidCaption": "敲開脆糖的暖香與分享的快樂"
+  },
+  {
+    "id": "tea_pochacco_01",
+    "hero": "pochacco",
+    "teaName": "香蕉巧克力聖代",
+    "teaIcon": "🍌",
+    "cost": 180,
+    "story": "剛跑完步的帕恰狗臉頰紅通通的，大口吃著冰涼的香蕉巧克力聖代。脆脆的餅乾棒和香甜香蕉讓元氣瞬間滿格，他忍不住原地跳了兩下，尾巴搖得像小風車一樣。",
+    "thankNote": "香蕉聖代超冰涼！謝謝小主人幫我補充滿滿元氣，等等要去哪裡探險呢？",
+    "polaroidCaption": "元氣滿分的香蕉聖代與搖尾巴"
+  },
+  {
+    "id": "tea_pochacco_02",
+    "hero": "pochacco",
+    "teaName": "鳳梨冰沙小點心",
+    "teaIcon": "🍍",
+    "cost": 195,
+    "story": "午後的陽光穿過樹葉灑在石子路上，帕恰狗捧著酸甜的鳳梨冰沙坐在涼亭裡。冰沙在嘴裡喀滋作響，他歪著頭看著路過的蝴蝶，決定等一下換一條沒走過的小徑。",
+    "thankNote": "酸酸甜甜的鳳梨冰沙最消暑了！我發現一條好玩的捷徑，下次帶你去走走！",
+    "polaroidCaption": "涼亭裡的鳳梨冰沙與新小徑"
+  },
+  {
+    "id": "tea_pochacco_03",
+    "hero": "pochacco",
+    "teaName": "香蕉鬆餅棒",
+    "teaIcon": "🧇",
+    "cost": 170,
+    "story": "帕恰狗把香噴噴的香蕉鬆餅棒插在杯子裡，像拿著探險火把一樣神氣。一口咬下鬆軟的香蕉香氣，他突然想起河堤邊的花開了，立刻拉著你的衣角準備出發。",
+    "thankNote": "香蕉鬆餅棒好方便，拿著就能跑跳！謝謝你的點心，我們快去看看河堤吧！",
+    "polaroidCaption": "香蕉鬆餅棒與出發前的雀躍"
+  },
+  {
+    "id": "tea_pochacco_04",
+    "hero": "pochacco",
+    "teaName": "冬瓜檸檬愛玉凍",
+    "teaIcon": "🍋",
+    "cost": 210,
+    "story": "散步走到一半發現一間清爽的甜品攤，帕恰狗吸了一口酸香的冬瓜檸檬愛玉凍。滑溜的愛玉咕溜滑進喉嚨，他好奇地盯著遠處的階梯，心想上面會不會藏著什麼秘密。",
+    "thankNote": "冬瓜檸檬愛玉凍好清爽！前面那段階梯看起來好神祕，一起去探險好不好？",
+    "polaroidCaption": "清爽冬瓜檸檬愛玉與好奇眼神"
+  },
+  {
+    "id": "tea_pochacco_05",
+    "hero": "pochacco",
+    "teaName": "香蕉牛奶脆餅杯",
+    "teaIcon": "🥛",
+    "cost": 220,
+    "story": "傍晚的微風吹過操場邊，帕恰狗喝著濃郁的香蕉牛奶，脆餅在手中喀滋脆響。他聽見草叢裡傳來悉悉索索的聲音，眼睛一亮就繞了個彎，想要去跟新朋友打招呼。",
+    "thankNote": "香蕉牛奶配脆餅超搭的！雖然散步常常不小心繞路，但有你陪著最開心了！",
+    "polaroidCaption": "香蕉牛奶脆餅與繞路小驚喜"
+  },
+  {
+    "id": "tea_pochacco_06",
+    "hero": "pochacco",
+    "teaName": "芒果香蕉雪花冰",
+    "teaIcon": "🍧",
+    "cost": 260,
+    "story": "午後的陽光暖呼呼的，帕恰狗挖起一匙金黃芒果與香蕉雪花冰。細緻的冰花在舌尖輕輕融化，他笑嘻嘻地晃著耳朵，已經在心裡規劃好下一趟公園大冒險的路線了。",
+    "thankNote": "芒果香蕉雪花冰太讚啦！謝謝小主人請客，下一個冒險景點換你來點名！",
+    "polaroidCaption": "陽光下的雪花冰與冒險計畫"
+  },
+  {
+    "id": "tea_cinnamon_01",
+    "hero": "cinnamon",
+    "teaName": "暖心肉桂糖霜捲",
+    "teaIcon": "🥐",
+    "cost": 220,
+    "story": "剛出爐的肉桂捲散發著溫暖辛香與糖霜甜味，大耳狗輕輕扇動大耳朵，像微風一樣飄到桌邊。他小口咬下柔軟的螺旋麵包，軟綿綿的笑容讓人跟著暖了起來。",
+    "thankNote": "肉桂捲好香好溫暖喔！謝謝小主人請我吃，我輕輕飛起來轉一圈給你看看～",
+    "polaroidCaption": "暖香肉桂捲與輕飄飄的笑容"
+  },
+  {
+    "id": "tea_cinnamon_02",
+    "hero": "cinnamon",
+    "teaName": "雲朵棉花糖飲",
+    "teaIcon": "☁️",
+    "cost": 200,
+    "story": "蓬鬆的棉花糖像一朵小雲停在杯子上方，大耳狗晃了晃長耳朵，輕盈地浮在半空中。棉花糖慢慢融進香甜飲品裡，他眨著圓圓眼睛，軟聲跟你分享天空的味道。",
+    "thankNote": "雲朵棉花糖好軟好甜，就像在天上散步一樣！謝謝小主人，今天也很幸福喔。",
+    "polaroidCaption": "半空中的棉花糖與雲朵般甜美"
+  },
+  {
+    "id": "tea_cinnamon_03",
+    "hero": "cinnamon",
+    "teaName": "蜂蜜肉桂蘋果派",
+    "teaIcon": "🥧",
+    "cost": 240,
+    "story": "蘋果的果香混著淡淡肉桂氣息在空氣中輕輕飄散，大耳狗拍拍大耳朵降落在餐桌旁。溫熱的派皮酥鬆又香甜，他把最甜的一塊留給你，輕聲說著謝謝。",
+    "thankNote": "蜂蜜肉桂蘋果派暖呼呼的！能跟小主人一起分享點心，我飛起來都更有力氣了。",
+    "polaroidCaption": "輕落桌邊的肉桂果香與溫柔心意"
+  },
+  {
+    "id": "tea_cinnamon_04",
+    "hero": "cinnamon",
+    "teaName": "藍天棉花糖鬆餅",
+    "teaIcon": "🧁",
+    "cost": 215,
+    "story": "窗外的藍天像一幅畫，大耳狗把鬆餅搭配雪白的棉花糖，坐在窗台邊輕輕晃著腳。微風吹過他的長耳朵，他笑著說這份下午茶比天上的雲還要輕柔呢。",
+    "thankNote": "棉花糖鬆餅好可愛喔！謝謝小主人把這麼棒的下午茶送給我，我們一起飛吧～",
+    "polaroidCaption": "窗台微風裡的棉花糖鬆餅"
+  },
+  {
+    "id": "tea_cinnamon_05",
+    "hero": "cinnamon",
+    "teaName": "焦糖肉桂烤布丁",
+    "teaIcon": "🍮",
+    "cost": 250,
+    "story": "淡淡的肉桂香與焦糖甜味交織在一起，大耳狗輕輕拍著耳朵在空中轉了個小圈。他用小湯匙舀起滑嫩布丁，溫柔地看著你，連空氣都變得甜甜軟軟的。",
+    "thankNote": "焦糖肉桂布丁好治癒喔！謝謝小主人一直這麼疼我，我會一直陪在你身邊的。",
+    "polaroidCaption": "空中轉圈後的肉桂焦糖甜香"
+  },
+  {
+    "id": "tea_cinnamon_06",
+    "hero": "cinnamon",
+    "teaName": "棉花糖熱可可杯",
+    "teaIcon": "☕",
+    "cost": 230,
+    "story": "溫熱的可可冒著白煙，一顆顆棉花糖浮在上面像小星星，大耳狗輕飄飄地靠過來。他捧著杯子暖暖手，用軟萌的語氣說：「有你陪著，連飛翔都好安心。」",
+    "thankNote": "棉花糖熱可可好暖心！謝謝小主人給我的溫柔，下次也要一起享受下午茶喔。",
+    "polaroidCaption": "棉花糖可可與安心的飛翔時光"
+  }
+];
 
 // --- BOND_LEVELS ---
 const BOND_LEVELS = [

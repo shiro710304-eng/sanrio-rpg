@@ -5665,6 +5665,13 @@ if (_battleLocalFontBtn) {
 
 const fontBtnEl = document.getElementById("btn-font-scale");
 if (fontBtnEl) fontBtnEl.addEventListener("click", toggleGlobalFontScale);
+const homeParentBtnEl = document.getElementById("btn-home-parent");
+if (homeParentBtnEl) {
+  homeParentBtnEl.addEventListener("click", () => {
+    if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+    if (typeof openParentCenterEntry === "function") openParentCenterEntry("weekly", { fromHome: true });
+  });
+}
 const homeFontBtnEl = document.getElementById("btn-home-font");
 if (homeFontBtnEl) homeFontBtnEl.addEventListener("click", toggleGlobalFontScale);
 const mapViewMapBtn = document.getElementById("btn-mapview-map");
@@ -5687,7 +5694,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.19.0";
+const APP_VERSION = "v6.20.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

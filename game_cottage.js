@@ -361,7 +361,7 @@ function openCollectionModal() {
         <div class="p-2 rounded-2xl border-2 border-dashed border-pink-200 bg-pink-50/40 flex flex-col items-center justify-center text-center min-h-[68px]">
           <div class="text-base">➕</div>
           <div class="text-[10px] font-bold text-stone-500">第 ${idx} 格空位</div>
-          <div class="text-[9px] text-stone-400">點下方技能寶物裝備</div>
+          <div class="text-xs text-stone-400">點下方技能寶物裝備</div>
         </div>`;
     }
     const cost = TREASURE_SLOT_COSTS[idx] || 3500;
@@ -370,7 +370,7 @@ function openCollectionModal() {
     return `
       <div class="p-2 rounded-2xl border-2 border-stone-200 bg-stone-100/80 flex flex-col items-center justify-center text-center gap-1 min-h-[68px]">
         <div class="text-xs font-black text-stone-600">🔒 第 ${idx} 格</div>
-        ${freeHint ? `<div class="text-[9px] font-bold text-emerald-700">${freeHint}</div>` : ""}
+        ${freeHint ? `<div class="text-[11px] font-bold text-emerald-700">${freeHint}</div>` : ""}
         <button data-unlock-slot="${idx}" ${canUnlockNow ? "" : "disabled"} class="btn-unlock-slot px-2 py-1 rounded-lg text-[10px] font-black ${canUnlockNow ? "bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-sm" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">⭐ ${cost.toLocaleString()} 解鎖</button>
       </div>`;
   }).join("");
@@ -728,12 +728,50 @@ let lastGachaMsg = "";
 let lastArtGachaMsg = "";
 let gachaSubjectFilter = "全部";
 
+function ensureParentVouchers() {
+  if (!state) return { rewards: [], vouchers: [] };
+  if (!Array.isArray(state.customRewards)) {
+    state.customRewards = [];
+  } else {
+    state.customRewards = state.customRewards.filter(Boolean).map((r, i) => ({
+      id: r.id || ("rw_" + i),
+      icon: r.icon || "🎀",
+      name: String(r.name || "親子小約定"),
+      price: Math.max(100, Number(r.price) || 1000),
+      enabled: r.enabled !== false,
+      repeatable: r.repeatable !== false,
+      note: String(r.note || "")
+    }));
+  }
+  if (!Array.isArray(state.redeemedVouchers)) {
+    state.redeemedVouchers = [];
+  } else {
+    state.redeemedVouchers = state.redeemedVouchers.filter(Boolean).map((v, i) => {
+      const done = !!(v.fulfilled || v.used);
+      return {
+        id: v.id || ("vc_" + (v.code || i)),
+        rewardId: v.rewardId || "",
+        icon: v.icon || "🎟️",
+        name: String(v.name || "親子兌換券"),
+        price: Math.max(0, Number(v.price) || 0),
+        time: String(v.time || ""),
+        code: String(v.code || ""),
+        fulfilled: done,
+        used: done
+      };
+    });
+  }
+  return { rewards: state.customRewards, vouchers: state.redeemedVouchers };
+}
+
+let _pendingVoucherConfirmId = "";
+let _voucherRedeemLock = false;
+
 function openStarHubModal() {
   const tb = getTreasureBonuses();
   const unownedCount = TREASURES.length - tb.ownedCount;
   const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
-  const rewards = state.customRewards || defaultState.customRewards;
-  const vouchers = state.redeemedVouchers || [];
+  const { rewards, vouchers } = ensureParentVouchers();
 
   const tabBtn = (id, label) => `
     <button data-hub-tab="${id}" class="hub-tab-btn sanrio-btn flex-1 py-2 px-3 rounded-2xl border-2 text-xs sm:text-sm font-black ${starHubTab === id ? "bg-amber-400 border-amber-500 text-amber-950" : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}">${label}</button>
@@ -869,52 +907,65 @@ function openStarHubModal() {
       </div>
     `;
   } else if (starHubTab === "voucher") {
-    const rewardCards = rewards.map(r => `
-      <div class="p-3 rounded-2xl border-2 border-pink-200 bg-pink-50/40 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl">${r.icon || "🎁"}</span>
-          <div>
-            <div class="text-sm font-black">${r.name}</div>
-            <div class="text-xs font-bold text-amber-700">需要 ⭐ ${r.price}</div>
+    const enabledRewards = rewards.filter(r => r && r.enabled !== false);
+    const confirmTarget = _pendingVoucherConfirmId ? enabledRewards.find(r => r.id === _pendingVoucherConfirmId) : null;
+    const rewardCards = enabledRewards.length > 0 ? enabledRewards.map(r => {
+      const alreadyClaimedOnce = (r.repeatable === false) && vouchers.some(v => v.rewardId === r.id || v.name === r.name);
+      const canAfford = (state.stars || 0) >= r.price;
+      const isConfirming = confirmTarget && confirmTarget.id === r.id;
+      return `
+        <div class="p-3 rounded-2xl border-2 ${alreadyClaimedOnce ? "border-stone-200 bg-stone-50 opacity-70" : (isConfirming ? "border-amber-400 bg-amber-50 shadow-sm" : "border-pink-200 bg-pink-50/40")} space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-2xl shrink-0">${escapeHtmlSafe(r.icon || "🎁")}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-black text-stone-800 truncate">${escapeHtmlSafe(r.name)}</div>
+                <div class="text-xs font-bold text-amber-700">需要 ⭐ ${r.price}${r.repeatable === false ? "・限換 1 次" : ""}</div>
+                ${r.note ? `<div class="text-xs font-bold text-stone-500 truncate">${escapeHtmlSafe(r.note)}</div>` : ""}
+              </div>
+            </div>
+            <div class="shrink-0">
+              ${alreadyClaimedOnce
+                ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-black">✅ 已達成</span>`
+                : (isConfirming ? "" : `<button data-redeem-id="${escapeHtmlSafe(r.id)}" ${canAfford ? "" : "disabled"} class="redeem-voucher-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black ${canAfford ? "bg-emerald-500 hover:bg-emerald-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">${canAfford ? "🎟️ 兌換" : "⭐ 不足"}</button>`)}
+            </div>
           </div>
+          ${isConfirming ? `
+            <div class="p-2.5 rounded-xl bg-white border border-amber-300 space-y-2">
+              <div class="text-xs font-black text-amber-950">確定要用 ⭐ ${r.price} 兌換「${escapeHtmlSafe(r.name)}」嗎？（換完還剩 ⭐ ${(state.stars || 0) - r.price}）</div>
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" id="btn-voucher-cancel-confirm" class="sanrio-btn px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-black">先不用</button>
+                <button type="button" id="btn-voucher-do-confirm" data-confirm-id="${escapeHtmlSafe(r.id)}" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-black shadow-xs">✨ 確認兌換</button>
+              </div>
+            </div>
+          ` : ""}
         </div>
-        <div class="flex items-center gap-1.5">
-          <button data-redeem-id="${r.id}" class="redeem-voucher-btn sanrio-btn px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black">🎟️ 兌換</button>
-          ${_voucherParentMode ? `<button data-del-rw="${r.id}" class="del-rw-btn px-2 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-500 hover:bg-rose-50 text-xs font-black">✕</button>` : ""}
-        </div>
+      `;
+    }).join("") : `
+      <div class="p-5 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-dashed border-pink-200 text-center space-y-2">
+        <div class="text-4xl">🎟️</div>
+        <div class="text-sm font-black text-pink-900">還沒設定親子小約定喔！</div>
+        <p class="text-xs font-bold text-stone-600 leading-relaxed">請爸媽從首頁「⚙️ 家長」或「🛡️ 家長管理中心 → 🎫 親子兌換券」挑選範本或新增專屬獎勵，設定好就會出現在這裡～</p>
       </div>
-    `).join("");
+    `;
 
-    const voucherHistory = vouchers.length ? vouchers.slice(0, 6).map(v => `
-      <div class="p-2.5 rounded-xl border ${v.used ? "bg-stone-100 border-stone-200 opacity-65" : "bg-amber-50 border-amber-300"} flex items-center justify-between gap-2 text-xs">
-        <div>
-          <span class="font-black">${v.icon || "🎟️"} ${v.name}</span>
-          <span class="text-stone-500 ml-1">(${v.time}・序號 ${v.code})</span>
+    const voucherHistory = vouchers.length ? vouchers.slice(0, 8).map(v => `
+      <div class="p-2.5 rounded-xl border ${v.fulfilled ? "bg-stone-50 border-stone-200 opacity-75" : "bg-amber-50 border-amber-300"} flex items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <div class="font-black text-stone-800 truncate">${escapeHtmlSafe(v.icon || "🎟️")} ${escapeHtmlSafe(v.name)}</div>
+          <div class="text-xs text-stone-500">${escapeHtmlSafe(v.time)}・序號 ${escapeHtmlSafe(v.code)}</div>
         </div>
-        <button data-toggle-v="${v.code}" class="toggle-voucher-btn px-2 py-1 rounded-lg font-black ${v.used ? "bg-stone-200 text-stone-600" : "bg-rose-500 text-white"}">
-          ${v.used ? "已核銷" : "爸媽點此核銷"}
-        </button>
+        <span class="shrink-0 px-2.5 py-1 rounded-lg font-black text-xs ${v.fulfilled ? "bg-emerald-100 text-emerald-800" : "bg-amber-200 text-amber-950"}">
+          ${v.fulfilled ? "✅ 已完成兌現" : "⏳ 待爸媽兌現"}
+        </span>
       </div>
-    `).join("") : `<div class="text-xs text-stone-500 text-center py-2">尚未兌換過現實獎勵券，存夠星星來換一張給爸媽看吧！</div>`;
+    `).join("") : `<div class="text-xs text-stone-500 text-center py-2">還沒有兌換紀錄，存夠星星來換一張跟爸媽約定吧！</div>`;
 
     contentHtml = `
       <div class="space-y-3">
         <div class="space-y-2">${rewardCards}</div>
-        <div class="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-2">
-          <button id="btn-toggle-voucher-parent" type="button" class="w-full text-xs font-black text-sky-900 flex items-center justify-between">
-            <span>⚙️ 家長管理（新增／刪除獎勵）</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] ${_voucherParentMode ? "bg-sky-500 text-white" : "bg-white border border-sky-200 text-sky-700"}">${_voucherParentMode ? "✅ 完成管理 ▴" : "展開管理 ▾"}</span>
-          </button>
-          ${_voucherParentMode ? `
-            <div class="flex flex-wrap gap-2 pt-2 border-t border-sky-200/70">
-              <input id="inp-rw-name" type="text" placeholder="例如：買一盒彩色筆" class="flex-1 min-w-[140px] px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
-              <input id="inp-rw-price" type="number" min="100" step="100" value="2000" class="w-24 px-2.5 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
-              <button id="btn-add-rw" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">➕ 新增</button>
-            </div>
-          ` : ""}
-        </div>
         <div class="space-y-1.5">
-          <div class="text-xs font-black text-amber-800">🧾 已兌換獎勵券紀錄（出示給爸媽核銷）</div>
+          <div class="text-xs font-black text-amber-800">🧾 我的兌換券紀錄（由爸媽在「家長管理中心」確認兌現）</div>
           ${voucherHistory}
         </div>
       </div>
@@ -1203,83 +1254,55 @@ function openStarHubModal() {
 
   document.querySelectorAll(".redeem-voucher-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      const rid = btn.getAttribute("data-redeem-id");
-      const rw = (state.customRewards || defaultState.customRewards).find(x => x.id === rid);
-      if (!rw) return;
-      if (state.stars < rw.price) { btn.textContent = "⭐ 不足"; return; }
-      SFX.win();
-      state.stars -= rw.price;
-      if (!state.redeemedVouchers) state.redeemedVouchers = [];
-      const now = new Date();
-      const timeStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const code = "SR" + Math.floor(1000 + Math.random() * 9000);
-      state.redeemedVouchers.unshift({ icon: rw.icon, name: rw.name, price: rw.price, time: timeStr, code, used: false });
-      if (typeof confetti === "function") confetti({ particleCount: 60, spread: 70, origin: { y: 0.5 } });
-      saveState();
-      renderHUD();
+      SFX.click();
+      _pendingVoucherConfirmId = btn.getAttribute("data-redeem-id") || "";
       openStarHubModal();
     });
   });
-
-  const toggleParentRwBtn = document.getElementById("btn-toggle-voucher-parent");
-  if (toggleParentRwBtn) {
-    toggleParentRwBtn.addEventListener("click", () => {
+  const cancelVBtn = document.getElementById("btn-voucher-cancel-confirm");
+  if (cancelVBtn) {
+    cancelVBtn.addEventListener("click", () => {
       SFX.click();
-      _voucherParentMode = !_voucherParentMode;
+      _pendingVoucherConfirmId = "";
       openStarHubModal();
     });
   }
-  document.querySelectorAll(".del-rw-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (btn.dataset.armed !== "1") {
-        SFX.click();
-        btn.dataset.armed = "1";
-        btn.textContent = "刪？";
-        btn.className = "del-rw-btn px-2 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black";
-        setTimeout(() => {
-          if (btn && btn.dataset.armed === "1") {
-            btn.dataset.armed = "0";
-            btn.textContent = "✕";
-            btn.className = "del-rw-btn px-2 py-1.5 rounded-xl bg-white border border-stone-200 text-stone-400 hover:text-rose-500 text-xs font-bold";
-          }
-        }, 3000);
-        return;
-      }
-      SFX.click();
-      const rid = btn.getAttribute("data-del-rw");
-      if (!state.customRewards) state.customRewards = JSON.parse(JSON.stringify(defaultState.customRewards));
-      state.customRewards = state.customRewards.filter(x => x.id !== rid);
-      saveState();
-      openStarHubModal();
-    });
-  });
-
-  const addRwBtn = document.getElementById("btn-add-rw");
-  if (addRwBtn) {
-    addRwBtn.addEventListener("click", () => {
-      const name = (document.getElementById("inp-rw-name").value || "").trim();
-      const price = parseInt(document.getElementById("inp-rw-price").value, 10);
-      if (!name || isNaN(price) || price < 100) return;
-      if (!state.customRewards) state.customRewards = JSON.parse(JSON.stringify(defaultState.customRewards));
-      state.customRewards.push({ id: "rw_" + Date.now(), icon: "🎀", name, price });
-      SFX.click();
-      saveState();
-      openStarHubModal();
-    });
-  }
-
-  document.querySelectorAll(".toggle-voucher-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const code = btn.getAttribute("data-toggle-v");
-      const v = (state.redeemedVouchers || []).find(x => x.code === code);
-      if (v) {
-        v.used = !v.used;
-        SFX.click();
+  const doConfirmVBtn = document.getElementById("btn-voucher-do-confirm");
+  if (doConfirmVBtn) {
+    doConfirmVBtn.addEventListener("click", () => {
+      if (_voucherRedeemLock) return;
+      const rid = doConfirmVBtn.getAttribute("data-confirm-id");
+      const rw = (state.customRewards || []).find(x => x && x.id === rid && x.enabled !== false);
+      if (!rw || (state.stars || 0) < rw.price) { _pendingVoucherConfirmId = ""; openStarHubModal(); return; }
+      _voucherRedeemLock = true;
+      try {
+        SFX.win();
+        state.stars -= rw.price;
+        if (!Array.isArray(state.redeemedVouchers)) state.redeemedVouchers = [];
+        const now = new Date();
+        const timeStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        const code = "SR" + Math.floor(1000 + Math.random() * 9000);
+        state.redeemedVouchers.unshift({
+          id: "vc_" + Date.now(),
+          rewardId: rw.id,
+          icon: rw.icon || "🎟️",
+          name: rw.name,
+          price: rw.price,
+          time: timeStr,
+          code,
+          fulfilled: false,
+          used: false
+        });
+        _pendingVoucherConfirmId = "";
+        if (typeof confetti === "function") confetti({ particleCount: 60, spread: 70, origin: { y: 0.5 } });
         saveState();
+        renderHUD();
         openStarHubModal();
+      } finally {
+        _voucherRedeemLock = false;
       }
     });
-  });
+  }
 
   const showGachaCapsuleReveal = (resultMsg, rarity, subjName) => {
     const triviaPool = [
@@ -1571,7 +1594,9 @@ function ensureDaily() {
       dailyTasksDone: 0, petInteract: 0, eggProgress: 0, perfectClears: 0,
       purifyCnt: 0, combo3Cnt: 0, specialPlays: 0, themeSeed: 0, themeRerolled: false,
       parentMailSent: false,
-      parentQuestClaimed: false
+      parentQuestClaimed: false,
+      parentQuestClaimsUsed: 0,
+      parentQuestLastClaimDate: ""
     };
   } else {
     ["subjects","modes","activeDays","claimed"].forEach(k => {
@@ -1582,7 +1607,13 @@ function ensureDaily() {
     });
     if (typeof state.weekly.themeRerolled !== "boolean") state.weekly.themeRerolled = false;
     if (typeof state.weekly.parentMailSent !== "boolean") state.weekly.parentMailSent = false;
-    if (typeof state.weekly.parentQuestClaimed !== "boolean") state.weekly.parentQuestClaimed = false;
+    if (typeof state.weekly.parentQuestClaimsUsed !== "number") {
+      state.weekly.parentQuestClaimsUsed = state.weekly.parentQuestClaimed ? 1 : 0;
+    }
+    if (typeof state.weekly.parentQuestLastClaimDate !== "string") {
+      state.weekly.parentQuestLastClaimDate = "";
+    }
+    state.weekly.parentQuestClaimed = (state.weekly.parentQuestClaimsUsed >= 2);
   }
 }
 
@@ -3867,6 +3898,166 @@ window.openCottageWelcomeInvite = function(isReplay = false) {
   }
 };
 
+
+// v6.20.0: 特別下午茶物語（18 篇）＋ CSS 拍立得紀念卡 ＋ 星幣每日定量溫柔轉換
+function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
+  if (!state) return;
+  if (typeof ensureDaily === "function") ensureDaily();
+  if (!Array.isArray(state.afternoonTeaCollected)) state.afternoonTeaCollected = [];
+  const todayS = (typeof getTodayStr === "function") ? getTodayStr() : "";
+  if (!state.starSinkDaily || state.starSinkDaily.date !== todayS) {
+    state.starSinkDaily = { date: todayS, bondCount: 0, eggCount: 0 };
+  }
+
+  const allTeas = (typeof AFTERNOON_TEA_PACK !== "undefined" && Array.isArray(AFTERNOON_TEA_PACK)) ? AFTERNOON_TEA_PACK : [];
+  const hasCinn = !!state.cinnamonUnlocked;
+  const visibleTeas = allTeas.filter(t => t && (t.hero !== "cinnamon" || hasCinn));
+  const collectedSet = new Set(state.afternoonTeaCollected);
+  const heroArtMap = {
+    purin: "./assets/purin.webp",
+    pochacco: "./assets/pochacco.webp",
+    cinnamon: "./assets/cinnamon.webp"
+  };
+  const heroNameMap = {
+    purin: "布丁狗",
+    pochacco: "帕恰狗",
+    cinnamon: "大耳狗"
+  };
+
+  const activeTea = selectedTeaId ? visibleTeas.find(t => t.id === selectedTeaId) : null;
+  const polaroidHtml = activeTea ? `
+    <div class="p-3.5 rounded-3xl bg-white border-2 border-amber-200 shadow-md space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black">${activeTea.teaIcon} ${escapeHtmlSafe(activeTea.teaName)}</span>
+        <button id="btn-tea-close-story" type="button" class="text-xs font-black text-stone-400 hover:text-stone-700">✕ 收起拍立得</button>
+      </div>
+      <div class="p-3 pb-4 rounded-2xl bg-gradient-to-b from-amber-50 via-pink-50/60 to-white border-4 border-white shadow-inner space-y-2">
+        <div class="aspect-[16/9] rounded-xl bg-gradient-to-br from-amber-100/70 via-pink-100/60 to-sky-100/70 border border-pink-200 flex items-center justify-center gap-3 overflow-hidden relative">
+          <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="h-24 w-24 object-contain drop-shadow" />
+          <div class="text-4xl drop-shadow-sm">${activeTea.teaIcon}</div>
+        </div>
+        <div class="text-center text-xs font-black text-pink-700 tracking-wide">📷 ${escapeHtmlSafe(activeTea.polaroidCaption || "")}</div>
+      </div>
+      <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(activeTea.story || "")}</p>
+      <div class="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-black text-pink-800">
+        💌 ${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}的小紙條：${escapeHtmlSafe(activeTea.thankNote || "")}
+      </div>
+    </div>
+  ` : "";
+
+  const sinkBondLeft = Math.max(0, 3 - (state.starSinkDaily.bondCount || 0));
+  const sinkEggLeft = Math.max(0, 2 - (state.starSinkDaily.eggCount || 0));
+
+  const teaCardsHtml = visibleTeas.map(t => {
+    const owned = collectedSet.has(t.id);
+    const canBuy = (state.stars || 0) >= t.cost;
+    return `
+      <div class="p-2.5 rounded-2xl border-2 ${owned ? "border-emerald-300 bg-emerald-50/50" : "border-pink-200 bg-white"} flex flex-col justify-between gap-2">
+        <div class="flex items-start gap-2">
+          <span class="text-2xl shrink-0">${t.teaIcon}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(t.teaName)}</div>
+            <div class="text-xs font-bold ${owned ? "text-emerald-700" : "text-amber-700"}">${owned ? "✅ 已收藏物語" : `⭐ ${t.cost}`}</div>
+          </div>
+        </div>
+        ${owned
+          ? `<button type="button" data-tea-read="${t.id}" class="tea-read-btn sanrio-btn w-full py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black">📖 回味拍立得</button>`
+          : `<button type="button" data-tea-host="${t.id}" ${canBuy ? "" : "disabled"} class="tea-host-btn sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canBuy ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">${canBuy ? `🍵 招待 (${t.cost}⭐)` : "⭐ 不足"}</button>`
+        }
+      </div>
+    `;
+  }).join("");
+
+  showModal("🍵 特別下午茶與星光轉換", `
+    <div class="space-y-3">
+      ${polaroidHtml}
+      <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-amber-950">✨ 每日星光溫柔轉換（多餘星星的小去處）</div>
+          <span class="text-xs font-black text-amber-700">目前 ⭐ ${state.stars || 0}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btn-sink-bond" type="button" ${sinkBondLeft <= 0 || (state.stars || 0) < 100 ? "disabled" : ""} class="sanrio-btn py-2 px-2.5 rounded-xl text-xs font-black ${sinkBondLeft > 0 && (state.stars || 0) >= 100 ? "bg-pink-500 hover:bg-pink-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
+            💗 100⭐ 換 +5 星光友誼（今日剩 ${sinkBondLeft}/3）
+          </button>
+          <button id="btn-sink-egg" type="button" ${sinkEggLeft <= 0 || (state.stars || 0) < 150 ? "disabled" : ""} class="sanrio-btn py-2 px-2.5 rounded-xl text-xs font-black ${sinkEggLeft > 0 && (state.stars || 0) >= 150 ? "bg-emerald-500 hover:bg-emerald-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
+            🥚 150⭐ 換 +1 孵蛋進度（今日剩 ${sinkEggLeft}/2）
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-pink-900">📖 下午茶拍立得物語集（已收藏 ${visibleTeas.filter(t => collectedSet.has(t.id)).length}/${visibleTeas.length}）</div>
+          ${!hasCinn ? `<span class="text-xs font-bold text-sky-700">🔒 第三位小夥伴解鎖後再多 6 篇</span>` : ""}
+        </div>
+        <div class="grid grid-cols-2 gap-2">${teaCardsHtml}</div>
+      </div>
+    </div>
+  `, false, {
+    closeLabel: fromCottage ? "← 小屋" : "關閉",
+    onClose: () => {
+      if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
+      else closeModal(true);
+    }
+  });
+
+  const closeStoryBtn = document.getElementById("btn-tea-close-story");
+  if (closeStoryBtn) closeStoryBtn.addEventListener("click", () => { SFX.click(); openAfternoonTeaModal(fromCottage, ""); });
+
+  document.querySelectorAll(".tea-read-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openAfternoonTeaModal(fromCottage, btn.getAttribute("data-tea-read"));
+    });
+  });
+
+  document.querySelectorAll(".tea-host-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tid = btn.getAttribute("data-tea-host");
+      const tea = visibleTeas.find(t => t.id === tid);
+      if (!tea || (state.stars || 0) < tea.cost || state.afternoonTeaCollected.includes(tid)) return;
+      SFX.win();
+      state.stars -= tea.cost;
+      state.afternoonTeaCollected.push(tid);
+      state.bondExp = (state.bondExp || 0) + 8;
+      if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+      if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
+      saveState();
+      renderHUD();
+      openAfternoonTeaModal(fromCottage, tid);
+    });
+  });
+
+  const sinkBondBtn = document.getElementById("btn-sink-bond");
+  if (sinkBondBtn) {
+    sinkBondBtn.addEventListener("click", () => {
+      if ((state.starSinkDaily.bondCount || 0) >= 3 || (state.stars || 0) < 100) return;
+      SFX.win();
+      state.stars -= 100;
+      state.starSinkDaily.bondCount = (state.starSinkDaily.bondCount || 0) + 1;
+      state.bondExp = (state.bondExp || 0) + 5;
+      saveState();
+      renderHUD();
+      openAfternoonTeaModal(fromCottage, selectedTeaId);
+    });
+  }
+
+  const sinkEggBtn = document.getElementById("btn-sink-egg");
+  if (sinkEggBtn) {
+    sinkEggBtn.addEventListener("click", () => {
+      if ((state.starSinkDaily.eggCount || 0) >= 2 || (state.stars || 0) < 150) return;
+      SFX.win();
+      state.stars -= 150;
+      state.starSinkDaily.eggCount = (state.starSinkDaily.eggCount || 0) + 1;
+      if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+      saveState();
+      renderHUD();
+      openAfternoonTeaModal(fromCottage, selectedTeaId);
+    });
+  }
+}
+
 function openShopAndCottageModal() {
   stopCottageWalk();
   if (typeof ensureCottageRooms === "function") ensureCottageRooms();
@@ -4313,6 +4504,11 @@ function openShopAndCottageModal() {
           <span class="text-[10.5px] font-black whitespace-nowrap">圖書館</span>
         </button>
       </div>
+
+      <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-rose-50 hover:from-amber-100 hover:to-rose-100 border-2 border-pink-200 flex items-center justify-between gap-2 shadow-2xs">
+        <span class="text-xs font-black text-pink-900">🍵 特別下午茶物語＆星光轉換</span>
+        <span class="text-xs font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
+      </button>
 
       ${cottageRoomExtrasHtml}
 
@@ -5078,6 +5274,13 @@ function openShopAndCottageModal() {
       });
     });
   }
+  const teaEntryBtn = document.getElementById("btn-cottage-afternoon-tea");
+  if (teaEntryBtn) {
+    teaEntryBtn.addEventListener("click", () => {
+      SFX.click();
+      openAfternoonTeaModal(true, "");
+    });
+  }
   const goWardrobeBtn = document.getElementById("btn-cottage-to-wardrobe");
   if (goWardrobeBtn) {
     goWardrobeBtn.addEventListener("click", () => {
@@ -5613,9 +5816,13 @@ function ensureMailbox() {
   if (!Array.isArray(state.mailContacts)) state.mailContacts = [];
   if (!Array.isArray(state.mailMutedAddrs)) state.mailMutedAddrs = [];
   const now = Date.now();
+  const curWk = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : "");
   state.mailbox = state.mailbox.filter(m => {
     if (!m || !m.id) return false;
     if (m.pinned) return true;
+    if (m.category === "quest" && !m.claimed && curWk && m.weekKey && m.weekKey !== curWk) {
+      return false; // 跨週一自動過期，不留紅點壓力
+    }
     if (m.claimed) {
       const refTs = Number(m.claimedAt || m.ts || 0);
       if (refTs > 0 && (now - refTs) > MAILBOX_EXPIRE_MS) return false;
@@ -5627,7 +5834,7 @@ function ensureMailbox() {
 
 function getUnreadMailboxCount() {
   if (!state || !Array.isArray(state.mailbox)) return 0;
-  return state.mailbox.filter(m => m && !m.claimed).length;
+  return state.mailbox.filter(m => m && !m.claimed && !m.dismissed).length;
 }
 
 function pushMailboxItem(raw) {
@@ -5656,7 +5863,11 @@ function pushMailboxItem(raw) {
     fromAddr: raw.fromAddr ? normalizeMailAddr(raw.fromAddr) : "",
     questType: raw.questType ? String(raw.questType) : "",
     questSubject: raw.questSubject ? String(raw.questSubject) : "",
+    questStageId: raw.questStageId ? String(raw.questStageId) : "",
+    questStageName: raw.questStageName ? String(raw.questStageName) : "",
+    weekKey: raw.weekKey ? String(raw.weekKey) : "",
     questDone: !!raw.questDone,
+    dismissed: !!raw.dismissed,
     claimed: false,
     claimedAt: 0,
     pinned: !!raw.pinned,
@@ -5723,13 +5934,20 @@ function claimMailboxItems(targetIds = null) {
       m.claimedAt = now;
       const rw = m.rewards || {};
       if (m.category === "quest") {
-        if (state.weekly && state.weekly.parentQuestClaimed) {
+        const used = (state.weekly && Number(state.weekly.parentQuestClaimsUsed || 0)) || 0;
+        const todayS = (typeof getTodayStr === "function") ? getTodayStr() : "";
+        const sameDay = !!(state.weekly && state.weekly.parentQuestLastClaimDate === todayS);
+        if (used >= 2 || sameDay) {
           m.rewards = { stars: 0, exp: 0, eggStep: 0, items: [] };
         } else {
           totalStars += Math.max(0, Number(rw.stars || 0) || 0);
           totalExp += Math.max(0, Number(rw.exp || 0) || 0);
           totalEgg += Math.max(0, Number(rw.eggStep || 0) || 0);
-          if (state.weekly && (rw.stars > 0 || rw.eggStep > 0)) state.weekly.parentQuestClaimed = true;
+          if (state.weekly && (rw.stars > 0 || rw.eggStep > 0)) {
+            state.weekly.parentQuestClaimsUsed = used + 1;
+            state.weekly.parentQuestLastClaimDate = todayS;
+            state.weekly.parentQuestClaimed = (state.weekly.parentQuestClaimsUsed >= 2);
+          }
         }
       } else {
         totalStars += Math.max(0, Number(rw.stars || 0) || 0);
@@ -5769,48 +5987,55 @@ function claimMailboxItems(targetIds = null) {
   }
 }
 
-// v6.12.1: 家長一鍵派發「小夥伴任務便條」到孩子的小信箱（每週最多領 1 次 +40⭐・🥚+1）
-function dispatchCompanionStudyQuest(type, subject = "") {
+// v6.20.0: 家長一鍵派發「小夥伴任務便條」（每週最多領 2 次 +40⭐・🥚+1，每日限領 1 次，同時最多 1 張進行中）
+function dispatchCompanionStudyQuest(type, subject = "", stageId = "") {
   if (!state) return { ok: false, reason: "no_state" };
   if (typeof ensureDaily === "function") ensureDaily();
   ensureMailbox();
+  const used = (state.weekly && Number(state.weekly.parentQuestClaimsUsed || 0)) || 0;
+  if (used >= 2) return { ok: false, reason: "weekly_cap" };
+  const todayS = (typeof getTodayStr === "function") ? getTodayStr() : "";
+  if (state.weekly && state.weekly.parentQuestLastClaimDate === todayS) {
+    return { ok: false, reason: "daily_cap" };
+  }
+
   const qType = type === "exam" ? "exam" : "alarm";
   const qSubj = qType === "exam" ? String(subject || "國語").trim() : "";
-  const alreadyActive = state.mailbox.some(m =>
-    m && !m.claimed && m.category === "quest" && m.questType === qType && (qType !== "exam" || m.questSubject === qSubj)
-  );
-  if (alreadyActive) return { ok: false, reason: "already_active" };
+  const qStageId = qType === "exam" ? String(stageId || "").trim() : "";
+  const stObj = (qStageId && typeof STAGES !== "undefined") ? STAGES.find(s => s && s.id === qStageId) : null;
+  const qStageName = stObj ? (stObj.short || stObj.name || qStageId) : "";
 
+  // 同時最多 1 張進行中：新派發自動覆蓋先前的未領便條（不堆疊紅點）
+  const replaced = state.mailbox.some(m => m && !m.claimed && !m.dismissed && m.category === "quest");
+  state.mailbox = state.mailbox.filter(m => !(m && !m.claimed && !m.dismissed && m.category === "quest"));
+
+  const targetDesc = qStageName ? `【${qSubj}・${qStageName}】` : `【${qSubj}】`;
   const companions = [
     {
       sender: "布丁狗 🍮",
-      alarmBody: "小主人～我幫你把之前還沒記熟的題目放進記憶小鬧鐘囉！陪我一起去複習一次，走完我就把藏好的小謝禮送給你～",
-      examBody: `小主人～今天想邀請你陪我一起去挑戰「${qSubj}」單元練習！不用緊張，陪我一起練完一次，我就把偷偷準備的小謝禮送給你喔～`
+      alarmBody: "小主人～我幫你把之前還沒記熟的題目放進記憶小鬧鐘囉！陪我一起去重溫一次，走完我就把藏好的小謝禮送給你～",
+      examBody: `小主人～今天想邀請你陪我一起去玩 ${targetDesc}！按照自己的節奏完成一次，我就把偷偷準備的小謝禮送給你喔～`
     },
     {
       sender: "帕恰狗 🐾",
-      alarmBody: "小主人！我剛剛整理好記憶小鬧鐘了，要不要陪我去把錯題再跑一次？完成後我們一起領小謝禮慶祝吧！",
-      examBody: `小主人！要不要跟我一起去星光暖身大挑戰動動腦「${qSubj}」？輕鬆練完一次就有小謝禮可以領喔！`
+      alarmBody: "小主人！我剛剛整理好記憶小鬧鐘了，要不要陪我去把重點題再跑一次？完成後我們一起領小謝禮慶祝吧！",
+      examBody: `小主人！要不要跟我一起去動動腦挑戰 ${targetDesc}？輕鬆完成一次就有小謝禮可以領喔！`
     }
   ];
-  if (state.cinnamorollUnlocked) {
+  if (state.cinnamonUnlocked) {
     companions.push({
       sender: "{{CIN_ZH}} ☁️",
-      alarmBody: "小主人～我帶著記憶小鬧鐘飛來找你囉！陪我輕鬆複習一次錯題，完成後有軟綿綿的小謝禮要送給你喔～",
-      examBody: `小主人～想邀請你陪我一起去看看「${qSubj}」單元練習！按照自己的節奏走完一次，我就把小謝禮交給你喔～`
+      alarmBody: "小主人～我帶著記憶小鬧鐘飛來找你囉！陪我輕鬆重溫一次重點題，完成後有軟綿綿的小謝禮要送給你喔～",
+      examBody: `小主人～想邀請你陪我一起去看看 ${targetDesc}！按照自己的節奏走完一次，我就把小謝禮交給你喔～`
     });
   }
   const picked = companions[Math.floor(Math.random() * companions.length)];
-  const alreadyClaimedThisWeek = !!(state.weekly && state.weekly.parentQuestClaimed);
   const wkKey = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : "wk");
-  const rewards = alreadyClaimedThisWeek
-    ? { stars: 0, exp: 0, eggStep: 0 }
-    : { stars: 40, exp: 0, eggStep: 1 };
+  const rewards = { stars: 40, exp: 0, eggStep: 1 };
   const title = qType === "alarm"
-    ? "📝 小夥伴邀請便條・一起複習錯題"
-    : `📝 小夥伴邀請便條・挑戰【${qSubj}】單元練習`;
-  const baseBody = qType === "alarm" ? picked.alarmBody : picked.examBody;
-  const body = alreadyClaimedThisWeek ? `${baseBody}（本週謝禮已領過，這次是小夥伴的純加油便條喔！）` : baseBody;
+    ? "📝 今日小夥伴邀約・記憶小鬧鐘"
+    : `📝 今日小夥伴邀約・${targetDesc}`;
+  const body = qType === "alarm" ? picked.alarmBody : picked.examBody;
 
   const ok = pushMailboxItem({
     id: `companion_quest_${wkKey}_${qType}_${Date.now()}`,
@@ -5821,6 +6046,9 @@ function dispatchCompanionStudyQuest(type, subject = "") {
     rewards,
     questType: qType,
     questSubject: qSubj,
+    questStageId: qStageId,
+    questStageName: qStageName,
+    weekKey: wkKey,
     questDone: false
   });
   if (!ok) return { ok: false, reason: "push_failed" };
@@ -5829,18 +6057,22 @@ function dispatchCompanionStudyQuest(type, subject = "") {
   if (isCloudMailEnabled() && typeof pushToCloud === "function") {
     pushToCloud(true).catch(() => {});
   }
-  return { ok: true, sender: resolveMailboxText(picked.sender), hasReward: !alreadyClaimedThisWeek };
+  return { ok: true, sender: resolveMailboxText(picked.sender), hasReward: true, replaced, used, targetDesc };
 }
 
-function markCompanionQuestDone(type, subject = "") {
+function markCompanionQuestDone(type, subject = "", stageId = "") {
   if (!state || !Array.isArray(state.mailbox)) return 0;
   const qType = type === "exam" ? "exam" : "alarm";
   const qSubj = String(subject || "").trim();
+  const qStageId = String(stageId || "").trim();
   let updated = 0;
   state.mailbox.forEach(m => {
-    if (!m || m.claimed || m.category !== "quest" || m.questDone) return;
+    if (!m || m.claimed || m.dismissed || m.category !== "quest" || m.questDone) return;
     if (m.questType !== qType) return;
-    if (qType === "exam" && m.questSubject && qSubj && m.questSubject !== qSubj) return;
+    if (qType === "exam") {
+      if (m.questSubject && qSubj && m.questSubject !== qSubj) return;
+      if (m.questStageId && qStageId !== m.questStageId) return;
+    }
     m.questDone = true;
     updated += 1;
   });
@@ -6126,9 +6358,9 @@ function openSendFriendMailModal(opts = {}) {
 function openMailboxModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
-  const list = ensureMailbox();
-  const unreadCnt = list.filter(m => !m.claimed).length;
-  const claimableCnt = list.filter(m => !m.claimed && !(m.category === "quest" && !m.questDone)).length;
+  const list = ensureMailbox().filter(m => !(m.dismissed && !m.claimed));
+  const unreadCnt = list.filter(m => !m.claimed && !m.dismissed).length;
+  const claimableCnt = list.filter(m => !m.claimed && !m.dismissed && !(m.category === "quest" && !m.questDone)).length;
   const pinnedCnt = list.filter(m => m.pinned).length;
   const cloudOn = isCloudMailEnabled();
   const myAddrFmt = cloudOn ? formatMailAddr(ensureMailAddr()) : "";
@@ -6214,6 +6446,9 @@ function openMailboxModal(opts = {}) {
               <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
             ` : ""}
             ${!m.claimed ? (isQuest && !m.questDone ? `
+              <button type="button" data-mail-dismiss="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 text-xs font-bold">
+                🌸 先收好，改天再玩
+              </button>
               <button type="button" data-mail-quest-go="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs">
                 ✨ 陪小夥伴出發！
               </button>
@@ -6320,6 +6555,21 @@ function openMailboxModal(opts = {}) {
     });
   }
 
+  document.querySelectorAll("[data-mail-dismiss]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const mid = btn.getAttribute("data-mail-dismiss");
+      const target = (state.mailbox || []).find(x => x && x.id === mid);
+      if (target) {
+        target.dismissed = true;
+        saveState();
+        if (typeof renderHUD === "function") renderHUD();
+      }
+      openMailboxModal({ fromCottage, _skipSync: true });
+      showMailToast("🌸 已幫你先收好囉，不急著現在做，想玩隨時都能再開始！");
+    });
+  });
+
   document.querySelectorAll("[data-mail-quest-go]").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
@@ -6328,6 +6578,10 @@ function openMailboxModal(opts = {}) {
       if (!item) return;
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
       if (item.questType === "exam") {
+        if (item.questStageId && typeof STAGES !== "undefined" && typeof startBattle === "function") {
+          const stObj = STAGES.find(s => s && s.id === item.questStageId);
+          if (stObj) { closeModal(true); startBattle(stObj); return; }
+        }
         if (typeof openStarlightExamModal === "function") openStarlightExamModal(item.questSubject || null);
       } else {
         if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal();

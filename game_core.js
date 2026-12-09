@@ -511,6 +511,47 @@ function compactSaveData(st) {
   if (typeof st.gentleInviteBonusDate !== "string") st.gentleInviteBonusDate = "";
   if (typeof st.pokedexDailyPraiseDate !== "string") st.pokedexDailyPraiseDate = "";
   if (!st.maxPetFootprints || typeof st.maxPetFootprints !== "object") st.maxPetFootprints = {};
+  if (!Array.isArray(st.afternoonTeaCollected)) st.afternoonTeaCollected = [];
+  if (!st.starSinkDaily || typeof st.starSinkDaily !== "object") st.starSinkDaily = { date: "", bondCount: 0, eggCount: 0 };
+  if (!Array.isArray(st.customRewards)) {
+    st.customRewards = [];
+  } else {
+    st.customRewards = st.customRewards.filter(Boolean).map((r, i) => ({
+      id: r.id || ("rw_" + i),
+      icon: r.icon || "🎀",
+      name: String(r.name || "親子小約定"),
+      price: Math.max(100, Number(r.price) || 1000),
+      enabled: r.enabled !== false,
+      repeatable: r.repeatable !== false,
+      note: String(r.note || "")
+    }));
+  }
+  if (!Array.isArray(st.redeemedVouchers)) {
+    st.redeemedVouchers = [];
+  } else {
+    st.redeemedVouchers = st.redeemedVouchers.filter(Boolean).map((v, i) => {
+      const done = !!(v.fulfilled || v.used);
+      return {
+        id: v.id || ("vc_" + (v.code || i)),
+        rewardId: v.rewardId || "",
+        icon: v.icon || "🎟️",
+        name: String(v.name || "親子兌換券"),
+        price: Math.max(0, Number(v.price) || 0),
+        time: String(v.time || ""),
+        code: String(v.code || ""),
+        fulfilled: done,
+        used: done
+      };
+    });
+  }
+  if (st.weekly && typeof st.weekly === "object") {
+    if (typeof st.weekly.parentQuestClaimsUsed !== "number") {
+      st.weekly.parentQuestClaimsUsed = st.weekly.parentQuestClaimed ? 1 : 0;
+    }
+    if (typeof st.weekly.parentQuestLastClaimDate !== "string") {
+      st.weekly.parentQuestLastClaimDate = "";
+    }
+  }
   return st;
 }
 
@@ -4960,6 +5001,9 @@ function finishBattle() {
     if (isPerfect) state.perfectClears += 1;
     if (typeof claimGentleSubjectInviteBonus === "function" && battle.stage && battle.stage.subject) {
       _gentleInviteRes = claimGentleSubjectInviteBonus(battle.stage.subject);
+    }
+    if (typeof markCompanionQuestDone === "function" && battle.stage && battle.stage.subject) {
+      markCompanionQuestDone("exam", battle.stage.subject, battle.stage.id);
     }
     syncDailyProgress(false, false, true, {
       subject: battle.stage ? battle.stage.subject : "",

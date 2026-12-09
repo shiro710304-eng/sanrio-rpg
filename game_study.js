@@ -9407,25 +9407,70 @@ const PARENT_ROLES = [
   { id: "family", label: "💖 家人" }
 ];
 
-function openParentCenterEntry(tab = "weekly") {
+let _pcLastOpts = { fromHome: false };
+let _pcQuestSubj = "";
+let _pcQuestStageId = "";
+let _pcEditVoucherId = "";
+let _pcTemplateOpen = false;
+
+function openParentCenterEntry(tab = "weekly", opts = {}) {
+  _pcLastOpts = { fromHome: !!(opts && opts.fromHome) };
   if (typeof isParentLocked === "function" && isParentLocked() && typeof openParentPinPrompt === "function") {
-    openParentPinPrompt(() => openParentCenterModal(tab), "unlock", () => {
-      if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
+    openParentPinPrompt(() => openParentCenterModal(tab, _pcLastOpts), "unlock", () => {
+      if (_pcLastOpts.fromHome) closeModal(true);
+      else if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
       else closeModal(true);
     });
-  } else {
-    openParentCenterModal(tab);
+    return;
   }
+  // 首頁低調入口若尚未設定 PIN，先做一道 1 秒親子防誤觸小確認
+  if (_pcLastOpts.fromHome && !(state && state.parentPin)) {
+    const a = 3 + Math.floor(Math.random() * 4);
+    const b = 2 + Math.floor(Math.random() * 4);
+    const ans = a + b;
+    const choices = [ans - 1, ans, ans + 2].sort(() => Math.random() - 0.5);
+    showModal("⚙️ 家長專用入口確認", `
+      <div class="space-y-3 text-center py-1">
+        <div class="text-4xl">🛡️</div>
+        <div class="text-sm font-black text-indigo-950">這是爸媽的「家長管理中心」喔！</div>
+        <p class="text-xs font-bold text-stone-600">請點選下方正確算式答案進入（建議進到設定頁後可順手設定 4 碼家長密碼）：</p>
+        <div class="text-lg font-black text-pink-700">${a} + ${b} = ？</div>
+        <div class="flex justify-center gap-2.5">
+          ${choices.map(c => `<button type="button" data-pc-gate="${c}" class="pc-gate-btn sanrio-btn px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-sm shadow-xs">${c}</button>`).join("")}
+        </div>
+        <div id="pc-gate-err" class="text-xs font-black text-rose-600 min-h-[16px]"></div>
+      </div>
+    `, false, { closeLabel: "返回首頁", onClose: () => closeModal(true) });
+    document.querySelectorAll(".pc-gate-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (Number(btn.getAttribute("data-pc-gate")) === ans) {
+          SFX.click();
+          openParentCenterModal(tab, _pcLastOpts);
+        } else {
+          SFX.hit();
+          const e = document.getElementById("pc-gate-err");
+          if (e) e.textContent = "差一點點喔～如果是小朋友不小心點到，點右上角就可以回首頁囉！";
+        }
+      });
+    });
+    return;
+  }
+  openParentCenterModal(tab, _pcLastOpts);
 }
 
 function openParentWeeklyReportModal() {
-  openParentCenterEntry("weekly");
+  openParentCenterEntry("weekly", { fromHome: false });
 }
 
-function openParentCenterModal(activeTab = "weekly") {
-  if (!["weekly", "settings", "system"].includes(activeTab)) activeTab = "weekly";
+function openParentCenterModal(activeTab = "weekly", opts = null) {
+  if (opts && typeof opts === "object") _pcLastOpts = { fromHome: !!opts.fromHome };
+  if (!["weekly", "voucher", "settings", "system"].includes(activeTab)) activeTab = "weekly";
   if (typeof ensureDaily === "function") ensureDaily();
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
+  const { rewards: vRewards, vouchers: vHistory } = (typeof ensureParentVouchers === "function")
+    ? ensureParentVouchers()
+    : { rewards: state.customRewards || [], vouchers: state.redeemedVouchers || [] };
+  const pendingVoucherCnt = vHistory.filter(v => v && !v.fulfilled).length;
 
   const subjs = ["國語", "數學", "自然", "社會", "英文"];
   const subjColors = { "國語": "bg-pink-400", "數學": "bg-sky-400", "自然": "bg-emerald-400", "社會": "bg-amber-400", "英文": "bg-purple-400" };
@@ -9448,12 +9493,12 @@ function openParentCenterModal(activeTab = "weekly") {
           return p > 0 ? `<div class="${subjColors[r.subj]} h-full" style="width:${p}%" title="${r.subj} ${p}%"></div>` : "";
         }).join("")}
       </div>
-      <div class="flex flex-wrap justify-between gap-1 text-[10px] font-bold text-stone-600">
+      <div class="flex flex-wrap justify-between gap-1 text-xs font-bold text-stone-600">
         ${rates.map(r => `<span>${r.subj} ${Math.round((r.tot / totalAnsAll) * 100)}%</span>`).join("")}
       </div>`
-    : `<div class="text-[11px] text-stone-500 text-center">尚未累積各科作答紀錄</div>`;
+    : `<div class="text-xs text-stone-500 text-center">尚未累積各科作答紀錄</div>`;
 
-  const w = state.weekly || { weekKey: "", activeDays: [], correctCnt: 0, subjects: [], eggProgress: 0, parentMailSent: false };
+  const w = state.weekly || { weekKey: "", activeDays: [], correctCnt: 0, subjects: [], eggProgress: 0, parentMailSent: false, parentQuestClaimsUsed: 0, parentQuestLastClaimDate: "" };
   const tw = state.towerWeekly || { floorsCleared: 0 };
   const hist = Array.isArray(state.weeklyHistory) ? state.weeklyHistory : [];
   const prevW = hist.length > 0 ? hist[hist.length - 1] : null;
@@ -9462,7 +9507,7 @@ function openParentCenterModal(activeTab = "weekly") {
   const subjList = Array.isArray(w.subjects) ? w.subjects : [];
   const towerFloors = Number(tw.floorsCleared || 0) || 0;
   const diffCorrect = prevW ? (correctCnt - (prevW.correctCnt || 0)) : 0;
-  const diffBadge = (prevW && diffCorrect > 0) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">比上週多答對 ${diffCorrect} 題 ✨</span>` : "";
+  const diffBadge = (prevW && diffCorrect > 0) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">比上週多答對 ${diffCorrect} 題 ✨</span>` : "";
 
   const wb = Array.isArray(state.wrongBank) ? state.wrongBank : [];
   const todayStr = (typeof getTodayStr === "function") ? getTodayStr() : "";
@@ -9480,7 +9525,8 @@ function openParentCenterModal(activeTab = "weekly") {
   });
   const topWeakTags = Object.entries(tagMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const weakestSubjEntry = Object.entries(subjWeakMap).sort((a, b) => b[1] - a[1])[0];
-  const weakestSubj = (weakestSubjEntry && ["國語","數學","自然","社會","英文"].includes(weakestSubjEntry[0])) ? weakestSubjEntry[0] : "國語";
+  const weakestSubj = (weakestSubjEntry && subjs.includes(weakestSubjEntry[0])) ? weakestSubjEntry[0] : "國語";
+  if (!_pcQuestSubj || !subjs.includes(_pcQuestSubj)) _pcQuestSubj = weakestSubj;
 
   const foodStamps = (state.twFoodPassport && Array.isArray(state.twFoodPassport.eaten)) ? state.twFoodPassport.eaten.length : 0;
   const costumeStamps = (state.costumePassport && Array.isArray(state.costumePassport.worn)) ? state.costumePassport.worn.length : 0;
@@ -9490,12 +9536,18 @@ function openParentCenterModal(activeTab = "weekly") {
   const totalCleared = Array.isArray(state.clearedStages) ? state.clearedStages.length : 0;
   const alreadySent = !!w.parentMailSent;
 
+  const questClaimsUsed = Number(w.parentQuestClaimsUsed || 0) || 0;
+  const questClaimedToday = (w.parentQuestLastClaimDate === todayStr);
+  const questQuotaLeft = Math.max(0, 2 - questClaimsUsed);
+  const activeQuestMail = (state.mailbox || []).find(m => m && !m.claimed && !m.dismissed && m.category === "quest");
+
   const tabsHtml = [
     ["weekly", "📊 每週週報"],
-    ["settings", "🛡️ 學習與護眼"],
-    ["system", "💾 備份與系統"]
+    ["voucher", `🎫 親子兌換券${pendingVoucherCnt > 0 ? ` (${pendingVoucherCnt})` : ""}`],
+    ["settings", "⚙️ 陪伴與學習"],
+    ["system", "💾 存檔與備份"]
   ].map(([k, lbl]) => `
-    <button type="button" data-pc-tab="${k}" class="pc-tab-btn py-2 px-2 rounded-xl text-xs font-black border-2 transition-all ${activeTab === k ? "bg-indigo-500 text-white border-indigo-600 shadow-xs" : "bg-white text-indigo-900 border-indigo-200 hover:bg-indigo-50"}">${lbl}</button>
+    <button type="button" data-pc-tab="${k}" class="pc-tab-btn py-2 px-1.5 rounded-xl text-xs font-black border-2 transition-all whitespace-nowrap truncate ${activeTab === k ? "bg-indigo-500 text-white border-indigo-600 shadow-xs" : "bg-white text-indigo-900 border-indigo-200 hover:bg-indigo-50"}">${lbl}</button>
   `).join("");
 
   let bodyHtml = "";
@@ -9505,37 +9557,68 @@ function openParentCenterModal(activeTab = "weekly") {
         ${topWeakTags.map(([k, cnt], idx) => `
           <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-xs">
             <span class="font-black text-rose-900 truncate">${idx + 1}. ${escapeHtmlSafe(k)}</span>
-            <span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">累計錯 ${cnt} 次</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-black">累計錯 ${cnt} 次</span>
           </div>
         `).join("")}
       </div>
     ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前重溫題庫清得很乾淨，沒有明顯卡關單元！</div>`;
 
+    const subjStages = STAGES.filter(s => s && s.subject === _pcQuestSubj);
+    const stageOptionsHtml = subjStages.map(s => `<option value="${escapeHtmlSafe(s.id)}" ${_pcQuestStageId === s.id ? "selected" : ""}>${escapeHtmlSafe(s.short || s.name || s.id)}</option>`).join("");
+
+    const questControlsHtml = questQuotaLeft <= 0 ? `
+      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">
+        🎉 本週 2 次小夥伴特別邀約謝禮都領滿囉！每週一 00:00 自動重置～
+      </div>
+    ` : (questClaimedToday ? `
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900 text-center">
+        🌟 今天已完成過 1 次特別邀約（本週已領 ${questClaimsUsed}/2 次），明天就能再派下一次囉！
+      </div>
+    ` : `
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-1">
+          ${subjs.map(s => `<button type="button" data-pc-qsubj="${s}" class="pc-qsubj-pill px-2.5 py-1 rounded-full text-xs font-black border ${_pcQuestSubj === s ? "bg-amber-500 text-white border-amber-600 shadow-2xs" : "bg-white text-amber-900 border-amber-200 hover:bg-amber-50"}">${s}${s === weakestSubj ? "・推" : ""}</button>`).join("")}
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-bold text-stone-600 shrink-0">指定單元：</span>
+          <select id="pc-sel-quest-stage" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold text-stone-800">
+            <option value="">全部單元（【${_pcQuestSubj}】任一關卡／單元練習皆可）</option>
+            ${stageOptionsHtml}
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btn-pr-dispatch-alarm" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀重溫重點題</button>
+          <button id="btn-pr-dispatch-exam" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀練【${_pcQuestSubj}】</button>
+        </div>
+      </div>
+    `);
+
     const parentLetterHtml = alreadySent ? `
       <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1">
         <div class="text-sm font-black text-emerald-800">✅ 本週爸媽鼓勵信已寄到小屋信箱囉！</div>
-        <div class="text-[11px] font-bold text-emerald-700">每週一 00:00 自動重置，下週再給孩子一份新驚喜～</div>
+        <div class="text-xs font-bold text-emerald-700">每週一 00:00 自動重置，下週再給孩子一份新驚喜～</div>
       </div>
     ` : `
-      <div class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-pink-50 border-2 border-rose-300 space-y-2.5">
-        <div class="space-y-0.5">
-          <div class="text-sm font-black text-rose-900">💌 寄出本週爸媽鼓勵信（每週限 1 封）</div>
-          <div class="text-[11px] font-bold text-amber-900">🎁 系統免費附贈星光驚喜禮盒：保底 <strong>+80⭐・+60 EXP</strong> ＋ 拆信隨機開 🥚蛋進度+2／🌟+70⭐／💖星光友誼+5！</div>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          ${PARENT_ROLES.map((r, i) => `<button type="button" data-parent-role="${escapeHtmlSafe(r.label)}" class="btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${i === 0 ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}">${r.label}</button>`).join("")}
-        </div>
-        <div class="flex flex-wrap gap-1">
-          ${PARENT_QUICK_NOTES.map(n => `<button type="button" data-parent-note="${escapeHtmlSafe(n)}" class="btn-pr-quick sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${escapeHtmlSafe(n)}</button>`).join("")}
-        </div>
-        <div>
+      <details class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-pink-50 border-2 border-rose-300">
+        <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-sm font-black text-rose-900">
+          <span>💌 寄出本週爸媽鼓勵信（每週限 1 封・含驚喜禮盒）</span>
+          <span class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-xs text-rose-700">展開撰寫 ▾</span>
+        </summary>
+        <div class="space-y-2.5 pt-2.5 mt-2 border-t border-rose-200/70">
+          <div class="text-xs font-bold text-amber-900">🎁 系統免費附贈：保底 <strong>+80⭐・+60 EXP</strong> ＋ 隨機開 🥚+2／🌟+70⭐／💖友誼+5！</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${PARENT_ROLES.map((r, i) => `<button type="button" data-parent-role="${escapeHtmlSafe(r.label)}" class="btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${i === 0 ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}">${r.label}</button>`).join("")}
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${PARENT_QUICK_NOTES.map(n => `<button type="button" data-parent-note="${escapeHtmlSafe(n)}" class="btn-pr-quick sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">${escapeHtmlSafe(n)}</button>`).join("")}
+          </div>
           <textarea id="inp-pr-msg" rows="2" maxlength="40" placeholder="點上方快速語或手寫一句鼓勵孩子的話（限 40 字）" class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-white text-xs sm:text-sm font-bold resize-none">${PARENT_QUICK_NOTES[0]}</textarea>
+          <div id="pr-mail-err" class="text-xs font-black text-rose-600 min-h-[14px]"></div>
+          <button id="btn-pr-send-mail" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-black text-sm shadow">
+            🎁 寄出爸媽鼓勵信到小屋信箱
+          </button>
         </div>
-        <div id="pr-mail-err" class="text-xs font-black text-rose-600 min-h-[14px]"></div>
-        <button id="btn-pr-send-mail" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-black text-sm shadow">
-          🎁 寄出爸媽鼓勵信到小屋信箱
-        </button>
-      </div>
+      </details>
     `;
 
     bodyHtml = `
@@ -9545,31 +9628,32 @@ function openParentCenterModal(activeTab = "weekly") {
           ${diffBadge}
         </div>
         <div class="grid grid-cols-4 gap-1.5 text-center">
-          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">活躍天數</div><div class="text-sm font-black text-sky-700">${activeDaysCnt}/7 天</div></div>
-          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">本週答對</div><div class="text-sm font-black text-emerald-700">${correctCnt} 題</div></div>
-          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">已練科目</div><div class="text-sm font-black text-pink-700">${subjList.length}/5 科</div></div>
-          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-[10px] font-bold text-stone-500">無限塔</div><div class="text-sm font-black text-indigo-700">${towerFloors} 層</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-xs font-bold text-stone-500">活躍天數</div><div class="text-sm font-black text-sky-700">${activeDaysCnt}/7 天</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-xs font-bold text-stone-500">本週答對</div><div class="text-sm font-black text-emerald-700">${correctCnt} 題</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-xs font-bold text-stone-500">已練科目</div><div class="text-sm font-black text-pink-700">${subjList.length}/5 科</div></div>
+          <div class="p-2 rounded-xl bg-white border border-sky-100"><div class="text-xs font-bold text-stone-500">無限塔</div><div class="text-sm font-black text-indigo-700">${towerFloors} 層</div></div>
         </div>
-        ${subjList.length > 0 ? `<div class="text-[11px] font-bold text-indigo-800">本週涉獵科目：${subjList.join("・")}</div>` : `<div class="text-[11px] font-bold text-stone-500">這週剛開始，陪孩子挑一關暖暖身吧！</div>`}
+        ${subjList.length > 0 ? `<div class="text-xs font-bold text-indigo-800">本週涉獵科目：${subjList.join("・")}</div>` : `<div class="text-xs font-bold text-stone-500">這週剛開始，陪孩子挑一關暖暖身吧！</div>`}
       </div>
 
       <div class="p-3 rounded-2xl bg-rose-50/70 border-2 border-rose-200 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-xs sm:text-sm font-black text-rose-900">🎯 一鍵看本週弱點</div>
-          <span class="text-[11px] font-black text-rose-700">到期重溫 ${dueCnt} 題</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-rose-900">🎯 本週弱點與小夥伴特別邀約</div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black">本週已領 ${questClaimsUsed}/2</span>
+            <span class="text-xs font-black text-rose-700">到期重溫 ${dueCnt} 題</span>
+          </div>
         </div>
         ${weakHtml}
-        <div class="text-[11px] font-bold text-rose-800">💡 派小夥伴把溫柔任務便條放進孩子的小信箱，孩子自己完成就能領 <strong class="text-amber-800">+40⭐・🥚+1</strong>（每週限領 1 次）！</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-          <button id="btn-pr-dispatch-alarm" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子重溫重點題</button>
-          <button id="btn-pr-dispatch-exam" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子練【${weakestSubj}】單元練習</button>
-        </div>
+        <div class="text-xs font-bold text-rose-800">💡 每週可派 2 次「+40⭐・🥚+1」特別邀約（每日限領 1 次，信箱同時最多 1 張便條不堆紅點；孩子也可點「先收好」）。</div>
+        ${activeQuestMail ? `<div class="px-2.5 py-1.5 rounded-xl bg-amber-100/80 border border-amber-300 text-xs font-black text-amber-950">📬 目前信箱進行中：${escapeHtmlSafe(activeQuestMail.title)}（再派發會自動換成新便條）</div>` : ""}
+        ${questControlsHtml}
         <div id="pr-quest-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
-        <div class="pt-1 border-t border-rose-200/70 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+        <div class="pt-1 border-t border-rose-200/70 flex flex-wrap items-center justify-between gap-1.5 text-xs">
           <span class="font-bold text-stone-500">親子共學在旁直接開：</span>
           <div class="flex items-center gap-1.5">
-            <button id="btn-pr-go-alarm" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-black text-[11px]">⏰ 記憶小鬧鐘</button>
-            <button id="btn-pr-go-exam" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-black text-[11px]">🎯 【${weakestSubj}】單元練習</button>
+            <button id="btn-pr-go-alarm" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-black text-xs">⏰ 記憶小鬧鐘</button>
+            <button id="btn-pr-go-exam" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-black text-xs">🎯 【${_pcQuestSubj}】單元練習</button>
           </div>
         </div>
       </div>
@@ -9578,7 +9662,7 @@ function openParentCenterModal(activeTab = "weekly") {
 
       <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
         <div class="text-xs font-black text-amber-900">🏠 小屋收藏與五科準度參考</div>
-        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 text-center text-[10.5px] font-black">
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 text-center text-xs font-black">
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-amber-800">通關 ${totalCleared}</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-purple-800">成就 ${achDone}</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-indigo-800">塔 ${bestTower}F</div>
@@ -9586,79 +9670,198 @@ function openParentCenterModal(activeTab = "weekly") {
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-pink-800">服飾 ${costumeStamps}</div>
           <div class="p-1.5 rounded-xl bg-white border border-amber-100 text-emerald-800">花草 ${plantStamps}</div>
         </div>
-        <div class="p-2 rounded-xl bg-white border border-amber-200 text-[11px] font-bold text-stone-700">🎯 各科準度：${parentAccSummary}</div>
+        <div class="p-2 rounded-xl bg-white border border-amber-200 text-xs font-bold text-stone-700">🎯 各科準度：${parentAccSummary}</div>
         <div class="space-y-1">
-          <div class="text-[11px] font-black text-stone-600">五科作答比重：</div>
+          <div class="text-xs font-black text-stone-600">五科作答比重：</div>
           ${shareBarHtml}
         </div>
         <button id="btn-pc-copy-report" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black">📋 複製文字學習週報（可貼到 LINE）</button>
         <div id="pc-report-msg" class="text-xs font-black text-emerald-700 text-center min-h-[14px]"></div>
       </div>
     `;
+  } else if (activeTab === "voucher") {
+    const pendingList = vHistory.filter(v => v && !v.fulfilled);
+    const doneList = vHistory.filter(v => v && v.fulfilled).slice(0, 6);
+    const tpls = (typeof VOUCHER_TEMPLATES !== "undefined" && Array.isArray(VOUCHER_TEMPLATES)) ? VOUCHER_TEMPLATES : [];
+    const tiers = ["日常微獎勵", "週末小確幸", "大目標里程碑"];
+
+    const pendingHtml = pendingList.length > 0 ? pendingList.map(v => `
+      <div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-black text-amber-950 truncate">${escapeHtmlSafe(v.icon || "🎟️")} ${escapeHtmlSafe(v.name)}</div>
+            <div class="text-xs font-bold text-stone-500">${escapeHtmlSafe(v.time)}・序號 ${escapeHtmlSafe(v.code)}・⭐ ${v.price}</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-1.5">
+          <button type="button" data-vc-refund="${escapeHtmlSafe(v.id || v.code)}" class="pc-vc-refund sanrio-btn px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-600 text-xs font-black">↩️ 取消並退星</button>
+          <button type="button" data-vc-fulfill="${escapeHtmlSafe(v.id || v.code)}" class="pc-vc-fulfill sanrio-btn px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-2xs">✓ 已完成兌現</button>
+        </div>
+      </div>
+    `).join("") : `<div class="p-2.5 rounded-xl bg-white border border-amber-200 text-xs font-bold text-stone-500 text-center">目前沒有待兌現的券，孩子兌換後會出現在這裡～</div>`;
+
+    const rewardsHtml = vRewards.length > 0 ? vRewards.map(r => {
+      const isEditing = _pcEditVoucherId === r.id;
+      if (isEditing) {
+        return `
+          <div class="p-2.5 rounded-xl bg-sky-50 border-2 border-sky-300 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <input id="pc-edit-rw-icon" type="text" maxlength="4" value="${escapeHtmlSafe(r.icon || "🎁")}" class="px-2 py-1 rounded-lg border border-sky-300 bg-white text-xs font-black text-center" />
+              <input id="pc-edit-rw-name" type="text" maxlength="30" value="${escapeHtmlSafe(r.name)}" class="sm:col-span-2 px-2.5 py-1 rounded-lg border border-sky-300 bg-white text-xs font-bold" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="pc-edit-rw-price" type="number" min="100" step="100" value="${r.price}" class="w-24 px-2 py-1 rounded-lg border border-sky-300 bg-white text-xs font-black" />
+              <label class="flex items-center gap-1 text-xs font-bold text-stone-700 cursor-pointer"><input id="pc-edit-rw-rep" type="checkbox" ${r.repeatable !== false ? "checked" : ""} class="accent-sky-500" />可重複換</label>
+              <input id="pc-edit-rw-note" type="text" maxlength="30" placeholder="備註（選填）" value="${escapeHtmlSafe(r.note || "")}" class="flex-1 min-w-[120px] px-2 py-1 rounded-lg border border-sky-300 bg-white text-xs" />
+            </div>
+            <div class="flex justify-end gap-1.5">
+              <button type="button" id="pc-btn-edit-cancel" class="sanrio-btn px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 text-xs font-black">取消</button>
+              <button type="button" id="pc-btn-edit-save" data-save-rw="${escapeHtmlSafe(r.id)}" class="sanrio-btn px-3 py-1 rounded-lg bg-sky-500 text-white text-xs font-black">💾 儲存</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="p-2.5 rounded-xl border ${r.enabled !== false ? "bg-white border-pink-200" : "bg-stone-50 border-stone-200 opacity-70"} flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-black text-stone-800 truncate">${escapeHtmlSafe(r.icon || "🎀")} ${escapeHtmlSafe(r.name)}</div>
+            <div class="text-xs font-bold text-amber-700">⭐ ${r.price}・${r.repeatable === false ? "限換 1 次" : "可重複換"}${r.note ? `・${escapeHtmlSafe(r.note)}` : ""}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-rw-toggle="${escapeHtmlSafe(r.id)}" class="pc-rw-toggle px-2 py-1 rounded-lg text-xs font-black border ${r.enabled !== false ? "bg-emerald-100 border-emerald-300 text-emerald-800" : "bg-stone-200 border-stone-300 text-stone-600"}">${r.enabled !== false ? "已啟用" : "已停用"}</button>
+            <button type="button" data-rw-edit="${escapeHtmlSafe(r.id)}" class="pc-rw-edit px-2 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-xs font-black">✏️</button>
+            <button type="button" data-rw-del="${escapeHtmlSafe(r.id)}" class="pc-rw-del px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+      `;
+    }).join("") : `<div class="p-3 rounded-xl bg-white border border-dashed border-pink-200 text-xs font-bold text-stone-500 text-center">目前尚未建立任何親子兌換券，可從下方「12 項範本庫」快速挑選或自行新增！</div>`;
+
+    const tplHtml = tiers.map(tier => {
+      const list = tpls.filter(t => t.tier === tier);
+      if (!list.length) return "";
+      return `
+        <div class="space-y-1">
+          <div class="text-xs font-black text-indigo-900">${tier}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${list.map(t => {
+              const exists = vRewards.some(r => r.name === t.name);
+              return `
+                <div class="p-2 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-black text-stone-800 truncate">${t.icon} ${escapeHtmlSafe(t.name)}</div>
+                    <div class="text-xs font-bold text-amber-700">⭐ ${t.price}・${t.repeatable ? "可重複" : "單次"}</div>
+                  </div>
+                  <button type="button" data-tpl-add="${t.id}" ${exists ? "disabled" : ""} class="pc-tpl-add shrink-0 px-2.5 py-1 rounded-lg text-xs font-black ${exists ? "bg-stone-100 text-stone-400" : "bg-indigo-500 hover:bg-indigo-600 text-white"}">${exists ? "已加入" : "+ 加入"}</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    bodyHtml = `
+      <div class="p-3 rounded-2xl bg-amber-50/80 border-2 border-amber-200 space-y-2">
+        <div class="text-xs sm:text-sm font-black text-amber-950">⏳ 待爸媽確認兌現（${pendingList.length} 筆）</div>
+        <div class="space-y-1.5">${pendingHtml}</div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-pink-50/60 border-2 border-pink-200 space-y-2.5">
+        <div class="text-xs sm:text-sm font-black text-pink-900">🎁 我的親子兌換券清單（孩子只看得到「已啟用」項目）</div>
+        <div class="space-y-1.5">${rewardsHtml}</div>
+        <div class="pt-2 border-t border-pink-200/80 space-y-2">
+          <div class="text-xs font-black text-sky-900">➕ 自訂新增親子兌換券</div>
+          <div class="flex flex-wrap gap-1.5">
+            <input id="pc-inp-rw-icon" type="text" maxlength="4" value="🎀" class="w-12 px-2 py-1.5 rounded-xl border border-sky-300 bg-white text-xs font-black text-center" />
+            <input id="pc-inp-rw-name" type="text" maxlength="30" placeholder="例如：買一盒彩色筆" class="flex-1 min-w-[140px] px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
+            <input id="pc-inp-rw-price" type="number" min="100" step="100" value="1500" class="w-24 px-2.5 py-1.5 rounded-xl border border-sky-300 text-xs font-bold bg-white" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-stone-700 cursor-pointer">
+              <input id="pc-inp-rw-rep" type="checkbox" checked class="accent-pink-500" /> 可重複兌換
+            </label>
+            <button id="pc-btn-add-rw" type="button" class="sanrio-btn px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-black">➕ 新增到清單</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-indigo-50/70 border-2 border-indigo-200 space-y-2">
+        <button id="pc-btn-toggle-tpl" type="button" class="w-full flex items-center justify-between text-xs sm:text-sm font-black text-indigo-950">
+          <span>📚 12 項推薦親子兌換券範本庫（三階預設）</span>
+          <span class="px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-xs">${_pcTemplateOpen ? "收合 ▴" : "展開挑選 ▾"}</span>
+        </button>
+        ${_pcTemplateOpen ? `<div class="space-y-2.5 pt-2 border-t border-indigo-200/70">${tplHtml}</div>` : ""}
+      </div>
+
+      ${doneList.length > 0 ? `
+        <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-1.5">
+          <div class="text-xs font-black text-stone-600">✅ 最近已完成兌現</div>
+          ${doneList.map(v => `<div class="text-xs font-bold text-stone-500 flex justify-between gap-2"><span class="truncate">${escapeHtmlSafe(v.icon || "🎟️")} ${escapeHtmlSafe(v.name)}</span><span class="shrink-0">${escapeHtmlSafe(v.time)}</span></div>`).join("")}
+        </div>
+      ` : ""}
+    `;
   } else if (activeTab === "settings") {
     const maj = state.majorGrade || CLOUD_GRADE;
     const eyeOn = state.eyeRestEnabled !== false;
     const friendMailOn = state.friendMailEnabled !== false;
     bodyHtml = `
-      <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+      <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs sm:text-sm font-black text-sky-950">🎯 主修年級（防偷降級刷星）</div>
+          <div class="text-xs font-bold text-stone-600">切回低於主修年級複習時，星星折算為 30%</div>
+        </div>
+        <select id="pc-sel-major-grade" class="px-2.5 py-1.5 rounded-xl border-2 border-sky-300 bg-white text-xs font-black text-sky-900 shrink-0">
+          ${GRADE_CATALOG.filter(g => g.ready).map(g => `<option value="${g.code}" ${g.code === maj ? "selected" : ""}>${g.label}</option>`).join("")}
+        </select>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-emerald-50/60 border-2 border-emerald-200 space-y-2.5">
+        <label class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-stone-800 cursor-pointer">
+          <span>👀 護眼休息提醒（不打斷對局，結算後跳出）</span>
+          <input id="pc-chk-eye-rest" type="checkbox" ${eyeOn ? "checked" : ""} class="w-4 h-4 accent-pink-500" />
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs ${eyeOn ? "" : "opacity-50"}">
+          <div class="bg-white rounded-xl border border-sky-200 p-2.5 space-y-1.5">
+            <div class="font-black text-sky-900">⏱️ 提醒間隔（分）</div>
+            <div class="flex items-center gap-1">
+              <input id="pc-inp-eye-interval" type="number" min="5" max="60" value="${state.eyeRestIntervalMin || 20}" class="w-16 px-1.5 py-0.5 rounded-lg border border-sky-300 text-center font-black text-sky-900" />
+              <span class="text-stone-500 font-bold">分鐘</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${[15,20,25,30].map(m => `<button type="button" data-pc-eye-min="${m}" class="pc-eye-min-pill px-2 py-0.5 rounded-md text-xs font-black border ${(state.eyeRestIntervalMin||20)===m ? "bg-sky-500 text-white border-sky-600" : "bg-sky-50 text-sky-800 border-sky-200"}">${m}分</button>`).join("")}
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-emerald-200 p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-emerald-900">🔒 強制休息（秒）</span>
+              <button type="button" id="pc-btn-test-chime" class="px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black">🔔 試聽</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <input id="pc-inp-eye-lock" type="number" min="0" max="600" value="${state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60}" class="w-16 px-1.5 py-0.5 rounded-lg border border-emerald-300 text-center font-black text-emerald-900" />
+              <span class="text-stone-500 font-bold">秒</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${[[0,"不鎖"],[30,"30秒"],[60,"1分"],[180,"3分"],[300,"5分"]].map(([s,lbl]) => `<button type="button" data-pc-eye-sec="${s}" class="pc-eye-sec-pill px-2 py-0.5 rounded-md text-xs font-black border ${(state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60)===s ? "bg-emerald-500 text-white border-emerald-600" : "bg-emerald-50 text-emerald-800 border-emerald-200"}">${lbl}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-indigo-50/70 border-2 border-indigo-200">
+        <label class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-stone-800 cursor-pointer">
           <div>
-            <div class="text-xs font-black text-sky-950">🎯 主修年級（防偷降級刷星）</div>
-            <div class="text-[11px] font-bold text-stone-600">切回低於主修年級複習時，星星折算為 30%</div>
+            <div>📬 親友互寄明信片功能</div>
+            <div class="text-xs font-bold text-stone-500">關閉後隱藏 6 碼地址與寫信；系統信與爸媽鼓勵信不受影響</div>
           </div>
-          <select id="pc-sel-major-grade" class="px-2.5 py-1.5 rounded-xl border-2 border-sky-300 bg-white text-xs font-black text-sky-900">
-            ${GRADE_CATALOG.filter(g => g.ready).map(g => `<option value="${g.code}" ${g.code === maj ? "selected" : ""}>${g.label}</option>`).join("")}
-          </select>
-        </div>
-
-        <div class="pt-2.5 border-t border-sky-200/80 space-y-2">
-          <label class="flex items-center justify-between gap-2 text-xs font-black text-stone-800 cursor-pointer">
-            <span>👀 護眼休息提醒（不打斷對局，結算後跳出）</span>
-            <input id="pc-chk-eye-rest" type="checkbox" ${eyeOn ? "checked" : ""} class="w-4 h-4 accent-pink-500" />
-          </label>
-          <div class="grid grid-cols-2 gap-2 text-[11px] ${eyeOn ? "" : "opacity-50"}">
-            <div class="bg-white rounded-xl border border-sky-200 p-2 space-y-1.5">
-              <div class="font-black text-sky-900">⏱️ 提醒間隔（分）</div>
-              <div class="flex items-center gap-1">
-                <input id="pc-inp-eye-interval" type="number" min="5" max="60" value="${state.eyeRestIntervalMin || 20}" class="w-14 px-1.5 py-0.5 rounded-lg border border-sky-300 text-center font-black text-sky-900" />
-                <span class="text-stone-500 font-bold">分鐘</span>
-              </div>
-              <div class="flex flex-wrap gap-1">
-                ${[15,20,25,30].map(m => `<button type="button" data-pc-eye-min="${m}" class="pc-eye-min-pill px-1.5 py-0.5 rounded-md text-[10px] font-black border ${(state.eyeRestIntervalMin||20)===m ? "bg-sky-500 text-white border-sky-600" : "bg-sky-50 text-sky-800 border-sky-200"}">${m}分</button>`).join("")}
-              </div>
-            </div>
-            <div class="bg-white rounded-xl border border-emerald-200 p-2 space-y-1.5">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-black text-emerald-900">🔒 強制休息（秒）</span>
-                <button type="button" id="pc-btn-test-chime" class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">🔔 試聽</button>
-              </div>
-              <div class="flex items-center gap-1">
-                <input id="pc-inp-eye-lock" type="number" min="0" max="600" value="${state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60}" class="w-14 px-1.5 py-0.5 rounded-lg border border-emerald-300 text-center font-black text-emerald-900" />
-                <span class="text-stone-500 font-bold">秒</span>
-              </div>
-              <div class="flex flex-wrap gap-1">
-                ${[[0,"不鎖"],[30,"30秒"],[60,"1分"],[180,"3分"],[300,"5分"]].map(([s,lbl]) => `<button type="button" data-pc-eye-sec="${s}" class="pc-eye-sec-pill px-1.5 py-0.5 rounded-md text-[10px] font-black border ${(state.eyeRestLockSec !== undefined ? state.eyeRestLockSec : 60)===s ? "bg-emerald-500 text-white border-emerald-600" : "bg-emerald-50 text-emerald-800 border-emerald-200"}">${lbl}</button>`).join("")}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-2.5 border-t border-sky-200/80">
-          <label class="flex items-center justify-between gap-2 text-xs font-black text-stone-800 cursor-pointer">
-            <div>
-              <div>📬 親友互寄明信片功能</div>
-              <div class="text-[11px] font-bold text-stone-500">關閉後隱藏 6 碼地址與寫信；系統信與爸媽鼓勵信不受影響</div>
-            </div>
-            <input id="pc-chk-friend-mail" type="checkbox" ${friendMailOn ? "checked" : ""} class="w-4 h-4 accent-indigo-500 shrink-0" />
-          </label>
-        </div>
+          <input id="pc-chk-friend-mail" type="checkbox" ${friendMailOn ? "checked" : ""} class="w-4 h-4 accent-indigo-500 shrink-0" />
+        </label>
       </div>
 
       <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <div class="text-xs font-black text-amber-950">🔐 4 碼家長密碼鎖</div>
-            <div class="text-[11px] font-bold text-stone-600">${state.parentPin ? "目前保護中：進入家長管理中心或刪除練習副本時需輸入密碼" : "尚未設定密碼，建議設定 4 碼以防孩子誤改設定"}</div>
+            <div class="text-xs sm:text-sm font-black text-amber-950">🔐 4 碼家長密碼鎖</div>
+            <div class="text-xs font-bold text-stone-600">${state.parentPin ? "目前保護中：進入家長管理中心或刪除練習副本時需輸入密碼" : "尚未設定密碼，建議設定 4 碼以防孩子誤改設定"}</div>
           </div>
           <div class="flex items-center gap-1.5">
             ${state.parentPin ? `
@@ -9680,16 +9883,16 @@ function openParentCenterModal(activeTab = "weekly") {
     const ultNeed = tb.ultThreshold || 5;
     bodyHtml = `
       <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2.5">
-        <div class="text-xs font-black text-amber-950">⚔️ 角色數值摘要</div>
-        <div class="flex flex-wrap gap-1.5 text-[11px] font-black text-stone-700">
+        <div class="text-xs sm:text-sm font-black text-amber-950">⚔️ 角色數值摘要</div>
+        <div class="flex flex-wrap gap-1.5 text-xs font-black text-stone-700">
           <span class="px-2.5 py-1 rounded-full bg-white border border-pink-200">基礎攻擊 +${flatAtk}（${ultNeed}連大絕）</span>
           <span class="px-2.5 py-1 rounded-full bg-white border border-amber-200">星星加成 +${tb.starPct + cb.starPct + (petR.starPct || 0)}%</span>
-          <span class="px-2.5 py-1 rounded-full bg-white border border-sky-200">目前版本 ${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.12.0"}</span>
+          <span class="px-2.5 py-1 rounded-full bg-white border border-sky-200">目前版本 ${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.20.0"}</span>
         </div>
       </div>
 
       <div class="p-3 rounded-2xl bg-white border-2 border-sky-200 space-y-2.5">
-        <div class="text-xs font-black text-sky-950">💾 離線存檔代碼備份與還原</div>
+        <div class="text-xs sm:text-sm font-black text-sky-950">💾 離線存檔代碼備份與還原</div>
         <div class="flex flex-wrap gap-2">
           <button id="pc-btn-export-save" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">📤 複製存檔代碼</button>
           <button id="pc-btn-import-save" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-black">📥 貼上代碼還原</button>
@@ -9699,30 +9902,34 @@ function openParentCenterModal(activeTab = "weekly") {
       </div>
 
       <div class="p-3 rounded-2xl bg-pink-50/80 border-2 border-pink-200 space-y-2">
-        <div class="text-xs font-black text-pink-900">🔄 PWA 版本檢查與強制更新</div>
-        <button id="pc-btn-check-update" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.12.0"}）</button>
+        <div class="text-xs sm:text-sm font-black text-pink-900">🔄 PWA 版本檢查與強制更新</div>
+        <button id="pc-btn-check-update" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black">🔄 檢查並更新版本（${typeof APP_VERSION !== "undefined" ? APP_VERSION : "v6.20.0"}）</button>
         <div id="pc-update-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
       </div>
     `;
   }
 
   const hasPinLock = !!(state && state.parentPin);
+  const backLbl = hasPinLock
+    ? (_pcLastOpts.fromHome ? "🔒 上鎖並回首頁" : "🔒 上鎖並離開")
+    : (_pcLastOpts.fromHome ? "← 返回首頁" : "← 成長紀錄");
   showModal("🛡️ 家長管理中心", `
     <div class="space-y-3">
-      <div class="grid grid-cols-3 gap-1.5">${tabsHtml}</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">${tabsHtml}</div>
       ${bodyHtml}
       ${hasPinLock ? `
-        <div class="pt-2 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div class="pt-2 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-bold text-stone-500">🔒 離開此視窗時將自動重新上鎖，免擔心忘記鎖</span>
-          <button id="btn-pc-temp-unlock" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-[11px]">⏱️ 暫時維持解鎖 3 分鐘並離開</button>
+          <button id="btn-pc-temp-unlock" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-xs">⏱️ 暫時維持解鎖 3 分鐘並離開</button>
         </div>
       ` : ""}
     </div>
   `, false, {
-    closeLabel: hasPinLock ? "🔒 上鎖並離開" : "← 成長紀錄",
+    closeLabel: backLbl,
     onClose: () => {
       if (hasPinLock && typeof lockParentSession === "function") lockParentSession();
-      if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
+      if (_pcLastOpts.fromHome) closeModal(true);
+      else if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
       else closeModal(true);
     }
   });
@@ -9732,7 +9939,8 @@ function openParentCenterModal(activeTab = "weekly") {
     btnTempUnlock.addEventListener("click", () => {
       SFX.click();
       if (typeof setParentTempUnlock === "function") setParentTempUnlock(180000);
-      if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
+      if (_pcLastOpts.fromHome) closeModal(true);
+      else if (typeof openRadarAndBackupModal === "function") openRadarAndBackupModal();
       else closeModal(true);
     });
   }
@@ -9745,32 +9953,52 @@ function openParentCenterModal(activeTab = "weekly") {
   });
 
   if (activeTab === "weekly") {
+    document.querySelectorAll(".pc-qsubj-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        _pcQuestSubj = btn.getAttribute("data-pc-qsubj") || "國語";
+        _pcQuestStageId = "";
+        openParentCenterModal("weekly");
+      });
+    });
+    const selStage = document.getElementById("pc-sel-quest-stage");
+    if (selStage) {
+      selStage.addEventListener("change", () => {
+        _pcQuestStageId = selStage.value || "";
+      });
+    }
+
     const questMsgEl = document.getElementById("pr-quest-msg");
-    const bindDispatch = (btnId, qType, qSubj) => {
+    const bindDispatch = (btnId, qType) => {
       const btn = document.getElementById(btnId);
       if (!btn) return;
       btn.addEventListener("click", () => {
         SFX.win();
-        const res = (typeof dispatchCompanionStudyQuest === "function") ? dispatchCompanionStudyQuest(qType, qSubj) : { ok: false };
-        if (!questMsgEl) return;
+        const res = (typeof dispatchCompanionStudyQuest === "function")
+          ? dispatchCompanionStudyQuest(qType, _pcQuestSubj, qType === "exam" ? _pcQuestStageId : "")
+          : { ok: false };
         if (res.ok) {
-          questMsgEl.className = "text-xs font-black text-emerald-700 min-h-[14px]";
-          questMsgEl.textContent = res.hasReward
-            ? `✅ ${res.sender} 已把任務便條放進小屋小信箱！孩子完成即可領 +40⭐・🥚+1`
-            : `✅ ${res.sender} 已把加油任務便條放進小屋小信箱囉！（本週謝禮已領過）`;
-        } else if (res.reason === "already_active") {
+          openParentCenterModal("weekly");
+          const msg2 = document.getElementById("pr-quest-msg");
+          if (msg2) {
+            msg2.className = "text-xs font-black text-emerald-700 min-h-[14px]";
+            msg2.textContent = `✅ ${res.sender} 已放好${res.replaced ? "（並更新）" : ""}今日邀約便條！孩子完成可領 +40⭐・🥚+1`;
+          }
+        } else if (questMsgEl) {
           questMsgEl.className = "text-xs font-black text-amber-700 min-h-[14px]";
-          questMsgEl.textContent = "📬 小信箱裡已經有這張進行中的任務便條囉，等孩子去完成吧！";
+          questMsgEl.textContent = res.reason === "daily_cap"
+            ? "🌟 今天已經完成過 1 次特別邀約，明天再派喔！"
+            : "🎉 本週 2 次特別邀約都領滿囉！";
         }
       });
     };
-    bindDispatch("btn-pr-dispatch-alarm", "alarm", "");
-    bindDispatch("btn-pr-dispatch-exam", "exam", weakestSubj);
+    bindDispatch("btn-pr-dispatch-alarm", "alarm");
+    bindDispatch("btn-pr-dispatch-exam", "exam");
 
     const goAlarm = document.getElementById("btn-pr-go-alarm");
     if (goAlarm) goAlarm.addEventListener("click", () => { SFX.click(); if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal(); });
     const goExam = document.getElementById("btn-pr-go-exam");
-    if (goExam) goExam.addEventListener("click", () => { SFX.click(); if (typeof openStarlightExamModal === "function") openStarlightExamModal(weakestSubj); });
+    if (goExam) goExam.addEventListener("click", () => { SFX.click(); if (typeof openStarlightExamModal === "function") openStarlightExamModal(_pcQuestSubj); });
 
     const copyBtn = document.getElementById("btn-pc-copy-report");
     if (copyBtn) {
@@ -9859,6 +10087,121 @@ function openParentCenterModal(activeTab = "weekly") {
         });
       }
     }
+  } else if (activeTab === "voucher") {
+    document.querySelectorAll(".pc-vc-fulfill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.win();
+        const vid = btn.getAttribute("data-vc-fulfill");
+        const v = (state.redeemedVouchers || []).find(x => x && (x.id === vid || x.code === vid));
+        if (v) { v.fulfilled = true; v.used = true; saveState(); }
+        openParentCenterModal("voucher");
+      });
+    });
+    document.querySelectorAll(".pc-vc-refund").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.armed !== "1") {
+          SFX.click();
+          btn.dataset.armed = "1";
+          btn.textContent = "確定退星？";
+          btn.className = "pc-vc-refund sanrio-btn px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-black";
+          setTimeout(() => { if (btn && btn.dataset.armed === "1") { btn.dataset.armed = "0"; btn.textContent = "↩️ 取消並退星"; btn.className = "pc-vc-refund sanrio-btn px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-600 text-xs font-black"; } }, 3000);
+          return;
+        }
+        SFX.click();
+        const vid = btn.getAttribute("data-vc-refund");
+        const idx = (state.redeemedVouchers || []).findIndex(x => x && (x.id === vid || x.code === vid) && !x.fulfilled);
+        if (idx >= 0) {
+          const item = state.redeemedVouchers[idx];
+          state.stars = (state.stars || 0) + (Number(item.price) || 0);
+          state.redeemedVouchers.splice(idx, 1);
+          saveState();
+          renderHUD();
+        }
+        openParentCenterModal("voucher");
+      });
+    });
+    document.querySelectorAll(".pc-rw-toggle").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        const rid = btn.getAttribute("data-rw-toggle");
+        const r = (state.customRewards || []).find(x => x && x.id === rid);
+        if (r) { r.enabled = (r.enabled === false); saveState(); }
+        openParentCenterModal("voucher");
+      });
+    });
+    document.querySelectorAll(".pc-rw-edit").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        _pcEditVoucherId = btn.getAttribute("data-rw-edit") || "";
+        openParentCenterModal("voucher");
+      });
+    });
+    const cancelEdit = document.getElementById("pc-btn-edit-cancel");
+    if (cancelEdit) cancelEdit.addEventListener("click", () => { SFX.click(); _pcEditVoucherId = ""; openParentCenterModal("voucher"); });
+    const saveEdit = document.getElementById("pc-btn-edit-save");
+    if (saveEdit) saveEdit.addEventListener("click", () => {
+      const rid = saveEdit.getAttribute("data-save-rw");
+      const r = (state.customRewards || []).find(x => x && x.id === rid);
+      if (r) {
+        const nm = String((document.getElementById("pc-edit-rw-name") || {}).value || "").trim();
+        const pr = parseInt((document.getElementById("pc-edit-rw-price") || {}).value, 10);
+        if (nm) r.name = nm;
+        if (!isNaN(pr) && pr >= 100) r.price = pr;
+        r.icon = String((document.getElementById("pc-edit-rw-icon") || {}).value || "🎀").trim() || "🎀";
+        r.repeatable = !!(document.getElementById("pc-edit-rw-rep") || {}).checked;
+        r.note = String((document.getElementById("pc-edit-rw-note") || {}).value || "").trim();
+        saveState();
+      }
+      SFX.win();
+      _pcEditVoucherId = "";
+      openParentCenterModal("voucher");
+    });
+    document.querySelectorAll(".pc-rw-del").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.armed !== "1") {
+          SFX.click();
+          btn.dataset.armed = "1";
+          btn.textContent = "刪？";
+          btn.className = "pc-rw-del px-2 py-1 rounded-lg bg-rose-500 text-white text-xs font-black";
+          setTimeout(() => { if (btn && btn.dataset.armed === "1") { btn.dataset.armed = "0"; btn.textContent = "✕"; btn.className = "pc-rw-del px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-500 text-xs font-black"; } }, 3000);
+          return;
+        }
+        SFX.click();
+        const rid = btn.getAttribute("data-rw-del");
+        state.customRewards = (state.customRewards || []).filter(x => x && x.id !== rid);
+        saveState();
+        openParentCenterModal("voucher");
+      });
+    });
+    const addRwBtn = document.getElementById("pc-btn-add-rw");
+    if (addRwBtn) addRwBtn.addEventListener("click", () => {
+      const name = String((document.getElementById("pc-inp-rw-name") || {}).value || "").trim();
+      const price = parseInt((document.getElementById("pc-inp-rw-price") || {}).value, 10);
+      if (!name || isNaN(price) || price < 100) return;
+      const icon = String((document.getElementById("pc-inp-rw-icon") || {}).value || "🎀").trim() || "🎀";
+      const repeatable = !!(document.getElementById("pc-inp-rw-rep") || {}).checked;
+      if (!Array.isArray(state.customRewards)) state.customRewards = [];
+      state.customRewards.push({ id: "rw_" + Date.now(), icon, name, price, enabled: true, repeatable, note: "" });
+      SFX.win();
+      saveState();
+      openParentCenterModal("voucher");
+    });
+    const toggleTpl = document.getElementById("pc-btn-toggle-tpl");
+    if (toggleTpl) toggleTpl.addEventListener("click", () => { SFX.click(); _pcTemplateOpen = !_pcTemplateOpen; openParentCenterModal("voucher"); });
+    document.querySelectorAll(".pc-tpl-add").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tid = btn.getAttribute("data-tpl-add");
+        const tpl = (typeof VOUCHER_TEMPLATES !== "undefined" ? VOUCHER_TEMPLATES : []).find(t => t.id === tid);
+        if (!tpl) return;
+        if (!Array.isArray(state.customRewards)) state.customRewards = [];
+        if (!state.customRewards.some(r => r.name === tpl.name)) {
+          state.customRewards.push({ id: "rw_" + Date.now() + "_" + Math.floor(Math.random()*90+10), icon: tpl.icon, name: tpl.name, price: tpl.price, enabled: true, repeatable: tpl.repeatable, note: "" });
+          SFX.win();
+          saveState();
+        }
+        openParentCenterModal("voucher");
+      });
+    });
   } else if (activeTab === "settings") {
     const selMaj = document.getElementById("pc-sel-major-grade");
     if (selMaj) {
@@ -9899,11 +10242,15 @@ function openParentCenterModal(activeTab = "weekly") {
       openParentCenterModal("settings");
     });
     const btnSetup = document.getElementById("pc-btn-pin-setup");
-    if (btnSetup) btnSetup.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openRadarAndBackupModal(), "setup", () => openParentCenterModal("settings")); });
+    if (btnSetup) btnSetup.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openParentCenterModal("settings"), "setup", () => openParentCenterModal("settings")); });
     const btnChg = document.getElementById("pc-btn-pin-change");
-    if (btnChg) btnChg.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openRadarAndBackupModal(), "setup", () => openParentCenterModal("settings")); });
+    if (btnChg) btnChg.addEventListener("click", () => { SFX.click(); openParentPinPrompt(() => openParentCenterModal("settings"), "setup", () => openParentCenterModal("settings")); });
     const btnLock = document.getElementById("pc-btn-pin-lock");
-    if (btnLock) btnLock.addEventListener("click", () => { SFX.click(); parentUnlockedSession = false; openRadarAndBackupModal(); });
+    if (btnLock) btnLock.addEventListener("click", () => {
+      SFX.click(); parentUnlockedSession = false;
+      if (_pcLastOpts.fromHome) closeModal(true);
+      else openRadarAndBackupModal();
+    });
   } else {
     const expBtn = document.getElementById("pc-btn-export-save");
     if (expBtn) expBtn.addEventListener("click", () => {
@@ -9954,7 +10301,6 @@ function openParentCenterModal(activeTab = "weekly") {
   }
 }
 
-// ============================================================================
 // v6.12.0 P3: 📚 主題圖鑑整合入口（台灣美食 34 ＋ 文化服飾 30）＆ 4 大互動小彩蛋
 // ============================================================================
 let _themeDexActiveTab = "shelf"; // "shelf" | "food" | "costumes" | "plants" | "animals"
@@ -12114,7 +12460,7 @@ function openPlantWalkBingoModal(onDone = null) {
                   </div>
                   <div class="text-[10.5px] font-black text-stone-800 line-clamp-1">${escapeHtmlSafe(it.zh)}</div>
                 </button>
-                <button type="button" data-bng-info="${escapeHtmlSafe(pid)}" class="bng-info-btn text-[9.5px] font-bold text-sky-700 underline">看圖鑑</button>
+                <button type="button" data-bng-info="${escapeHtmlSafe(pid)}" class="bng-info-btn text-xs font-bold text-sky-700 underline">看圖鑑</button>
               </div>`;
           }).join("")}
         </div>
@@ -14982,7 +15328,7 @@ function openLandmarksGuideGame(onDone) {
                 <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" />
               </div>
               <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(c.zh)}</div>
-              ${solved ? `<div class="text-[9.5px] font-bold text-stone-500 leading-tight">${escapeHtmlSafe(c.locationShort)}</div>` : ""}
+              ${solved ? `<div class="text-[11px] font-bold text-stone-500 leading-tight">${escapeHtmlSafe(c.locationShort)}</div>` : ""}
             </button>`;
           }).join("")}
         </div>
@@ -15121,7 +15467,7 @@ function openLandmarksPostcardGame(onDone) {
               <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-8 h-8 rounded-full object-cover" />
               <div class="text-left leading-tight">
                 <div class="text-[10px] font-black text-stone-800">${escapeHtmlSafe(buddy.name)} 寄自</div>
-                <div class="text-[9.5px] font-bold text-rose-700">${escapeHtmlSafe(card.locationFull)}</div>
+                <div class="text-xs font-bold text-rose-700">${escapeHtmlSafe(card.locationFull)}</div>
               </div>
             </div>
           </div>
