@@ -16,7 +16,7 @@ const ASSETS = {
   skin_camping_purin: "./assets/skin_camping_purin.webp",
   skin_camping_pochacco: "./assets/skin_camping_pochacco.webp",
   skin_festival_purin: "./assets/skin_festival_purin.webp",
-  skin_festival_pochacco: "./assets/skin_festival_pochacco.webp",
+  skin_festival_pochacco: "./assets/skin_festival_pochacco.webp?v=6.22.0",
   skin_academy_cinnamon: "./assets/skin_academy_cinnamon.webp",
   skin_beach_cinnamon: "./assets/skin_beach_cinnamon.webp",
   skin_space_cinnamon: "./assets/skin_space_cinnamon.webp",

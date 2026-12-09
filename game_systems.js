@@ -1148,7 +1148,7 @@ function loadTaiwanFoodPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/taiwan_food_pokedex.js?v=6.18.4";
+      const base = "./banks/taiwan_food_pokedex.js?v=6.22.0";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX)) resolve(window.SANRIO_TAIWAN_FOOD_POKEDEX);
@@ -5823,7 +5823,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.21.2";
+const APP_VERSION = "v6.22.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

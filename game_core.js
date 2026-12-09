@@ -417,6 +417,7 @@ function migrateSave(data) {
   if (!merged.dailyDouble || typeof merged.dailyDouble !== "object") merged.dailyDouble = { date: "", claimed: [] };
   if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
   if (!Array.isArray(merged.mailbox)) merged.mailbox = [];
+  if (!Array.isArray(merged.showcasePhotos)) merged.showcasePhotos = [];
   if (!Array.isArray(merged.mailboxSeenIds)) merged.mailboxSeenIds = [];
   if (!Array.isArray(merged.weeklyHistory)) merged.weeklyHistory = [];
   if (typeof merged.mailAddr !== "string") merged.mailAddr = "";
@@ -525,6 +526,8 @@ function compactSaveData(st) {
   if (typeof st.pokedexDailyPraiseDate !== "string") st.pokedexDailyPraiseDate = "";
   if (!st.maxPetFootprints || typeof st.maxPetFootprints !== "object") st.maxPetFootprints = {};
   if (!Array.isArray(st.afternoonTeaCollected)) st.afternoonTeaCollected = [];
+  if (!Array.isArray(st.showcasePhotos)) st.showcasePhotos = [];
+  if (st.showcasePhotos.length > 6) st.showcasePhotos = st.showcasePhotos.slice(0, 6);
   if (!st.starSinkDaily || typeof st.starSinkDaily !== "object") st.starSinkDaily = { date: "", bondCount: 0, eggCount: 0 };
   if (!Array.isArray(st.customRewards)) {
     st.customRewards = [];

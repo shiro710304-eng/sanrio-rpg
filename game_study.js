@@ -10428,7 +10428,7 @@ async function openThemePokedexHubModal(opts = {}) {
         tab: "food",
         badge: "第 1 冊",
         icon: "🍢",
-        title: "台灣美食圖鑑",
+        title: "台灣在地美食",
         thumb: pickDailyCoverImg(foods, "food", ""),
         done: fPass.eaten.length,
         total: foods.length || 42,
@@ -10441,7 +10441,7 @@ async function openThemePokedexHubModal(opts = {}) {
         tab: "costumes",
         badge: "第 2 冊",
         icon: "👘",
-        title: "文化服飾圖鑑",
+        title: "傳統文化服飾",
         thumb: pickDailyCoverImg(costumes, "costumes", ""),
         done: cPass.worn.length,
         total: costumes.length || 30,
@@ -10549,8 +10549,8 @@ async function openThemePokedexHubModal(opts = {}) {
   }
 
   const bookHeaders = {
-    food: { icon: "🍢", fullTitle: "台灣美食圖鑑", titleCol: "text-amber-950" },
-    costumes: { icon: "👘", fullTitle: "文化服飾圖鑑", titleCol: "text-purple-950" },
+    food: { icon: "🍢", fullTitle: "台灣在地美食", titleCol: "text-amber-950" },
+    costumes: { icon: "👘", fullTitle: "傳統文化服飾", titleCol: "text-purple-950" },
     plants: { icon: "🌸", fullTitle: "四季花草＆香氛植物", titleCol: "text-emerald-950" },
     animals: { icon: "🐾", fullTitle: "台灣野生動物＆保育萌寵", titleCol: "text-teal-950" },
     sky: { icon: "🌌", fullTitle: "星空宇宙＆奇幻氣象", titleCol: "text-indigo-950" },
@@ -11345,23 +11345,41 @@ function openCostumeStylistGame(onDone = null) {
     if (typeof onDone === "function") onDone();
   };
 
+  const captainId = (state && state.hero) || "purin";
   const cinName = (typeof resolveHeroText === "function") ? resolveHeroText("{{CIN_ZH}}") : "雲朵好友";
-  const guests = [
-    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～就是這套！穿起來一定超可愛，謝謝小店長！" },
-    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 太棒了！小店長好懂我想要的風格，好開心！" }
+  const captainName = captainId === "pochacco" ? "帕恰狗" : (captainId === "cinnamon" ? cinName : "布丁狗");
+  const captainVisualHtml = (typeof renderHeroLayersHtml === "function")
+    ? renderHeroLayersHtml(captainId, null, { compact: true })
+    : `<img src="${captainId === "pochacco" ? ASSETS.pochacco : (captainId === "cinnamon" ? ASSETS.cinnamon : ASSETS.purin)}" alt="${escapeHtmlSafe(captainName)}" class="w-full h-full object-contain sprite-cutout" />`;
+
+  const allGuests = [
+    { id: "purin", name: "布丁狗", img: ASSETS.avatarPurin, cheerEn: "So cute! I love this outfit!", cheerZh: "🍮 哇～就是這套！穿起來一定超可愛，謝謝小店長！" },
+    { id: "pochacco", name: "帕恰狗", img: ASSETS.avatarPochacco, cheerEn: "Awesome style! Thank you!", cheerZh: "🐾 太棒了！小店長好懂我想要的風格，好開心！" }
   ];
   if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) {
-    guests.push({ name: cinName, img: ASSETS.avatarCinnamon, cheer: "☁️ 好喜歡這套文化服飾，謝謝你溫柔地幫我搭配！" });
+    allGuests.push({ id: "cinnamon", name: cinName, img: ASSETS.avatarCinnamon, cheerEn: "How lovely! Thank you so much!", cheerZh: "☁️ 好喜歡這套文化服飾，謝謝你溫柔地幫我搭配！" });
   }
+  const guestPool = allGuests.filter(g => g.id !== captainId);
+  const guests = guestPool.length ? guestPool : allGuests;
+
+  const getBoutiqueRank = (cnt) => {
+    if (cnt >= 10) return { tier: 3, badge: "👑 星光精品總監", cls: "bg-amber-100 text-amber-950 border-amber-300" };
+    if (cnt >= 5) return { tier: 2, badge: "✨ 人氣穿搭師", cls: "bg-pink-100 text-pink-900 border-pink-300" };
+    if (cnt >= 2) return { tier: 1, badge: "🎀 溫柔小店長", cls: "bg-purple-100 text-purple-900 border-purple-300" };
+    return { tier: 0, badge: "🌱 試衣見習生", cls: "bg-white/90 text-purple-900 border-purple-200" };
+  };
 
   let deck = [...allCos].sort(() => Math.random() - 0.5);
   let deckIdx = 0;
   let served = 0;
   let isResting = false;
-  let feedback = "";
+  let solved = false;
+  let listeningMode = false;
+  let peekRevealed = false;
+  let hintFeedback = "";
   let currentTarget = null;
   let currentChoices = [];
-  let transitioning = false;
+  let currentGuest = guests[0];
 
   const shouldRestAfterGuest = (count) => {
     if (count < 5) return false;
@@ -11379,96 +11397,204 @@ function openCostumeStylistGame(onDone = null) {
     currentTarget = deck[deckIdx++];
     const distractors = allCos.filter(x => x.id !== currentTarget.id).sort(() => Math.random() - 0.5).slice(0, 3);
     currentChoices = [currentTarget, ...distractors].sort(() => Math.random() - 0.5);
+    currentGuest = guests[served % guests.length];
+    solved = false;
+    peekRevealed = false;
+    hintFeedback = "";
   };
   prepareNextGuest();
 
+  const renderClosingSummary = () => {
+    SFX.win();
+    if (served >= 3 && typeof confetti === "function") confetti({ particleCount: 60, spread: 68, origin: { y: 0.55 } });
+    const restHost = currentGuest || guests[0];
+    const rank = getBoutiqueRank(served);
+    ov.innerHTML = `
+      <div class="w-[92vw] max-w-[370px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+        <div class="w-16 h-16 mx-auto rounded-full bg-purple-50 border-2 border-purple-300 overflow-hidden"><img src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
+        <div class="inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-black ${rank.cls}">${rank.badge}</div>
+        <div class="text-lg font-black text-purple-950">☕ 星光服飾小店打烊休息囉！</div>
+        <div class="text-sm font-bold text-stone-700 leading-relaxed">
+          ${served > 0
+            ? `小店長今天幫了 <strong class="text-pink-600">${served} 位</strong>小夥伴挑到心儀的文化服飾，辛苦啦～我們先把衣架整理好、泡杯熱可可休息一下，下次再來開店喔！`
+            : `先休息一下沒關係喔～隨時想幫小夥伴挑漂亮服飾時，再回來開店吧！`}
+        </div>
+        <button id="btn-sty-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-sm shadow">📚 回到傳統文化服飾</button>
+      </div>`;
+    ov.onclick = (ev) => { if (ev.target === ov) closeGame(); };
+    ov.querySelector("#btn-sty-finish").onclick = () => { SFX.click(); closeGame(); };
+  };
+
   const renderRound = () => {
     if (isResting) {
-      SFX.win();
-      if (typeof confetti === "function") confetti({ particleCount: 65, spread: 68, origin: { y: 0.55 } });
-      const restHost = guests[served % guests.length];
-      ov.innerHTML = `
-        <div class="w-[92vw] max-w-[360px] rounded-3xl border-4 border-amber-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-          <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden"><img src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
-          <div class="text-lg font-black text-amber-900">☕ 穿搭小店休息一下囉！</div>
-          <div class="text-sm font-bold text-stone-700 leading-relaxed">
-            小店長今天已經幫了 <strong class="text-pink-600">${served} 位</strong>小夥伴挑到喜歡的衣服，辛苦啦～我們先把試衣間整理一下、泡杯熱可可休息一會兒吧！下次想玩穿搭時，再來找我開店喔～
-          </div>
-          <button id="btn-sty-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-sm">📚 回到主題圖鑑</button>
-        </div>`;
-      ov.querySelector("#btn-sty-finish").onclick = () => { SFX.click(); closeGame(); };
+      renderClosingSummary();
       return;
     }
 
     const target = currentTarget;
-    const guest = guests[served % guests.length];
+    const guest = currentGuest;
+    const rank = getBoutiqueRank(served);
     const askLine = target.stylistAsk || target.note || "店長～可以幫我推薦一套漂亮又有文化特色的服飾嗎？";
+    const guestVisualHtml = (typeof renderHeroLayersHtml === "function")
+      ? renderHeroLayersHtml(guest.id, null, { compact: true })
+      : `<img src="${escapeHtmlSafe(guest.img)}" alt="${escapeHtmlSafe(guest.name)}" class="w-full h-full object-contain sprite-cutout" />`;
+
+    const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStepFont === 2 ? "A++" : (curStepFont === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStepFont > 0 ? "bg-purple-500 text-white border-purple-600" : "bg-white text-purple-900 border-purple-300";
+
+    const enDisplayHtml = (!listeningMode || peekRevealed || solved)
+      ? `<span class="text-pink-700 font-black">${escapeHtmlSafe(target.en)}</span>`
+      : `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-black">🎧 聽力模式（點「聽英文」猜猜看！）</span>`;
 
     ov.innerHTML = `
-      <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-4 space-y-3 shadow-2xl">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-black">🎀 第 ${served + 1} 位小客人來逛逛</span>
-          <button id="btn-sty-close" type="button" title="先休息囉" class="px-2.5 h-8 rounded-full bg-white border border-purple-200 text-stone-500 text-xs font-black">先休息 ✕</button>
-        </div>
-        <div class="p-3 rounded-2xl bg-purple-50/90 border-2 border-purple-200 space-y-2">
-          <div class="flex items-start gap-2.5">
-            <img src="${guest.img}" alt="${escapeHtmlSafe(guest.name)}" class="w-12 h-12 rounded-full bg-white border-2 border-purple-300 object-cover shrink-0 mt-0.5" />
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="text-xs font-black text-purple-900">${escapeHtmlSafe(guest.name)}走進店裡說：</div>
-              <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
-            </div>
+      <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-purple-300 shadow-2xl overflow-hidden" style="background:#FDF8FC;">
+        <!-- Top Header -->
+        <div class="px-3 py-2 bg-gradient-to-r from-purple-200 via-pink-100 to-amber-100 border-b-2 border-dashed border-purple-300 flex items-center justify-between gap-1.5 shrink-0">
+          <div class="min-w-0 flex items-center gap-1.5">
+            <span class="text-sm font-black text-purple-950 truncate">👗 文化穿搭小店長</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-purple-300 text-[11px] font-black text-purple-900 whitespace-nowrap tabular-nums">${served} 位</span>
           </div>
-          <div class="pt-1.5 border-t border-purple-200/70 flex items-center justify-between gap-1.5 flex-wrap">
-            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文：<span class="text-pink-700 font-black">${escapeHtmlSafe(target.en)}</span></div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button id="btn-sty-say-zh" type="button" title="唸中文委託題目" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">🔊 唸題目</button>
-              <button id="btn-sty-say" type="button" title="聽英文發音" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 聽英文</button>
-            </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-sty-font" type="button" class="btn-detail-local-font sanrio-btn px-2 py-1 rounded-full border text-[11px] font-black ${fontBtnCls}">${fontLbl}</button>
+            <button id="btn-sty-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-purple-300 text-[11px] font-black text-purple-900 whitespace-nowrap">休息一下</button>
           </div>
         </div>
-        ${feedback ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center leading-relaxed">${escapeHtmlSafe(feedback)}</div>` : ""}
-        <div class="grid grid-cols-2 gap-2">
-          ${currentChoices.map(c => `
-            <button type="button" data-sty-pick="${escapeHtmlSafe(c.id)}" class="sty-pick-btn sanrio-btn p-2 rounded-2xl bg-white hover:bg-purple-50 border-2 border-purple-200 flex flex-col items-center gap-1">
-              <div class="w-20 h-20 rounded-xl overflow-hidden flex items-center justify-center">
-                <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "👒"}</div>
+
+        <!-- Body -->
+        <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <!-- 3-Layer Sanrio Pastel Boutique Stage -->
+          <div class="relative w-full aspect-[16/8.6] rounded-2xl overflow-hidden border-2 border-purple-200/90 shadow-sm bg-[#FBF4F9] select-none">
+            <!-- Layer 1: Pastel Boutique Background -->
+            <img src="./assets/images/pokedex2/costume_boutique_bg.webp" alt="星光服飾小店" class="absolute inset-0 w-full h-full object-cover object-center" />
+
+            <!-- Rank Badge & Sparkles -->
+            <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${rank.badge}</div>
+            ${rank.tier >= 1 ? `<div class="absolute top-2 left-[42%] right-[24%] z-20 flex justify-between pointer-events-none text-[11px]"><span class="truck-fairy-twinkle">✨</span><span class="truck-fairy-twinkle" style="animation-delay:0.4s;">🎀</span><span class="truck-fairy-twinkle" style="animation-delay:0.8s;">✨</span></div>` : ""}
+            ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星精品店</div>` : ""}
+
+            <!-- Layer 2A: Captain behind left wooden counter -->
+            <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:5%; top:24%; width:23%; height:36%;">
+              <div class="relative w-full aspect-square ${solved ? "truck-captain-cheer" : "anim-hero-idle"}">
+                ${captainVisualHtml}
               </div>
-              <div class="text-xs font-black text-stone-800">${escapeHtmlSafe(c.zh)}</div>
-            </button>
-          `).join("")}
+            </div>
+
+            <!-- Layer 2B: Guest standing on sunny wooden floor near fitting mirror -->
+            <div class="absolute z-20 pointer-events-none ${!solved && !hintFeedback ? "truck-guest-enter" : ""}" style="right:15%; bottom:6%; width:25%; aspect-ratio:1/1;">
+              ${guestVisualHtml}
+              ${solved ? `<div class="absolute -top-3 left-1/2 -translate-x-1/2 text-base animate-bounce">💖✨</div>` : ""}
+            </div>
+
+            <!-- Layer 3: Spotlight Costume Pop on Match -->
+            ${solved ? `
+              <div class="absolute z-30 pointer-events-none" style="left:48%; top:46%; transform:translate(-50%,-50%);">
+                <div class="truck-serve-pop w-14 h-14 rounded-2xl bg-white/95 border-2 border-pink-300 shadow-lg p-1.5 flex items-center justify-center">
+                  <img src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" />
+                </div>
+              </div>` : ""}
+          </div>
+
+          <!-- Middle Guest Request Speech Bubble -->
+          <div class="p-3 rounded-2xl bg-white border-2 border-purple-200 shadow-xs space-y-2">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-black text-purple-900 truncate">🎀 ${escapeHtmlSafe(guest.name)} 逛店挑選中</span>
+                ${target.originBadge ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-200 text-purple-800 text-[10px] font-black whitespace-nowrap">${escapeHtmlSafe(target.originBadge)}</span>` : ""}
+              </div>
+              <button id="btn-sty-listen-toggle" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${listeningMode ? "bg-indigo-600 text-white border-indigo-700" : "bg-stone-50 text-stone-600 border-stone-200"}">
+                ${listeningMode ? "🎧 聽力挑戰 ON" : "🎧 聽力挑戰"}
+              </button>
+            </div>
+
+            <div class="dex-detail-prose font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
+            <div class="text-xs font-bold text-stone-500">✨ 英文：${enDisplayHtml}</div>
+
+            <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <button id="btn-sty-say-zh" type="button" class="sanrio-btn h-8 px-2.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">🔊 唸題目</button>
+              <button id="btn-sty-say" type="button" class="sanrio-btn h-8 px-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-2xs">🔊 聽英文</button>
+              <button id="btn-sty-slow" type="button" class="sanrio-btn h-8 px-2.5 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black">🐢 慢速聽</button>
+              ${(listeningMode && !peekRevealed && !solved) ? `<button id="btn-sty-peek" type="button" class="sanrio-btn h-8 px-2.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-700 text-xs font-black">👀 偷看英文</button>` : ""}
+            </div>
+          </div>
+
+          <!-- Feedback / Next Guest Banner -->
+          ${solved ? `
+            <div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-center space-y-1">
+              <div class="text-sm font-black text-emerald-800">“${escapeHtmlSafe(guest.cheerEn)}”</div>
+              <div class="text-xs font-bold text-emerald-700">${escapeHtmlSafe(guest.cheerZh)}</div>
+              <div class="text-[11px] font-bold text-stone-600">💡 ${escapeHtmlSafe(target.zh)}（${escapeHtmlSafe(target.en)}）${target.note ? `— ${escapeHtmlSafe(target.note)}` : ""}</div>
+            </div>
+            <button id="btn-sty-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-black shadow">🎀 招待下一位小客人！</button>
+          ` : (hintFeedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-center text-xs font-bold text-amber-900 leading-relaxed">${escapeHtmlSafe(hintFeedback)}</div>` : "")}
+
+          <!-- Bottom 2x2 Costume Display Cards -->
+          <div class="grid grid-cols-2 gap-2">
+            ${currentChoices.map(c => {
+              const isMatched = solved && c.id === target.id;
+              return `
+                <button type="button" data-sty-pick="${escapeHtmlSafe(c.id)}" class="sty-pick-btn sanrio-btn p-2.5 rounded-2xl border-2 text-center space-y-1.5 shadow-xs transition-all ${isMatched ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200" : "bg-white hover:bg-purple-50 border-purple-200"}">
+                  <div class="w-[116px] h-[116px] sm:w-[132px] sm:h-[132px] mx-auto rounded-xl bg-[#FDF9FC] overflow-hidden flex items-center justify-center">
+                    <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                    <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "👒"}</div>
+                  </div>
+                  <div class="nmo-choice-label font-black text-stone-800 break-words">${isMatched ? "✓ " : ""}${escapeHtmlSafe(c.zh)}</div>
+                </button>`;
+            }).join("")}
+          </div>
         </div>
       </div>`;
 
-    ov.querySelector("#btn-sty-close").onclick = () => { SFX.click(); closeGame(); };
-    ov.querySelector("#btn-sty-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
+    ov.onclick = (ev) => { if (ev.target === ov) renderClosingSummary(); };
+    ov.querySelector("#btn-sty-close").onclick = () => { SFX.click(); renderClosingSummary(); };
+    const fBtn = ov.querySelector("#btn-sty-font");
+    if (fBtn) fBtn.onclick = () => {
+      SFX.click();
+      const ns = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(ns);
+    };
+    const ltBtn = ov.querySelector("#btn-sty-listen-toggle");
+    if (ltBtn) ltBtn.onclick = () => { SFX.click(); listeningMode = !listeningMode; peekRevealed = false; renderRound(); };
+    const pkBtn = ov.querySelector("#btn-sty-peek");
+    if (pkBtn) pkBtn.onclick = () => { SFX.click(); peekRevealed = true; renderRound(); };
     const styZhBtn = ov.querySelector("#btn-sty-say-zh");
     if (styZhBtn) styZhBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyCostumeTtsFix(`${guest.name}說：${askLine}`), "zh-TW", 0.92); };
+    const sayBtn = ov.querySelector("#btn-sty-say");
+    if (sayBtn) sayBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
+    const slowBtn = ov.querySelector("#btn-sty-slow");
+    if (slowBtn) slowBtn.onclick = () => {
+      SFX.click();
+      if (typeof speakSlow === "function") speakSlow(target.en);
+      else if (typeof speakText === "function") speakText(target.en, "en-US", 0.68);
+    };
+    const nextBtn = ov.querySelector("#btn-sty-next");
+    if (nextBtn) nextBtn.onclick = () => {
+      SFX.click();
+      if (shouldRestAfterGuest(served)) {
+        isResting = true;
+      } else {
+        prepareNextGuest();
+      }
+      renderRound();
+    };
+
     ov.querySelectorAll(".sty-pick-btn").forEach(b => {
       b.onclick = () => {
-        if (transitioning) return;
+        if (solved) return;
         const pid = b.getAttribute("data-sty-pick");
         if (pid === target.id) {
-          transitioning = true;
           SFX.win();
+          solved = true;
           served += 1;
-          feedback = guest.cheer;
+          hintFeedback = "";
+          if (typeof confetti === "function") confetti({ particleCount: 28, spread: 50, origin: { y: 0.62 } });
           renderRound();
-          setTimeout(() => {
-            transitioning = false;
-            feedback = "";
-            if (shouldRestAfterGuest(served)) {
-              isResting = true;
-            } else {
-              prepareNextGuest();
-            }
-            renderRound();
-          }, 800);
         } else {
           SFX.click();
           const pickedItem = currentChoices.find(x => x.id === pid);
           const pickedLbl = pickedItem ? `「${pickedItem.zh}」` : "這套";
-          feedback = `💛 ${pickedLbl}也很可愛耶！不過我想找的是來自「${target.originBadge || target.categoryLabel}」的那一套，再幫我看看旁邊好嗎？`;
+          hintFeedback = `💛 ${pickedLbl}也很可愛耶！不過我想找的是來自「${target.originBadge || target.categoryLabel}」的那一套，再幫我看看旁邊好嗎？`;
           renderRound();
         }
       };

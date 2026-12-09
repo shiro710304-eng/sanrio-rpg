@@ -4513,6 +4513,7 @@ function openShopAndCottageModal() {
             <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_weather.webp" alt="天氣球" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🔮'" /></button>
             <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : `<img src="./assets/images/icon_cottage_polaroid.webp" alt="拍立得" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📷'" />`}</button>
             <button id="btn-cottage-mailbox" title="小夥伴的小信箱" aria-label="小信箱" class="cottage-corner-icon absolute bottom-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_mailbox.webp" alt="小信箱" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📬'" />${(() => { const _mc = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0; return _mc > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow animate-bounce">${_mc}</span>` : ""; })()}</button>
+            <button id="btn-cottage-showcase" title="打開星光展示櫃" aria-label="星光展示櫃" class="cottage-corner-icon absolute bottom-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_showcase.webp?v=6.22.0" alt="展示櫃" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🏆'" /></button>
             <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /></button>
           ${(() => {
             const mkCotHero = (domId, hid, posObj, extraTitle = "") => {
@@ -5132,6 +5133,15 @@ function openShopAndCottageModal() {
     });
   }
 
+  const showcaseBtn = document.getElementById("btn-cottage-showcase");
+  if (showcaseBtn) {
+    showcaseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SFX.click();
+      openShowcaseCabinetModal();
+    });
+  }
+
   const polaroidBtn = document.getElementById("btn-cottage-polaroid");
   if (polaroidBtn) {
     polaroidBtn.addEventListener("click", async (e) => {
@@ -5334,6 +5344,23 @@ function openShopAndCottageModal() {
 
         const dataUrl = cvs.toDataURL("image/png");
         const fileName = `sanrio_cottage_${getTodayStr().replace(/-/g, "")}.png`;
+        if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
+        const savedCnt = state.showcasePhotos.length;
+        const _curSkins = (state.equippedSkins && typeof state.equippedSkins === "object") ? state.equippedSkins : {};
+        const polaroidRecipe = {
+          id: "ph_" + Date.now().toString(36),
+          bgId: (curBgObj && curBgObj.id) ? curBgObj.id : "bg_default",
+          roomName: (curBgObj && curBgObj.name) ? curBgObj.name : "布丁休息區",
+          weather: activeW || "none",
+          capLeft,
+          capRight,
+          heroes: [
+            { id: leadId, skin: _curSkins[leadId] || "default", left: Math.round(cottagePos.lead.left), bottom: Math.round(cottagePos.lead.bottom), face: cottagePos.lead.face || 1 },
+            { id: partnerId, skin: _curSkins[partnerId] || "default", left: Math.round(cottagePos.partner.left), bottom: Math.round(cottagePos.partner.bottom), face: cottagePos.partner.face || 1 },
+            ...(hasCin ? [{ id: "cinnamon", skin: _curSkins.cinnamon || "default", left: Math.round(cottagePos.third.left), bottom: Math.round(cottagePos.third.bottom), face: cottagePos.third.face || 1 }] : [])
+          ],
+          pets: Array.isArray(state.activeMiniPets) ? state.activeMiniPets.slice(0, 3) : []
+        };
 
         showModal("📷 小屋拍立得完成！", `
           <div class="space-y-3 text-center">
@@ -5342,9 +5369,51 @@ function openShopAndCottageModal() {
               <a id="btn-dl-polaroid" href="${dataUrl}" download="${fileName}" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs sm:text-sm font-black shadow text-center">💾 下載照片</a>
               <button id="btn-share-polaroid" type="button" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs sm:text-sm font-black shadow">📤 分享給爸媽</button>
             </div>
+            <button id="btn-save-showcase-photo" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 text-xs sm:text-sm font-black shadow">🖼️ 放進星光展示櫃（${savedCnt} / 6 張）</button>
+            <div id="showcase-save-fb" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1.5"></div>
             <div class="text-[11px] font-bold text-stone-500">💡 iPhone 也可以直接「長按上方照片」存到相簿喔！</div>
           </div>
         `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+
+        const saveScBtn = document.getElementById("btn-save-showcase-photo");
+        const saveScFb = document.getElementById("showcase-save-fb");
+        if (saveScBtn) {
+          let _savedToCabinet = false;
+          saveScBtn.addEventListener("click", () => {
+            SFX.click();
+            if (_savedToCabinet) { openShowcaseCabinetModal(); return; }
+            if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
+            if (state.showcasePhotos.length < 6) {
+              state.showcasePhotos.push(polaroidRecipe);
+              saveState();
+              _savedToCabinet = true;
+              SFX.win();
+              saveScBtn.textContent = `✅ 已收藏進展示櫃（${state.showcasePhotos.length} / 6）· 點我去逛展示櫃 →`;
+              saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-black shadow";
+            } else if (saveScFb) {
+              saveScFb.classList.remove("hidden");
+              saveScFb.innerHTML = `
+                <div>展示櫃已放滿 6 張拍立得囉！要替換掉最舊的第 1 張，還是先去展示櫃整理？</div>
+                <div class="flex gap-2 justify-center">
+                  <button id="btn-sc-replace-oldest" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">🔄 替換最舊的</button>
+                  <button id="btn-sc-go-organize" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-black">🏆 去展示櫃整理</button>
+                </div>`;
+              const repBtn = document.getElementById("btn-sc-replace-oldest");
+              const orgBtn = document.getElementById("btn-sc-go-organize");
+              if (repBtn) repBtn.onclick = () => {
+                state.showcasePhotos.shift();
+                state.showcasePhotos.push(polaroidRecipe);
+                saveState();
+                _savedToCabinet = true;
+                SFX.win();
+                saveScFb.classList.add("hidden");
+                saveScBtn.textContent = "✅ 已替換收藏進展示櫃（6 / 6）· 點我去逛展示櫃 →";
+                saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-black shadow";
+              };
+              if (orgBtn) orgBtn.onclick = () => { SFX.click(); openShowcaseCabinetModal(); };
+            }
+          });
+        }
 
         const shBtn = document.getElementById("btn-share-polaroid");
         if (shBtn) {
@@ -7786,4 +7855,364 @@ function finishTowerBattle(reason = "defeat") {
   `, false, { lockClose: true });
   document.getElementById("btn-tw-again").addEventListener("click", () => { SFX.click(); closeModal(true); startTowerMode(); });
   document.getElementById("btn-tw-map").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); });
+}
+
+
+// ====== v6.22.0: 🏆 個人三層「星光展示櫃」（拍立得回憶牆 + 6 冊圖書館徽章 + 冒險榮譽獎盃） ======
+function getShowcaseHeroImg(heroId, skinKey) {
+  const sk = skinKey || "default";
+  if (sk !== "default") {
+    const k = `skin_${sk}_${heroId}`;
+    if (ASSETS[k]) return ASSETS[k];
+  }
+  return heroId === "pochacco" ? ASSETS.pochacco : (heroId === "cinnamon" ? ASSETS.cinnamon : ASSETS.purin);
+}
+
+function getShowcaseBgObj(bgId) {
+  const list = (typeof COTTAGE_BG_THEMES !== "undefined" && Array.isArray(COTTAGE_BG_THEMES)) ? COTTAGE_BG_THEMES : [];
+  return list.find(b => b.id === bgId) || list[0] || { id: "bg_default", name: "布丁休息區", img: ASSETS.cottageBg || "./assets/cottage_bg.webp" };
+}
+
+function drawPolaroidWeatherParticles(ctx, activeW, PAD, imgW, imgH) {
+  if (!activeW || activeW === "none") return;
+  const pts = [
+    [0.08, 0.12, 1.0], [0.18, 0.25, 0.8], [0.28, 0.10, 0.9], [0.42, 0.14, 0.75],
+    [0.56, 0.11, 0.95], [0.70, 0.16, 0.85], [0.84, 0.12, 1.05], [0.92, 0.24, 0.8],
+    [0.10, 0.42, 0.85], [0.90, 0.40, 0.9], [0.07, 0.68, 0.75], [0.93, 0.65, 0.85],
+    [0.22, 0.34, 0.65], [0.78, 0.31, 0.75], [0.35, 0.24, 0.7], [0.64, 0.26, 0.7],
+    [0.14, 0.82, 0.7], [0.86, 0.84, 0.75]
+  ];
+  pts.forEach(([rx, ry, sc], idx) => {
+    const px = PAD + rx * imgW;
+    const py = PAD + ry * imgH;
+    ctx.save();
+    ctx.translate(px, py);
+    if (activeW === "sakura") {
+      ctx.rotate((idx * 47) * Math.PI / 180);
+      ctx.globalAlpha = 0.78;
+      ctx.fillStyle = idx % 2 === 0 ? "#fbcfe8" : "#fda4af";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12 * sc, 7 * sc, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (activeW === "firefly") {
+      const r = 16 * sc;
+      const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, r);
+      grad.addColorStop(0, "rgba(254,249,195,0.95)");
+      grad.addColorStop(0.45, "rgba(253,224,71,0.45)");
+      grad.addColorStop(1, "rgba(253,224,71,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (activeW === "snow") {
+      const r = (idx % 2 === 0 ? 8 : 5) * sc;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (activeW === "bubble") {
+      const r = 13 * sc;
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = "rgba(255,255,255,0.88)";
+      ctx.fillStyle = idx % 2 === 0 ? "rgba(186,230,253,0.32)" : "rgba(245,208,254,0.32)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+
+function renderPolaroidFromRecipe(recipe) {
+  return new Promise((resolve) => {
+    const loadImg = (url) => new Promise((res) => {
+      if (!url) { res(null); return; }
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = url;
+    });
+    const bgObj = getShowcaseBgObj(recipe.bgId);
+    const heroes = Array.isArray(recipe.heroes) ? recipe.heroes : [];
+    const petIds = Array.isArray(recipe.pets) ? recipe.pets : [];
+    const petDefs = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS : [];
+    Promise.all([
+      loadImg(bgObj.img),
+      Promise.all(heroes.map(h => loadImg(getShowcaseHeroImg(h.id, h.skin)))),
+      Promise.all(petIds.map(pid => {
+        const pd = petDefs.find(p => p.id === pid);
+        return loadImg(pd && pd.img ? pd.img : "");
+      }))
+    ]).then(([bgImg, heroImgs, petImgs]) => {
+      const W = 1080, PAD = 32, CAP_H = 84;
+      const imgW = W - PAD * 2, imgH = Math.round(imgW * 2 / 3);
+      const H = PAD + imgH + CAP_H;
+      const cvs = document.createElement("canvas");
+      cvs.width = W; cvs.height = H;
+      const ctx = cvs.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#fbcfe8";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, W - 6, H - 6);
+
+      const r = 24, sx = PAD, sy = PAD;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx + r, sy);
+      ctx.lineTo(sx + imgW - r, sy);
+      ctx.quadraticCurveTo(sx + imgW, sy, sx + imgW, sy + r);
+      ctx.lineTo(sx + imgW, sy + imgH - r);
+      ctx.quadraticCurveTo(sx + imgW, sy + imgH, sx + imgW - r, sy + imgH);
+      ctx.lineTo(sx + r, sy + imgH);
+      ctx.quadraticCurveTo(sx, sy + imgH, sx, sy + imgH - r);
+      ctx.lineTo(sx, sy + r);
+      ctx.quadraticCurveTo(sx, sy, sx + r, sy);
+      ctx.closePath();
+      ctx.clip();
+
+      if (bgImg && bgImg.naturalWidth > 0) {
+        const bw = bgImg.naturalWidth, bh = bgImg.naturalHeight;
+        const sc = Math.max(imgW / bw, imgH / bh);
+        const dw = bw * sc, dh = bh * sc;
+        const posX = (bgObj.id === "bg_camping") ? 0.22 : 0.5;
+        ctx.drawImage(bgImg, sx - (dw - imgW) * posX, sy - (dh - imgH), dw, dh);
+      } else {
+        ctx.fillStyle = "#fffbeb";
+        ctx.fillRect(sx, sy, imgW, imgH);
+      }
+
+      // Draw heroes sorted back-to-front by bottom%
+      const heroEntries = heroes.map((h, i) => ({ h, im: heroImgs[i] })).filter(x => x.im);
+      heroEntries.sort((a, b) => (b.h.bottom || 12) - (a.h.bottom || 12));
+      heroEntries.forEach(({ h, im }) => {
+        const wPct = (typeof getCottageHeroWidthPct === "function") ? getCottageHeroWidthPct(h.id) : 21;
+        const boxW = imgW * (wPct / 100);
+        const boxH = boxW;
+        const ratio = Math.min(boxW / im.naturalWidth, boxH / im.naturalHeight);
+        const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
+        const cx = sx + imgW * ((h.left || 35) / 100) + boxW / 2;
+        const by = sy + imgH * (1 - (h.bottom || 12) / 100);
+        ctx.save();
+        if (h.face === -1) {
+          ctx.translate(cx, by - dh / 2);
+          ctx.scale(-1, 1);
+          ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+        } else {
+          ctx.drawImage(im, cx - dw / 2, by - dh, dw, dh);
+        }
+        ctx.restore();
+      });
+
+      // Draw mini pets neatly in lower foreground
+      const petSpots = [[18, 8], [76, 8], [48, 6]];
+      petImgs.forEach((im, idx) => {
+        if (!im) return;
+        const [lp, bp] = petSpots[idx % petSpots.length];
+        const box = imgW * 0.125;
+        const ratio = Math.min(box / im.naturalWidth, box / im.naturalHeight);
+        const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
+        const cx = sx + imgW * (lp / 100);
+        const by = sy + imgH * (1 - bp / 100);
+        ctx.drawImage(im, cx - dw / 2, by - dh, dw, dh);
+      });
+
+      drawPolaroidWeatherParticles(ctx, recipe.weather, PAD, imgW, imgH);
+      ctx.restore();
+
+      ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
+      ctx.fillStyle = "#9d174d";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillText(recipe.capLeft || (bgObj.name || "冒險小屋"), PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
+      ctx.fillStyle = "#ec4899";
+      ctx.textAlign = "right";
+      ctx.fillText(recipe.capRight || "", W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);
+
+      resolve(cvs.toDataURL("image/png"));
+    });
+  });
+}
+
+function openShowcasePhotoLightbox(idx) {
+  const photos = Array.isArray(state.showcasePhotos) ? state.showcasePhotos : [];
+  const recipe = photos[idx];
+  if (!recipe) { openShowcaseCabinetModal(); return; }
+
+  showModal(`📷 回憶拍立得 #${idx + 1}`, `
+    <div class="space-y-3 text-center">
+      <div id="sc-photo-stage" class="w-full aspect-[3/2.25] rounded-2xl border-2 border-pink-200 bg-pink-50/60 flex items-center justify-center text-xs font-black text-pink-700">✨ 正在沖洗高畫質拍立得…</div>
+      <div class="grid grid-cols-2 gap-2">
+        <a id="btn-sc-photo-dl" href="#" download="sanrio_showcase_${idx + 1}.png" class="sanrio-btn py-2 px-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black shadow text-center opacity-50 pointer-events-none">💾 下載照片</a>
+        <button id="btn-sc-photo-del" type="button" class="sanrio-btn py-2 px-3 rounded-2xl bg-stone-100 hover:bg-rose-50 border border-stone-200 text-stone-600 text-xs font-black">🗑️ 移出展示櫃</button>
+      </div>
+      <div class="text-[11px] font-bold text-stone-500">💡 iPhone 也可以直接長按上方照片存到相簿喔！</div>
+    </div>
+  `, false, { closeLabel: "← 回展示櫃", onClose: () => openShowcaseCabinetModal() });
+
+  renderPolaroidFromRecipe(recipe).then((dataUrl) => {
+    const stg = document.getElementById("sc-photo-stage");
+    if (stg) {
+      stg.className = "w-full";
+      stg.innerHTML = `<img src="${dataUrl}" alt="${escapeHtmlSafe(recipe.capLeft || "拍立得")}" class="w-full rounded-2xl border-2 border-pink-200 shadow-md" />`;
+    }
+    const dl = document.getElementById("btn-sc-photo-dl");
+    if (dl) {
+      dl.href = dataUrl;
+      dl.classList.remove("opacity-50", "pointer-events-none");
+    }
+  });
+
+  const delBtn = document.getElementById("btn-sc-photo-del");
+  if (delBtn) {
+    let armed = false;
+    delBtn.onclick = () => {
+      SFX.click();
+      if (!armed) {
+        armed = true;
+        delBtn.textContent = "再點一次確認移除";
+        delBtn.className = "sanrio-btn py-2 px-3 rounded-2xl bg-rose-500 text-white text-xs font-black shadow";
+        return;
+      }
+      state.showcasePhotos.splice(idx, 1);
+      saveState();
+      openShowcaseCabinetModal();
+    };
+  }
+}
+
+function openShowcaseCabinetModal() {
+  if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
+  const photos = state.showcasePhotos;
+
+  // Library 6-volume progress badges
+  const countArr = (v) => Array.isArray(v) ? v.length : 0;
+  const volBadges = [
+    { vol: 1, icon: "🍢", name: "台灣在地美食", seen: countArr(state.foodPassport && state.foodPassport.seen) || countArr(state.taiwanFoodSeen), total: 42 },
+    { vol: 2, icon: "👘", name: "傳統文化服飾", seen: countArr(state.costumePassport && state.costumePassport.worn), total: 30 },
+    { vol: 3, icon: "🌸", name: "四季花草植物", seen: countArr(state.plantPassport && state.plantPassport.seen), total: 30 },
+    { vol: 4, icon: "🦉", name: "台灣野生動物", seen: countArr(state.animalPassport && state.animalPassport.seen), total: 30 },
+    { vol: 5, icon: "🌌", name: "星空宇宙氣象", seen: countArr(state.skyPassport && state.skyPassport.seen), total: 30 },
+    { vol: 6, icon: "🏝️", name: "台灣地標交通", seen: countArr(state.landmarkPassport && state.landmarkPassport.seen), total: 30 }
+  ];
+  const litBadgeCnt = volBadges.filter(b => b.seen > 0).length;
+
+  // Tier 3 trophies
+  const petLevels = (state.miniPetLevels && typeof state.miniPetLevels === "object") ? state.miniPetLevels : {};
+  const maxPetCnt = Object.values(petLevels).filter(lv => Number(lv) >= 5).length;
+  const teaCnt = Array.isArray(state.afternoonTeaCollected) ? state.afternoonTeaCollected.length : 0;
+  const towerBest = Number(state.towerBestFloor || (state.towerStats && state.towerStats.bestFloor) || 0);
+  const totalMainStars = (typeof getTotalEffectiveStars === "function")
+    ? getTotalEffectiveStars()
+    : Object.values(state.stageBestStars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+
+  const weatherEmoji = { sakura: "🌸", firefly: "✨", snow: "❄️", bubble: "🫧", none: "" };
+
+  const photoSlotsHtml = Array.from({ length: 6 }, (_, i) => {
+    const p = photos[i];
+    if (!p) {
+      return `
+        <div class="rounded-xl border-2 border-dashed border-[#DFC39A] bg-[#FFFBF2]/80 p-1.5 flex flex-col items-center justify-center aspect-[4/4.3] text-center">
+          <div class="text-base opacity-45">📷</div>
+          <div class="text-[10px] font-bold text-amber-800/55 leading-tight mt-0.5">空相框</div>
+        </div>`;
+    }
+    const bgObj = getShowcaseBgObj(p.bgId);
+    const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: "default" };
+    const leadImg = getShowcaseHeroImg(leadH.id, leadH.skin);
+    const wEm = weatherEmoji[p.weather] || "";
+    return `
+      <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot sanrio-btn rounded-xl bg-white border-2 border-pink-200 shadow-sm p-1 flex flex-col items-center text-left hover:scale-[1.03] transition-transform">
+        <div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-amber-50">
+          <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
+          <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-[68%] object-contain drop-shadow" />
+          ${wEm ? `<span class="absolute top-0.5 right-0.5 text-[10px] leading-none drop-shadow">${wEm}</span>` : ""}
+        </div>
+        <div class="w-full pt-1 px-0.5 flex items-center justify-between gap-0.5">
+          <span class="text-[9.5px] font-black text-pink-800 truncate">${escapeHtmlSafe(p.roomName || "小屋")}</span>
+          <span class="text-[8.5px] font-bold text-stone-400 shrink-0">${escapeHtmlSafe((p.capRight || "").slice(5))}</span>
+        </div>
+      </button>`;
+  }).join("");
+
+  const badgesHtml = volBadges.map(b => {
+    const ratio = b.total > 0 ? b.seen / b.total : 0;
+    const isGold = ratio >= 0.5;
+    const isSilver = b.seen > 0 && !isGold;
+    const ringCls = isGold
+      ? "bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 border-amber-400 shadow-sm"
+      : (isSilver ? "bg-gradient-to-br from-slate-100 to-sky-100 border-sky-300" : "bg-stone-100/80 border-stone-200 opacity-55 grayscale");
+    return `
+      <div class="rounded-xl border-2 p-1.5 flex flex-col items-center text-center ${ringCls}">
+        <div class="text-lg leading-none">${b.icon}</div>
+        <div class="text-[10px] font-black text-stone-800 leading-tight mt-1 truncate w-full">${b.name}</div>
+        <div class="text-[9px] font-black mt-0.5 ${isGold ? "text-amber-800" : (isSilver ? "text-sky-700" : "text-stone-400")}">${isGold ? "👑 " : ""}${b.seen}/${b.total}</div>
+      </div>`;
+  }).join("");
+
+  const trophies = [
+    { icon: "🐾", label: "Lv.5 滿等萌寵", val: `${maxPetCnt} / 6`, lit: maxPetCnt > 0 },
+    { icon: "🍵", label: "特別下午茶", val: `${teaCnt} / 18`, lit: teaCnt > 0 },
+    { icon: "🗼", label: "星光塔最高", val: `${towerBest} 層`, lit: towerBest > 0 },
+    { icon: "🌟", label: "主線總星數", val: `${totalMainStars} ★`, lit: totalMainStars > 0 }
+  ];
+
+  showModal("🏆 星光展示櫃", `
+    <div class="rounded-3xl border-4 border-[#D9A76A] shadow-inner overflow-hidden" style="background:linear-gradient(180deg,#FFFDF7 0%,#FBF0DA 100%);">
+      <!-- Cabinet Crown Header -->
+      <div class="px-3.5 py-2 bg-gradient-to-r from-[#F3D29C] via-[#FBE6BD] to-[#F3D29C] border-b-2 border-[#D9A76A] flex items-center justify-between">
+        <span class="text-xs font-black text-amber-950">✨ 我的珍藏三層木櫃</span>
+        <span class="text-[11px] font-black text-amber-900 bg-white/75 px-2 py-0.5 rounded-full border border-amber-300">拍立得 ${photos.length}/6・徽章 ${litBadgeCnt}/6</span>
+      </div>
+
+      <!-- Shelf 1: Polaroid Memory Wall -->
+      <div class="p-3 space-y-2 border-b-[6px] border-[#DFB278]">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-black text-amber-950">📷 第一層・拍立得回憶牆</div>
+          <span class="text-[10px] font-bold text-amber-800/80">${photos.length > 0 ? "點照片可放大下載" : "按右上角拍立得收藏！"}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          ${photoSlotsHtml}
+        </div>
+      </div>
+
+      <!-- Shelf 2: Starlight Library 6-Volume Badges -->
+      <div class="p-3 space-y-2 border-b-[6px] border-[#DFB278]">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-black text-amber-950">📚 第二層・圖書館 6 冊徽章</div>
+          <span class="text-[10px] font-bold text-amber-800/80">探索達半數點亮金框</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${badgesHtml}
+        </div>
+      </div>
+
+      <!-- Shelf 3: Adventure Trophies -->
+      <div class="p-3 space-y-2">
+        <div class="text-xs font-black text-amber-950">🏆 第三層・冒險榮譽獎盃</div>
+        <div class="grid grid-cols-2 gap-2">
+          ${trophies.map(t => `
+            <div class="rounded-xl border-2 px-2.5 py-2 flex items-center gap-2 ${t.lit ? "bg-white/95 border-amber-300 shadow-2xs" : "bg-stone-100/70 border-stone-200 opacity-65"}">
+              <div class="text-xl leading-none">${t.icon}</div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold text-stone-500 truncate">${t.label}</div>
+                <div class="text-xs font-black ${t.lit ? "text-amber-900" : "text-stone-400"}">${t.val}</div>
+              </div>
+            </div>`).join("")}
+        </div>
+      </div>
+    </div>
+  `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+
+  document.querySelectorAll(".btn-sc-photo-slot").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const idx = Number(btn.getAttribute("data-sc-photo-idx"));
+      openShowcasePhotoLightbox(idx);
+    });
+  });
 }
