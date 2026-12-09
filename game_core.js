@@ -1934,7 +1934,7 @@ function openCinnamonCutsceneModal(isReplay = false) {
         </div>
         <div><strong class="text-amber-800">🍮 布丁狗：</strong>「哇！彩虹天空亮起來了，那是誰從雲端飛下來呀？」</div>
         <div><strong class="text-sky-800">🐾 帕恰狗：</strong>「是傳說中守護星光雲海的新夥伴！」</div>
-        <div><strong class="text-cyan-700">☁️ 大耳狗：</strong>「嗨～謝謝你們這麼努力冒險！我是<b>大耳狗</b>，以後<b>英文（傷害+20%）</b>、<b>無限塔＆淨化（傷害+10%）</b>還有<b>4連擊大招</b>就交給我吧！」</div>
+        <div><strong class="text-cyan-700">☁️ 大耳狗：</strong>「嗨～謝謝你們這麼努力冒險！我是<b>大耳狗</b>，以後<b>英文（傷害+20%）</b>、<b>無限塔＆重溫（傷害+10%）</b>還有<b>4連擊大招</b>就交給我吧！」</div>
       </div>
       <button id="btn-welcome-cinnamon" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-500 to-pink-500 text-white font-black text-sm sm:text-base shadow-lg">
         ${isReplay ? "☁️ 太可愛了！返回地圖" : "🤝 歡迎大耳狗加入三星冒險小隊！"}
@@ -3331,7 +3331,7 @@ async function startStage(stageId) {
 
 function startPurifyMode() {
   if (state.wrongBank.length === 0) {
-    showModal("✨ 錯題淨化道場", `
+    showModal("✨ 重溫道場", `
       <div class="text-center py-6 space-y-3">
         <div class="text-5xl">🌟</div>
         <div class="text-lg font-black text-emerald-700">太棒了！目前沒有需要淨化的錯題！</div>
@@ -3346,7 +3346,7 @@ function startPurifyMode() {
     mode: "purify",
     purifiedInBattle: 0,
     stage: {
-      id: "PURIFY", subject: "複習", name: "錯題淨化道場",
+      id: "PURIFY", subject: "複習", name: "重溫道場",
       monsterName: "迷霧橡皮擦小精靈", monsterImg: ASSETS.purify_spirit, isBoss: false, reward: "t7"
     },
     questions: qs,
@@ -3397,11 +3397,11 @@ function applyMonsterVisualEffects(stage, mode = "stage") {
     "自然": { glow: "rgba(52,211,153,0.58)", ring1: "#059669", ring2: "#6ee7b7", particles: ["🍃", "✨", "🌿", "🍃", "🌱", "✨"] },
     "社會": { glow: "rgba(251,191,36,0.58)", ring1: "#d97706", ring2: "#fcd34d", particles: ["⭐", "🧭", "✦", "⭐", "✨", "🧭"] },
     "英文": { glow: "rgba(168,85,247,0.58)", ring1: "#7c3aed", ring2: "#d8b4fe", particles: ["✧", "🪄", "✨", "✧", "⭐", "🪄"] },
-    "錯題淨化": { glow: "rgba(45,212,191,0.58)", ring1: "#0d9488", ring2: "#99f6e4", particles: ["🫧", "✨", "🌿", "🫧", "💫", "✨"] },
+    "重溫": { glow: "rgba(45,212,191,0.58)", ring1: "#0d9488", ring2: "#99f6e4", particles: ["🫧", "✨", "🌿", "🫧", "💫", "✨"] },
     "綜合": { glow: "rgba(251,146,60,0.56)", ring1: "#ea580c", ring2: "#fdba74", particles: ["🌟", "🔮", "✨", "🌟", "💫", "🔮"] }
   };
-  const subj = (stage && stage.subject) ? stage.subject : (mode === "purify" ? "錯題淨化" : "綜合");
-  const th = themes[subj] || (mode === "purify" ? themes["錯題淨化"] : themes["綜合"]);
+  const subj = (stage && stage.subject) ? stage.subject : (mode === "purify" ? "重溫" : "綜合");
+  const th = themes[subj] || (mode === "purify" ? themes["重溫"] : themes["綜合"]);
 
   if (img) {
     img.style.setProperty("--aura-color", th.glow);
@@ -3524,7 +3524,7 @@ function openBattleView() {
   }
 
   const badge = document.getElementById("battle-stage-badge");
-  badge.textContent = battle.mode === "purify" ? "✨ 錯題淨化戰" : `${battle.stage.subject}科冒險${battle.stage.isBoss ? "｜BOSS戰" : ""}`;
+  badge.textContent = battle.mode === "purify" ? "✨ 重溫挑戰" : `${battle.stage.subject}科冒險${battle.stage.isBoss ? "｜BOSS戰" : ""}`;
   const badgeStyles = {
     "國語": "bg-pink-100 text-pink-700 border-pink-300",
     "數學": "bg-sky-100 text-sky-700 border-sky-300",
@@ -3604,7 +3604,7 @@ function renderConfidentBetUI() {
     btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-900 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all";
     btn.innerHTML = isCurrentQuestionLucky()
       ? "<span>🔥 我超確定！（壓在幸運題觸發「👑 黃金大預言」！）</span>"
-      : "<span>🔥 我超確定！自信宣言（剩 1 次）：答對過關領 +10⭐＆+1默契</span>";
+      : "<span>🔥 我超確定！自信宣言（剩 1 次）：答對過關領 +10⭐＆+1星光友誼</span>";
   }
 }
 
@@ -4299,15 +4299,15 @@ function handleAnswer(chosenIdx) {
         battle.towerConfidentZone = Math.floor(((battle.towerFloor || 1) - 1) / 5);
         battle.towerBonusStars = (battle.towerBonusStars || 0) + 10;
         state.bondExp = (state.bondExp || 0) + 1;
-        funRewardTags.push("🔥 自信宣言命中！+10⭐ ＆ +1 默契");
+        funRewardTags.push("🔥 自信宣言命中！+10⭐ ＆ +1 星光友誼");
       } else {
         battle.confidentUsed = true;
         const cStars = (battle.mode === "stage" && typeof applyReviewStarRate === "function") ? applyReviewStarRate(10) : 10;
         battle.bonusStars = (battle.bonusStars || 0) + cStars;
         battle.bonusBond = (battle.bonusBond || 0) + 1;
         if (!battle.bonusLogs) battle.bonusLogs = [];
-        battle.bonusLogs.push(`🔥 自信宣言成功：+${cStars} ⭐、+1 默契`);
-        funRewardTags.push(`🔥 自信宣言命中！過關領 +${cStars}⭐＆+1默契`);
+        battle.bonusLogs.push(`🔥 自信宣言成功：+${cStars} ⭐、+1 星光友誼`);
+        funRewardTags.push(`🔥 自信宣言命中！過關領 +${cStars}⭐＆+1星光友誼`);
       }
       if (wasLuckyQ) {
         isSuperJackpot = true;
@@ -4315,9 +4315,9 @@ function handleAnswer(chosenIdx) {
           state.bondExp = (state.bondExp || 0) + 1;
         } else {
           battle.bonusBond = (battle.bonusBond || 0) + 1;
-          battle.bonusLogs.push("👑 黃金大預言連攜彩蛋：額外 +1 默契");
+          battle.bonusLogs.push("👑 黃金大預言連攜彩蛋：額外 +1 星光友誼");
         }
-        funRewardTags.push("👑 黃金大預言達成！額外 +1 默契值！");
+        funRewardTags.push("👑 黃金大預言達成！額外 +1 星光友誼！");
         if (typeof confetti === "function") confetti({ particleCount: 55, spread: 75, origin: { y: 0.48 } });
       }
     }
@@ -4623,7 +4623,7 @@ function finishHeroDefeat() {
       <div class="text-lg font-black text-rose-700">生命歸零！暫時先撤退整裝吧！</div>
       <p class="text-sm text-stone-600 leading-relaxed">
         英雄級關卡每次答錯會扣除 <strong>2 格生命／護盾</strong>，歸 0 即戰敗（本場不發放過關星星與寶物）。<br/>
-        答錯的題目已自動收錄進「<strong>✨ 錯題淨化道場</strong>」，建議先淨化複習，或搭配「💖 回復 +1」技能與「🛡️ 黃金備用盾」再來雪恥！
+        答錯的題目已自動收錄進「<strong>✨ 重溫道場</strong>」，建議先重溫複習，或搭配「💖 回復 +1」技能與「🛡️ 黃金備用盾」再來挑戰！
       </p>
       <div class="flex flex-wrap justify-center gap-2.5 pt-2">
         <button id="btn-hero-retry" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm">🔄 立刻再戰</button>
@@ -4681,11 +4681,11 @@ function finishStageNotPassed() {
         <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200 text-xs sm:text-sm font-bold text-rose-800 leading-relaxed">
           本場答對 <strong>${correctQ} 題</strong>、答錯 <strong>${wrongQ} 題</strong>（需至少答對 <strong>${minPass} / ${totalQ} 題</strong> 才能過關領取獎勵喔！）
         </div>`}
-      <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 錯題淨化道場」（目前 ${wrongBankCnt} 題），準備好再回來一定能順利拿滿星！</p>
+      <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 重溫道場」（目前 ${wrongBankCnt} 題），準備好再回來一定能順利拿滿星！</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
         ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🏫 去練功房熱身 (EXP +15%)</button>` : ""}
         <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs sm:text-sm">🔄 再試一次</button>
-        ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-black text-xs sm:text-sm">✨ 去淨化錯題</button>` : ""}
+        ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-black text-xs sm:text-sm">✨ 去重溫題目</button>` : ""}
         <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>
       </div>
     </div>
@@ -4765,7 +4765,7 @@ function finishBattle() {
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">正確率</div><div class="text-lg text-amber-700">${accPct}%</div></div>
           <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} EXP</div></div></div>
         </div>
-        <p class="text-[11px] font-bold text-stone-600">${firstClear ? "🌟 首次通關大獎已領取！" : (passed ? "📚 已完整複習全部題目！" : "💡 答錯的題目已自動收進錯題道場，再去練習一次就過關囉！")}${perfectNow ? " ＋ 零失誤滿分加碼 +30 ⭐！" : ""}</p>
+        <p class="text-[11px] font-bold text-stone-600">${firstClear ? "🌟 首次通關大獎已領取！" : (passed ? "📚 已完整複習全部題目！" : "💡 還沒答對的題目已自動收進重溫道場，再去重溫一次就過關囉！")}${perfectNow ? " ＋ 零失誤滿分加碼 +30 ⭐！" : ""}</p>
         <div class="flex justify-center gap-2 pt-2">
           <button id="btn-dg-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-fuchsia-500 text-white font-black text-sm">返回副本館</button>
           <button id="btn-dg-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">回到地圖</button>
@@ -4829,7 +4829,7 @@ function finishBattle() {
   if (battle.mode === "stage" && isPerfect && tb.milestone && tb.milestone.masterStars > 0) {
     earnedStars += tb.milestone.masterStars;
     state.bondExp = (state.bondExp || 0) + tb.milestone.masterBond;
-    masterBonusMsg = `👑 ${subj}寶物全制霸共鳴：額外 +${tb.milestone.masterStars} ⭐、+${tb.milestone.masterBond} 默契！`;
+    masterBonusMsg = `👑 ${subj}寶物全制霸共鳴：額外 +${tb.milestone.masterStars} ⭐、+${tb.milestone.masterBond} 星光友誼！`;
   }
   const bBonusStars = battle.bonusStars || 0;
   const bBonusEgg = battle.bonusEgg || 0;
@@ -4953,7 +4953,7 @@ function finishBattle() {
   }
   if (hatPerfectBonus > 0) extraBonuses.push(`👑 完美加冕雙帽套裝：全對通關 +${hatPerfectBonus} ⭐`);
   if (dojoWarmupUsed) extraBonuses.push("🏫 練功房熱身能量生效：EXP +15%！");
-  if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：EXP +10%、默契 +2！`);
+  if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：EXP +10%、星光友誼 +2！`);
   if (battle.bossShieldBonus > 0) extraBonuses.push(`💥 大魔王破罩賞金：+${battle.bossShieldBonus} ⭐！`);
   if (battle.subjectResonance) extraBonuses.push(`✨ ${subj}學科共鳴生效（傷害 +10%、星星 +5%）！`);
   if (masterBonusMsg) extraBonuses.push(masterBonusMsg);
@@ -4984,7 +4984,7 @@ function finishBattle() {
   } else if (dropRes.skippedPurify) {
     dropHtml = `
       <div class="p-2.5 rounded-2xl bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">
-        ✨ 本場成功淨化 ${pCnt} 題${purifySweepBonus > 0 ? "（含清倉鼓勵 +10 ⭐）" : ""}！錯題淨化不掉落寶物，收集寶物請挑戰正規關卡喔！
+        ✨ 本場成功重溫 ${pCnt} 題${purifySweepBonus > 0 ? "（含清倉鼓勵 +10 ⭐）" : ""}！重溫關卡不掉落寶物，收集寶物請挑戰正規關卡喔！
       </div>`;
   } else {
     dropHtml = `${extraBonusHtml}

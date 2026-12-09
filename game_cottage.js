@@ -764,7 +764,7 @@ function openStarHubModal() {
         </div>
         <p class="text-xs text-stone-600 leading-snug">
           ${allCRFull
-            ? "普／稀寶物已集齊！每次 300 ⭐ 必得 2 個道具＋🥚孵蛋+3＋默契+15！"
+            ? "普／稀寶物已集齊！每次 300 ⭐ 必得 2 個道具＋🥚孵蛋+3＋星光友誼+15！"
             : "指定學科抽<strong>普／稀寶物</strong>（傳說限英雄／魔王關），重複換道具或孵蛋＋40⭐！"}
         </p>
         ${!allCRFull ? `<div class="flex flex-wrap justify-center gap-1.5">${subjBtns}</div>` : ""}
@@ -841,7 +841,7 @@ function openStarHubModal() {
         <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
           <div class="text-3xl">🎨🖼️✨</div>
           <div class="text-base font-black text-pink-900">夢幻插畫扭蛋機（已收集 ${ownedArts.length} / ${ART_CARDS.length} 張）</div>
-          <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 默契。</p>
+          <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 星光友誼。</p>
           ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs">🎲 隨機 500⭐</button>
@@ -931,10 +931,10 @@ function openStarHubModal() {
     const trainItems = [
       {
         key: "purifyLv", icon: "🧠", badge: "🌱 優先推薦・達標免費", isStudy: true,
-        name: "錯題克星特訓", lv: tr.purifyLv || 0, costs: studyCosts,
+        name: "重溫克星特訓", lv: tr.purifyLv || 0, costs: studyCosts,
         curPts: purifyPts, thresholds: purifyThresholds,
         ptsDesc: "淨化錯題 +1、全對通關 +2",
-        desc: "每級讓錯題淨化道場獎勵 +10%（滿級+50%）；Lv.3 起每次淨化額外送 +1 孵蛋！"
+        desc: "每級讓重溫道場獎勵 +10%（滿級+50%）；Lv.3 起每次重溫額外送 +1 孵蛋！"
       },
       {
         key: "hintLv", icon: "💡", badge: "🌱 優先推薦・達標免費", isStudy: true,
@@ -1148,7 +1148,7 @@ function openStarHubModal() {
         if (typeof addPetEggProgress === "function") addPetEggProgress(3);
         state.bondExp = (state.bondExp || 0) + 15;
         SFX.win();
-        lastGachaMsg = `🎁 驚喜道具箱開出：${it1.label} ＋ ${it2.label} ＋ 🥚孵蛋+3 ＋ 默契+15！`;
+        lastGachaMsg = `🎁 驚喜道具箱開出：${it1.label} ＋ ${it2.label} ＋ 🥚孵蛋+3 ＋ 星光友誼+15！`;
       } else {
         const subPool = gachaSubjectFilter === "全部" ? allCR : allCR.filter(t => t.subject === gachaSubjectFilter);
         const rPool = Math.random() < 0.25 ? subPool.filter(t => t.rarity === "rare") : subPool.filter(t => t.rarity === "common");
@@ -1166,10 +1166,10 @@ function openStarHubModal() {
           SFX.click();
           if (Math.random() < 0.5) {
             const it = grantRandomBattleItem();
-            lastGachaMsg = `♻️ 抽到重複「${picked.icon} ${picked.name}」，轉化為 ${it.label} ＋ +40 ⭐ ＋ +5 默契！`;
+            lastGachaMsg = `♻️ 抽到重複「${picked.icon} ${picked.name}」，轉化為 ${it.label} ＋ +40 ⭐ ＋ +5 星光友誼！`;
           } else {
             if (typeof addPetEggProgress === "function") addPetEggProgress(2);
-            lastGachaMsg = `♻️ 抽到重複「${picked.icon} ${picked.name}」，轉化為 🥚 孵蛋進度 +2 ＋ +40 ⭐ ＋ +5 默契！`;
+            lastGachaMsg = `♻️ 抽到重複「${picked.icon} ${picked.name}」，轉化為 🥚 孵蛋進度 +2 ＋ +40 ⭐ ＋ +5 星光友誼！`;
           }
         }
       }
@@ -1283,7 +1283,7 @@ function openStarHubModal() {
 
   const showGachaCapsuleReveal = (resultMsg, rarity, subjName) => {
     const triviaPool = [
-      "💡 知識小彩蛋：每天複習 5 分鐘錯題，長期記憶留存率會比考前熬夜高 3 倍喔！",
+      "💡 知識小彩蛋：每天花 5 分鐘重溫舊題目，記住的印象會比臨時抱佛腳更牢靠喔！",
       "💡 英文小撇步：記單字時把音節分開念（例如 ap-ple），拼字速度快兩倍！",
       "💡 數學小技巧：算加減法時先把數字湊成 10 或整十，心算又快又準！",
       "💡 閱讀小秘密：遇到不認識的國字，先看它的「部首」就能猜出大概意思喔！"
@@ -1342,7 +1342,7 @@ function openStarHubModal() {
         <div class="space-y-3">
           <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-1.5">
             <div class="flex items-center justify-between text-xs font-black text-emerald-800">
-              <span>${hasWrong ? "🔥 錯題本優先出題（答對同時淨化＋推錯題克星！）" : "📘 學科精選題（答錯不扣星！）"}</span>
+              <span>${hasWrong ? "🔥 重溫題庫優先出題（答對同時完成重溫＋推重溫克星！）" : "📘 學科精選題（答錯不扣星！）"}</span>
               <button id="gq-speak" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px]">🔊 唸題</button>
             </div>
             <div class="text-sm sm:text-base font-black text-stone-800 leading-snug">${escapeHtmlSafe(pickedQ.q)}</div>
@@ -1381,7 +1381,7 @@ function openStarHubModal() {
             const it1 = grantRandomBattleItem(), it2 = grantRandomBattleItem();
             if (typeof addPetEggProgress === "function") addPetEggProgress(3);
             state.bondExp = (state.bondExp || 0) + 15;
-            msg = `🎁 知識 7 折驚喜箱：${it1.label} ＋ ${it2.label} ＋ 🥚孵蛋+3 ＋ 默契+15！`;
+            msg = `🎁 知識 7 折驚喜箱：${it1.label} ＋ ${it2.label} ＋ 🥚孵蛋+3 ＋ 星光友誼+15！`;
             rar = "special";
           } else {
             const subPool = gachaSubjectFilter === "全部" ? allCR : allCR.filter(t => t.subject === gachaSubjectFilter);
@@ -1396,7 +1396,7 @@ function openStarHubModal() {
             } else {
               state.stars += 40; state.bondExp = (state.bondExp || 0) + 5;
               const it = grantRandomBattleItem();
-              msg = `♻️ 抽中重複「${picked.icon} ${picked.name}」，轉化為 ${it.label} ＋ +40 ⭐ ＋ +5 默契！${hasWrong ? "｜✨ 同時淨化錯題 +1！" : ""}`;
+              msg = `♻️ 抽中重複「${picked.icon} ${picked.name}」，轉化為 ${it.label} ＋ +40 ⭐ ＋ +5 星光友誼！${hasWrong ? "｜✨ 同時完成重溫 +1！" : ""}`;
               rar = "dup";
             }
           }
@@ -1447,7 +1447,7 @@ function openStarHubModal() {
             SFX.win();
             if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.5 } });
             saveState(); renderHUD();
-            showModal("🏆 特訓升段考通過！", `
+            showModal("🏆 特訓進階挑戰通過！", `
               <div class="text-center space-y-3 py-2">
                 <div class="text-5xl">🎉✨</div>
                 <div class="text-base font-black text-emerald-800">答對 ${correct}/3 題！成功以 8 折（${examCost} ⭐）升級「${tName}」！</div>
@@ -1469,7 +1469,7 @@ function openStarHubModal() {
           return;
         }
         const q = allQ[idx];
-        showModal(`🔥 ${tName}・升段考（第 ${idx + 1}/3 題｜已對 ${correct} 題）`, `
+        showModal(`🔥 ${tName}・進階挑戰（第 ${idx + 1}/3 題｜已對 ${correct} 題）`, `
           <div class="space-y-3">
             <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 text-sm font-black text-stone-800 leading-snug">${escapeHtmlSafe(q.q)}</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1727,7 +1727,7 @@ function buildTodayDailyQuests() {
     funTask,
     { id: "d3_pet", name: "回小屋摸摸寵物互動 1 次", cur: Math.min(1, d.petInteractToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "cottage" },
     { id: "d3_perf", name: "達成 1 次全對零失誤過關", cur: Math.min(1, d.perfectClearsToday || 0), goal: 1, rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: "map" },
-    { id: "d3_purify", name: (hasWrongs ? (dueWrongCnt > 0 ? `記憶小鬧鐘到期 ${dueWrongCnt} 題：複習 3 題` : "在記憶小鬧鐘複習 3 題錯題") : "在戰鬥中打出 1 次 3 連擊"), cur: (hasWrongs ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: (hasWrongs ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: (hasWrongs ? "purify" : "map") }
+    { id: "d3_purify", name: (hasWrongs ? (dueWrongCnt > 0 ? `記憶小鬧鐘到期 ${dueWrongCnt} 題：複習 3 題` : "在記憶小鬧鐘重溫 3 題") : "在戰鬥中打出 1 次 3 連擊"), cur: (hasWrongs ? Math.min(3, d.purifyToday || 0) : Math.min(1, d.combo3Cnt || 0)), goal: (hasWrongs ? 3 : 1), rewardStars: 40, rewardEgg: 2, rewardExp: 0, go: (hasWrongs ? "purify" : "map") }
   ];
   const t3Pick = t3Pool[(seedBase + (d.rerollSeed || 0)) % t3Pool.length];
   const t3 = {
@@ -1789,7 +1789,7 @@ function getWeeklyThemePool() {
     {
       key: "precision", badge: "🛡️ 閃耀精準週",
       name: "本週驚喜：閃耀精準週",
-      sub: `全對零失誤 2 次(${Math.min(2, perfN)}/2) 或 消滅 5 錯題(${Math.min(5, purN)}/5)`,
+      sub: `全對零失誤 2 次(${Math.min(2, perfN)}/2) 或 重溫 5 題(${Math.min(5, purN)}/5)`,
       cur: (perfN >= 2 || purN >= 5) ? 1 : 0, goal: 1,
       progRatio: Math.min(1, Math.max(perfN / 2, purN / 5)),
       progText: (purN / 5) >= (perfN / 2) ? `淨化 ${Math.min(5, purN)}/5` : `零失誤 ${Math.min(2, perfN)}/2`
@@ -3262,7 +3262,7 @@ function build260CottageSkits(ctx, petById, fw, rf1, rf2) {
     ["🍮 布丁狗：如果眼睛酸酸的，閉上眼睛休息十秒鐘吧。", "🐾 帕恰狗：我在旁邊幫你數一到十，慢慢休息喔～"],
     ["🐾 帕恰狗：就算今天什麼進度都不想推也沒關係喔！", "🍮 布丁狗：能平平安安來小屋看看我們就很棒了～"],
     ["🍮 布丁狗：有時候大人也不一定全懂你的辛苦，但我們懂喔。", "🐾 帕恰狗：在這裡可以盡情當個輕鬆的小朋友！"],
-    ["🐾 帕恰狗：考卷或題目只是紙上的遊戲，不代表你的全部喔！", "🍮 布丁狗：小主人的善良跟努力才是最珍貴的寶物～"],
+    ["🐾 帕恰狗：題目只是冒險裡的小關卡，不代表你的全部喔！", "🍮 布丁狗：小主人的善良跟努力才是最珍貴的寶物～"],
     ["🍮 布丁狗：想哭或想生氣都是很正常的感覺，不用忍著。", "🐾 帕恰狗：我們就在旁邊安靜借你靠著，不打擾你！"],
     ["🐾 帕恰狗：慢慢喝口水，等心跳平靜下來我們再決定下一步。", "🍮 布丁狗：不急不急，今天還有好多時間呢！"],
     ["🍮 布丁狗：就算今天只完成一件小小小事，也值得拍拍手！", "🐾 帕恰狗：拍手拍手！你真的很棒喔～"]
@@ -3691,7 +3691,7 @@ function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 140
             const pObj = MINI_PETS.find(x => x.id === pid);
             const pNm = pObj ? getMiniPetDisplayName(pObj) : "小夥伴";
             const hType = cottageRoleHeroes[nearKey] || "purin";
-            const hNm = hType === "cinnamon" ? "大耳狗" : (hType === "pochacco" ? "帕恰狗" : "布丁狗");
+            const hNm = hType === "cinnamon" ? ((typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友") : (hType === "pochacco" ? "帕恰狗" : "布丁狗");
             spawnFloatingCottageFx(mEl, "heartPink");
             if (dEl) {
               spawnFloatingCottageFx(dEl, "noteSky");
@@ -4561,7 +4561,7 @@ function openShopAndCottageModal() {
             saveState();
             renderHUD();
             SFX.win();
-            showCottageBubble("☁️ 大耳狗送你雲端見面禮！獲得 +5 ⭐ 與默契 +1！");
+            showCottageBubble("☁️ 大耳狗送你雲端見面禮！獲得 +5 ⭐ 與星光友誼 +1！");
           } else if (isCinnTapped) {
             const cQuotes = ["☁️ 剛才飛起來的時候，看見彩虹了喔！", "✨ 英文或爬塔遇到困難，隨時叫我當隊長吧！", "☁️ 今天也要和布丁狗、帕恰狗一起加油喔！"];
             const cq = cQuotes[Math.floor(Math.random() * cQuotes.length)];
@@ -4576,7 +4576,7 @@ function openShopAndCottageModal() {
               saveState(); renderHUD();
               const pillEl = document.getElementById("cottage-touch-pill");
               if (pillEl && cbT.cottageTouchStars) pillEl.textContent = `💕 今日互動 ${state.petTouch.count}/3（+${tStar}⭐/次）`;
-              showCottageBubble(`${cq}（默契 +${1 + sofaBond}${sofaBond ? "・沙發加成" : ""}${tStar > 0 ? `・茶几 +${tStar}⭐` : ""}）`);
+              showCottageBubble(`${cq}（星光友誼 +${1 + sofaBond}${sofaBond ? "・沙發加成" : ""}${tStar > 0 ? `・茶几 +${tStar}⭐` : ""}）`);
             } else {
               showCottageBubble(cq);
             }
@@ -4629,7 +4629,7 @@ function openShopAndCottageModal() {
       saveState();
       renderHUD();
       openShopAndCottageModal();
-      setTimeout(() => showCottageBubble(`😋 謝謝主人的 ${sName}！默契 +3、EXP +20！`), 80);
+      setTimeout(() => showCottageBubble(`😋 謝謝主人的 ${sName}！星光友誼 +3、EXP +20！`), 80);
     });
   });
 
@@ -4993,13 +4993,13 @@ function openShopAndCottageModal() {
       const sumEl = document.getElementById("cottage-bonus-summary-txt");
       if (sumEl) {
         const cbNow = getCollectionBonuses();
-        sumEl.textContent = `✨ 默契 Lv.${bNew.lv}（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・必殺+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
+        sumEl.textContent = `✨ 星光友誼 Lv.${bNew.lv}（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・必殺+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
       }
       refreshSnackBtnUI();
       launchSanrioPuddingFx(() => {
         showCottageBubble(isFree
-          ? "😋 免費焦糖布丁超好吃！默契 +3、EXP +20 🍮"
-          : `😋 嚼嚼嚼！焦糖布丁超好吃！默契 +3、EXP +20${rebate > 0 ? `（返還 +${rebate}⭐）` : ""}`);
+          ? "😋 免費焦糖布丁超好吃！星光友誼 +3、EXP +20 🍮"
+          : `😋 嚼嚼嚼！焦糖布丁超好吃！星光友誼 +3、EXP +20${rebate > 0 ? `（返還 +${rebate}⭐）` : ""}`);
       });
     });
   }
@@ -5410,7 +5410,7 @@ const FRIEND_MAIL_DAILY_SEND_CAP = 3;
 const FRIEND_COOKIE_DAILY_CLAIM_CAP = 3;
 const FRIEND_COOKIE_STARS = 5;
 const FRIEND_QUICK_PHRASES = [
-  "一起衝月考！",
+  "一起開心闖關！",
   "你的小屋好可愛！",
   "今天也辛苦囉！",
   "無限塔加油！",
@@ -5628,7 +5628,7 @@ function rollParentGiftBoxBonus() {
   const r = Math.random();
   if (r < 0.45) return { eggStep: 2, stars: 0, bond: 0, label: "🥚 寵物蛋進度 +2" };
   if (r < 0.80) return { eggStep: 0, stars: 70, bond: 0, label: "🌟 幸運大加碼 +70 ⭐" };
-  return { eggStep: 0, stars: 0, bond: 5, label: "💖 夥伴默契 +5" };
+  return { eggStep: 0, stars: 0, bond: 5, label: "💖 星光友誼 +5" };
 }
 
 let _mailboxClaimLock = false;
@@ -5710,19 +5710,19 @@ function dispatchCompanionStudyQuest(type, subject = "") {
     {
       sender: "布丁狗 🍮",
       alarmBody: "小主人～我幫你把之前還沒記熟的題目放進記憶小鬧鐘囉！陪我一起去複習一次，走完我就把藏好的小謝禮送給你～",
-      examBody: `小主人～今天想邀請你陪我一起去挑戰「${qSubj}」考前卷！不用緊張，陪我一起練完一次，我就把偷偷準備的小謝禮送給你喔～`
+      examBody: `小主人～今天想邀請你陪我一起去挑戰「${qSubj}」單元練習！不用緊張，陪我一起練完一次，我就把偷偷準備的小謝禮送給你喔～`
     },
     {
       sender: "帕恰狗 🐾",
       alarmBody: "小主人！我剛剛整理好記憶小鬧鐘了，要不要陪我去把錯題再跑一次？完成後我們一起領小謝禮慶祝吧！",
-      examBody: `小主人！要不要跟我一起去星光考前大挑戰暖身一下「${qSubj}」？輕鬆練完一次就有小謝禮可以領喔！`
+      examBody: `小主人！要不要跟我一起去星光暖身大挑戰動動腦「${qSubj}」？輕鬆練完一次就有小謝禮可以領喔！`
     }
   ];
   if (state.cinnamorollUnlocked) {
     companions.push({
       sender: "{{CIN_ZH}} ☁️",
       alarmBody: "小主人～我帶著記憶小鬧鐘飛來找你囉！陪我輕鬆複習一次錯題，完成後有軟綿綿的小謝禮要送給你喔～",
-      examBody: `小主人～想邀請你陪我一起去看看「${qSubj}」考前卷！按照自己的節奏走完一次，我就把小謝禮交給你喔～`
+      examBody: `小主人～想邀請你陪我一起去看看「${qSubj}」單元練習！按照自己的節奏走完一次，我就把小謝禮交給你喔～`
     });
   }
   const picked = companions[Math.floor(Math.random() * companions.length)];
@@ -5733,7 +5733,7 @@ function dispatchCompanionStudyQuest(type, subject = "") {
     : { stars: 40, exp: 0, eggStep: 1 };
   const title = qType === "alarm"
     ? "📝 小夥伴邀請便條・一起複習錯題"
-    : `📝 小夥伴邀請便條・挑戰【${qSubj}】考前卷`;
+    : `📝 小夥伴邀請便條・挑戰【${qSubj}】單元練習`;
   const baseBody = qType === "alarm" ? picked.alarmBody : picked.examBody;
   const body = alreadyClaimedThisWeek ? `${baseBody}（本週謝禮已領過，這次是小夥伴的純加油便條喔！）` : baseBody;
 
@@ -6227,7 +6227,7 @@ function openMailboxModal(opts = {}) {
     if (res.stars > 0) parts.push(`+${res.stars} ⭐`);
     if (res.exp > 0) parts.push(`+${res.exp} EXP`);
     if (res.eggStep > 0) parts.push(`🥚+${res.eggStep}`);
-    if (res.bond > 0) parts.push(`💖默契+${res.bond}`);
+    if (res.bond > 0) parts.push(`💖星光友誼+${res.bond}`);
     return parts.join("・");
   };
 
@@ -6596,7 +6596,7 @@ async function startTowerMode() {
         </button>
       </div>
       <div class="space-y-1.5">
-        <div class="text-xs font-black text-stone-700">🎯 考前單科衝刺塔（自由練習該科題庫）：</div>
+        <div class="text-xs font-black text-stone-700">🎯 單科衝刺塔（自由練習該科題庫）：</div>
         <div class="grid grid-cols-5 gap-1.5">
           ${["國語","數學","自然","社會","英文"].map(s => {
             const sb = (state.bestTowerBySubj && state.bestTowerBySubj[s]) ? state.bestTowerBySubj[s] : 0;

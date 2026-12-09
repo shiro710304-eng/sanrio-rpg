@@ -171,13 +171,13 @@ function cleanupCoopAndOnline() {
 function recordCoopWrong(list, q) {
   if (!list || !q) return;
   if (!list.some(x => x.q === q.q)) {
-    list.push({ subject: q.subject || "綜合", tag: q.tag || "雙人錯題", q: q.q, opts: q.opts, ans: q.ans, hint: q.hint || "", explain: q.explain || "" });
+    list.push({ subject: q.subject || "綜合", tag: q.tag || "雙人重溫題", q: q.q, opts: q.opts, ans: q.ans, hint: q.hint || "", explain: q.explain || "" });
   }
 }
 
 function buildWrongReviewHtml(wrongList) {
   if (!wrongList || !wrongList.length) {
-    return `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-700">✨ 本場零錯題！太厲害了！</div>`;
+    return `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-700">✨ 本場零失誤！太厲害了！</div>`;
   }
   return `
     <details class="text-left rounded-2xl border-2 border-purple-200 bg-purple-50/70 p-2.5">
@@ -194,7 +194,7 @@ function buildWrongReviewHtml(wrongList) {
           </div>
         `).join("")}
       </div>
-      <button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">✨ 全部收進我的錯題本（+${wrongList.length} 題）</button>
+      <button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">✨ 全部收進我的重溫題庫（+${wrongList.length} 題）</button>
     </details>`;
 }
 
@@ -219,7 +219,7 @@ function bindSaveWrongsBtn(wrongList) {
     saveState();
     btn.disabled = true;
     btn.className = "mt-2 w-full py-2 rounded-xl bg-emerald-500 text-white text-xs font-black";
-    btn.textContent = added > 0 ? `✅ 已收納 ${added} 題到錯題本！` : "✅ 這些題目都已在錯題本中囉！";
+    btn.textContent = added > 0 ? `✅ 已收納 ${added} 題到重溫題庫！` : "✅ 這些題目都已在重溫題庫中囉！";
   });
 }
 
@@ -271,7 +271,7 @@ function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit =
   const spriteHalf = Math.round(spriteBox / 2);
   const spriteCls = isSplit ? "w-[86px] h-[86px]" : "w-[102px] h-[102px]";
   const burstPos = isSplit ? "-top-2" : "-top-1";
-  const cheerText = burstMsg || (isMatchPoint ? "🔥 賽末點！" : (pos === 0 ? "" : (Math.abs(pos) >= Math.ceil(steps / 2) ? "💦 撐住呀！" : "")));
+  const cheerText = burstMsg || (isMatchPoint ? "🔥 關鍵時刻！" : (pos === 0 ? "" : (Math.abs(pos) >= Math.ceil(steps / 2) ? "💦 撐住呀！" : "")));
   const cheerCls = burstMsg
     ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white"
     : (isMatchPoint ? "bg-rose-600 text-white animate-pulse" : "bg-amber-100 text-amber-900 border border-amber-300");
@@ -401,7 +401,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
   const prefs = getCoopPrefs();
   const quotaLeft = getCoopDailyQuotaLeft();
   const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
-  const myHeroName = state.hero === "cinnamon" ? "大耳狗" : (state.hero === "pochacco" ? "帕恰狗" : "布丁狗");
+  const myHeroName = state.hero === "cinnamon" ? ((typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友") : (state.hero === "pochacco" ? "帕恰狗" : "布丁狗");
   const defaultNick = (state.coopOnlineNick || prefs.p1Name || myHeroName).slice(0, 8);
 
   const tabHeader = `
@@ -1649,7 +1649,7 @@ function finishCoopGame(outcome = "") {
   } else if (st.subMode === "territory") {
     if (outcome === "p1") { winBonus = 10; headline = `👑 🍮 ${escapeHtmlSafe(st.p1Name)} 奪地大獲全勝！`; }
     else if (outcome === "p2") { winBonus = 10; headline = `👑 🐾 ${escapeHtmlSafe(st.p2Name)} 奪地大獲全勝！`; }
-    else headline = "🤝 勢均力敵！平手各得雙倍默契！";
+    else headline = "🤝 勢均力敵！平手各得雙倍星光友誼！";
   } else if (st.subMode === "tug") {
     winBonus = isTugBo3 ? 15 : 10;
     const wNm = outcome === "p1" ? `${st.p1Icon || '🍮'} ${escapeHtmlSafe(st.p1Name)}` : `${st.p2Icon || '🐾'} ${escapeHtmlSafe(st.p2Name)}`;
@@ -1659,7 +1659,7 @@ function finishCoopGame(outcome = "") {
   } else {
     if (st.p1 > st.p2) { winBonus = 10; headline = `⚡ 🍮 ${escapeHtmlSafe(st.p1Name)} 搶答稱王！`; }
     else if (st.p2 > st.p1) { winBonus = 10; headline = `⚡ 🐾 ${escapeHtmlSafe(st.p2Name)} 搶答稱王！`; }
-    else headline = "🤝 平手！雙人默契滿分！";
+    else headline = "🤝 平手！雙人星光友誼滿分！";
   }
 
   const totalLocalHits = (st.p1 || 0) + (st.p2 || 0);
@@ -1685,7 +1685,7 @@ function finishCoopGame(outcome = "") {
       <div class="text-xl sm:text-2xl font-black text-pink-600">${headline}</div>
       <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(st.p1Name)}：${st.p1} 題 ｜ 🐾 ${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</p>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-        獲得 +${rew.stars} ⭐ ｜ +${actualExp} EXP ｜ +${actualBond} 默契
+        獲得 +${rew.stars} ⭐ ｜ +${actualExp} EXP ｜ +${actualBond} 星光友誼
         ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
@@ -2576,7 +2576,7 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
 
 function updateOnlineScoreBanner(d) {
   const hName = (d.host && d.host.name) || "房主";
-  const gName = (d.guest && d.guest.name) || "挑戰者";
+  const gName = (d.guest && d.guest.name) || "好朋友";
   const hScore = (d.host && d.host.score) || 0;
   const gScore = (d.guest && d.guest.score) || 0;
   const p1N = document.getElementById("coop-p1-name");
@@ -3472,7 +3472,7 @@ function finishOnlineMatch(reason = "") {
       </div>
       <div id="ol-rest-notice-banner" class="${snap.restNotice ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(snap.restNotice || '')}</div>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${actualBond} 默契
+        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${actualBond} 星光友誼
         ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}

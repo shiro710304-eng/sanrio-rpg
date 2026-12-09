@@ -1192,7 +1192,7 @@ const TREASURES = [
 "atk": 0.4,
 "starPct": 0.8,
 "skill": "firstWrong",
-"desc": "聽力測驗的貼心守護鈴。【裝備技】每場第 1 次答錯不扣盾不斷連擊！"
+"desc": "聽力練習的貼心守護鈴。【裝備技】每場第 1 次答錯不扣盾不斷連擊！"
   },
   {
 "id": "t96",
@@ -1293,11 +1293,11 @@ const ACHIEVEMENTS = [
   { id: "a38", cat: "收集養成", tier: "bronze", reward: 100, icon: "🛍️", title: "初次購物", desc: "在星星商店購買 1 件裝扮或家具", check: s => ((s.ownedItems || []).length >= 1) },
   { id: "a39", cat: "收集養成", tier: "silver", reward: 250, icon: "🏠", title: "溫馨設計師", desc: "在星星商店購買 5 件以上商品", check: s => ((s.ownedItems || []).length >= 5) },
   { id: "a40", cat: "收集養成", tier: "gold", reward: 500, icon: "🏡", title: "夢幻小屋大師", desc: "買齊星星商店全部 10 件商品", check: s => ((s.ownedItems || []).length >= 10) },
-  { id: "a41", cat: "收集養成", tier: "bronze", reward: 100, icon: "💞", title: "默契拍檔", desc: "星光友誼累積達 20 點", check: s => ((s.bondExp || 0) >= 20) },
+  { id: "a41", cat: "收集養成", tier: "bronze", reward: 100, icon: "💞", title: "星光拍檔", desc: "星光友誼累積達 20 點", check: s => ((s.bondExp || 0) >= 20) },
   { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "星光友誼累積達 60 點（Lv.5 滿級）", check: s => ((s.bondExp || 0) >= 60) },
-  { id: "a43", cat: "習慣複習", tier: "bronze", reward: 100, icon: "🔮", title: "錯題淨化初體驗", desc: "在錯題道場成功淨化 1 題", check: s => (s.purifiedCount >= 1) },
-  { id: "a44", cat: "習慣複習", tier: "silver", reward: 250, icon: "✨", title: "迷霧清道夫", desc: "累計在錯題道場淨化 10 題", check: s => (s.purifiedCount >= 10) },
-  { id: "a45", cat: "習慣複習", tier: "gold", reward: 500, icon: "🌟", title: "錯題終結者", desc: "累計在錯題道場淨化 30 題", check: s => (s.purifiedCount >= 30) },
+  { id: "a43", cat: "習慣複習", tier: "bronze", reward: 100, icon: "🔮", title: "重溫初體驗", desc: "在重溫道場成功重溫 1 題", check: s => (s.purifiedCount >= 1) },
+  { id: "a44", cat: "習慣複習", tier: "silver", reward: 250, icon: "✨", title: "迷霧清道夫", desc: "累計在重溫道場重溫 10 題", check: s => (s.purifiedCount >= 10) },
+  { id: "a45", cat: "習慣複習", tier: "gold", reward: 500, icon: "🌟", title: "重溫達人", desc: "累計在重溫道場重溫 30 題", check: s => (s.purifiedCount >= 30) },
   { id: "a46", cat: "習慣複習", tier: "bronze", reward: 100, icon: "📅", title: "第一枚印章", desc: "完成 1 天每日冒險委託並蓋章", check: s => (((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 1) },
   { id: "a47", cat: "習慣複習", tier: "bronze", reward: 100, icon: "🐾", title: "三日好習慣", desc: "累計蓋滿 3 天每日印章", check: s => (((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 3) },
   { id: "a48", cat: "習慣複習", tier: "silver", reward: 250, icon: "🎖️", title: "一週全勤王", desc: "累計蓋滿 7 天每日印章", check: s => (((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 7) },
@@ -1310,7 +1310,7 @@ const ACHIEVEMENTS = [
   { id: "a55", cat: "挑戰模式", tier: "silver", reward: 250, icon: "🌌", title: "雲端挑戰者", desc: "在星光無限塔爬到第 25 層", check: s => ((s.bestTowerFloor || 0) >= 25) },
   { id: "a56", cat: "挑戰模式", tier: "diamond", reward: 1000, icon: "🌠", title: "無限塔霸主", desc: "在星光無限塔爬到第 50 層", check: s => ((s.bestTowerFloor || 0) >= 50) },
   { id: "a57", cat: "挑戰模式", tier: "bronze", reward: 100, icon: "🎮", title: "雙人初體驗", desc: "完成 1 場親子／雙人共玩模式", check: s => ((s.coopPlays || 0) >= 1) },
-  { id: "a58", cat: "挑戰模式", tier: "silver", reward: 250, icon: "🤝", title: "默契雙人組", desc: "完成 5 場親子／雙人共玩模式", check: s => ((s.coopPlays || 0) >= 5) },
+  { id: "a58", cat: "挑戰模式", tier: "silver", reward: 250, icon: "🤝", title: "星光雙人組", desc: "完成 5 場親子／雙人共玩模式", check: s => ((s.coopPlays || 0) >= 5) },
   { id: "a59", cat: "挑戰模式", tier: "bronze", reward: 100, icon: "🎰", title: "扭蛋首抽", desc: "在星光寶物扭蛋機抽獎 1 次", check: s => ((s.gachaPulls || 0) >= 1) },
   { id: "a60", cat: "挑戰模式", tier: "silver", reward: 250, icon: "🎟️", title: "生活獎勵達成", desc: "使用星星兌換 1 張親子現實獎勵券", check: s => (((s.redeemedVouchers || []).length) >= 1) },
   { id: "a61", cat: "戰鬥技巧", tier: "diamond", reward: 1000, icon: "📚", title: "千二學海大師", desc: "累計答對 1,200 題題目", check: s => ((s.totalCorrect || 0) >= 1200) },
@@ -1375,12 +1375,12 @@ const ACHIEVEMENTS = [
   { id: "a111", cat: "習慣複習", tier: "diamond", reward: 800, icon: "🏅", title: "雙月學習傳奇", desc: "累積完成每日打卡印章達 60 天", check: s => ((s.daily && s.daily.stampedDates) ? s.daily.stampedDates.length : 0) >= 60 },
   { id: "a112", cat: "習慣複習", tier: "bronze", reward: 150, icon: "📜", title: "首次每週大委託", desc: "完成並領取 1 項每週大委託獎勵", check: s => (s.weeklyQuestsDone || 0) >= 1 },
   { id: "a113", cat: "習慣複習", tier: "silver", reward: 300, icon: "🏆", title: "週委託常勝軍", desc: "累計完成並領取 4 項以上每週大委託", check: s => (s.weeklyQuestsDone || 0) >= 4 },
-  { id: "a114", cat: "習慣複習", tier: "gold", reward: 400, icon: "✨", title: "百題錯題大淨化", desc: "累計在錯題道場成功淨化 100 題錯題", check: s => (s.purifiedCount || 0) >= 100 },
+  { id: "a114", cat: "習慣複習", tier: "gold", reward: 400, icon: "✨", title: "百題重溫大挑戰", desc: "累計在重溫道場成功重溫 100 題", check: s => (s.purifiedCount || 0) >= 100 },
 
   // === v3.7 擴充：挑戰模式 (+6 -> 14) ===
   { id: "a115", cat: "挑戰模式", tier: "bronze", reward: 100, icon: "📖", title: "英文單字建庫師", desc: "在英文單字道場建立至少 1 組單字卡組", check: s => (s.vocabDecks || []).length >= 1 },
   { id: "a116", cat: "挑戰模式", tier: "silver", reward: 200, icon: "🎧", title: "雙語道場達人", desc: "在英文單字道場完成至少 1 組牌組特訓", check: s => (s.vocabDecks || []).some(d => d && d.badges && Object.values(d.badges).some(Boolean)) },
-  { id: "a117", cat: "挑戰模式", tier: "bronze", reward: 150, icon: "📸", title: "AI 副本初體驗", desc: "通關任意 1 次 AI 拍照專屬考卷副本", check: s => (s.dungeons || []).some(d => d && d.cleared) },
+  { id: "a117", cat: "挑戰模式", tier: "bronze", reward: 150, icon: "📸", title: "AI 副本初體驗", desc: "通關任意 1 次 AI 拍照專屬練習副本", check: s => (s.dungeons || []).some(d => d && d.cleared) },
   { id: "a118", cat: "挑戰模式", tier: "silver", reward: 300, icon: "🗺️", title: "副本征服專家", desc: "累計通關 AI 專屬副本達 5 次以上", check: s => (s.dungeons || []).reduce((acc, d) => acc + ((d && d.plays) ? d.plays : 0), 0) >= 5 },
   { id: "a119", cat: "挑戰模式", tier: "gold", reward: 400, icon: "🗼", title: "星光塔三十層", desc: "在星光無限塔突破第 30 層", check: s => (s.bestTowerFloor || 0) >= 30 },
   { id: "a120", cat: "挑戰模式", tier: "diamond", reward: 800, icon: "🌌", title: "星光塔四十層賢者", desc: "在星光無限塔突破第 40 層", check: s => (s.bestTowerFloor || 0) >= 40 }
@@ -1458,7 +1458,7 @@ const SKIN_CONFLICT_SLOTS = {
 // --- BOSS_DIALOGUES ---
 const BOSS_DIALOGUES = {
   intro: [
-    {"speaker": "魔王", "line": "哼哼～想要拿到我的星光鑰匙，先接下這場四年級知識大考驗吧！"},
+    {"speaker": "魔王", "line": "哼哼～想要拿到我的星光鑰匙，先接下這場知識大挑戰吧！"},
     {"speaker": "布丁狗", "line": "別怕！帕恰狗，我們一起用平時練習的實力打敗他！"},
     {"speaker": "魔王", "line": "聽說你們連普通級和菁英級都過了？但我的題目可沒那麼簡單喔！"},
     {"speaker": "帕恰狗", "line": "只要冷靜看清楚題目，我們雙犬小隊一定沒問題！"},
@@ -1601,7 +1601,7 @@ const MINI_PETS = [
   {
     id: "pet_cloud_duck", icon: "🐥", name: "星光圍巾小鴨鴨", rarity: "R",
     img: ASSETS.pet_cloud_duck,
-    skillDesc: "通關默契 +1/級（Lv.5 +5）｜Lv.3起 3連擊元氣應援",
+    skillDesc: "通關星光友誼 +1/級（Lv.5 +5）｜Lv.3起 3連擊元氣應援",
     desc: "圍著天藍星星領巾的元氣小鴨，答對題目會開心拍翅膀！",
     quote: "呱呱！你剛剛的表現超級棒，繼續加油！",
     maxQuote: "👑 呱呱呱！滿等元氣小鴨全力應援，我們的默契天下無敵！"
@@ -1739,7 +1739,7 @@ const SHOP_ITEMS = [
   { id: "cinnamon_sword_star", type: "wand", owner: "cinnamon", name: "⭐ 星光流雲細劍", price: 1450, img: ASSETS.accCinnamonSwordStar, desc: "大耳狗專屬！【持有即生效】錯題淨化＆無限塔獎勵星星永久 +5%！（集齊 3 劍：發動大招額外 +10 傷並 +3⭐）" },
   { id: "cinnamon_sword_rainbow", type: "wand", owner: "cinnamon", name: "🌈 彩虹星穹聖劍", price: 1650, img: ASSETS.accCinnamonSwordRainbow, desc: "大耳狗專屬！【持有即生效】星星大招傷害永久 +15！（集齊 3 劍：發動大招額外 +10 傷並 +3⭐）" },
   { id: "furn_table", type: "furniture", owner: "room", name: "點心茶几＆星燈", price: 900, img: ASSETS.accTable, desc: "【持有即生效】EXP +2%！解鎖小屋摸摸樂每日 3 次 +3⭐（當日闖關後升級 +5⭐，每日上限 15⭐）", defLeft: 69, defBottom: 14, defWidth: 19 },
-  { id: "furn_plush", type: "furniture", owner: "room", name: "巨型星星布丁抱枕", price: 950, img: ASSETS.accPlushPudding, desc: "【持有即生效】EXP +2%！2 號房下午茶派對特價 150⭐（原 200⭐）且默契額外 +2", defLeft: 5, defBottom: 10, defWidth: 18 },
+  { id: "furn_plush", type: "furniture", owner: "room", name: "巨型星星布丁抱枕", price: 950, img: ASSETS.accPlushPudding, desc: "【持有即生效】EXP +2%！2 號房下午茶派對特價 150⭐（原 200⭐）且星光友誼額外 +2", defLeft: 5, defBottom: 10, defWidth: 18 },
   { id: "furn_sofa", type: "furniture", owner: "room", name: "布丁草莓沙發", price: 1050, img: ASSETS.accSofa, desc: "【持有即生效】EXP +3%！過關與小屋互動獲得星光友誼 +15%（集齊 3 件家具再 +3% 星星）", defLeft: 16, defBottom: 22, defWidth: 23 },
   { id: "furn_plant", type: "furniture", owner: "room", name: "櫻花盆栽＆星光音樂盒", price: 1250, img: ASSETS.accPlantMusicbox, desc: "【持有即生效】EXP +3%！戰鬥每達成 3 連擊額外 +1⭐（集齊 3 件家具再 +3% 星星）", defLeft: 57, defBottom: 24, defWidth: 17 },
   { id: "furn_bookshelf", type: "furniture", owner: "room", name: "粉彩小屋書架", price: 1350, img: ASSETS.accBookshelf, desc: "【持有即生效】EXP +4%！錯題淨化每答對 1 題額外 +2⭐（集齊 6 件家具享許願特價）", defLeft: 40, defBottom: 27, defWidth: 19 },
@@ -1945,7 +1945,7 @@ const BATTLE_SHOUT_POST = [
   "好有成就感！等一下要給爸媽看我的戰績！🏆",
   "呼～雖然有點緊張，但最後還是贏啦！✨",
   "過關獎勵收進口袋，離解鎖新房間更近了！🏠",
-  "哇，這題學會之後，下次段考一定也會寫！📖",
+  "哇，這題學會之後，下次遇到類似題目一定也會寫！📖",
   "小隊元氣滿滿，我們繼續往下一關出發！💪",
   "贏了贏了！今天值得吃一顆大布丁慶祝！🍮",
   "{G}的關卡一關一關都被我收服啦！🎖️",

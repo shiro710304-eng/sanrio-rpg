@@ -5,7 +5,7 @@
 
 
 // ====== CUSTOM AI PHOTO DUNGEON HUB (📜 專屬副本館：拍照直出 + 免費貼上 JSON 雙軌) ======
-const AI_DUNGEON_PROMPT_TEMPLATE = `請仔細閱讀我上傳的課本或考卷照片，幫我轉換成國小學習 RPG 用的四選一題庫 JSON。
+const AI_DUNGEON_PROMPT_TEMPLATE = `請仔細閱讀我上傳的課本或練習卷照片，幫我轉換成國小學習 RPG 用的四選一題庫 JSON。
 規則：
 1. 請只輸出純 JSON 陣列（不要加多餘解說文字）。
 2. 每題格式：{"tag":"單元標籤","q":"題目文字","opts":["選項A","選項B","選項C","選項D"],"ans":0,"hint":"小提示","explain":"詳細解析"}
@@ -58,7 +58,7 @@ function parseDungeonQuestionsJson(rawText) {
     if (seen.has(qtxt)) continue;
     seen.add(qtxt);
     out.push({
-      tag: String(item.tag || "考卷特訓"),
+      tag: String(item.tag || "練習特訓"),
       q: qtxt,
       opts: item.opts.map(x => String(x).trim()),
       ans,
@@ -354,7 +354,7 @@ function openDungeonHub(dgTab = "active", dgSubj = "全部", showAllGrades = fal
 }
 
 function openDungeonCreator() {
-  showModal("📸 建立考卷／課本專屬副本", `
+  showModal("📸 建立課本／練習卷專屬副本", `
     <div class="space-y-3 text-left">
       <div class="space-y-2 p-3 rounded-2xl bg-fuchsia-50/80 border-2 border-fuchsia-200">
         <div class="text-xs font-black text-fuchsia-900">✨ 軌一：直接拍照由 AI 自動生成（需於 Apps Script 設定免費 Gemini API Key）</div>
@@ -362,7 +362,7 @@ function openDungeonCreator() {
         <div class="grid grid-cols-2 gap-2">
           <select id="dg-mode-sel" class="px-2.5 py-2 rounded-xl border border-fuchsia-300 bg-white text-xs font-bold">
             <option value="textbook">📖 課本重點出四選一</option>
-            <option value="exam_wrong">📝 專抓考卷錯題復仇</option>
+            <option value="exam_wrong">📝 專攻練習卷難題重溫</option>
           </select>
           <select id="dg-count-sel" class="px-2.5 py-2 rounded-xl border border-fuchsia-300 bg-white text-xs font-bold">
             <option value="6">出 6 題（快刷）</option>
@@ -403,7 +403,7 @@ function openDungeonCreator() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(AI_DUNGEON_PROMPT_TEMPLATE).then(() => {
         st.className = "text-xs font-bold text-emerald-700";
-        st.textContent = "✅ 已複製出題咒語！請貼到 Gemini App 並附上課本／考卷照片。";
+        st.textContent = "✅ 已複製出題咒語！請貼到 Gemini App 並附上課本／練習卷照片。";
       });
     } else {
       st.className = "text-xs font-bold text-amber-800";
@@ -416,7 +416,7 @@ function openDungeonCreator() {
     const st = document.getElementById("dg-json-status");
     try {
       const qs = parseDungeonQuestionsJson(document.getElementById("dg-json-input").value);
-      const title = (document.getElementById("dg-title-input").value || "").trim() || `${getGradeMeta(CLOUD_GRADE).short}考卷特訓副本`;
+      const title = (document.getElementById("dg-title-input").value || "").trim() || `${getGradeMeta(CLOUD_GRADE).short}專屬練習副本`;
       openDungeonPreview({ title, grade: CLOUD_GRADE, questions: qs });
     } catch (e) {
       st.className = "text-xs font-bold text-rose-600";
@@ -430,7 +430,7 @@ function openDungeonCreator() {
     const files = Array.from(document.getElementById("dg-photo-input").files || []).slice(0, 3);
     if (files.length === 0) {
       st.className = "text-xs font-bold text-rose-600";
-      st.textContent = "請先拍照或選擇 1～3 張課本／考卷照片喔！";
+      st.textContent = "請先拍照或選擇 1～3 張課本／練習卷照片喔！";
       return;
     }
     st.className = "text-xs font-bold text-fuchsia-800";
@@ -1425,7 +1425,7 @@ function openParentPinPrompt(onSuccess, mode = "unlock", onCancel = null) {
       <div class="text-4xl">${isSetup ? "🔐" : "🔑"}</div>
       <p class="text-xs text-stone-600 leading-relaxed">
         ${isSetup
-          ? "設定一組 4 碼數字密碼（同步存入雲端存檔），用來保護「🛡️ 家長管理中心」（週報與鼓勵信、主修年級、護眼定時、好友信箱開關與存檔備份）以及「刪除考卷副本」。"
+          ? "設定一組 4 碼數字密碼（同步存入雲端存檔），用來保護「🛡️ 家長管理中心」（週報與鼓勵信、主修年級、護眼定時、好友信箱開關與存檔備份）以及「刪除練習副本」。"
           : "請輸入 4 碼家長密碼以解鎖本場家長管理權限。"}
       </p>
       <input id="parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="請輸入 4 位數字" class="w-44 mx-auto block text-center tracking-[0.4em] text-lg font-black px-3 py-2 rounded-2xl border-2 border-sky-300 bg-sky-50/50" />
@@ -1501,7 +1501,7 @@ function openGradeSwitcherModal() {
   showModal("🎓 選擇年級", `
     <div class="space-y-3">
       <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-stone-700 leading-relaxed">
-        <strong>✨ 跨年級規則：</strong>小屋、家具、裝扮、100 種寶物與星星<strong>全 6 年級共用</strong>；45 關進度與錯題本按年級獨立紀錄。切回低於「🎯 主修年級」複習時，星星自動折算為 <strong>30%</strong> 以防溢出！
+        <strong>✨ 跨年級規則：</strong>小屋、家具、裝扮、100 種寶物與星星<strong>全 6 年級共用</strong>；45 關進度與重溫題庫按年級獨立紀錄。切回低於「🎯 主修年級」複習時，星星自動折算為 <strong>30%</strong> 以防溢出！
       </div>
       <div class="grid grid-cols-2 gap-2">${cardsHtml}</div>
       <div class="p-2.5 rounded-xl bg-sky-50/80 border border-sky-200 text-[11px] font-bold text-sky-900 text-center">
@@ -2248,7 +2248,7 @@ function openVocabDojoHub(activeTab = "active") {
     ? `<div class="text-center py-6 px-4 rounded-2xl bg-indigo-50/60 border-2 border-dashed border-indigo-200 space-y-3">
          <div class="text-4xl">${activeTab === "archived" ? "📦" : "📷📘"}</div>
          <div class="text-sm font-black text-indigo-900">${activeTab === "archived" ? "目前沒有已封存的單字本" : "還沒有建立英文單字本喔！"}</div>
-         <p class="text-xs font-bold text-stone-600">${activeTab === "archived" ? "考完的單字本封存後會收在這裡，期末考隨時還原！" : "拍下課本單字表，或直接一鍵載入本年級單字馬上開練！"}</p>
+         <p class="text-xs font-bold text-stone-600">${activeTab === "archived" ? "練完的單字本封存後會收在這裡，需要時隨時還原！" : "拍下課本單字表，或直接一鍵載入本年級單字馬上開練！"}</p>
          ${activeTab === "active" ? `
            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
              <button id="vd-empty-new" class="sanrio-btn py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-black">📷 拍照／打字建本</button>
@@ -3808,7 +3808,7 @@ function getActivePetBonuses() {
     walkNeed = 2;
     walkItemBonusPct += 15;
   } else if (has("pet_chinchilla") && has("pet_hood_dog")) {
-    synergy = { icon: "🌸", name: "貝雷帽探險隊", desc: "戰鬥額外 EXP +8% ＋ 通關默契 +2！" };
+    synergy = { icon: "🌸", name: "貝雷帽探險隊", desc: "戰鬥額外 EXP +8% ＋ 通關星光友誼 +2！" };
     expPct += 8;
     bondBonus += 2;
   } else if (has("pet_hood_dog") && has("pet_berry_cat")) {
@@ -4736,7 +4736,7 @@ async function fetchDailyCottageAiBundle(forceReplyNote = "") {
     if (res && res.ok && Array.isArray(res.notes)) {
       const safeNotes = state.cinnamonUnlocked
         ? res.notes
-        : res.notes.filter(n => !String(n.who || "").includes("大耳狗") && !String(n.text || "").includes("大耳狗"));
+        : res.notes.filter(n => !String(n.who || "").includes("大耳狗") && !String(n.text || "").includes("大耳狗") && !String(n.who || "").includes("肉桂") && !String(n.text || "").includes("肉桂"));
       const bundle = {
         date: today,
         cityId: city.id,
@@ -5673,7 +5673,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.18.5";
+const APP_VERSION = "v6.18.6";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

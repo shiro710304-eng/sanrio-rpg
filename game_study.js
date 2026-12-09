@@ -4475,7 +4475,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
     const pupQuotes = [
       `哇～珍珠奶茶、臭豆腐、蚵仔煎都好香喔！點喇叭唸給${pupName}聽吧！`,
       `汪嗚～台灣夜市的小吃天下第一，我們一起把英文名字通通學會吧！`,
-      `吃飽飽才有力氣冒險！要不要一起玩一局台灣小吃小測驗呢？`
+      `吃飽飽才有力氣冒險！要不要一起玩一局台灣小吃小挑戰呢？`
     ];
     const pupQuoteNow = pupQuotes[(window._pupFoodieQuoteIdx || 0) % pupQuotes.length];
 
@@ -6083,7 +6083,7 @@ let tfState = null;
 function cleanMiniPrompt(str) {
   return String(str || "")
     .replace(/^【[^】]+】\s*/g, "")
-    .replace(/^(情境英文單字：|英文表達測驗：|小勇者英文挑戰：|英文說說看：|形近字辨析：|多音字試煉：)/g, "")
+    .replace(/^(情境英文單字：|英文表達測驗：|英文表達練習：|小勇者英文挑戰：|英文說說看：|形近字辨析：|多音字試煉：)/g, "")
     .trim();
 }
 
@@ -6526,7 +6526,7 @@ function openMathKeypadLauncher() {
         </div>
         <div class="text-stone-700 font-bold">1️⃣ 60 秒內用數字大鍵盤算出答案（每 5 連擊 FEVER 時間 +3 秒！）</div>
         <div class="text-stone-700 font-bold">2️⃣ 開啟「⚡ 自動秒過」打對數字瞬間過關；答錯會教速算小撇步！</div>
-        <div class="text-stone-700 font-bold">3️⃣ 每題 +4⭐（上限 90⭐）＋ 孵蛋進度＋ 3 默契！</div>
+        <div class="text-stone-700 font-bold">3️⃣ 每題 +4⭐（上限 90⭐）＋ 孵蛋進度＋ 3 星光友誼！</div>
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-1.5">
@@ -7122,7 +7122,7 @@ function openSpellingLauncher() {
   showModal("🎧 英文聽力＆拼字", `
     <div class="space-y-3 text-center">
       <div class="p-2.5 rounded-2xl bg-violet-50 border border-violet-200 text-left text-xs flex items-center justify-between gap-2">
-        <div class="font-bold text-stone-700 leading-snug">先選主題再選玩法！支援 <b>🔊 正常 / 🐢 慢速</b> 雙語速與 <b>157 字自然發音法</b> 拆解教學～</div>
+        <div class="font-bold text-stone-700 leading-snug">先選主題再選玩法！支援 <b>🔊 正常 / 🐢 慢速</b> 雙語速與 <b>自然發音法</b> 拆解教學～</div>
         <button id="btn-sp-rule-speak" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸規則</button>
       </div>
 
@@ -7139,7 +7139,7 @@ function openSpellingLauncher() {
           <div class="flex items-center gap-2.5">
             <span class="text-2xl">🃏</span>
             <div>
-              <div class="text-sm font-black text-amber-900">自然發音閃卡預習（先學再考！）</div>
+              <div class="text-sm font-black text-amber-900">自然發音閃卡暖身（先聽再玩！）</div>
               <div class="text-xs text-stone-600">逐字看音節拆解＋發音口訣＋慢速跟讀，讀完 8 張送 +10⭐</div>
             </div>
           </div>
@@ -7162,7 +7162,7 @@ function openSpellingLauncher() {
             <span class="text-2xl">🔤</span>
             <div>
               <div class="text-sm font-black text-violet-900">聽音拼字積木（+5⭐ / 題，最高 50⭐）</div>
-              <div class="text-xs text-stone-600">看音節拼出單字積木！附自然發音提示與賽後錯字複習</div>
+              <div class="text-xs text-stone-600">看音節拼出單字積木！附自然發音提示與挑戰後重溫</div>
             </div>
           </div>
           <span class="text-xs font-black text-violet-700 shrink-0">挑戰 ➜</span>
@@ -7173,7 +7173,7 @@ function openSpellingLauncher() {
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">🔥</span>
               <div>
-                <div class="text-sm font-black text-rose-800">英文錯字特訓營（待消滅 ${wrongBank.length} 字）</div>
+                <div class="text-sm font-black text-rose-800">英文單字特訓營（待練 ${wrongBank.length} 字）</div>
                 <div class="text-xs text-stone-600">專攻曾經拼錯或聽錯的單字，答對一次即自動消滅！</div>
               </div>
             </div>
@@ -7183,7 +7183,7 @@ function openSpellingLauncher() {
     </div>
   `, false, { backTo: "special" });
 
-  document.getElementById("btn-sp-rule-speak").addEventListener("click", () => speakText("先選上方主題，建議先用自然發音閃卡預習八個單字，再挑戰聽力選答或聽音拼字積木！答錯的字會收進英文錯字特訓營喔！"));
+  document.getElementById("btn-sp-rule-speak").addEventListener("click", () => speakText("先選上方主題，建議先用自然發音閃卡預習八個單字，再挑戰聽力選答或聽音拼字積木！還沒拼對的字會收進英文單字特訓營喔！"));
   document.querySelectorAll(".sp-th-pill").forEach(b => b.addEventListener("click", () => { SFX.click(); state._spellTheme = b.dataset.spTh; openSpellingLauncher(); }));
   document.getElementById("btn-sp-go-flash").addEventListener("click", () => { SFX.click(); startPhonicsFlashcards(selTheme); });
   document.getElementById("btn-sp-go-listen").addEventListener("click", () => { SFX.click(); startSpellingGame("listen", selTheme); });
@@ -7298,7 +7298,7 @@ function startSpellingGame(mode, theme) {
       const wrongReviewHtml = sp.wrongWords.length ? `
         <details class="text-left rounded-2xl border-2 border-violet-200 bg-violet-50/70 p-2.5">
           <summary class="cursor-pointer text-xs font-black text-violet-900 flex items-center justify-between gap-2">
-            <span>🔤 本場錯字＆自然發音複習（${sp.wrongWords.length} 字）</span>
+            <span>🔤 本場重溫＆自然發音複習（${sp.wrongWords.length} 字）</span>
             <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-violet-200 text-violet-900 text-[10px]">展開</span>
           </summary>
           <div class="mt-2 space-y-1.5 max-h-40 overflow-y-auto">
@@ -7460,7 +7460,7 @@ function startSpellingGame(mode, theme) {
               if (!sp.wrongWords.some(x => x.w === item.w)) sp.wrongWords.push(item);
             if (!Array.isArray(state.spellWrongBank)) state.spellWrongBank = [];
             if (!state.spellWrongBank.some(x => x.w === item.w)) state.spellWrongBank.push(item);
-              if (fb) fb.innerHTML = `<span class="text-rose-600">❌ 拼成 ${built} 了，按「💡 自然發音提示」或重拼試試！</span>`;
+              if (fb) fb.innerHTML = `<span class="text-rose-600">💡 拼成 ${built} 了，按「💡 自然發音提示」或重拼試試！</span>`;
             }
           } else drawSpellUI();
         }));
@@ -7509,7 +7509,7 @@ function openMonopolyGame() {
     pochaccoShieldUsed: false,
     cinnRainbowUsed: false,
     log: state.cinnamonUnlocked
-      ? "點擊「擲骰前進」，和布丁狗、帕恰狗＆大耳狗一起遊玩 16 格星光地圖！"
+      ? `點擊「擲骰前進」，和布丁狗、帕恰狗＆${(typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友"}一起遊玩 16 格星光地圖！`
       : "點擊「擲骰前進」，和布丁狗＆帕恰狗一起遊玩 16 格星光地圖！"
   };
   renderMonopolyBoard();
@@ -7707,7 +7707,7 @@ async function triggerMonopolyTile(tile) {
         let extraNote = "";
         if (state.hero === "cinnamon" && (tile.subj === "英文" || q.subject === "英文")) {
           extraStar += 8;
-          extraNote += "｜☁️ 大耳狗英文加碼 +8 ⭐";
+          extraNote += `｜☁️ ${(typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友"}英文加碼 +8 ⭐`;
         }
         if (state.hero === "cinnamon" && isRainbow && !monoState.cinnRainbowUsed) {
           monoState.cinnRainbowUsed = true;
@@ -7938,7 +7938,7 @@ function startMatchGame(subj) {
               <div class="text-5xl">🃏🎉</div>
               <div class="text-lg font-black text-amber-800">太神啦！全部 ${pairs.length} 組配對成功！</div>
               <p class="text-xs sm:text-sm font-bold text-stone-600">花費時間 ${sec} 秒｜失誤 ${mistakes} 次${perfectBonus ? "（🌟 完美零失誤 +10⭐！）" : ""}</p>
-              <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-sm font-black text-amber-900">獲得 +${starsWon} ⭐ ｜ +40 EXP ｜ 🥚+3 ｜ +3 默契</div>
+              <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-sm font-black text-amber-900">獲得 +${starsWon} ⭐ ｜ +40 EXP ｜ 🥚+3 ｜ +3 星光友誼</div>
               <div class="flex justify-center gap-2 pt-2">
                 <button id="btn-match-again" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm">🔄 再玩一局（換新題）</button>
                 <button id="btn-match-hub" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">返回挑戰中心</button>
@@ -8011,8 +8011,8 @@ function openGuideModal(tab = null) {
     battle: "想變強打贏大魔王超簡單！每天先玩地圖上冒火的雙倍關，星星和經驗都會變兩倍！戰鬥中可以喊一次我超確定自信宣言，壓在黃金幸運題上答對還能觸發黃金大預言！打完關卡記得到百寶圖鑑點一鍵配裝，去特訓室認真練習還能零星星免費升級喔！",
     study: "寫作業遇到不會的國字或成語，隨時找布丁狗小字典，可以看田字格筆順、查多音字和成語！英文不會唸就進星光英文練功房，聽發音暖身完再去打關卡，經驗值直接加百分之十五！還有魔法寶箱可以找小夥伴陪你輕鬆玩喔！",
     play: "想換換口味玩小遊戲嗎？特別挑戰裡有星光無限塔，每五層打小鳳凰王抽祝福卡，每十層可以見好就收！還有三麗鷗大富翁、心算大鍵盤、是非快打，也能跟爸媽或同學在同一支手機面對面拔河，或輸入四碼房號連線對戰喔！",
-    tips: "偷偷告訴你三個省星星大秘訣！第一，百寶圖鑑收滿二十五顆寶物，免費送第二格裝備槽！第二，擴建二號甜點吧，免費送第三個小跟班位子！第三，去星星樂園玩知識七折抽，答對一題只要兩百星，還會順便幫你消掉錯題喔！",
-    parent: "給爸媽的安心工具都在這裡！點畫面頂部可以切換標準、大字、特大三種護眼字體；打開冒險手冊裡的家長管理中心，可以查看每週學習週報、寄出爸媽驚喜鼓勵信，並設定四碼家長鎖、主修年級、護眼定時休息與好友信箱開關。登入雲端帳號後，換手機會自動比對新舊進度防止覆蓋；在特別挑戰裡還可以把課本和考卷拍照變成專屬副本與單字本喔！"
+    tips: "偷偷告訴你三個省星星大秘訣！第一，百寶圖鑑收滿二十五顆寶物，免費送第二格裝備槽！第二，擴建二號甜點吧，免費送第三個小跟班位子！第三，去星星樂園玩知識七折抽，答對一題只要兩百星，還會順便幫你重溫題目喔！",
+    parent: "給爸媽的安心工具都在這裡！點畫面頂部可以切換標準、大字、特大三種護眼字體；打開冒險手冊裡的家長管理中心，可以查看每週學習週報、寄出爸媽驚喜鼓勵信，並設定四碼家長鎖、主修年級、護眼定時休息與好友信箱開關。登入雲端帳號後，換手機會自動比對新舊進度防止覆蓋；在特別挑戰裡還可以把課本和練習卷拍照變成專屬副本與單字本喔！"
   };
 
   const microBtn = (pid, label, cls = "bg-white hover:bg-pink-50 border-pink-300 text-pink-700") =>
@@ -8074,14 +8074,14 @@ function openGuideModal(tab = null) {
               <strong class="text-purple-900 text-sm">💎 一鍵配裝＆0 星免費特訓</strong>
               ${microBtn("dex", "開圖鑑", "bg-white border-purple-300 text-purple-800")}
             </div>
-            <p class="text-stone-700">百寶圖鑑可點 <strong>⚔️ 推關火力裝 / ⭐ 尋寶孵蛋裝</strong> 一鍵配好！星星樂園的 <strong>🎓 特訓室</strong> 認真消錯題就能 <strong>0⭐ 免費升級</strong>。</p>
+            <p class="text-stone-700">百寶圖鑑可點 <strong>⚔️ 推關火力裝 / ⭐ 尋寶孵蛋裝</strong> 一鍵配好！星星樂園的 <strong>🎓 特訓室</strong> 認真重溫題目就能 <strong>0⭐ 免費升級</strong>。</p>
           </div>
           <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <strong class="text-sky-900 text-sm">👑 隊長絕招＆大魔王破罩</strong>
               ${microBtn("radar", "看戰力", "bg-white border-sky-300 text-sky-800")}
             </div>
-            <p class="text-stone-700">🍮 布丁狗擅長國／社、🐾 帕恰狗擅長數／自${hasCinn ? "、☁️ 大耳狗擅長英／塔" : ""}！第 9 關大魔王半血會開護罩，<strong>連對 2 題</strong>擊碎當場噴 <strong>+25⭐</strong>，過關還能抽布丁箱！</p>
+            <p class="text-stone-700">🍮 布丁狗擅長國／社、🐾 帕恰狗擅長數／自${hasCinn ? "、☁️ 大耳狗擅長英／塔" : "、☁️ 雲朵好友陪你闖關"}！第 9 關大魔王半血會開護罩，<strong>連對 2 題</strong>擊碎當場噴 <strong>+25⭐</strong>，過關還能抽布丁箱！</p>
           </div>
         </div>`
     },
@@ -8127,7 +8127,7 @@ function openGuideModal(tab = null) {
           </div>
           <div class="p-3 rounded-2xl bg-pink-50/90 border-2 border-pink-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-pink-900 text-sm">🎲 大富翁、心算與錯題淨化</strong>
+              <strong class="text-pink-900 text-sm">🎲 大富翁、心算與重溫道場</strong>
               ${microBtn("monopoly", "玩大富翁", "bg-white border-pink-300 text-pink-700")}
             </div>
             <p class="text-stone-700">特別挑戰內建 <strong>16 格大富翁、心算大鍵盤、是非快打、連連看與錯題淨化道場</strong>；小遊戲統一由左上角返回，不怕手滑誤觸。</p>
@@ -8158,7 +8158,7 @@ function openGuideModal(tab = null) {
               <strong class="text-amber-900 text-sm">🎰 知識 7 折抽＋滿袋換 50⭐</strong>
               ${microBtn("hub", "去樂園", "bg-white border-amber-300 text-amber-800")}
             </div>
-            <p class="text-stone-700">星星樂園每天 3 次 <strong>🧠 知識 7 折抽</strong>（答對 1 題只要 200⭐ 還能消錯題）；背包滿袋撿到道具會自動換成 <strong>+50⭐</strong>！</p>
+            <p class="text-stone-700">星星樂園每天 3 次 <strong>🧠 知識 7 折抽</strong>（答對 1 題只要 200⭐ 還能重溫題目）；背包滿袋撿到道具會自動換成 <strong>+50⭐</strong>！</p>
           </div>
           <div class="p-3 rounded-2xl bg-sky-50/90 border-2 border-sky-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -8170,7 +8170,7 @@ function openGuideModal(tab = null) {
         </div>`
     },
     parent: {
-      buddy: { name: "🛡️ 家長小幫手", img: ASSETS.avatarPochacco, line: "護眼、防覆蓋存檔與 AI 考卷副本設定都整理在這裡。" },
+      buddy: { name: "🛡️ 家長小幫手", img: ASSETS.avatarPochacco, line: "護眼、防覆蓋存檔與 AI 練習副本設定都整理在這裡。" },
       portal: { id: "parentCenter", label: "🛡️ 開啟家長管理中心（週報・護眼・備份）", cls: "bg-indigo-500 hover:bg-indigo-600 text-white" },
       html: `
         <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed">
@@ -8190,10 +8190,10 @@ function openGuideModal(tab = null) {
           </div>
           <div class="p-3 rounded-2xl bg-fuchsia-50/90 border-2 border-fuchsia-200 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-fuchsia-900 text-sm">📜 AI 拍照考卷副本＆親子兌換券</strong>
+              <strong class="text-fuchsia-900 text-sm">📜 AI 拍照練習副本＆親子兌換券</strong>
               ${microBtn("dungeon", "開副本館", "bg-white border-fuchsia-300 text-fuchsia-800")}
             </div>
-            <p class="text-stone-700">考前可將考卷或單字表拍照轉成專屬魔王關卡；<strong>🌟 星星樂園</strong> 內可自訂現實親子獎勵券，讓孩子用努力賺來的星星兌換鼓勵！</p>
+            <p class="text-stone-700">平時可將練習卷或單字表拍照轉成專屬魔王關卡；<strong>🌟 星星樂園</strong> 內可自訂現實親子獎勵券，讓孩子用努力賺來的星星兌換鼓勵！</p>
           </div>
         </div>`
     }
@@ -8415,7 +8415,7 @@ function recordWrongSrsResult(entry, isCorrect) {
     if (curLv >= 4) {
       if (idx >= 0) state.wrongBank.splice(idx, 1);
       state.purifyTotalCount = (state.purifyTotalCount || 0) + 1;
-      return { action: "graduated", label: "🎓 7 天總檢定過關！徹底畢業移出錯題本！" };
+      return { action: "graduated", label: "🎓 7 天記憶挑戰完成！順利畢業移出清單！" };
     }
     const waitDays = SRS_STANDARD_INTERVALS[curLv] || 1;
     entry.srsLv = curLv + 1;
@@ -8435,10 +8435,10 @@ function _getSrsLvBadge(entry, todayStr) {
   normalizeWrongEntrySrs(entry);
   const lv = Number(entry.srsLv) || 1;
   const lvMap = {
-    1: { text: "🌱 Lv.1 新錯題", cls: "bg-amber-100 text-amber-900 border-amber-300" },
+    1: { text: "🌱 Lv.1 初次見面", cls: "bg-amber-100 text-amber-900 border-amber-300" },
     2: { text: "🌿 Lv.2 記1天", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" },
     3: { text: "🌳 Lv.3 記3天", cls: "bg-sky-100 text-sky-900 border-sky-300" },
-    4: { text: "👑 Lv.4 7天檢定", cls: "bg-violet-100 text-violet-900 border-violet-300" }
+    4: { text: "👑 Lv.4 7天挑戰", cls: "bg-violet-100 text-violet-900 border-violet-300" }
   };
   const info = lvMap[lv] || lvMap[1];
   const due = isWrongEntryDue(entry, todayStr);
@@ -8478,7 +8478,7 @@ function openMemoryAlarmModal(subjFilter = null) {
   const listHtml = sorted.length === 0
     ? `<div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1.5">
          <div class="text-3xl">🎉</div>
-         <div class="text-sm font-black text-emerald-900">${curSubj === "全科" ? "記憶小鬧鐘目前空空的，超厲害！" : `「${curSubj}」目前沒有待複習的錯題喔！`}</div>
+         <div class="text-sm font-black text-emerald-900">${curSubj === "全科" ? "記憶小鬧鐘目前空空的，超厲害！" : `「${curSubj}」目前沒有待重溫的題目喔！`}</div>
          <div class="text-xs font-bold text-emerald-700">之後在闖關或星光自選挑戰遇到不熟的題目，都會自動收進來陪你慢慢練熟！</div>
        </div>`
     : sorted.map((w, idx) => {
@@ -8493,7 +8493,7 @@ function openMemoryAlarmModal(subjFilter = null) {
                 <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-black">${_v69Esc(w.subject || "綜合")}</span>
                 <span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${b.lvCls}">${b.lvText}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${b.dueCls}">${b.dueText}</span>
-                ${isHot ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black">🔥 易錯 ×${w.failCnt}</span>` : ""}
+                ${isHot ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black">🔥 重點 ×${w.failCnt}</span>` : ""}
               </div>
               <button type="button" data-ma-rm="${realIdx}" data-ma-armed="0" class="ma-self-remove-btn sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 hover:bg-emerald-100 border border-stone-300 text-stone-700 text-[10px] font-black whitespace-nowrap">✓ 我會了</button>
             </div>
@@ -8519,11 +8519,11 @@ function openMemoryAlarmModal(subjFilter = null) {
             <div class="text-sm font-black ${allDueCnt > 0 ? "text-rose-600" : "text-emerald-600"}">${allDueCnt} 題</div>
           </div>
           <div class="p-1.5 rounded-xl bg-white border border-purple-200">
-            <div class="text-[10px] font-bold text-stone-500">錯題總數</div>
+            <div class="text-[10px] font-bold text-stone-500">重溫總數</div>
             <div class="text-sm font-black text-purple-800">${allWb.length} / 60</div>
           </div>
           <div class="p-1.5 rounded-xl bg-white border border-orange-200">
-            <div class="text-[10px] font-bold text-stone-500">🔥 易錯標記</div>
+            <div class="text-[10px] font-bold text-stone-500">🔥 重點標記</div>
             <div class="text-sm font-black text-orange-600">${hotCnt} 題</div>
           </div>
         </div>
@@ -8544,7 +8544,7 @@ function openMemoryAlarmModal(subjFilter = null) {
 
       <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-stone-500 px-1">
         <span>點「✓ 我會了」兩下可自主移出（不計星星）</span>
-        ${allWb.length > 0 ? `<button id="btn-ma-classic-battle" type="button" class="text-purple-700 underline font-black whitespace-nowrap">⚔️ 傳統錯題戰鬥道場</button>` : ""}
+        ${allWb.length > 0 ? `<button id="btn-ma-classic-battle" type="button" class="text-purple-700 underline font-black whitespace-nowrap">⚔️ 重溫戰鬥道場</button>` : ""}
       </div>
 
       <div class="space-y-2 max-h-[36dvh] overflow-y-auto pr-0.5">${listHtml}</div>
@@ -8605,7 +8605,7 @@ function openMemoryAlarmModal(subjFilter = null) {
         SFX.click();
         state.wrongBank.splice(idx, 1);
         saveState();
-        _memoryAlarmNotice = "✓ 已自主移出錯題本（自主移除不計星星，太誠實了！）";
+        _memoryAlarmNotice = "✓ 已自主移出重溫題庫（自主移除不計星星，太誠實了！）";
         openMemoryAlarmModal(curSubj);
       }
     });
@@ -9001,7 +9001,7 @@ async function openStarlightExamModal(presetSubj = null) {
     <div class="space-y-3">
       <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 flex items-center justify-between gap-2 flex-wrap">
         <div class="text-xs font-black text-amber-950">✨ 自由勾選單元・零扣血・不倒數壓力</div>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-500 text-white"}">${dailyBonusDone ? "✓ 今日首考獎勵已領" : "🎁 每日首考 +30⭐/+40EXP"}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-500 text-white"}">${dailyBonusDone ? "✓ 今日首次挑戰獎勵已領" : "🎁 每日首次挑戰 +30⭐/+40EXP"}</span>
       </div>
 
       <div class="space-y-1.5">
@@ -9011,7 +9011,7 @@ async function openStarlightExamModal(presetSubj = null) {
 
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
-          <div class="text-xs font-black text-stone-700">2️⃣ 勾選考試單元（已選 ${selSet.size} 關）</div>
+          <div class="text-xs font-black text-stone-700">2️⃣ 勾選練習單元（已選 ${selSet.size} 關）</div>
           <div class="flex items-center gap-1">
             <button id="ex-pick-sem1" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black">🍂 第一篇 1–3 關</button>
             <button id="ex-pick-sem2" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-black">🌱 第二篇 4–6 關</button>
@@ -9024,12 +9024,12 @@ async function openStarlightExamModal(presetSubj = null) {
       <div class="space-y-1.5">
         <div class="text-xs font-black text-stone-700">3️⃣ 選擇題數</div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" data-ex-cnt="10" class="ex-cnt-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs font-black ${_starlightExamSetup.qCount === 10 ? "border-amber-500 bg-amber-500 text-white shadow-sm" : "border-amber-200 bg-white text-amber-900"}">⚡ 10 題快速卷</button>
-          <button type="button" data-ex-cnt="20" class="ex-cnt-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs font-black ${_starlightExamSetup.qCount === 20 ? "border-amber-500 bg-amber-500 text-white shadow-sm" : "border-amber-200 bg-white text-amber-900"}">📝 20 題正式卷</button>
+          <button type="button" data-ex-cnt="10" class="ex-cnt-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs font-black ${_starlightExamSetup.qCount === 10 ? "border-amber-500 bg-amber-500 text-white shadow-sm" : "border-amber-200 bg-white text-amber-900"}">⚡ 10 題快速挑戰</button>
+          <button type="button" data-ex-cnt="20" class="ex-cnt-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs font-black ${_starlightExamSetup.qCount === 20 ? "border-amber-500 bg-amber-500 text-white shadow-sm" : "border-amber-200 bg-white text-amber-900"}">📝 20 題完整挑戰</button>
         </div>
       </div>
 
-      <div class="text-[11px] font-bold text-stone-500 text-center">🧠 智慧抽題：優先抽出「記憶小鬧鐘錯題」與「尚未 3★ 單元題目」</div>
+      <div class="text-[11px] font-bold text-stone-500 text-center">🧠 智慧抽題：優先抽出「記憶小鬧鐘重溫題」與「尚未 3★ 單元題目」</div>
 
       <button id="btn-ex-launch" type="button" ${actualDraw === 0 ? "disabled" : ""} class="sanrio-btn w-full py-3 rounded-2xl border-2 ${actualDraw > 0 ? "border-amber-500 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 text-white shadow-md" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} text-sm font-black">
         ${actualDraw > 0 ? `🚀 開始【${subj}】星光自選挑戰（共 ${actualDraw} 題）` : "請至少勾選 1 個有題目的單元"}
@@ -9124,7 +9124,7 @@ function runStarlightExam(config) {
     const q = ex.questions[ex.idx];
     const stem = _v69HeroText(q.q);
     const pct = Math.round((ex.idx / ex.questions.length) * 100);
-    const titlePrefix = ex.isRetry ? `🔁 【${ex.subj}】錯題重練` : `🎯 【${ex.subj}】星光考前大挑戰`;
+    const titlePrefix = ex.isRetry ? `🔁 【${ex.subj}】題目重溫` : `🎯 【${ex.subj}】星光暖身大挑戰`;
     const ttsWord = resolveWrongTtsWord(q);
 
     showModal(`${titlePrefix}（${ex.idx + 1}/${ex.questions.length}）`, `
@@ -9156,8 +9156,8 @@ function runStarlightExam(config) {
 
         <div id="ex-q-fb" class="hidden p-3 rounded-2xl border-2 text-xs font-bold space-y-1"></div>
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button id="ex-q-abort" type="button" class="sanrio-btn px-3 py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-black">← 放棄返回</button>
-          <button id="ex-q-next" type="button" class="hidden sanrio-btn flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-sm">${ex.idx + 1 >= ex.questions.length ? "查看診斷成績單 📊" : "下一題 ➜"}</button>
+          <button id="ex-q-abort" type="button" class="sanrio-btn px-3 py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-black">← 結束並返回</button>
+          <button id="ex-q-next" type="button" class="hidden sanrio-btn flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-sm">${ex.idx + 1 >= ex.questions.length ? "查看練習總覽 📊" : "下一題 ➜"}</button>
         </div>
       </div>
     `, false, { lockClose: true, gameMode: true });
@@ -9254,12 +9254,12 @@ function runStarlightExam(config) {
     }
 
     const cheerMsg = score === 100
-      ? "🍮 布丁狗：「滿分 100 分！你完全準備好迎接考試啦，太耀眼了 ✨」"
+      ? "🍮 布丁狗：「全部答對啦！你已經把這些知識練得很熟了，太耀眼了 ✨」"
       : score >= 80
-      ? "🐾 帕恰狗：「考得超穩！把少數錯題送進記憶小鬧鐘，考試一定拿高分！」"
+      ? "🐾 帕恰狗：「表現超穩！把少數不熟的題目放進記憶小鬧鐘，下次一定更熟練！」"
       : score >= 60
-      ? "🍮 布丁狗：「不錯喔！從成績單看得出哪個單元要再加把勁，馬上來補強吧！」"
-      : "🐾 帕恰狗：「考前先發現不熟的題目最棒了！按下方重練錯題，一下就會變強！」";
+      ? "🍮 布丁狗：「不錯喔！從這次練習看得出哪個單元要再熟悉一下，一起來練練看吧！」"
+      : "🐾 帕恰狗：「先發現不熟的題目最棒了！按下方重溫題目，一下就會變強！」";
 
     const unitBarsHtml = Object.entries(ex.unitStats).map(([uName, st]) => {
       const pct = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
@@ -9280,18 +9280,18 @@ function runStarlightExam(config) {
     const wrongCnt = ex.wrongItems.length;
 
     const _examQuestDone = (total > 0 && typeof markCompanionQuestDone === "function") ? markCompanionQuestDone("exam", ex.subj) : 0;
-    showModal(`📊 【${ex.subj}】星光診斷成績單`, `
+    showModal(`📊 【${ex.subj}】星光練習總覽`, `
       <div class="space-y-3">
         ${_examQuestDone > 0 ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-amber-50 border-2 border-emerald-300 text-xs font-black text-emerald-900 text-center">📝 小信箱裡的小夥伴任務便條已完成！記得回小屋小信箱領取小夥伴謝禮喔！</div>` : ""}
         <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300 text-center space-y-1">
-          <div class="text-xs font-black text-amber-800">${ex.isRetry ? "🔁 錯題重練成果" : "🎯 星光考前大挑戰"}</div>
+          <div class="text-xs font-black text-amber-800">${ex.isRetry ? "🔁 題目重溫成果" : "🎯 星光暖身大挑戰"}</div>
           <div class="text-4xl font-black ${score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-rose-600"}">${score} <span class="text-base">分</span></div>
           <div class="text-xs font-bold text-stone-600">答對 ${ex.correct} / ${total} 題・作答時間 ${_formatElapsedSec(ex.elapsedSec)}</div>
         </div>
 
         <div class="p-2.5 rounded-2xl bg-white border-2 border-pink-200 text-xs font-bold text-stone-700 leading-relaxed">${_v69HeroText(cheerMsg)}</div>
 
-        ${gotDailyBonus ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-950 text-center">🎁 今日首考獎勵入袋：+30 ⭐・+40 EXP！</div>` : ""}
+        ${gotDailyBonus ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-950 text-center">🎁 今日首次挑戰獎勵入袋：+30 ⭐・+40 EXP！</div>` : ""}
 
         <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-2">
           <div class="text-xs font-black text-amber-900">📈 各單元正確率診斷</div>
@@ -9301,16 +9301,16 @@ function runStarlightExam(config) {
         ${wrongCnt > 0 ? `
           <div class="space-y-2">
             <button id="btn-ex-send-srs" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs sm:text-sm font-black shadow-sm">
-              📥 錯題全部送進記憶小鬧鐘（${wrongCnt} 題）
+              📥 不熟的題目送進記憶小鬧鐘（${wrongCnt} 題）
             </button>
             <button id="btn-ex-retry-wrong" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs sm:text-sm font-black">
-              🔁 只重練剛才錯的題目（${wrongCnt} 題）
+              🔁 只重溫剛才答錯的題目（${wrongCnt} 題）
             </button>
           </div>
         ` : `<div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🏆 零失誤全對！沒有任何錯題喔！</div>`}
 
         <div class="grid grid-cols-2 gap-2 pt-0.5">
-          <button id="btn-ex-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">🎯 再考一回</button>
+          <button id="btn-ex-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">🎯 再玩一回</button>
           <button id="btn-ex-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
         </div>
       </div>
@@ -9349,7 +9349,7 @@ function runStarlightExam(config) {
 // ====== 📊 P4 PARENT WEEKLY LEARNING REPORT & GIFT LETTER (v6.11.0) ======
 const PARENT_QUICK_NOTES = [
   "這週寫題好專心，爸媽為你驕傲！",
-  "把不會的錯題慢慢弄懂，你真的超棒！",
+  "把不會的題目慢慢弄懂，你真的超棒！",
   "每天都有進步一點點，繼續保持喔！",
   "認真學習又懂得休息，給你一個大擁抱！"
 ];
@@ -9462,7 +9462,7 @@ function openParentCenterModal(activeTab = "weekly") {
           </div>
         `).join("")}
       </div>
-    ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前錯題本清得很乾淨，沒有明顯卡關單元！</div>`;
+    ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前重溫題庫清得很乾淨，沒有明顯卡關單元！</div>`;
 
     const parentLetterHtml = alreadySent ? `
       <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1">
@@ -9473,7 +9473,7 @@ function openParentCenterModal(activeTab = "weekly") {
       <div class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-pink-50 border-2 border-rose-300 space-y-2.5">
         <div class="space-y-0.5">
           <div class="text-sm font-black text-rose-900">💌 寄出本週爸媽鼓勵信（每週限 1 封）</div>
-          <div class="text-[11px] font-bold text-amber-900">🎁 系統免費附贈星光驚喜禮盒：保底 <strong>+80⭐・+60 EXP</strong> ＋ 拆信隨機開 🥚蛋進度+2／🌟+70⭐／💖默契+5！</div>
+          <div class="text-[11px] font-bold text-amber-900">🎁 系統免費附贈星光驚喜禮盒：保底 <strong>+80⭐・+60 EXP</strong> ＋ 拆信隨機開 🥚蛋進度+2／🌟+70⭐／💖星光友誼+5！</div>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${PARENT_ROLES.map((r, i) => `<button type="button" data-parent-role="${escapeHtmlSafe(r.label)}" class="btn-pr-role sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${i === 0 ? "bg-rose-500 text-white border-rose-600" : "bg-white text-rose-800 border-rose-200"}">${r.label}</button>`).join("")}
@@ -9509,20 +9509,20 @@ function openParentCenterModal(activeTab = "weekly") {
       <div class="p-3 rounded-2xl bg-rose-50/70 border-2 border-rose-200 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs sm:text-sm font-black text-rose-900">🎯 一鍵看本週弱點</div>
-          <span class="text-[11px] font-black text-rose-700">到期錯題 ${dueCnt} 題</span>
+          <span class="text-[11px] font-black text-rose-700">到期重溫 ${dueCnt} 題</span>
         </div>
         ${weakHtml}
         <div class="text-[11px] font-bold text-rose-800">💡 派小夥伴把溫柔任務便條放進孩子的小信箱，孩子自己完成就能領 <strong class="text-amber-800">+40⭐・🥚+1</strong>（每週限領 1 次）！</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-          <button id="btn-pr-dispatch-alarm" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子複習錯題</button>
-          <button id="btn-pr-dispatch-exam" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子練【${weakestSubj}】考前卷</button>
+          <button id="btn-pr-dispatch-alarm" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子重溫重點題</button>
+          <button id="btn-pr-dispatch-exam" type="button" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs shadow-xs">📌 派小夥伴邀孩子練【${weakestSubj}】單元練習</button>
         </div>
         <div id="pr-quest-msg" class="text-xs font-black text-emerald-700 min-h-[14px]"></div>
         <div class="pt-1 border-t border-rose-200/70 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
           <span class="font-bold text-stone-500">親子共學在旁直接開：</span>
           <div class="flex items-center gap-1.5">
             <button id="btn-pr-go-alarm" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-black text-[11px]">⏰ 記憶小鬧鐘</button>
-            <button id="btn-pr-go-exam" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-black text-[11px]">🎯 【${weakestSubj}】考前卷</button>
+            <button id="btn-pr-go-exam" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-black text-[11px]">🎯 【${weakestSubj}】單元練習</button>
           </div>
         </div>
       </div>
@@ -9611,7 +9611,7 @@ function openParentCenterModal(activeTab = "weekly") {
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <div class="text-xs font-black text-amber-950">🔐 4 碼家長密碼鎖</div>
-            <div class="text-[11px] font-bold text-stone-600">${state.parentPin ? "目前保護中：進入家長管理中心或刪除考卷副本時需輸入密碼" : "尚未設定密碼，建議設定 4 碼以防孩子誤改設定"}</div>
+            <div class="text-[11px] font-bold text-stone-600">${state.parentPin ? "目前保護中：進入家長管理中心或刪除練習副本時需輸入密碼" : "尚未設定密碼，建議設定 4 碼以防孩子誤改設定"}</div>
           </div>
           <div class="flex items-center gap-1.5">
             ${state.parentPin ? `
@@ -13208,7 +13208,7 @@ function getSkyBuddyPool() {
   ];
   const hasCinn = (typeof isCinnamonUnlocked === "function") ? isCinnamonUnlocked() : !!(state && (state.cinnamorollUnlocked || state.cinnamonUnlocked));
   if (hasCinn) {
-    const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "大耳狗";
+    const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
     pool.push({ id: "cinnamon", name: cinName, emoji: "☁️", img: ASSETS.avatarCinnamon, fullImg: ASSETS.cinnamon || ASSETS.avatarCinnamon, ring: "border-sky-400" });
   }
   return pool;
@@ -13341,7 +13341,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
     const quizOverlayHtml = quizPanelOpen ? `
       <div class="absolute inset-0 z-20 flex flex-col ${nightGlow ? "bg-slate-900 text-slate-100" : "bg-gradient-to-b from-pink-50 via-[#FFFDF7] to-amber-50 text-stone-800"} overflow-hidden">
         <div class="px-4 py-3 ${nightGlow ? "bg-indigo-950 border-indigo-700" : "bg-white/95 border-pink-200"} border-b-2 flex items-center justify-between gap-2 shrink-0">
-          <span class="text-sm font-black ${nightGlow ? "text-amber-300" : "text-pink-800"}">🎤 小老師出題卡（防偷看模式）</span>
+          <span class="text-sm font-black ${nightGlow ? "text-amber-300" : "text-pink-800"}">🎤 小老師出題卡（遮住解答模式）</span>
           <button id="btn-sky-toggle-quiz" type="button" class="sanrio-btn px-3 h-8 rounded-full bg-white border border-pink-300 text-pink-700 text-xs font-black shrink-0">← 回圖鑑</button>
         </div>
 
@@ -13371,7 +13371,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
             </div>
 
             <div class="w-full grid grid-cols-2 gap-2">
-              <button id="btn-sky-parent-stumped" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-black shadow-xs">😆 爸媽被我考倒了！</button>
+              <button id="btn-sky-parent-stumped" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-black shadow-xs">😆 爸媽被我難倒了！</button>
               <button id="btn-sky-parent-right" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-black shadow-xs">👏 爸媽答對了！</button>
             </div>
 
@@ -13458,7 +13458,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
           ${!quizPanelOpen ? `
             <button id="btn-sky-toggle-quiz" type="button" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-r from-pink-50 via-amber-50 to-sky-50 flex items-center justify-between gap-2 text-left shadow-xs">
               <div class="min-w-0">
-                <div class="text-sm font-black text-pink-800">🎤 拿去考考爸媽！當小小老師 ${isCo ? "💗" : ""}</div>
+                <div class="text-sm font-black text-pink-800">🎤 拿去問問爸媽！當小小老師 ${isCo ? "💗" : ""}</div>
                 <div class="text-xs font-bold text-pink-600/90 mt-0.5">點開會自動遮住故事，爸媽不會偷看到答案！</div>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-white border border-pink-300 text-pink-700 text-xs font-black shrink-0">出題 ▸</span>

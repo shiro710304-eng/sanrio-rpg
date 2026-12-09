@@ -97,7 +97,7 @@
     showModal(`${icon} ${title} 完成！`, `
       <div class="text-center space-y-3 py-2">
         <div class="text-5xl">${acc >= 80 ? "🎉🌟" : "👏✨"}</div>
-        <div class="text-lg font-black text-indigo-900">${acc === 100 ? "太厲害了！全對滿分通關！" : (acc >= 70 ? "表現超棒，英文實力又升級啦！" : "練習得很好，再玩一次會更順手！")}</div>
+        <div class="text-lg font-black text-indigo-900">${acc === 100 ? "太厲害了！全對零失誤通關！" : (acc >= 70 ? "表現超棒，英文實力又升級啦！" : "練習得很好，再玩一次會更順手！")}</div>
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">正確率</div><div class="text-lg text-emerald-700">${acc}%</div></div>
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">星星</div><div class="text-lg text-amber-700">+${starsWon} ⭐</div></div>
@@ -311,7 +311,7 @@
               <span class="text-sm font-black text-indigo-900">🎧 3 階鷹架聽寫</span>
               <span class="px-2 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-black">聽音盲拼</span>
             </div>
-            <p class="text-[11px] font-bold text-stone-600 leading-snug">補母音 → 首尾提示 → 全空聽寫，自製大鍵盤免跳系統鍵盤！</p>
+            <p class="text-[11px] font-bold text-stone-600 leading-snug">補母音 → 首尾提示 → 全空聽寫，內建大鍵盤好按不跳出！</p>
           </button>
 
           <button id="ea-go-conveyor" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 hover:from-amber-100 border-2 border-amber-300 space-y-1 shadow-xs">
@@ -1090,7 +1090,7 @@
               <button id="vw-mic-btn" ${listening ? "disabled" : ""} class="sanrio-btn w-full py-3.5 rounded-2xl ${listening ? "bg-rose-500 animate-pulse" : "bg-gradient-to-r from-pink-500 to-indigo-500 hover:from-pink-600"} text-white font-black text-base shadow-sm">
                 ${listening ? "🎙️ 正在聽你唸（約 3.5 秒）..." : "🎙️ 點一下開始唸英文！"}
               </button>
-              <button id="vw-switch-self" class="text-[11px] font-bold text-stone-500 underline">麥克風收不到？改用免麥克風跟讀模式</button>
+              <button id="vw-switch-self" class="text-[11px] font-bold text-stone-500 underline">收不到聲音？改用跟讀練習模式</button>
             `) : `
               <button id="vw-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 text-white font-black text-sm">下一朵雲 ➜</button>
             `}
