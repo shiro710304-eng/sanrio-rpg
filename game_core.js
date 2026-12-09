@@ -2352,123 +2352,107 @@ function renderMap() {
   const spinBtn = document.getElementById("btn-spin-daily-slot");
   const luckyBtnWrap = document.getElementById("daily-lucky-buttons");
 
-  const SLOT_WINDOWS = [
-    { left: "13.33%", top: "36.52%", width: "19.90%", height: "41.52%" },
-    { left: "35.10%", top: "36.52%", width: "19.90%", height: "41.52%" },
-    { left: "56.98%", top: "36.52%", width: "19.90%", height: "41.52%" }
-  ];
-  const slotBgMap = {
-    "國語": { bg: "#fce7f3", col: "#db2777", icon: "🌸" },
-    "數學": { bg: "#e0f2fe", col: "#0284c7", icon: "💎" },
-    "自然": { bg: "#dcfce7", col: "#059669", icon: "🌿" },
-    "社會": { bg: "#fef3c7", col: "#d97706", icon: "⛵" },
-    "英文": { bg: "#ede9fe", col: "#7c3aed", icon: "🪄" }
+  const boardBadgeMap = {
+    "國語": { pill: "bg-pink-500 text-white", card: "bg-pink-50/80 border-pink-200", icon: "🌸" },
+    "數學": { pill: "bg-sky-500 text-white", card: "bg-sky-50/80 border-sky-200", icon: "💎" },
+    "自然": { pill: "bg-emerald-500 text-white", card: "bg-emerald-50/80 border-emerald-200", icon: "🌿" },
+    "社會": { pill: "bg-amber-500 text-white", card: "bg-amber-50/80 border-amber-200", icon: "⛵" },
+    "英文": { pill: "bg-purple-500 text-white", card: "bg-purple-50/80 border-purple-200", icon: "🪄" }
   };
 
   if (spinBtn) {
     if (!spunToday) {
       spinBtn.disabled = false;
-      spinBtn.textContent = "🎰 拉一下開抽!";
-      spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black shadow animate-pulse whitespace-nowrap";
+      spinBtn.textContent = "✨ 展開今日雙倍";
+      spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-black shadow-xs whitespace-nowrap";
     } else if (!rerolledToday && !anyClaimedToday) {
       spinBtn.disabled = false;
-      spinBtn.textContent = "🎲 重轉 (剩1次)";
-      spinBtn.className = "sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap";
+      spinBtn.textContent = "🔄 換一組 (剩1次)";
+      spinBtn.className = "sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap";
     } else {
       spinBtn.disabled = true;
-      spinBtn.textContent = "✨ 星星＆經驗 ×2";
-      spinBtn.className = "px-2.5 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700 text-[10px] font-black whitespace-nowrap";
+      spinBtn.textContent = "⭐ 星星＆經驗雙倍";
+      spinBtn.className = "px-2.5 py-0.5 rounded-full bg-white border border-pink-200 text-pink-700 text-xs font-black whitespace-nowrap";
     }
   }
 
   if (luckyBtnWrap) {
-    const triggerSlotSpin = (isReroll) => {
-      if (window._slotSpinning) return;
-      window._slotSpinning = true;
-      SFX.click();
-      const finalIds = spinDailyBonusStages(isReroll);
-      const poolIcons = ["🌸 國語", "💎 數學", "🌿 自然", "⛵ 社會", "🪄 英文"];
-      const slotEls = Array.from(luckyBtnWrap.querySelectorAll(".slot-reel-btn"));
-      let tick = 0;
-      const iv = setInterval(() => {
-        tick += 1;
-        SFX.click();
-        slotEls.forEach((el, idx) => {
-          const stopAt = (idx + 1) * 5;
-          if (tick < stopAt) {
-            const rnd = poolIcons[(tick + idx * 2) % poolIcons.length].split(" ");
-            el.innerHTML = `<div class="text-base leading-none">${rnd[0]}</div><div class="text-[11px] font-black text-pink-700 mt-0.5">轉動中...</div>`;
-          } else if (tick === stopAt) {
-            SFX.win();
-          }
-        });
-        if (tick >= 16) {
-          clearInterval(iv);
-          window._slotSpinning = false;
-          if (typeof confetti === "function") confetti({ particleCount: 35, spread: 55, origin: { y: 0.65 } });
-          renderMap();
-        }
-      }, 85);
+    const triggerBoardPick = (isReroll) => {
+      SFX.win();
+      spinDailyBonusStages(isReroll);
+      if (typeof confetti === "function") confetti({ particleCount: 30, spread: 55, origin: { y: 0.65 } });
+      renderMap();
     };
-    if (spinBtn) spinBtn.onclick = () => triggerSlotSpin(spunToday);
+    if (spinBtn) spinBtn.onclick = () => triggerBoardPick(spunToday);
 
     luckyBtnWrap.innerHTML = "";
-    SLOT_WINDOWS.forEach((win, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "slot-reel-btn absolute rounded-lg flex flex-col items-center justify-between p-1 sm:p-1.5 text-center transition-transform active:scale-95 overflow-hidden";
-      b.style.left = win.left;
-      b.style.top = win.top;
-      b.style.width = win.width;
-      b.style.height = win.height;
-
-      if (!spunToday) {
-        const pColors = ["#fef3c7", "#fce7f3", "#e0f2fe"];
-        const pBorders = ["#f59e0b", "#ec4899", "#0ea5e9"];
-        b.style.background = pColors[i % 3];
-        b.innerHTML = `
-          <span class="text-[10px] font-black" style="color:${pBorders[i % 3]};">2x 幸運</span>
-          <span class="text-lg sm:text-xl leading-none">🎁</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-white text-[9px] sm:text-[10px] font-black shadow-xs whitespace-nowrap" style="color:${pBorders[i % 3]};">點拉桿!</span>
-        `;
-        b.addEventListener("click", () => triggerSlotSpin(false));
-      } else {
-        const lid = luckyIds[i];
+    if (!spunToday) {
+      const promptBtn = document.createElement("button");
+      promptBtn.type = "button";
+      promptBtn.className = "sanrio-btn w-full p-3 rounded-2xl bg-white/95 hover:bg-amber-50/80 border-2 border-dashed border-pink-300 flex items-center justify-between gap-3 text-left shadow-2xs";
+      promptBtn.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex -space-x-2 shrink-0">
+            <img src="./assets/purin.webp" alt="布丁狗" class="w-9 h-9 rounded-full bg-amber-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
+            <img src="./assets/pochacco.webp" alt="帕恰狗" class="w-9 h-9 rounded-full bg-sky-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-black text-pink-800">今天小夥伴想陪你去哪 3 關拿雙倍？</div>
+            <div class="text-xs font-bold text-stone-500">點一下立即揭曉今日 3 關「星星＆經驗雙倍」推薦！</div>
+          </div>
+        </div>
+        <span class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs whitespace-nowrap">✨ 揭曉</span>
+      `;
+      promptBtn.addEventListener("click", () => triggerBoardPick(false));
+      luckyBtnWrap.appendChild(promptBtn);
+    } else {
+      const hasCinn = !!(state && state.cinnamonUnlocked);
+      const companions = [
+        { img: "./assets/purin.webp", name: "布丁狗推薦", bg: "bg-amber-100 border-amber-300" },
+        { img: "./assets/pochacco.webp", name: "帕恰狗推薦", bg: "bg-sky-100 border-sky-300" },
+        hasCinn
+          ? { img: "./assets/cinnamon.webp", name: "大耳狗推薦", bg: "bg-indigo-100 border-indigo-300" }
+          : { img: "./assets/purin.webp", name: "幸運加碼推薦", bg: "bg-pink-100 border-pink-300" }
+      ];
+      luckyIds.forEach((lid, i) => {
         const st = STAGES.find(s => s.id === lid);
-        if (st) {
-          const sc = slotBgMap[st.subject] || slotBgMap["國語"];
-          const claimed2x = isDailyDoubleClaimed(st.id);
-          const m = getStageMasteryInfo(st.id);
-          const sCnt = Math.min(3, m.stars || 0);
-          const badgeTxt = claimed2x ? "已領 2x ✓" : (sCnt === 0 ? "未拿星・衝!" : (sCnt < 3 ? `還差 ${3 - sCnt} 星` : "滿星雙倍!"));
-          b.style.background = claimed2x ? "#ecfdf5" : sc.bg;
-          b.innerHTML = `
-            <span class="text-[9px] sm:text-[10px] font-black leading-none whitespace-nowrap" style="color:${claimed2x ? "#059669" : sc.col};">${sc.icon} ${st.subject}</span>
-            <span class="text-[11px] sm:text-xs font-black text-stone-800 leading-tight line-clamp-1">${st.short}</span>
-            <span class="px-1.5 py-[1px] rounded-full bg-white text-[8px] sm:text-[9px] font-black shadow-xs whitespace-nowrap" style="color:${claimed2x ? "#059669" : sc.col};">${badgeTxt}</span>
-          `;
-          b.addEventListener("click", () => {
-            SFX.click();
-            if (!isStageUnlocked(st)) {
-              showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-2"><div class="text-4xl">🔒</div><div class="text-sm font-black text-stone-700">請先過關前一關，就能挑戰「${st.name}」並領 2x 獎勵！</div></div>`);
-            } else {
-              startStage(st.id);
-            }
-          });
-        }
-      }
-      luckyBtnWrap.appendChild(b);
-    });
-
-    // Invisible clickable star lever hotspot on the right side of the machine
-    if (!spunToday || (!rerolledToday && !anyClaimedToday)) {
-      const lever = document.createElement("button");
-      lever.type = "button";
-      lever.title = "點拉桿開抽！";
-      lever.className = "absolute cursor-pointer";
-      lever.style.cssText = "left:84%;top:22%;width:15%;height:62%;background:transparent;border:none;";
-      lever.addEventListener("click", () => triggerSlotSpin(spunToday));
-      luckyBtnWrap.appendChild(lever);
+        if (!st) return;
+        const sc = boardBadgeMap[st.subject] || boardBadgeMap["國語"];
+        const comp = companions[i % companions.length];
+        const claimed2x = isDailyDoubleClaimed(st.id);
+        const m = getStageMasteryInfo(st.id);
+        const sCnt = Math.min(3, m.stars || 0);
+        const tierLbl = (st.isFinalBoss || Number(st.stageNum) === 9) ? "魔王" : (Number(st.stageNum) >= 7 ? "英雄" : (Number(st.stageNum) >= 4 ? "菁英" : "普通"));
+        const starHint = claimed2x ? "今日雙倍已領取" : (sCnt === 0 ? "還沒拿星・快衝!" : (sCnt < 3 ? `目前 ${sCnt}/3★・還差 ${3 - sCnt} 星` : "已滿星・可刷雙倍"));
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `sanrio-btn w-full p-2 rounded-2xl border-2 flex items-center justify-between gap-2 text-left transition-all ${claimed2x ? "bg-emerald-50/80 border-emerald-200 opacity-85" : `${sc.card} bg-white/90 shadow-2xs`}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <img src="${comp.img}" alt="${comp.name}" class="w-10 h-10 rounded-full ${comp.bg} border-2 object-contain p-0.5 shrink-0" />
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-xs font-black ${claimed2x ? "bg-emerald-500 text-white" : sc.pill}">${sc.icon} ${st.subject}・${tierLbl}</span>
+                <span class="text-xs font-bold text-stone-500">${comp.name}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug break-words">${st.name}</div>
+              <div class="text-xs font-bold ${claimed2x ? "text-emerald-700" : "text-amber-700"}">${starHint}</div>
+            </div>
+          </div>
+          <span class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${claimed2x ? "bg-emerald-100 text-emerald-800" : "bg-gradient-to-r from-amber-400 to-pink-500 text-white shadow-xs"}">
+            ${claimed2x ? "✅ 已領雙倍" : "⭐ 雙倍出發"}
+          </span>
+        `;
+        row.addEventListener("click", () => {
+          SFX.click();
+          if (!isStageUnlocked(st)) {
+            showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-2"><div class="text-4xl">🔒</div><div class="text-sm font-black text-stone-700">請先過關前一關，就能挑戰「${st.name}」並領雙倍獎勵！</div></div>`);
+          } else {
+            startStage(st.id);
+          }
+        });
+        luckyBtnWrap.appendChild(row);
+      });
     }
   }
 
@@ -2500,7 +2484,7 @@ function renderMap() {
             <img referrerpolicy="no-referrer" src="${ASSETS.dragon}" alt="彩虹大魔王" class="w-full h-full object-contain ${unlocked ? "" : "grayscale opacity-65"}" />
           </div>
           ${cleared ? `<span class="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-amber-400 border-2 border-white text-[10px] flex items-center justify-center shadow">👑</span>` : (!unlocked ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-600 border-2 border-white text-[10px] flex items-center justify-center shadow">🔒</span>` : "")}
-          ${isLucky ? `<span class="absolute -top-2 -left-2 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥2x</span>` : ""}
+          ${isLucky ? `<span class="absolute -top-2 -left-2 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥雙倍</span>` : ""}
         </div>
         <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border ${unlocked ? "bg-gradient-to-r from-purple-600 to-pink-500 text-white border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
           👑 ${st.subject}魔王${mastery.stars > 0 ? ` ${"⭐".repeat(Math.min(3, mastery.stars))}` : ""}
@@ -2515,7 +2499,7 @@ function renderMap() {
         <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} ${(w === 3 && unlocked && st.stageNum === 7) ? "w3-node-glow-7" : ((w === 3 && unlocked && st.stageNum === 8) ? "w3-node-glow-8" : "")} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
           ${cleared ? (mastery.stars >= 3 ? "👑" : "✓") : (!unlocked ? "🔒" : (isW3Hero ? "👑" : (isW3Elite ? st.stageNum : (st.isBoss ? "👑" : st.stageNum || st.id))))}
           ${starBadgeHtml}
-          ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-rose-500 border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap">🔥2x</span>` : ""}
+          ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-rose-500 border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap">🔥雙倍</span>` : ""}
         </div>
         <span class="map-node-label mt-0.5 px-2 py-0.5 rounded-full font-black whitespace-nowrap">
           ${st.short}

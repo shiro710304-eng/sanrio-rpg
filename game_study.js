@@ -10210,7 +10210,7 @@ function openParentCenterModal(activeTab = "weekly", opts = null) {
         saveState();
         const meta = getGradeMeta(CLOUD_GRADE);
         const sub = document.getElementById("header-grade-subtitle");
-        if (sub) sub.textContent = isReviewMode() ? `${meta.label}｜📚 複習模式（星星 30%）` : `${meta.label}｜國・數・自・社・英`;
+        if (sub) sub.textContent = isReviewMode() ? "📚 重溫模式（星星 30%）" : "國・數・自・社・英";
         openParentCenterModal("settings");
       });
     }

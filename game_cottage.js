@@ -3899,8 +3899,10 @@ window.openCottageWelcomeInvite = function(isReplay = false) {
 };
 
 
-// v6.20.0: 特別下午茶物語（18 篇）＋ CSS 拍立得紀念卡 ＋ 星幣每日定量溫柔轉換
-function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
+// v6.20.1: 特別下午茶館（依角色分頁＋獨立拍立得手帳鑑賞＋減壓星光轉換）
+let _teaActiveTab = "purin";
+
+function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab = "") {
   if (!state) return;
   if (typeof ensureDaily === "function") ensureDaily();
   if (!Array.isArray(state.afternoonTeaCollected)) state.afternoonTeaCollected = [];
@@ -3913,6 +3915,10 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
   const hasCinn = !!state.cinnamonUnlocked;
   const visibleTeas = allTeas.filter(t => t && (t.hero !== "cinnamon" || hasCinn));
   const collectedSet = new Set(state.afternoonTeaCollected);
+  if (activeTab) _teaActiveTab = activeTab;
+  if (_teaActiveTab === "cinnamon" && !hasCinn) _teaActiveTab = "purin";
+  if (!["purin", "pochacco", "cinnamon", "sink"].includes(_teaActiveTab)) _teaActiveTab = "purin";
+
   const heroArtMap = {
     purin: "./assets/purin.webp",
     pochacco: "./assets/pochacco.webp",
@@ -3923,83 +3929,172 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
     pochacco: "帕恰狗",
     cinnamon: "大耳狗"
   };
+  const stampMetaMap = {
+    purin: { icon: "🍮", txt: "認證", cls: "border-amber-400/75 text-amber-700/80 bg-amber-50/60" },
+    pochacco: { icon: "🐾", txt: "蓋章", cls: "border-sky-400/75 text-sky-700/80 bg-sky-50/60" },
+    cinnamon: { icon: "☁️", txt: "認證", cls: "border-indigo-400/75 text-indigo-700/80 bg-indigo-50/60" }
+  };
+  const tabThemeMap = {
+    purin: { card: "border-amber-200 bg-amber-50/45", active: "bg-amber-400 text-amber-950 border-amber-500" },
+    pochacco: { card: "border-sky-200 bg-sky-50/45", active: "bg-sky-500 text-white border-sky-600" },
+    cinnamon: { card: "border-indigo-200 bg-indigo-50/45", active: "bg-indigo-500 text-white border-indigo-600" }
+  };
 
   const activeTea = selectedTeaId ? visibleTeas.find(t => t.id === selectedTeaId) : null;
-  const polaroidHtml = activeTea ? `
-    <div class="p-3.5 rounded-3xl bg-white border-2 border-amber-200 shadow-md space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black">${activeTea.teaIcon} ${escapeHtmlSafe(activeTea.teaName)}</span>
-        <button id="btn-tea-close-story" type="button" class="text-xs font-black text-stone-400 hover:text-stone-700">✕ 收起拍立得</button>
-      </div>
-      <div class="p-3 pb-4 rounded-2xl bg-gradient-to-b from-amber-50 via-pink-50/60 to-white border-4 border-white shadow-inner space-y-2">
-        <div class="aspect-[16/9] rounded-xl bg-gradient-to-br from-amber-100/70 via-pink-100/60 to-sky-100/70 border border-pink-200 flex items-center justify-center gap-3 overflow-hidden relative">
-          <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="h-24 w-24 object-contain drop-shadow" />
-          <div class="text-4xl drop-shadow-sm">${activeTea.teaIcon}</div>
-        </div>
-        <div class="text-center text-xs font-black text-pink-700 tracking-wide">📷 ${escapeHtmlSafe(activeTea.polaroidCaption || "")}</div>
-      </div>
-      <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(activeTea.story || "")}</p>
-      <div class="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-black text-pink-800">
-        💌 ${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}的小紙條：${escapeHtmlSafe(activeTea.thankNote || "")}
-      </div>
-    </div>
-  ` : "";
+  let modalBodyHtml = "";
 
-  const sinkBondLeft = Math.max(0, 3 - (state.starSinkDaily.bondCount || 0));
-  const sinkEggLeft = Math.max(0, 2 - (state.starSinkDaily.eggCount || 0));
-
-  const teaCardsHtml = visibleTeas.map(t => {
-    const owned = collectedSet.has(t.id);
-    const canBuy = (state.stars || 0) >= t.cost;
-    return `
-      <div class="p-2.5 rounded-2xl border-2 ${owned ? "border-emerald-300 bg-emerald-50/50" : "border-pink-200 bg-white"} flex flex-col justify-between gap-2">
-        <div class="flex items-start gap-2">
-          <span class="text-2xl shrink-0">${t.teaIcon}</span>
-          <div class="min-w-0">
-            <div class="text-xs font-black text-stone-800 leading-snug">${escapeHtmlSafe(t.teaName)}</div>
-            <div class="text-xs font-bold ${owned ? "text-emerald-700" : "text-amber-700"}">${owned ? "✅ 已收藏物語" : `⭐ ${t.cost}`}</div>
+  if (activeTea) {
+    const teaIdx = visibleTeas.findIndex(t => t.id === activeTea.id) + 1;
+    const noStr = "No." + String(Math.max(1, teaIdx)).padStart(2, "0");
+    const stMeta = stampMetaMap[activeTea.hero] || stampMetaMap.purin;
+    modalBodyHtml = `
+      <div class="space-y-3 py-1">
+        <div class="relative mx-auto max-w-md pt-3">
+          <!-- Washi Tape -->
+          <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -rotate-2 z-20 w-24 h-5 rounded-sm border border-pink-200/80 shadow-2xs" style="background:repeating-linear-gradient(45deg, rgba(251,207,232,0.78), rgba(251,207,232,0.78) 6px, rgba(254,243,199,0.78) 6px, rgba(254,243,199,0.78) 12px);"></div>
+          <!-- Storybook Polaroid Frame -->
+          <div class="relative -rotate-[0.6deg] bg-white p-3 pb-4 rounded-2xl border-2 border-stone-200/90 shadow-md space-y-2.5">
+            <div class="relative aspect-[16/10] rounded-xl border border-pink-200/80 overflow-hidden flex items-end justify-center bg-amber-50">
+              <div class="absolute inset-0 opacity-30 bg-cover bg-center" style="background-image:url('./assets/stage_default.webp?v=3');filter:blur(1.5px);"></div>
+              <div class="absolute bottom-0 inset-x-0 h-[28%] border-t border-pink-200/70" style="background:repeating-linear-gradient(90deg, rgba(255,241,242,0.88), rgba(255,241,242,0.88) 14px, rgba(254,243,199,0.88) 14px, rgba(254,243,199,0.88) 28px);"></div>
+              <span class="absolute top-2.5 left-3 text-base opacity-80">✨</span>
+              <span class="absolute top-3 right-4 text-sm opacity-80">💗</span>
+              <div class="relative z-10 flex items-end justify-center gap-3 pb-2">
+                <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="h-24 w-24 sm:h-28 sm:w-28 object-contain drop-shadow-md" />
+                <div class="mb-1 px-2.5 py-1 rounded-2xl bg-white/90 border border-amber-200 shadow-xs text-3xl sm:text-4xl leading-none">${activeTea.teaIcon}</div>
+              </div>
+            </div>
+            <!-- Wide Bottom White Signature Area -->
+            <div class="relative pt-1 px-1 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-black text-stone-400 tracking-wider">${noStr}・${escapeHtmlSafe(activeTea.teaName)}</div>
+                <div class="text-xs sm:text-sm font-black text-pink-700 leading-snug">📷 ${escapeHtmlSafe(activeTea.polaroidCaption || "")}</div>
+              </div>
+              <div class="shrink-0 rotate-12 w-12 h-12 rounded-full border-2 border-double ${stMeta.cls} flex flex-col items-center justify-center leading-none shadow-2xs select-none">
+                <span class="text-sm">${stMeta.icon}</span>
+                <span class="text-[10px] font-black mt-0.5">${stMeta.txt}</span>
+              </div>
+            </div>
           </div>
         </div>
-        ${owned
-          ? `<button type="button" data-tea-read="${t.id}" class="tea-read-btn sanrio-btn w-full py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black">📖 回味拍立得</button>`
-          : `<button type="button" data-tea-host="${t.id}" ${canBuy ? "" : "disabled"} class="tea-host-btn sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canBuy ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">${canBuy ? `🍵 招待 (${t.cost}⭐)` : "⭐ 不足"}</button>`
-        }
+
+        <!-- Storybook Cream Note Area -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/75 border border-amber-200 border-l-4 border-l-pink-400 space-y-2.5">
+          <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(activeTea.story || "")}</p>
+          <div class="p-2.5 rounded-xl bg-white/90 border border-dashed border-pink-300 text-xs font-black text-pink-800 leading-relaxed">
+            💌 ${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}的小紙條：${escapeHtmlSafe(activeTea.thankNote || "")}
+          </div>
+        </div>
+
+        <button id="btn-tea-close-story" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-xs sm:text-sm font-black shadow-xs">
+          ← 回到下午茶菜單
+        </button>
       </div>
     `;
-  }).join("");
+  } else {
+    const purinCnt = visibleTeas.filter(t => t.hero === "purin" && collectedSet.has(t.id)).length;
+    const pochCnt = visibleTeas.filter(t => t.hero === "pochacco" && collectedSet.has(t.id)).length;
+    const cinnCnt = visibleTeas.filter(t => t.hero === "cinnamon" && collectedSet.has(t.id)).length;
 
-  showModal("🍵 特別下午茶與星光轉換", `
-    <div class="space-y-3">
-      ${polaroidHtml}
-      <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-xs sm:text-sm font-black text-amber-950">✨ 每日星光溫柔轉換（多餘星星的小去處）</div>
-          <span class="text-xs font-black text-amber-700">目前 ⭐ ${state.stars || 0}</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button id="btn-sink-bond" type="button" ${sinkBondLeft <= 0 || (state.stars || 0) < 100 ? "disabled" : ""} class="sanrio-btn py-2 px-2.5 rounded-xl text-xs font-black ${sinkBondLeft > 0 && (state.stars || 0) >= 100 ? "bg-pink-500 hover:bg-pink-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
-            💗 100⭐ 換 +5 星光友誼（今日剩 ${sinkBondLeft}/3）
-          </button>
-          <button id="btn-sink-egg" type="button" ${sinkEggLeft <= 0 || (state.stars || 0) < 150 ? "disabled" : ""} class="sanrio-btn py-2 px-2.5 rounded-xl text-xs font-black ${sinkEggLeft > 0 && (state.stars || 0) >= 150 ? "bg-emerald-500 hover:bg-emerald-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
-            🥚 150⭐ 換 +1 孵蛋進度（今日剩 ${sinkEggLeft}/2）
-          </button>
-        </div>
-      </div>
+    const tabDefs = [
+      { id: "purin", label: `🍮 布丁狗 ${purinCnt}/6` },
+      { id: "pochacco", label: `🐾 帕恰狗 ${pochCnt}/6` }
+    ];
+    if (hasCinn) tabDefs.push({ id: "cinnamon", label: `☁️ 大耳狗 ${cinnCnt}/6` });
+    tabDefs.push({ id: "sink", label: "✨ 星光轉換" });
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-xs sm:text-sm font-black text-pink-900">📖 下午茶拍立得物語集（已收藏 ${visibleTeas.filter(t => collectedSet.has(t.id)).length}/${visibleTeas.length}）</div>
-          ${!hasCinn ? `<span class="text-xs font-bold text-sky-700">🔒 第三位小夥伴解鎖後再多 6 篇</span>` : ""}
+    const tabsHtml = tabDefs.map(tb => {
+      const isAct = _teaActiveTab === tb.id;
+      const actCls = (tabThemeMap[tb.id] && tabThemeMap[tb.id].active) || "bg-pink-500 text-white border-pink-600";
+      return `<button type="button" data-tea-tab="${tb.id}" class="tea-tab-btn py-2 px-1.5 rounded-xl text-xs font-black border-2 transition-all whitespace-nowrap truncate ${isAct ? actCls + " shadow-xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${tb.label}</button>`;
+    }).join("");
+
+    let tabContentHtml = "";
+    if (_teaActiveTab === "sink") {
+      const sinkBondLeft = Math.max(0, 3 - (state.starSinkDaily.bondCount || 0));
+      const sinkEggLeft = Math.max(0, 2 - (state.starSinkDaily.eggCount || 0));
+      tabContentHtml = `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-xs font-bold text-stone-600">多餘星星的溫柔去處（每日定量，保持冒險節奏）</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black shrink-0">⭐ ${state.stars || 0}</span>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-white border-2 border-pink-200 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-black text-pink-900">💗 星光友誼 +5</div>
+              <div class="text-xs font-bold text-stone-500">今日剩 ${sinkBondLeft}/3 次</div>
+            </div>
+            <button id="btn-sink-bond" type="button" ${sinkBondLeft <= 0 || (state.stars || 0) < 100 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border ${sinkBondLeft > 0 && (state.stars || 0) >= 100 ? "bg-pink-50 hover:bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
+              ${sinkBondLeft <= 0 ? "今日已滿" : "⭐ 100 兌換"}
+            </button>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-white border-2 border-emerald-200 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-black text-emerald-900">🥚 孵蛋進度 +1</div>
+              <div class="text-xs font-bold text-stone-500">今日剩 ${sinkEggLeft}/2 次</div>
+            </div>
+            <button id="btn-sink-egg" type="button" ${sinkEggLeft <= 0 || (state.stars || 0) < 150 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border ${sinkEggLeft > 0 && (state.stars || 0) >= 150 ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-800" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
+              ${sinkEggLeft <= 0 ? "今日已滿" : "⭐ 150 兌換"}
+            </button>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">${teaCardsHtml}</div>
+      `;
+    } else {
+      const heroTeas = visibleTeas.filter(t => t.hero === _teaActiveTab);
+      const theme = tabThemeMap[_teaActiveTab] || tabThemeMap.purin;
+      const cardsHtml = heroTeas.map(t => {
+        const owned = collectedSet.has(t.id);
+        const canBuy = (state.stars || 0) >= t.cost;
+        return `
+          <div class="p-2.5 rounded-2xl border-2 ${owned ? "border-emerald-200 bg-emerald-50/40" : theme.card} flex flex-col justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl shrink-0">${t.teaIcon}</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug">${escapeHtmlSafe(t.teaName)}</div>
+                <div class="text-xs font-bold ${owned ? "text-emerald-700" : "text-stone-500"}">${owned ? "✅ 已收藏" : `${heroNameMap[t.hero] || ""}喜歡`}</div>
+              </div>
+            </div>
+            ${owned
+              ? `<button type="button" data-tea-read="${t.id}" class="tea-read-btn sanrio-btn w-full py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-xs font-black">📖 回味</button>`
+              : `<button type="button" data-tea-host="${t.id}" ${canBuy ? "" : "disabled"} class="tea-host-btn sanrio-btn w-full py-1.5 rounded-xl text-xs font-black border ${canBuy ? "bg-white hover:bg-amber-50 border-amber-300 text-amber-900 shadow-2xs" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">${canBuy ? `⭐ ${t.cost} 招待` : `需 ⭐ ${t.cost}`}</button>`
+            }
+          </div>
+        `;
+      }).join("");
+      tabContentHtml = `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <span class="text-xs font-bold text-stone-600">招待小夥伴吃點心，就能收藏拍立得與感謝小紙條！</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black shrink-0">⭐ ${state.stars || 0}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">${cardsHtml}</div>
+        </div>
+      `;
+    }
+
+    modalBodyHtml = `
+      <div class="space-y-3">
+        <div class="grid ${hasCinn ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"} gap-1.5">${tabsHtml}</div>
+        ${tabContentHtml}
       </div>
-    </div>
-  `, false, {
+    `;
+  }
+
+  showModal("🍵 特別下午茶館", modalBodyHtml, false, {
     closeLabel: fromCottage ? "← 小屋" : "關閉",
     onClose: () => {
       if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
       else closeModal(true);
     }
+  });
+
+  document.querySelectorAll(".tea-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      openAfternoonTeaModal(fromCottage, "", btn.getAttribute("data-tea-tab"));
+    });
   });
 
   const closeStoryBtn = document.getElementById("btn-tea-close-story");
@@ -4025,7 +4120,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
       if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
       saveState();
       renderHUD();
-      openAfternoonTeaModal(fromCottage, tid);
+      openAfternoonTeaModal(fromCottage, tid, tea.hero);
     });
   });
 
@@ -4039,7 +4134,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
       state.bondExp = (state.bondExp || 0) + 5;
       saveState();
       renderHUD();
-      openAfternoonTeaModal(fromCottage, selectedTeaId);
+      openAfternoonTeaModal(fromCottage, "", "sink");
     });
   }
 
@@ -4053,7 +4148,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "") {
       if (typeof addPetEggProgress === "function") addPetEggProgress(1);
       saveState();
       renderHUD();
-      openAfternoonTeaModal(fromCottage, selectedTeaId);
+      openAfternoonTeaModal(fromCottage, "", "sink");
     });
   }
 }
@@ -4506,7 +4601,7 @@ function openShopAndCottageModal() {
       </div>
 
       <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-rose-50 hover:from-amber-100 hover:to-rose-100 border-2 border-pink-200 flex items-center justify-between gap-2 shadow-2xs">
-        <span class="text-xs font-black text-pink-900">🍵 特別下午茶物語＆星光轉換</span>
+        <span class="text-xs font-black text-pink-900">🍵 特別下午茶館</span>
         <span class="text-xs font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
       </button>
 

@@ -28,13 +28,10 @@
   <!-- Top Navigation & Status Bar (3-Tier Mobile Game Header) -->
     <!-- Scrollable Top Brand & 2x2 Utility Bar (scrolls away cleanly when browsing map) -->
   <div id="top-brand-bar" class="bg-cover bg-top border-b border-pink-200/70" style="background-image:linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0.48)), url('./assets/header_bg.webp');">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 pt-2 pb-1.5 flex items-center justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <h1 id="main-app-title" class="text-[18px] sm:text-2xl font-black text-pink-600 leading-tight tracking-tight truncate">布丁狗＆帕恰狗的知識大冒險</h1>
-        <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/85 truncate mt-0.5">國・數・自・社・英 全科冒險</p>
-      </div>
-      <div class="flex flex-col items-end gap-1 shrink-0">
-        <div class="flex items-center gap-1">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 pt-2 pb-1.5 space-y-1">
+      <div class="flex items-center justify-between gap-2">
+        <h1 id="main-app-title" class="text-[15.5px] sm:text-2xl font-black text-pink-600 leading-tight tracking-tight truncate min-w-0">布丁狗＆帕恰狗的知識大冒險</h1>
+        <div class="flex items-center gap-1 shrink-0">
           <button id="btn-cloud-login" class="sanrio-btn h-7 px-2.5 rounded-full border-2 border-emerald-400 bg-emerald-50/95 hover:bg-emerald-100 text-emerald-900 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-1 max-w-[98px] truncate">
             ☁️ 雲端
           </button>
@@ -42,7 +39,10 @@
             🔊
           </button>
         </div>
-        <div class="flex items-center gap-1">
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <p id="header-grade-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800/90 truncate min-w-0">國・數・自・社・英</p>
+        <div class="flex items-center gap-1 shrink-0">
           <button id="btn-grade-switch" class="sanrio-btn h-7 px-2 rounded-full border-2 border-pink-300 bg-pink-100/95 hover:bg-pink-200 text-pink-900 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-0.5">🎓 三年級 ▾</button>
           <button id="btn-home-font" class="sanrio-btn h-7 px-2 rounded-full border-2 border-amber-300 bg-amber-50/95 hover:bg-amber-100 text-amber-900 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-0.5" title="全站護眼字體大小切換">🔤 標準</button>
           <button id="btn-home-parent" class="sanrio-btn h-7 px-2 rounded-full border border-stone-300/90 bg-white/85 hover:bg-indigo-50 text-stone-600 text-[11px] font-black whitespace-nowrap shadow-xs flex items-center gap-0.5" title="家長管理中心">⚙️ 家長</button>
@@ -255,13 +255,13 @@
           <div id="map-nodes-layer" class="absolute inset-0"></div>
         </div>
 
-        <!-- Daily Lucky 2x Stages (Compact strip tucked right below map) -->
-        <div id="daily-lucky-bar" class="mt-2.5 p-2 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-pink-50 border border-rose-200 space-y-1.5">
-          <div class="flex items-center justify-between gap-2 px-1">
-            <span class="text-xs sm:text-sm font-black text-rose-700">🎰 今日幸運 2 倍轉轉樂</span>
-            <button id="btn-spin-daily-slot" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full text-[11px] font-black shadow-xs"></button>
+        <!-- Daily Lucky Double Companion Board -->
+        <div id="daily-lucky-bar" class="mt-2.5 p-2.5 rounded-2xl bg-gradient-to-br from-amber-50/90 via-pink-50/80 to-sky-50/80 border-2 border-pink-200 space-y-2">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <span class="text-xs sm:text-sm font-black text-pink-800">🐾 今日幸運雙倍推薦</span>
+            <button id="btn-spin-daily-slot" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full text-xs font-black shadow-xs"></button>
           </div>
-          <div id="daily-lucky-buttons" class="relative w-full mx-auto overflow-hidden rounded-xl" style="aspect-ratio:960/460;background-image:url('./assets/lucky_slot_machine.webp');background-size:100% 100%;"></div>
+          <div id="daily-lucky-buttons" class="space-y-1.5"></div>
         </div>
 
         <div id="gentle-subject-invite-bar" class="hidden mt-2.5"></div>
@@ -523,14 +523,14 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.20.0"></script>
-  <script src="./game_core.js?v=6.20.0"></script>
-  <script src="./game_cottage.js?v=6.20.0"></script>
-  <script src="./game_party.js?v=6.20.0"></script>
-  <script src="./game_study.js?v=6.20.0"></script>
-  <script src="./game_systems.js?v=6.20.0"></script>
+  <script src="./game_data.js?v=6.20.1"></script>
+  <script src="./game_core.js?v=6.20.1"></script>
+  <script src="./game_cottage.js?v=6.20.1"></script>
+  <script src="./game_party.js?v=6.20.1"></script>
+  <script src="./game_study.js?v=6.20.1"></script>
+  <script src="./game_systems.js?v=6.20.1"></script>
 
-  <script src="./english_arcade.js?v=6.20.0">
+  <script src="./english_arcade.js?v=6.20.1">
   </script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity">⬆️</button>
 </body>
