@@ -6162,13 +6162,14 @@ function markCompanionQuestDone(type, subject = "", stageId = "") {
   const qStageId = String(stageId || "").trim();
   let updated = 0;
   state.mailbox.forEach(m => {
-    if (!m || m.claimed || m.dismissed || m.category !== "quest" || m.questDone) return;
+    if (!m || m.claimed || m.category !== "quest" || m.questDone) return;
     if (m.questType !== qType) return;
     if (qType === "exam") {
       if (m.questSubject && qSubj && m.questSubject !== qSubj) return;
       if (m.questStageId && qStageId !== m.questStageId) return;
     }
     m.questDone = true;
+    m.dismissed = false;
     updated += 1;
   });
   if (updated > 0) {
@@ -6453,7 +6454,9 @@ function openSendFriendMailModal(opts = {}) {
 function openMailboxModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
-  const list = ensureMailbox().filter(m => !(m.dismissed && !m.claimed));
+  const allMailbox = ensureMailbox();
+  const list = allMailbox.filter(m => !(m.dismissed && !m.claimed));
+  const dismissedQuests = allMailbox.filter(m => m && m.dismissed && !m.claimed && m.category === "quest");
   const unreadCnt = list.filter(m => !m.claimed && !m.dismissed).length;
   const claimableCnt = list.filter(m => !m.claimed && !m.dismissed && !(m.category === "quest" && !m.questDone)).length;
   const pinnedCnt = list.filter(m => m.pinned).length;
@@ -6483,6 +6486,14 @@ function openMailboxModal(opts = {}) {
         <button id="btn-mail-copy-addr" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-[11px] font-black">📋 複製</button>
         <button id="btn-mail-regen-addr" type="button" title="更換新地址（防打擾）" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 text-[11px] font-black">🔄 換號</button>
         <button id="btn-mail-compose" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs">✏️ 寫信</button>
+      </div>
+      <div id="mail-regen-confirm-box" class="hidden w-full mt-1 p-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-2">
+        <div class="text-xs font-black text-amber-950">⚠️ 確定要更換 6 碼郵遞地址嗎？</div>
+        <div class="text-xs font-bold text-stone-600">換號後目前的地址（${myAddrFmt}）會立刻失效，親友需要輸入新號碼才能寄信給你喔！</div>
+        <div class="flex items-center justify-end gap-2">
+          <button id="btn-mail-regen-cancel" type="button" class="sanrio-btn px-3 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 text-xs font-black">先不要</button>
+          <button id="btn-mail-regen-confirm" type="button" class="sanrio-btn px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-black">確認換新號碼</button>
+        </div>
       </div>
     </div>
   ` : (state && state.friendMailEnabled === false ? `
@@ -6571,6 +6582,26 @@ function openMailboxModal(opts = {}) {
       <div id="mailbox-toast" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black text-center"></div>
       <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
         ${cardsHtml}
+        ${dismissedQuests.length > 0 ? `
+          <details class="p-2.5 rounded-2xl bg-stone-50 border border-dashed border-stone-300">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-stone-600">
+              <span>📁 已先收好的小夥伴邀約（${dismissedQuests.length} 張・不顯示紅點）</span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-xs">展開 ▾</span>
+            </summary>
+            <div class="space-y-2 pt-2 mt-2 border-t border-stone-200">
+              ${dismissedQuests.map(dm => `
+                <div class="p-2.5 rounded-xl bg-white border border-amber-200 space-y-1.5">
+                  <div class="text-xs font-black text-indigo-950">${escapeHtmlSafe(dm.title)}</div>
+                  <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(dm.sender)}：${escapeHtmlSafe(dm.body)}</div>
+                  <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                    <button type="button" data-mail-restore="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-stone-700 text-xs font-black">📌 放回信箱</button>
+                    <button type="button" data-mail-quest-go="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-2xs">✨ 陪小夥伴出發！</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+        ` : ""}
       </div>
     </div>
   `, false, {
@@ -6614,8 +6645,23 @@ function openMailboxModal(opts = {}) {
     });
   }
   const regenBtn = document.getElementById("btn-mail-regen-addr");
-  if (regenBtn) {
+  const regenBox = document.getElementById("mail-regen-confirm-box");
+  if (regenBtn && regenBox) {
     regenBtn.addEventListener("click", () => {
+      SFX.click();
+      regenBox.classList.toggle("hidden");
+    });
+  }
+  const regenCancel = document.getElementById("btn-mail-regen-cancel");
+  if (regenCancel && regenBox) {
+    regenCancel.addEventListener("click", () => {
+      SFX.click();
+      regenBox.classList.add("hidden");
+    });
+  }
+  const regenConfirm = document.getElementById("btn-mail-regen-confirm");
+  if (regenConfirm) {
+    regenConfirm.addEventListener("click", () => {
       SFX.click();
       const nw = formatMailAddr(regenerateMailAddr());
       openMailboxModal({ fromCottage, _skipSync: true });
@@ -6665,17 +6711,32 @@ function openMailboxModal(opts = {}) {
     });
   });
 
+  document.querySelectorAll("[data-mail-restore]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const mid = btn.getAttribute("data-mail-restore");
+      const target = (state.mailbox || []).find(x => x && x.id === mid);
+      if (target) {
+        target.dismissed = false;
+        saveState();
+        if (typeof renderHUD === "function") renderHUD();
+      }
+      openMailboxModal({ fromCottage, _skipSync: true });
+    });
+  });
+
   document.querySelectorAll("[data-mail-quest-go]").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
       const mid = btn.getAttribute("data-mail-quest-go");
-      const item = list.find(x => x && x.id === mid);
+      const item = allMailbox.find(x => x && x.id === mid);
       if (!item) return;
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
       if (item.questType === "exam") {
-        if (item.questStageId && typeof STAGES !== "undefined" && typeof startBattle === "function") {
-          const stObj = STAGES.find(s => s && s.id === item.questStageId);
-          if (stObj) { closeModal(true); startBattle(stObj); return; }
+        if (item.questStageId && typeof startStage === "function") {
+          closeModal(true);
+          startStage(item.questStageId);
+          return;
         }
         if (typeof openStarlightExamModal === "function") openStarlightExamModal(item.questSubject || null);
       } else {

@@ -9563,7 +9563,8 @@ function openParentCenterModal(activeTab = "weekly", opts = null) {
       </div>
     ` : `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🌟 目前重溫題庫清得很乾淨，沒有明顯卡關單元！</div>`;
 
-    const subjStages = STAGES.filter(s => s && s.subject === _pcQuestSubj);
+    const subjStages = STAGES.filter(s => s && s.subject === _pcQuestSubj && (typeof isStageUnlocked !== "function" || isStageUnlocked(s)));
+    if (_pcQuestStageId && !subjStages.some(s => s.id === _pcQuestStageId)) _pcQuestStageId = "";
     const stageOptionsHtml = subjStages.map(s => `<option value="${escapeHtmlSafe(s.id)}" ${_pcQuestStageId === s.id ? "selected" : ""}>${escapeHtmlSafe(s.short || s.name || s.id)}</option>`).join("");
 
     const questControlsHtml = questQuotaLeft <= 0 ? `
