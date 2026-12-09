@@ -3700,7 +3700,36 @@ async function openTaiwanFoodFromCottage() {
   openTaiwanFoodModal(startId, "all");
 }
 
+// v6.19.0: 六冊主題圖鑑與 12 款小遊戲維持 0⭐/0EXP 零通膨，每日首次翻閱或遊玩跳小夥伴誇誇氣泡 +1 星光友誼
+function grantPokedexDailyPraise(actionLabel = "翻閱圖鑑") {
+  if (!state || typeof getTodayStr !== "function") return false;
+  const today = getTodayStr();
+  if (state.pokedexDailyPraiseDate === today) return false;
+  state.pokedexDailyPraiseDate = today;
+  state.bondExp = (state.bondExp || 0) + 1;
+  if (typeof saveState === "function") saveState();
+  if (typeof renderHUD === "function") renderHUD();
+  const activeHeroId = (state.hero === "cinnamon" && !state.cinnamonUnlocked) ? "purin" : (state.hero || "purin");
+  const buddyPrefix = activeHeroId === "pochacco" ? "🐾 帕恰狗" : (activeHeroId === "cinnamon" ? "☁️ 大耳狗" : "🍮 布丁狗");
+  const lines = [
+    `${buddyPrefix}：「好喜歡陪你安靜${actionLabel}、一起認識世界！送你 +1 星光友誼 ✨」`,
+    `${buddyPrefix}：「哇～你觀察得好仔細喔！今天的第一份圖鑑探索，+1 星光友誼送給你 💖」`
+  ];
+  const msg = lines[Math.floor(Math.random() * lines.length)];
+  const old = document.getElementById("pokedex-daily-praise-toast");
+  if (old) old.remove();
+  const toast = document.createElement("div");
+  toast.id = "pokedex-daily-praise-toast";
+  toast.className = "fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] max-w-[92vw] sm:max-w-md px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-300 shadow-lg text-xs sm:text-sm font-black text-pink-900 text-center pointer-events-none transition-opacity duration-500";
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = "0"; }, 3600);
+  setTimeout(() => { if (toast.parentNode) toast.remove(); }, 4200);
+  return true;
+}
+
 function openTaiwanFoodModal(foodId, filterCat = "all", onUpdated = null) {
+  grantPokedexDailyPraise("探索台灣美食圖鑑");
   const allFoods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
   if (!allFoods.length) return;
   const pass = ensureTwFoodPassport();
@@ -3991,6 +4020,7 @@ function openTaiwanFoodModal(foodId, filterCat = "all", onUpdated = null) {
 }
 
 function openNightMarketOrderGame() {
+  grantPokedexDailyPraise("玩夜市小店長");
   const allFoods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
   if (allFoods.length < 4) return;
   const pass = ensureTwFoodPassport();
@@ -8791,9 +8821,19 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
     let gotDailyBonus = false;
     if (state.daily && state.daily.memoryAlarmRewardDate !== today && qState.correct > 0) {
       state.daily.memoryAlarmRewardDate = today;
-      state.stars = (state.stars || 0) + 20;
-      if (typeof grantExp === "function") grantExp(25);
+      state.stars = (state.stars || 0) + 28;
+      if (typeof grantExp === "function") grantExp(35);
       gotDailyBonus = true;
+    }
+    let _maGentleRes = null;
+    const _maSubjs = [...new Set((qState.list || []).map(x => x && x.subject).filter(Boolean))];
+    if (qState.correct > 0) {
+      for (const s of _maSubjs) {
+        if (!_maGentleRes && typeof claimGentleSubjectInviteBonus === "function") {
+          _maGentleRes = claimGentleSubjectInviteBonus(s);
+        }
+        if (typeof recordRecentSubjectPlay === "function") recordRecentSubjectPlay(s, 1);
+      }
     }
     if (typeof recordSpecialPlayProgress === "function") {
       recordSpecialPlayProgress("memory_alarm", qState.correct);
@@ -8826,8 +8866,9 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
           </div>
         </div>
         ${gotDailyBonus
-          ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-xs font-black text-amber-950">🎁 今日記憶小鬧鐘首輪獎勵：+20 ⭐・+25 EXP！</div>`
+          ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-xs font-black text-amber-950">🎁 今日記憶小鬧鐘首輪獎勵：+28 ⭐・+35 EXP！</div>`
           : `<div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-bold text-purple-800">小鬧鐘已幫你排好下次複習時間，每天一點點最輕鬆！</div>`}
+        ${_maGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_maGentleRes.text}</div>` : ""}
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button id="ma-fin-alarm" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white text-xs sm:text-sm font-black">⏰ 回記憶小鬧鐘</button>
           <button id="ma-fin-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
@@ -9239,9 +9280,14 @@ function runStarlightExam(config) {
     let gotDailyBonus = false;
     if (!ex.isRetry && state.daily && state.daily.starlightExamRewardDate !== today) {
       state.daily.starlightExamRewardDate = today;
-      state.stars = (state.stars || 0) + 30;
-      if (typeof grantExp === "function") grantExp(40);
+      state.stars = (state.stars || 0) + 38;
+      if (typeof grantExp === "function") grantExp(50);
       gotDailyBonus = true;
+    }
+    let _exGentleRes = null;
+    if (total > 0 && ex.subj) {
+      if (typeof claimGentleSubjectInviteBonus === "function") _exGentleRes = claimGentleSubjectInviteBonus(ex.subj);
+      if (typeof recordRecentSubjectPlay === "function") recordRecentSubjectPlay(ex.subj, 1);
     }
     if (typeof recordSpecialPlayProgress === "function") {
       recordSpecialPlayProgress("starlight_exam", ex.correct);
@@ -9291,7 +9337,8 @@ function runStarlightExam(config) {
 
         <div class="p-2.5 rounded-2xl bg-white border-2 border-pink-200 text-xs font-bold text-stone-700 leading-relaxed">${_v69HeroText(cheerMsg)}</div>
 
-        ${gotDailyBonus ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-950 text-center">🎁 今日首次挑戰獎勵入袋：+30 ⭐・+40 EXP！</div>` : ""}
+        ${gotDailyBonus ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-950 text-center">🎁 今日首次挑戰獎勵入袋：+38 ⭐・+50 EXP！</div>` : ""}
+        ${_exGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800 text-center">${_exGentleRes.text}</div>` : ""}
 
         <div class="p-3 rounded-2xl bg-white border-2 border-amber-200 space-y-2">
           <div class="text-xs font-black text-amber-900">📈 各單元正確率診斷</div>
@@ -10669,6 +10716,7 @@ async function openThemePokedexHubModal(opts = {}) {
   });
 }
 function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null) {
+  grantPokedexDailyPraise("探索服飾圖鑑");
   const allCos = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
   if (!allCos.length) return;
   const pass = ensureCostumePassport();
@@ -10913,6 +10961,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
 }
 
 function openCostumeStylistGame(onDone = null) {
+  grantPokedexDailyPraise("玩穿搭小達人");
   const allCos = Array.isArray(window.SANRIO_COSTUMES_POKEDEX) ? window.SANRIO_COSTUMES_POKEDEX : [];
   if (allCos.length < 4) return;
   const oldOv = document.getElementById("costume-stylist-overlay");
@@ -11111,6 +11160,7 @@ function applyPlantTtsFix(text) {
 // 玩法 2：植物詳情卡（一秒感官微互動 ＋ 雙胞胎比一比 ＋ 連點彩蛋）
 // ----------------------------------------------------------------------------
 function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
+  grantPokedexDailyPraise("探索植物圖鑑");
   const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   if (!allPlt.length) return;
   const pass = ensurePlantPassport();
@@ -11434,6 +11484,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
 // 玩法 4：🪴 花坊小店長＋佈置小櫥窗（非測驗、無分數、季節窗景＋溫柔休息）
 // ----------------------------------------------------------------------------
 function openPlantFloristGame(onDone = null) {
+  grantPokedexDailyPraise("玩小花藝師");
   const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   if (allPlt.length < 4) return;
   const oldOv = document.getElementById("plant-florist-overlay");
@@ -12180,6 +12231,7 @@ function getAnimalHabitatMeta(habId) {
 }
 
 function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
+  grantPokedexDailyPraise("探索動物圖鑑");
   const allAni = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
   if (!allAni.length) return;
   const pass = ensureAnimalPassport();
@@ -12880,6 +12932,7 @@ function buildGradedDetectiveChoices(allItems, target, groupKey, extraMatchFn) {
 
 // 玩法 4：🔍 保育小偵探：誰來過花園？（橫幅三站搜證小徑＋全身隊長拿放大鏡＋頁籤顯眼線索＋分齡 4/6 隻同棲地干擾＋刪去法）
 function openAnimalDetectiveGame(onBack = null) {
+  grantPokedexDailyPraise("玩保育小偵探");
   const allAni = Array.isArray(window.SANRIO_ANIMALS_POKEDEX) ? window.SANRIO_ANIMALS_POKEDEX : [];
   if (allAni.length < 6) return;
   const pass = ensureAnimalPassport();
@@ -13278,6 +13331,7 @@ function renderSkyTierIconHtml(tierId, sizeCls = "w-9 h-9") {
 // 1. 第 5 冊卡片詳情視窗（含 5 階空間條、全段點選式朗讀、🎤 小老師翻轉卡）
 // =========================================================================
 function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
+  grantPokedexDailyPraise("探索星空氣象圖鑑");
   const allSkies = Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : [];
   if (!allSkies.length) return;
   const pass = ensureSkyPassport();
@@ -13794,6 +13848,7 @@ function openSkyWeatherAnchorGame(onDone) {
 // 3. 小遊戲 B｜🔭 星空望遠鏡：3 段調焦找神秘天體（零扣分＋自動日夜目鏡）
 // =========================================================================
 function openSkyTelescopeGame(onDone) {
+  grantPokedexDailyPraise("玩星空望遠鏡");
   const allSkies = (Array.isArray(window.SANRIO_SKY_POKEDEX) ? window.SANRIO_SKY_POKEDEX : []).filter(x => x.inTelescope !== false);
   if (allSkies.length < 6) return;
 
@@ -14381,6 +14436,7 @@ function getLandmarksMilestoneInfo(seenCount) {
 }
 
 function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
+  grantPokedexDailyPraise("探索台灣地標圖鑑");
   const all = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
   if (!all.length) return;
   const pass = ensureLandmarksPassport();
@@ -14807,6 +14863,7 @@ function openLandmarksMonopolyGame(onDone) {
 // Game B: 🗺️ 環島小導遊（16:9 海岸導遊橫幅＋3 漸進線索＋分齡 4/6 卡＋零懲罰排除）
 // =========================================================================
 function openLandmarksGuideGame(onDone) {
+  grantPokedexDailyPraise("玩環島小導遊");
   const all = Array.isArray(window.SANRIO_LANDMARKS_POKEDEX) ? window.SANRIO_LANDMARKS_POKEDEX : [];
   if (all.length < 4) return;
   const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
@@ -14925,7 +14982,7 @@ function openLandmarksGuideGame(onDone) {
                 <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" />
               </div>
               <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1">${escapeHtmlSafe(c.zh)}</div>
-              <div class="text-[9.5px] font-bold text-stone-500 leading-tight">${escapeHtmlSafe(c.locationShort)}</div>
+              ${solved ? `<div class="text-[9.5px] font-bold text-stone-500 leading-tight">${escapeHtmlSafe(c.locationShort)}</div>` : ""}
             </button>`;
           }).join("")}
         </div>

@@ -1870,7 +1870,12 @@ const defaultState = {
   twFoodPassport: { eaten: [], want: [] },
   landmarksPassport: { seen: [], wish: [], secretClicks: [], badges: [] },
   towerSavedRun: null,
-  heroWeaponMode: { purin: "held", pochacco: "held", cinnamon: "held" }
+  heroWeaponMode: { purin: "held", pochacco: "held", cinnamon: "held" },
+  // v6.19.0: 近 7 天科目紀錄、溫柔邀請加碼日、圖鑑每日誇誇日、滿等寵物陪伴足跡
+  recentSubjLog: {},
+  gentleInviteBonusDate: "",
+  pokedexDailyPraiseDate: "",
+  maxPetFootprints: {}
 };
 
 // --- BOND_LEVELS ---

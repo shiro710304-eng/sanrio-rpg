@@ -1677,6 +1677,13 @@ function finishCoopGame(outcome = "") {
   const coopExp = grantExp(actualExp);
   state.bondExp = (state.bondExp || 0) + actualBond;
   state.coopPlays = (state.coopPlays || 0) + 1;
+  let _localGentleRes = null;
+  if (totalLocalHits > 0 && st.subj && typeof claimGentleSubjectInviteBonus === "function") {
+    _localGentleRes = claimGentleSubjectInviteBonus(st.subj);
+  }
+  if (totalLocalHits > 0 && st.subj && typeof recordRecentSubjectPlay === "function") {
+    recordRecentSubjectPlay(st.subj, 1);
+  }
   saveState();
   renderHUD();
 
@@ -1686,8 +1693,9 @@ function finishCoopGame(outcome = "") {
       <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(st.p1Name)}：${st.p1} 題 ｜ 🐾 ${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</p>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
         獲得 +${rew.stars} ⭐ ｜ +${actualExp} EXP ｜ +${actualBond} 星光友誼
-        ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整 EXP、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
+      ${_localGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_localGentleRes.text}</div>` : ""}
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
       ${buildWrongReviewHtml(st.wrongList)}
       <div class="space-y-2 pt-1">
@@ -3452,6 +3460,14 @@ function finishOnlineMatch(reason = "") {
   const actualBond = effectivePlay ? 5 : 1;
   state.bondExp = (state.bondExp || 0) + actualBond;
   state.coopPlays = (state.coopPlays || 0) + 1;
+  const _olSubj = (snap.mode === "spell_pk") ? "英文" : (snap.subject || "");
+  let _olGentleRes = null;
+  if (effectivePlay && _olSubj && typeof claimGentleSubjectInviteBonus === "function") {
+    _olGentleRes = claimGentleSubjectInviteBonus(_olSubj);
+  }
+  if (effectivePlay && _olSubj && typeof recordRecentSubjectPlay === "function") {
+    recordRecentSubjectPlay(_olSubj, 1);
+  }
   saveState();
   renderHUD();
 
@@ -3473,8 +3489,9 @@ function finishOnlineMatch(reason = "") {
       <div id="ol-rest-notice-banner" class="${snap.restNotice ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(snap.restNotice || '')}</div>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
         獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${actualBond} 星光友誼
-        ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整 EXP、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
+      ${_olGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_olGentleRes.text}</div>` : ""}
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
       ${buildWrongReviewHtml(wrongs)}
       ${buildMiniChatBoxHtml()}

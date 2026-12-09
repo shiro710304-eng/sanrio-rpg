@@ -922,7 +922,7 @@ function openStarHubModal() {
   } else {
     const hasCinnTr = !!state.cinnamonUnlocked;
     const studyCosts = [150, 350, 700, 1200, 1800];
-    const combatCosts = [500, 1000, 2000, 3500, 5000];
+    const combatCosts = [500, 1000, 2000, 2800, 4000];
     const purifyThresholds = [3, 10, 20, 35, 55];
     const hintThresholds = [2, 8, 18, 32, 50];
     const purifyPts = (state.purifyTotalCount || 0) + (state.perfectClearTotal || 0) * 2;
@@ -1586,6 +1586,80 @@ function ensureDaily() {
   }
 }
 
+// v6.19.0: 過去 7 天少去科目溫柔邀請系統（零欠債、跨入口共享每日上限 1 次）
+const GENTLE_SUBJECTS_LIST = ["國語", "數學", "自然", "社會", "英文"];
+
+function _getPastLocalDateStrs(days = 7) {
+  const out = [];
+  const now = new Date();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  }
+  return out;
+}
+
+function recordRecentSubjectPlay(subj, count = 1) {
+  if (!state || !GENTLE_SUBJECTS_LIST.includes(subj)) return;
+  if (!state.recentSubjLog || typeof state.recentSubjLog !== "object") state.recentSubjLog = {};
+  const today = getTodayStr();
+  if (!state.recentSubjLog[today] || typeof state.recentSubjLog[today] !== "object") {
+    state.recentSubjLog[today] = {};
+  }
+  state.recentSubjLog[today][subj] = (Number(state.recentSubjLog[today][subj]) || 0) + Math.max(1, Number(count) || 1);
+  // 僅保留近 14 天，維持存檔輕量
+  const keepSet = new Set(_getPastLocalDateStrs(14));
+  Object.keys(state.recentSubjLog).forEach(k => {
+    if (!keepSet.has(k)) delete state.recentSubjLog[k];
+  });
+}
+
+function getLeastPlayedSubjects7d() {
+  if (!state) return [];
+  const log = (state.recentSubjLog && typeof state.recentSubjLog === "object") ? state.recentSubjLog : {};
+  const dates7 = _getPastLocalDateStrs(7);
+  const totals = { "國語": 0, "數學": 0, "自然": 0, "社會": 0, "英文": 0 };
+  let sumAll = 0;
+  dates7.forEach(ds => {
+    const dayObj = log[ds];
+    if (!dayObj || typeof dayObj !== "object") return;
+    GENTLE_SUBJECTS_LIST.forEach(s => {
+      const v = Number(dayObj[s]) || 0;
+      if (v > 0) { totals[s] += v; sumAll += v; }
+    });
+  });
+  // 當週完全未上線則不留上週欠債，維持輕鬆零壓力
+  if (sumAll <= 0) return [];
+  const vals = GENTLE_SUBJECTS_LIST.map(s => totals[s]);
+  const maxVal = Math.max(...vals);
+  const minVal = Math.min(...vals);
+  if (minVal === maxVal) return [];
+  // 依近 7 天次數由少到多排序（同分時優先讓英文有機會在溫柔邀請名單中曝光）
+  const tieOrder = { "英文": 0, "自然": 1, "社會": 2, "數學": 3, "國語": 4 };
+  const sorted = GENTLE_SUBJECTS_LIST.slice().sort((a, b) => {
+    if (totals[a] !== totals[b]) return totals[a] - totals[b];
+    return (tieOrder[a] ?? 9) - (tieOrder[b] ?? 9);
+  });
+  return sorted.filter(s => totals[s] < maxVal).slice(0, 2);
+}
+
+function claimGentleSubjectInviteBonus(subj) {
+  if (!state || !GENTLE_SUBJECTS_LIST.includes(subj)) return null;
+  const today = getTodayStr();
+  if (state.gentleInviteBonusDate === today) return null;
+  const least = getLeastPlayedSubjects7d();
+  if (!least.includes(subj)) return null;
+  state.gentleInviteBonusDate = today;
+  state.stars = (state.stars || 0) + 15;
+  if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+  return {
+    subj,
+    stars: 15,
+    egg: 1,
+    text: `🌱 完成小夥伴「${subj}」溫柔散步邀請：額外 +15 ⭐・+1 🥚！`
+  };
+}
+
 function markDailyAction(type, n = 1) {
   ensureDaily();
   const today = getTodayStr();
@@ -1645,6 +1719,7 @@ function syncDailyProgress(isCorrect, isCombo3, isClear = false, meta = null) {
       if (meta.subject && ["國語","數學","自然","社會","英文"].includes(meta.subject)) {
         state.daily.subjectClears[meta.subject] = (state.daily.subjectClears[meta.subject] || 0) + 1;
         if (!state.weekly.subjects.includes(meta.subject)) state.weekly.subjects.push(meta.subject);
+        recordRecentSubjectPlay(meta.subject, 1);
       }
       if (meta.isPerfect) {
         state.daily.perfectClearsToday += 1;

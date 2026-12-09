@@ -1171,7 +1171,7 @@ function loadCostumePokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/costumes_pokedex.js?v=6.18.4";
+      const base = "./banks/costumes_pokedex.js?v=6.19.0";
       s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_COSTUMES_POKEDEX)) resolve(window.SANRIO_COSTUMES_POKEDEX);
@@ -1195,7 +1195,7 @@ function loadPlantPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/plants_pokedex.js?v=6.18.4";
+      const base = "./banks/plants_pokedex.js?v=6.19.0";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_PLANTS_POKEDEX)) resolve(window.SANRIO_PLANTS_POKEDEX);
@@ -1219,7 +1219,7 @@ function loadAnimalPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/animals_pokedex.js?v=6.16.8";
+      const base = "./banks/animals_pokedex.js?v=6.19.0";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_ANIMALS_POKEDEX)) resolve(window.SANRIO_ANIMALS_POKEDEX);
@@ -1243,7 +1243,7 @@ function loadSkyPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/sky_pokedex.js?v=6.16.8";
+      const base = "./banks/sky_pokedex.js?v=6.19.0";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_SKY_POKEDEX)) resolve(window.SANRIO_SKY_POKEDEX);
@@ -1268,7 +1268,7 @@ function loadLandmarksPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/landmarks_pokedex.js?v=6.18.2";
+      const base = "./banks/landmarks_pokedex.js?v=6.19.0";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_LANDMARKS_POKEDEX)) resolve(window.SANRIO_LANDMARKS_POKEDEX);
@@ -4017,7 +4017,7 @@ function openPetEggModal() {
           <div class="flex flex-col gap-1 shrink-0">
             <button data-toggle-minipet="${p.id}" class="toggle-minipet-btn sanrio-btn px-2.5 py-1 rounded-xl text-[11px] font-black whitespace-nowrap ${isActive ? "bg-pink-500 text-white" : "bg-stone-100 hover:bg-pink-100 text-stone-700 border border-stone-300"}">${isActive ? "🏠 陪伴中" : "放進小屋"}</button>
             <button data-rename-minipet="${p.id}" class="rename-minipet-btn sanrio-btn px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap ${isFreeRename ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300" : "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300"}">${isFreeRename ? "✏️ 免費命名" : `✏️ 改名 ${PET_RENAME_COST}⭐`}</button>
-            ${lv < 5 ? `<button data-feed-minipet="${p.id}" class="feed-minipet-btn sanrio-btn px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300">🍓 餵點心 ${PET_SNACK_COST}⭐ (${feedCnt}/${PET_SNACKS_PER_LV})</button>` : `<span class="text-center text-[10px] font-black text-amber-600">👑 已滿等</span>`}
+            ${lv < 5 ? `<button data-feed-minipet="${p.id}" class="feed-minipet-btn sanrio-btn px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300">🍓 餵點心 ${PET_SNACK_COST}⭐ (${feedCnt}/${PET_SNACKS_PER_LV})</button>` : `<span class="text-center text-[10px] font-black text-amber-600">👑 已滿等${(state.maxPetFootprints && state.maxPetFootprints[p.id]) ? `・🐾陪伴×${state.maxPetFootprints[p.id]}` : ""}</span>`}
           </div>`;
         })() : ""}
       </div>
@@ -4091,9 +4091,22 @@ function openPetEggModal() {
       const newLv = Math.min(5, prevLv + 1);
       state.ownedMiniPets[pet.id] = newLv;
       let overflowItemLabel = "";
+      let overflowFootprintCnt = 0;
+      let overflowQuote = "";
       if (isOverflowMax) {
         state.stars = (state.stars || 0) + 800;
         if (typeof grantRandomBattleItem === "function") overflowItemLabel = grantRandomBattleItem().label;
+        if (!state.maxPetFootprints || typeof state.maxPetFootprints !== "object") state.maxPetFootprints = {};
+        state.maxPetFootprints[pet.id] = (state.maxPetFootprints[pet.id] || 0) + 1;
+        overflowFootprintCnt = state.maxPetFootprints[pet.id];
+        const petDisp = getMiniPetDisplayName(pet);
+        const maxQuotes = [
+          `「雖然我已經滿等了，還是最喜歡陪你每天一起散步冒險喔！」`,
+          `「我把沿路撿到的閃亮小星星都打包成驚喜禮物送給你啦 ✨」`,
+          `「這是我們第 ${overflowFootprintCnt} 次滿等驚喜小蛋紀念！以後也一直在一起吧 🐾」`,
+          `「散步的時候想到你，特地帶了小點心和滿滿元氣回來喔！」`
+        ];
+        overflowQuote = `${pet.icon} ${petDisp}：${maxQuotes[(overflowFootprintCnt - 1) % maxQuotes.length]}`;
       }
       if (state.activeMiniPets.length < getMaxActiveMiniPets() && !state.activeMiniPets.includes(pet.id)) {
         state.activeMiniPets.push(pet.id);
@@ -4111,8 +4124,9 @@ function openPetEggModal() {
           </div>
           <div class="text-lg font-black text-pink-700">${pet.icon} ${getMiniPetDisplayName(pet)}（${pet.rarity}）</div>
           <div class="text-xs sm:text-sm font-black ${prevLv > 0 ? "text-amber-700" : "text-emerald-700"}">
-            ${isOverflowMax ? `👑 已滿等 Lv.5！自動轉換成 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `✨ 閃耀升級！成長為 Lv.${newLv} 星光小跟班！` : "🌟 新夥伴加入！已自動幫你放進冒險小屋一起散步！")}
+            ${isOverflowMax ? `👑 已滿等 Lv.5・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `✨ 閃耀升級！成長為 Lv.${newLv} 星光小跟班！` : "🌟 新夥伴加入！已自動幫你放進冒險小屋一起散步！")}
           </div>
+          ${isOverflowMax ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-xs font-bold text-pink-900 space-y-1"><div>${overflowQuote}</div><div class="text-[11px] font-black text-amber-800">🐾 滿等陪伴足跡：累計第 ${overflowFootprintCnt} 次驚喜相遇</div></div>` : ""}
           <p class="text-xs font-bold text-stone-600">${pet.desc}</p>
           ${prevLv === 0 ? `<button id="hatch-rename-now" class="sanrio-btn w-full py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm shadow-sm">✏️ 幫新夥伴取個名字（首次免費！）</button>` : ""}
           <div class="grid grid-cols-2 gap-2 pt-1">
@@ -5673,7 +5687,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.18.6";
+const APP_VERSION = "v6.19.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

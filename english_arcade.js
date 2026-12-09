@@ -84,6 +84,7 @@
         }
       }
     }
+    const _eaGentleRes = (typeof claimGentleSubjectInviteBonus === "function") ? claimGentleSubjectInviteBonus("英文") : null;
     state.stars = (state.stars || 0) + starsWon;
     if (typeof grantExp === "function") grantExp(expWon);
     if (typeof syncDailyProgress === "function") {
@@ -104,6 +105,7 @@
           <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-stone-500">經驗值</div><div class="text-lg text-sky-700">+${expWon}</div></div>
         </div>
         ${firstClearBonus > 0 ? `<div class="p-2 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 border border-amber-300 text-xs font-black text-amber-900">🎁 已領取「🎪 英文遊樂場今日首勝獎 +15 ⭐」！</div>` : ""}
+        ${_eaGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_eaGentleRes.text}</div>` : ""}
         ${deckBadgeMsg ? `<div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-900">${deckBadgeMsg}</div>` : ""}
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button id="ea-fin-replay" class="sanrio-btn py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-sm">🔄 再玩一局</button>

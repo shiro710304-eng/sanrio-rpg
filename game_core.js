@@ -507,6 +507,10 @@ function compactSaveData(st) {
   if (Array.isArray(st.mailMutedAddrs) && st.mailMutedAddrs.length > 20) {
     st.mailMutedAddrs = st.mailMutedAddrs.slice(-20);
   }
+  if (!st.recentSubjLog || typeof st.recentSubjLog !== "object") st.recentSubjLog = {};
+  if (typeof st.gentleInviteBonusDate !== "string") st.gentleInviteBonusDate = "";
+  if (typeof st.pokedexDailyPraiseDate !== "string") st.pokedexDailyPraiseDate = "";
+  if (!st.maxPetFootprints || typeof st.maxPetFootprints !== "object") st.maxPetFootprints = {};
   return st;
 }
 
@@ -2585,6 +2589,39 @@ function renderMap() {
   subjectWrap.appendChild(row1);
   subjectWrap.appendChild(row2);
   cardsGrid.appendChild(subjectWrap);
+
+  // v6.19.0: 過去 7 天較少去科目溫柔邀請橫幅
+  const gentleBar = document.getElementById("gentle-subject-invite-bar");
+  if (gentleBar && typeof getLeastPlayedSubjects7d === "function") {
+    const leastSubjs = getLeastPlayedSubjects7d();
+    const todayStr = (typeof getTodayStr === "function") ? getTodayStr() : "";
+    const alreadyClaimed = state.gentleInviteBonusDate === todayStr;
+    if (leastSubjs.length > 0 && !alreadyClaimed) {
+      const activeHeroId = (state.hero === "cinnamon" && !state.cinnamonUnlocked) ? "purin" : (state.hero || "purin");
+      const buddyTag = activeHeroId === "pochacco" ? "🐾 帕恰狗" : (activeHeroId === "cinnamon" ? "☁️ 大耳狗" : "🍮 布丁狗");
+      const chipsHtml = leastSubjs.map(s => {
+        const stStyle = subjectStyle[s] || subjectStyle["國語"];
+        return `<button type="button" data-gentle-subj="${s}" class="gentle-subj-jump-btn sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-amber-950 text-[11px] font-black shadow-2xs whitespace-nowrap">${stStyle.icon} 去${s}散步</button>`;
+      }).join("");
+      gentleBar.className = "mt-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-amber-50/90 to-sky-50 border-2 border-emerald-200/90 flex flex-wrap items-center justify-between gap-2 shadow-2xs";
+      gentleBar.innerHTML = `
+        <div class="text-[11.5px] sm:text-xs font-bold text-stone-700 leading-snug min-w-0 flex-1">
+          <span class="font-black text-emerald-800">${buddyTag}：</span>這週比較少去 <strong class="text-amber-900">${leastSubjs.join("、")}</strong> 散步呢～隨時想去玩一關或小遊戲都可以，今天首次完成再送 <strong class="text-pink-700">+15 ⭐・+1 🥚</strong> 喔！
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">${chipsHtml}</div>
+      `;
+      gentleBar.querySelectorAll(".gentle-subj-jump-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          SFX.click();
+          const targetSubj = btn.getAttribute("data-gentle-subj");
+          if (targetSubj) openSubjectStagesModal(targetSubj);
+        });
+      });
+    } else {
+      gentleBar.className = "hidden mt-2.5";
+      gentleBar.innerHTML = "";
+    }
+  }
 }
 
 function openSubjectStagesModal(subj, activeTier = null) {
@@ -2886,7 +2923,7 @@ function getCollectionBonuses() {
   };
 }
 
-const TREASURE_SLOT_COSTS = { 2: 1200, 3: 3500, 4: 7500 };
+const TREASURE_SLOT_COSTS = { 2: 1200, 3: 2800, 4: 5500 };
 const TREASURE_SKILL_META = {
   fifty:      { icon: "✂️", name: "刪錯剪刀", short: "刪去2錯選項 +1次/場" },
   heal:       { icon: "💖", name: "護盾回復", short: "回復1護盾 +1次/場" },
@@ -4733,8 +4770,8 @@ function finishBattle() {
     const passed = accPct >= 60;
     const firstClear = passed && dg && !dg.cleared;
     const perfectNow = wrongQ === 0 && dg && !dg.perfect;
-    let starsWon = firstClear ? 40 : (passed ? 10 : 5);
-    let expWon = firstClear ? 60 : (passed ? 15 : 8);
+    let starsWon = firstClear ? 40 : (passed ? 15 : 5);
+    let expWon = firstClear ? 60 : (passed ? 22 : 8);
     if (perfectNow) starsWon += 30;
     if (dg) {
       if (passed) dg.cleared = true;
@@ -4915,11 +4952,15 @@ function finishBattle() {
     }
   }
 
+  let _gentleInviteRes = null;
   if (battle.mode === "stage") {
     if (!state.clearedStages.includes(battle.stage.id)) {
       state.clearedStages.push(battle.stage.id);
     }
     if (isPerfect) state.perfectClears += 1;
+    if (typeof claimGentleSubjectInviteBonus === "function" && battle.stage && battle.stage.subject) {
+      _gentleInviteRes = claimGentleSubjectInviteBonus(battle.stage.subject);
+    }
     syncDailyProgress(false, false, true, {
       subject: battle.stage ? battle.stage.subject : "",
       isPerfect,
@@ -4955,6 +4996,7 @@ function finishBattle() {
   if (dojoWarmupUsed) extraBonuses.push("🏫 練功房熱身能量生效：EXP +15%！");
   if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：EXP +10%、星光友誼 +2！`);
   if (battle.bossShieldBonus > 0) extraBonuses.push(`💥 大魔王破罩賞金：+${battle.bossShieldBonus} ⭐！`);
+  if (_gentleInviteRes) extraBonuses.push(_gentleInviteRes.text);
   if (battle.subjectResonance) extraBonuses.push(`✨ ${subj}學科共鳴生效（傷害 +10%、星星 +5%）！`);
   if (masterBonusMsg) extraBonuses.push(masterBonusMsg);
   if (lootDroppedLabel) extraBonuses.push(`🍀 幸運戰利品袋觸發：額外撿到 ${lootDroppedLabel}！`);
