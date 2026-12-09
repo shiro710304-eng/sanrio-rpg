@@ -474,26 +474,39 @@ function qHash(str) {
   return "h_" + (h >>> 0).toString(36);
 }
 
+function compactStageMasteryMap(masteryMap) {
+  if (!masteryMap || typeof masteryMap !== "object") return;
+  Object.keys(masteryMap).forEach(sid => {
+    const arr = Array.isArray(masteryMap[sid]) ? masteryMap[sid] : [];
+    const uniq = [];
+    const seen = new Set();
+    for (const entry of arr) {
+      const code = (typeof entry === "string" && entry.startsWith("h_") && entry.length <= 12) ? entry : qHash(entry);
+      if (!seen.has(code)) {
+        seen.add(code);
+        uniq.push(code);
+      }
+      if (uniq.length >= 60) break;
+    }
+    masteryMap[sid] = uniq;
+  });
+}
+
 function compactSaveData(st) {
   if (!st) return st;
-  if (st.stageMastery && typeof st.stageMastery === "object") {
-    Object.keys(st.stageMastery).forEach(sid => {
-      const arr = Array.isArray(st.stageMastery[sid]) ? st.stageMastery[sid] : [];
-      const uniq = [];
-      const seen = new Set();
-      for (const entry of arr) {
-        const code = (typeof entry === "string" && entry.startsWith("h_") && entry.length <= 12) ? entry : qHash(entry);
-        if (!seen.has(code)) {
-          seen.add(code);
-          uniq.push(code);
-        }
-        if (uniq.length >= 60) break;
-      }
-      st.stageMastery[sid] = uniq;
-    });
-  }
+  compactStageMasteryMap(st.stageMastery);
   if (Array.isArray(st.wrongBank) && st.wrongBank.length > 60) {
     st.wrongBank = st.wrongBank.slice(-60);
+  }
+  if (st.gradeData && typeof st.gradeData === "object") {
+    Object.keys(st.gradeData).forEach(gk => {
+      const b = st.gradeData[gk];
+      if (!b || typeof b !== "object") return;
+      compactStageMasteryMap(b.stageMastery);
+      if (Array.isArray(b.wrongBank) && b.wrongBank.length > 60) {
+        b.wrongBank = b.wrongBank.slice(-60);
+      }
+    });
   }
   if (Array.isArray(st.mailboxSeenIds) && st.mailboxSeenIds.length > 30) {
     st.mailboxSeenIds = st.mailboxSeenIds.slice(-30);
@@ -600,7 +613,7 @@ async function syncCloudQuestions(silent = true) {
   if (!apiUrl) return { ok: false, count: 0 };
   try {
     const sep = apiUrl.includes("?") ? "&" : "?";
-    const resp = await fetch(`${apiUrl}${sep}action=getQuestions&grade=${encodeURIComponent(CLOUD_GRADE)}&familyKey=${encodeURIComponent((cloudSession.familyKey || "").trim())}`);
+    const resp = await fetch(`${apiUrl}${sep}action=getQuestions&grade=${encodeURIComponent(CLOUD_GRADE)}&familyKey=${encodeURIComponent((cloudSession.familyKey || "").trim())}`, { credentials: "omit", redirect: "follow", cache: "no-store" });
     const data = await resp.json();
     if (data && data.ok && Array.isArray(data.questions)) {
       try { localStorage.setItem("sanrio_cloud_q_" + CLOUD_GRADE, JSON.stringify(data.questions)); } catch (e) {}
@@ -942,18 +955,127 @@ function getActiveCloudUrl() {
   return (cloudSession.apiUrl || DEFAULT_CLOUD_API_URL || "").trim();
 }
 
+const CLOUD_SAVE_MAX_CHARS = 48000;
+
+function buildCloudSaveJson(forDisplayOnly = false) {
+  if (!forDisplayOnly && typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
+  if (!forDisplayOnly && !state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
+  const saveCopy = JSON.parse(JSON.stringify(state));
+  if (_autoCapPrevHero && HEROES[_autoCapPrevHero]) saveCopy.hero = _autoCapPrevHero;
+  compactSaveData(saveCopy);
+  if (Array.isArray(saveCopy.dungeons)) {
+    saveCopy.dungeons = saveCopy.dungeons.map(d => ({ id: d.id, title: d.title, grade: d.grade, cleared: !!d.cleared, perfect: !!d.perfect, plays: d.plays || 0, archived: !!d.archived }));
+  }
+  // v6.21.2: 消除頂層與 gradeData[CLOUD_GRADE] 的重覆打包（保留頂層 clearedStages / stageBestStars 供舊版分數比對相容）
+  const activeKey = saveCopy.activeGrade || CLOUD_GRADE;
+  if (saveCopy.gradeData && saveCopy.gradeData[activeKey]) {
+    if (!Array.isArray(saveCopy.gradeData[activeKey].wrongBank) && Array.isArray(saveCopy.wrongBank)) {
+      saveCopy.gradeData[activeKey].wrongBank = saveCopy.wrongBank;
+    }
+    if ((!saveCopy.gradeData[activeKey].stageMastery || !Object.keys(saveCopy.gradeData[activeKey].stageMastery).length) && saveCopy.stageMastery) {
+      saveCopy.gradeData[activeKey].stageMastery = saveCopy.stageMastery;
+    }
+    delete saveCopy.wrongBank;
+    delete saveCopy.stageMastery;
+  }
+  let jsonStr = JSON.stringify(saveCopy);
+  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+
+  // Stage 1: 若仍超過 48,000 字元，先精簡非主修年級的舊錯題與較舊信件
+  if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
+    Object.keys(saveCopy.gradeData).forEach(gk => {
+      const b = saveCopy.gradeData[gk];
+      if (!b || !Array.isArray(b.wrongBank)) return;
+      if (gk !== activeKey && b.wrongBank.length > 20) b.wrongBank = b.wrongBank.slice(-20);
+    });
+  }
+  if (Array.isArray(saveCopy.mailbox) && saveCopy.mailbox.length > 30) {
+    saveCopy.mailbox = saveCopy.mailbox.slice(-30);
+  }
+  jsonStr = JSON.stringify(saveCopy);
+  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+
+  // Stage 2: 精簡錯題詳解與提示長度，並將各年級錯題上限縮至 30 題
+  if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
+    Object.keys(saveCopy.gradeData).forEach(gk => {
+      const b = saveCopy.gradeData[gk];
+      if (!b || !Array.isArray(b.wrongBank)) return;
+      b.wrongBank = b.wrongBank.slice(-30).map(w => {
+        if (!w || typeof w !== "object") return w;
+        const slim = { ...w };
+        if (typeof slim.hint === "string" && slim.hint.length > 40) slim.hint = slim.hint.slice(0, 40);
+        if (typeof slim.explain === "string" && slim.explain.length > 80) slim.explain = slim.explain.slice(0, 80);
+        return slim;
+      });
+    });
+  }
+  jsonStr = JSON.stringify(saveCopy);
+  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+
+  // Stage 3: 緊急保底——縮減各桶錯題至 12 題並清除大型暫存，確保核心進度 100% 不爆格
+  if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
+    Object.keys(saveCopy.gradeData).forEach(gk => {
+      const b = saveCopy.gradeData[gk];
+      if (b && Array.isArray(b.wrongBank) && b.wrongBank.length > 12) b.wrongBank = b.wrongBank.slice(-12);
+    });
+  }
+  delete saveCopy.towerSavedRun;
+  jsonStr = JSON.stringify(saveCopy);
+  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+
+  // Stage 4: 極端保底——清空雲端副本中的錯題陣列（保留全部關卡/星等/寶物/成就/小屋/寵物）
+  if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
+    Object.keys(saveCopy.gradeData).forEach(gk => {
+      const b = saveCopy.gradeData[gk];
+      if (b && Array.isArray(b.wrongBank)) b.wrongBank = [];
+    });
+  }
+  return JSON.stringify(saveCopy);
+}
+
 async function cloudRequest(payload) {
   const url = getActiveCloudUrl();
   if (!url || !url.startsWith("https://")) {
     throw new Error("尚未設定有效的 Google Apps Script 網址");
   }
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ ...payload, familyKey: (cloudSession.familyKey || "").trim() })
-  });
-  if (!res.ok) throw new Error("雲端連線失敗 (" + res.status + ")");
-  return await res.json();
+  const bodyStr = JSON.stringify({ ...payload, familyKey: (cloudSession.familyKey || "").trim() });
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 16000) : null;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        credentials: "omit",
+        redirect: "follow",
+        cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: bodyStr,
+        ...(ctrl ? { signal: ctrl.signal } : {})
+      });
+      if (tid) clearTimeout(tid);
+      if (!res.ok) throw new Error("雲端連線失敗 (" + res.status + ")");
+      return await res.json();
+    } catch (e) {
+      if (tid) clearTimeout(tid);
+      lastErr = e;
+      const msg = String((e && e.message) || "");
+      const isTransient = (e && e.name === "AbortError") || /load failed|failed to fetch|network/i.test(msg);
+      if (attempt < 2 && isTransient) {
+        await new Promise(r => setTimeout(r, 600));
+        continue;
+      }
+      if (e && e.name === "AbortError") {
+        throw new Error("雲端回應逾時，請稍後再試");
+      }
+      if (/load failed|failed to fetch/i.test(msg) && payload && payload.saveJson) {
+        const kb = (payload.saveJson.length / 1000).toFixed(1);
+        throw new Error(`連線中斷（${msg}｜傳送 ${kb}K 字），請稍後再試`);
+      }
+      throw e;
+    }
+  }
+  throw lastErr || new Error("雲端連線失敗");
 }
 
 function updateCloudSyncBadge() {
@@ -996,12 +1118,7 @@ async function pushToCloud(silent = true) {
   _cloudPushingNow = true;
   updateCloudSyncBadge();
   try {
-    if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
-    if (!state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
-    const saveCopy = (_autoCapPrevHero && HEROES[_autoCapPrevHero]) ? { ...state, hero: _autoCapPrevHero } : { ...state };
-    if (Array.isArray(saveCopy.dungeons)) {
-      saveCopy.dungeons = saveCopy.dungeons.map(d => ({ id: d.id, title: d.title, grade: d.grade, cleared: !!d.cleared, perfect: !!d.perfect, plays: d.plays || 0, archived: !!d.archived }));
-    }
+    const compactJson = buildCloudSaveJson(false);
     const res = await cloudRequest({
       action: "save",
       grade: state.majorGrade || CLOUD_GRADE,
@@ -1012,7 +1129,7 @@ async function pushToCloud(silent = true) {
       clearedCount: (state.clearedStages || []).length,
       treasureCount: (state.treasures || []).length,
       totalCorrect: state.totalCorrect || 0,
-      saveJson: JSON.stringify(saveCopy)
+      saveJson: compactJson
     });
     if (!res || !res.ok) {
       cloudMeta.pendingSync = true;
@@ -1122,8 +1239,16 @@ function openCloudModal() {
         <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-2 text-center">
           <div class="text-2xl">☁️✨</div>
           <div class="text-base font-black text-emerald-900">已登入冒險帳號：${escapeHtmlSafe(cloudSession.username)}（主修 ${state.majorGrade || CLOUD_GRADE}）</div>
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black ${cloudMeta.pendingSync ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-white/90 text-emerald-700 border border-emerald-200'}">
-            ${cloudMeta.pendingSync ? "⚠️ 有待補傳進度（連網後將自動同步）" : `✅ 最後同步：${formatSyncClock(cloudMeta.lastSyncAt)}`}
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black ${cloudMeta.pendingSync ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-white/90 text-emerald-700 border border-emerald-200'}">
+              ${cloudMeta.pendingSync ? "⚠️ 有待補傳進度（連網後將自動同步）" : `✅ 最後同步：${formatSyncClock(cloudMeta.lastSyncAt)}`}
+            </div>
+            ${(() => {
+              try {
+                const sz = buildCloudSaveJson(true).length;
+                return `<div class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-black bg-white/80 text-stone-600 border border-emerald-200">📦 存檔 ${(sz / 1000).toFixed(1)}K / 50K 字</div>`;
+              } catch (_) { return ""; }
+            })()}
           </div>
           <p class="text-xs text-stone-600">每次通關、買家具或領成就都會自動同步，跨手機／平板登入會自動偵測較新進度防覆蓋！</p>
           <div class="flex flex-wrap justify-center gap-2 pt-1">
@@ -1172,6 +1297,7 @@ function openCloudModal() {
           <div class="text-[11px] text-stone-600">在試算表「題庫擴充」分頁新增題目並設為「啟用」，即可免改網頁直接擴充題庫！</div>
         </div>
         <button id="btn-sync-cloud-q" class="sanrio-btn px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">🔄 同步雲端題庫</button>
+        <div id="cloud-q-status-msg" class="w-full text-[11px] font-bold text-purple-700 hidden"></div>
       </div>
       <details class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs" ${!curUrl ? "open" : ""}>
         <summary class="font-black text-amber-900 cursor-pointer">⚙️ 家長設定：Google Apps Script 雲端網址${curUrl ? "（已設定）" : "（尚未設定）"}</summary>
@@ -1197,11 +1323,12 @@ function openCloudModal() {
       syncQBtn.disabled = true;
       syncQBtn.textContent = "🔄 讀取中...";
       const r = await syncCloudQuestions(false);
-      const m = document.getElementById("cloud-status-msg");
+      const qm = document.getElementById("cloud-q-status-msg") || document.getElementById("cloud-status-msg");
+      if (qm) qm.classList.remove("hidden");
       if (r.ok) {
-        if (m) { m.className = "text-xs font-bold text-purple-700"; m.textContent = `✅ 雲端題庫同步完成！共讀取 ${r.total} 題（本次新增 ${r.added} 題）`; }
+        if (qm) { qm.className = "w-full text-[11px] font-bold text-purple-700"; qm.textContent = `✅ 雲端題庫同步完成！共讀取 ${r.total} 題（本次新增 ${r.added} 題）`; }
       } else {
-        if (m) { m.className = "text-xs font-bold text-amber-700"; m.textContent = "ℹ️ 尚未偵測到雲端擴充題庫（請確認試算表 Apps Script 已加入 getQuestions）。"; }
+        if (qm) { qm.className = "w-full text-[11px] font-bold text-amber-700"; qm.textContent = "ℹ️ 尚未偵測到雲端擴充題庫（請確認試算表 Apps Script 已加入 getQuestions）。"; }
       }
       syncQBtn.disabled = false;
       syncQBtn.textContent = "🔄 同步雲端題庫";
@@ -1288,11 +1415,7 @@ function openCloudModal() {
       msg.textContent = "正在連線至 Google 試算表...";
 
       try {
-        if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
-        const loginCopy = { ...state };
-        if (Array.isArray(loginCopy.dungeons)) {
-          loginCopy.dungeons = loginCopy.dungeons.map(d => ({ id: d.id, title: d.title, grade: d.grade, cleared: !!d.cleared, perfect: !!d.perfect, plays: d.plays || 0, archived: !!d.archived }));
-        }
+        const compactJson = buildCloudSaveJson(false);
         const res = await cloudRequest({
           action: "login",
           grade: state.majorGrade || CLOUD_GRADE,
@@ -1303,7 +1426,7 @@ function openCloudModal() {
           clearedCount: (state.clearedStages || []).length,
           treasureCount: (state.treasures || []).length,
           totalCorrect: state.totalCorrect || 0,
-          saveJson: JSON.stringify(loginCopy)
+          saveJson: compactJson
         });
         if (!res.ok) {
           msg.className = "text-xs font-bold text-rose-600";
@@ -1354,11 +1477,7 @@ function openCloudModal() {
       msg.className = "text-xs font-bold text-pink-700";
       msg.textContent = "✨ 正在建立專屬新帳號...";
       try {
-        if (typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
-        const regCopy = { ...state };
-        if (Array.isArray(regCopy.dungeons)) {
-          regCopy.dungeons = regCopy.dungeons.map(d => ({ id: d.id, title: d.title, grade: d.grade, cleared: !!d.cleared, perfect: !!d.perfect, plays: d.plays || 0, archived: !!d.archived }));
-        }
+        const compactJson = buildCloudSaveJson(false);
         const res = await cloudRequest({
           action: "register",
           grade: state.majorGrade || CLOUD_GRADE,
@@ -1369,7 +1488,7 @@ function openCloudModal() {
           clearedCount: (state.clearedStages || []).length,
           treasureCount: (state.treasures || []).length,
           totalCorrect: state.totalCorrect || 0,
-          saveJson: JSON.stringify(regCopy)
+          saveJson: compactJson
         });
         if (!res || !res.ok) {
           msg.className = "text-xs font-bold text-rose-600";
