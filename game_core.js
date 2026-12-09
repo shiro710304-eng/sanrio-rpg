@@ -3350,7 +3350,8 @@ async function startStage(stageId) {
   const tb = getTreasureBonuses(st.subject);
   const cb = getCollectionBonuses();
   const pochaccoShieldBonus = (state.hero === "pochacco" && (st.subject === "數學" || st.subject === "自然")) ? 1 : 0;
-  const initSh = 3 + cb.startShieldBonus + pochaccoShieldBonus;
+  const petStartSh = (typeof getActivePetBonuses === "function") ? (getActivePetBonuses().startShieldBonus || 0) : 0;
+  const initSh = 3 + cb.startShieldBonus + pochaccoShieldBonus + petStartSh;
   battle = {
     mode: "stage",
     stage: st,
@@ -3415,8 +3416,8 @@ function startPurifyMode() {
     qIndex: 0,
     monsterMaxHp: qs.length * 20,
     monsterHp: qs.length * 20,
-    baseMaxShields: 3 + getCollectionBonuses().startShieldBonus,
-    shields: 3 + getCollectionBonuses().startShieldBonus,
+    baseMaxShields: 3 + getCollectionBonuses().startShieldBonus + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().startShieldBonus || 0) : 0),
+    shields: 3 + getCollectionBonuses().startShieldBonus + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().startShieldBonus || 0) : 0),
     wrongCount: 0,
     combo: 0,
     answered: false,

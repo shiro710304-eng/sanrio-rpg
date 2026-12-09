@@ -3954,15 +3954,11 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
           <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -rotate-2 z-20 w-24 h-5 rounded-sm border border-pink-200/80 shadow-2xs" style="background:repeating-linear-gradient(45deg, rgba(251,207,232,0.78), rgba(251,207,232,0.78) 6px, rgba(254,243,199,0.78) 6px, rgba(254,243,199,0.78) 12px);"></div>
           <!-- Storybook Polaroid Frame -->
           <div class="relative -rotate-[0.6deg] bg-white p-3 pb-4 rounded-2xl border-2 border-stone-200/90 shadow-md space-y-2.5">
-            <div class="relative aspect-[16/10] rounded-xl border border-pink-200/80 overflow-hidden flex items-end justify-center bg-amber-50">
-              <div class="absolute inset-0 opacity-30 bg-cover bg-center" style="background-image:url('./assets/stage_default.webp?v=3');filter:blur(1.5px);"></div>
-              <div class="absolute bottom-0 inset-x-0 h-[28%] border-t border-pink-200/70" style="background:repeating-linear-gradient(90deg, rgba(255,241,242,0.88), rgba(255,241,242,0.88) 14px, rgba(254,243,199,0.88) 14px, rgba(254,243,199,0.88) 28px);"></div>
-              <span class="absolute top-2.5 left-3 text-base opacity-80">✨</span>
-              <span class="absolute top-3 right-4 text-sm opacity-80">💗</span>
-              <div class="relative z-10 flex items-end justify-center gap-3 pb-2">
-                <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="h-24 w-24 sm:h-28 sm:w-28 object-contain drop-shadow-md" />
-                <div class="mb-1 px-2.5 py-1 rounded-2xl bg-white/90 border border-amber-200 shadow-xs text-3xl sm:text-4xl leading-none">${activeTea.teaIcon}</div>
-              </div>
+            <div class="relative aspect-[4/3] rounded-xl border border-amber-200/90 overflow-hidden bg-amber-50 select-none">
+              <img src="./assets/tea_room_bg.webp?v=6.21.1" alt="午後窗邊茶室" class="absolute inset-0 w-full h-full object-cover" />
+              <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="absolute z-10 left-[22%] bottom-[22%] w-[31%] h-[42%] object-contain drop-shadow-sm" />
+              <img src="./assets/tea_table_fg.webp?v=6.21.1" alt="" class="pointer-events-none absolute inset-0 z-20 w-full h-full object-cover" />
+              <div class="pointer-events-none absolute z-30 left-[55.5%] top-[73.5%] -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl leading-none" style="filter:drop-shadow(0 3px 3px rgba(120,70,40,0.28));">${activeTea.teaIcon}</div>
             </div>
             <!-- Wide Bottom White Signature Area -->
             <div class="relative pt-1 px-1 flex items-center justify-between gap-2">
@@ -4582,10 +4578,16 @@ function openShopAndCottageModal() {
           <span class="text-base leading-none">🍮</span>
           <span class="text-[10.5px] font-black whitespace-nowrap">${!snkSt.freeUsed ? "免費布丁" : (snkFull ? "吃飽囉" : `點心(${3 - (snkSt.paidCount || 0)})`)}</span>
         </button>
+        ${(() => {
+          const allPetsOwned = (typeof MINI_PETS !== "undefined") && Object.keys((state && state.ownedMiniPets) || {}).length >= MINI_PETS.length;
+          const showPetIcon = allPetsOwned && !eggNow;
+          const shortLbl = showPetIcon ? "寵物" : (eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 4) || "寵物蛋");
+          return `
         <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-amber-400 to-orange-400 text-white shadow-sm animate-pulse" : "bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900"}">
-          <span class="text-base leading-none">🥚</span>
-          <span class="text-[10.5px] font-black whitespace-nowrap">${eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 4) || "寵物蛋"}</span>
-        </button>
+          <span class="text-base leading-none">${showPetIcon ? "🐾" : "🥚"}</span>
+          <span class="text-[10.5px] font-black whitespace-nowrap">${shortLbl}</span>
+        </button>`;
+        })()}
         <button id="btn-cottage-to-wardrobe" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 flex flex-col items-center justify-center gap-0.5 leading-tight">
           <span class="text-base leading-none">👗</span>
           <span class="text-[10.5px] font-black whitespace-nowrap">衣櫃</span>
@@ -4600,12 +4602,12 @@ function openShopAndCottageModal() {
         </button>
       </div>
 
+      ${cottageRoomExtrasHtml}
+
       <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-rose-50 hover:from-amber-100 hover:to-rose-100 border-2 border-pink-200 flex items-center justify-between gap-2 shadow-2xs">
         <span class="text-xs font-black text-pink-900">🍵 特別下午茶館</span>
         <span class="text-xs font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
       </button>
-
-      ${cottageRoomExtrasHtml}
 
       <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
         <div class="flex items-center justify-between gap-2">
@@ -5243,16 +5245,89 @@ function openShopAndCottageModal() {
           }
           ctx.restore();
         });
+        // 3.5 Vector Weather Particles Overlay (gentle storybook particles avoiding center faces)
+        const activeW = (state && state.activeWeather) || "none";
+        if (activeW && activeW !== "none") {
+          const pts = [
+            [0.08, 0.12, 1.0], [0.18, 0.25, 0.8], [0.28, 0.10, 0.9], [0.42, 0.14, 0.75],
+            [0.56, 0.11, 0.95], [0.70, 0.16, 0.85], [0.84, 0.12, 1.05], [0.92, 0.24, 0.8],
+            [0.10, 0.42, 0.85], [0.90, 0.40, 0.9], [0.07, 0.68, 0.75], [0.93, 0.65, 0.85],
+            [0.22, 0.34, 0.65], [0.78, 0.31, 0.75], [0.35, 0.24, 0.7], [0.64, 0.26, 0.7],
+            [0.14, 0.82, 0.7], [0.86, 0.84, 0.75]
+          ];
+          pts.forEach(([rx, ry, sc], idx) => {
+            const px = PAD + rx * imgW;
+            const py = PAD + ry * imgH;
+            ctx.save();
+            ctx.translate(px, py);
+            if (activeW === "sakura") {
+              ctx.rotate((idx * 47) * Math.PI / 180);
+              ctx.globalAlpha = 0.78;
+              ctx.fillStyle = idx % 2 === 0 ? "#fbcfe8" : "#fda4af";
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 12 * sc, 7 * sc, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "rgba(255,255,255,0.55)";
+              ctx.beginPath();
+              ctx.ellipse(-3 * sc, -2 * sc, 4 * sc, 2 * sc, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (activeW === "firefly") {
+              const r = 16 * sc;
+              const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, r);
+              grad.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+              grad.addColorStop(0.45, "rgba(253, 224, 71, 0.45)");
+              grad.addColorStop(1, "rgba(253, 224, 71, 0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0, Math.PI * 2);
+              ctx.fill();
+              if (idx % 3 === 0) {
+                ctx.fillStyle = "rgba(255,255,255,0.92)";
+                ctx.beginPath();
+                const s = 9 * sc;
+                ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0);
+                ctx.quadraticCurveTo(0, 0, 0, s); ctx.quadraticCurveTo(0, 0, -s, 0);
+                ctx.quadraticCurveTo(0, 0, 0, -s);
+                ctx.fill();
+              }
+            } else if (activeW === "snow") {
+              const r = (idx % 2 === 0 ? 8 : 5) * sc;
+              const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 1.4);
+              grad.addColorStop(0, "rgba(255,255,255,0.95)");
+              grad.addColorStop(0.6, "rgba(224,242,254,0.65)");
+              grad.addColorStop(1, "rgba(255,255,255,0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 1.4, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (activeW === "bubble") {
+              const r = 13 * sc;
+              ctx.globalAlpha = 0.72;
+              const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
+              grad.addColorStop(0, "rgba(255,255,255,0.85)");
+              grad.addColorStop(0.65, idx % 2 === 0 ? "rgba(186,230,253,0.35)" : "rgba(245,208,254,0.35)");
+              grad.addColorStop(1, "rgba(255,255,255,0.6)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = "rgba(255,255,255,0.85)";
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+            }
+            ctx.restore();
+          });
+        }
         ctx.restore();
 
         // 4. Polaroid Footer Caption (Room Name + Composed Title + Date)
         const capLeft = `${curBgObj.name}・${getComposedTitleText()}`;
         const capRight = getTodayStr().replace(/-/g, "/");
-        ctx.font = "900 28px 'Noto Sans TC', 'PingFang TC', sans-serif";
+        ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
         ctx.fillStyle = "#9d174d";
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        ctx.fillText(capLeft.slice(0, 26), PAD + 8, PAD + imgH + CAP_H / 2 + 2);
+        ctx.fillText(capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
         ctx.fillStyle = "#ec4899";
         ctx.textAlign = "right";
         ctx.fillText(capRight, W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);

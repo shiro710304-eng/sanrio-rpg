@@ -8,7 +8,7 @@ const ASSETS = {
   skin_academy_purin: "./assets/skin_academy_purin.webp",
   skin_academy_pochacco: "./assets/skin_academy_pochacco.webp",
   skin_beach_purin: "./assets/skin_beach_purin.webp",
-  skin_beach_pochacco: "./assets/skin_beach_pochacco.webp",
+  skin_beach_pochacco: "./assets/skin_beach_pochacco.webp?v=6.21.1",
   skin_space_purin: "./assets/skin_space_purin.webp",
   skin_space_pochacco: "./assets/skin_space_pochacco.webp",
   skin_yukata_purin: "./assets/skin_yukata_purin.webp",
@@ -1569,7 +1569,11 @@ const MINI_PETS = [
   {
     id: "pet_hood_dog", icon: "🐾", name: "戴帽小汪", rarity: "SR",
     img: ASSETS.pet_hood_dog,
-    skillDesc: "戰鬥 EXP +2%/級（Lv.5 +10%）｜Lv.3起 3連擊汪汪追擊",
+    skillDesc: "戰鬥 EXP +2%/級（滿 +10%）｜Lv.3 汪汪追擊｜Lv.5 友誼 +2",
+    lv1Skill: "戰鬥 EXP +2%/級（Lv.5 達 +10%）",
+    lv3Skill: "戰鬥 3 連擊發動「汪汪追擊」助陣傷害",
+    lv5Skill: "👑 滿等覺醒：每場通關額外 +2 星光友誼",
+    synergyHint: "與「倉鼠＋龍貓」湊三寵【毛絨三寶派對】；或配倉鼠／龍貓／小貓咪皆有雙寵連攜！",
     desc: "戴著棕白小狗毛絨帽的熱血小白汪，最愛跟在布丁狗身旁衝鋒冒險！",
     quote: "汪嗚～戴著毛絨帽帽好暖和，我們一起去冒險吧！",
     maxQuote: "👑 汪汪！我已經是滿等皇家小汪了，永遠守護主人拿滿分！"
@@ -1577,7 +1581,11 @@ const MINI_PETS = [
   {
     id: "pet_mint_hamster", icon: "🐹", name: "薄荷緞帶小倉鼠", rarity: "SR",
     img: ASSETS.pet_mint_hamster,
-    skillDesc: "戰鬥星星 +2%/級（Lv.5 +10%）｜Lv.3起 3連擊頰囊抖星星",
+    skillDesc: "戰鬥星星 +2%/級（滿 +10%）｜Lv.3 頰囊抖星星｜Lv.5 叼寶 +15⭐",
+    lv1Skill: "戰鬥星星 +2%/級（Lv.5 達 +10%）",
+    lv3Skill: "戰鬥 3 連擊發動「頰囊抖星星」額外撒星",
+    lv5Skill: "👑 滿等覺醒：小屋散步叼寶額外 +15 ⭐",
+    synergyHint: "與「小汪＋龍貓」湊三寵【毛絨三寶派對】；或配小汪／龍貓／小鴨鴨觸發尋寶連攜！",
     desc: "戴著緞帶的薄荷小倉鼠，圓滾滾頰囊裡總是藏著閃亮亮的小星星！",
     quote: "吱吱～把幸運小星星送給你，答題一定全對！",
     maxQuote: "👑 吱吱吱！滿等頰囊裝滿超級星光，星星源源不絕送給主人！"
@@ -1585,7 +1593,11 @@ const MINI_PETS = [
   {
     id: "pet_chinchilla", icon: "💜", name: "薰衣草小龍貓", rarity: "SR",
     img: ASSETS.pet_chinchilla,
-    skillDesc: "全科傷害 +1%/級＋孵蛋催化 +5%/級｜Lv.3起 3連擊星尾追擊+孵蛋",
+    skillDesc: "全科傷害 +1%/級＋孵蛋 +5%/級｜Lv.3 星尾追擊｜Lv.5 傷害再 +3%",
+    lv1Skill: "全科傷害 +1%/級 ＋ 孵蛋催化 +5%/級",
+    lv3Skill: "戰鬥 3 連擊發動「星尾追擊＋加速孵蛋」",
+    lv5Skill: "👑 滿等覺醒：全科傷害再額外 +3%（合計 +8%）",
+    synergyHint: "與「小汪＋倉鼠」湊三寵【毛絨三寶派對】；或配倉鼠【蓬鬆毛球茶會】、配小汪【貝雷帽探險隊】！",
     desc: "戴著粉紅薰衣草貝雷帽與奶油針織圍巾的蓬鬆小龍貓，尾巴軟綿綿的！",
     quote: "咪嗚～圍著暖暖圍巾陪你讀書，蓬鬆大尾巴給你加油！",
     maxQuote: "👑 咪嗚！滿等薰衣草星塵綻放中，答題跟孵蛋都會超順利喔！"
@@ -1593,7 +1605,11 @@ const MINI_PETS = [
   {
     id: "pet_berry_cat", icon: "🐱", name: "草莓貝雷小貓咪", rarity: "R",
     img: ASSETS.pet_berry_cat,
-    skillDesc: "關卡掉寶率 +1%/級（Lv.5 +5%）｜Lv.3起 3連擊星爪追擊",
+    skillDesc: "關卡掉寶率 +1%/級（滿 +5%）｜Lv.3 星爪追擊｜Lv.5 掉寶再 +3%",
+    lv1Skill: "關卡掉寶率 +1%/級（Lv.5 達 +5%）",
+    lv3Skill: "戰鬥 3 連擊發動「星爪追擊」助陣",
+    lv5Skill: "👑 滿等覺醒：關卡掉寶率再額外 +3%（合計 +8%）",
+    synergyHint: "與「戴帽小汪」一起放進小屋，可觸發【✨ 貓狗好朋友】每場通關 +3 星光友誼！",
     desc: "戴著粉紅草莓帽與金鈴鐺的奶油小貓，走起路來叮噹作響！",
     quote: "喵嗚～鈴鐺響起來代表好運掉寶降臨囉！",
     maxQuote: "👑 喵嗚～滿等幸運金鈴響不停，傳說寶物快快掉出來吧！"
@@ -1601,7 +1617,11 @@ const MINI_PETS = [
   {
     id: "pet_cloud_duck", icon: "🐥", name: "星光圍巾小鴨鴨", rarity: "R",
     img: ASSETS.pet_cloud_duck,
-    skillDesc: "通關星光友誼 +1/級（Lv.5 +5）｜Lv.3起 3連擊元氣應援",
+    skillDesc: "通關友誼 +1/級（滿 +5）｜Lv.3 元氣應援｜Lv.5 戰鬥星星 +2%",
+    lv1Skill: "通關星光友誼 +1/級（Lv.5 達 +5）",
+    lv3Skill: "戰鬥 3 連擊發動「元氣應援」加油鼓舞",
+    lv5Skill: "👑 滿等覺醒：戰鬥獲得星星額外 +2%",
+    synergyHint: "與「薄荷緞帶小倉鼠」同行可觸發【🍬 點心尋寶隊】散步叼寶星星 +30%！",
     desc: "圍著天藍星星領巾的元氣小鴨，答對題目會開心拍翅膀！",
     quote: "呱呱！你剛剛的表現超級棒，繼續加油！",
     maxQuote: "👑 呱呱呱！滿等元氣小鴨全力應援，我們的默契天下無敵！"
@@ -1609,7 +1629,11 @@ const MINI_PETS = [
   {
     id: "pet_star_unicorn", icon: "🦄", name: "星夜魔導小獨角獸", rarity: "SSR",
     img: ASSETS.pet_star_unicorn,
-    skillDesc: "戰鬥 ATK +1/級（Lv.5 +5）｜Lv.3起 3連擊星夜魔杖追擊",
+    skillDesc: "戰鬥 ATK +2/級＋星星 +1%/級｜Lv.3 魔杖追擊｜Lv.5 開場護盾 +1",
+    lv1Skill: "戰鬥 ATK +2/級（滿 +10）＋ 戰鬥星星 +1%/級（滿 +5%）",
+    lv3Skill: "戰鬥 3 連擊發動「星夜魔杖追擊」強力助陣",
+    lv5Skill: "👑 滿等覺醒：每場冒險開場額外 +1 顆守護護盾 🛡️",
+    synergyHint: "搭配任一隻 Lv.3 以上小寵物同行，即可觸發【🌈 星光守護團】全科傷害 +5%！",
     desc: "披著星夜藍披風、揮舞發光星星魔杖的傳說級夢幻獨角獸小跟班！",
     quote: "✨ 揮動星夜魔杖，為你點亮最閃耀的勝利星光！",
     maxQuote: "👑 ✨ 滿等星夜魔導覺醒！星光披風與你並肩征服所有大魔王！"
