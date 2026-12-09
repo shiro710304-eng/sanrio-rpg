@@ -25,6 +25,20 @@ AUDIO_DIR = ROOT / "assets" / "audio" / "en"
 INDEX_PATH = AUDIO_DIR / "index.json"
 VOICE = "en-US-JennyNeural"
 
+# 針對英文語音模型容易誤唸的台灣音譯詞，提供純淨發音拼音對照（畫面文字不變）
+PHONETIC_TTS_OVERRIDES = {
+    "tamsui agei": "Tamsui Ah-gay",
+    "one tamsui agei with mild sauce, please": "One Tamsui Ah-gay with mild sauce, please!",
+}
+
+# 餐車小遊戲等英文鼓勵短語（確保也有真人感 MP3）
+EXTRA_EN_PHRASES = [
+    "Yummy! Thank you!",
+    "Awesome! My favorite!",
+    "So tasty!",
+    "Delicious! Thank you!",
+]
+
 
 def norm_key(text: str) -> str:
     s = str(text or "").strip().lower()
@@ -76,6 +90,8 @@ def extract_english_texts() -> list[str]:
         ]:
             texts.extend(re.findall(pat, raw))
 
+    texts.extend(EXTRA_EN_PHRASES)
+
     # Deduplicate by norm_key while preserving readable original text
     seen = {}
     for t in texts:
@@ -106,7 +122,8 @@ async def synth_missing(missing_items: list[tuple[str, str, str]], concurrency: 
         out_file = AUDIO_DIR / fname
         async with sem:
             try:
-                comm = edge_tts.Communicate(raw_text, VOICE, rate="-5%")
+                tts_text = PHONETIC_TTS_OVERRIDES.get(key, raw_text)
+                comm = edge_tts.Communicate(tts_text, VOICE, rate="-5%")
                 await comm.save(str(out_file))
                 done += 1
                 if done % 15 == 0 or done == len(missing_items):
@@ -146,6 +163,11 @@ def main():
     missing = []
 
     for key, raw_text in all_items:
+        if key in PHONETIC_TTS_OVERRIDES:
+            fname = merged_map.get(key) or make_filename(key)
+            merged_map[key] = fname
+            missing.append((key, raw_text, fname))
+            continue
         if key in merged_map and merged_map[key] in disk_files:
             continue
         candidate = make_filename(key)

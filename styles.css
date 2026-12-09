@@ -1270,3 +1270,62 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 .sky-fly-glow {
   filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.92)) drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
 }
+
+/* ====== v6.18.3: Detail Card Local A+ Scaling, Speaking Pulse & Food Truck Stage FX ====== */
+.dex-detail-card[data-local-font="lg"] { --local-scale: 1.14; }
+.dex-detail-card[data-local-font="xl"] { --local-scale: 1.28; }
+.dex-detail-card .dex-detail-prose {
+  font-size: calc(0.86rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.62 !important;
+}
+.dex-detail-card .dex-detail-en {
+  font-size: calc(1.12rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.32 !important;
+}
+.dex-detail-card .dex-detail-zh {
+  font-size: calc(0.95rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.38 !important;
+}
+.dex-detail-card .dex-detail-phrase {
+  font-size: calc(0.88rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.5 !important;
+}
+@keyframes ttsPulseRing {
+  0%   { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55); transform: scale(1); }
+  50%  { box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.12); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); transform: scale(1); }
+}
+.tts-speaking-pulse {
+  animation: ttsPulseRing 0.85s ease-out infinite;
+}
+@keyframes truckGuestSlideIn {
+  0%   { opacity: 0; transform: translateX(28px) scale(0.92); }
+  65%  { opacity: 1; transform: translateX(-3px) scale(1.02); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.truck-guest-enter {
+  animation: truckGuestSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes truckServePop {
+  0%   { opacity: 0; transform: translateY(16px) scale(0.35); }
+  65%  { opacity: 1; transform: translateY(-4px) scale(1.12); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.truck-serve-pop {
+  animation: truckServePop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes truckCaptainCheer {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40%      { transform: translateY(-8px) scale(1.06); }
+  70%      { transform: translateY(-2px) scale(0.98); }
+}
+.truck-captain-cheer {
+  animation: truckCaptainCheer 0.52s ease-in-out 2;
+}
+@keyframes truckFairyTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50%      { opacity: 1; transform: scale(1.18); }
+}
+.truck-fairy-twinkle {
+  animation: truckFairyTwinkle 1.6s ease-in-out infinite;
+}

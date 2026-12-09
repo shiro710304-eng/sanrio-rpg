@@ -60,13 +60,21 @@ function applyModalLocalFont(step) {
     if (mapVal) card.setAttribute("data-local-font", mapVal);
     else card.removeAttribute("data-local-font");
   }
-  if (btn) {
-    btn.textContent = _modalLocalFontStep === 2 ? "A++" : (_modalLocalFontStep === 1 ? "A+ 大" : "A+");
-    btn.classList.toggle("bg-amber-400", _modalLocalFontStep > 0);
-    btn.classList.toggle("text-amber-950", _modalLocalFontStep > 0);
-    btn.classList.toggle("bg-amber-50", _modalLocalFontStep === 0);
-    btn.classList.toggle("text-amber-900", _modalLocalFontStep === 0);
-  }
+  const lbl = _modalLocalFontStep === 2 ? "A++" : (_modalLocalFontStep === 1 ? "A+ 大" : "A+");
+  const styleBtn = (b) => {
+    if (!b) return;
+    b.textContent = lbl;
+    b.classList.toggle("bg-amber-400", _modalLocalFontStep > 0);
+    b.classList.toggle("text-amber-950", _modalLocalFontStep > 0);
+    b.classList.toggle("bg-amber-50", _modalLocalFontStep === 0);
+    b.classList.toggle("text-amber-900", _modalLocalFontStep === 0);
+  };
+  styleBtn(btn);
+  document.querySelectorAll(".dex-detail-card").forEach(dc => {
+    if (mapVal) dc.setAttribute("data-local-font", mapVal);
+    else dc.removeAttribute("data-local-font");
+  });
+  document.querySelectorAll(".btn-detail-local-font").forEach(styleBtn);
 }
 (function initModalLocalFontBtn() {
   const b = document.getElementById("btn-modal-local-font");
@@ -2353,6 +2361,46 @@ function _dispatchSafeTts(u) {
 // ====== 🔊 v6.6.11 Unified Neural MP3 Audio Player (en-US-AvaNeural + Seamless TTS Fallback) ======
 let _enAudioMap = null;
 let _enAudioPlayer = null;
+let _enPlaySeq = 0;
+let _enActiveFname = "";
+let _activeSpeakBtnEl = null;
+let _speakPulseTimer = null;
+
+function flashSpeakBtn(btnEl, durationMs = 1350) {
+  try {
+    if (_activeSpeakBtnEl && _activeSpeakBtnEl !== btnEl) {
+      _activeSpeakBtnEl.classList.remove("tts-speaking-pulse");
+    }
+    if (_speakPulseTimer) { clearTimeout(_speakPulseTimer); _speakPulseTimer = null; }
+    _activeSpeakBtnEl = btnEl || null;
+    if (btnEl) {
+      btnEl.classList.add("tts-speaking-pulse");
+      _speakPulseTimer = setTimeout(() => {
+        if (btnEl) btnEl.classList.remove("tts-speaking-pulse");
+        if (_activeSpeakBtnEl === btnEl) _activeSpeakBtnEl = null;
+        _speakPulseTimer = null;
+      }, durationMs);
+    }
+  } catch (e) {}
+}
+
+function stopAllSpeechAndAudio() {
+  _enPlaySeq += 1;
+  try { if (_ttsDelayTimer) { clearTimeout(_ttsDelayTimer); _ttsDelayTimer = null; } } catch (e) {}
+  try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel(); } catch (e) {}
+  try {
+    if (_enAudioPlayer) {
+      _enAudioPlayer.onended = null;
+      _enAudioPlayer.onerror = null;
+      if (!_enAudioPlayer.paused) _enAudioPlayer.pause();
+    }
+  } catch (e) {}
+  if (_activeSpeakBtnEl) {
+    _activeSpeakBtnEl.classList.remove("tts-speaking-pulse");
+    _activeSpeakBtnEl = null;
+  }
+}
+
 function _normEnAudioKey(text) {
   return String(text || "")
     .trim()
@@ -2374,6 +2422,8 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
     const key = _normEnAudioKey(text);
     const fname = key && _enAudioMap[key];
     if (!fname) return false;
+    const mySeq = ++_enPlaySeq;
+    try { if (_ttsDelayTimer) { clearTimeout(_ttsDelayTimer); _ttsDelayTimer = null; } } catch (e) {}
     try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel(); } catch (e) {}
     if (!_enAudioPlayer) {
       _enAudioPlayer = new Audio();
@@ -2382,6 +2432,7 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
     const a = _enAudioPlayer;
     const targetRate = isSlow ? 0.68 : 1.0;
     const applyRate = () => {
+      if (mySeq !== _enPlaySeq) return;
       try {
         a.preservesPitch = true;
         a.mozPreservesPitch = true;
@@ -2390,17 +2441,35 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
         if (Math.abs(a.playbackRate - targetRate) > 0.01) a.playbackRate = targetRate;
       } catch (e) {}
     };
-    a.pause();
-    a.onended = null;
+    const clearPulse = () => {
+      if (mySeq === _enPlaySeq && _activeSpeakBtnEl) {
+        _activeSpeakBtnEl.classList.remove("tts-speaking-pulse");
+        _activeSpeakBtnEl = null;
+      }
+    };
+    const safeFallback = (err) => {
+      if (mySeq !== _enPlaySeq) return;
+      if (err && (err.name === "AbortError" || /interrupted|aborted/i.test(String(err.message || "")))) return;
+      if (typeof fallbackFn === "function") fallbackFn();
+    };
+    a.onerror = null;
+    a.onended = clearPulse;
     a.onloadedmetadata = applyRate;
     a.onplay = applyRate;
-    a.onerror = () => { if (typeof fallbackFn === "function") fallbackFn(); };
     a.defaultPlaybackRate = targetRate;
-    a.src = `./assets/audio/en/${fname}`;
+    const sameFile = (_enActiveFname === fname && a.readyState >= 2);
+    a.pause();
+    if (sameFile) {
+      try { a.currentTime = 0; } catch (e) {}
+    } else {
+      _enActiveFname = fname;
+      a.src = `./assets/audio/en/${fname}`;
+    }
+    a.onerror = () => safeFallback();
     applyRate();
     const p = a.play();
     if (p && typeof p.then === "function") {
-      p.then(applyRate).catch(() => { if (typeof fallbackFn === "function") fallbackFn(); });
+      p.then(applyRate).catch(safeFallback);
     }
     return true;
   } catch (e) {
@@ -2410,7 +2479,7 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
 
 function speakText(text, langOverride, rateOverride) {
   if (!text) return;
-  try { if (_enAudioPlayer && !_enAudioPlayer.paused) _enAudioPlayer.pause(); } catch (e) {}
+  _enPlaySeq += 1; try { if (_enAudioPlayer && !_enAudioPlayer.paused) _enAudioPlayer.pause(); } catch (e) {}
   state.ttsUses = (state.ttsUses || 0) + 1;
   if (typeof markDailyAction === "function") markDailyAction("tts", 1);
   saveState();
@@ -2472,8 +2541,15 @@ function speakText(text, langOverride, rateOverride) {
         ["教學相長", "教學相掌"], ["好高騖遠", "號高霧遠"], ["不省人事", "不醒人事"],
         ["曲高和寡", "曲高賀寡"], ["隨聲附和", "隨聲附賀"], ["面面相覷", "面面相去"],
         ["膾炙人口", "快智人口"], ["按圖索驥", "按圖索計"], ["自怨自艾", "自怨自意"],
-        ["不脛而走", "不靜而走"], ["如履薄冰", "如履博冰"], ["一丘之貉", "一丘之和"]
+        ["不脛而走", "不靜而走"], ["如履薄冰", "如履博冰"], ["一丘之貉", "一丘之和"],
+        ["刈包", "掛包"], ["蚵仔煎", "俄阿煎"], ["蚵仔麵線", "俄阿麵線"], ["蚵仔", "俄阿"],
+        ["碗粿", "碗果"], ["客家粄條", "客家板條"], ["粄條", "板條"],
+        ["油炸", "油閘"], ["炸雞", "閘雞"], ["炸春捲", "閘春捲"], ["炸天婦羅", "閘天婦羅"],
+        ["炸的", "閘的"], ["炸得", "閘得"], ["能炸", "能閘"], ["小炸雞", "小閘雞"],
+        ["刨冰", "報冰"], ["剉冰", "錯冰"], ["勾芡", "勾欠"],
+        ["乾炒", "甘炒"], ["乾拌麵", "甘拌麵"], ["乾飯", "甘飯"]
       ];
+      speakStr = speakStr.replace(/[（(][A-Za-z0-9\s\-',.!?]+[）)]/g, "");
       for (const [srcW, ttsW] of ZH_TTS_FIX_LIST) {
         if (speakStr.includes(srcW)) speakStr = speakStr.split(srcW).join(ttsW);
       }
