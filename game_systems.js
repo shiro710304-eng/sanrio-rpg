@@ -511,7 +511,10 @@ function openDungeonPreview(draft) {
       });
     });
     document.getElementById("btn-dg-prev-cancel").addEventListener("click", () => { SFX.click(); openDungeonCreator(); });
-    document.getElementById("btn-dg-publish").addEventListener("click", async () => {
+    document.getElementById("btn-dg-publish").addEventListener("click", async (ev) => {
+      const pubBtn = ev.currentTarget;
+      if (pubBtn && pubBtn.disabled) return;
+      if (pubBtn) pubBtn.disabled = true;
       SFX.click();
       const id = "dg_" + Date.now();
       const nowStr = new Date().toISOString().slice(0, 10);
@@ -555,7 +558,7 @@ function startDungeonBattle(dungeonId) {
     subject: "專屬副本",
     name: `📜 ${dg.title}`,
     short: dg.title,
-    monsterName: "考卷特訓大魔王",
+    monsterName: "特訓大魔王",
     monsterImg: ASSETS.boss1,
     isBoss: true
   };
@@ -689,7 +692,7 @@ function syncHonorUnlocks() {
 }
 
 function getSpecialFullQuotaLeft() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   if (!state.dailySpecialPlays || state.dailySpecialPlays.date !== today) {
     state.dailySpecialPlays = { date: today, count: 0 };
   }
@@ -1144,7 +1147,7 @@ function loadTaiwanFoodPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/taiwan_food_pokedex.js?v=6.18.0";
+      const base = "./banks/taiwan_food_pokedex.js?v=6.18.4";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX)) resolve(window.SANRIO_TAIWAN_FOOD_POKEDEX);
@@ -1168,7 +1171,7 @@ function loadCostumePokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/costumes_pokedex.js?v=6.12.2";
+      const base = "./banks/costumes_pokedex.js?v=6.18.4";
       s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_COSTUMES_POKEDEX)) resolve(window.SANRIO_COSTUMES_POKEDEX);
@@ -1192,7 +1195,7 @@ function loadPlantPokedexBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/plants_pokedex.js?v=6.13.0";
+      const base = "./banks/plants_pokedex.js?v=6.18.4";
       s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_PLANTS_POKEDEX)) resolve(window.SANRIO_PLANTS_POKEDEX);
@@ -1357,7 +1360,7 @@ async function switchActiveGrade(code, silent = false, skipSyncPrev = false) {
     const sub = document.getElementById("header-grade-subtitle");
     if (sub) {
       sub.textContent = isReviewMode()
-        ? `${meta.label}｜📚 複習模式（星星 30%）`
+        ? `${meta.label}｜📚 重溫模式（星星 30%）`
         : bank.subtitle;
     }
     saveState();
@@ -2306,7 +2309,7 @@ function openVocabDojoHub(activeTab = "active") {
                 </div>
               </div>
               ${weakCnt > 0 && weakCnt < words.length ? `
-                <button data-vd-weak="${dk.id}" class="vd-weak-btn sanrio-btn w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-black">🔥 考前弱點特訓（只練未滿 3★ 的 ${weakCnt} 字）</button>
+                <button data-vd-weak="${dk.id}" class="vd-weak-btn sanrio-btn w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-black">🔥 升級未滿 3★ 單字（共 ${weakCnt} 字）</button>
               ` : ""}
             ` : ""}
           </div>
@@ -2608,7 +2611,7 @@ function openVocabPreviewModal(wordsList, defaultTitle, mergeTargetId = "") {
           </div>
           <label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
             <input id="vp-temp-chk" type="checkbox" class="w-4 h-4 mt-0.5 accent-amber-500 shrink-0" ${isTempDraft ? "checked" : ""} />
-            <span class="text-xs font-bold text-amber-900 leading-snug"><b class="font-black">⏳ 設為考前臨時複習本</b>（7 天後自動歸檔至「📦 已封存」，不佔進行中清單且隨時可還原）</span>
+            <span class="text-xs font-bold text-amber-900 leading-snug"><b class="font-black">⏳ 設為短期練習本</b>（7 天後自動歸檔至「📦 已封存」，不佔進行中清單且隨時可還原）</span>
           </label>
         </div>
         <div class="flex items-center justify-between text-xs font-black text-indigo-800">
@@ -2707,9 +2710,12 @@ function openVocabPreviewModal(wordsList, defaultTitle, mergeTargetId = "") {
       });
     });
 
-    document.getElementById("vp-save-btn").addEventListener("click", () => {
+    document.getElementById("vp-save-btn").addEventListener("click", (ev) => {
+      const saveBtn = ev.currentTarget;
+      if (saveBtn && saveBtn.disabled) return;
       const picked = draftWords.filter(x => x.checked).map(({ checked, ...rest }) => rest);
       if (picked.length === 0) return;
+      if (saveBtn) saveBtn.disabled = true;
       const decks = ensureVocabDecks();
       if (mergeTargetId) {
         const target = decks.find(d => d.id === mergeTargetId);
@@ -3079,7 +3085,7 @@ function startVocabRadioMode(deckId) {
           
         </div>
       </div>
-    `, false, { backTo: "vocab", gameMode: true });
+    `, false, { backTo: "vocab", gameMode: true, onClose: () => stopVocabRadio() });
     document.getElementById("vr-prev").addEventListener("click", () => { SFX.click(); idx = (idx - 1 + list.length) % list.length; playCurrent(); });
     document.getElementById("vr-next").addEventListener("click", () => { SFX.click(); idx = (idx + 1) % list.length; playCurrent(); });
     document.getElementById("vr-toggle").addEventListener("click", () => { SFX.click(); playing = !playing; playCurrent(); });
@@ -4561,7 +4567,7 @@ function buildCottageWeatherOverlayHtml() {
 
 function buildCottageRoomExtrasHtml() {
   const rid = state.activeRoomId || "room1";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const wishedToday = state.lastWishDate === today;
   let roomActionBtn = "";
   const cbRm = getCollectionBonuses();
@@ -4772,7 +4778,7 @@ function openChalkboardModal(skipAiRefresh = false) {
   const rwStr = rw ? `${city.name}今天 ${rw.tempC}°C（${rw.label}）` : `${city.name}今天天氣好舒服`;
   const todayClearsCb = (state.daily && (state.daily.clearCnt || 0)) || 0;
   const todayRightCb = (state.daily && (state.daily.correctCnt || 0)) || 0;
-  const moodStickerTxt = (state.cottageMoodNote && state.cottageMoodNote.date === todayStr && state.cottageMoodNote.text) ? String(state.cottageMoodNote.text) : "";
+  const moodStickerTxt = (state.cottageMoodNote && state.cottageMoodNote.date === today && state.cottageMoodNote.text) ? String(state.cottageMoodNote.text) : "";
   const rwPurin = rw
     ? (rw.label.includes("雨") ? `${rwStr}，外面滴答下雨，窩在「${roomName}」喝熱可可最棒了！`
       : (rw.tempC <= 21 ? `${rwStr}涼涼的！記得加件小外套，配焦糖布丁最暖心～` : `${rwStr}暖洋洋的！記得多喝水，今天「${bInfoCb.title}」也一起加油！`))
@@ -5034,6 +5040,12 @@ function openChalkboardModal(skipAiRefresh = false) {
     if (wrongCnt > 0) {
       if (typeof openMemoryAlarmModal === "function") openMemoryAlarmModal();
       else startPurifyMode();
+    } else {
+      const dd = (typeof ensureDailyDoubleState === "function") ? ensureDailyDoubleState() : null;
+      const pickedSid = dd && Array.isArray(dd.stages) ? dd.stages.find(sid => !(dd.claimed || []).includes(sid)) || dd.stages[0] : null;
+      const stObj = pickedSid && typeof STAGES !== "undefined" ? STAGES.find(s => s.id === pickedSid) : null;
+      if (stObj && typeof startStage === "function") startStage(stObj);
+      else if (typeof openDailyModal === "function") openDailyModal();
     }
   });
 
@@ -5528,14 +5540,15 @@ function bindCottageRoomAndExtrasEvents() {
       saveState(); renderHUD(); SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
       openShopAndCottageModal();
-      setTimeout(() => showCottageBubble("🍰 乾杯！星光友誼 +5，下一場戰鬥 EXP +10%！"), 90);
+      const teaBondAdd = cbTea.teaPartyDiscount ? 7 : 5;
+      setTimeout(() => showCottageBubble(`🍰 乾杯！星光友誼 +${teaBondAdd}，下一場戰鬥 EXP +10%！`), 90);
     });
   }
 
   const wishBtn = document.getElementById("btn-room-wishstar");
   if (wishBtn) {
     wishBtn.addEventListener("click", () => {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
       if (state.lastWishDate === today) { showCottageBubble("🌠 今天已經向流星許過願囉，明天晚上再來吧！"); return; }
       const wishCostNow = getCollectionBonuses().wishDiscount ? 200 : 300;
       if ((state.stars || 0) < wishCostNow) { showCottageBubble(`⚠️ 向流星許願需要 ${wishCostNow} ⭐ 喔！`); SFX.hit(); return; }
@@ -5660,7 +5673,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.18.3";
+const APP_VERSION = "v6.18.5";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
@@ -5781,9 +5794,6 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 window.addEventListener("load", () => {
   setTimeout(() => { if (typeof checkCloudNewerOnStartup === "function") checkCloudNewerOnStartup(); }, 1500);
-});
-window.addEventListener("online", () => {
-  if (cloudSession.loggedIn && !cloudWriteLockedUntilResolved && cloudMeta.pendingSync) pushToCloud(true);
 });
 
 // ====== v6.8.2 Stage R2: Desktop Battle Keyboard Shortcuts (1-4 / A-D, Enter/Space, R, H) ======

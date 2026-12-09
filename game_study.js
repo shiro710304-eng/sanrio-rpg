@@ -328,7 +328,7 @@ function openRadarAndBackupModal() {
           <div class="text-xs sm:text-sm font-black text-amber-900">🎯 下次可以再熟練的主題</div>
           <div class="flex flex-wrap items-center gap-1.5">
             ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">⏰ 記憶小鬧鐘 (${typeof getDueWrongEntries === "function" ? getDueWrongEntries().length : wrongCnt}/${wrongCnt})</button>` : ""}
-            <button id="btn-radar-exam" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black whitespace-nowrap">🎯 練【${studentWeakSubj}】考前卷</button>
+            <button id="btn-radar-exam" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black whitespace-nowrap">🎯 去練【${studentWeakSubj}】主題</button>
           </div>
         </div>
         <div class="space-y-1.5">${weakHtml}</div>
@@ -4229,8 +4229,8 @@ function openNightMarketOrderGame() {
               ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星認證</div>` : ""}
 
               <!-- Layer 2A: Captain tucked cleanly inside serving window (bottom clipped right at wooden counter top 56%) -->
-              <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:36%; top:24%; width:26%; height:33%;">
-                <div id="truck-captain-wrap" class="relative w-full aspect-square ${solved ? "truck-captain-cheer" : "anim-hero-idle"}" style="margin-top:6%;">
+              <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:38%; top:30%; width:22%; height:27%;">
+                <div id="truck-captain-wrap" class="relative w-full aspect-square ${solved ? "truck-captain-cheer" : "anim-hero-idle"}" style="margin-top:2%;">
                   ${captainVisualHtml}
                 </div>
               </div>
@@ -4292,12 +4292,12 @@ function openNightMarketOrderGame() {
               ${choices.map(c => {
                 const alreadyServed = servedOnTray.some(sf => sf.id === c.id);
                 return `
-                  <button type="button" data-nmo-id="${c.id}" class="btn-nmo-pick sanrio-btn p-2 rounded-2xl border-2 text-center space-y-1 shadow-xs transition-all ${alreadyServed ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200" : "bg-white hover:bg-amber-50 border-[#F3E9D2]"}">
-                    <div class="w-full aspect-square max-h-[112px] mx-auto rounded-xl bg-[#FDF8EC] overflow-hidden flex items-center justify-center">
+                  <button type="button" data-nmo-id="${c.id}" class="btn-nmo-pick sanrio-btn p-2.5 rounded-2xl border-2 text-center space-y-1.5 shadow-xs transition-all ${alreadyServed ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200" : "bg-[#FDF8EC] hover:bg-amber-50 border-[#EADDC0]"}">
+                    <div class="w-[116px] h-[116px] sm:w-[132px] sm:h-[132px] mx-auto rounded-xl bg-[#FDF8EC] overflow-hidden flex items-center justify-center">
                       <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                       <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "🍢"}</div>
                     </div>
-                    <div class="text-xs sm:text-sm font-black text-stone-800 truncate">${alreadyServed ? "✓ " : ""}${escapeHtmlSafe(c.zh)}</div>
+                    <div class="nmo-choice-label font-black text-stone-800 break-words">${alreadyServed ? "✓ " : ""}${escapeHtmlSafe(c.zh)}</div>
                   </button>`;
               }).join("")}
             </div>
@@ -5885,7 +5885,7 @@ function openSpecialHubModal(activeTab = null) {
   const curTab = (activeTab && validTabs.includes(activeTab)) ? activeTab : (dueWrongCnt > 0 ? "study" : "party");
 
   const tabMeta = [
-    { id: "study", label: "🎯 考前練功", activeCls: "bg-gradient-to-r from-amber-500 to-rose-500 text-white border-transparent shadow-sm", badge: dueWrongCnt > 0 ? dueWrongCnt : 0 },
+    { id: "study", label: "🎯 自主練功", activeCls: "bg-gradient-to-r from-amber-500 to-rose-500 text-white border-transparent shadow-sm", badge: dueWrongCnt > 0 ? dueWrongCnt : 0 },
     { id: "party", label: "🎮 遊戲派對", activeCls: "bg-gradient-to-r from-indigo-500 to-pink-500 text-white border-transparent shadow-sm", badge: 0 },
     { id: "ai", label: "📷 AI 拍照館", activeCls: "bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white border-transparent shadow-sm", badge: 0 }
   ];
@@ -5907,10 +5907,10 @@ function openSpecialHubModal(activeTab = null) {
             <span class="text-2xl sm:text-3xl shrink-0">🎯</span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光考前大挑戰</span>
+                <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光自選挑戰</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white whitespace-nowrap">自選 1–6 關模擬卷</span>
               </div>
-              <div class="text-[11px] font-bold text-stone-600 truncate">自由勾選單元・10/20 題零扣血測驗＋弱點診斷成績單！</div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">自由挑選單元・10/20 題輕鬆練＋小夥伴成長紀錄！</div>
             </div>
           </div>
           <span class="text-xs font-black text-amber-800 shrink-0 whitespace-nowrap">開考 ➜</span>
@@ -5927,7 +5927,7 @@ function openSpecialHubModal(activeTab = null) {
               <div class="text-[11px] font-bold text-stone-600 truncate">1→3→7 天間隔記憶複習・每日首輪 +20⭐/+25EXP！</div>
             </div>
           </div>
-          <span class="text-xs font-black ${dueWrongCnt > 0 ? "text-rose-700" : "text-purple-700"} shrink-0 whitespace-nowrap">複習 ➜</span>
+          <span class="text-xs font-black ${dueWrongCnt > 0 ? "text-rose-700" : "text-purple-700"} shrink-0 whitespace-nowrap">暖身 ➜</span>
         </button>
 
         <button id="hub-go-en-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-amber-50 to-pink-50 hover:from-sky-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm">
@@ -6012,7 +6012,7 @@ function openSpecialHubModal(activeTab = null) {
                 <span class="text-sm font-black text-fuchsia-900 whitespace-nowrap">AI 拍照專屬副本館</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-500 text-white whitespace-nowrap">已有 ${dungeonCnt} 座</span>
               </div>
-              <div class="text-[11px] font-bold text-stone-600 truncate">拍課本／考卷自動變 RPG 魔王關，考前精準刷題！</div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">拍課本或練習單自動變 RPG 關卡，隨時挑重點練！</div>
             </div>
           </div>
           <span class="text-xs font-black text-fuchsia-700 shrink-0 whitespace-nowrap">進入 ➜</span>
@@ -7243,8 +7243,8 @@ function startPhonicsFlashcards(theme = "all") {
           <div class="text-5xl">🃏✨</div>
           <div class="text-base font-black text-violet-900">${bonusMsg}</div>
           <div class="space-y-2">
-            <button id="fc-go-spell" class="sanrio-btn w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black text-sm shadow">🔤 馬上測驗拼字（+5⭐/題）</button>
-            <button id="fc-go-listen" class="sanrio-btn w-full py-2.5 rounded-2xl bg-sky-500 text-white font-black text-sm shadow">👂 馬上測驗聽力（+4⭐/題）</button>
+            <button id="fc-go-spell" class="sanrio-btn w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black text-sm shadow">🔤 馬上玩拼字（+5⭐/題）</button>
+            <button id="fc-go-listen" class="sanrio-btn w-full py-2.5 rounded-2xl bg-sky-500 text-white font-black text-sm shadow">👂 馬上練聽力（+4⭐/題）</button>
             <button id="fc-back-sp" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">返回英文選單</button>
           </div>
         </div>
@@ -7277,7 +7277,7 @@ function startSpellingGame(mode, theme) {
       const perExp = sp.mode === "spell" ? 8 : 6;
       const rawSpellStars = sp.correct * perStar + (perfect ? 10 : 0);
       const revSpellStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(rawSpellStars) : rawSpellStars;
-      const starsWon = (typeof applySpecialQuotaStars === "function") ? applySpecialQuotaStars(revSpellStars) : revSpellStars;
+      let starsWon = (typeof applySpecialQuotaStars === "function") ? applySpecialQuotaStars(revSpellStars) : revSpellStars;
       const expWon = sp.correct * perExp;
       const spellEgg = Math.min(3, Math.floor(sp.correct / 3));
       state.stars += starsWon;
@@ -8479,7 +8479,7 @@ function openMemoryAlarmModal(subjFilter = null) {
     ? `<div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1.5">
          <div class="text-3xl">🎉</div>
          <div class="text-sm font-black text-emerald-900">${curSubj === "全科" ? "記憶小鬧鐘目前空空的，超厲害！" : `「${curSubj}」目前沒有待複習的錯題喔！`}</div>
-         <div class="text-xs font-bold text-emerald-700">之後在闖關或星光考前大挑戰遇到錯題，都可以自動或一鍵送進來排程複習！</div>
+         <div class="text-xs font-bold text-emerald-700">之後在闖關或星光自選挑戰遇到不熟的題目，都會自動收進來陪你慢慢練熟！</div>
        </div>`
     : sorted.map((w, idx) => {
         const realIdx = state.wrongBank.indexOf(w);
@@ -8506,7 +8506,7 @@ function openMemoryAlarmModal(subjFilter = null) {
     : "";
   _memoryAlarmNotice = "";
 
-  showModal("⏰ 記憶小鬧鐘・錯題複習中心", `
+  showModal("⏰ 記憶小鬧鐘・溫故知新", `
     <div class="space-y-3">
       <div class="p-3 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -8535,10 +8535,10 @@ function openMemoryAlarmModal(subjFilter = null) {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button id="btn-ma-start-due" type="button" ${dueList.length === 0 ? "disabled" : ""} class="sanrio-btn py-2.5 px-3 rounded-2xl border-2 ${dueList.length > 0 ? "border-rose-400 bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} font-black text-xs sm:text-sm">
-          ⏰ 今日到期複習（${Math.min(8, dueList.length)}/${dueList.length} 題）
+          ⏰ 今日暖身練習（${Math.min(8, dueList.length)}/${dueList.length} 題）
         </button>
         <button id="btn-ma-start-all" type="button" ${sorted.length === 0 ? "disabled" : ""} class="sanrio-btn py-2.5 px-3 rounded-2xl border-2 ${sorted.length > 0 ? "border-purple-400 bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-sm" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} font-black text-xs sm:text-sm">
-          ⚡ 考前全部提前練（${Math.min(12, sorted.length)}/${sorted.length} 題）
+          ⚡ 一次全部暖身（${Math.min(12, sorted.length)}/${sorted.length} 題）
         </button>
       </div>
 
@@ -8562,7 +8562,7 @@ function openMemoryAlarmModal(subjFilter = null) {
   if (btnDue && dueList.length > 0) {
     btnDue.addEventListener("click", () => {
       SFX.click();
-      startMemoryAlarmQuiz(dueList.slice(0, 8), "⏰ 今日到期複習");
+      startMemoryAlarmQuiz(dueList.slice(0, 8), "⏰ 今日暖身練習");
     });
   }
 
@@ -8570,7 +8570,7 @@ function openMemoryAlarmModal(subjFilter = null) {
   if (btnAll && sorted.length > 0) {
     btnAll.addEventListener("click", () => {
       SFX.click();
-      startMemoryAlarmQuiz(sorted.slice(0, 12), "⚡ 考前提前總複習");
+      startMemoryAlarmQuiz(sorted.slice(0, 12), "⚡ 一次全部暖身");
     });
   }
 
@@ -8942,7 +8942,7 @@ async function openStarlightExamModal(presetSubj = null) {
   const needLoad = typeof ensureSubjectBankLoaded === "function" &&
     (!Array.isArray(STAGES) || !STAGES.some(s => s && s.subject === subj && Array.isArray(s.questions) && s.questions.length > 0));
   if (needLoad) {
-    showModal("🎯 星光考前大挑戰", `
+    showModal("🎯 星光自選挑戰", `
       <div class="py-10 text-center space-y-2.5">
         <div class="text-4xl animate-bounce">📚</div>
         <div class="text-sm font-black text-amber-900">正在幫你準備【${subj}】題庫，請稍等一下下...</div>
@@ -8997,7 +8997,7 @@ async function openStarlightExamModal(presetSubj = null) {
 
   const actualDraw = Math.min(_starlightExamSetup.qCount, availCount);
 
-  showModal("🎯 星光考前大挑戰", `
+  showModal("🎯 星光自選挑戰", `
     <div class="space-y-3">
       <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 flex items-center justify-between gap-2 flex-wrap">
         <div class="text-xs font-black text-amber-950">✨ 自由勾選單元・零扣血・不倒數壓力</div>
@@ -9013,8 +9013,8 @@ async function openStarlightExamModal(presetSubj = null) {
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="text-xs font-black text-stone-700">2️⃣ 勾選考試單元（已選 ${selSet.size} 關）</div>
           <div class="flex items-center gap-1">
-            <button id="ex-pick-sem1" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black">⚡ 上學期 1–3 關</button>
-            <button id="ex-pick-sem2" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-black">🌱 下學期 4–6 關</button>
+            <button id="ex-pick-sem1" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black">🍂 第一篇 1–3 關</button>
+            <button id="ex-pick-sem2" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-black">🌱 第二篇 4–6 關</button>
             <button id="ex-pick-all" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✅ 全選</button>
           </div>
         </div>
@@ -9032,7 +9032,7 @@ async function openStarlightExamModal(presetSubj = null) {
       <div class="text-[11px] font-bold text-stone-500 text-center">🧠 智慧抽題：優先抽出「記憶小鬧鐘錯題」與「尚未 3★ 單元題目」</div>
 
       <button id="btn-ex-launch" type="button" ${actualDraw === 0 ? "disabled" : ""} class="sanrio-btn w-full py-3 rounded-2xl border-2 ${actualDraw > 0 ? "border-amber-500 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 text-white shadow-md" : "border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed"} text-sm font-black">
-        ${actualDraw > 0 ? `🚀 開始【${subj}】星光考前大挑戰（共 ${actualDraw} 題）` : "請至少勾選 1 個有題目的單元"}
+        ${actualDraw > 0 ? `🚀 開始【${subj}】星光自選挑戰（共 ${actualDraw} 題）` : "請至少勾選 1 個有題目的單元"}
       </button>
     </div>
   `, false, { backToSpecial: true });

@@ -877,7 +877,7 @@
             SFX.win();
             eaSpeak(w.word, 0.92);
             draw(`🎉 太棒了！<b>${escapeHtmlSafe(w.word)}</b>（${escapeHtmlSafe(w.zh)}）完全正確！`);
-            setTimeout(() => { idx++; renderWord(); }, 1100);
+            _eaConveyorTimer = setTimeout(() => { idx++; renderWord(); }, 1100);
           } else {
             hadWrong = true;
             showSyl = true;

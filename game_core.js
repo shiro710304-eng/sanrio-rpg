@@ -2166,10 +2166,10 @@ function isStageUnlocked(st) {
 
 function getLockReason(st) {
   if (!st) return "";
-  if (st.tier === "elite") return `需先通過「${st.subject}科上學期（1～3關）」才能挑戰下學期菁英級！`;
+  if (st.tier === "elite") return `先完成「${st.subject}科第一篇（1～3關）」就能出發探索第二篇囉！`;
   if (st.tier === "hero") {
-    if (Number(st.stageNum) === 7) return `需先通過「${st.subject}科上學期結業關（第 3 關）」即可提前解鎖第 7 關！`;
-    return `需先通過「${st.subject}科下學期菁英級（4～6關）」才能挑戰此關！`;
+    if (Number(st.stageNum) === 7) return `完成「${st.subject}科第 3 關守關小魔王」就能提前挑戰寒假擋路怪囉！`;
+    return `先完成「${st.subject}科第二篇（4～6關）」就能解鎖這關囉！`;
   }
   return "";
 }
@@ -2518,15 +2518,25 @@ function renderMap() {
               : (!unlocked ? `<span class="px-1.5 py-0.5 rounded-full bg-stone-400 text-white text-[10px] font-black whitespace-nowrap">🔒 鎖定</span>` : `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black whitespace-nowrap">可挑戰</span>`));
         const card = document.createElement("button");
         card.className = `sanrio-btn p-3 rounded-2xl border-2 text-left flex flex-col justify-between gap-1.5 shadow-sm ${!unlocked ? "bg-stone-100 border-stone-300 opacity-75" : (isLucky ? "bg-rose-50 border-rose-400 ring-2 ring-rose-200" : stStyle.card)}`;
+        const _parts = String(st.name || "").split("・");
+        const _loc = _parts.length >= 2 ? _parts[0] : "";
+        const _sNum = Number(st.stageNum);
+        const _roleTag = (_sNum === 9 || st.isFinalBoss) ? "・👑 大魔王"
+          : (_sNum === 8 ? "・🍉 暑假快來獸"
+          : (_sNum === 7 ? "・⛄ 寒假擋路怪"
+          : ((_sNum === 3 || _sNum === 6) ? "・⚔️ 小魔王" : "")));
         card.innerHTML = `
           <div class="flex items-center justify-between gap-1 w-full">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap ${stStyle.badge}">${stStyle.icon} ${st.id}</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 ${stStyle.badge}">${stStyle.icon} ${st.id}</span>
+              ${_loc ? `<span class="text-[11px] font-bold text-stone-500 truncate">📍${_loc}</span>` : ""}
+            </div>
             ${statusBadge}
           </div>
           <div class="map-big-title font-black text-stone-900 break-words">${st.short}</div>
-          <div class="map-big-meta font-bold text-stone-600 flex items-center justify-between">
-            <span>${st.subject}${st.isBoss ? "・大魔王" : ""}</span>
-            <span class="text-amber-500 tracking-tight">${"⭐".repeat(Math.min(3, mastery.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mastery.stars || 0)))}</span>
+          <div class="map-big-meta font-bold text-stone-600 flex items-center justify-between gap-1">
+            <span class="truncate">${st.subject}${_roleTag}</span>
+            <span class="text-amber-500 tracking-tight shrink-0">${"⭐".repeat(Math.min(3, mastery.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mastery.stars || 0)))}</span>
           </div>
         `;
         card.addEventListener("click", () => {
@@ -2579,11 +2589,11 @@ function renderMap() {
 
 function openSubjectStagesModal(subj, activeTier = null) {
   const subjectStyle = {
-    "國語": { icon: "🌸", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", badge: "bg-pink-200 text-pink-800", tab: "bg-pink-500 text-white border-pink-600", bar: "bg-pink-400" },
-    "數學": { icon: "💎", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", badge: "bg-sky-200 text-sky-800", tab: "bg-sky-500 text-white border-sky-600", bar: "bg-sky-400" },
-    "自然": { icon: "🌿", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", badge: "bg-emerald-200 text-emerald-800", tab: "bg-emerald-500 text-white border-emerald-600", bar: "bg-emerald-400" },
-    "社會": { icon: "⛵", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", badge: "bg-amber-200 text-amber-800", tab: "bg-amber-500 text-white border-amber-600", bar: "bg-amber-400" },
-    "英文": { icon: "🪄", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", badge: "bg-purple-200 text-purple-800", tab: "bg-purple-500 text-white border-purple-600", bar: "bg-purple-400" }
+    "國語": { icon: "🌸", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", badge: "bg-pink-200 text-pink-800", locText: "text-pink-700/85", tab: "bg-pink-500 text-white border-pink-600", bar: "bg-pink-400" },
+    "數學": { icon: "💎", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", badge: "bg-sky-200 text-sky-800", locText: "text-sky-700/85", tab: "bg-sky-500 text-white border-sky-600", bar: "bg-sky-400" },
+    "自然": { icon: "🌿", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", badge: "bg-emerald-200 text-emerald-800", locText: "text-emerald-700/85", tab: "bg-emerald-500 text-white border-emerald-600", bar: "bg-emerald-400" },
+    "社會": { icon: "⛵", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", badge: "bg-amber-200 text-amber-800", locText: "text-amber-800/85", tab: "bg-amber-500 text-white border-amber-600", bar: "bg-amber-400" },
+    "英文": { icon: "🪄", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", badge: "bg-purple-200 text-purple-800", locText: "text-purple-700/85", tab: "bg-purple-500 text-white border-purple-600", bar: "bg-purple-400" }
   };
   const allSubjects = ["國語", "數學", "自然", "社會", "英文"];
   const stStyle = subjectStyle[subj] || subjectStyle["國語"];
@@ -2599,9 +2609,9 @@ function openSubjectStagesModal(subj, activeTier = null) {
   }).join("");
 
   const tiers = [
-    { key: "normal", icon: "🟢", short: "上學期", label: "普通級・上學期（1～3 關）", desc: "第3關為上學期結業小魔王", activeCls: "bg-emerald-500 text-white border-emerald-600 shadow-sm" },
-    { key: "elite", icon: "🌱", short: "下學期", label: "菁英級・🌱下學期（4～6 關）", desc: "通關第3關即解鎖自由預習", activeCls: "bg-sky-500 text-white border-sky-600 shadow-sm" },
-    { key: "hero", icon: "🟣", short: "英雄王", label: "英雄＆全冊魔王（7～9 關）", desc: "通關第3關提前解鎖第7關！", activeCls: "bg-purple-500 text-white border-purple-600 shadow-sm" }
+    { key: "normal", icon: "🍂", short: "第一篇", label: "第一篇・起程冒險（1～3 關）", desc: "跟著小夥伴從起點一步步變強", activeCls: "bg-emerald-500 text-white border-emerald-600 shadow-sm" },
+    { key: "elite", icon: "🌱", short: "第二篇", label: "第二篇・進階冒險（4～6 關）", desc: "完成第 3 關就能自由探索新篇章", activeCls: "bg-sky-500 text-white border-sky-600 shadow-sm" },
+    { key: "hero", icon: "✨", short: "假期挑戰", label: "傳說篇・假期挑戰（7～9 關）", desc: "打跑寒暑假擋路怪，迎戰全冊大魔王！", activeCls: "bg-purple-500 text-white border-purple-600 shadow-sm" }
   ];
 
   // 計算每個階級的解鎖狀態與星數進度（支援第7關提前解鎖）
@@ -2650,23 +2660,27 @@ function openSubjectStagesModal(subj, activeTier = null) {
       : (mInfo.stars === 2 ? `🔥 再答對 ${Math.max(1, mInfo.t3 - mInfo.count)} 題拿 ★★★（+200⭐）`
       : (mInfo.stars === 1 ? `⭐ 再答對 ${Math.max(1, mInfo.t2 - mInfo.count)} 題拿 ★★（+80⭐）` : `⚔️ 通關 1 次即可獲得 ★（本關共 ${mInfo.total} 題）`)));
 
+    const _sp = String(st.name || "").split("・");
+    const _stLoc = _sp.length >= 2 ? _sp[0] : "";
+    const _stTopic = _sp.length >= 2 ? _sp.slice(1).join("・") : (st.short || st.name);
+    const _sNum = Number(st.stageNum);
     return `
       <button data-launch-stage="${st.id}" class="launch-stage-btn sanrio-btn w-full p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all ${unlocked ? stStyle.card : "bg-stone-100 border-stone-200 opacity-75"}">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap min-w-0">
             <span class="text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap ${unlocked ? stStyle.badge : "bg-stone-200 text-stone-600"}">${st.id}${isLucky ? " 🔥2x" : (isLuckyDone ? " ✅已領2x" : "")}</span>
-            ${Number(st.stageNum) === 3 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 whitespace-nowrap">🏅 上學期結業</span>` : ""}
-            ${st.tier === "elite" ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 whitespace-nowrap">🌱 下學期</span>` : ""}
-            ${Number(st.stageNum) === 7 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 whitespace-nowrap">📘 上學期英雄</span>` : ""}
-            ${Number(st.stageNum) === 8 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-teal-900 whitespace-nowrap">🌱 下學期英雄</span>` : ""}
+            ${_stLoc ? `<span class="text-[11.5px] sm:text-xs font-bold ${unlocked ? stStyle.locText : "text-stone-400"} whitespace-nowrap">📍 ${_stLoc}</span>` : ""}
+            ${(_sNum === 3 || _sNum === 6) ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 whitespace-nowrap">⚔️ 守關小魔王</span>` : ""}
+            ${_sNum === 7 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 whitespace-nowrap">⛄ 寒假擋路怪</span>` : ""}
+            ${_sNum === 8 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 whitespace-nowrap">🍉 暑假快來獸</span>` : ""}
             ${isFinalBoss ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white whitespace-nowrap">👑 全冊大魔王</span>` : ""}
           </div>
-          <span class="text-sm sm:text-base font-black text-amber-500 whitespace-nowrap">${!unlocked ? "🔒 未解鎖" : starStr}</span>
+          <span class="text-sm sm:text-base font-black text-amber-500 whitespace-nowrap shrink-0">${!unlocked ? "🔒 未解鎖" : starStr}</span>
         </div>
 
         <div class="flex items-center justify-between gap-2.5 mt-2">
           <div class="min-w-0 flex-1">
-            <div class="text-[15px] sm:text-base font-black text-stone-800 leading-snug">${st.name}</div>
+            <div class="text-[15.5px] sm:text-[17px] font-black text-stone-800 leading-snug">${_stTopic}</div>
             <div class="text-xs sm:text-sm font-bold text-stone-600 mt-1">👾 守關：${st.monsterName}</div>
           </div>
           <div class="flex flex-col items-end gap-1 shrink-0">
@@ -3737,7 +3751,7 @@ function triggerUltCutinAnimation() {
 }
 
 function getBossChestQuotaLeft() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   if (!state.bossChestDaily || state.bossChestDaily.date !== today) {
     state.bossChestDaily = { date: today, count: 0 };
   }
@@ -4964,7 +4978,7 @@ function finishBattle() {
       <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 text-sky-900 space-y-1">
         <div class="text-xs font-bold text-sky-800">♻️ 重複寶物【${rarityLabel[r.rarity]}】・換成 <strong class="text-amber-600">+${dropRes.dupStars || 40} ⭐</strong></div>
         <div class="text-sm font-black text-sky-950 leading-snug">${r.icon} ${r.name}</div>
-        <div class="text-[11px] text-sky-700">${dropRes.extraEgg ? "🥚 孵蛋 +1！<br/>" : ""}
+        <div class="text-[11px] text-sky-700">${dropRes.extraEgg ? "🥚 孵蛋 +1！<br/>" : ""}</div>
         <span class="text-xs font-medium text-sky-700">${dropRes.poolFull ? "（✨ 本科此分級寶物已全收齊，改換星星回饋！）" : `（重複保底進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
       </div>`;
   } else if (dropRes.skippedPurify) {
@@ -4993,7 +5007,7 @@ function finishBattle() {
       })()}
       ${battle.candyActive ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-900">🍬 雙倍幸運糖生效！本場星星 ×2 倍！</div>` : ""}
       <div class="flex justify-center items-center gap-3">
-        <img referrerpolicy="no-referrer" src="${HEROES[state.hero].img}" class="w-20 h-20 object-contain sprite-cutout" alt="勝利英雄" />
+        <img referrerpolicy="no-referrer" src="${((state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? HEROES[state.hero] : HEROES.purin).img}" class="w-20 h-20 object-contain sprite-cutout" alt="勝利英雄" />
         <div class="text-3xl">🎊</div>
       </div>
       <div>
@@ -5073,7 +5087,7 @@ function finishBattle() {
         chestPicked = true;
         SFX.win();
         const pickedIdx = Number(btn.dataset.chestIdx);
-        const today = new Date().toISOString().slice(0, 10);
+        const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
         if (!state.bossChestDaily || state.bossChestDaily.date !== today) state.bossChestDaily = { date: today, count: 0 };
         state.bossChestDaily.count = Math.min(3, (state.bossChestDaily.count || 0) + 1);
         const winPrize = chestPrizes[pickedIdx];

@@ -114,7 +114,7 @@ function prepareQuestionSeeded(q, rng) {
 }
 
 function getCoopDailyQuotaLeft() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   if (!state.coopDaily || state.coopDaily.date !== today) state.coopDaily = { date: today, count: 0 };
   return Math.max(0, COOP_DAILY_REWARD_CAP - (state.coopDaily.count || 0));
 }
@@ -1672,8 +1672,10 @@ function finishCoopGame(outcome = "") {
     state.totalCorrect = (state.totalCorrect || 0) + Math.min(15, totalLocalHits);
   }
   state.stars += rew.stars;
-  const coopExp = grantExp(totalLocalHits > 0 ? baseExp : 10);
-  state.bondExp = (state.bondExp || 0) + (totalLocalHits > 0 ? baseBond : 1);
+  const actualExp = totalLocalHits > 0 ? baseExp : 10;
+  const actualBond = totalLocalHits > 0 ? baseBond : 1;
+  const coopExp = grantExp(actualExp);
+  state.bondExp = (state.bondExp || 0) + actualBond;
   state.coopPlays = (state.coopPlays || 0) + 1;
   saveState();
   renderHUD();
@@ -1683,7 +1685,7 @@ function finishCoopGame(outcome = "") {
       <div class="text-xl sm:text-2xl font-black text-pink-600">${headline}</div>
       <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(st.p1Name)}：${st.p1} 題 ｜ 🐾 ${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</p>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${baseBond} 默契
+        獲得 +${rew.stars} ⭐ ｜ +${actualExp} EXP ｜ +${actualBond} 默契
         ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
@@ -2391,7 +2393,7 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
     if (onlineRoom.pollId) clearInterval(onlineRoom.pollId);
     if (onlineRoom.timerId) clearInterval(onlineRoom.timerId);
     if (onlineRoom.cdTimerId) clearInterval(onlineRoom.cdTimerId);
-    if (onlineRoom.freezeTimer) clearTimeout(onlineRoom.freezeTimer);
+    if (onlineRoom.freezeTimer) { clearInterval(onlineRoom.freezeTimer); clearTimeout(onlineRoom.freezeTimer); }
     if (onlineRoom.heartbeatId) clearInterval(onlineRoom.heartbeatId);
   }
 
@@ -2842,8 +2844,8 @@ function renderOnlineArena() {
           const olMs = getEscalatingFreezeMs(onlineRoom.wrongStreak);
           onlineRoom.frozen = true; onlineRoom.freezeLeftMs = olMs; onlineRoom.localIdx += 1; renderOnlineArena();
           if (onlineRoom.freezeTimer) clearInterval(onlineRoom.freezeTimer);
-          onlineRoom.freezeTimer = setInterval(() => {
-            if (!onlineRoom) { return; }
+          const _tugIv = setInterval(() => {
+            if (!onlineRoom) { clearInterval(_tugIv); return; }
             onlineRoom.freezeLeftMs = Math.max(0, (onlineRoom.freezeLeftMs || 0) - 100);
             if (onlineRoom.freezeLeftMs <= 0) {
               clearInterval(onlineRoom.freezeTimer);
@@ -2855,6 +2857,7 @@ function renderOnlineArena() {
               if (el) el.textContent = `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs)}（請看清楚題目喔！）`;
             }
           }, 100);
+          onlineRoom.freezeTimer = _tugIv;
         }
       });
     });
@@ -3403,7 +3406,7 @@ function finishOnlineMatch(reason = "") {
   const roomCode = onlineRoom.code;
   const snap = onlineRoom.data || {};
   const myRole = onlineRoom.role;
-  const wrongs = onlineRoom.wrongList || [];
+  const wrongs = (snap.mode === "spell_pk" && Array.isArray(onlineRoom.spellWrongWords) && onlineRoom.spellWrongWords.length) ? onlineRoom.spellWrongWords.map(w => ({ q: `英文拼字：${w.zh || w.word}（${w.word}）`, ans: w.word, exp: w.phonics || "" })) : (onlineRoom.wrongList || []);
   const hName = (snap.host && snap.host.name) || "房主";
   const gName = (snap.guest && snap.guest.name) || "挑戰者";
   const hScore = (snap.host && snap.host.score) || 0;
@@ -3446,7 +3449,8 @@ function finishOnlineMatch(reason = "") {
   }
   state.stars += rew.stars;
   const coopExp = grantExp(baseExp);
-  state.bondExp = (state.bondExp || 0) + (effectivePlay ? 5 : 1);
+  const actualBond = effectivePlay ? 5 : 1;
+  state.bondExp = (state.bondExp || 0) + actualBond;
   state.coopPlays = (state.coopPlays || 0) + 1;
   saveState();
   renderHUD();
@@ -3468,7 +3472,7 @@ function finishOnlineMatch(reason = "") {
       </div>
       <div id="ol-rest-notice-banner" class="${snap.restNotice ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(snap.restNotice || '')}</div>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +5 默契
+        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${actualBond} 默契
         ${!rew.wasFullQuota ? '<div class="text-[10px] text-stone-600 mt-0.5">（今日 5 場滿星額度已用完，發放 20% 練習星）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
