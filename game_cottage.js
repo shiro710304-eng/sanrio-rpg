@@ -8224,80 +8224,112 @@ function openShowcaseCabinetModal() {
 
   const shelfLedgeHtml = `<div class="h-3 w-full border-t-2 border-[#F7DFB7] border-b-2 border-[#A87440] shadow-md" style="background:linear-gradient(180deg,#E8BC84 0%,#CE965A 65%,#B57D42 100%);"></div>`;
 
+  const topBayPhotosHtml = [0, 1, 2, 3, 4, 5].map(i => {
+    const p = photos[i];
+    const tilt = tilts[i % tilts.length];
+    if (!p) {
+      return `
+        <div class="shrink-0 w-[30%] aspect-[4/4.3] rounded-md border border-dashed border-[#C79B6B]/80 bg-[#FFFDF7]/75 flex flex-col items-center justify-center text-center p-0.5" style="transform:rotate(${tilt});">
+          <span class="text-xs opacity-45">📷</span>
+          <span class="text-[7.5px] font-bold text-amber-900/55 leading-none mt-0.5">空相框</span>
+        </div>`;
+    }
+    const bgObj = getShowcaseBgObj(p.bgId);
+    const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: "default" };
+    const leadImg = (typeof getHeroVisualSrc === "function") ? getHeroVisualSrc(leadH.id, leadH.skin) : ASSETS.avatarPurin;
+    return `
+      <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot shrink-0 w-[30%] rounded-md bg-white border border-[#D8B282] shadow-sm p-0.5 pb-1 flex flex-col items-center hover:scale-105 transition-transform" style="transform:rotate(${tilt});">
+        <div class="relative w-full aspect-[4/3] rounded-xs overflow-hidden bg-amber-50">
+          <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
+          <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[72%] object-contain drop-shadow" />
+        </div>
+        <div class="text-[7.5px] font-black text-pink-800 truncate w-full text-center leading-tight mt-0.5">${escapeHtmlSafe(p.roomName || "小屋")}</div>
+      </button>`;
+  }).join("");
+
+  const midBayMedalsHtml = volBadges.map(b => {
+    const ratio = b.total > 0 ? b.seen / b.total : 0;
+    let medalStyle = "background:radial-gradient(circle at 35% 30%,#EFECE6,#D6D1C7); border-color:#C5BEB2;";
+    let dimCls = "opacity-55 grayscale";
+    if (ratio >= 1) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFF7C2,#FDE047 45%,#F472B6 100%); border-color:#F59E0B; box-shadow:0 0 8px rgba(251,191,36,0.65);";
+      dimCls = "";
+    } else if (ratio >= 0.7) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FEF9C3,#FACC15 55%,#D97706 100%); border-color:#D97706;";
+      dimCls = "";
+    } else if (ratio >= 0.3) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFFFF,#E2E8F0 55%,#94A3B8 100%); border-color:#94A3B8;";
+      dimCls = "";
+    } else if (b.seen > 0) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFEDD5,#FDBA74 55%,#B45309 100%); border-color:#B45309;";
+      dimCls = "";
+    }
+    return `
+      <div class="flex flex-col items-center justify-end" title="${b.name} ${b.seen}/${b.total}">
+        <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shadow-xs ${dimCls}" style="${medalStyle}">
+          <span class="text-sm sm:text-base leading-none">${b.icon}</span>
+          ${ratio >= 1 ? `<span class="absolute -top-2 -right-1 text-[10px]">👑</span>` : ""}
+        </div>
+        <div class="w-6 h-1 rounded-b bg-[#9E6B3B] -mt-0.5"></div>
+      </div>`;
+  }).join("");
+
   showModal("🏆 星光展示櫃", `
-    <div class="rounded-3xl border-[5px] border-[#C99156] shadow-xl overflow-hidden" style="background:linear-gradient(180deg,#FDF5E6 0%,#F7E7C9 100%);">
-      <!-- Handcrafted Crown Valance + Lace Trim -->
-      <div class="px-3.5 py-2.5 border-b-2 border-dashed border-[#FFF7E6] flex items-center justify-between shadow-sm" style="background:linear-gradient(180deg,#E9BD84 0%,#D8A265 100%);">
-        <span class="text-xs sm:text-sm font-black text-amber-950 drop-shadow-xs">⭐ 手繪三層暖木展示櫃</span>
-        <span class="text-[10.5px] font-black text-amber-950 bg-[#FFFDF7]/90 px-2.5 py-0.5 rounded-full border border-[#C99156]">照片 ${photos.length}/6・徽章 ${litBadgeCnt}/6</span>
-      </div>
+    <div class="space-y-3">
+      <!-- Hand-Drawn 3-Bay Warm Wooden Showcase Cabinet (Option A: Exact Native 4:3 Ratio!) -->
+      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden border-2 border-[#D9B181] shadow-lg bg-[#F9F2E4] select-none">
+        <img src="./assets/images/showcase_cabinet_bg.webp" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-cover object-center" />
 
-      <!-- Shelf 1: Polaroid Twine Photo Wall -->
-      <div class="px-3 pt-2.5 pb-3 space-y-2" style="background:repeating-linear-gradient(90deg,rgba(198,149,93,0.06) 0px,rgba(198,149,93,0.06) 18px,transparent 18px,transparent 36px);">
-        <div class="flex items-center justify-between">
-          <div class="text-[11px] font-black text-amber-950">📌 頂層・拍立得麻繩相片牆</div>
-          <span class="text-[10px] font-bold text-amber-800">${photos.length > 0 ? "點照片看大圖" : "點右上相機收藏！"}</span>
+        <!-- Top Bay: Scrollable Polaroid Twine Photo Wall -->
+        <div class="absolute z-10 flex items-center gap-1.5 overflow-x-auto px-1.5" style="left:19%; right:19%; top:24.5%; height:16.5%; scrollbar-width:none;">
+          ${topBayPhotosHtml}
         </div>
-        <div class="space-y-2">
-          ${renderPhotoRow(0)}
-          ${renderPhotoRow(3)}
-        </div>
-      </div>
-      ${shelfLedgeHtml}
 
-      <!-- Shelf 2: 6-Volume Medallion Rack -->
-      <div class="px-3 pt-2.5 pb-3 space-y-2" style="background:repeating-linear-gradient(90deg,rgba(198,149,93,0.06) 0px,rgba(198,149,93,0.06) 18px,transparent 18px,transparent 36px);">
-        <div class="flex items-center justify-between">
-          <div class="text-[11px] font-black text-amber-950">🏅 中層・6 冊圖鑑成就徽章架</div>
-          <span class="text-[10px] font-bold text-amber-800">銅 → 銀 → 金 → 星光</span>
+        <!-- Middle Bay: 6 Metallic Book Medallions on Wooden Ledge -->
+        <div class="absolute z-10 flex items-end justify-around px-1 pb-0.5" style="left:19%; right:19%; top:46.5%; height:17.5%;">
+          ${midBayMedalsHtml}
         </div>
-        <div class="grid grid-cols-3 gap-x-2 gap-y-2.5 pt-1">
-          ${badgesHtml}
-        </div>
-      </div>
-      ${shelfLedgeHtml}
 
-      <!-- Shelf 3: Collectibles & Tea Set & Trophy -->
-      <div class="px-3 pt-2.5 pb-2 space-y-1.5" style="background:repeating-linear-gradient(90deg,rgba(198,149,93,0.06) 0px,rgba(198,149,93,0.06) 18px,transparent 18px,transparent 36px);">
-        <div class="flex items-center justify-between">
-          <div class="text-[11px] font-black text-amber-950">🎁 底層・榮譽公仔＆午茶茶具</div>
-          <span class="text-[10px] font-black text-amber-900 bg-white/75 px-2 py-0.5 rounded-full border border-amber-300">🌟 主線 ${totalMainStars} ★</span>
-        </div>
-        <div class="grid grid-cols-3 gap-2 items-end pt-1">
-          <!-- Figurine 1: Lv.5 Max Pet -->
-          <div class="flex flex-col items-center text-center">
-            ${petShowcaseVisual}
-            <div class="w-full mt-1 px-1.5 py-0.5 rounded-lg bg-[#FFFDF7]/90 border border-[#D8B282] shadow-2xs">
-              <div class="text-[9px] font-black text-amber-950 truncate">滿等萌寵</div>
-              <div class="text-[9.5px] font-black text-pink-700">${maxPetCnt} / 6</div>
-            </div>
+        <!-- Bottom Bay: Physical Collectibles (Lv.5 Pet + Tea Set + Star Tower Trophy) -->
+        <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-2 pb-0.5" style="left:19%; right:19%; top:68%; height:19.5%;">
+          <div class="flex flex-col items-center justify-end h-full">
+            ${maxPetCnt > 0
+              ? `<div class="relative w-11 h-11"><span class="absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] z-10">👑</span><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="滿等萌寵" class="w-full h-full object-contain drop-shadow" /></div>`
+              : `<div class="text-2xl opacity-35 grayscale">🐾</div>`}
           </div>
-          <!-- Figurine 2: Afternoon Tea Set -->
-          <div class="flex flex-col items-center text-center">
-            <div class="relative h-16 flex items-end justify-center">
-              <img src="./assets/images/showcase_teaset.webp?v=6.22.1" alt="下午茶茶具組" class="h-16 w-16 object-contain drop-shadow ${teaCnt === 0 ? "opacity-40 grayscale" : ""}" />
-              ${teaCnt >= 12 ? `<span class="absolute -top-1 -right-1 text-xs animate-pulse">✨</span>` : ""}
-            </div>
-            <div class="w-full mt-1 px-1.5 py-0.5 rounded-lg bg-[#FFFDF7]/90 border border-[#D8B282] shadow-2xs">
-              <div class="text-[9px] font-black text-amber-950 truncate">${teaTierLbl}</div>
-              <div class="text-[9.5px] font-black text-amber-700">${teaCnt} / 18 篇</div>
-            </div>
+          <div class="flex flex-col items-center justify-end h-full">
+            <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-11 h-11 object-contain drop-shadow ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />
           </div>
-          <!-- Figurine 3: Star Tower Trophy -->
-          <div class="flex flex-col items-center text-center">
-            <div class="relative h-16 flex items-end justify-center">
-              <img src="./assets/images/showcase_trophy.webp?v=6.22.1" alt="星光塔獎盃" class="h-16 w-16 object-contain drop-shadow ${towerBest === 0 ? "opacity-40 grayscale" : ""}" />
-            </div>
-            <div class="w-full mt-1 px-1.5 py-0.5 rounded-lg bg-[#FFFDF7]/90 border border-[#D8B282] shadow-2xs">
-              <div class="text-[9px] font-black text-amber-950 truncate">星光塔獎盃</div>
-              <div class="text-[9.5px] font-black text-indigo-700">${towerBest > 0 ? `最高 ${towerBest} 層` : "尚未挑戰"}</div>
-            </div>
+          <div class="flex flex-col items-center justify-end h-full">
+            <img src="./assets/images/showcase_trophy.webp" alt="星光獎盃" class="w-11 h-11 object-contain drop-shadow ${(towerBest > 0 || totalMainStars > 0) ? "" : "opacity-35 grayscale"}" />
           </div>
         </div>
       </div>
-      ${shelfLedgeHtml}
+
+      <!-- Crisp Summary Legend Below Cabinet -->
+      <div class="p-2.5 rounded-2xl bg-[#FFFBF3] border-2 border-[#E6C99E] space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-black text-amber-950">
+          <span>📌 頂層拍立得（左右滑動・點擊放大）</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300">${photos.length}/6 張</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${volBadges.map(b => {
+            const ratio = b.total > 0 ? b.seen / b.total : 0;
+            const cls = ratio >= 1 ? "bg-amber-100 border-amber-400 text-amber-950" : (b.seen > 0 ? "bg-white border-amber-200 text-stone-700" : "bg-stone-50 border-stone-200 text-stone-400");
+            return `<div class="px-1.5 py-1 rounded-xl border text-center ${cls}"><div class="text-[9.5px] font-black truncate">${b.icon} ${b.name}</div><div class="text-[9px] font-bold tabular-nums">${b.seen}/${b.total}</div></div>`;
+          }).join("")}
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-black text-amber-950">
+          <div class="py-1 rounded-xl bg-white border border-amber-200">👑 滿等萌寵 ${maxPetCnt}/6</div>
+          <div class="py-1 rounded-xl bg-white border border-amber-200">🫖 午茶 ${teaCnt}/18</div>
+          <div class="py-1 rounded-xl bg-white border border-amber-200">🏆 星塔 ${towerBest} 層</div>
+        </div>
+      </div>
     </div>
-  `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+  `, false, {
+    closeLabel: "🏠 回小屋",
+    onClose: () => { openShopAndCottageModal(); }
+  });
 
   document.querySelectorAll(".btn-sc-photo-slot").forEach(btn => {
     btn.addEventListener("click", () => {
