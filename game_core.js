@@ -2215,8 +2215,8 @@ function renderHUD() {
   if (haDot) haDot.classList.toggle("hidden", unclaimedCnt === 0);
   if (haPill) {
     haPill.className = unclaimedCnt > 0
-      ? "sanrio-btn relative py-1 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-center whitespace-nowrap shadow-xs"
-      : "sanrio-btn relative py-1 px-1.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200 text-center whitespace-nowrap";
+      ? "sanrio-btn relative py-1 px-1.5 rounded-xl bg-[#FFF6DC] hover:bg-amber-100 border-2 border-[#DFAC5B] text-[#6B4208] text-center whitespace-nowrap shadow-2xs"
+      : "sanrio-btn relative py-1 px-1.5 rounded-xl bg-[#FFFDF9] hover:bg-emerald-50/80 border border-[#C7E2D4] text-[#194A35] text-center whitespace-nowrap";
   }
   const bondEl = document.getElementById("active-hero-bond");
   if (bondEl) {
@@ -2256,8 +2256,8 @@ function renderHUD() {
   }
   if (btnAuto) {
     const autoOn = !!state.autoCaptain;
-    btnAuto.textContent = autoOn ? "⚡ 自動派最佳隊長：ON" : "⚡ 自動派最佳隊長：OFF";
-    btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black " + (autoOn ? "bg-[#FDE8F0] text-[#A63366] border-[#E89BB9] shadow-2xs" : "bg-[#FFFDF9] border-[#EBD2DC] text-[#8E4B66]");
+    btnAuto.textContent = autoOn ? "⚡ 最佳隊長：ON" : "⚡ 最佳隊長：OFF";
+    btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-xs font-black " + (autoOn ? "bg-[#FDE8F0] text-[#88204E] border-[#E38EAE] shadow-2xs" : "bg-[#FFFDF9] border-[#E6C7D4] text-[#6E344C]");
   }
   if (btnReplay) btnReplay.classList.toggle("hidden", !(hasCinn && activeId === "cinnamon"));
   const appTitleEl = document.getElementById("main-app-title");
@@ -2658,9 +2658,9 @@ function renderMap() {
   const mapImg = document.getElementById("map-bg-img");
   const subBar = document.getElementById("map-subtitle-bar");
 
-  t1.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 1 ? "bg-gradient-to-r from-[#F9D7E3] to-[#F6C8D8] border-[#DF8EAA] text-[#7D2B4C] shadow-xs" : "bg-[#FFFDF9] border-[#EED3DC] text-[#8A4460] hover:bg-pink-50/70");
-  t2.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 2 ? "bg-gradient-to-r from-[#CEEBE4] to-[#BEE3DA] border-[#6EB5A5] text-[#1E594E] shadow-xs" : "bg-[#FFFDF9] border-[#CBE3DC] text-[#2B665A] hover:bg-teal-50/70");
-  t3.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 3 ? "bg-gradient-to-r from-[#E4D7F5] to-[#D8C6F0] border-[#A788D1] text-[#4C3273] shadow-xs" : "bg-[#FFFDF9] border-[#DDD2EC] text-[#5B4182] hover:bg-purple-50/70");
+  t1.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-[13px] sm:text-sm whitespace-nowrap " + (w === 1 ? "bg-gradient-to-r from-[#F9D7E3] to-[#F6C8D8] border-[#DF8EAA] text-[#6A1D3D] shadow-xs" : "bg-[#FFFDF9] border-[#E5C0CE] text-[#6E2846] hover:bg-pink-50/70");
+  t2.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-[13px] sm:text-sm whitespace-nowrap " + (w === 2 ? "bg-gradient-to-r from-[#CEEBE4] to-[#BEE3DA] border-[#6EB5A5] text-[#14473E] shadow-xs" : "bg-[#FFFDF9] border-[#B2D6CC] text-[#194D42] hover:bg-teal-50/70");
+  t3.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-[13px] sm:text-sm whitespace-nowrap " + (w === 3 ? "bg-gradient-to-r from-[#E1D1F7] to-[#D3BDF2] border-[#9672C9] text-[#381D61] shadow-xs" : "bg-[#FFFDF9] border-[#CBBCE6] text-[#3E2468] hover:bg-purple-50/70");
 
   const mapHdrTitle = document.getElementById("map-header-title");
   if (w === 1) {
