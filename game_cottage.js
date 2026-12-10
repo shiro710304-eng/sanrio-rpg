@@ -6687,12 +6687,12 @@ function openMailboxModal(opts = {}) {
   const addrBarHtml = cloudOn ? `
     <div class="p-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
       <div class="text-xs font-black text-indigo-950">
-        📮 我的郵遞地址：<span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-300 tracking-wider text-indigo-700">${myAddrFmt}</span>
+        <img src="./assets/images/icon_mail_empty.webp" alt="" class="w-5 h-5 object-contain inline-block align-text-bottom mr-0.5" />我的郵遞地址：<span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-300 tracking-wider text-indigo-700">${myAddrFmt}</span>
       </div>
       <div class="flex items-center gap-1">
         <button id="btn-mail-copy-addr" type="button" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-[11px] font-black">📋 複製</button>
         <button id="btn-mail-regen-addr" type="button" title="更換新地址（防打擾）" class="sanrio-btn px-2 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 text-[11px] font-black">🔄 換號</button>
-        <button id="btn-mail-compose" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs">✏️ 寫信</button>
+        <button id="btn-mail-compose" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border border-[#E398B4] text-[#7D2B4C] text-[11px] font-black shadow-2xs">✏️ 寫信</button>
       </div>
       <div id="mail-regen-confirm-box" class="hidden w-full mt-1 p-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-2">
         <div class="text-xs font-black text-amber-950">⚠️ 確定要更換 6 碼郵遞地址嗎？</div>
@@ -6768,11 +6768,9 @@ function openMailboxModal(opts = {}) {
           : "bg-gradient-to-r from-amber-50 via-pink-50 to-white border-amber-300 shadow-sm"));
     const envIcon = m.claimed
       ? `<img src="./assets/images/icon_mail_read.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`
-      : (isQuest
-        ? (m.questDone ? "🎉" : "📝")
-        : (m.giftBox
-          ? `<img src="./assets/images/icon_mail_gift.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`
-          : (m.postcard ? "📸" : `<img src="./assets/images/icon_mail_new.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`)));
+      : ((m.giftBox || (isQuest && m.questDone))
+        ? `<img src="./assets/images/icon_mail_gift.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`
+        : `<img src="./assets/images/icon_mail_new.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`);
     return `
       <div class="p-3 rounded-2xl border-2 ${cardCls} space-y-2">
         <div class="flex items-center justify-between gap-2">
@@ -6825,12 +6823,12 @@ function openMailboxModal(opts = {}) {
     `;
   }).join("");
 
-  showModal("📬 小夥伴的小信箱", `
+  showModal("小夥伴的小信箱", `
     <div class="space-y-2.5">
       ${addrBarHtml}
       <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED3DC]">
         <div class="text-sm font-black text-pink-900">
-          ${unreadCnt > 0 ? `✨ 有 ${unreadCnt} 封新信等你拆開！` : "🌸 所有信件都收好囉"}
+          <span class="inline-flex items-center gap-1.5"><img src="./assets/images/${unreadCnt > 0 ? "icon_mail_new.webp" : "icon_mail_read.webp"}" alt="" class="w-5 h-5 object-contain shrink-0" /><span>${unreadCnt > 0 ? `有 ${unreadCnt} 封新信等你拆開！` : "所有信件都收好囉"}</span></span>
           <div class="text-xs font-bold text-stone-500 mt-0.5">⭐ 收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS} ·（重要信放這裡，不會不見喔）</div>
         </div>
         ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] border-2 border-[#E4AE72] text-[#7A4212] text-xs font-black shadow-2xs">🎁 全部領取</button>` : ""}
@@ -6841,7 +6839,7 @@ function openMailboxModal(opts = {}) {
         ${dismissedQuests.length > 0 ? `
           <details class="p-2.5 rounded-2xl bg-stone-50 border border-dashed border-stone-300">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-sm font-black text-stone-600">
-              <span>📁 小夥伴邀約（${dismissedQuests.length}）</span>
+              <span class="inline-flex items-center gap-1.5"><img src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>小夥伴邀約（${dismissedQuests.length}）</span></span>
               <span class="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-xs">展開 ▾</span>
             </summary>
             <div class="space-y-2 pt-2 mt-2 border-t border-stone-200">
@@ -6851,7 +6849,7 @@ function openMailboxModal(opts = {}) {
                   <div class="text-sm font-bold text-stone-600 leading-relaxed">${fmtSenderAvatarHtml(fmtQuestSender(dm))}：${escapeHtmlSafe(fmtQuestBody(dm))}</div>
                   <div class="flex items-center justify-end gap-1.5 pt-0.5">
                     <button type="button" data-mail-restore="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-stone-700 text-xs font-black">📌 放回信箱</button>
-                    <button type="button" data-mail-quest-go="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-2xs">✨ 陪小夥伴出發！</button>
+                    <button type="button" data-mail-quest-go="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border border-[#E398B4] text-[#7D2B4C] text-xs font-black shadow-2xs">✨ 陪小夥伴出發！</button>
                   </div>
                 </div>
               `).join("")}
@@ -6861,6 +6859,7 @@ function openMailboxModal(opts = {}) {
       </div>
     </div>
   `, false, {
+    titleIconImg: "./assets/images/icon_mail_empty.webp",
     closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
