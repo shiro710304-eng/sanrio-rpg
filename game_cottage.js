@@ -804,8 +804,8 @@ function openStarHubModal() {
     `).join("");
 
     contentHtml = `
-      <div class="p-4 rounded-2xl bg-gradient-to-br from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 text-center space-y-3">
-        <div class="text-4xl">${allCRFull ? "🎁✨" : "🎰✨"}</div>
+      <div class="p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D5F2] text-center space-y-2.5 shadow-2xs">
+        <img src="./assets/images/${allCRFull ? "icon_mail_gift.webp" : "star_gacha_machine.webp"}" alt="星光扭蛋機" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto object-contain" />
         <div class="text-base font-black text-purple-900">
           ${(() => {
             if (allCRFull) return "星光驚喜道具池（普／稀 80 件全收集！）";
@@ -6747,10 +6747,10 @@ function openMailboxModal(opts = {}) {
   const fmtQuestBody = (m) => (m && m.category === "quest" && !m.claimed) ? "一起去玩，跟你分享小禮物。" : String((m && m.body) || "");
 
   const cardsHtml = list.length === 0 ? `
-    <div class="p-6 rounded-2xl bg-amber-50/70 border-2 border-dashed border-amber-200 text-center space-y-2">
-      <div class="text-4xl">📭</div>
-      <div class="text-sm font-black text-amber-900">小信箱目前空空的喔！</div>
-      <p class="text-xs font-bold text-stone-600">無限塔門票折現、爸媽的週報鼓勵信、以及親友同學寄來的明信片，都會溫柔寄到這裡～</p>
+    <div class="p-6 rounded-2xl bg-[#FFFDF9] border-2 border-dashed border-[#ECD6B5] text-center space-y-2">
+      <img src="./assets/images/icon_mail_empty.webp" alt="空信箱" class="w-16 h-16 mx-auto object-contain" />
+      <div class="text-base font-black text-amber-900">小信箱目前空空的喔！</div>
+      <p class="text-sm font-bold text-stone-600">無限塔門票折現、爸媽的週報鼓勵信、以及親友同學寄來的明信片，都會溫柔寄到這裡～</p>
     </div>
   ` : list.map(m => {
     const rw = m.rewards || {};
@@ -6765,7 +6765,13 @@ function openMailboxModal(opts = {}) {
         : (m.category === "parent"
           ? "bg-gradient-to-r from-rose-50 via-amber-50 to-pink-50 border-rose-300 shadow-sm"
           : "bg-gradient-to-r from-amber-50 via-pink-50 to-white border-amber-300 shadow-sm"));
-    const envIcon = m.claimed ? "📩" : (isQuest ? (m.questDone ? "🎉" : "📝") : (m.giftBox ? "🎁" : (m.postcard ? "📸" : "💌")));
+    const envIcon = m.claimed
+      ? `<img src="./assets/images/icon_mail_read.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`
+      : (isQuest
+        ? (m.questDone ? "🎉" : "📝")
+        : (m.giftBox
+          ? `<img src="./assets/images/icon_mail_gift.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`
+          : (m.postcard ? "📸" : `<img src="./assets/images/icon_mail_new.webp" alt="" class="w-6 h-6 object-contain shrink-0" />`)));
     return `
       <div class="p-3 rounded-2xl border-2 ${cardCls} space-y-2">
         <div class="flex items-center justify-between gap-2">
@@ -7251,9 +7257,10 @@ async function startTowerMode() {
   const leftTickets = Math.max(0, TOWER_WEEKLY_TICKETS - (tw.runs || 0));
   const bf = state.bestTowerFloor || 0;
   const claimedMs = state.towerMilestonesClaimed || [];
+  const allMsClaimed = TOWER_MILESTONES.every(m => claimedMs.includes(m.floor));
   const msHtml = TOWER_MILESTONES.map(m => {
     const done = claimedMs.includes(m.floor);
-    return `<div class="p-1.5 rounded-xl border text-center ${done ? "bg-emerald-50 border-emerald-300 text-emerald-800" : "bg-white border-amber-200 text-stone-700"}"><div class="text-xs font-black">${done ? "✅" : m.icon} ${m.floor}層</div><div class="text-[10px] font-bold text-amber-700">+${m.stars}⭐</div></div>`;
+    return `<div class="p-1.5 rounded-xl border text-center ${done ? "bg-emerald-50/80 border-[#BFE0CE] text-[#266047]" : "bg-[#FFFDF9] border-[#ECD6B5] text-stone-700"}"><div class="text-xs font-black">${done ? "✅" : m.icon} ${m.floor}層</div><div class="text-[10.5px] font-bold text-amber-700">+${m.stars}⭐</div></div>`;
   }).join("");
 
   // Clamp selected elevator floor to highest unlocked
@@ -7278,23 +7285,23 @@ async function startTowerMode() {
     const cls = !unlocked
       ? "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"
       : (active
-        ? "bg-gradient-to-r from-indigo-500 to-purple-500 border-indigo-600 text-white shadow-sm"
-        : "bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-800");
+        ? "bg-gradient-to-r from-[#E4DDF8] to-[#D8CCF5] border-[#9B82DA] text-[#452B7A] shadow-2xs"
+        : "bg-white hover:bg-indigo-50/70 border-[#D5CEF0] text-[#4C3980]");
     return `<button type="button" data-elev-floor="${f}" ${!unlocked ? "disabled" : ""} class="btn-tower-elev sanrio-btn py-1.5 px-1 rounded-xl border-2 text-xs font-black ${cls}">${unlocked ? `${f}F` : `🔒${f}F`}</button>`;
   }).join("");
 
   const savedRun = (state.towerSavedRun && state.towerSavedRun.weekKey === tw.weekKey) ? state.towerSavedRun : null;
   const savedBannerHtml = savedRun ? `
-    <div class="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 space-y-2">
+    <div class="p-3 rounded-2xl bg-[#F4FBF7] border-2 border-[#BFE0CE] space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <div class="text-xs font-black text-emerald-900">🌿 你有一場暫存中的爬塔進度！</div>
-        <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px] font-black">第 ${savedRun.towerFloor} 層</span>
+        <div class="text-xs font-black text-[#266047]">🌿 你有一場暫存中的爬塔進度！</div>
+        <span class="px-2 py-0.5 rounded-full bg-[#D8F1E4] text-[#1E5D46] text-[11px] font-black">第 ${savedRun.towerFloor} 層</span>
       </div>
-      <div class="text-[11px] font-bold text-emerald-800">
+      <div class="text-xs font-bold text-[#2D6E52]">
         模式：${savedRun.towerSubj === "ALL" ? "五科綜合塔" : savedRun.towerSubj + "衝刺塔"}・防護 ${savedRun.shields} 格・祝福 ${(savedRun.towerBlessings || []).length} 張
       </div>
       <div class="grid grid-cols-3 gap-1.5">
-        <button id="btn-resume-tower-run" type="button" class="col-span-2 sanrio-btn py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow-xs">🌿 繼續第 ${savedRun.towerFloor} 層</button>
+        <button id="btn-resume-tower-run" type="button" class="col-span-2 sanrio-btn py-2 rounded-xl bg-[#D6F0E4] hover:bg-[#C3E9D7] border-2 border-[#7BC2A4] text-[#1E5D46] font-black text-xs shadow-2xs">🌿 繼續第 ${savedRun.towerFloor} 層</button>
         <button id="btn-discard-tower-run" type="button" class="sanrio-btn py-2 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-black text-xs">捨棄重開</button>
       </div>
     </div>
@@ -7304,15 +7311,15 @@ async function startTowerMode() {
   const wkClaimed = tw.weeklyMilestonesClaimed || [];
   const wkPct = Math.min(100, Math.round((wkFloors / 25) * 100));
   const wkBarHtml = `
-    <div class="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-1.5">
-      <div class="flex items-center justify-between text-[11px] font-black text-sky-900">
+    <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border border-[#D6E2F5] space-y-1.5 shadow-2xs">
+      <div class="flex items-center justify-between text-xs font-black text-[#38537A]">
         <span>📈 本週累計爬塔進度（含練功場）</span>
         <span>${wkFloors} / 25 層</span>
       </div>
-      <div class="w-full h-2 rounded-full bg-sky-200/80 overflow-hidden">
-        <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all" style="width:${wkPct}%"></div>
+      <div class="w-full h-2 rounded-full bg-[#E8EFFB] overflow-hidden">
+        <div class="h-full rounded-full bg-gradient-to-r from-[#93C5FD] to-[#B49AE8] transition-all" style="width:${wkPct}%"></div>
       </div>
-      <div class="flex items-center justify-between text-[10px] font-bold text-sky-800">
+      <div class="flex items-center justify-between text-[11px] font-bold text-[#4A648A]">
         ${TOWER_WEEKLY_MILESTONES.map(m => {
           const got = wkClaimed.includes(m.floors);
           return `<span>${got ? "✅" : m.icon} 滿 ${m.floors} 層：+${m.stars}⭐・🥚+${m.eggStep}</span>`;
@@ -7322,37 +7329,57 @@ async function startTowerMode() {
   `;
 
   showModal("🗼 星光無限塔｜挑戰入口", `
-    <div class="space-y-3">
-      <div class="p-3 rounded-2xl bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border-2 border-indigo-200 space-y-1.5 text-center">
-        <div class="flex justify-center items-center gap-3">
-          <img src="./assets/tower_guard.webp" class="w-14 h-14 object-contain sprite-cutout" alt="星塵守衛" />
-          <img src="./assets/tower_phoenix.webp" class="w-16 h-16 object-contain sprite-cutout" alt="星穹小鳳凰王" />
+    <div class="space-y-2.5">
+      <div class="relative rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs" style="background-image:url('./assets/images/starlight_tower_bg.webp'); background-size:cover; background-position:center;">
+        <div class="p-3 bg-white/65 backdrop-blur-[1px] space-y-2 text-center">
+          <div class="flex justify-center items-center gap-3">
+            <img src="./assets/tower_guard.webp" class="w-14 h-14 object-contain sprite-cutout drop-shadow-sm" alt="星塵守衛" />
+            <img src="./assets/tower_phoenix.webp" class="w-16 h-16 object-contain sprite-cutout drop-shadow-sm" alt="星穹小鳳凰王" />
+          </div>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <span class="text-sm sm:text-[15px] font-black text-[#452B7A]">
+              ${bf > TOWER_MAX_FLOOR ? `👑 最高紀錄：第 ${TOWER_MAX_FLOOR} 層` : `👑 最高紀錄：第 ${bf} / ${TOWER_MAX_FLOOR} 層${bf >= TOWER_MAX_FLOOR ? "（已登頂）" : ""}`}
+            </span>
+            ${bf > TOWER_MAX_FLOOR ? `<span class="px-2 py-0.5 rounded-full bg-[#F5EEFD] border border-[#D4BEEF] text-[#5B3B8C] text-[10.5px] font-black">歷史傳奇 ${bf} 層</span>` : ""}
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-black ${leftTickets > 0 ? "bg-[#FFF8E6] text-[#7A4B0E] border border-[#E8CC8C]" : "bg-stone-100/90 text-stone-600 border border-stone-200"}">
+              ${leftTickets > 0 ? `🎫 本週門票：${leftTickets} / ${TOWER_WEEKLY_TICKETS} 張` : "🎫 本週門票已用完（純練功破紀錄）"}
+            </span>
+            ${leftTickets > 0 ? `<span class="text-[11px] font-bold text-stone-600">週一刷新・未用自動寄進小信箱</span>` : ""}
+          </div>
+          ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="text-xs font-black text-[#7A4B0E]">🍱 布丁狗應援便當：本週首場免費送 +1 🛡️ 護盾</div>` : ""}
+          <div class="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
+            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#E6D9F5] text-[11px] font-black text-[#553B82]">⭐ 單場上限 ${TOWER_STAR_CAP}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#E6D9F5] text-[11px] font-black text-[#553B82]">⏸️ 隨時暫存</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#E6D9F5] text-[11px] font-black text-[#553B82]">🎫 0 層不扣票</span>
+          </div>
         </div>
-        <div class="text-sm font-black text-indigo-900">
-          ${bf > TOWER_MAX_FLOOR ? `👑 最高紀錄：第 ${TOWER_MAX_FLOOR} / ${TOWER_MAX_FLOOR} 層（歷史傳奇 ${bf} 層）` : `最高紀錄：第 ${bf} / ${TOWER_MAX_FLOOR} 層${bf >= TOWER_MAX_FLOOR ? " 👑已登頂" : ""}`}
-        </div>
-        <div class="inline-block px-3 py-1 rounded-full text-xs font-black ${leftTickets > 0 ? "bg-amber-100 text-amber-900 border border-amber-300" : "bg-stone-200 text-stone-600"}">
-          🎫 本週有獎門票：${leftTickets} / ${TOWER_WEEKLY_TICKETS} 張${leftTickets === 0 ? "（純練功破紀錄模式）" : "（週一刷新・未用自動折現進小信箱）"}
-        </div>
-        ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="text-[11px] font-black text-amber-800">🍱 布丁狗的應援便當：本週首場免費加贈 +1 🛡️ 護盾！</div>` : ""}
-        <p class="text-[11px] font-bold text-stone-600 leading-relaxed">
-          單場上限提高至 <strong>${TOWER_STAR_CAP}⭐</strong>！滿 15 分鐘護眼或中途有事皆可<strong>暫存進度</strong>，0 層失敗不扣票！
-        </p>
       </div>
       ${savedBannerHtml}
       ${wkBarHtml}
-      <div class="space-y-1.5">
-        <div class="text-xs font-black text-amber-900">🎁 首次登層大寶箱（限領一次）</div>
-        <div class="grid grid-cols-5 gap-1">${msHtml}</div>
-      </div>
-      <div class="p-2.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2">
-        <div class="flex items-center justify-between text-xs font-black text-indigo-900">
+      ${allMsClaimed ? `
+        <details class="rounded-2xl bg-[#FFFDF9] border border-[#BFE0CE] px-3 py-2">
+          <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-black text-[#266047]">
+            <span>🎁 首次登層大寶箱（${TOWER_MILESTONES.length}/${TOWER_MILESTONES.length} 已全領）</span>
+            <span class="text-[11px] text-[#3B7D60]">展開 ▾</span>
+          </summary>
+          <div class="grid grid-cols-5 gap-1 pt-2">${msHtml}</div>
+        </details>
+      ` : `
+        <div class="space-y-1.5">
+          <div class="text-xs font-black text-amber-900">🎁 首次登層大寶箱（限領一次）</div>
+          <div class="grid grid-cols-5 gap-1">${msHtml}</div>
+        </div>
+      `}
+      <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#DCD5F2] space-y-2 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-black text-[#452B7A]">
           <span>🛗 星光免費電梯（依最高紀錄解鎖）</span>
-          <span class="text-[10px] font-bold text-indigo-600">五科綜合專屬</span>
+          <span class="text-[11px] font-bold text-[#6F58A8]">五科綜合專屬</span>
         </div>
         <div class="grid grid-cols-5 gap-1">${elevPillsHtml}</div>
-        <div id="tower-elev-hint" class="text-[11px] font-bold text-indigo-800">${getElevHint(_selectedElevatorFloor)}</div>
-        <button id="btn-launch-tower-all" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-black text-sm shadow">
+        <div id="tower-elev-hint" class="text-xs font-bold text-[#5A4492]">${getElevHint(_selectedElevatorFloor)}</div>
+        <button id="btn-launch-tower-all" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E8DCF9] via-[#F2DDF3] to-[#FCE0EC] hover:from-[#DFCEF7] hover:to-[#FAD1E3] border-2 border-[#C7A4E0] text-[#4E2A70] font-black text-sm shadow-xs">
           🌈 從第 <span id="tower-launch-floor-num">${_selectedElevatorFloor}</span> 層開始「五科綜合無限塔」
         </button>
       </div>
@@ -7361,7 +7388,7 @@ async function startTowerMode() {
         <div class="grid grid-cols-5 gap-1.5">
           ${["國語","數學","自然","社會","英文"].map(s => {
             const sb = (state.bestTowerBySubj && state.bestTowerBySubj[s]) ? state.bestTowerBySubj[s] : 0;
-            return `<button data-tower-subj="${s}" class="btn-launch-tower-subj sanrio-btn py-1.5 px-1 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-200 text-center"><div class="text-xs font-black text-pink-800">${s}</div><div class="text-[10px] font-bold text-stone-500">最佳 ${sb}層</div></button>`;
+            return `<button data-tower-subj="${s}" class="btn-launch-tower-subj sanrio-btn py-1.5 px-1 rounded-xl bg-[#FFFDF9] hover:bg-pink-50/70 border-2 border-[#EED3DC] text-center"><div class="text-xs font-black text-[#7D2B4C]">${s}</div><div class="text-[10.5px] font-bold text-stone-500">最佳 ${sb}層</div></button>`;
           }).join("")}
         </div>
       </div>
@@ -7377,7 +7404,7 @@ async function startTowerMode() {
         if (b.disabled) return;
         const f = Number(b.getAttribute("data-elev-floor")) || 1;
         const act = f === _selectedElevatorFloor;
-        b.className = `btn-tower-elev sanrio-btn py-1.5 px-1 rounded-xl border-2 text-xs font-black ${act ? "bg-gradient-to-r from-indigo-500 to-purple-500 border-indigo-600 text-white shadow-sm" : "bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-800"}`;
+        b.className = `btn-tower-elev sanrio-btn py-1.5 px-1 rounded-xl border-2 text-xs font-black ${act ? "bg-gradient-to-r from-[#E4DDF8] to-[#D8CCF5] border-[#9B82DA] text-[#452B7A] shadow-2xs" : "bg-white hover:bg-indigo-50/70 border-[#D5CEF0] text-[#4C3980]"}`;
       });
       const hintEl = document.getElementById("tower-elev-hint");
       if (hintEl) hintEl.textContent = getElevHint(_selectedElevatorFloor);

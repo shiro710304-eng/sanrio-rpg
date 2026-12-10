@@ -12871,12 +12871,21 @@ function openPlantPressGame(onDone = null) {
     slips = chosen.map(p => ({ id: p.id, text: buildTraitText(p), plant: p })).sort(() => Math.random() - 0.5);
     matched = {};
     selectedSlipId = null;
-    selectedPlantId = null;
+    selectedPlantId = chosen[0] ? chosen[0].id : null;
     gentleHint = "";
     phase = "match";
     mailedTarget = null;
   };
   dealNewRound();
+
+  const splitTraitParts = (txt) => {
+    const s = String(txt || "");
+    const idx = s.indexOf("（");
+    if (idx > 0) {
+      return { main: s.slice(0, idx).trim(), sub: s.slice(idx).replace(/[（）]/g, "").trim() };
+    }
+    return { main: s, sub: "" };
+  };
 
   const tryMatch = (plantId, slipId) => {
     if (!plantId || !slipId) return;
@@ -12887,14 +12896,15 @@ function openPlantPressGame(onDone = null) {
       SFX.win();
       matched[plantId] = slip;
       selectedSlipId = null;
-      selectedPlantId = null;
+      const nextPlant = roundPlants.find(p => !matched[p.id]);
+      selectedPlantId = nextPlant ? nextPlant.id : null;
       gentleHint = "";
       render();
     } else {
       SFX.wrong();
-      gentleHint = `🐾 帕恰狗提醒：這張紙條寫著「${slip.text}」，再仔細看看上方哪一株最符合這個特徵喔！`;
+      gentleHint = `🐾 帕恰狗提醒：這張紙條寫著「${slip.text}」，再看看現在亮著的那株符不符合喔！`;
       selectedSlipId = null;
-      selectedPlantId = null;
+      selectedPlantId = plantId;
       render();
     }
   };
@@ -12967,42 +12977,55 @@ function openPlantPressGame(onDone = null) {
                 }).join("")}
               </div>
 
-              <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-xl bg-white border border-[#EED3B1] text-[10.5px] font-bold text-[#7A512A]">
-                <span class="truncate">🏷️ ${roundPlants.map(p => p.zh).join("・")}</span>
-                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-500 text-white text-[10.5px] font-black shrink-0">🔊 聽三株英文</button>
+              <div class="flex items-center justify-between gap-2">
+                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-[#FFFDF9] hover:bg-sky-50 border border-[#C5DFEE] text-[#28587A] text-xs font-black shrink-0">🔊 聽三株英文</button>
+                <span class="text-xs font-bold text-[#8A623C]">${pt.label} · ${seal.icon} ${seal.label}</span>
               </div>
             </div>
 
-            <!-- Paper & Wax Seal Switcher -->
-            <div class="flex items-center justify-center gap-1.5 flex-wrap">
-              ${Object.entries(PAPER_THEMES).map(([k, v]) => `
-                <button type="button" data-prs-paper="${k}" class="prs-paper-btn sanrio-btn px-2 py-1 rounded-full text-[10.5px] font-black border ${paperKey === k ? "bg-[#6B4220] text-white border-[#6B4220]" : "bg-white text-stone-700 border-stone-300"}">${v.label}</button>`).join("")}
-              ${SEALS.map(s => `
-                <button type="button" data-prs-seal="${s.id}" class="prs-seal-btn sanrio-btn px-2 py-1 rounded-full text-[10.5px] font-black border ${sealKey === s.id ? "bg-rose-500 text-white border-rose-600" : "bg-white text-stone-700 border-stone-300"}">${s.icon}</button>`).join("")}
-            </div>
+            <!-- Collapsible Paper & Wax Seal Switcher -->
+            <details class="rounded-2xl bg-[#FFFDF9] border border-[#EED3B1] px-3 py-2">
+              <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-black text-[#6B4220]">
+                <span>🎨 換紙質與蠟封款式</span>
+                <span class="text-[11px] text-[#9C6E3E]">展開 ▾</span>
+              </summary>
+              <div class="space-y-2 pt-2 mt-2 border-t border-[#F2E2CC]">
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${Object.entries(PAPER_THEMES).map(([k, v]) => `
+                    <button type="button" data-prs-paper="${k}" class="prs-paper-btn sanrio-btn py-1.5 px-1 rounded-xl text-xs font-black border-2 ${paperKey === k ? "bg-[#F7E8D0] text-[#5C3A1E] border-[#C89D6C]" : "bg-white text-stone-700 border-stone-200"}">${v.label}</button>`).join("")}
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${SEALS.map(s => `
+                    <button type="button" data-prs-seal="${s.id}" class="prs-seal-btn sanrio-btn py-1.5 px-1 rounded-xl text-xs font-black border-2 ${sealKey === s.id ? "bg-[#FDE2EA] text-[#8E2A4A] border-[#E495AE]" : "bg-white text-stone-700 border-stone-200"}">${s.icon} ${s.label}</button>`).join("")}
+                </div>
+              </div>
+            </details>
 
             <!-- Starlight Postbox Ending -->
             ${mailedTarget ? `
-              <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-emerald-50 border-2 border-rose-300 flex items-center gap-2.5 shadow-xs">
+              <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED3DC] flex items-center gap-2.5 shadow-2xs">
                 ${mailedTarget.img
-                  ? `<div class="w-12 h-12 rounded-full bg-white border-2 border-rose-300 overflow-hidden shrink-0"><img src="${mailedTarget.img}" alt="${escapeHtmlSafe(mailedTarget.name)}" class="w-full h-full object-cover" /></div>`
-                  : `<div class="w-12 h-12 rounded-full bg-white border-2 border-rose-300 flex items-center justify-center text-2xl shrink-0">🕊️</div>`}
-                <div class="text-xs font-bold text-stone-800 leading-relaxed flex-1">
+                  ? `<div class="w-12 h-12 rounded-full bg-white border-2 border-[#E99CB3] overflow-hidden shrink-0"><img src="${mailedTarget.img}" alt="${escapeHtmlSafe(mailedTarget.name)}" class="w-full h-full object-cover" /></div>`
+                  : `<div class="w-12 h-12 rounded-full bg-white border-2 border-[#E99CB3] flex items-center justify-center text-2xl shrink-0">🕊️</div>`}
+                <div class="text-sm font-bold text-stone-800 leading-relaxed flex-1">
                   ${escapeHtmlSafe(getMailReplyText(mailedTarget, roundPlants))}
                 </div>
               </div>` : `
-              <div class="p-2.5 rounded-2xl bg-white border-2 border-[#EED3B1] space-y-2">
-                <div class="text-[11px] font-black text-center text-[#7A512A]">📮 選擇收件人，投進星光郵筒寄出吧！</div>
-                <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED3B1] space-y-2.5">
+                <div class="text-xs sm:text-sm font-black text-center text-[#6B4220]">📮 選擇收件人，寄出押花明信片</div>
+                <div class="grid grid-cols-2 gap-2">
                   ${mailTargets.map(t => `
-                    <button type="button" data-prs-to="${t.id}" class="prs-to-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${chosenTargetId === t.id ? "bg-rose-500 text-white border-rose-600" : "bg-[#FFFBF3] text-stone-700 border-[#DFB98C]"}">${t.icon} ${escapeHtmlSafe(t.name)}</button>`).join("")}
+                    <button type="button" data-prs-to="${t.id}" class="prs-to-btn sanrio-btn py-2 px-2.5 rounded-2xl text-xs sm:text-sm font-black border-2 flex items-center justify-center gap-1.5 ${chosenTargetId === t.id ? "bg-[#FDE2EA] text-[#8E2A4A] border-[#E495AE] shadow-2xs" : "bg-white text-stone-700 border-[#EAD4B6] hover:bg-amber-50/60"}">
+                      ${t.img ? `<img src="${t.img}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" />` : `<span>${t.icon}</span>`}
+                      <span class="truncate">${escapeHtmlSafe(t.name)}</span>
+                    </button>`).join("")}
                 </div>
-                <button id="btn-prs-send" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white text-xs sm:text-sm font-black shadow">📮 投進星光郵筒・寄出明信片！</button>
+                <button id="btn-prs-send" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-sm font-black shadow-xs">📮 投進星光郵筒・寄出明信片！</button>
               </div>`}
 
             <div class="grid grid-cols-2 gap-2">
-              <button id="btn-prs-again" type="button" class="sanrio-btn py-2 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-xs">🔄 再做一張新押花</button>
-              <button id="btn-prs-back" type="button" class="sanrio-btn py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
+              <button id="btn-prs-again" type="button" class="sanrio-btn py-2 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#DFB98C] text-[#6B4220] text-xs sm:text-sm font-black">🔄 再做一張新押花</button>
+              <button id="btn-prs-back" type="button" class="sanrio-btn py-2 rounded-2xl bg-[#FFFDF9] hover:bg-emerald-50/70 border-2 border-[#BEE0CE] text-[#266047] text-xs sm:text-sm font-black">📚 回圖鑑</button>
             </div>
           </div>
         </div>`;
@@ -13034,32 +13057,32 @@ function openPlantPressGame(onDone = null) {
     const matchedCnt = Object.keys(matched).length;
     const allMatched = matchedCnt >= roundPlants.length;
     const themeCats = [
-      { id: "all", lbl: "🎲 隨機 3 株" },
-      { id: "seasonal_flowers", lbl: "🌸 四季花朵" },
-      { id: "aromatic_herbs", lbl: "🌿 香氛草本" },
-      { id: "campus_wonders", lbl: "🍀 校園奧秘" }
+      { id: "all", lbl: "🎲 隨機" },
+      { id: "seasonal_flowers", lbl: "🌸 花朵" },
+      { id: "aromatic_herbs", lbl: "🌿 草本" },
+      { id: "campus_wonders", lbl: "🍀 校園" }
     ];
 
     ov.innerHTML = `
-      <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#D9B181] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
+      <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[430px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#D9B181] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
         <div class="px-3 py-2 bg-gradient-to-r from-[#F9E4C8] via-[#FEF3C7] to-[#FCE7F3] border-b-2 border-dashed border-[#D8AC7A] flex items-center justify-between gap-1.5 shrink-0">
-          <span class="text-sm font-black text-[#6B4220] truncate">✉️ 押花標本配對室</span>
+          <span class="text-sm sm:text-base font-black text-[#6B4220] truncate">✉️ 押花標本配對室</span>
           <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-prs-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-[#D8AC7A] text-[11px] font-black text-[#6B4220]">${fontLbl}</button>
+            <button id="btn-prs-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-[#D8AC7A] text-xs font-black text-[#6B4220]">${fontLbl}</button>
             <button id="btn-prs-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-[#D8AC7A] text-xs font-black text-[#6B4220]">關閉 ×</button>
           </div>
         </div>
 
         <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
-          <div class="flex items-center justify-between gap-1 flex-wrap">
-            <div class="flex flex-wrap gap-1">
-              ${themeCats.map(c => `<button type="button" data-prs-cat="${c.id}" class="prs-cat-btn px-2 py-0.5 rounded-full text-[10.5px] font-black border ${catFilter === c.id ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              ${themeCats.map(c => `<button type="button" data-prs-cat="${c.id}" class="prs-cat-btn px-2 py-1 rounded-full text-xs font-black border ${catFilter === c.id ? "bg-[#FDECC8] text-[#7A4B0E] border-[#DFAC5B]" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
             </div>
-            <button id="btn-prs-reroll" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[10.5px] font-black text-[#6B4220]">🔄 換三株</button>
+            <button id="btn-prs-reroll" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border border-[#DFB98C] text-xs font-black text-[#6B4220]">🔄 換三株</button>
           </div>
 
-          <div class="px-2.5 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-black text-amber-950 text-center">
-            ${allMatched ? "✨ 三張特徵全部配對成功！快按下「製作壓花」吧！" : "👆 先點下方「特徵紙條」，再點上方對應的「植物標本」貼上！（雙向皆可點）"}
+          <div class="px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#ECD6B5] text-xs sm:text-[13px] font-black text-[#6B4220] text-center">
+            ${allMatched ? "✨ 三張特徵全部配對成功！快按下「製作押花」吧！" : "👆 看上方亮起來的植物，直接點下方對應的「特徵紙條」就貼上！"}
           </div>
 
           <!-- Top 3 Plant Specimen Cards -->
@@ -13068,40 +13091,45 @@ function openPlantPressGame(onDone = null) {
               const mSlip = matched[p.id];
               const isSel = selectedPlantId === p.id;
               return `
-                <button type="button" data-prs-plant="${escapeHtmlSafe(p.id)}" ${mSlip ? "disabled" : ""} class="prs-plant-btn sanrio-btn p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${mSlip ? "border-emerald-400 bg-emerald-50/40" : (isSel ? "border-rose-500 ring-2 ring-rose-200" : "border-[#DFB98C] hover:border-amber-500")} flex flex-col items-center gap-1 shadow-2xs">
+                <button type="button" data-prs-plant="${escapeHtmlSafe(p.id)}" ${mSlip ? "disabled" : ""} class="prs-plant-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${mSlip ? "border-[#84C9A8] bg-emerald-50/40" : (isSel ? "border-[#E37A96] ring-2 ring-[#F9C6D4]" : "border-[#DFB98C] hover:border-amber-500 opacity-85")} flex flex-col items-center gap-1 shadow-2xs">
+                  ${mSlip ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#34A877] text-white text-[11px] font-black flex items-center justify-center shadow-2xs">✓</span>` : ""}
                   <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
                     <img src="${escapeHtmlSafe(p.image)}" alt="植物標本" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                   </div>
                   ${mSlip
-                    ? `<div class="w-full px-1 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-[10px] font-black text-emerald-900 leading-tight">✅ ${escapeHtmlSafe(p.zh)}</div>`
-                    : `<div class="w-full px-1 py-1 rounded-lg border border-dashed ${isSel ? "border-rose-400 bg-rose-50 text-rose-700" : "border-[#C79B6B] bg-[#FAF1E4] text-[#9C6E3E]"} text-[10px] font-black leading-tight">${isSel ? "請選下方紙條" : "待貼特徵"}</div>`}
+                    ? `<div class="w-full px-1 py-1 rounded-lg bg-[#E4F7ED] border border-[#9FD7BA] text-xs sm:text-[13px] font-black text-[#1E5D46] leading-tight truncate">${escapeHtmlSafe(p.zh)}</div>`
+                    : `<div class="w-full px-1 py-1 rounded-lg border border-dashed ${isSel ? "border-[#E37A96] bg-[#FFF0F4] text-[#9E3554]" : "border-[#C79B6B] bg-[#FAF1E4] text-[#8E6236]"} text-xs font-black leading-tight">${isSel ? "👇 選紙條" : "點我切換"}</div>`}
                 </button>`;
             }).join("")}
           </div>
 
           <!-- Gentle Hint Bubble -->
           ${gentleHint ? `
-            <div class="px-3 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-950 leading-snug">
+            <div class="px-3 py-2 rounded-2xl bg-[#FFF8E6] border-2 border-[#E6C584] text-xs sm:text-sm font-black text-[#6B4220] leading-snug">
               ${escapeHtmlSafe(gentleHint)}
             </div>` : ""}
 
           <!-- Bottom 3 Kraft-Paper Trait Slips -->
           <div class="space-y-1.5">
-            <div class="text-[11px] font-black text-[#7A512A]">🏷️ 特徵小紙條（已配對 ${matchedCnt}/3）</div>
+            <div class="text-xs font-black text-[#7A512A]">🏷️ 特徵小紙條（已配對 ${matchedCnt}/3）</div>
             ${slips.map(s => {
               const used = !!matched[s.id];
               const isSel = selectedSlipId === s.id;
+              const parts = splitTraitParts(s.text);
               return `
-                <button type="button" data-prs-slip="${escapeHtmlSafe(s.id)}" ${used ? "disabled" : ""} class="prs-slip-btn sanrio-btn w-full px-3 py-2 rounded-2xl border-2 text-left text-xs font-black flex items-center justify-between gap-2 transition ${used ? "bg-emerald-50/70 border-emerald-300 text-emerald-800 opacity-75" : (isSel ? "bg-rose-50 border-rose-500 text-rose-900 ring-2 ring-rose-200" : "bg-[#FAF0DF] border-[#D8B282] text-[#5C3A1E] hover:border-amber-500")}">
-                  <span class="leading-snug">${escapeHtmlSafe(s.text)}</span>
-                  <span class="text-[10.5px] shrink-0">${used ? "✅ 已貼上" : (isSel ? "📌 已選取" : "點選")}</span>
+                <button type="button" data-prs-slip="${escapeHtmlSafe(s.id)}" ${used ? "disabled" : ""} class="prs-slip-btn sanrio-btn w-full px-3 py-2 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition ${used ? "bg-emerald-50/70 border-[#A6D8BE] text-[#266047] opacity-65" : (isSel ? "bg-[#FFF0F4] border-[#E37A96] text-[#8E2A4A] ring-2 ring-[#F9C6D4]" : "bg-[#FAF0DF] border-[#D8B282] text-[#5C3A1E] hover:border-amber-500")}">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13.5px] sm:text-sm font-black leading-snug">${escapeHtmlSafe(parts.main)}</div>
+                    ${parts.sub ? `<div class="text-xs font-bold ${used ? "text-[#3B7D60]" : "text-[#8A623C]"} mt-0.5">${escapeHtmlSafe(parts.sub)}</div>` : ""}
+                  </div>
+                  <span class="text-xs font-black shrink-0">${used ? "✅ 已貼" : (isSel ? "📌 已選" : "貼上")}</span>
                 </button>`;
             }).join("")}
           </div>
 
           <!-- Press Action CTA -->
-          <button id="btn-prs-make" type="button" ${allMatched ? "" : "disabled"} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow transition ${allMatched ? "bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white animate-pulse" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
-            ${allMatched ? "🌸 製作壓花明信片！" : `🌸 配對完成即可製作壓花 (${matchedCnt}/3)`}
+          <button id="btn-prs-make" type="button" ${allMatched ? "" : "disabled"} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-xs transition ${allMatched ? "bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C]" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
+            ${allMatched ? "🌸 製作押花明信片！" : `🌸 配對完成即可製作押花 (${matchedCnt}/3)`}
           </button>
         </div>
       </div>`;
