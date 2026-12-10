@@ -3950,9 +3950,9 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
     cinnamon: { icon: "☁️", txt: "認證", cls: "border-indigo-400/75 text-indigo-700/80 bg-indigo-50/60" }
   };
   const tabThemeMap = {
-    purin: { card: "border-amber-200 bg-amber-50/45", active: "bg-amber-400 text-amber-950 border-amber-500" },
-    pochacco: { card: "border-sky-200 bg-sky-50/45", active: "bg-sky-500 text-white border-sky-600" },
-    cinnamon: { card: "border-indigo-200 bg-indigo-50/45", active: "bg-indigo-500 text-white border-indigo-600" }
+    purin: { card: "border-amber-200 bg-[#FFFDF7]", active: "bg-[#FDECC8] text-[#6E3B09] border-[#E0B06A]" },
+    pochacco: { card: "border-sky-200 bg-[#FFFDF7]", active: "bg-[#E2F3FA] text-[#1A5563] border-[#96CBE0]" },
+    cinnamon: { card: "border-indigo-200 bg-[#FFFDF7]", active: "bg-[#EAE7FB] text-[#3B3078] border-[#B4ACE2]" }
   };
 
   const activeTea = selectedTeaId ? visibleTeas.find(t => t.id === selectedTeaId) : null;
@@ -3971,7 +3971,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
           <div class="relative -rotate-[0.6deg] bg-white p-3 pb-4 rounded-2xl border-2 border-stone-200/90 shadow-md space-y-2.5">
             <div class="relative aspect-[4/3] rounded-xl border border-amber-200/90 overflow-hidden bg-amber-50 select-none">
               <img src="./assets/tea_room_bg.webp?v=6.21.1" alt="午後窗邊茶室" class="absolute inset-0 w-full h-full object-cover" />
-              <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="absolute z-10 left-[22%] bottom-[22%] w-[31%] h-[42%] object-contain drop-shadow-sm" />
+              <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="absolute z-10 left-[37%] bottom-[22%] w-[31%] h-[42%] object-contain drop-shadow-sm" />
               <img src="./assets/tea_table_fg.webp?v=6.21.1" alt="" class="pointer-events-none absolute inset-0 z-20 w-full h-full object-cover" />
               <div class="pointer-events-none absolute z-30 left-[55.5%] top-[73.5%] -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl leading-none" style="filter:drop-shadow(0 3px 3px rgba(120,70,40,0.28));">${activeTea.teaIcon}</div>
             </div>
@@ -3997,7 +3997,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
           </div>
         </div>
 
-        <button id="btn-tea-close-story" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-xs sm:text-sm font-black shadow-xs">
+        <button id="btn-tea-close-story" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-xs sm:text-sm font-black shadow-2xs">
           ← 回到下午茶菜單
         </button>
       </div>
@@ -4007,17 +4007,21 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
     const pochCnt = visibleTeas.filter(t => t.hero === "pochacco" && collectedSet.has(t.id)).length;
     const cinnCnt = visibleTeas.filter(t => t.hero === "cinnamon" && collectedSet.has(t.id)).length;
 
+    const avP = (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) ? ASSETS.avatarPurin : "./assets/avatar_purin.webp";
+    const avPo = (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) ? ASSETS.avatarPochacco : "./assets/avatar_pochacco.webp";
+    const avC = (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) ? ASSETS.avatarCinnamon : "./assets/avatar_cinnamon.webp";
     const tabDefs = [
-      { id: "purin", label: `🍮 布丁狗 ${purinCnt}/6` },
-      { id: "pochacco", label: `🐾 帕恰狗 ${pochCnt}/6` }
+      { id: "purin", avatar: avP, label: `布丁狗 ${purinCnt}/6` },
+      { id: "pochacco", avatar: avPo, label: `帕恰狗 ${pochCnt}/6` }
     ];
-    if (hasCinn) tabDefs.push({ id: "cinnamon", label: `☁️ 大耳狗 ${cinnCnt}/6` });
-    tabDefs.push({ id: "sink", label: "✨ 星光轉換" });
+    if (hasCinn) tabDefs.push({ id: "cinnamon", avatar: avC, label: `大耳狗 ${cinnCnt}/6` });
+    tabDefs.push({ id: "sink", avatar: "", label: "✨ 星光轉換" });
 
     const tabsHtml = tabDefs.map(tb => {
       const isAct = _teaActiveTab === tb.id;
-      const actCls = (tabThemeMap[tb.id] && tabThemeMap[tb.id].active) || "bg-pink-500 text-white border-pink-600";
-      return `<button type="button" data-tea-tab="${tb.id}" class="tea-tab-btn py-2 px-1.5 rounded-xl text-xs font-black border-2 transition-all whitespace-nowrap truncate ${isAct ? actCls + " shadow-xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${tb.label}</button>`;
+      const actCls = (tabThemeMap[tb.id] && tabThemeMap[tb.id].active) || "bg-[#FCE1EC] text-[#7D2B4C] border-[#E09BB5]";
+      const avHtml = tb.avatar ? `<img src="${tb.avatar}" alt="" class="w-5 h-5 rounded-full object-cover border border-white shadow-2xs shrink-0" />` : "";
+      return `<button type="button" data-tea-tab="${tb.id}" class="tea-tab-btn py-2 px-1.5 rounded-xl text-xs font-black border-2 transition-all whitespace-nowrap flex items-center justify-center gap-1 ${isAct ? actCls + " shadow-2xs" : "bg-white text-stone-700 border-[#EAD4DF] hover:bg-pink-50/60"}">${avHtml}<span class="truncate">${tb.label}</span></button>`;
     }).join("");
 
     let tabContentHtml = "";
@@ -4093,7 +4097,8 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
     `;
   }
 
-  showModal("🍵 特別下午茶館", modalBodyHtml, false, {
+  showModal("特別下午茶館", modalBodyHtml, false, {
+    titleIconImg: "./assets/images/icon_cot_tea.webp",
     closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();

@@ -15787,26 +15787,41 @@ function openLandmarksMonopolyGame(onDone) {
     tw_lm_24: { x: 69, y: 88, label: "蘭嶼", transport: "tw_lm_30" }
   };
 
-  // 依台灣地理區段自動指派第 6 冊真實水彩交通工具
+  // 依台灣真實鐵道／航運地理指派第 6 冊水彩交通工具＋換乘標記＋閱讀友善分級慢速
   const getLegTransport = (fromIdx, toIdx, forceId = null) => {
     let tid = forceId;
+    let transfer = false;
+    const toSlot = board[toIdx] || null;
+    const toCardId = toSlot ? toSlot.activeId : "";
     if (!tid) {
-      if (fromIdx === 11 || toIdx === 11) tid = (toIdx === 11) ? "tw_lm_29" : "tw_lm_30";
-      else if ((fromIdx === 9 && toIdx === 10) || (fromIdx === 10 && toIdx === 0)) tid = "tw_lm_27"; // 台北捷運
-      else if (fromIdx >= 0 && fromIdx <= 3 && toIdx >= 1 && toIdx <= 4) tid = "tw_lm_26"; // 東海岸環島之星
-      else if (fromIdx === 7 && toIdx === 8) tid = "tw_lm_28"; // 山區阿里山森林小火車
-      else tid = "tw_lm_25"; // 西部走廊台灣高鐵
+      if (toIdx === 11) { tid = "tw_lm_29"; } // 11淡水 → 12離島任意門：藍色公路渡輪
+      else if (fromIdx === 11) { tid = "tw_lm_30"; } // 12離島 → 1大台北：離島小飛機
+      else if (fromIdx === 9 && toIdx === 10) { tid = "tw_lm_27"; transfer = true; } // 10桃苗 → 11淡水：台北捷運（換乘中）
+      else if (fromIdx === 7 && toIdx === 8) {
+        if (toCardId === "tw_lm_12") { tid = "tw_lm_28"; } // 往阿里山才搭森林小火車
+        else { tid = "tw_lm_25"; transfer = true; } // 往日月潭／清境：高鐵轉乘接駁
+      }
+      else if (fromIdx === 3 && toIdx === 4) { tid = "tw_lm_26"; transfer = true; } // 4台東 → 5墾丁：南迴觀光列車＋接駁
+      else if (fromIdx === 4 && toIdx === 5) { tid = "tw_lm_26"; transfer = true; } // 5墾丁 → 6高雄：屏東線觀光列車（高鐵未通屏東）
+      else if (fromIdx >= 0 && fromIdx <= 2 && toIdx >= 1 && toIdx <= 3) { tid = "tw_lm_26"; } // 東海岸環島之星
+      else { tid = "tw_lm_25"; } // 西部走廊高鐵（高雄↔台南↔中台灣↔桃苗）
     }
     const tObj = byId[tid] || { id: tid, zh: "環島之星觀光列車", image: "./assets/images/pokedex6/tw_lm_26.webp" };
-    const badgeMap = {
-      tw_lm_25: "🚄",
-      tw_lm_26: "🚂",
-      tw_lm_27: "🚇",
-      tw_lm_28: "🚃",
-      tw_lm_29: "⛴️",
-      tw_lm_30: "✈️"
+    const metaMap = {
+      tw_lm_25: { icon: "🚄", glideMs: 2300, hopMs: 2800, rideFeel: "平穩又安靜地飛快前進" },
+      tw_lm_30: { icon: "✈️", glideMs: 2500, hopMs: 3000, rideFeel: "乘著海風飛過藍藍的大海" },
+      tw_lm_27: { icon: "🚇", glideMs: 2700, hopMs: 3200, rideFeel: "叮咚一聲順暢穿過城市" },
+      tw_lm_26: { icon: "🚂", glideMs: 3000, hopMs: 3500, rideFeel: "匡噹匡噹悠閒看著窗外風景" },
+      tw_lm_29: { icon: "⛴️", glideMs: 3200, hopMs: 3700, rideFeel: "迎著白色浪花慢慢航行" },
+      tw_lm_28: { icon: "🚃", glideMs: 3500, hopMs: 4000, rideFeel: "嗚嗚慢悠悠爬上翠綠森林山谷" }
     };
-    return { id: tid, zh: tObj.zh, image: tObj.image, icon: badgeMap[tid] || "🚂" };
+    const m = metaMap[tid] || metaMap.tw_lm_26;
+    const displayName = transfer ? `${tObj.zh}（換乘中）` : tObj.zh;
+    return {
+      id: tid, zh: tObj.zh, displayName, transfer,
+      image: tObj.image, icon: m.icon,
+      glideMs: m.glideMs, hopMs: m.hopMs, rideFeel: m.rideFeel
+    };
   };
 
   // 建立有變化性的到站聊天與輕量互動（3 位小夥伴個性 × 原生小筆記 × 隨機事件）
@@ -15841,8 +15856,9 @@ function openLandmarksMonopolyGame(onDone) {
           : `「${card.zh}的微風好舒服～聽說附近還能遇見『${nearbyFood.zh}』，好期待下次一起去野餐！」`;
       }
     } else {
+      const tLabel = transport.transfer ? `${transport.zh}再轉乘接駁` : transport.zh;
       const purinPool = [
-        `「搭${transport.zh}搖搖晃晃好舒服～終於來到${card.zh}囉！${mood.line}」`,
+        `「搭${tLabel}，${transport.rideFeel || "一路欣賞窗外風景"}～終於來到${card.zh}囉！${mood.line}」`,
         `「哇！這裡就是${card.locationFull}的${card.zh}耶！好適合鋪野餐墊慢慢看風景～」`,
         `「第 ${visitCount} 次來到${card.zh}還是好喜歡！我們一起把這裡的景色收進回憶裡吧！」`
       ];
@@ -15905,12 +15921,6 @@ function openLandmarksMonopolyGame(onDone) {
   // 生成虛線環島 SVG 路徑（連接 1..11..1）
   const routePoints = board.slice(0, 11).map(s => `${s.x},${s.y}`).concat(`${board[0].x},${board[0].y}`).join(" ");
 
-  // 交通小窗景跟隨小夥伴高度（永遠在孩子視線附近、不遮住人物、不跳動）
-  const getTrWinTopPct = (yPct) => {
-    if (yPct <= 46) return Math.min(64, Math.max(36, yPct + 14));
-    return Math.max(8, Math.min(44, yPct - 32));
-  };
-
   const openArrivalForCurrent = (transportObj, forceCard = null) => {
     const buddy = buddyPool[buddyIdx % buddyPool.length];
     const slot = board[curPos] || board[0];
@@ -15928,9 +15938,10 @@ function openLandmarksMonopolyGame(onDone) {
     const posX = customCoord ? customCoord.x : slot.x;
     const posY = customCoord ? customCoord.y : slot.y;
     const isBusy = phase === "rolling" || phase === "moving";
+    const previewTr = activeTransport || getLegTransport(curPos, (curPos + 1) % board.length);
 
     ov.innerHTML = `
-      <div class="w-[99vw] max-w-[500px] min-h-[88dvh] max-h-[97dvh] flex flex-col justify-between rounded-3xl border-[3px] border-[#DFB98C] bg-[#FFFDF9] p-2 sm:p-2.5 gap-1.5 shadow-2xl overflow-y-auto">
+      <div class="w-[98vw] max-w-[490px] max-h-[97dvh] flex flex-col rounded-3xl border-[3px] border-[#DFB98C] bg-[#FFFDF9] p-2 sm:p-2.5 gap-2 shadow-2xl overflow-y-auto">
         <!-- 頂部精簡標題列 -->
         <div class="flex items-center justify-between gap-1.5 shrink-0">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -15947,9 +15958,28 @@ function openLandmarksMonopolyGame(onDone) {
             ${escapeHtmlSafe(lapToast)}
           </div>` : ""}
 
-        <!-- 盡量滿版、嚴格鎖定 4:5 不變形的台灣水彩大地圖 -->
-        <div class="flex-1 flex items-center justify-center min-h-0">
-          <div class="relative w-full aspect-[4/5] mx-auto rounded-2xl overflow-hidden border-2 border-[#E2C298] shadow-inner bg-sky-50 select-none" style="max-height:77dvh; max-width:calc(77dvh * 0.8);">
+        <!-- 地圖正上方專屬「交通與站點播報列」（永不遮住台灣地圖與布丁狗！） -->
+        <div id="mono-tr-win" class="rounded-2xl border-2 border-[#EED3B1] bg-[#FFF9EE] px-2.5 py-1.5 flex items-center gap-2.5 shrink-0 shadow-2xs">
+          <div class="w-14 h-14 rounded-xl bg-[#FFFDF7] border border-[#EED3B1] overflow-hidden shrink-0 flex items-center justify-center p-0.5">
+            <img id="mono-tr-img" src="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.image : previewTr.image)}" alt="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.zh : previewTr.zh)}" class="w-full h-full object-contain" />
+          </div>
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div id="mono-tr-title" class="text-[11px] sm:text-xs font-black text-[#9C5A34] truncate">
+              ${phase === "moving" && activeTransport
+                ? `${activeTransport.icon} ${escapeHtmlSafe(activeTransport.displayName)}`
+                : `📍 目前在第 ${slot.slot} 站・${escapeHtmlSafe(card.locationShort || card.locationFull)}`}
+            </div>
+            <div id="mono-tr-desc" class="text-[13px] sm:text-sm font-black text-[#4E3119] leading-snug truncate">
+              ${phase === "moving" && moveBanner
+                ? escapeHtmlSafe(moveBanner)
+                : `${escapeHtmlSafe(card.zh)}（準備搭${escapeHtmlSafe(previewTr.zh)}）`}
+            </div>
+          </div>
+        </div>
+
+        <!-- 嚴格鎖定 4:5 不變形的完整台灣水彩大地圖（完全無遮擋！） -->
+        <div class="flex items-center justify-center">
+          <div class="relative w-full aspect-[4/5] mx-auto rounded-2xl overflow-hidden border-2 border-[#E2C298] shadow-inner bg-sky-50 select-none" style="max-height:68dvh; max-width:calc(68dvh * 0.8);">
             <img src="./assets/images/pokedex6/landmarks_monopoly_bg.webp?v=6.18.0" alt="台灣環島手繪地圖" class="block w-full h-full object-fill" />
 
             <!-- 手繪虛線環島路線 -->
@@ -15972,8 +16002,8 @@ function openLandmarksMonopolyGame(onDone) {
               </button>`;
             }).join("")}
 
-            <!-- 小夥伴平滑慢速滑行棋子（原地更新座標，零跳動感！） -->
-            <div id="mono-pawn" style="left:${posX}%;top:${posY}%;transform:translate(-50%,-108%);transition:left 1200ms cubic-bezier(.35,.05,.35,1), top 1200ms cubic-bezier(.35,.05,.35,1);" class="absolute z-30 pointer-events-none flex flex-col items-center">
+            <!-- 小夥伴平滑慢速滑行棋子（原地更新座標與車種專屬速度） -->
+            <div id="mono-pawn" style="left:${posX}%;top:${posY}%;transform:translate(-50%,-108%);transition:left 2600ms cubic-bezier(.35,.05,.35,1), top 2600ms cubic-bezier(.35,.05,.35,1);" class="absolute z-30 pointer-events-none flex flex-col items-center">
               <div class="relative w-11 h-11 rounded-full border-2 ${buddy.ring || "border-amber-400"} bg-white shadow-lg ring-2 ring-white">
                 <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover rounded-full" />
                 <span id="mono-pawn-badge" class="absolute -bottom-1 -right-1.5 w-5 h-5 rounded-full bg-[#FFFDF9] border border-[#DFB98C] text-[11px] flex items-center justify-center shadow-xs" style="display:${activeTransport && phase === "moving" ? "flex" : "none"};">${activeTransport ? activeTransport.icon : ""}</span>
@@ -15989,17 +16019,6 @@ function openLandmarksMonopolyGame(onDone) {
                 <span class="shrink-0 text-[10px] font-black text-[#8E2A4A] bg-[#FCEBF2] px-1.5 py-0.5 rounded-full">🔍</span>
               </div>
             </button>
-
-            <!-- 移動中同步浮出：「視線跟隨・安靜穩定交通窗景」（不跳動、跟著人物上下半部自然浮動） -->
-            <div id="mono-tr-win" class="absolute inset-x-2.5 rounded-2xl border-2 border-[#DFB98C] p-2 shadow-xl flex items-center gap-2.5 pointer-events-none" style="display:${phase === "moving" && activeTransport ? "flex" : "none"}; top:${getTrWinTopPct(posY)}%; z-index:35; background:rgba(255,253,249,0.96); backdrop-filter:blur(6px); transition:top 550ms cubic-bezier(.25,.9,.35,1);">
-              <div class="w-16 h-16 rounded-xl bg-[#FFFDF7] border border-[#EED3B1] overflow-hidden shrink-0 flex items-center justify-center p-0.5">
-                <img id="mono-tr-img" src="${activeTransport ? escapeHtmlSafe(activeTransport.image) : ""}" alt="${activeTransport ? escapeHtmlSafe(activeTransport.zh) : ""}" class="w-full h-full object-contain" />
-              </div>
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <div id="mono-tr-title" class="text-[11px] font-black text-[#9C5A34]">${activeTransport ? `${activeTransport.icon} 搭乘中・${escapeHtmlSafe(activeTransport.zh)}` : ""}</div>
-                <div id="mono-tr-desc" class="text-xs sm:text-[13px] font-black text-[#4E3119] leading-snug">${escapeHtmlSafe(moveBanner)}</div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -16046,7 +16065,7 @@ function openLandmarksMonopolyGame(onDone) {
             <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
               <!-- 滿版風景大圖 -->
               <div class="relative w-full rounded-2xl border-2 border-[#EED3B1] bg-[#FFFDF7] overflow-hidden shadow-2xs">
-                <img src="${escapeHtmlSafe(arrivalData.card.image)}" alt="${escapeHtmlSafe(arrivalData.card.zh)}" class="w-full max-h-[250px] object-contain mx-auto bg-[#FFFDF7]" />
+                <img src="${escapeHtmlSafe(arrivalData.card.image)}" alt="${escapeHtmlSafe(arrivalData.card.zh)}" class="w-full max-h-[295px] object-contain mx-auto bg-[#FFFDF7]" style="mix-blend-mode:multiply;" />
                 <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border border-[#DFB98C] text-[#6B4220] text-[10.5px] font-black" style="background:rgba(255,253,249,0.95);">${escapeHtmlSafe(arrivalData.card.locationFull)}</span>
                 <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full border border-[#84C9A8] text-[#1E5D46] text-[10.5px] font-black" style="background:rgba(228,247,237,0.96);">${arrivalData.visitCount <= 1 ? "🆕 首次造訪" : `✓ 第 ${arrivalData.visitCount} 次來訪`}</span>
               </div>
@@ -16167,10 +16186,12 @@ function openLandmarksMonopolyGame(onDone) {
       render();
     };
 
-    // Helper: update pawn, calm transport window & dots IN-PLACE (zero innerHTML rebuild -> silky smooth glide!)
+    // Helper: update pawn (with per-transport speed), top transport banner & dots IN-PLACE!
     const syncMovingDomInPlace = (xPct, yPct, trObj, bannerText, activeIdx = -1) => {
       const pawnEl = ov.querySelector("#mono-pawn");
       if (pawnEl) {
+        const dur = (trObj && trObj.glideMs) ? trObj.glideMs : 2600;
+        pawnEl.style.transition = `left ${dur}ms cubic-bezier(.35,.05,.35,1), top ${dur}ms cubic-bezier(.35,.05,.35,1)`;
         pawnEl.style.left = `${xPct}%`;
         pawnEl.style.top = `${yPct}%`;
       }
@@ -16182,10 +16203,7 @@ function openLandmarksMonopolyGame(onDone) {
       const plaqueEl = ov.querySelector("#btn-mono-reopen-card");
       if (plaqueEl) plaqueEl.style.display = "none";
 
-      const trWin = ov.querySelector("#mono-tr-win");
-      if (trWin && trObj) {
-        trWin.style.display = "flex";
-        trWin.style.top = `${getTrWinTopPct(yPct)}%`;
+      if (trObj) {
         const trImg = ov.querySelector("#mono-tr-img");
         const trTitle = ov.querySelector("#mono-tr-title");
         const trDesc = ov.querySelector("#mono-tr-desc");
@@ -16193,14 +16211,14 @@ function openLandmarksMonopolyGame(onDone) {
           trImg.src = trObj.image;
           trImg.alt = trObj.zh;
         }
-        if (trTitle) trTitle.textContent = `${trObj.icon} 搭乘中・${trObj.zh}`;
+        if (trTitle) trTitle.textContent = `${trObj.icon} ${trObj.displayName}`;
         if (trDesc) trDesc.textContent = bannerText;
       }
       const rBtn = ov.querySelector("#btn-mono-roll");
       if (rBtn && trObj) {
         rBtn.disabled = true;
         rBtn.classList.add("opacity-65");
-        rBtn.textContent = `${trObj.icon} 搭乘${trObj.zh}前進中…`;
+        rBtn.textContent = `${trObj.icon} ${trObj.displayName}…`;
       }
       if (activeIdx >= 0) {
         ov.querySelectorAll("[data-mono-dot]").forEach(d => {
@@ -16222,7 +16240,7 @@ function openLandmarksMonopolyGame(onDone) {
       }
     };
 
-    // Island picker (smooth slow glide across the sea!)
+    // Island picker (reading-friendly slow glide across the sea!)
     ov.querySelectorAll(".mono-island-btn").forEach(btn => {
       btn.onclick = () => {
         const iid = btn.getAttribute("data-pick-island");
@@ -16233,14 +16251,14 @@ function openLandmarksMonopolyGame(onDone) {
         usedTransports.add(tr.zh);
         board[11].activeId = iid;
         activeTransport = tr;
-        moveBanner = `${buddy.name} 搭上「${tr.zh}」慢慢跨海前往${ISLAND_COORDS[iid].label}…`;
+        moveBanner = `跨海前往：${ISLAND_COORDS[iid].label}`;
         phase = "moving";
         customCoord = null;
         render();
         timers.push(setTimeout(() => {
           customCoord = ISLAND_COORDS[iid];
           syncMovingDomInPlace(ISLAND_COORDS[iid].x, ISLAND_COORDS[iid].y, tr, moveBanner, 11);
-        }, 550));
+        }, 1100));
         timers.push(setTimeout(() => {
           stampsEarned += 2;
           if (!pass.seen.includes(iid)) { pass.seen.push(iid); saveState(); }
@@ -16251,12 +16269,12 @@ function openLandmarksMonopolyGame(onDone) {
           render();
           timers.push(setTimeout(() => {
             openArrivalForCurrent(tr, ic);
-          }, 750));
-        }, 1900));
+          }, 1400));
+        }, 1100 + tr.glideMs + 300));
       };
     });
 
-    // Dice Roll -> Show Transport (600ms) -> Slow Smooth Glide (1200ms/hop, in-place DOM) -> Rest (750ms) -> Arrival Card
+    // Dice Roll -> Reading Preview (1.5s) -> Per-Transport Slow Glide (2.8-4.0s/hop) -> Rest (1.4s) -> Arrival Card
     const rollBtn = ov.querySelector("#btn-mono-roll");
     if (rollBtn) rollBtn.onclick = () => {
       if (phase !== "idle") return;
@@ -16284,12 +16302,12 @@ function openLandmarksMonopolyGame(onDone) {
           let remaining = step;
           let crossedLap = false;
 
-          // 先讓孩子看清楚擲出幾步＋要搭哪台交通工具（650ms），再緩慢滑行出發！
+          // 出發前 1.5 秒預告：讓孩子先讀完步數與交通工具再出發
           const firstNext = (curPos + 1) % board.length;
           const firstTr = getLegTransport(curPos, firstNext);
           activeTransport = firstTr;
           const startSlot = board[curPos] || board[0];
-          moveBanner = `擲出 ${step} 步！準備搭「${firstTr.zh}」出發囉…`;
+          moveBanner = `擲出 ${step} 步！準備搭車出發`;
           syncMovingDomInPlace(startSlot.x, startSlot.y, firstTr, moveBanner, curPos);
 
           const doHop = () => {
@@ -16301,7 +16319,7 @@ function openLandmarksMonopolyGame(onDone) {
             activeTransport = tr;
             const targetSlot = board[nextIdx];
             const targetCard = byId[targetSlot.activeId] || all[0];
-            moveBanner = `${buddy.name} 搭著「${tr.zh}」，慢慢前往${targetSlot.name}（${targetCard.zh}）…`;
+            moveBanner = `下一站：${targetCard.zh}（${targetSlot.name}）`;
             curPos = nextIdx;
             visitedSlots.add(curPos);
             SFX.click();
@@ -16309,9 +16327,9 @@ function openLandmarksMonopolyGame(onDone) {
             remaining -= 1;
 
             if (remaining > 0) {
-              timers.push(setTimeout(doHop, 1450));
+              timers.push(setTimeout(doHop, tr.hopMs));
             } else {
-              // 抵達終點：等 1250ms 滑行完全到位 -> 收起交通窗 -> 停頓 750ms 讓孩子看清台灣位置 -> 展開大圖卡
+              // 抵達終點：等滑行完全到位 -> 顯示站點 -> 停頓 1.4 秒看清落點 -> 展開大圖卡
               timers.push(setTimeout(() => {
                 visitCounts[curPos] = (visitCounts[curPos] || 0) + 1;
                 const landed = board[curPos];
@@ -16331,13 +16349,13 @@ function openLandmarksMonopolyGame(onDone) {
                   render();
                   timers.push(setTimeout(() => {
                     openArrivalForCurrent(tr, landedCard);
-                  }, 750));
+                  }, 1400));
                 }
-              }, 1280));
+              }, tr.glideMs + 200));
             }
           };
 
-          timers.push(setTimeout(doHop, 650));
+          timers.push(setTimeout(doHop, 1500));
         }
       };
       rollTick();
