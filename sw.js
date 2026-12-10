@@ -1,4 +1,4 @@
-const APP_CACHE = "sanrio-rpg-app-v6-24-0";
+const APP_CACHE = "sanrio-rpg-app-v6-24-1";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
@@ -7,10 +7,10 @@ const CORE_PRECACHE_URLS = [
   "./styles.css?v=6.18.4",
   "./game_data.js?v=6.22.0",
   "./game_core.js?v=6.22.0",
-  "./game_cottage.js?v=6.24.0",
+  "./game_cottage.js?v=6.24.1",
   "./game_party.js?v=6.21.1",
-  "./game_study.js?v=6.24.0",
-  "./game_systems.js?v=6.24.0",
+  "./game_study.js?v=6.24.1",
+  "./game_systems.js?v=6.24.1",
   "./english_arcade.js?v=6.21.1",
   "./manifest.json",
   "./banks/tts_pronounce_fix.js?v=6.7.3"
@@ -40,6 +40,17 @@ self.addEventListener("activate", (event) => {
             .filter((k) => k !== APP_CACHE && k !== ASSET_CACHE && k !== BANK_CACHE)
             .map((k) => caches.delete(k))
         )
+      )
+      .then(() =>
+        caches.open(ASSET_CACHE).then((cache) =>
+          cache.keys().then((reqs) =>
+            Promise.all(
+              reqs
+                .filter((r) => r.url.includes("tw_food_truck_bg.webp") && !r.url.includes("v=6.24.1"))
+                .map((r) => cache.delete(r))
+            )
+          )
+        ).catch(() => {})
       )
       .then(() => self.clients.claim())
   );

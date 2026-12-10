@@ -5,6 +5,7 @@
 let modalLockedClose = false;
 let _modalBackTarget = "special";
 let _modalCloseHandler = null;
+let _modalBackHandler = null;
 let _cottageSubReturn = false;
 let _bodyScrollLocked = false;
 let _lockedScrollY = 0;
@@ -95,7 +96,16 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   modalLockedClose = !!(opts && opts.lockClose) || autoLock;
   _modalBackTarget = backTo;
   _modalCloseHandler = (opts && typeof opts.onClose === "function") ? opts.onClose : null;
-  document.getElementById("modal-title").textContent = title;
+  _modalBackHandler = (opts && typeof opts.onBack === "function") ? opts.onBack : null;
+  const _mTitleEl = document.getElementById("modal-title");
+  if (_mTitleEl) {
+    if (opts && opts.eyebrow) {
+      const _esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="block text-sm sm:text-base font-black text-pink-700 leading-tight truncate mt-0.5">${_esc(title)}</span>`;
+    } else {
+      _mTitleEl.textContent = title;
+    }
+  }
   const sp = document.getElementById("modal-star-pill");
   if (sp) {
     if (showStarPill) {
@@ -132,7 +142,7 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   }
   const backSpBtn = document.getElementById("modal-back-special");
   if (backSpBtn) {
-    if (backTo) {
+    if (backTo || _modalBackHandler) {
       const lblMap = {
         special: "← 挑戰", vocab: "← 道場", arcade: "← 遊樂場", dungeon: "← 副本館",
         tf: "← 選題", math: "← 選難度", spell_solo: "← 選主題", match_solo: "← 選科目", monopoly: "← 挑戰"
@@ -4079,7 +4089,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
   }
 
   showModal("🍵 特別下午茶館", modalBodyHtml, false, {
-    closeLabel: fromCottage ? "← 小屋" : "關閉",
+    closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
       else closeModal(true);
@@ -5347,7 +5357,41 @@ function openShopAndCottageModal() {
         const fileName = `sanrio_cottage_${getTodayStr().replace(/-/g, "")}.png`;
         if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
         const savedCnt = state.showcasePhotos.length;
-        const _curSkins = (state.equippedSkins && typeof state.equippedSkins === "object") ? state.equippedSkins : {};
+        const _activeSkinNow = (state && state.activeSkin) || "default";
+        const _relSrc = (im) => {
+          const raw = (im && im.getAttribute && im.getAttribute("src")) || (im && im.src) || "";
+          if (!raw) return "";
+          try {
+            const u = new URL(raw, window.location.href);
+            if (u.origin === window.location.origin) {
+              const idxA = u.pathname.indexOf("/assets/");
+              if (idxA >= 0) return "." + u.pathname.slice(idxA) + (u.search || "");
+            }
+          } catch (_) {}
+          return raw;
+        };
+        const _r3 = (n) => Math.round(n * 1000) / 1000;
+        const _capturedLayers = [];
+        if (wf) {
+          const wImg = wf.querySelector("img");
+          if (wImg && wImg.complete && wImg.naturalWidth > 0) {
+            const wr = wf.getBoundingClientRect();
+            const wSrc = _relSrc(wImg);
+            if (wSrc) _capturedLayers.push([wSrc, _r3((wr.left - sRect.left) / sRect.width), _r3((wr.top - sRect.top) / sRect.height), _r3(wr.width / sRect.width), _r3(wr.height / sRect.height), 0, 1]);
+          }
+        }
+        drawables.forEach(d => {
+          const dSrc = _relSrc(d.im);
+          if (!dSrc) return;
+          const x = (d.ir.left - sRect.left) * scaleX;
+          const y = (d.ir.top - sRect.top) * scaleY;
+          const w = d.ir.width * scaleX;
+          const h = d.ir.height * scaleY;
+          const ratio = Math.min(w / d.im.naturalWidth, h / d.im.naturalHeight);
+          const dw = d.im.naturalWidth * ratio, dh = d.im.naturalHeight * ratio;
+          const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+          _capturedLayers.push([dSrc, _r3(dx / imgW), _r3(dy / imgH), _r3(dw / imgW), _r3(dh / imgH), d.flipped ? 1 : 0, 0]);
+        });
         const polaroidRecipe = {
           id: "ph_" + Date.now().toString(36),
           bgId: (curBgObj && curBgObj.id) ? curBgObj.id : "bg_default",
@@ -5355,10 +5399,12 @@ function openShopAndCottageModal() {
           weather: activeW || "none",
           capLeft,
           capRight,
+          skin: _activeSkinNow,
+          layers: _capturedLayers,
           heroes: [
-            { id: leadId, skin: _curSkins[leadId] || "default", left: Math.round(cottagePos.lead.left), bottom: Math.round(cottagePos.lead.bottom), face: cottagePos.lead.face || 1 },
-            { id: partnerId, skin: _curSkins[partnerId] || "default", left: Math.round(cottagePos.partner.left), bottom: Math.round(cottagePos.partner.bottom), face: cottagePos.partner.face || 1 },
-            ...(hasCinn ? [{ id: "cinnamon", skin: _curSkins.cinnamon || "default", left: Math.round(cottagePos.third.left), bottom: Math.round(cottagePos.third.bottom), face: cottagePos.third.face || 1 }] : [])
+            { id: leadId, skin: _activeSkinNow, left: Math.round(cottagePos.lead.left), bottom: Math.round(cottagePos.lead.bottom), face: cottagePos.lead.face || 1 },
+            { id: partnerId, skin: _activeSkinNow, left: Math.round(cottagePos.partner.left), bottom: Math.round(cottagePos.partner.bottom), face: cottagePos.partner.face || 1 },
+            ...(hasCinn ? [{ id: "cinnamon", skin: _activeSkinNow, left: Math.round(cottagePos.third.left), bottom: Math.round(cottagePos.third.bottom), face: cottagePos.third.face || 1 }] : [])
           ],
           pets: Array.isArray(state.activeMiniPets) ? state.activeMiniPets.slice(0, 3) : []
         };
@@ -6782,7 +6828,7 @@ function openMailboxModal(opts = {}) {
       </div>
     </div>
   `, false, {
-    closeLabel: fromCottage ? "← 小屋" : "關閉",
+    closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
       if (fromCottage && typeof openShopAndCottageModal === "function") {
@@ -7862,6 +7908,10 @@ function finishTowerBattle(reason = "defeat") {
 // ====== v6.22.0: 🏆 個人三層「星光展示櫃」（拍立得回憶牆 + 6 冊圖書館徽章 + 冒險榮譽獎盃） ======
 function getShowcaseHeroImg(heroId, skinKey) {
   const sk = skinKey || "default";
+  if (typeof getHeroSkinImg === "function") {
+    const src = getHeroSkinImg(heroId, sk);
+    if (src) return src;
+  }
   if (sk !== "default") {
     const k = `skin_${sk}_${heroId}`;
     if (ASSETS[k]) return ASSETS[k];
@@ -7870,7 +7920,9 @@ function getShowcaseHeroImg(heroId, skinKey) {
 }
 
 function getShowcaseBgObj(bgId) {
-  const list = (typeof COTTAGE_BG_THEMES !== "undefined" && Array.isArray(COTTAGE_BG_THEMES)) ? COTTAGE_BG_THEMES : [];
+  const list = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES))
+    ? COTTAGE_THEMES
+    : ((typeof COTTAGE_BG_THEMES !== "undefined" && Array.isArray(COTTAGE_BG_THEMES)) ? COTTAGE_BG_THEMES : []);
   return list.find(b => b.id === bgId) || list[0] || { id: "bg_default", name: "布丁休息區", img: ASSETS.cottageBg || "./assets/cottage_bg.webp" };
 }
 
@@ -7937,17 +7989,19 @@ function renderPolaroidFromRecipe(recipe) {
       im.src = url;
     });
     const bgObj = getShowcaseBgObj(recipe.bgId);
+    const savedLayers = Array.isArray(recipe.layers) && recipe.layers.length ? recipe.layers : null;
     const heroes = Array.isArray(recipe.heroes) ? recipe.heroes : [];
     const petIds = Array.isArray(recipe.pets) ? recipe.pets : [];
     const petDefs = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS : [];
     Promise.all([
       loadImg(bgObj.img),
-      Promise.all(heroes.map(h => loadImg(getShowcaseHeroImg(h.id, h.skin)))),
-      Promise.all(petIds.map(pid => {
+      savedLayers ? Promise.all(savedLayers.map(ly => loadImg(ly[0]))) : Promise.resolve([]),
+      savedLayers ? Promise.resolve([]) : Promise.all(heroes.map(h => loadImg(getShowcaseHeroImg(h.id, h.skin || recipe.skin)))),
+      savedLayers ? Promise.resolve([]) : Promise.all(petIds.map(pid => {
         const pd = petDefs.find(p => p.id === pid);
         return loadImg(pd && pd.img ? pd.img : "");
       }))
-    ]).then(([bgImg, heroImgs, petImgs]) => {
+    ]).then(([bgImg, layerImgs, heroImgs, petImgs]) => {
       const W = 1080, PAD = 32, CAP_H = 84;
       const imgW = W - PAD * 2, imgH = Math.round(imgW * 2 / 3);
       const H = PAD + imgH + CAP_H;
@@ -7987,40 +8041,65 @@ function renderPolaroidFromRecipe(recipe) {
         ctx.fillRect(sx, sy, imgW, imgH);
       }
 
-      // Draw heroes sorted back-to-front by bottom%
-      const heroEntries = heroes.map((h, i) => ({ h, im: heroImgs[i] })).filter(x => x.im);
-      heroEntries.sort((a, b) => (b.h.bottom || 12) - (a.h.bottom || 12));
-      heroEntries.forEach(({ h, im }) => {
-        const wPct = (typeof getCottageHeroWidthPct === "function") ? getCottageHeroWidthPct(h.id) : 21;
-        const boxW = imgW * (wPct / 100);
-        const boxH = boxW;
-        const ratio = Math.min(boxW / im.naturalWidth, boxH / im.naturalHeight);
-        const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
-        const cx = sx + imgW * ((h.left || 35) / 100) + boxW / 2;
-        const by = sy + imgH * (1 - (h.bottom || 12) / 100);
-        ctx.save();
-        if (h.face === -1) {
-          ctx.translate(cx, by - dh / 2);
-          ctx.scale(-1, 1);
-          ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
-        } else {
-          ctx.drawImage(im, cx - dw / 2, by - dh, dw, dh);
-        }
-        ctx.restore();
-      });
+      if (savedLayers && layerImgs.length) {
+        savedLayers.forEach((ly, i) => {
+          const im = layerImgs[i];
+          if (!im || !im.naturalWidth) return;
+          const dx = sx + ly[1] * imgW;
+          const dy = sy + ly[2] * imgH;
+          const dw = ly[3] * imgW;
+          const dh = ly[4] * imgH;
+          const flipped = !!ly[5];
+          const isWallFrame = !!ly[6];
+          ctx.save();
+          if (isWallFrame) {
+            ctx.fillStyle = "#fde68a";
+            ctx.fillRect(dx - 4, dy - 4, dw + 8, dh + 8);
+            ctx.drawImage(im, dx, dy, dw, dh);
+          } else if (flipped) {
+            ctx.translate(dx + dw / 2, dy + dh / 2);
+            ctx.scale(-1, 1);
+            ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+          } else {
+            ctx.drawImage(im, dx, dy, dw, dh);
+          }
+          ctx.restore();
+        });
+      } else {
+        // Fallback for older recipes without captured layers
+        const heroEntries = heroes.map((h, i) => ({ h, im: heroImgs[i] })).filter(x => x.im);
+        heroEntries.sort((a, b) => (b.h.bottom || 12) - (a.h.bottom || 12));
+        heroEntries.forEach(({ h, im }) => {
+          const wPct = (typeof getCottageHeroWidthPct === "function") ? getCottageHeroWidthPct(h.id) : 21;
+          const boxW = imgW * (wPct / 100);
+          const boxH = boxW;
+          const ratio = Math.min(boxW / im.naturalWidth, boxH / im.naturalHeight);
+          const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
+          const cx = sx + imgW * ((h.left || 35) / 100) + boxW / 2;
+          const by = sy + imgH * (1 - (h.bottom || 12) / 100);
+          ctx.save();
+          if (h.face === -1) {
+            ctx.translate(cx, by - dh / 2);
+            ctx.scale(-1, 1);
+            ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+          } else {
+            ctx.drawImage(im, cx - dw / 2, by - dh, dw, dh);
+          }
+          ctx.restore();
+        });
 
-      // Draw mini pets neatly in lower foreground
-      const petSpots = [[18, 8], [76, 8], [48, 6]];
-      petImgs.forEach((im, idx) => {
-        if (!im) return;
-        const [lp, bp] = petSpots[idx % petSpots.length];
-        const box = imgW * 0.125;
-        const ratio = Math.min(box / im.naturalWidth, box / im.naturalHeight);
-        const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
-        const cx = sx + imgW * (lp / 100);
-        const by = sy + imgH * (1 - bp / 100);
-        ctx.drawImage(im, cx - dw / 2, by - dh, dw, dh);
-      });
+        const petSpots = [[18, 8], [76, 8], [48, 6]];
+        petImgs.forEach((im, idx) => {
+          if (!im) return;
+          const [lp, bp] = petSpots[idx % petSpots.length];
+          const box = imgW * 0.125;
+          const ratio = Math.min(box / im.naturalWidth, box / im.naturalHeight);
+          const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
+          const cx = sx + imgW * (lp / 100);
+          const by = sy + imgH * (1 - bp / 100);
+          ctx.drawImage(im, cx - dw / 2, by - dh, dw, dh);
+        });
+      }
 
       drawPolaroidWeatherParticles(ctx, recipe.weather, PAD, imgW, imgH);
       ctx.restore();
@@ -8224,105 +8303,136 @@ function openShowcaseCabinetModal() {
 
   const shelfLedgeHtml = `<div class="h-3 w-full border-t-2 border-[#F7DFB7] border-b-2 border-[#A87440] shadow-md" style="background:linear-gradient(180deg,#E8BC84 0%,#CE965A 65%,#B57D42 100%);"></div>`;
 
-  const topBayPhotosHtml = [0, 1, 2, 3, 4, 5].map(i => {
-    const p = photos[i];
-    const tilt = tilts[i % tilts.length];
-    if (!p) {
-      return `
-        <div class="shrink-0 w-[30%] aspect-[4/4.3] rounded-md border border-dashed border-[#C79B6B]/80 bg-[#FFFDF7]/75 flex flex-col items-center justify-center text-center p-0.5" style="transform:rotate(${tilt});">
-          <span class="text-xs opacity-45">📷</span>
-          <span class="text-[7.5px] font-bold text-amber-900/55 leading-none mt-0.5">空相框</span>
-        </div>`;
+  const topBayPhotosHtml = photos.length > 0
+    ? photos.map((p, i) => {
+        const tilt = tilts[i % tilts.length];
+        const bgObj = getShowcaseBgObj(p.bgId);
+        const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: p.skin || "default" };
+        const leadImg = getShowcaseHeroImg(leadH.id, leadH.skin || p.skin || "default");
+        return `
+          <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot shrink-0 w-[26%] rounded-md bg-[#FFFDF9] border border-[#DFC19A] shadow-sm p-0.5 pb-1 flex flex-col items-center hover:scale-105 transition-transform" style="transform:rotate(${tilt});">
+            <div class="relative w-full aspect-[4/3] rounded-xs overflow-hidden bg-amber-50">
+              <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
+              <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[72%] object-contain drop-shadow" />
+            </div>
+            <div class="text-[7px] font-black text-pink-800 truncate w-full text-center leading-tight mt-0.5">${escapeHtmlSafe(p.roomName || "小屋")}</div>
+          </button>`;
+      }).join("") + (photos.length < 3 ? `
+        <div class="shrink-0 w-[23%] aspect-[4/4.2] rounded-md border border-dashed border-[#D3B38C]/60 bg-[#FFFDF7]/45 flex flex-col items-center justify-center text-center p-0.5" style="transform:rotate(1.6deg);">
+          <span class="text-[11px] opacity-40">📷</span>
+          <span class="text-[7px] font-bold text-amber-900/50 leading-none mt-0.5">新增回憶</span>
+        </div>` : "")
+    : `<div class="w-full flex items-center justify-center">
+         <div class="px-3 py-1 rounded-full bg-[#FFFDF7]/75 border border-[#DFC19A]/70 text-[10px] font-bold text-amber-900/75 shadow-2xs backdrop-blur-[1px]">
+           📷 在小屋拍下拍立得，就能擺上層板喔
+         </div>
+       </div>`;
+
+  const midBayMedalsHtml = volBadges.map((b, bIdx) => {
+    const ratio = b.total > 0 ? b.seen / b.total : 0;
+    let medalStyle = "background:radial-gradient(circle at 35% 30%,#F5F2EC,#E2DDD3); border-color:#CEC7BA;";
+    let dimCls = "opacity-45 grayscale";
+    if (ratio >= 1) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFBEB,#FDE68A 55%,#F9A8D4 100%); border-color:#E5A93C; box-shadow:0 1px 6px rgba(229,169,60,0.4);";
+      dimCls = "";
+    } else if (ratio >= 0.7) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFDF0,#FDE68A 60%,#EAB308 100%); border-color:#D4A12A;";
+      dimCls = "";
+    } else if (ratio >= 0.3) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFFFF,#EDF2F7 60%,#CBD5E1 100%); border-color:#A8B6C8;";
+      dimCls = "";
+    } else if (b.seen > 0) {
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFF7ED,#FED7AA 60%,#D99B66 100%); border-color:#C78852;";
+      dimCls = "";
     }
-    const bgObj = getShowcaseBgObj(p.bgId);
-    const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: "default" };
-    const leadImg = (typeof getHeroVisualSrc === "function") ? getHeroVisualSrc(leadH.id, leadH.skin) : ASSETS.avatarPurin;
     return `
-      <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot shrink-0 w-[30%] rounded-md bg-white border border-[#D8B282] shadow-sm p-0.5 pb-1 flex flex-col items-center hover:scale-105 transition-transform" style="transform:rotate(${tilt});">
-        <div class="relative w-full aspect-[4/3] rounded-xs overflow-hidden bg-amber-50">
-          <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
-          <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[72%] object-contain drop-shadow" />
+      <button type="button" data-sc-inspect="vol_${bIdx}" class="btn-sc-inspect flex flex-col items-center justify-end active:scale-95 transition-transform" title="${b.name} ${b.seen}/${b.total}">
+        <div class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full border-[1.5px] flex items-center justify-center shadow-2xs ${dimCls}" style="${medalStyle}">
+          <span class="text-xs sm:text-sm leading-none">${b.icon}</span>
+          ${ratio >= 1 ? `<span class="absolute -top-2 -right-1 text-[9px]">👑</span>` : ""}
         </div>
-        <div class="text-[7.5px] font-black text-pink-800 truncate w-full text-center leading-tight mt-0.5">${escapeHtmlSafe(p.roomName || "小屋")}</div>
+        <div class="w-5 h-1 rounded-b bg-[#A87644]/85 -mt-0.5"></div>
       </button>`;
   }).join("");
 
-  const midBayMedalsHtml = volBadges.map(b => {
-    const ratio = b.total > 0 ? b.seen / b.total : 0;
-    let medalStyle = "background:radial-gradient(circle at 35% 30%,#EFECE6,#D6D1C7); border-color:#C5BEB2;";
-    let dimCls = "opacity-55 grayscale";
-    if (ratio >= 1) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFF7C2,#FDE047 45%,#F472B6 100%); border-color:#F59E0B; box-shadow:0 0 8px rgba(251,191,36,0.65);";
-      dimCls = "";
-    } else if (ratio >= 0.7) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FEF9C3,#FACC15 55%,#D97706 100%); border-color:#D97706;";
-      dimCls = "";
-    } else if (ratio >= 0.3) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFFFF,#E2E8F0 55%,#94A3B8 100%); border-color:#94A3B8;";
-      dimCls = "";
-    } else if (b.seen > 0) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFEDD5,#FDBA74 55%,#B45309 100%); border-color:#B45309;";
-      dimCls = "";
-    }
-    return `
-      <div class="flex flex-col items-center justify-end" title="${b.name} ${b.seen}/${b.total}">
-        <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center shadow-xs ${dimCls}" style="${medalStyle}">
-          <span class="text-sm sm:text-base leading-none">${b.icon}</span>
-          ${ratio >= 1 ? `<span class="absolute -top-2 -right-1 text-[10px]">👑</span>` : ""}
-        </div>
-        <div class="w-6 h-1 rounded-b bg-[#9E6B3B] -mt-0.5"></div>
-      </div>`;
-  }).join("");
+  const collectibleCount = (maxPetCnt > 0 ? 1 : 0) + (teaCnt > 0 ? 1 : 0) + ((towerBest > 0 || totalMainStars > 0) ? 1 : 0);
+
+  const inspectMap = {};
+  volBadges.forEach((b, bIdx) => {
+    const pct = b.total > 0 ? Math.min(100, Math.round((b.seen / b.total) * 100)) : 0;
+    const rankTxt = pct >= 100 ? "👑 滿冊星光徽章" : (pct >= 70 ? "🥇 黃金徽章" : (pct >= 30 ? "🥈 白銀徽章" : (b.seen > 0 ? "🥉 銅光初芽" : "尚未翻開此冊")));
+    inspectMap[`vol_${bIdx}`] = {
+      title: `${b.icon} 第 ${b.vol} 冊・${b.name}`,
+      sub: `${rankTxt}（已收集 ${b.seen} / ${b.total}）`,
+      pct,
+      barCls: pct >= 100 ? "from-amber-400 to-pink-400" : "from-amber-300 to-amber-500"
+    };
+  });
+  inspectMap.pet = {
+    title: "👑 滿等萌寵小夥伴",
+    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} / 6 隻萌寵達到 Lv.5 滿等！` : "目前 0 / 6 隻（把萌寵照顧到 Lv.5 就會登上展示櫃喔！）",
+    pct: Math.round((maxPetCnt / 6) * 100),
+    barCls: "from-pink-400 to-rose-400"
+  };
+  inspectMap.tea = {
+    title: `🫖 下午茶收藏・${teaTierLbl}`,
+    sub: `已收集 ${teaCnt} / 18 款三麗鷗精緻茶點`,
+    pct: Math.round((teaCnt / 18) * 100),
+    barCls: "from-amber-300 to-orange-400"
+  };
+  inspectMap.trophy = {
+    title: "🏆 星光榮譽獎盃",
+    sub: `星光高塔最高紀錄第 ${towerBest} 層 · 冒險累積 ${totalMainStars} ⭐`,
+    pct: Math.min(100, towerBest > 0 ? Math.max(20, Math.min(100, towerBest * 10)) : (totalMainStars > 0 ? 30 : 0)),
+    barCls: "from-yellow-400 to-amber-500"
+  };
 
   showModal("🏆 星光展示櫃", `
     <div class="space-y-3">
-      <!-- Hand-Drawn 3-Bay Warm Wooden Showcase Cabinet (Option A: Exact Native 4:3 Ratio!) -->
-      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden border-2 border-[#D9B181] shadow-lg bg-[#F9F2E4] select-none">
+      <!-- Hand-Drawn 3-Bay Warm Wooden Showcase Cabinet (Option A: Airy Storybook Ratio) -->
+      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-md bg-[#F9F2E4] select-none">
         <img src="./assets/images/showcase_cabinet_bg.webp" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-cover object-center" />
 
-        <!-- Top Bay: Scrollable Polaroid Twine Photo Wall -->
-        <div class="absolute z-10 flex items-center gap-1.5 overflow-x-auto px-1.5" style="left:19%; right:19%; top:24.5%; height:16.5%; scrollbar-width:none;">
+        <!-- Top Bay: Airy Polaroid Wall -->
+        <div class="absolute z-10 flex items-center gap-2 overflow-x-auto px-2" style="left:20%; right:20%; top:24.5%; height:16.5%; scrollbar-width:none;">
           ${topBayPhotosHtml}
         </div>
 
-        <!-- Middle Bay: 6 Metallic Book Medallions on Wooden Ledge -->
-        <div class="absolute z-10 flex items-end justify-around px-1 pb-0.5" style="left:19%; right:19%; top:46.5%; height:17.5%;">
+        <!-- Middle Bay: 6 Soft Pastel-Gold Medallions -->
+        <div class="absolute z-10 flex items-end justify-between px-2.5 pb-1" style="left:20%; right:20%; top:46.5%; height:17%;">
           ${midBayMedalsHtml}
         </div>
 
-        <!-- Bottom Bay: Physical Collectibles (Lv.5 Pet + Tea Set + Star Tower Trophy) -->
-        <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-2 pb-0.5" style="left:19%; right:19%; top:68%; height:19.5%;">
-          <div class="flex flex-col items-center justify-end h-full">
+        <!-- Bottom Bay: Grounded Collectibles -->
+        <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-3 pb-1" style="left:20%; right:20%; top:68%; height:19.5%;">
+          <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full active:scale-95 transition-transform">
             ${maxPetCnt > 0
               ? `<div class="relative w-11 h-11"><span class="absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] z-10">👑</span><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="滿等萌寵" class="w-full h-full object-contain drop-shadow" /></div>`
-              : `<div class="text-2xl opacity-35 grayscale">🐾</div>`}
-          </div>
-          <div class="flex flex-col items-center justify-end h-full">
-            <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-11 h-11 object-contain drop-shadow ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />
-          </div>
-          <div class="flex flex-col items-center justify-end h-full">
-            <img src="./assets/images/showcase_trophy.webp" alt="星光獎盃" class="w-11 h-11 object-contain drop-shadow ${(towerBest > 0 || totalMainStars > 0) ? "" : "opacity-35 grayscale"}" />
-          </div>
+              : `<div class="w-9 h-4 rounded-full border border-dashed border-[#B99268]/60 bg-[#FFFDF7]/50 flex items-center justify-center text-[9px] text-amber-900/45 font-bold">Lv.5</div>`}
+            <div class="w-9 h-1.5 rounded-full -mt-0.5 pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(110,74,38,0.24) 0%, rgba(110,74,38,0) 75%);"></div>
+          </button>
+          <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full active:scale-95 transition-transform">
+            <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-11 h-11 object-contain drop-shadow-xs ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />
+            <div class="w-9 h-1.5 rounded-full -mt-0.5 pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(110,74,38,0.24) 0%, rgba(110,74,38,0) 75%);"></div>
+          </button>
+          <button type="button" data-sc-inspect="trophy" class="btn-sc-inspect flex flex-col items-center justify-end h-full active:scale-95 transition-transform">
+            <img src="./assets/images/showcase_trophy.webp" alt="星光獎盃" class="w-11 h-11 object-contain drop-shadow-xs ${(towerBest > 0 || totalMainStars > 0) ? "" : "opacity-35 grayscale"}" />
+            <div class="w-9 h-1.5 rounded-full -mt-0.5 pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(110,74,38,0.24) 0%, rgba(110,74,38,0) 75%);"></div>
+          </button>
         </div>
       </div>
 
-      <!-- Crisp Summary Legend Below Cabinet -->
-      <div class="p-2.5 rounded-2xl bg-[#FFFBF3] border-2 border-[#E6C99E] space-y-2">
-        <div class="flex items-center justify-between text-[11px] font-black text-amber-950">
-          <span>📌 頂層拍立得（左右滑動・點擊放大）</span>
-          <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300">${photos.length}/6 張</span>
+      <!-- Airy Single-Bar Overview + Tap-to-Inspect Strip (Option A) -->
+      <div class="px-3.5 py-2.5 rounded-2xl bg-[#FFFDF7] border border-[#EAD4B4] space-y-2">
+        <div class="flex items-center justify-around text-xs font-black text-amber-950">
+          <span>📷 拍立得 <strong class="text-pink-600">${photos.length}/6</strong></span>
+          <span class="text-amber-300">·</span>
+          <span>🏅 徽章 <strong class="text-amber-700">${litBadgeCnt}/6</strong></span>
+          <span class="text-amber-300">·</span>
+          <span>✨ 珍藏 <strong class="text-emerald-700">${collectibleCount}/3</strong></span>
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
-          ${volBadges.map(b => {
-            const ratio = b.total > 0 ? b.seen / b.total : 0;
-            const cls = ratio >= 1 ? "bg-amber-100 border-amber-400 text-amber-950" : (b.seen > 0 ? "bg-white border-amber-200 text-stone-700" : "bg-stone-50 border-stone-200 text-stone-400");
-            return `<div class="px-1.5 py-1 rounded-xl border text-center ${cls}"><div class="text-[9.5px] font-black truncate">${b.icon} ${b.name}</div><div class="text-[9px] font-bold tabular-nums">${b.seen}/${b.total}</div></div>`;
-          }).join("")}
-        </div>
-        <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-black text-amber-950">
-          <div class="py-1 rounded-xl bg-white border border-amber-200">👑 滿等萌寵 ${maxPetCnt}/6</div>
-          <div class="py-1 rounded-xl bg-white border border-amber-200">🫖 午茶 ${teaCnt}/18</div>
-          <div class="py-1 rounded-xl bg-white border border-amber-200">🏆 星塔 ${towerBest} 層</div>
+        <div id="sc-inspect-strip" class="pt-2 border-t border-amber-100/90 text-center">
+          <div class="text-xs font-bold text-stone-500">✨ 點選展示櫃裡的拍立得、徽章或擺設，就能查看收藏進度喔！</div>
         </div>
       </div>
     </div>
@@ -8336,6 +8446,29 @@ function openShowcaseCabinetModal() {
       SFX.click();
       const idx = Number(btn.getAttribute("data-sc-photo-idx"));
       openShowcasePhotoLightbox(idx);
+    });
+  });
+
+  const stripEl = document.getElementById("sc-inspect-strip");
+  document.querySelectorAll(".btn-sc-inspect").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const key = btn.getAttribute("data-sc-inspect");
+      const info = inspectMap[key];
+      if (!info || !stripEl) return;
+      document.querySelectorAll(".btn-sc-inspect").forEach(el => el.classList.remove("scale-110"));
+      btn.classList.add("scale-110");
+      stripEl.innerHTML = `
+        <div class="text-left space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-black text-amber-950 truncate">${escapeHtmlSafe(info.title)}</span>
+            <span class="text-[11px] font-black text-amber-700 shrink-0">${info.pct}%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-amber-100/90 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r ${info.barCls} transition-all duration-300" style="width:${info.pct}%"></div>
+          </div>
+          <div class="text-[11px] font-bold text-stone-600">${escapeHtmlSafe(info.sub)}</div>
+        </div>`;
     });
   });
 }

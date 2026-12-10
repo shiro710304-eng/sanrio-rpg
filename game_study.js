@@ -4251,7 +4251,7 @@ function openNightMarketOrderGame() {
             <!-- 3-Layer Sanrio Pastel Food Truck Stage -->
             <div class="relative w-full aspect-[16/8.6] rounded-2xl overflow-hidden border-2 border-amber-200/90 shadow-sm bg-[#F8F3E6] select-none">
               <!-- Layer 1: 16:9 Cream Beret Food Truck Background (v6.24.0) -->
-              <img src="./assets/images/food/tw_food_truck_bg.webp?v=6.24.0" alt="台灣美食小餐車" class="absolute inset-0 w-full h-full object-cover object-center" />
+              <img src="./assets/images/food/tw_food_truck_bg.webp?v=6.24.1" alt="台灣美食小餐車" class="absolute inset-0 w-full h-full object-cover object-center" />
 
               <!-- Rank Atmosphere Badge + Twinkling Fairy Lights -->
               <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${rank.badge}</div>
@@ -10536,7 +10536,7 @@ async function openThemePokedexHubModal(opts = {}) {
         </div>
       </div>
     `, false, {
-      closeLabel: fromCottage ? "← 小屋" : "關閉",
+      closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
       onClose: () => {
         if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
         else closeModal(true);
@@ -10914,26 +10914,22 @@ async function openThemePokedexHubModal(opts = {}) {
     `;
   }
 
-  showModal("✨ 星光圖書館", `
+  showModal(`${activeBook.icon} ${activeBook.fullTitle}`, `
     <div class="space-y-2.5">
-      <div class="flex items-center justify-between gap-2 pb-1 border-b border-pink-100">
-        <button id="btn-hub-tab-shelf" type="button" class="sanrio-btn shrink-0 py-1 px-2.5 rounded-full text-xs font-black border-2 bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300">← 書架</button>
-        <div class="min-w-0 flex-1 text-center text-sm font-black ${activeBook.titleCol} truncate">${activeBook.icon} ${escapeHtmlSafe(activeBook.fullTitle)}</div>
-        <div class="w-14 shrink-0"></div>
-      </div>
       ${contentHtml}
     </div>
   `, false, {
-    closeLabel: fromCottage ? "← 小屋" : "關閉",
+    eyebrow: "✨ 星光圖書館",
+    backLabel: "← 書架",
+    onBack: () => {
+      _themeDexActiveTab = "shelf";
+      openThemePokedexHubModal({ fromCottage, tab: "shelf", keepTab: true });
+    },
+    closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
       else closeModal(true);
     }
-  });
-
-  const shelfBtn = document.getElementById("btn-hub-tab-shelf");
-  if (shelfBtn) shelfBtn.addEventListener("click", () => {
-    SFX.click(); _themeDexActiveTab = "shelf"; openThemePokedexHubModal({ fromCottage, tab: "shelf", keepTab: true });
   });
 
   document.querySelectorAll(".hub-status-btn").forEach(b => b.addEventListener("click", () => {
@@ -11514,7 +11510,6 @@ function openCostumeStylistGame(onDone = null) {
             <div class="flex items-center justify-between gap-1.5 flex-wrap">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-xs font-black text-purple-900 truncate">🎀 ${escapeHtmlSafe(guest.name)} 逛店挑選中</span>
-                ${target.originBadge ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-200 text-purple-800 text-[10px] font-black whitespace-nowrap">${escapeHtmlSafe(target.originBadge)}</span>` : ""}
               </div>
               <button id="btn-sty-listen-toggle" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${listeningMode ? "bg-indigo-600 text-white border-indigo-700" : "bg-stone-50 text-stone-600 border-stone-200"}">
                 ${listeningMode ? "🎧 聽力挑戰 ON" : "🎧 聽力挑戰"}
@@ -11535,12 +11530,15 @@ function openCostumeStylistGame(onDone = null) {
           <!-- Feedback / Next Guest Banner -->
           ${solved ? `
             <div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-center space-y-1">
-              <div class="text-sm font-black text-emerald-800">“${escapeHtmlSafe(guest.cheerEn)}”</div>
+              <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-emerald-800">“${escapeHtmlSafe(guest.cheerEn)}”</span>
+                ${target.originBadge ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-200 text-purple-800 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(target.originBadge)}</span>` : ""}
+              </div>
               <div class="text-xs font-bold text-emerald-700">${escapeHtmlSafe(guest.cheerZh)}</div>
               <div class="text-[11px] font-bold text-stone-600">💡 ${escapeHtmlSafe(target.zh)}（${escapeHtmlSafe(target.en)}）${target.note ? `— ${escapeHtmlSafe(target.note)}` : ""}</div>
             </div>
             <button id="btn-sty-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-black shadow">🎀 招待下一位小客人！</button>
-          ` : (hintFeedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-center text-xs font-bold text-amber-900 leading-relaxed">${escapeHtmlSafe(hintFeedback)}</div>` : "")}
+          ` : (hintFeedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-center text-xs font-bold text-amber-900 leading-relaxed space-y-1"><div>${escapeHtmlSafe(hintFeedback)}</div>${target.originBadge ? `<div><span class="inline-block px-2 py-0.5 rounded-full bg-purple-100 border border-purple-200 text-purple-800 text-[10.5px] font-black">💡 文化小線索：${escapeHtmlSafe(target.originBadge)}</span></div>` : ""}</div>` : "")}
 
           <!-- Bottom 2x2 Costume Display Cards -->
           <div class="grid grid-cols-2 gap-2">
@@ -13519,7 +13517,7 @@ function openPokedexQuickZoomModal(opts) {
         </div>
       `}
 
-      <button id="btn-pzoom-back" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r ${btnGrad} text-white font-black text-sm shadow-sm">回到護送遊戲</button>
+      <button id="btn-pzoom-back" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r ${btnGrad} text-white font-black text-sm shadow-sm">${escapeHtmlSafe(opts.backLabel || "返回遊戲")}</button>
     </div>`;
 
   document.body.appendChild(zov);
@@ -13588,6 +13586,7 @@ function openAnimalHabitatGame(onBack = null) {
   let pickedHabId = "forest";
   let solved = false;
   let feedback = "";
+  let habFontStep = 0;
   let timers = [];
 
   const clearTimers = () => {
@@ -13686,6 +13685,7 @@ function openAnimalHabitatGame(onBack = null) {
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-xs sm:text-sm font-black shadow-xs">🐾 送小動物回家・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
             ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
+            <button id="btn-hab-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${habFontStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300"}">${habFontStep === 2 ? "A++" : (habFontStep === 1 ? "A+ 大" : "A+")}</button>
             <button id="btn-hab-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -13727,26 +13727,26 @@ function openAnimalHabitatGame(onBack = null) {
           `}
         </div>
 
-        <!-- 中段任務列：左＝全身隊長待機與對話／右＝迷路小動物＋體型比例尺 -->
+        <!-- 中段任務列：左＝全身隊長待機與加大題幹／右＝純淨全版目標大圖 -->
         <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl ${solved ? "bg-emerald-50 border-2 border-emerald-300" : (phase === "alt" ? "bg-amber-50 border-2 border-amber-300" : "bg-gradient-to-r from-teal-50/80 via-white to-emerald-50/80 border-2 border-teal-100")}">
-          <div class="col-span-7 flex items-center gap-2 min-w-0">
+          <div class="col-span-8 flex items-center gap-1.5 min-w-0">
             <div class="shrink-0 transition-all duration-300 ${showVehicle ? "scale-75 opacity-35" : "scale-100 opacity-100"}">
-              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-16 sm:h-[72px] w-auto object-contain ${!showVehicle ? "sky-buddy-idle" : ""}" />
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-12 sm:h-14 w-auto object-contain ${!showVehicle ? "sky-buddy-idle" : ""}" />
             </div>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="text-xs sm:text-[13px] font-bold ${solved ? "text-emerald-950" : "text-stone-700"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
-              <button id="btn-hab-say-fb" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-teal-300 text-teal-900 text-[11px] font-black">🔊 唸給我聽</button>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="${habFontStep === 2 ? "text-[17px] sm:text-lg" : (habFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btn-hab-say-fb" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-teal-300 text-teal-900 text-[11px] font-black">🔊 唸給我聽</button>
+                ${solved ? `<span class="text-[11px] font-black text-emerald-700">✨ 已平安到家！</span>` : ""}
+              </div>
             </div>
           </div>
 
-          <div class="col-span-5 flex flex-col items-center text-center gap-1 border-l border-teal-100 pl-2">
-            <button id="btn-hab-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-amber-200 hover:border-teal-400"} overflow-hidden flex items-center justify-center shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
+          <div class="col-span-4 flex items-center justify-center border-l border-teal-100 pl-2">
+            <button id="btn-hab-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-amber-200 hover:border-teal-400"} overflow-hidden flex items-center justify-center p-1 shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
               <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
-              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-teal-200 text-[9px] flex items-center justify-center shadow-2xs">🔍</span>
+              <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-white/95 border border-teal-200 text-[10px] flex items-center justify-center shadow-2xs">🔍</span>
             </button>
-            <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight truncate max-w-full">${escapeHtmlSafe(card.zh)}</div>
-            <div class="scale-90 origin-center">${renderAnimalSizeBadgeHtml(card)}</div>
-            ${solved ? `<span class="text-[10.5px] font-black text-emerald-700">✨ 已平安到家！</span>` : ""}
           </div>
         </div>
 
@@ -13781,6 +13781,8 @@ function openAnimalHabitatGame(onBack = null) {
     }
 
     ov.querySelector("#btn-hab-close").onclick = () => { SFX.click(); closeGame(); };
+    const habFontBtn = ov.querySelector("#btn-hab-font");
+    if (habFontBtn) habFontBtn.onclick = () => { SFX.click(); habFontStep = (habFontStep + 1) % 3; render(); };
     bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, isBusy);
     const openAniZoom = () => {
       SFX.click();
@@ -14735,9 +14737,9 @@ function openSkyWeatherAnchorGame(onDone) {
           <div class="relative w-full aspect-[16/8.6] rounded-2xl overflow-hidden border-2 border-sky-200 shadow-sm bg-[#F5F9FD] select-none">
             <img src="./assets/images/pokedex5/sky_weather_anchor_bg.webp" alt="星空氣象主播台" class="absolute inset-0 w-full h-full object-cover object-center" />
             <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-rose-500/95 text-white text-[10px] font-black shadow animate-pulse">🔴 LIVE 播報中</div>
-            <div class="absolute z-20 pointer-events-none" style="left:25%; bottom:5%; width:23%; aspect-ratio:1/1;">
+            <div class="absolute z-20 pointer-events-none" style="left:36%; bottom:5%; width:23%; aspect-ratio:1/1;">
               <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full" style="background:radial-gradient(ellipse at center, rgba(110,76,42,0.28) 0%, rgba(110,76,42,0) 74%);"></div>
-              <img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
             </div>
           </div>
           <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50 via-white to-amber-50 border-3 border-sky-300 shadow-inner space-y-2.5">
@@ -14787,9 +14789,9 @@ function openSkyWeatherAnchorGame(onDone) {
         <div class="relative w-full aspect-[16/8.6] rounded-2xl overflow-hidden border-2 border-sky-200 shadow-sm bg-[#F5F9FD] select-none">
           <img src="./assets/images/pokedex5/sky_weather_anchor_bg.webp" alt="星空氣象主播台" class="absolute inset-0 w-full h-full object-cover object-center" />
           <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-white/90 border border-sky-300 text-sky-900 text-[10px] font-black shadow-2xs">🌤️ 氣象觀測室</div>
-          <div class="absolute z-20 pointer-events-none" style="right:15%; bottom:5%; width:23%; aspect-ratio:1/1;">
+          <div class="absolute z-20 pointer-events-none" style="right:13%; bottom:6%; width:24%; aspect-ratio:1/1;">
             <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full" style="background:radial-gradient(ellipse at center, rgba(110,76,42,0.28) 0%, rgba(110,76,42,0) 74%);"></div>
-            <img src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
+            <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
           </div>
         </div>
         <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2">
@@ -14806,13 +14808,13 @@ function openSkyWeatherAnchorGame(onDone) {
           </div>
         </div>
         ${hintMsg ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 leading-relaxed flex items-center justify-between gap-2"><span>💡 ${escapeHtmlSafe(hintMsg)}</span><button id="btn-wtr-say-hint" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px]">🔊</button></div>` : ""}
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           ${curGearChoices.map(g => {
             const sel = picked.includes(g.id);
             return `
-              <button type="button" data-gear-id="${g.id}" class="wtr-gear-btn sanrio-btn p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 ${sel ? "bg-sky-500 text-white border-sky-600 shadow-sm scale-[1.03]" : "bg-white text-stone-800 border-sky-200 hover:bg-sky-50"}">
-                <span class="text-2xl">${g.icon}</span>
-                <span class="text-[11px] font-black leading-tight">${escapeHtmlSafe(g.label)}</span>
+              <button type="button" data-gear-id="${g.id}" class="wtr-gear-btn sanrio-btn px-3 py-2.5 rounded-2xl border-2 flex items-center justify-center gap-2 ${sel ? "bg-sky-500 text-white border-sky-600 shadow-sm scale-[1.02]" : "bg-white text-stone-800 border-sky-200 hover:bg-sky-50"}">
+                <span class="text-2xl leading-none shrink-0">${g.icon}</span>
+                <span class="text-sm sm:text-base font-black leading-snug text-left">${escapeHtmlSafe(g.label)}</span>
               </button>`;
           }).join("")}
         </div>
@@ -15161,6 +15163,7 @@ function openSkyAltitudeGame(onDone) {
   let pickedTierId = "tier_1";
   let solved = false;
   let feedback = "";
+  let altFontStep = 0;
   let timers = [];
 
   const clearTimers = () => {
@@ -15237,6 +15240,7 @@ function openSkyAltitudeGame(onDone) {
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white text-xs sm:text-sm font-black shadow-xs">🚀 星光宅急便・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
             ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
+            <button id="btn-alt-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${altFontStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300"}">${altFontStep === 2 ? "A++" : (altFontStep === 1 ? "A+ 大" : "A+")}</button>
             <button id="btn-alt-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -15283,39 +15287,44 @@ function openSkyAltitudeGame(onDone) {
           `}
         </div>
 
-        <!-- 中段任務列：左＝全身隊長待機與對話／右＝待送回家小夥伴 -->
+        <!-- 中段任務列：左＝全身隊長待機與加大題幹／右＝純淨全版目標大圖 -->
         <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl ${solved ? "bg-emerald-50 border-2 border-emerald-300" : "bg-gradient-to-r from-indigo-50/80 via-white to-sky-50/80 border-2 border-indigo-100"}">
-          <!-- 左側：隊長全身圖＋對話提示 -->
-          <div class="col-span-7 flex items-center gap-2 min-w-0">
+          <!-- 左側：隊長全身圖＋加大對話提示 -->
+          <div class="col-span-8 flex items-center gap-1.5 min-w-0">
             <div class="shrink-0 transition-all duration-300 ${showFlyingVehicle ? "scale-75 opacity-35" : "scale-100 opacity-100"}">
-              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-16 sm:h-[72px] w-auto object-contain ${!showFlyingVehicle ? "sky-buddy-idle" : ""}" />
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-12 sm:h-14 w-auto object-contain ${!showFlyingVehicle ? "sky-buddy-idle" : ""}" />
             </div>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="text-xs sm:text-[13px] font-bold ${solved ? "text-emerald-950" : "text-stone-700"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
-              <button id="btn-alt-say-fb" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸給我聽</button>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="${altFontStep === 2 ? "text-[17px] sm:text-lg" : (altFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btn-alt-say-fb" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸給我聽</button>
+                ${solved ? `<span class="text-[11px] font-black text-emerald-700">✨ 已平安送達！</span>` : ""}
+              </div>
             </div>
           </div>
 
-          <!-- 右側：待送回家的小夥伴卡片 -->
-          <div class="col-span-5 flex flex-col items-center text-center gap-1 border-l border-indigo-100 pl-2">
-            <button id="btn-alt-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-sky-200 hover:border-indigo-400"} overflow-hidden flex items-center justify-center shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
+          <!-- 右側：純淨全版大圖 -->
+          <div class="col-span-4 flex items-center justify-center border-l border-indigo-100 pl-2">
+            <button id="btn-alt-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-sky-200 hover:border-indigo-400"} overflow-hidden flex items-center justify-center p-1 shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
               <img src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
               <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${card.fallbackEmoji || "✨"}</div>
-              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-indigo-200 text-[9px] flex items-center justify-center shadow-2xs">🔍</span>
+              <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-white/95 border border-indigo-200 text-[10px] flex items-center justify-center shadow-2xs">🔍</span>
             </button>
-            <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight truncate max-w-full">${escapeHtmlSafe(card.zh)}</div>
-            ${solved ? `<span class="text-[10.5px] font-black text-emerald-700">✨ 已平安送達！</span>` : `<span class="text-[10.5px] font-bold text-indigo-600">選下方交通工具</span>`}
           </div>
         </div>
 
-        <!-- 底部操作列：5 顆大尺寸透明交通工具按鈕（走路 → 飛船） -->
-        <div class="grid grid-cols-5 gap-1.5">
+        <!-- 底部操作列：5 顆雙行按鈕（比照第 4 冊：粗體高度層級＋淡灰交通工具小標） -->
+        <div class="grid grid-cols-5 gap-1">
           ${tiers.map(t => {
             const active = showFlyingVehicle && pickedTierId === t.id;
+            const zoneTag = altitudeTags.find(a => a.id === t.id);
+            const zoneLbl = zoneTag ? zoneTag.label : (t.shortLabel || "");
+            const vehLbl = TIER_SHORT_BTN[t.id] || t.vehicle || "";
             return `
-              <button type="button" data-alt-tier="${t.id}" ${isBusy || solved ? "disabled" : ""} class="alt-tier-btn sanrio-btn p-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300 scale-105 shadow-sm" : "border-indigo-200 bg-white hover:bg-indigo-50/70"} ${(isBusy || solved) && !active ? "opacity-55" : ""}">
-                <img src="${escapeHtmlSafe(getSkyTierFlyImg(t.id))}" alt="${escapeHtmlSafe(t.vehicle)}" class="w-11 h-11 object-contain" onerror="this.src='${escapeHtmlSafe(t.img || "")}';" />
-                <span class="text-[11px] font-black text-indigo-950 leading-none whitespace-nowrap">${TIER_SHORT_BTN[t.id] || escapeHtmlSafe(t.vehicle)}</span>
+              <button type="button" data-alt-tier="${t.id}" ${isBusy || solved ? "disabled" : ""} class="alt-tier-btn sanrio-btn px-0.5 py-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300 scale-105 shadow-sm" : "border-indigo-200 bg-white hover:bg-indigo-50/70"} ${(isBusy || solved) && !active ? "opacity-55" : ""}">
+                <img src="${escapeHtmlSafe(getSkyTierFlyImg(t.id))}" alt="${escapeHtmlSafe(vehLbl)}" class="w-10 h-10 object-contain" onerror="this.src='${escapeHtmlSafe(t.img || "")}';" />
+                <span class="text-[10.5px] font-black text-indigo-950 leading-tight whitespace-nowrap">${escapeHtmlSafe(zoneLbl)}</span>
+                <span class="text-[9px] font-bold text-stone-500 leading-none whitespace-nowrap">${escapeHtmlSafe(vehLbl)}</span>
               </button>`;
           }).join("")}
         </div>
@@ -15334,6 +15343,8 @@ function openSkyAltitudeGame(onDone) {
     }
 
     ov.querySelector("#btn-alt-close").onclick = () => { SFX.click(); closeGame(); };
+    const altFontBtn = ov.querySelector("#btn-alt-font");
+    if (altFontBtn) altFontBtn.onclick = () => { SFX.click(); altFontStep = (altFontStep + 1) % 3; render(); };
     bindMiniGameBuddyPicker(ov, buddyPool, (ni) => { buddyIdx = ni; render(); }, isBusy);
     const openSkyZoom = () => {
       SFX.click();
