@@ -828,15 +828,15 @@ function openStarHubModal() {
           const discCap = getCollectionBonuses().gachaDiscountCap || 3;
           const leftDisc = Math.max(0, discCap - (gd.used || 0));
           return `
-            <button id="btn-gacha-quiz-200" ${leftDisc <= 0 ? "disabled" : ""} class="sanrio-btn w-full p-3 rounded-2xl font-black text-sm shadow-sm ${leftDisc > 0 ? "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
+            <button id="btn-gacha-quiz-200" ${leftDisc <= 0 ? "disabled" : ""} class="sanrio-btn w-full p-3 rounded-2xl font-black text-sm shadow-2xs ${leftDisc > 0 ? "bg-gradient-to-r from-[#D3EFE3] to-[#C6EAE4] hover:from-[#C3E7D8] hover:to-[#B5E2DA] border-2 border-[#7EC1AC] text-[#1D5B49]" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">
               ${leftDisc > 0 ? `🧠 知識 7 折抽（答對 1 題只要 200 ⭐・稀有率提升！今日剩 ${leftDisc}/${discCap} 次）` : `✅ 今日 ${discCap} 次知識 7 折抽已用完（明天再來！）`}
             </button>`;
         })()}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <button id="btn-gacha-300" class="sanrio-btn p-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm">
+          <button id="btn-gacha-300" class="sanrio-btn p-3 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#F9D3E2] hover:from-[#F9D2E1] hover:to-[#F6C3D7] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm shadow-2xs">
             ${allCRFull ? "🎁 抽驚喜道具箱（300 ⭐）" : `🎲 ${gachaSubjectFilter}單抽（300 ⭐）`}
           </button>
-          <button id="btn-gacha-3000" ${unownedSubjCR.length === 0 ? "disabled" : ""} class="sanrio-btn p-3 rounded-2xl font-black text-sm ${unownedSubjCR.length === 0 ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-amber-400 to-rose-400 text-white"}">
+          <button id="btn-gacha-3000" ${unownedSubjCR.length === 0 ? "disabled" : ""} class="sanrio-btn p-3 rounded-2xl font-black text-sm shadow-2xs ${unownedSubjCR.length === 0 ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] hover:from-[#FBE2B0] hover:to-[#FAD2C7] border-2 border-[#E4AE72] text-[#7A4212]"}">
             ${unownedSubjCR.length === 0 ? `👑 ${gachaSubjectFilter}普／稀已集齊！` : `🌟 ${gachaSubjectFilter}必中新寶（1,800 ⭐）`}
           </button>
         </div>
@@ -887,8 +887,8 @@ function openStarHubModal() {
           <div class="text-base font-black text-amber-900">三麗鷗夢幻畫廊｜全套鑑賞模式</div>
           <p class="text-xs font-bold text-pink-700 leading-snug">🎉 太厲害了！${ownedArts.length} / ${ART_CARDS.length} 張珍藏繪本插畫全收集完畢，已自動收起抽獎不浪費星星！</p>
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-art-slideshow" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-500 text-white font-black text-xs shadow">🎬 幻燈片聽故事</button>
-            <button id="btn-art-random-hang" class="sanrio-btn p-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow">🎲 隨機換小屋掛畫</button>
+            <button id="btn-art-slideshow" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border-2 border-[#CBA0DE] text-[#5B2D7A] font-black text-xs shadow-2xs">🎬 幻燈片聽故事</button>
+            <button id="btn-art-random-hang" class="sanrio-btn p-2.5 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs">🎲 隨機換小屋掛畫</button>
           </div>
         </div>` : `
         <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
@@ -897,8 +897,8 @@ function openStarHubModal() {
           <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 星光友誼。</p>
           ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs">🎲 隨機 500⭐</button>
-            <button id="btn-art-gacha-2500" class="sanrio-btn p-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-amber-400 to-rose-400 text-white">🌟 必中新 2,500⭐</button>
+            <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#F9D3E2] hover:from-[#F9D2E1] hover:to-[#F6C3D7] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-xs shadow-2xs">🎲 隨機 500⭐</button>
+            <button id="btn-art-gacha-2500" class="sanrio-btn p-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] hover:from-[#FBE2B0] hover:to-[#FAD2C7] border-2 border-[#E4AE72] text-[#7A4212] shadow-2xs">🌟 必中新 2,500⭐</button>
           </div>
         </div>` }
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -4591,8 +4591,8 @@ function openShopAndCottageModal() {
       })()}
 
       <div class="grid grid-cols-5 gap-1.5 py-0.5">
-        <button id="btn-cottage-quick-snack" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${!snkSt.freeUsed ? "bg-gradient-to-b from-pink-500 to-rose-400 text-white shadow-sm" : (snkFull ? "bg-stone-100 border border-stone-200 text-stone-400" : "bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800")}">
-          <span class="text-base leading-none">🍮</span>
+        <button id="btn-cottage-quick-snack" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${!snkSt.freeUsed ? "bg-gradient-to-b from-[#FFF3E6] to-[#FDE8EF] border-2 border-[#E99CB3] text-[#8E3552] shadow-xs" : (snkFull ? "bg-stone-100/90 border border-stone-200 text-stone-400" : "bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] text-[#7C3E4F]")}">
+          <img src="./assets/images/icon_cot_pudding.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
           <span class="text-[10.5px] font-black whitespace-nowrap">${!snkSt.freeUsed ? "免費布丁" : (snkFull ? "吃飽囉" : `點心(${3 - (snkSt.paidCount || 0)})`)}</span>
         </button>
         ${(() => {
@@ -4600,29 +4600,29 @@ function openShopAndCottageModal() {
           const showPetIcon = allPetsOwned && !eggNow;
           const shortLbl = showPetIcon ? "寵物" : (eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 4) || "寵物蛋");
           return `
-        <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-amber-400 to-orange-400 text-white shadow-sm animate-pulse" : "bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900"}">
-          <span class="text-base leading-none">${showPetIcon ? "🐾" : "🥚"}</span>
+        <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-[#FFF4D6] to-[#FDE4B8] border-2 border-[#E3AD54] text-[#7A4B0E] shadow-xs animate-pulse" : "bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#ECD6B5] text-[#7C4F1D]"}">
+          <img src="./assets/images/icon_cot_pet.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
           <span class="text-[10.5px] font-black whitespace-nowrap">${shortLbl}</span>
         </button>`;
         })()}
-        <button id="btn-cottage-to-wardrobe" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 flex flex-col items-center justify-center gap-0.5 leading-tight">
-          <span class="text-base leading-none">👗</span>
+        <button id="btn-cottage-to-wardrobe" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-[#FFFDF9] hover:bg-pink-50/70 border-2 border-[#F0D2DC] text-[#7C3E4F] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <img src="./assets/images/icon_cot_wardrobe.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
           <span class="text-[10.5px] font-black whitespace-nowrap">衣櫃</span>
         </button>
-        <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 flex flex-col items-center justify-center gap-0.5 leading-tight">
-          <span class="text-base leading-none">📖</span>
+        <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#EEDAB8] text-[#7A541C] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <img src="./assets/images/icon_cot_dict.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
           <span class="text-[10.5px] font-black whitespace-nowrap">小字典</span>
         </button>
-        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-gradient-to-b from-indigo-50 to-orange-100 hover:from-indigo-100 hover:to-orange-200 border-2 border-orange-300 text-orange-950 flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
-          <span class="text-base leading-none">📚</span>
+        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#E6CEB5] text-[#6E4521] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <img src="./assets/images/icon_cot_library.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
           <span class="text-[10.5px] font-black whitespace-nowrap">圖書館</span>
         </button>
       </div>
 
       ${cottageRoomExtrasHtml}
 
-      <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-rose-50 hover:from-amber-100 hover:to-rose-100 border-2 border-pink-200 flex items-center justify-between gap-2 shadow-2xs">
-        <span class="text-xs font-black text-pink-900">🍵 特別下午茶館</span>
+      <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-2xl bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] flex items-center justify-between gap-2 shadow-2xs">
+        <span class="inline-flex items-center gap-1.5 text-xs font-black text-[#7C3E4F]"><img src="./assets/images/icon_cot_tea.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>特別下午茶館</span></span>
         <span class="text-xs font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
       </button>
 
@@ -6727,6 +6727,23 @@ function openMailboxModal(opts = {}) {
     if (s.includes("大耳狗") || s.includes("{{CIN_ZH}}")) return "☁️" + s.replace(/☁️/g, "").trim();
     return s;
   };
+  const fmtSenderAvatarHtml = (rawSender) => {
+    const s = String(rawSender || "").trim();
+    const avCls = "w-5 h-5 rounded-full object-cover inline-block align-text-bottom mr-1 border border-amber-200/90 shrink-0";
+    if (s.includes("布丁狗")) {
+      const clean = s.replace(/🍮/g, "").trim();
+      return `<img src="${ASSETS.avatarPurin}" alt="" class="${avCls}" />${escapeHtmlSafe(clean)}`;
+    }
+    if (s.includes("帕恰狗")) {
+      const clean = s.replace(/🐾/g, "").trim();
+      return `<img src="${ASSETS.avatarPochacco}" alt="" class="${avCls}" />${escapeHtmlSafe(clean)}`;
+    }
+    if ((s.includes("大耳狗") || s.includes("{{CIN_ZH}}")) && state && state.cinnamonUnlocked) {
+      const clean = s.replace(/☁️/g, "").replace(/\{\{CIN_ZH\}\}/g, "大耳狗").trim();
+      return `<img src="${ASSETS.avatarCinnamon}" alt="" class="${avCls}" />${escapeHtmlSafe(clean)}`;
+    }
+    return escapeHtmlSafe(s);
+  };
   const fmtQuestBody = (m) => (m && m.category === "quest" && !m.claimed) ? "一起去玩，跟你分享小禮物。" : String((m && m.body) || "");
 
   const cardsHtml = list.length === 0 ? `
@@ -6752,18 +6769,18 @@ function openMailboxModal(opts = {}) {
     return `
       <div class="p-3 rounded-2xl border-2 ${cardCls} space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0 flex items-center gap-1.5 font-black text-sm text-indigo-950 truncate">
+          <div class="min-w-0 flex items-center gap-1.5 font-black text-[15px] sm:text-base text-indigo-950 truncate">
             <span class="shrink-0">${envIcon}</span>
             <span class="truncate">${escapeHtmlSafe(isQuest ? fmtQuestTitle(m) : m.title)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <span class="text-[11px] font-bold text-stone-400">${formatMailboxDate(m.ts)}</span>
-            <button type="button" data-mail-speak="${escapeHtmlSafe(m.id)}" title="唸給我聽" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 唸信</button>
+            <span class="text-xs font-bold text-stone-400">${formatMailboxDate(m.ts)}</span>
+            <button type="button" data-mail-speak="${escapeHtmlSafe(m.id)}" title="唸給我聽" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-xs font-black">🔊 唸信</button>
             <button type="button" data-mail-pin="${escapeHtmlSafe(m.id)}" title="${m.pinned ? "取消收藏" : "收藏紀念信"}" class="sanrio-btn w-7 h-7 rounded-full border text-xs flex items-center justify-center ${m.pinned ? "bg-amber-200 border-amber-400 text-amber-900" : "bg-white border-stone-200 text-stone-400"}">${m.pinned ? "⭐" : "☆"}</button>
           </div>
         </div>
-        <div class="text-xs font-bold text-stone-700 leading-relaxed">
-          <span class="text-pink-700 font-black">${escapeHtmlSafe(isQuest ? fmtQuestSender(m) : m.sender)}：</span>${escapeHtmlSafe(isQuest ? fmtQuestBody(m) : m.body)}
+        <div class="text-sm sm:text-[15px] font-bold text-stone-700 leading-relaxed">
+          <span class="text-pink-700 font-black">${fmtSenderAvatarHtml(isQuest ? fmtQuestSender(m) : m.sender)}：</span>${escapeHtmlSafe(isQuest ? fmtQuestBody(m) : m.body)}
         </div>
         ${m.postcard ? renderPostcardPreviewHtml(m.postcard) : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -6804,27 +6821,27 @@ function openMailboxModal(opts = {}) {
   showModal("📬 小夥伴的小信箱", `
     <div class="space-y-2.5">
       ${addrBarHtml}
-      <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border border-pink-200">
-        <div class="text-xs font-black text-pink-900">
+      <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED3DC]">
+        <div class="text-sm font-black text-pink-900">
           ${unreadCnt > 0 ? `✨ 有 ${unreadCnt} 封新信等你拆開！` : "🌸 所有信件都收好囉"}
-          <div class="text-[11px] font-bold text-stone-500">⭐ 收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS} ·（重要信放這裡，不會不見喔）</div>
+          <div class="text-xs font-bold text-stone-500 mt-0.5">⭐ 收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS} ·（重要信放這裡，不會不見喔）</div>
         </div>
-        ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-white text-xs font-black shadow">🎁 全部領取</button>` : ""}
+        ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] border-2 border-[#E4AE72] text-[#7A4212] text-xs font-black shadow-2xs">🎁 全部領取</button>` : ""}
       </div>
       <div id="mailbox-toast" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black text-center"></div>
       <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
         ${cardsHtml}
         ${dismissedQuests.length > 0 ? `
           <details class="p-2.5 rounded-2xl bg-stone-50 border border-dashed border-stone-300">
-            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-stone-600">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-sm font-black text-stone-600">
               <span>📁 小夥伴邀約（${dismissedQuests.length}）</span>
               <span class="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-xs">展開 ▾</span>
             </summary>
             <div class="space-y-2 pt-2 mt-2 border-t border-stone-200">
               ${dismissedQuests.map(dm => `
                 <div class="p-2.5 rounded-xl bg-white border border-amber-200 space-y-1.5">
-                  <div class="text-xs font-black text-indigo-950">${escapeHtmlSafe(fmtQuestTitle(dm))}</div>
-                  <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(fmtQuestSender(dm))}：${escapeHtmlSafe(fmtQuestBody(dm))}</div>
+                  <div class="text-sm font-black text-indigo-950">${escapeHtmlSafe(fmtQuestTitle(dm))}</div>
+                  <div class="text-sm font-bold text-stone-600 leading-relaxed">${fmtSenderAvatarHtml(fmtQuestSender(dm))}：${escapeHtmlSafe(fmtQuestBody(dm))}</div>
                   <div class="flex items-center justify-end gap-1.5 pt-0.5">
                     <button type="button" data-mail-restore="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-stone-700 text-xs font-black">📌 放回信箱</button>
                     <button type="button" data-mail-quest-go="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-2xs">✨ 陪小夥伴出發！</button>

@@ -2231,12 +2231,18 @@ function renderHUD() {
   const btnAuto = document.getElementById("btn-toggle-autocaptain");
   const btnReplay = document.getElementById("btn-replay-cinnamon-cg");
 
-  if (btnPurin) btnPurin.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "purin" ? "bg-amber-300 border-amber-500 text-amber-950 shadow-sm" : "bg-white border-amber-300 text-amber-900");
-  if (btnPochacco) btnPochacco.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "pochacco" ? "bg-sky-300 border-sky-500 text-sky-950 shadow-sm" : "bg-white border-sky-300 text-sky-900");
+  if (btnPurin) {
+    btnPurin.innerHTML = `<img src="${ASSETS.avatarPurin}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>布丁狗</span>`;
+    btnPurin.className = "sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "purin" ? "bg-[#FDE68A] border-[#D9A73B] text-[#6B4208] shadow-sm" : "bg-[#FFFDF9] border-[#E8D5B0] text-[#7A541C]");
+  }
+  if (btnPochacco) {
+    btnPochacco.innerHTML = `<img src="${ASSETS.avatarPochacco}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>帕恰狗</span>`;
+    btnPochacco.className = "sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "pochacco" ? "bg-[#CFEBF9] border-[#5AA8D6] text-[#184E6E] shadow-sm" : "bg-[#FFFDF9] border-[#C5DFEE] text-[#28587A]");
+  }
   if (btnCinn) {
     if (hasCinn) {
-      btnCinn.textContent = "☁️ 大耳狗";
-      btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "cinnamon" ? "bg-cyan-200 border-cyan-500 text-cyan-950 shadow-sm" : "bg-white border-cyan-300 text-cyan-900");
+      btnCinn.innerHTML = `<img src="${ASSETS.avatarCinnamon}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>大耳狗</span>`;
+      btnCinn.className = "sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap " + (activeId === "cinnamon" ? "bg-[#D4F0F7] border-[#5BB2C8] text-[#174E5E] shadow-sm" : "bg-[#FFFDF9] border-[#C3E2EB] text-[#255C6C]");
     } else {
       const isReadyToAwaken = (typeof getCinnamonUnlockProgress === "function") && getCinnamonUnlockProgress().qualified;
       if (isReadyToAwaken) {
@@ -2251,7 +2257,7 @@ function renderHUD() {
   if (btnAuto) {
     const autoOn = !!state.autoCaptain;
     btnAuto.textContent = autoOn ? "⚡ 自動派最佳隊長：ON" : "⚡ 自動派最佳隊長：OFF";
-    btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black " + (autoOn ? "bg-pink-500 text-white border-pink-600 shadow-xs" : "bg-white border-pink-200 text-pink-700");
+    btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black " + (autoOn ? "bg-[#FDE8F0] text-[#A63366] border-[#E89BB9] shadow-2xs" : "bg-[#FFFDF9] border-[#EBD2DC] text-[#8E4B66]");
   }
   if (btnReplay) btnReplay.classList.toggle("hidden", !(hasCinn && activeId === "cinnamon"));
   const appTitleEl = document.getElementById("main-app-title");
@@ -2269,11 +2275,14 @@ function renderHUD() {
     if (activeP.length === 0) {
       miniRow.innerHTML = "";
     } else {
-      miniRow.innerHTML = activeP.map((p, pi) => `
-        <button type="button" data-home-pet-id="${p.id}" class="home-mini-pet-btn pointer-events-auto relative w-10 h-10 sm:w-12 sm:h-12 transition-transform active:scale-90 anim-hero-idle" style="animation-delay:${pi * 0.45}s;" title="點擊聽 ${p.name} 加油！">
-          <img referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="w-full h-full object-contain sprite-cutout" />
+      miniRow.innerHTML = activeP.map((p, pi) => {
+        const pName = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : p.name;
+        return `
+        <button type="button" data-home-pet-id="${p.id}" class="home-mini-pet-btn pointer-events-auto relative w-10 h-10 sm:w-12 sm:h-12 transition-transform active:scale-90 anim-hero-idle" style="animation-delay:${pi * 0.45}s;" title="點擊聽 ${pName} 加油！">
+          <img referrerpolicy="no-referrer" src="${p.img}" alt="${pName}" class="w-full h-full object-contain sprite-cutout" />
         </button>
-      `).join("");
+      `;
+      }).join("");
       miniRow.querySelectorAll(".home-mini-pet-btn").forEach(pb => {
         pb.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -2649,9 +2658,9 @@ function renderMap() {
   const mapImg = document.getElementById("map-bg-img");
   const subBar = document.getElementById("map-subtitle-bar");
 
-  t1.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 1 ? "bg-pink-500 border-pink-600 text-white" : "bg-white border-pink-300 text-pink-700 hover:bg-pink-50");
-  t2.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 2 ? "bg-teal-500 border-teal-600 text-white" : "bg-white border-teal-300 text-teal-800 hover:bg-teal-50");
-  t3.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 3 ? "bg-purple-500 border-purple-600 text-white" : "bg-white border-purple-300 text-purple-800 hover:bg-purple-50");
+  t1.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 1 ? "bg-gradient-to-r from-[#F9D7E3] to-[#F6C8D8] border-[#DF8EAA] text-[#7D2B4C] shadow-xs" : "bg-[#FFFDF9] border-[#EED3DC] text-[#8A4460] hover:bg-pink-50/70");
+  t2.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 2 ? "bg-gradient-to-r from-[#CEEBE4] to-[#BEE3DA] border-[#6EB5A5] text-[#1E594E] shadow-xs" : "bg-[#FFFDF9] border-[#CBE3DC] text-[#2B665A] hover:bg-teal-50/70");
+  t3.className = "sanrio-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm whitespace-nowrap " + (w === 3 ? "bg-gradient-to-r from-[#E4D7F5] to-[#D8C6F0] border-[#A788D1] text-[#4C3273] shadow-xs" : "bg-[#FFFDF9] border-[#DDD2EC] text-[#5B4182] hover:bg-purple-50/70");
 
   const mapHdrTitle = document.getElementById("map-header-title");
   if (w === 1) {

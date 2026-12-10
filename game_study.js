@@ -22,10 +22,10 @@ function getBookHubBar(activeKey) {
   const bCls = "book-hub-btn sanrio-btn py-1.5 px-1 rounded-xl border-2 font-black flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap";
   return `
     <div class="book-hub-bar grid grid-cols-4 gap-1.5 pb-2 border-b border-emerald-100">
-      <button id="sw-book-daily" class="${bCls} ${activeKey === 'daily' ? 'bg-rose-500 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'}"><span>📅</span><span>每日委託</span></button>
-      <button id="sw-book-dex" class="${bCls} ${activeKey === 'dex' ? 'bg-sky-500 text-white border-sky-600' : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'}"><span>📖</span><span>圖鑑 ${(state.treasures||[]).length}/${TREASURES.length}</span></button>
-      <button id="sw-book-ach" class="${bCls} relative ${activeKey === 'ach' ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}"><span>🏆</span><span>成就 ${(state.achievements||[]).length}/${ACHIEVEMENTS.length}</span>${unc > 0 ? `<span class="absolute -top-1.5 -right-1 bg-rose-500 text-white text-[9px] px-1 rounded-full">${unc}</span>` : ""}</button>
-      <button id="sw-book-radar" class="${bCls} ${activeKey === 'radar' ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'}"><span>📊</span><span>成長紀錄</span></button>
+      <button id="sw-book-daily" class="${bCls} ${activeKey === 'daily' ? 'bg-[#FDE2EA] text-[#8E2A4A] border-[#E495AE] shadow-2xs' : 'bg-[#FFFDF9] text-[#8A4460] border-[#F0D2DC] hover:bg-rose-50/70'}"><span>📅</span><span>每日委託</span></button>
+      <button id="sw-book-dex" class="${bCls} ${activeKey === 'dex' ? 'bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0] shadow-2xs' : 'bg-[#FFFDF9] text-[#28587A] border-[#C5DFEE] hover:bg-sky-50/70'}"><span>📖</span><span>圖鑑 ${(state.treasures||[]).length}/${TREASURES.length}</span></button>
+      <button id="sw-book-ach" class="${bCls} relative ${activeKey === 'ach' ? 'bg-[#D6F0E4] text-[#1E5D46] border-[#7BC2A4] shadow-2xs' : 'bg-[#FFFDF9] text-[#266047] border-[#BEE0CE] hover:bg-emerald-50/70'}"><span>🏆</span><span>成就 ${(state.achievements||[]).length}/${ACHIEVEMENTS.length}</span>${unc > 0 ? `<span class="absolute -top-1.5 -right-1 bg-[#E36B84] text-white text-[9px] px-1 rounded-full">${unc}</span>` : ""}</button>
+      <button id="sw-book-radar" class="${bCls} ${activeKey === 'radar' ? 'bg-[#E2E4FA] text-[#373982] border-[#9AA0DF] shadow-2xs' : 'bg-[#FFFDF9] text-[#45478A] border-[#D2D5F0] hover:bg-indigo-50/70'}"><span>📊</span><span>成長紀錄</span></button>
     </div>`;
 }
 function bindBookHubBar() {
@@ -5920,9 +5920,9 @@ function openSpecialHubModal(activeTab = null) {
   const curTab = (activeTab && validTabs.includes(activeTab)) ? activeTab : (dueWrongCnt > 0 ? "study" : "party");
 
   const tabMeta = [
-    { id: "study", label: "🎯 自主練功", activeCls: "bg-gradient-to-r from-amber-500 to-rose-500 text-white border-transparent shadow-sm", badge: dueWrongCnt > 0 ? dueWrongCnt : 0 },
-    { id: "party", label: "🎮 遊戲派對", activeCls: "bg-gradient-to-r from-indigo-500 to-pink-500 text-white border-transparent shadow-sm", badge: 0 },
-    { id: "ai", label: "📷 AI 拍照館", activeCls: "bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white border-transparent shadow-sm", badge: 0 }
+    { id: "study", label: "🎯 自主練功", activeCls: "bg-gradient-to-r from-[#FDECC8] to-[#FCE0E6] text-[#7A3B1E] border-[#E3AE88] shadow-2xs", badge: dueWrongCnt > 0 ? dueWrongCnt : 0 },
+    { id: "party", label: "🎮 遊戲派對", activeCls: "bg-gradient-to-r from-[#E4DDF8] to-[#FBDCE9] text-[#532E78] border-[#C2A4DF] shadow-2xs", badge: 0 },
+    { id: "ai", label: "📷 AI 拍照館", activeCls: "bg-gradient-to-r from-[#F5DCF7] to-[#DFEAFA] text-[#5B2E7A] border-[#CCA3DE] shadow-2xs", badge: 0 }
   ];
 
   const tabsHtml = tabMeta.map(t => {
@@ -5983,49 +5983,49 @@ function openSpecialHubModal(activeTab = null) {
   } else if (curTab === "party") {
     panelHtml = `
       <div class="grid grid-cols-2 gap-2.5">
-        <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-indigo-300 bg-indigo-50/85 hover:bg-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-[#D0D3EE] bg-[#FFFDF9] hover:bg-indigo-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
           <span class="text-3xl leading-none">🗼</span>
           <span class="text-sm font-black text-indigo-900 whitespace-nowrap">星光無限塔</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500 text-white">最高第 ${bestFloor} 層</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E4E7FA] text-[#3B3F8A]">最高第 ${bestFloor} 層</span>
         </button>
 
-        <button id="hub-go-coop" class="sanrio-btn p-3 rounded-2xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 to-indigo-50 hover:from-teal-100 hover:to-indigo-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-coop" class="sanrio-btn p-3 rounded-2xl border-2 border-[#C2E2DA] bg-[#FFFDF9] hover:bg-teal-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
           <span class="text-3xl leading-none">🎮</span>
           <span class="text-sm font-black text-teal-900 whitespace-nowrap">雙人派對＆連線</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500 text-white">同機5玩法＋連線PK</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D7F0E9] text-[#1D5C50]">同機5玩法＋連線PK</span>
         </button>
 
-        <button id="hub-go-monopoly" class="sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-pink-50/85 hover:bg-pink-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-monopoly" class="sanrio-btn p-3 rounded-2xl border-2 border-[#EED2DC] bg-[#FFFDF9] hover:bg-pink-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
           <span class="text-3xl leading-none">🎲</span>
           <span class="text-sm font-black text-pink-900 whitespace-nowrap">三麗鷗大富翁</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500 text-white">完賽 ${state.monopolyClears || 0} 局</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FCE2EB] text-[#8A2F50]">完賽 ${state.monopolyClears || 0} 局</span>
         </button>
 
-        <button id="hub-go-tf" class="sanrio-btn p-3 rounded-2xl border-2 border-rose-300 bg-rose-50/85 hover:bg-rose-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-tf" class="sanrio-btn p-3 rounded-2xl border-2 border-[#F0CFD4] bg-[#FFFDF9] hover:bg-rose-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
           <span class="text-3xl leading-none">⚡</span>
           <span class="text-sm font-black text-rose-900 whitespace-nowrap">是非快打作戰</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500 text-white">最高 ${state.bestTfScore || 0} 題</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D]">最高 ${state.bestTfScore || 0} 題</span>
         </button>
 
-        <button id="hub-go-match" class="sanrio-btn p-3 rounded-2xl border-2 border-amber-300 bg-amber-50/85 hover:bg-amber-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-match" class="sanrio-btn p-3 rounded-2xl border-2 border-[#ECDAB8] bg-[#FFFDF9] hover:bg-amber-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
           <span class="text-3xl leading-none">🃏</span>
           <span class="text-sm font-black text-amber-900 whitespace-nowrap">知識配對連連看</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-white">過關 ${state.matchClears || 0} 次</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDEFD1] text-[#7A4B0E]">過關 ${state.matchClears || 0} 次</span>
         </button>
 
-        <button id="hub-go-math" class="sanrio-btn p-3 rounded-2xl border-2 border-sky-300 bg-sky-50/85 hover:bg-sky-100 flex flex-col items-center justify-center gap-1 text-center shadow-sm">
+        <button id="hub-go-math" class="sanrio-btn p-3 rounded-2xl border-2 border-[#C5DFEE] bg-[#FFFDF9] hover:bg-sky-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
           <span class="text-3xl leading-none">🧮</span>
           <span class="text-sm font-black text-sky-900 whitespace-nowrap">數學心算大鍵盤</span>
-          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500 text-white">最高 ${state.bestMathScore || 0} 題</span>
+          <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#DCF0FA] text-[#1D5475]">最高 ${state.bestMathScore || 0} 題</span>
         </button>
 
-        <button id="hub-go-spell" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-purple-50 to-pink-50 hover:from-violet-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm">
+        <button id="hub-go-spell" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-[#DCCCF0] bg-[#FFFDF9] hover:bg-violet-50/60 flex items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2.5 text-left min-w-0">
             <span class="text-2xl sm:text-3xl shrink-0">🎧</span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-violet-900 whitespace-nowrap">英文聽力＆拼字</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500 text-white whitespace-nowrap">通關 ${state.spellClears || 0} 次</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EDE3FA] text-[#553185] whitespace-nowrap">通關 ${state.spellClears || 0} 次</span>
               </div>
               <div class="text-[11px] font-bold text-stone-600 truncate">聽發音拼出正確英文單字，鍛鍊耳朵與拼字力！</div>
             </div>
@@ -8236,7 +8236,7 @@ function openGuideModal(tab = null) {
 
   const curPage = pages[guideTab] || pages.cottage;
   const tabBtns = tabs.map(([k, lbl]) => `
-    <button data-guide-tab="${k}" class="guide-tab-btn px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border whitespace-nowrap text-center ${guideTab === k ? "bg-sky-500 text-white border-sky-600 shadow-sm" : "bg-white text-stone-700 border-sky-200 hover:bg-sky-50"}">${lbl}</button>
+    <button data-guide-tab="${k}" class="guide-tab-btn px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap text-center ${guideTab === k ? "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0] shadow-2xs" : "bg-[#FFFDF9] text-stone-700 border-[#D5E6F0] hover:bg-sky-50/70"}">${lbl}</button>
   `).join("");
 
   showModal("📘 冒險小百科", `
@@ -14296,8 +14296,9 @@ function renderMiniGameBuddyPickerHtml(buddyPool, activeIdx, disabled = false) {
   return `<div class="mini-buddy-picker inline-flex items-center gap-1 bg-amber-50/95 border border-amber-200 rounded-full px-1.5 py-0.5 shadow-2xs" title="點頭像切換小夥伴">
     ${buddyPool.map((b, i) => {
       const isAct = i === curIdx;
+      const isCin = (b.id === "cinnamon") || String(b.img || "").includes("cinnamon");
       return `<button type="button" data-pick-buddy-idx="${i}" ${disabled ? "disabled" : ""} aria-label="切換為${escapeHtmlSafe(b.name)}" title="${escapeHtmlSafe(b.name)}" class="mini-buddy-avatar-btn relative w-7 h-7 rounded-full overflow-hidden border-2 transition-all flex items-center justify-center bg-white ${isAct ? `${b.ring || "border-amber-400"} ring-2 ring-amber-300 scale-105 shadow-xs z-10` : "border-stone-200 opacity-60 hover:opacity-100"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}">
-        <img src="${escapeHtmlSafe(b.img || "")}" alt="${escapeHtmlSafe(b.name)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <img src="${escapeHtmlSafe(b.img || "")}" alt="${escapeHtmlSafe(b.name)}" class="${isCin ? "w-full h-full object-contain p-0.5 scale-[0.86]" : "w-full h-full object-cover"}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
         <span style="display:none;" class="w-full h-full items-center justify-center text-xs">${b.emoji || "🐾"}</span>
       </button>`;
     }).join("")}
@@ -15319,7 +15320,7 @@ function openSkyAltitudeGame(onDone) {
           <!-- 左側：隊長全身圖＋加大對話提示 -->
           <div class="col-span-8 flex items-center gap-1.5 min-w-0">
             <div class="shrink-0 transition-all duration-300 ${showFlyingVehicle ? "scale-75 opacity-35" : "scale-100 opacity-100"}">
-              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-12 sm:h-14 w-auto object-contain ${!showFlyingVehicle ? "sky-buddy-idle" : ""}" />
+              <img src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="${buddy.id === "cinnamon" ? "h-10 sm:h-12" : "h-12 sm:h-14"} w-auto object-contain ${!showFlyingVehicle ? "sky-buddy-idle" : ""}" />
             </div>
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="${altFontStep === 2 ? "text-[17px] sm:text-lg" : (altFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
