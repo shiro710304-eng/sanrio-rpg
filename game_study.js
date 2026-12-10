@@ -4058,24 +4058,25 @@ function openNightMarketOrderGame() {
   heroGuests.forEach(h => { if (h.id !== captainId) allGuests.push(h); });
 
   const petFavMap = {
-    pet_hood_dog:      { favs: ["tw_food_02", "tw_food_08", "tw_food_41"], cheerEn: "Delicious! Thank you!", cheerZh: "戴帽小汪滿足地摸摸肚皮！" },
-    pet_mint_hamster:  { favs: ["tw_food_33", "tw_food_42", "tw_food_34"], cheerEn: "Yummy! Thank you!", cheerZh: "薄荷小倉鼠塞滿臉頰超開心！" },
-    pet_chinchilla:    { favs: ["tw_food_06", "tw_food_07", "tw_food_35"], cheerEn: "So tasty!", cheerZh: "薰衣草小龍貓眼睛亮晶晶！" },
-    pet_berry_cat:     { favs: ["tw_food_31", "tw_food_32", "tw_food_36"], cheerEn: "Awesome! My favorite!", cheerZh: "草莓小貓咪開心地喵嗚一聲！" },
-    pet_cloud_duck:    { favs: ["tw_food_10", "tw_food_15", "tw_food_30"], cheerEn: "Delicious! Thank you!", cheerZh: "星光小鴨鴨拍拍翅膀大讚美味！" },
-    pet_star_unicorn:  { favs: ["tw_food_29", "tw_food_40", "tw_food_39"], cheerEn: "Awesome! My favorite!", cheerZh: "星夜獨角獸灑下閃亮星星！" }
+    pet_hood_dog:      { favs: ["tw_food_02", "tw_food_08", "tw_food_41"], cheerEn: "Delicious! Thank you!", cheerTail: "滿足地摸摸肚皮！" },
+    pet_mint_hamster:  { favs: ["tw_food_33", "tw_food_42", "tw_food_34"], cheerEn: "Yummy! Thank you!", cheerTail: "塞滿臉頰超開心！" },
+    pet_chinchilla:    { favs: ["tw_food_06", "tw_food_07", "tw_food_35"], cheerEn: "So tasty!", cheerTail: "眼睛亮晶晶！" },
+    pet_berry_cat:     { favs: ["tw_food_31", "tw_food_32", "tw_food_36"], cheerEn: "Awesome! My favorite!", cheerTail: "開心地喵嗚一聲！" },
+    pet_cloud_duck:    { favs: ["tw_food_10", "tw_food_15", "tw_food_30"], cheerEn: "Delicious! Thank you!", cheerTail: "拍拍翅膀大讚美味！" },
+    pet_star_unicorn:  { favs: ["tw_food_29", "tw_food_40", "tw_food_39"], cheerEn: "Awesome! My favorite!", cheerTail: "灑下閃亮星星！" }
   };
   if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
     MINI_PETS.forEach(p => {
-      const meta = petFavMap[p.id] || { favs: [], cheerEn: "Yummy! Thank you!", cheerZh: `${p.name}開心地說謝謝店長！` };
+      const dName = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : p.name;
+      const meta = petFavMap[p.id] || { favs: [], cheerEn: "Yummy! Thank you!", cheerTail: "開心地說謝謝店長！" };
       allGuests.push({
         id: p.id,
         isHero: false,
-        name: p.name,
+        name: dName,
         img: p.img || `./assets/${p.id}.webp`,
         favs: meta.favs,
         cheerEn: meta.cheerEn,
-        cheerZh: meta.cheerZh
+        cheerZh: `${dName}${meta.cheerTail}`
       });
     });
   }
@@ -4259,8 +4260,8 @@ function openNightMarketOrderGame() {
               ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星認證</div>` : ""}
 
               <!-- Layer 2A: Captain tucked cleanly inside service window (bottom clipped right at wooden sill 60.5%) -->
-              <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:43.5%; top:37%; width:18%; height:23.5%;">
-                <div id="truck-captain-wrap" class="relative w-full aspect-square ${solved ? "truck-captain-cheer" : "anim-hero-idle"}" style="margin-top:2%;">
+              <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:43.5%; top:${captainId === "cinnamon" ? "32.5%" : "37%"}; width:18%; height:${captainId === "cinnamon" ? "28%" : "23.5%"};">
+                <div id="truck-captain-wrap" class="relative w-full aspect-square ${solved ? "truck-captain-cheer" : "anim-hero-idle"}" style="margin-top:${captainId === "cinnamon" ? "0%" : "2%"};">
                   ${captainVisualHtml}
                 </div>
               </div>
@@ -10431,6 +10432,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "food",
         badge: "第 1 冊",
+        miniImg: "./assets/images/shelf_mini_v1.webp",
         icon: "🍢",
         title: "台灣在地美食",
         thumb: pickDailyCoverImg(foods, "food", ""),
@@ -10444,6 +10446,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "costumes",
         badge: "第 2 冊",
+        miniImg: "./assets/images/shelf_mini_v2.webp",
         icon: "👘",
         title: "傳統文化服飾",
         thumb: pickDailyCoverImg(costumes, "costumes", ""),
@@ -10457,6 +10460,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "plants",
         badge: "第 3 冊",
+        miniImg: "./assets/images/shelf_mini_v3.webp",
         icon: "🌸",
         title: "四季花草植物",
         thumb: pickDailyCoverImg(plants, "plants", ""),
@@ -10470,6 +10474,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "animals",
         badge: "第 4 冊",
+        miniImg: "./assets/images/shelf_mini_v4.webp",
         icon: "🐾",
         title: "台灣野生動物",
         thumb: pickDailyCoverImg(animals, "animals", "./assets/images/pokedex4/tw_ani_01_black_bear.webp"),
@@ -10483,6 +10488,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "sky",
         badge: "第 5 冊",
+        miniImg: "./assets/images/shelf_mini_v5.webp",
         icon: "🌌",
         title: "星空宇宙氣象",
         thumb: pickDailyCoverImg(skies, "sky", "./assets/images/pokedex5/sky_26.webp"),
@@ -10497,6 +10503,7 @@ async function openThemePokedexHubModal(opts = {}) {
         tab: "landmarks",
         badge: "第 6 冊",
         isNew: true,
+        miniImg: "./assets/images/shelf_mini_v6.webp",
         icon: "🗺️",
         title: "台灣地標交通",
         thumb: pickDailyCoverImg(landmarks, "landmarks", "./assets/images/pokedex6/tw_lm_01.webp"),
@@ -10524,7 +10531,7 @@ async function openThemePokedexHubModal(opts = {}) {
                   <span class="absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-white/90 border border-stone-200/80 text-[10.5px] font-black text-stone-600 shadow-2xs">${b.badge}</span>
                   ${b.thumb ? `<img src="${escapeHtmlSafe(b.thumb)}" alt="${escapeHtmlSafe(b.title)}" loading="lazy" class="w-full h-full object-contain" />` : `<span class="text-5xl">${b.icon}</span>`}
                 </div>
-                <div class="text-[13px] sm:text-sm font-black ${b.titleCol} leading-tight line-clamp-1 w-full">${escapeHtmlSafe(b.title)}</div>
+                <div class="inline-flex items-center justify-center gap-1 text-[13px] sm:text-sm font-black ${b.titleCol} leading-tight w-full"><img src="${escapeHtmlSafe(b.miniImg)}" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="line-clamp-1">${escapeHtmlSafe(b.title)}</span></div>
                 <div class="w-full flex items-center gap-2 pt-0.5">
                   <div class="flex-1 h-1 rounded-full bg-white/85 overflow-hidden border border-stone-200/70">
                     <div class="h-full ${b.bar} rounded-full transition-all" style="width:${pct}%;"></div>
@@ -10552,13 +10559,32 @@ async function openThemePokedexHubModal(opts = {}) {
     return;
   }
 
+  const POKEDEX_IMG_SCALE_MAP = {
+    tw_food_07: 1.28, // 肉圓
+    tw_food_39: 1.22, // 茶葉蛋
+    tw_plt_01: 1.32,  // 櫻花
+    tw_plt_16: 1.24,  // 桂花
+    tw_plt_04: 1.20,  // 波斯菊
+    sky_15: 1.34,     // 氣象百葉箱與雨量計
+    sky_16: 1.24,     // 太陽
+    sky_17: 1.24,     // 地球
+    sky_20: 1.26,     // 日食
+    sky_22: 1.24,     // 水星
+    sky_23: 1.24,     // 金星
+    sky_24: 1.24,     // 火星
+    sky_25: 1.22,     // 木星
+    sky_26: 1.20,     // 土星
+    sky_27: 1.22      // 冰巨星
+  };
+  const getDexScaleStyle = (id) => POKEDEX_IMG_SCALE_MAP[id] ? `style="transform:scale(${POKEDEX_IMG_SCALE_MAP[id]});"` : "";
+
   const bookHeaders = {
-    food: { icon: "🍢", fullTitle: "台灣在地美食", titleCol: "text-amber-950" },
-    costumes: { icon: "👘", fullTitle: "傳統文化服飾", titleCol: "text-purple-950" },
-    plants: { icon: "🌸", fullTitle: "四季花草＆香氛植物", titleCol: "text-emerald-950" },
-    animals: { icon: "🐾", fullTitle: "台灣野生動物＆保育萌寵", titleCol: "text-teal-950" },
-    sky: { icon: "🌌", fullTitle: "星空宇宙＆奇幻氣象", titleCol: "text-indigo-950" },
-    landmarks: { icon: "🗺️", fullTitle: "台灣地標古蹟＆環島交通", titleCol: "text-rose-950" }
+    food: { icon: "🍢", miniImg: "./assets/images/shelf_mini_v1.webp", fullTitle: "台灣在地美食", titleCol: "text-amber-950" },
+    costumes: { icon: "👘", miniImg: "./assets/images/shelf_mini_v2.webp", fullTitle: "傳統文化服飾", titleCol: "text-purple-950" },
+    plants: { icon: "🌸", miniImg: "./assets/images/shelf_mini_v3.webp", fullTitle: "四季花草＆香氛植物", titleCol: "text-emerald-950" },
+    animals: { icon: "🐾", miniImg: "./assets/images/shelf_mini_v4.webp", fullTitle: "台灣野生動物＆保育萌寵", titleCol: "text-teal-950" },
+    sky: { icon: "🌌", miniImg: "./assets/images/shelf_mini_v5.webp", fullTitle: "星空宇宙＆奇幻氣象", titleCol: "text-indigo-950" },
+    landmarks: { icon: "🗺️", miniImg: "./assets/images/shelf_mini_v6.webp", fullTitle: "台灣地標古蹟＆環島交通", titleCol: "text-rose-950" }
   };
   const activeBook = bookHeaders[_themeDexActiveTab] || bookHeaders.food;
   const statusFilter = _themeDexStatusFilter[_themeDexActiveTab] || "all";
@@ -10614,7 +10640,7 @@ async function openThemePokedexHubModal(opts = {}) {
             <button type="button" data-hub-open-food="${escapeHtmlSafe(item.id)}" class="hub-food-card sanrio-btn relative overflow-visible p-1.5 rounded-2xl bg-[#FDF8EC] border-2 ${isE ? "border-amber-400" : "border-[#F3E9D2]"} flex flex-col items-center text-center gap-1 shadow-2xs">
               ${(isE || isW) ? `<div class="absolute -top-2 -right-1.5 z-10 flex items-center gap-0.5 pointer-events-none">${isE ? dexCheckStickerSvg("#f59e0b") : ""}${isW ? dexStarStickerSvg() : ""}</div>` : ""}
               <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-[#FDF8EC]">
-                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${getDexScaleStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "🍢"}</div>
               </div>
               <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
@@ -10715,7 +10741,7 @@ async function openThemePokedexHubModal(opts = {}) {
             <button type="button" data-hub-open-plant="${escapeHtmlSafe(item.id)}" class="hub-plt-card sanrio-btn relative overflow-visible p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${isSeen ? "border-emerald-400" : "border-amber-200"} flex flex-col items-center text-center gap-1 shadow-2xs">
               ${(isSeen || isWish) ? `<div class="absolute -top-2 -right-1.5 z-10 flex items-center gap-0.5 pointer-events-none">${isSeen ? dexCheckStickerSvg("#10b981") : ""}${isWish ? dexStarStickerSvg() : ""}</div>` : ""}
               <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-white p-1">
-                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${getDexScaleStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "🌸"}</div>
               </div>
               <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
@@ -10837,7 +10863,7 @@ async function openThemePokedexHubModal(opts = {}) {
               ${isStar ? `<div class="absolute -top-2 -left-1.5 z-10 pointer-events-none">${dexMoonStickerSvg()}</div>` : ""}
               ${(isSeen || isWish) ? `<div class="absolute -top-2 -right-1.5 z-10 flex items-center gap-0.5 pointer-events-none">${isSeen ? dexCheckStickerSvg("#6366f1") : ""}${isWish ? dexStarStickerSvg() : ""}</div>` : ""}
               <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-gradient-to-br ${item.cardGrad || "from-sky-50 to-indigo-50"} p-1">
-                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${getDexScaleStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "✨"}</div>
               </div>
               <div class="dex-card-title font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
@@ -10914,12 +10940,13 @@ async function openThemePokedexHubModal(opts = {}) {
     `;
   }
 
-  showModal(`${activeBook.icon} ${activeBook.fullTitle}`, `
+  showModal(activeBook.fullTitle, `
     <div class="space-y-2.5">
       ${contentHtml}
     </div>
   `, false, {
     eyebrow: "✨ 星光圖書館",
+    titleIconImg: activeBook.miniImg,
     backLabel: "← 書架",
     onBack: () => {
       _themeDexActiveTab = "shelf";

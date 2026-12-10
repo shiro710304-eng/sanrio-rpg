@@ -1,4 +1,4 @@
-const APP_CACHE = "sanrio-rpg-app-v6-24-2";
+const APP_CACHE = "sanrio-rpg-app-v6-25-0";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
@@ -46,7 +46,7 @@ self.addEventListener("activate", (event) => {
           cache.keys().then((reqs) =>
             Promise.all(
               reqs
-                .filter((r) => (r.url.includes("tw_food_truck_bg.webp") && !r.url.includes("v=6.24.1")) || (r.url.includes("sky_weather_anchor_bg.webp") && !r.url.includes("v=6.24.2")))
+                .filter((r) => (r.url.includes("tw_food_truck_bg.webp") && !r.url.includes("v=6.24.1")) || (r.url.includes("sky_weather_anchor_bg.webp") && !r.url.includes("v=6.24.2")) || (r.url.includes("showcase_cabinet_bg.webp") && !r.url.includes("v=6.25.0")))
                 .map((r) => cache.delete(r))
             )
           )

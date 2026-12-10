@@ -99,9 +99,14 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   _modalBackHandler = (opts && typeof opts.onBack === "function") ? opts.onBack : null;
   const _mTitleEl = document.getElementById("modal-title");
   if (_mTitleEl) {
+    const _esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+    const _iconHtml = (opts && opts.titleIconImg)
+      ? `<img src="${_esc(opts.titleIconImg)}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0 inline-block mr-1 -mt-0.5" />`
+      : "";
     if (opts && opts.eyebrow) {
-      const _esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
-      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="block text-sm sm:text-base font-black text-pink-700 leading-tight truncate mt-0.5">${_esc(title)}</span>`;
+      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="flex items-center text-sm sm:text-base font-black text-pink-700 leading-tight truncate mt-0.5">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
+    } else if (_iconHtml) {
+      _mTitleEl.innerHTML = `<span class="inline-flex items-center truncate">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
     } else {
       _mTitleEl.textContent = title;
     }
@@ -6301,33 +6306,21 @@ function dispatchCompanionStudyQuest(type, subject = "", stageId = "") {
   const replaced = state.mailbox.some(m => m && !m.claimed && !m.dismissed && m.category === "quest");
   state.mailbox = state.mailbox.filter(m => !(m && !m.claimed && !m.dismissed && m.category === "quest"));
 
-  const targetDesc = qStageName ? `【${qSubj}・${qStageName}】` : `【${qSubj}】`;
+  const targetDesc = qStageName ? `${qSubj}${qStageName}` : qSubj;
   const companions = [
-    {
-      sender: "布丁狗 🍮",
-      alarmBody: "小主人～我幫你把之前還沒記熟的題目放進記憶小鬧鐘囉！陪我一起去重溫一次，走完我就把藏好的小謝禮送給你～",
-      examBody: `小主人～今天想邀請你陪我一起去玩 ${targetDesc}！按照自己的節奏完成一次，我就把偷偷準備的小謝禮送給你喔～`
-    },
-    {
-      sender: "帕恰狗 🐾",
-      alarmBody: "小主人！我剛剛整理好記憶小鬧鐘了，要不要陪我去把重點題再跑一次？完成後我們一起領小謝禮慶祝吧！",
-      examBody: `小主人！要不要跟我一起去動動腦挑戰 ${targetDesc}？輕鬆完成一次就有小謝禮可以領喔！`
-    }
+    { sender: "🍮布丁狗", body: "一起去玩，跟你分享小禮物。" },
+    { sender: "🐾帕恰狗", body: "一起去玩，跟你分享小禮物。" }
   ];
   if (state.cinnamonUnlocked) {
-    companions.push({
-      sender: "{{CIN_ZH}} ☁️",
-      alarmBody: "小主人～我帶著記憶小鬧鐘飛來找你囉！陪我輕鬆重溫一次重點題，完成後有軟綿綿的小謝禮要送給你喔～",
-      examBody: `小主人～想邀請你陪我一起去看看 ${targetDesc}！按照自己的節奏走完一次，我就把小謝禮交給你喔～`
-    });
+    companions.push({ sender: "☁️{{CIN_ZH}}", body: "一起去玩，跟你分享小禮物。" });
   }
   const picked = companions[Math.floor(Math.random() * companions.length)];
   const wkKey = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : "wk");
   const rewards = { stars: 40, exp: 0, eggStep: 1 };
   const title = qType === "alarm"
-    ? "📝 今日小夥伴邀約・記憶小鬧鐘"
-    : `📝 今日小夥伴邀約・${targetDesc}`;
-  const body = qType === "alarm" ? picked.alarmBody : picked.examBody;
+    ? "走吧・記憶小鬧鐘"
+    : `走吧・${targetDesc}`;
+  const body = picked.body;
 
   const ok = pushMailboxItem({
     id: `companion_quest_${wkKey}_${qType}_${Date.now()}`,
@@ -6404,7 +6397,7 @@ function deleteMailboxSystemItem(mailId) {
   if (idx < 0) return false;
   const target = state.mailbox[idx];
   if (!target.claimed || target.pinned) return false;
-  if (target.category !== "system" && target.category !== "quest") return false;
+  if (target.category === "friend" || target.fromAddr) return false;
   state.mailbox.splice(idx, 1);
   saveState();
   return true;
@@ -6720,6 +6713,22 @@ function openMailboxModal(opts = {}) {
     </div>
   `);
 
+  const fmtQuestTitle = (m) => {
+    if (!m || m.category !== "quest") return m ? m.title : "";
+    if (m.questType === "alarm") return "走吧・記憶小鬧鐘";
+    if (m.questStageName) return `走吧・${m.questSubject || ""}${m.questStageName}`;
+    return String(m.title || "").replace(/^📝\s*今日小夥伴邀約・/, "走吧・").replace(/[【】]/g, "").replace(/・([^・]+)$/, "$1");
+  };
+  const fmtQuestSender = (m) => {
+    const s = String((m && m.sender) || "").trim();
+    if (!m || m.category !== "quest") return s;
+    if (s.includes("布丁狗")) return "🍮布丁狗";
+    if (s.includes("帕恰狗")) return "🐾帕恰狗";
+    if (s.includes("大耳狗") || s.includes("{{CIN_ZH}}")) return "☁️" + s.replace(/☁️/g, "").trim();
+    return s;
+  };
+  const fmtQuestBody = (m) => (m && m.category === "quest" && !m.claimed) ? "一起去玩，跟你分享小禮物。" : String((m && m.body) || "");
+
   const cardsHtml = list.length === 0 ? `
     <div class="p-6 rounded-2xl bg-amber-50/70 border-2 border-dashed border-amber-200 text-center space-y-2">
       <div class="text-4xl">📭</div>
@@ -6745,7 +6754,7 @@ function openMailboxModal(opts = {}) {
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0 flex items-center gap-1.5 font-black text-sm text-indigo-950 truncate">
             <span class="shrink-0">${envIcon}</span>
-            <span class="truncate">${escapeHtmlSafe(m.title)}</span>
+            <span class="truncate">${escapeHtmlSafe(isQuest ? fmtQuestTitle(m) : m.title)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <span class="text-[11px] font-bold text-stone-400">${formatMailboxDate(m.ts)}</span>
@@ -6754,7 +6763,7 @@ function openMailboxModal(opts = {}) {
           </div>
         </div>
         <div class="text-xs font-bold text-stone-700 leading-relaxed">
-          <span class="text-pink-700 font-black">${escapeHtmlSafe(m.sender)}：</span>${escapeHtmlSafe(m.body)}
+          <span class="text-pink-700 font-black">${escapeHtmlSafe(isQuest ? fmtQuestSender(m) : m.sender)}：</span>${escapeHtmlSafe(isQuest ? fmtQuestBody(m) : m.body)}
         </div>
         ${m.postcard ? renderPostcardPreviewHtml(m.postcard) : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -6782,7 +6791,7 @@ function openMailboxModal(opts = {}) {
                 const leftDays = Math.max(1, Math.ceil((expTs - Date.now()) / 86400000));
                 cdHtml = `<span class="text-[11px] font-bold text-stone-400">· ${leftDays <= 1 ? "明天清理" : `${leftDays}天後清理`}</span>`;
               }
-              const canDel = !m.pinned && (m.category === "system" || m.category === "quest");
+              const canDel = !m.pinned && m.category !== "friend" && !m.fromAddr;
               const delHtml = canDel ? `<button type="button" data-mail-del="${escapeHtmlSafe(m.id)}" title="刪除這封系統信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-50 hover:bg-rose-50 border border-stone-200 text-stone-400 hover:text-rose-600 text-[11px] font-bold transition-colors">🗑️</button>` : "";
               return `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>${cdHtml}${delHtml}`;
             })()}
@@ -6798,7 +6807,7 @@ function openMailboxModal(opts = {}) {
       <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border border-pink-200">
         <div class="text-xs font-black text-pink-900">
           ${unreadCnt > 0 ? `✨ 有 ${unreadCnt} 封新信等你拆開！` : "🌸 所有信件都收好囉"}
-          <div class="text-[11px] font-bold text-stone-500">⭐ 紀念收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS}・未收藏已領信 14 天後自動清理</div>
+          <div class="text-[11px] font-bold text-stone-500">⭐ 收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS} ·（重要信放這裡，不會不見喔）</div>
         </div>
         ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-white text-xs font-black shadow">🎁 全部領取</button>` : ""}
       </div>
@@ -6808,14 +6817,14 @@ function openMailboxModal(opts = {}) {
         ${dismissedQuests.length > 0 ? `
           <details class="p-2.5 rounded-2xl bg-stone-50 border border-dashed border-stone-300">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-stone-600">
-              <span>📁 已先收好的小夥伴邀約（${dismissedQuests.length} 張・不顯示紅點）</span>
+              <span>📁 小夥伴邀約（${dismissedQuests.length}）</span>
               <span class="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-xs">展開 ▾</span>
             </summary>
             <div class="space-y-2 pt-2 mt-2 border-t border-stone-200">
               ${dismissedQuests.map(dm => `
                 <div class="p-2.5 rounded-xl bg-white border border-amber-200 space-y-1.5">
-                  <div class="text-xs font-black text-indigo-950">${escapeHtmlSafe(dm.title)}</div>
-                  <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(dm.sender)}：${escapeHtmlSafe(dm.body)}</div>
+                  <div class="text-xs font-black text-indigo-950">${escapeHtmlSafe(fmtQuestTitle(dm))}</div>
+                  <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(fmtQuestSender(dm))}：${escapeHtmlSafe(fmtQuestBody(dm))}</div>
                   <div class="flex items-center justify-end gap-1.5 pt-0.5">
                     <button type="button" data-mail-restore="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-stone-700 text-xs font-black">📌 放回信箱</button>
                     <button type="button" data-mail-quest-go="${escapeHtmlSafe(dm.id)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-2xs">✨ 陪小夥伴出發！</button>
@@ -8179,12 +8188,12 @@ function openShowcaseCabinetModal() {
   const len = (arr) => Array.isArray(arr) ? arr.length : 0;
 
   const volBadges = [
-    { vol: 1, icon: "🍢", name: "台灣在地美食", seen: len(fPass.eaten), total: 42 },
-    { vol: 2, icon: "👘", name: "傳統文化服飾", seen: len(cPass.worn), total: 30 },
-    { vol: 3, icon: "🌸", name: "四季花草植物", seen: len(pPass.seen), total: 30 },
-    { vol: 4, icon: "🦉", name: "台灣野生動物", seen: len(aPass.seen), total: 30 },
-    { vol: 5, icon: "🌌", name: "星空宇宙氣象", seen: len(sPass.seen), total: 30 },
-    { vol: 6, icon: "🏝️", name: "台灣地標交通", seen: len(lPass.seen), total: 30 }
+    { vol: 1, miniImg: "./assets/images/shelf_mini_v1.webp", name: "台灣在地美食", seen: len(fPass.eaten), total: 42 },
+    { vol: 2, miniImg: "./assets/images/shelf_mini_v2.webp", name: "傳統文化服飾", seen: len(cPass.worn), total: 30 },
+    { vol: 3, miniImg: "./assets/images/shelf_mini_v3.webp", name: "四季花草植物", seen: len(pPass.seen), total: 30 },
+    { vol: 4, miniImg: "./assets/images/shelf_mini_v4.webp", name: "台灣野生動物", seen: len(aPass.seen), total: 30 },
+    { vol: 5, miniImg: "./assets/images/shelf_mini_v5.webp", name: "星空宇宙氣象", seen: len(sPass.seen), total: 30 },
+    { vol: 6, miniImg: "./assets/images/shelf_mini_v6.webp", name: "台灣地標交通", seen: len(lPass.seen), total: 30 }
   ];
   const litBadgeCnt = volBadges.filter(b => b.seen > 0).length;
 
@@ -8200,108 +8209,8 @@ function openShowcaseCabinetModal() {
     ? getTotalEffectiveStars()
     : Object.values(state.stageBestStars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
-  const weatherEmoji = { sakura: "🌸", firefly: "✨", snow: "❄️", bubble: "🫧", none: "" };
-  const tilts = ["-2.5deg", "1.8deg", "-1.6deg", "2.1deg", "-1.8deg", "2.4deg"];
-
-  const renderPhotoRow = (startIdx) => {
-    const cards = [0, 1, 2].map(offset => {
-      const i = startIdx + offset;
-      const p = photos[i];
-      const tilt = tilts[i % tilts.length];
-      const pinHtml = `<div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 w-3 h-5 rounded-sm border border-[#9E6B3B] shadow-sm" style="background:linear-gradient(180deg,#E6B980 0%,#C98E52 100%);"><div class="w-full h-[1.5px] bg-[#7A4E25]/60 mt-2"></div></div>`;
-      if (!p) {
-        return `
-          <div class="relative pt-1.5" style="transform:rotate(${tilt});">
-            ${pinHtml}
-            <div class="rounded-lg border-2 border-dashed border-[#D7B382] bg-[#FFFDF7]/75 p-1.5 pb-2.5 flex flex-col items-center justify-center aspect-[4/4.4] text-center shadow-2xs">
-              <div class="text-sm opacity-45">📷</div>
-              <div class="text-[9.5px] font-bold text-amber-900/55 leading-tight mt-0.5">等你拍一張</div>
-            </div>
-          </div>`;
-      }
-      const bgObj = getShowcaseBgObj(p.bgId);
-      const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: "default" };
-      const leadImg = getShowcaseHeroImg(leadH.id, leadH.skin);
-      const wEm = weatherEmoji[p.weather] || "";
-      return `
-        <div class="relative pt-1.5" style="transform:rotate(${tilt});">
-          ${pinHtml}
-          <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot sanrio-btn w-full rounded-lg bg-white border border-[#E8D5B7] shadow-md p-1 pb-1.5 flex flex-col items-center text-left hover:scale-[1.04] transition-transform">
-            <div class="relative w-full aspect-[4/3] rounded overflow-hidden bg-amber-50">
-              <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
-              <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-[68%] object-contain drop-shadow" />
-              ${wEm ? `<span class="absolute top-0.5 right-0.5 text-[10px] leading-none drop-shadow">${wEm}</span>` : ""}
-            </div>
-            <div class="w-full pt-1 px-0.5 flex items-center justify-between gap-0.5">
-              <span class="text-[9px] font-black text-pink-800 truncate">${escapeHtmlSafe(p.roomName || "小屋")}</span>
-              <span class="text-[8px] font-bold text-stone-400 shrink-0">${escapeHtmlSafe((p.capRight || "").slice(5))}</span>
-            </div>
-          </button>
-        </div>`;
-    }).join("");
-
-    return `
-      <div class="relative pt-2.5">
-        <svg viewBox="0 0 300 18" preserveAspectRatio="none" class="absolute top-0 left-0 w-full h-4 pointer-events-none z-10">
-          <path d="M 0,4 Q 150,17 300,4" fill="none" stroke="#B68452" stroke-width="2.2" stroke-dasharray="3 1.5" stroke-linecap="round" />
-        </svg>
-        <div class="grid grid-cols-3 gap-2.5 px-1">${cards}</div>
-      </div>`;
-  };
-
-  const badgesHtml = volBadges.map(b => {
-    const ratio = b.total > 0 ? b.seen / b.total : 0;
-    let tierLbl = "未解鎖";
-    let medalStyle = "background:radial-gradient(circle at 35% 30%,#EFECE6,#D6D1C7); border-color:#C5BEB2;";
-    let dimCls = "opacity-55 grayscale";
-    let pillCls = "bg-stone-200 text-stone-500";
-    if (ratio >= 1) {
-      tierLbl = "✨星光";
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFF7C2,#FDE047 45%,#F472B6 100%); border-color:#F59E0B; box-shadow:0 0 10px rgba(251,191,36,0.55);";
-      dimCls = "";
-      pillCls = "bg-gradient-to-r from-amber-400 to-pink-400 text-white";
-    } else if (ratio >= 0.7) {
-      tierLbl = "🥇金牌";
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FEF9C3,#FACC15 55%,#D97706 100%); border-color:#D97706; box-shadow:0 2px 6px rgba(217,119,6,0.35);";
-      dimCls = "";
-      pillCls = "bg-amber-400 text-amber-950";
-    } else if (ratio >= 0.3) {
-      tierLbl = "🥈銀牌";
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFFFF,#E2E8F0 55%,#94A3B8 100%); border-color:#94A3B8; box-shadow:0 2px 5px rgba(100,116,139,0.28);";
-      dimCls = "";
-      pillCls = "bg-slate-200 text-slate-800";
-    } else if (b.seen > 0) {
-      tierLbl = "🥉銅牌";
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFEDD5,#FDBA74 55%,#B45309 100%); border-color:#B45309; box-shadow:0 2px 5px rgba(180,83,9,0.25);";
-      dimCls = "";
-      pillCls = "bg-orange-200 text-orange-950";
-    }
-    return `
-      <div class="flex flex-col items-center text-center">
-        <div class="relative w-12 h-12 rounded-full border-[3px] flex items-center justify-center ${dimCls}" style="${medalStyle}">
-          <span class="text-xl leading-none drop-shadow-xs">${b.icon}</span>
-          ${ratio >= 1 ? `<span class="absolute -top-2 -right-1 text-xs">👑</span>` : ""}
-        </div>
-        <div class="w-9 h-1.5 rounded-b-md bg-gradient-to-b from-[#C7935B] to-[#9E6B3B] -mt-0.5 shadow-2xs"></div>
-        <div class="text-[9.5px] font-black text-amber-950 leading-tight mt-1 truncate w-full">${b.name}</div>
-        <div class="mt-0.5 px-1.5 py-0.2 rounded-full text-[8.5px] font-black ${pillCls}">${tierLbl} ${b.seen}/${b.total}</div>
-      </div>`;
-  }).join("");
-
-  const petShowcaseVisual = maxPetCnt > 0
-    ? `<div class="relative h-16 flex items-end justify-center gap-0.5">
-         ${maxPets.slice(0, 2).map(mp => `
-           <div class="relative w-12 h-12">
-             <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 text-xs z-10 drop-shadow">👑</span>
-             <img src="${escapeHtmlSafe(mp.img)}" alt="${escapeHtmlSafe(mp.name)}" class="w-full h-full object-contain drop-shadow" />
-           </div>`).join("")}
-       </div>`
-    : `<div class="h-16 flex flex-col items-center justify-end pb-1 opacity-45 grayscale">
-         <div class="text-3xl leading-none">🐾</div>
-         <div class="text-[9px] font-black text-stone-500">Lv.5 解鎖</div>
-       </div>`;
-
-  const shelfLedgeHtml = `<div class="h-3 w-full border-t-2 border-[#F7DFB7] border-b-2 border-[#A87440] shadow-md" style="background:linear-gradient(180deg,#E8BC84 0%,#CE965A 65%,#B57D42 100%);"></div>`;
+  const tilts = ["-2.2deg", "1.6deg", "-1.4deg", "2.0deg", "-1.7deg", "2.1deg"];
+  const photoW = photos.length <= 3 ? "w-[29%]" : "w-[26%]";
 
   const topBayPhotosHtml = photos.length > 0
     ? photos.map((p, i) => {
@@ -8310,48 +8219,32 @@ function openShowcaseCabinetModal() {
         const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: p.skin || "default" };
         const leadImg = getShowcaseHeroImg(leadH.id, leadH.skin || p.skin || "default");
         return `
-          <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot shrink-0 w-[26%] rounded-md bg-[#FFFDF9] border border-[#DFC19A] shadow-sm p-0.5 pb-1 flex flex-col items-center hover:scale-105 transition-transform" style="transform:rotate(${tilt});">
+          <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot shrink-0 ${photoW} rounded-md bg-[#FFFDF9] border border-[#DFC19A] shadow-md p-1 pb-1.5 flex flex-col items-center hover:scale-105 transition-transform" style="transform:rotate(${tilt});">
             <div class="relative w-full aspect-[4/3] rounded-xs overflow-hidden bg-amber-50">
               <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
-              <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[72%] object-contain drop-shadow" />
+              <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[74%] object-contain drop-shadow" />
             </div>
-            <div class="text-[7px] font-black text-pink-800 truncate w-full text-center leading-tight mt-0.5">${escapeHtmlSafe(p.roomName || "小屋")}</div>
+            <div class="text-[8.5px] sm:text-[9.5px] font-black text-pink-800 truncate w-full text-center leading-tight mt-0.5">${escapeHtmlSafe(p.roomName || "小屋")}</div>
           </button>`;
-      }).join("") + (photos.length < 3 ? `
-        <div class="shrink-0 w-[23%] aspect-[4/4.2] rounded-md border border-dashed border-[#D3B38C]/60 bg-[#FFFDF7]/45 flex flex-col items-center justify-center text-center p-0.5" style="transform:rotate(1.6deg);">
-          <span class="text-[11px] opacity-40">📷</span>
-          <span class="text-[7px] font-bold text-amber-900/50 leading-none mt-0.5">新增回憶</span>
+      }).join("") + (photos.length < 6 ? `
+        <div class="shrink-0 w-[24%] aspect-[4/4.3] rounded-md border border-dashed border-[#D3B38C]/75 bg-[#FFFDF7]/50 flex flex-col items-center justify-center text-center p-1" style="transform:rotate(1.4deg);">
+          <span class="text-xs opacity-45">📷</span>
+          <span class="text-[8px] font-bold text-amber-900/55 leading-tight mt-0.5">新增回憶</span>
         </div>` : "")
     : `<div class="w-full flex items-center justify-center">
-         <div class="px-3 py-1 rounded-full bg-[#FFFDF7]/75 border border-[#DFC19A]/70 text-[10px] font-bold text-amber-900/75 shadow-2xs backdrop-blur-[1px]">
-           📷 在小屋拍下拍立得，就能擺上層板喔
+         <div class="px-3.5 py-1.5 rounded-full bg-[#FFFDF7]/80 border border-[#DFC19A]/80 text-[11px] font-bold text-amber-900/80 shadow-2xs backdrop-blur-[1px]">
+           📷 在小屋拍下拍立得，就能掛上星光層板喔
          </div>
        </div>`;
 
-  const midBayMedalsHtml = volBadges.map((b, bIdx) => {
+  const midBayMinisHtml = volBadges.map((b, bIdx) => {
     const ratio = b.total > 0 ? b.seen / b.total : 0;
-    let medalStyle = "background:radial-gradient(circle at 35% 30%,#F5F2EC,#E2DDD3); border-color:#CEC7BA;";
-    let dimCls = "opacity-45 grayscale";
-    if (ratio >= 1) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFBEB,#FDE68A 55%,#F9A8D4 100%); border-color:#E5A93C; box-shadow:0 1px 6px rgba(229,169,60,0.4);";
-      dimCls = "";
-    } else if (ratio >= 0.7) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFDF0,#FDE68A 60%,#EAB308 100%); border-color:#D4A12A;";
-      dimCls = "";
-    } else if (ratio >= 0.3) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFFFF,#EDF2F7 60%,#CBD5E1 100%); border-color:#A8B6C8;";
-      dimCls = "";
-    } else if (b.seen > 0) {
-      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFF7ED,#FED7AA 60%,#D99B66 100%); border-color:#C78852;";
-      dimCls = "";
-    }
+    const isLit = b.seen > 0;
+    const isMaster = ratio >= 1;
     return `
-      <button type="button" data-sc-inspect="vol_${bIdx}" class="btn-sc-inspect flex flex-col items-center justify-end active:scale-95 transition-transform" title="${b.name} ${b.seen}/${b.total}">
-        <div class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full border-[1.5px] flex items-center justify-center shadow-2xs ${dimCls}" style="${medalStyle}">
-          <span class="text-xs sm:text-sm leading-none">${b.icon}</span>
-          ${ratio >= 1 ? `<span class="absolute -top-2 -right-1 text-[9px]">👑</span>` : ""}
-        </div>
-        <div class="w-5 h-1 rounded-b bg-[#A87644]/85 -mt-0.5"></div>
+      <button type="button" data-sc-inspect="vol_${bIdx}" class="btn-sc-inspect relative flex flex-col items-center justify-end h-full px-0.5 active:scale-95 transition-transform" title="${escapeHtmlSafe(b.name)} ${b.seen}/${b.total}">
+        ${isMaster ? `<span class="absolute -top-1 right-0 z-20 text-[10px] sm:text-xs drop-shadow">👑</span>` : ""}
+        <img src="${escapeHtmlSafe(b.miniImg)}" alt="${escapeHtmlSafe(b.name)}" class="w-full h-[88%] object-contain object-bottom transition-all ${isLit ? "drop-shadow-[0_2px_3px_rgba(92,58,28,0.28)]" : "opacity-40 grayscale-[0.75]"}" />
       </button>`;
   }).join("");
 
@@ -8360,17 +8253,21 @@ function openShowcaseCabinetModal() {
   const inspectMap = {};
   volBadges.forEach((b, bIdx) => {
     const pct = b.total > 0 ? Math.min(100, Math.round((b.seen / b.total) * 100)) : 0;
-    const rankTxt = pct >= 100 ? "👑 滿冊星光徽章" : (pct >= 70 ? "🥇 黃金徽章" : (pct >= 30 ? "🥈 白銀徽章" : (b.seen > 0 ? "🥉 銅光初芽" : "尚未翻開此冊")));
+    const rankTxt = pct >= 100 ? "👑 滿冊星光收藏" : (pct >= 70 ? "🥇 黃金收藏" : (pct >= 30 ? "🥈 白銀收藏" : (b.seen > 0 ? "🥉 初芽點亮" : "尚未翻開此冊")));
     inspectMap[`vol_${bIdx}`] = {
-      title: `${b.icon} 第 ${b.vol} 冊・${b.name}`,
+      iconImg: b.miniImg,
+      title: `第 ${b.vol} 冊・${b.name}`,
       sub: `${rankTxt}（已收集 ${b.seen} / ${b.total}）`,
       pct,
       barCls: pct >= 100 ? "from-amber-400 to-pink-400" : "from-amber-300 to-amber-500"
     };
   });
+  const topPetName = maxPets[0]
+    ? ((typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(maxPets[0]) : maxPets[0].name)
+    : "";
   inspectMap.pet = {
     title: "👑 滿等萌寵小夥伴",
-    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} / 6 隻萌寵達到 Lv.5 滿等！` : "目前 0 / 6 隻（把萌寵照顧到 Lv.5 就會登上展示櫃喔！）",
+    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} / 6 隻萌寵達到 Lv.5 滿等（${topPetName}等）！` : "目前 0 / 6 隻（把萌寵照顧到 Lv.5 就會登上展示櫃喔！）",
     pct: Math.round((maxPetCnt / 6) * 100),
     barCls: "from-pink-400 to-rose-400"
   };
@@ -8388,51 +8285,48 @@ function openShowcaseCabinetModal() {
   };
 
   showModal("🏆 星光展示櫃", `
-    <div class="space-y-3">
-      <!-- Hand-Drawn 3-Bay Warm Wooden Showcase Cabinet (Option A: Airy Storybook Ratio) -->
-      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-md bg-[#F9F2E4] select-none">
-        <img src="./assets/images/showcase_cabinet_bg.webp" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-cover object-center" />
+    <div class="space-y-2">
+      <!-- Vertical Full-Bleed 3-Tier Warm Wooden Showcase Cabinet (v6.25.0) -->
+      <div class="relative w-full mx-auto rounded-2xl overflow-hidden shadow-md bg-[#F9F2E4] select-none" style="aspect-ratio:720/946; max-height:66dvh;">
+        <img src="./assets/images/showcase_cabinet_bg.webp?v=6.25.0" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-fill" />
 
-        <!-- Top Bay: Airy Polaroid Wall -->
-        <div class="absolute z-10 flex items-center gap-2 overflow-x-auto px-2" style="left:20%; right:20%; top:24.5%; height:16.5%; scrollbar-width:none;">
+        <!-- Top Shelf: Hanging Polaroid Gallery -->
+        <div class="absolute z-10 flex items-center gap-2 overflow-x-auto px-2" style="left:11%; right:11%; top:21%; height:21.5%; scrollbar-width:none;">
           ${topBayPhotosHtml}
         </div>
 
-        <!-- Middle Bay: 6 Soft Pastel-Gold Medallions -->
-        <div class="absolute z-10 flex items-end justify-between px-2.5 pb-1" style="left:20%; right:20%; top:46.5%; height:17%;">
-          ${midBayMedalsHtml}
+        <!-- Middle Shelf: 6 Watercolor Storybook Miniatures -->
+        <div class="absolute z-10 grid grid-cols-6 items-end gap-0.5 px-1" style="left:10.5%; right:10.5%; top:46.5%; height:20%;">
+          ${midBayMinisHtml}
         </div>
 
-        <!-- Bottom Bay: Grounded Collectibles -->
-        <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-3 pb-1" style="left:20%; right:20%; top:68%; height:19.5%;">
-          <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full active:scale-95 transition-transform">
+        <!-- Bottom Shelf: 3 Grounded Treasures on Lace Doilies -->
+        <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-2" style="left:10.5%; right:10.5%; top:71.5%; height:21.5%;">
+          <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
             ${maxPetCnt > 0
-              ? `<div class="relative w-11 h-11"><span class="absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] z-10">👑</span><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="滿等萌寵" class="w-full h-full object-contain drop-shadow" /></div>`
-              : `<div class="w-9 h-4 rounded-full border border-dashed border-[#B99268]/60 bg-[#FFFDF7]/50 flex items-center justify-center text-[9px] text-amber-900/45 font-bold">Lv.5</div>`}
-            <div class="w-9 h-1.5 rounded-full -mt-0.5 pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(110,74,38,0.24) 0%, rgba(110,74,38,0) 75%);"></div>
+              ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><span class="absolute -top-2 left-1/2 -translate-x-1/2 text-xs z-10">👑</span><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
+              : `<div class="w-11 h-5 rounded-full border border-dashed border-[#B99268]/70 bg-[#FFFDF7]/65 flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1">Lv.5</div>`}
           </button>
-          <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full active:scale-95 transition-transform">
-            <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-11 h-11 object-contain drop-shadow-xs ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />
-            <div class="w-9 h-1.5 rounded-full -mt-0.5 pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(110,74,38,0.24) 0%, rgba(110,74,38,0) 75%);"></div>
+          <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
+            <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />
           </button>
-          <button type="button" data-sc-inspect="trophy" class="btn-sc-inspect flex flex-col items-center justify-end h-full active:scale-95 transition-transform">
-            <img src="./assets/images/showcase_trophy.webp" alt="星光獎盃" class="w-11 h-11 object-contain drop-shadow-xs ${(towerBest > 0 || totalMainStars > 0) ? "" : "opacity-35 grayscale"}" />
-            <div class="w-9 h-1.5 rounded-full -mt-0.5 pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(110,74,38,0.24) 0%, rgba(110,74,38,0) 75%);"></div>
+          <button type="button" data-sc-inspect="trophy" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
+            <img src="./assets/images/showcase_trophy.webp" alt="星光獎盃" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs ${(towerBest > 0 || totalMainStars > 0) ? "" : "opacity-35 grayscale"}" />
           </button>
         </div>
       </div>
 
-      <!-- Airy Single-Bar Overview + Tap-to-Inspect Strip (Option A) -->
-      <div class="px-3.5 py-2.5 rounded-2xl bg-[#FFFDF7] border border-[#EAD4B4] space-y-2">
+      <!-- Compact Single-Bar Overview + Tap-to-Inspect Strip -->
+      <div class="px-3 py-2 rounded-2xl bg-[#FFFDF7] border border-[#EAD4B4] space-y-1.5">
         <div class="flex items-center justify-around text-xs font-black text-amber-950">
           <span>📷 拍立得 <strong class="text-pink-600">${photos.length}/6</strong></span>
           <span class="text-amber-300">·</span>
-          <span>🏅 徽章 <strong class="text-amber-700">${litBadgeCnt}/6</strong></span>
+          <span>🧸 模型 <strong class="text-amber-700">${litBadgeCnt}/6</strong></span>
           <span class="text-amber-300">·</span>
           <span>✨ 珍藏 <strong class="text-emerald-700">${collectibleCount}/3</strong></span>
         </div>
-        <div id="sc-inspect-strip" class="pt-2 border-t border-amber-100/90 text-center">
-          <div class="text-xs font-bold text-stone-500">✨ 點選展示櫃裡的拍立得、徽章或擺設，就能查看收藏進度喔！</div>
+        <div id="sc-inspect-strip" class="pt-1.5 border-t border-amber-100/90 text-center">
+          <div class="text-[11px] sm:text-xs font-bold text-stone-500">✨ 點點看櫃子裡的拍立得、微縮模型或珍藏擺設！</div>
         </div>
       </div>
     </div>
@@ -8458,10 +8352,13 @@ function openShowcaseCabinetModal() {
       if (!info || !stripEl) return;
       document.querySelectorAll(".btn-sc-inspect").forEach(el => el.classList.remove("scale-110"));
       btn.classList.add("scale-110");
+      const iconTag = info.iconImg
+        ? `<img src="${escapeHtmlSafe(info.iconImg)}" alt="" class="w-5 h-5 object-contain shrink-0" />`
+        : "";
       stripEl.innerHTML = `
-        <div class="text-left space-y-1.5">
+        <div class="text-left space-y-1">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs sm:text-sm font-black text-amber-950 truncate">${escapeHtmlSafe(info.title)}</span>
+            <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-amber-950 truncate">${iconTag}<span class="truncate">${escapeHtmlSafe(info.title)}</span></span>
             <span class="text-[11px] font-black text-amber-700 shrink-0">${info.pct}%</span>
           </div>
           <div class="w-full h-2 rounded-full bg-amber-100/90 overflow-hidden">
