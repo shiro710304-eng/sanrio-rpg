@@ -5357,7 +5357,7 @@ function openShopAndCottageModal() {
           heroes: [
             { id: leadId, skin: _curSkins[leadId] || "default", left: Math.round(cottagePos.lead.left), bottom: Math.round(cottagePos.lead.bottom), face: cottagePos.lead.face || 1 },
             { id: partnerId, skin: _curSkins[partnerId] || "default", left: Math.round(cottagePos.partner.left), bottom: Math.round(cottagePos.partner.bottom), face: cottagePos.partner.face || 1 },
-            ...(hasCin ? [{ id: "cinnamon", skin: _curSkins.cinnamon || "default", left: Math.round(cottagePos.third.left), bottom: Math.round(cottagePos.third.bottom), face: cottagePos.third.face || 1 }] : [])
+            ...(hasCinn ? [{ id: "cinnamon", skin: _curSkins.cinnamon || "default", left: Math.round(cottagePos.third.left), bottom: Math.round(cottagePos.third.bottom), face: cottagePos.third.face || 1 }] : [])
           ],
           pets: Array.isArray(state.activeMiniPets) ? state.activeMiniPets.slice(0, 3) : []
         };
@@ -8089,122 +8089,212 @@ function openShowcaseCabinetModal() {
   if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
   const photos = state.showcasePhotos;
 
-  // Library 6-volume progress badges
-  const countArr = (v) => Array.isArray(v) ? v.length : 0;
+  // Accurate 6-volume library passport counts (synced with Starlight Library bookshelf)
+  const fPass = (typeof ensureFoodPassport === "function") ? ensureFoodPassport() : (state.foodPassport || {});
+  const cPass = (typeof ensureCostumePassport === "function") ? ensureCostumePassport() : (state.costumePassport || {});
+  const pPass = (typeof ensurePlantPassport === "function") ? ensurePlantPassport() : (state.plantPassport || {});
+  const aPass = (typeof ensureAnimalPassport === "function") ? ensureAnimalPassport() : (state.animalPassport || {});
+  const sPass = (typeof ensureSkyPassport === "function") ? ensureSkyPassport() : (state.skyPassport || {});
+  const lPass = (typeof ensureLandmarkPassport === "function") ? ensureLandmarkPassport() : (state.landmarkPassport || {});
+  const len = (arr) => Array.isArray(arr) ? arr.length : 0;
+
   const volBadges = [
-    { vol: 1, icon: "🍢", name: "台灣在地美食", seen: countArr(state.foodPassport && state.foodPassport.seen) || countArr(state.taiwanFoodSeen), total: 42 },
-    { vol: 2, icon: "👘", name: "傳統文化服飾", seen: countArr(state.costumePassport && state.costumePassport.worn), total: 30 },
-    { vol: 3, icon: "🌸", name: "四季花草植物", seen: countArr(state.plantPassport && state.plantPassport.seen), total: 30 },
-    { vol: 4, icon: "🦉", name: "台灣野生動物", seen: countArr(state.animalPassport && state.animalPassport.seen), total: 30 },
-    { vol: 5, icon: "🌌", name: "星空宇宙氣象", seen: countArr(state.skyPassport && state.skyPassport.seen), total: 30 },
-    { vol: 6, icon: "🏝️", name: "台灣地標交通", seen: countArr(state.landmarkPassport && state.landmarkPassport.seen), total: 30 }
+    { vol: 1, icon: "🍢", name: "台灣在地美食", seen: len(fPass.eaten), total: 42 },
+    { vol: 2, icon: "👘", name: "傳統文化服飾", seen: len(cPass.worn), total: 30 },
+    { vol: 3, icon: "🌸", name: "四季花草植物", seen: len(pPass.seen), total: 30 },
+    { vol: 4, icon: "🦉", name: "台灣野生動物", seen: len(aPass.seen), total: 30 },
+    { vol: 5, icon: "🌌", name: "星空宇宙氣象", seen: len(sPass.seen), total: 30 },
+    { vol: 6, icon: "🏝️", name: "台灣地標交通", seen: len(lPass.seen), total: 30 }
   ];
   const litBadgeCnt = volBadges.filter(b => b.seen > 0).length;
 
-  // Tier 3 trophies
+  // Tier 3 collectibles
   const petLevels = (state.miniPetLevels && typeof state.miniPetLevels === "object") ? state.miniPetLevels : {};
-  const maxPetCnt = Object.values(petLevels).filter(lv => Number(lv) >= 5).length;
+  const petDefs = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS : [];
+  const maxPets = petDefs.filter(p => Number(petLevels[p.id] || 0) >= 5);
+  const maxPetCnt = maxPets.length;
   const teaCnt = Array.isArray(state.afternoonTeaCollected) ? state.afternoonTeaCollected.length : 0;
+  const teaTierLbl = teaCnt >= 12 ? "✨ 星光茶會" : (teaCnt >= 6 ? "🎀 午茶雅座" : (teaCnt >= 1 ? "🍮 初芽茶席" : "未收藏"));
   const towerBest = Number(state.towerBestFloor || (state.towerStats && state.towerStats.bestFloor) || 0);
   const totalMainStars = (typeof getTotalEffectiveStars === "function")
     ? getTotalEffectiveStars()
     : Object.values(state.stageBestStars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
   const weatherEmoji = { sakura: "🌸", firefly: "✨", snow: "❄️", bubble: "🫧", none: "" };
+  const tilts = ["-2.5deg", "1.8deg", "-1.6deg", "2.1deg", "-1.8deg", "2.4deg"];
 
-  const photoSlotsHtml = Array.from({ length: 6 }, (_, i) => {
-    const p = photos[i];
-    if (!p) {
+  const renderPhotoRow = (startIdx) => {
+    const cards = [0, 1, 2].map(offset => {
+      const i = startIdx + offset;
+      const p = photos[i];
+      const tilt = tilts[i % tilts.length];
+      const pinHtml = `<div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 w-3 h-5 rounded-sm border border-[#9E6B3B] shadow-sm" style="background:linear-gradient(180deg,#E6B980 0%,#C98E52 100%);"><div class="w-full h-[1.5px] bg-[#7A4E25]/60 mt-2"></div></div>`;
+      if (!p) {
+        return `
+          <div class="relative pt-1.5" style="transform:rotate(${tilt});">
+            ${pinHtml}
+            <div class="rounded-lg border-2 border-dashed border-[#D7B382] bg-[#FFFDF7]/75 p-1.5 pb-2.5 flex flex-col items-center justify-center aspect-[4/4.4] text-center shadow-2xs">
+              <div class="text-sm opacity-45">📷</div>
+              <div class="text-[9.5px] font-bold text-amber-900/55 leading-tight mt-0.5">等你拍一張</div>
+            </div>
+          </div>`;
+      }
+      const bgObj = getShowcaseBgObj(p.bgId);
+      const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: "default" };
+      const leadImg = getShowcaseHeroImg(leadH.id, leadH.skin);
+      const wEm = weatherEmoji[p.weather] || "";
       return `
-        <div class="rounded-xl border-2 border-dashed border-[#DFC39A] bg-[#FFFBF2]/80 p-1.5 flex flex-col items-center justify-center aspect-[4/4.3] text-center">
-          <div class="text-base opacity-45">📷</div>
-          <div class="text-[10px] font-bold text-amber-800/55 leading-tight mt-0.5">空相框</div>
+        <div class="relative pt-1.5" style="transform:rotate(${tilt});">
+          ${pinHtml}
+          <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot sanrio-btn w-full rounded-lg bg-white border border-[#E8D5B7] shadow-md p-1 pb-1.5 flex flex-col items-center text-left hover:scale-[1.04] transition-transform">
+            <div class="relative w-full aspect-[4/3] rounded overflow-hidden bg-amber-50">
+              <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
+              <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-[68%] object-contain drop-shadow" />
+              ${wEm ? `<span class="absolute top-0.5 right-0.5 text-[10px] leading-none drop-shadow">${wEm}</span>` : ""}
+            </div>
+            <div class="w-full pt-1 px-0.5 flex items-center justify-between gap-0.5">
+              <span class="text-[9px] font-black text-pink-800 truncate">${escapeHtmlSafe(p.roomName || "小屋")}</span>
+              <span class="text-[8px] font-bold text-stone-400 shrink-0">${escapeHtmlSafe((p.capRight || "").slice(5))}</span>
+            </div>
+          </button>
         </div>`;
-    }
-    const bgObj = getShowcaseBgObj(p.bgId);
-    const leadH = (p.heroes && p.heroes[0]) || { id: "purin", skin: "default" };
-    const leadImg = getShowcaseHeroImg(leadH.id, leadH.skin);
-    const wEm = weatherEmoji[p.weather] || "";
+    }).join("");
+
     return `
-      <button type="button" data-sc-photo-idx="${i}" class="btn-sc-photo-slot sanrio-btn rounded-xl bg-white border-2 border-pink-200 shadow-sm p-1 flex flex-col items-center text-left hover:scale-[1.03] transition-transform">
-        <div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-amber-50">
-          <img src="${escapeHtmlSafe(bgObj.img)}" alt="" class="absolute inset-0 w-full h-full object-cover object-bottom" />
-          <img src="${escapeHtmlSafe(leadImg)}" alt="" class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-[68%] object-contain drop-shadow" />
-          ${wEm ? `<span class="absolute top-0.5 right-0.5 text-[10px] leading-none drop-shadow">${wEm}</span>` : ""}
-        </div>
-        <div class="w-full pt-1 px-0.5 flex items-center justify-between gap-0.5">
-          <span class="text-[9.5px] font-black text-pink-800 truncate">${escapeHtmlSafe(p.roomName || "小屋")}</span>
-          <span class="text-[8.5px] font-bold text-stone-400 shrink-0">${escapeHtmlSafe((p.capRight || "").slice(5))}</span>
-        </div>
-      </button>`;
-  }).join("");
+      <div class="relative pt-2.5">
+        <svg viewBox="0 0 300 18" preserveAspectRatio="none" class="absolute top-0 left-0 w-full h-4 pointer-events-none z-10">
+          <path d="M 0,4 Q 150,17 300,4" fill="none" stroke="#B68452" stroke-width="2.2" stroke-dasharray="3 1.5" stroke-linecap="round" />
+        </svg>
+        <div class="grid grid-cols-3 gap-2.5 px-1">${cards}</div>
+      </div>`;
+  };
 
   const badgesHtml = volBadges.map(b => {
     const ratio = b.total > 0 ? b.seen / b.total : 0;
-    const isGold = ratio >= 0.5;
-    const isSilver = b.seen > 0 && !isGold;
-    const ringCls = isGold
-      ? "bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 border-amber-400 shadow-sm"
-      : (isSilver ? "bg-gradient-to-br from-slate-100 to-sky-100 border-sky-300" : "bg-stone-100/80 border-stone-200 opacity-55 grayscale");
+    let tierLbl = "未解鎖";
+    let medalStyle = "background:radial-gradient(circle at 35% 30%,#EFECE6,#D6D1C7); border-color:#C5BEB2;";
+    let dimCls = "opacity-55 grayscale";
+    let pillCls = "bg-stone-200 text-stone-500";
+    if (ratio >= 1) {
+      tierLbl = "✨星光";
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFF7C2,#FDE047 45%,#F472B6 100%); border-color:#F59E0B; box-shadow:0 0 10px rgba(251,191,36,0.55);";
+      dimCls = "";
+      pillCls = "bg-gradient-to-r from-amber-400 to-pink-400 text-white";
+    } else if (ratio >= 0.7) {
+      tierLbl = "🥇金牌";
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FEF9C3,#FACC15 55%,#D97706 100%); border-color:#D97706; box-shadow:0 2px 6px rgba(217,119,6,0.35);";
+      dimCls = "";
+      pillCls = "bg-amber-400 text-amber-950";
+    } else if (ratio >= 0.3) {
+      tierLbl = "🥈銀牌";
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFFFFF,#E2E8F0 55%,#94A3B8 100%); border-color:#94A3B8; box-shadow:0 2px 5px rgba(100,116,139,0.28);";
+      dimCls = "";
+      pillCls = "bg-slate-200 text-slate-800";
+    } else if (b.seen > 0) {
+      tierLbl = "🥉銅牌";
+      medalStyle = "background:radial-gradient(circle at 30% 25%,#FFEDD5,#FDBA74 55%,#B45309 100%); border-color:#B45309; box-shadow:0 2px 5px rgba(180,83,9,0.25);";
+      dimCls = "";
+      pillCls = "bg-orange-200 text-orange-950";
+    }
     return `
-      <div class="rounded-xl border-2 p-1.5 flex flex-col items-center text-center ${ringCls}">
-        <div class="text-lg leading-none">${b.icon}</div>
-        <div class="text-[10px] font-black text-stone-800 leading-tight mt-1 truncate w-full">${b.name}</div>
-        <div class="text-[9px] font-black mt-0.5 ${isGold ? "text-amber-800" : (isSilver ? "text-sky-700" : "text-stone-400")}">${isGold ? "👑 " : ""}${b.seen}/${b.total}</div>
+      <div class="flex flex-col items-center text-center">
+        <div class="relative w-12 h-12 rounded-full border-[3px] flex items-center justify-center ${dimCls}" style="${medalStyle}">
+          <span class="text-xl leading-none drop-shadow-xs">${b.icon}</span>
+          ${ratio >= 1 ? `<span class="absolute -top-2 -right-1 text-xs">👑</span>` : ""}
+        </div>
+        <div class="w-9 h-1.5 rounded-b-md bg-gradient-to-b from-[#C7935B] to-[#9E6B3B] -mt-0.5 shadow-2xs"></div>
+        <div class="text-[9.5px] font-black text-amber-950 leading-tight mt-1 truncate w-full">${b.name}</div>
+        <div class="mt-0.5 px-1.5 py-0.2 rounded-full text-[8.5px] font-black ${pillCls}">${tierLbl} ${b.seen}/${b.total}</div>
       </div>`;
   }).join("");
 
-  const trophies = [
-    { icon: "🐾", label: "Lv.5 滿等萌寵", val: `${maxPetCnt} / 6`, lit: maxPetCnt > 0 },
-    { icon: "🍵", label: "特別下午茶", val: `${teaCnt} / 18`, lit: teaCnt > 0 },
-    { icon: "🗼", label: "星光塔最高", val: `${towerBest} 層`, lit: towerBest > 0 },
-    { icon: "🌟", label: "主線總星數", val: `${totalMainStars} ★`, lit: totalMainStars > 0 }
-  ];
+  const petShowcaseVisual = maxPetCnt > 0
+    ? `<div class="relative h-16 flex items-end justify-center gap-0.5">
+         ${maxPets.slice(0, 2).map(mp => `
+           <div class="relative w-12 h-12">
+             <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 text-xs z-10 drop-shadow">👑</span>
+             <img src="${escapeHtmlSafe(mp.img)}" alt="${escapeHtmlSafe(mp.name)}" class="w-full h-full object-contain drop-shadow" />
+           </div>`).join("")}
+       </div>`
+    : `<div class="h-16 flex flex-col items-center justify-end pb-1 opacity-45 grayscale">
+         <div class="text-3xl leading-none">🐾</div>
+         <div class="text-[9px] font-black text-stone-500">Lv.5 解鎖</div>
+       </div>`;
+
+  const shelfLedgeHtml = `<div class="h-3 w-full border-t-2 border-[#F7DFB7] border-b-2 border-[#A87440] shadow-md" style="background:linear-gradient(180deg,#E8BC84 0%,#CE965A 65%,#B57D42 100%);"></div>`;
 
   showModal("🏆 星光展示櫃", `
-    <div class="rounded-3xl border-4 border-[#D9A76A] shadow-inner overflow-hidden" style="background:linear-gradient(180deg,#FFFDF7 0%,#FBF0DA 100%);">
-      <!-- Cabinet Crown Header -->
-      <div class="px-3.5 py-2 bg-gradient-to-r from-[#F3D29C] via-[#FBE6BD] to-[#F3D29C] border-b-2 border-[#D9A76A] flex items-center justify-between">
-        <span class="text-xs font-black text-amber-950">✨ 我的珍藏三層木櫃</span>
-        <span class="text-[11px] font-black text-amber-900 bg-white/75 px-2 py-0.5 rounded-full border border-amber-300">拍立得 ${photos.length}/6・徽章 ${litBadgeCnt}/6</span>
+    <div class="rounded-3xl border-[5px] border-[#C99156] shadow-xl overflow-hidden" style="background:linear-gradient(180deg,#FDF5E6 0%,#F7E7C9 100%);">
+      <!-- Handcrafted Crown Valance + Lace Trim -->
+      <div class="px-3.5 py-2.5 border-b-2 border-dashed border-[#FFF7E6] flex items-center justify-between shadow-sm" style="background:linear-gradient(180deg,#E9BD84 0%,#D8A265 100%);">
+        <span class="text-xs sm:text-sm font-black text-amber-950 drop-shadow-xs">⭐ 手繪三層暖木展示櫃</span>
+        <span class="text-[10.5px] font-black text-amber-950 bg-[#FFFDF7]/90 px-2.5 py-0.5 rounded-full border border-[#C99156]">照片 ${photos.length}/6・徽章 ${litBadgeCnt}/6</span>
       </div>
 
-      <!-- Shelf 1: Polaroid Memory Wall -->
-      <div class="p-3 space-y-2 border-b-[6px] border-[#DFB278]">
+      <!-- Shelf 1: Polaroid Twine Photo Wall -->
+      <div class="px-3 pt-2.5 pb-3 space-y-2" style="background:repeating-linear-gradient(90deg,rgba(198,149,93,0.06) 0px,rgba(198,149,93,0.06) 18px,transparent 18px,transparent 36px);">
         <div class="flex items-center justify-between">
-          <div class="text-xs font-black text-amber-950">📷 第一層・拍立得回憶牆</div>
-          <span class="text-[10px] font-bold text-amber-800/80">${photos.length > 0 ? "點照片可放大下載" : "按右上角拍立得收藏！"}</span>
+          <div class="text-[11px] font-black text-amber-950">📌 頂層・拍立得麻繩相片牆</div>
+          <span class="text-[10px] font-bold text-amber-800">${photos.length > 0 ? "點照片看大圖" : "點右上相機收藏！"}</span>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          ${photoSlotsHtml}
+        <div class="space-y-2">
+          ${renderPhotoRow(0)}
+          ${renderPhotoRow(3)}
         </div>
       </div>
+      ${shelfLedgeHtml}
 
-      <!-- Shelf 2: Starlight Library 6-Volume Badges -->
-      <div class="p-3 space-y-2 border-b-[6px] border-[#DFB278]">
+      <!-- Shelf 2: 6-Volume Medallion Rack -->
+      <div class="px-3 pt-2.5 pb-3 space-y-2" style="background:repeating-linear-gradient(90deg,rgba(198,149,93,0.06) 0px,rgba(198,149,93,0.06) 18px,transparent 18px,transparent 36px);">
         <div class="flex items-center justify-between">
-          <div class="text-xs font-black text-amber-950">📚 第二層・圖書館 6 冊徽章</div>
-          <span class="text-[10px] font-bold text-amber-800/80">探索達半數點亮金框</span>
+          <div class="text-[11px] font-black text-amber-950">🏅 中層・6 冊圖鑑成就徽章架</div>
+          <span class="text-[10px] font-bold text-amber-800">銅 → 銀 → 金 → 星光</span>
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
+        <div class="grid grid-cols-3 gap-x-2 gap-y-2.5 pt-1">
           ${badgesHtml}
         </div>
       </div>
+      ${shelfLedgeHtml}
 
-      <!-- Shelf 3: Adventure Trophies -->
-      <div class="p-3 space-y-2">
-        <div class="text-xs font-black text-amber-950">🏆 第三層・冒險榮譽獎盃</div>
-        <div class="grid grid-cols-2 gap-2">
-          ${trophies.map(t => `
-            <div class="rounded-xl border-2 px-2.5 py-2 flex items-center gap-2 ${t.lit ? "bg-white/95 border-amber-300 shadow-2xs" : "bg-stone-100/70 border-stone-200 opacity-65"}">
-              <div class="text-xl leading-none">${t.icon}</div>
-              <div class="min-w-0">
-                <div class="text-[10px] font-bold text-stone-500 truncate">${t.label}</div>
-                <div class="text-xs font-black ${t.lit ? "text-amber-900" : "text-stone-400"}">${t.val}</div>
-              </div>
-            </div>`).join("")}
+      <!-- Shelf 3: Collectibles & Tea Set & Trophy -->
+      <div class="px-3 pt-2.5 pb-2 space-y-1.5" style="background:repeating-linear-gradient(90deg,rgba(198,149,93,0.06) 0px,rgba(198,149,93,0.06) 18px,transparent 18px,transparent 36px);">
+        <div class="flex items-center justify-between">
+          <div class="text-[11px] font-black text-amber-950">🎁 底層・榮譽公仔＆午茶茶具</div>
+          <span class="text-[10px] font-black text-amber-900 bg-white/75 px-2 py-0.5 rounded-full border border-amber-300">🌟 主線 ${totalMainStars} ★</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 items-end pt-1">
+          <!-- Figurine 1: Lv.5 Max Pet -->
+          <div class="flex flex-col items-center text-center">
+            ${petShowcaseVisual}
+            <div class="w-full mt-1 px-1.5 py-0.5 rounded-lg bg-[#FFFDF7]/90 border border-[#D8B282] shadow-2xs">
+              <div class="text-[9px] font-black text-amber-950 truncate">滿等萌寵</div>
+              <div class="text-[9.5px] font-black text-pink-700">${maxPetCnt} / 6</div>
+            </div>
+          </div>
+          <!-- Figurine 2: Afternoon Tea Set -->
+          <div class="flex flex-col items-center text-center">
+            <div class="relative h-16 flex items-end justify-center">
+              <img src="./assets/images/showcase_teaset.webp?v=6.22.1" alt="下午茶茶具組" class="h-16 w-16 object-contain drop-shadow ${teaCnt === 0 ? "opacity-40 grayscale" : ""}" />
+              ${teaCnt >= 12 ? `<span class="absolute -top-1 -right-1 text-xs animate-pulse">✨</span>` : ""}
+            </div>
+            <div class="w-full mt-1 px-1.5 py-0.5 rounded-lg bg-[#FFFDF7]/90 border border-[#D8B282] shadow-2xs">
+              <div class="text-[9px] font-black text-amber-950 truncate">${teaTierLbl}</div>
+              <div class="text-[9.5px] font-black text-amber-700">${teaCnt} / 18 篇</div>
+            </div>
+          </div>
+          <!-- Figurine 3: Star Tower Trophy -->
+          <div class="flex flex-col items-center text-center">
+            <div class="relative h-16 flex items-end justify-center">
+              <img src="./assets/images/showcase_trophy.webp?v=6.22.1" alt="星光塔獎盃" class="h-16 w-16 object-contain drop-shadow ${towerBest === 0 ? "opacity-40 grayscale" : ""}" />
+            </div>
+            <div class="w-full mt-1 px-1.5 py-0.5 rounded-lg bg-[#FFFDF7]/90 border border-[#D8B282] shadow-2xs">
+              <div class="text-[9px] font-black text-amber-950 truncate">星光塔獎盃</div>
+              <div class="text-[9.5px] font-black text-indigo-700">${towerBest > 0 ? `最高 ${towerBest} 層` : "尚未挑戰"}</div>
+            </div>
+          </div>
         </div>
       </div>
+      ${shelfLedgeHtml}
     </div>
   `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
 

@@ -3879,7 +3879,7 @@ function openTaiwanFoodModal(foodId, filterCat = "all", onUpdated = null) {
             </div>` : ""}
 
           <!-- Compare-with jump -->
-          ${compItem ? `
+          ${(compItem && (!twinTarget || compItem.id !== twinTarget.id)) ? `
             <button id="btn-twf-compare" type="button" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-300 text-pink-800 text-xs font-black flex items-center justify-between gap-2 text-left">
               <span class="min-w-0">🔗 容易搞混比一比：${escapeHtmlSafe(compItem.zh)}（${escapeHtmlSafe(compItem.en)}）</span>
               <span class="shrink-0">→</span>
@@ -11749,6 +11749,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
     const tagsHtml = (item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-emerald-100/90 border border-emerald-200 text-emerald-900 text-[10.5px] font-black whitespace-nowrap">${escapeHtmlSafe(t)}</span>`).join("");
     const act = item.sensoryAction || { type: "scent", btnLabel: "🌿 輕輕觀察一下", effectText: "仔細看看葉脈和花瓣，大自然好神奇！" };
     const twin = item.twinTip || null;
+    const twinTarget = twin ? (allPlt.find(x => x.zh === twin.otherName) || (compItem && twin.otherName && compItem.zh.includes(twin.otherName) ? compItem : null)) : null;
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
@@ -11815,12 +11816,11 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
             <div class="p-2.5 rounded-2xl bg-amber-50/90 border-2 border-amber-200 text-left space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="text-[11px] font-black text-amber-900">🔍 雙胞胎比一比：${escapeHtmlSafe(item.zh)} vs. ${escapeHtmlSafe(twin.otherName)}</div>
-                <button id="btn-plt-twin-toggle" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[10.5px] font-black shrink-0">${showTwinOther ? "看本尊" : "看雙胞胎"}</button>
+                ${twinTarget ? `<button id="btn-plt-twin-jump" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[10.5px] font-black shrink-0 shadow-2xs">去看${escapeHtmlSafe(twin.otherName)} →</button>` : ""}
               </div>
-              <div class="text-xs font-bold text-stone-700 leading-snug">
-                ${showTwinOther
-                  ? `<span class="text-rose-700 font-black">▶ ${escapeHtmlSafe(twin.otherName)}：</span>${escapeHtmlSafe(twin.otherTrait)}`
-                  : `<span class="text-emerald-800 font-black">▶ ${escapeHtmlSafe(item.zh)}：</span>${escapeHtmlSafe(twin.myTrait)}`}
+              <div class="text-xs font-bold text-stone-700 leading-snug space-y-1">
+                <div><span class="text-emerald-800 font-black">▶ ${escapeHtmlSafe(item.zh)}：</span>${escapeHtmlSafe(twin.myTrait)}</div>
+                <div><span class="text-rose-700 font-black">▶ ${escapeHtmlSafe(twin.otherName)}：</span>${escapeHtmlSafe(twin.otherTrait)}</div>
               </div>
             </div>` : ""}
 
@@ -11880,9 +11880,19 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
       }
     };
 
-    const twinBtn = ov.querySelector("#btn-plt-twin-toggle");
-    if (twinBtn) {
-      twinBtn.onclick = () => { SFX.click(); showTwinOther = !showTwinOther; renderCard(); };
+    const twinJumpBtn = ov.querySelector("#btn-plt-twin-jump");
+    if (twinJumpBtn && twinTarget) {
+      twinJumpBtn.onclick = () => {
+        SFX.click();
+        const prevZh = item.zh;
+        imgTapCount = 0;
+        showTwinOther = false;
+        const ni = list.findIndex(x => x.id === twinTarget.id);
+        if (ni >= 0) curIdx = ni;
+        else { list = allPlt; curIdx = Math.max(0, list.findIndex(x => x.id === twinTarget.id)); }
+        toastMsg = `🔍 剛從「${prevZh}」跳過來比一比，看看它們哪裡不同吧！`;
+        renderCard();
+      };
     }
 
     ov.querySelector("#btn-plt-img-say").onclick = () => {
