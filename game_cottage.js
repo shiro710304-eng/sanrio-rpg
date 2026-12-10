@@ -805,7 +805,7 @@ function openStarHubModal() {
 
     contentHtml = `
       <div class="p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D5F2] text-center space-y-2.5 shadow-2xs">
-        <img src="./assets/images/${allCRFull ? "icon_mail_gift.webp" : "star_gacha_machine.webp"}" alt="星光扭蛋機" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto object-contain" />
+        <img src="./assets/images/${allCRFull ? "icon_mail_gift.webp" : "star_gacha_machine.webp"}?v=6.27.3" alt="星光扭蛋機" class="w-36 h-36 sm:w-44 sm:h-44 mx-auto object-contain" style="filter:drop-shadow(0 3px 6px rgba(95,60,85,0.14));" />
         <div class="text-base font-black text-purple-900">
           ${(() => {
             if (allCRFull) return "星光驚喜道具池（普／稀 80 件全收集！）";
@@ -4591,31 +4591,31 @@ function openShopAndCottageModal() {
       })()}
 
       <div class="grid grid-cols-5 gap-1.5 py-0.5">
-        <button id="btn-cottage-quick-snack" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${!snkSt.freeUsed ? "bg-gradient-to-b from-[#FFF3E6] to-[#FDE8EF] border-2 border-[#E99CB3] text-[#8E3552] shadow-xs" : (snkFull ? "bg-stone-100/90 border border-stone-200 text-stone-400" : "bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] text-[#7C3E4F]")}">
-          <img src="./assets/images/icon_cot_pudding.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
-          <span class="text-[10.5px] font-black whitespace-nowrap">${!snkSt.freeUsed ? "免費布丁" : (snkFull ? "吃飽囉" : `點心(${3 - (snkSt.paidCount || 0)})`)}</span>
+        <button id="btn-cottage-quick-snack" type="button" class="sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${!snkSt.freeUsed ? "bg-gradient-to-b from-[#FFF3E6] to-[#FDE8EF] border-2 border-[#E99CB3] text-[#781E3E] shadow-xs" : (snkFull ? "bg-stone-100/90 border border-stone-200 text-stone-400" : "bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] text-[#66263A]")}">
+          <img src="./assets/images/icon_cot_pudding.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+          <span class="text-xs sm:text-[13px] font-black whitespace-nowrap">${!snkSt.freeUsed ? "免費布丁" : (snkFull ? "吃飽囉" : `點心(${3 - (snkSt.paidCount || 0)})`)}</span>
         </button>
         ${(() => {
           const allPetsOwned = (typeof MINI_PETS !== "undefined") && Object.keys((state && state.ownedMiniPets) || {}).length >= MINI_PETS.length;
           const showPetIcon = allPetsOwned && !eggNow;
           const shortLbl = showPetIcon ? "寵物" : (eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 4) || "寵物蛋");
           return `
-        <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-[#FFF4D6] to-[#FDE4B8] border-2 border-[#E3AD54] text-[#7A4B0E] shadow-xs animate-pulse" : "bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#ECD6B5] text-[#7C4F1D]"}">
-          <img src="./assets/images/icon_cot_pet.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
-          <span class="text-[10.5px] font-black whitespace-nowrap">${shortLbl}</span>
+        <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-[#FFF4D6] to-[#FDE4B8] border-2 border-[#E3AD54] text-[#5C3406] shadow-xs animate-pulse" : "bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#E6C792] text-[#5E3810]"}">
+          <img src="./assets/images/icon_cot_pet.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+          <span class="text-xs sm:text-[13px] font-black whitespace-nowrap">${shortLbl}</span>
         </button>`;
         })()}
-        <button id="btn-cottage-to-wardrobe" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-[#FFFDF9] hover:bg-pink-50/70 border-2 border-[#F0D2DC] text-[#7C3E4F] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
-          <img src="./assets/images/icon_cot_wardrobe.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
-          <span class="text-[10.5px] font-black whitespace-nowrap">衣櫃</span>
+        <button id="btn-cottage-to-wardrobe" type="button" class="sanrio-btn py-1.5 px-0.5 rounded-2xl bg-[#FFFDF9] hover:bg-pink-50/70 border-2 border-[#EAC2CF] text-[#66263A] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <img src="./assets/images/icon_cot_wardrobe.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+          <span class="text-xs sm:text-[13px] font-black whitespace-nowrap">衣櫃</span>
         </button>
-        <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#EEDAB8] text-[#7A541C] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
-          <img src="./assets/images/icon_cot_dict.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
-          <span class="text-[10.5px] font-black whitespace-nowrap">小字典</span>
+        <button id="btn-cottage-zh-helper" type="button" class="sanrio-btn py-1.5 px-0.5 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#E6CA9B] text-[#5C3A0F] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <img src="./assets/images/icon_cot_dict.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+          <span class="text-xs sm:text-[13px] font-black whitespace-nowrap">小字典</span>
         </button>
-        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn py-1.5 px-1 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#E6CEB5] text-[#6E4521] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
-          <img src="./assets/images/icon_cot_library.webp" alt="" class="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" />
-          <span class="text-[10.5px] font-black whitespace-nowrap">圖書館</span>
+        <button id="btn-cottage-tw-food" type="button" class="sanrio-btn py-1.5 px-0.5 rounded-2xl bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#DFBE9C] text-[#543214] flex flex-col items-center justify-center gap-0.5 leading-tight shadow-2xs">
+          <img src="./assets/images/icon_cot_library.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+          <span class="text-xs sm:text-[13px] font-black whitespace-nowrap">圖書館</span>
         </button>
       </div>
 
@@ -5498,15 +5498,16 @@ function openShopAndCottageModal() {
       const isFull = st.freeUsed && (st.paidCount || 0) >= 3;
       _snackArmed = false;
       if (_snackConfirmTimer) { clearTimeout(_snackConfirmTimer); _snackConfirmTimer = null; }
+      const pudImg = `<img src="./assets/images/icon_cot_pudding.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />`;
       if (!st.freeUsed) {
-        quickSnackBtn.textContent = "🍮 免費布丁";
-        quickSnackBtn.className = "sanrio-btn px-2.5 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm";
+        quickSnackBtn.innerHTML = `${pudImg}<span class="text-xs sm:text-[13px] font-black whitespace-nowrap">免費布丁</span>`;
+        quickSnackBtn.className = "sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight bg-gradient-to-b from-[#FFF3E6] to-[#FDE8EF] border-2 border-[#E99CB3] text-[#781E3E] shadow-xs";
       } else if (isFull) {
-        quickSnackBtn.textContent = "🍮 吃飽囉";
-        quickSnackBtn.className = "px-2.5 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-stone-400 text-[11px] font-black whitespace-nowrap shrink-0";
+        quickSnackBtn.innerHTML = `${pudImg}<span class="text-xs sm:text-[13px] font-black whitespace-nowrap">吃飽囉</span>`;
+        quickSnackBtn.className = "sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight bg-stone-100/90 border border-stone-200 text-stone-400";
       } else {
-        quickSnackBtn.textContent = `🍮 餵點心 (${3 - (st.paidCount || 0)})`;
-        quickSnackBtn.className = "sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0";
+        quickSnackBtn.innerHTML = `${pudImg}<span class="text-xs sm:text-[13px] font-black whitespace-nowrap">點心(${3 - (st.paidCount || 0)})</span>`;
+        quickSnackBtn.className = "sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] text-[#66263A]";
       }
     };
     quickSnackBtn.addEventListener("click", () => {
@@ -5522,8 +5523,8 @@ function openShopAndCottageModal() {
       if (!isFree && !_snackArmed) {
         SFX.click();
         _snackArmed = true;
-        quickSnackBtn.textContent = "🍮 確定餵食？(-80⭐)";
-        quickSnackBtn.className = "sanrio-btn px-2.5 py-1.5 rounded-full bg-rose-500 text-white text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm";
+        quickSnackBtn.innerHTML = `<img src="./assets/images/icon_cot_pudding.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" /><span class="text-[11px] font-black whitespace-nowrap">-80⭐確定</span>`;
+        quickSnackBtn.className = "sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight bg-[#FCE1EB] border-2 border-[#DF7B9E] text-[#7D1E42] shadow-xs";
         if (_snackConfirmTimer) clearTimeout(_snackConfirmTimer);
         _snackConfirmTimer = setTimeout(() => refreshSnackBtnUI(), 3000);
         return;
