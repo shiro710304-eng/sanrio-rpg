@@ -5231,7 +5231,7 @@ function openTitleAndFrameStudio(tab = "title") {
         const owned = state.ownedTitlePre.includes(p.id);
         const active = !state.useCustomTitle && curPre === p.id;
         const lockSub = p.towerOnly ? "🔒 登頂50層" : `⭐ ${p.price}`;
-        return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-500 text-white border-pink-600" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${p.text}${!owned ? `<div class="text-[10px] ${p.towerOnly ? "text-indigo-700" : "text-amber-700"} mt-0.5">${lockSub}</div>` : ""}</button>`;
+        return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-100 text-pink-900 border-pink-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${p.text}${!owned ? `<div class="text-[10px] ${p.towerOnly ? "text-indigo-700" : "text-amber-700"} mt-0.5">${lockSub}</div>` : ""}</button>`;
       }).join("")}
     </div>`;
 
@@ -5240,7 +5240,7 @@ function openTitleAndFrameStudio(tab = "title") {
       ${TITLE_SUFFIXES.map(s => {
         const owned = state.ownedTitleSuf.includes(s.id);
         const active = !state.useCustomTitle && curSuf === s.id;
-        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-500 text-white border-indigo-600" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${s.text}${!owned ? `<div class="text-[10px] text-amber-700 mt-0.5">⭐ ${s.price}</div>` : ""}</button>`;
+        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${s.text}${!owned ? `<div class="text-[10px] text-amber-700 mt-0.5">⭐ ${s.price}</div>` : ""}</button>`;
       }).join("")}
     </div>`;
 
@@ -5252,7 +5252,7 @@ function openTitleAndFrameStudio(tab = "title") {
       <div class="text-3xl">✏️✨</div>
       <div class="text-sm font-black text-pink-900">解鎖專屬自訂稱號</div>
       <p class="text-xs font-bold text-stone-600 leading-relaxed">輸入 1～12 字專屬詞句＋自由挑選 16 款三麗鷗可愛圖示！解鎖贈送首次免費命名，之後每次改字酌收 ⭐ 100（切換圖示或切回拼裝稱號完全免費）。</p>
-      <button id="btn-unlock-custom-title" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs sm:text-sm font-black shadow">✨ 立即解鎖（⭐ 1,000）</button>
+      <button id="btn-unlock-custom-title" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-900 text-xs sm:text-sm font-black shadow-2xs">✨ 立即解鎖（⭐ 1,000）</button>
     </div>
   ` : `
     <div class="p-3 rounded-2xl bg-pink-50/60 border-2 border-pink-200 space-y-2.5">
@@ -5268,10 +5268,10 @@ function openTitleAndFrameStudio(tab = "title") {
       <div class="space-y-1.5 pt-1">
         <input id="inp-custom-title" type="text" maxlength="12" value="${escapeHtmlSafe(curCustomText)}" placeholder="輸入 1～12 字專屬稱號（例：六年級布丁王）" class="w-full px-3 py-2 rounded-xl border-2 border-pink-300 bg-white text-xs sm:text-sm font-black text-stone-800" />
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="btn-save-custom-title" class="sanrio-btn py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black shadow-sm">
+          <button id="btn-save-custom-title" class="sanrio-btn py-2 rounded-xl bg-gradient-to-r from-pink-100 to-rose-100 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs">
             ${isFirstNameFree ? "✨ 免費命名套用" : "✏️ 改名套用 (⭐100)"}
           </button>
-          <button id="btn-toggle-use-custom" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${state.useCustomTitle ? "bg-white border-pink-300 text-pink-700" : (curCustomText ? "bg-emerald-500 border-emerald-600 text-white" : "bg-stone-100 border-stone-200 text-stone-400")}" ${(!state.useCustomTitle && !curCustomText) ? "disabled" : ""}>
+          <button id="btn-toggle-use-custom" class="sanrio-btn py-2 rounded-xl text-xs font-black border-2 ${state.useCustomTitle ? "bg-white border-pink-300 text-pink-700" : (curCustomText ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-stone-100 border-stone-200 text-stone-400")}" ${(!state.useCustomTitle && !curCustomText) ? "disabled" : ""}>
             ${state.useCustomTitle ? "↩️ 改用拼裝稱號" : "✓ 套用目前自訂"}
           </button>
         </div>
@@ -5307,7 +5307,7 @@ function openTitleAndFrameStudio(tab = "title") {
                 <div class="text-[11px] font-bold text-stone-600 leading-snug">${f.desc}</div>
               </div>
             </div>
-            <button data-pick-frame="${f.id}" class="pick-frame-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 ${active ? "bg-pink-500 text-white" : (owned ? "bg-indigo-100 text-indigo-800" : "bg-amber-400 text-amber-950")}">${active ? "✓ 配戴中" : (owned ? "配戴" : `⭐ ${f.price.toLocaleString()}`)}</button>
+            <button data-pick-frame="${f.id}" class="pick-frame-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 ${active ? "bg-pink-100 border border-pink-300 text-pink-900" : (owned ? "bg-indigo-100 border border-indigo-300 text-indigo-900" : "bg-amber-100 border border-amber-300 text-amber-950")}">${active ? "✓ 配戴中" : (owned ? "配戴" : `⭐ ${f.price.toLocaleString()}`)}</button>
           </div>
         `;
       }).join("")}
@@ -5325,7 +5325,7 @@ function openTitleAndFrameStudio(tab = "title") {
       </div>
       <div class="text-sm font-black text-pink-900">🎨 開啟「專屬頭像工坊」</div>
       <p class="text-xs font-bold text-stone-600 leading-relaxed">一次開通即可免費自由切換 <b>14 款可愛符號頭像</b>，還能收藏 <b>狗狗經典圓形頭像</b>（每款 ⭐ 200）！</p>
-      <button id="btn-unlock-avatar-studio" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 text-white text-xs sm:text-sm font-black shadow">✨ 開啟頭像工坊（⭐ ${AVATAR_STUDIO_PRICE}）</button>
+      <button id="btn-unlock-avatar-studio" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-900 text-xs sm:text-sm font-black shadow-2xs">✨ 開啟頭像工坊（⭐ ${AVATAR_STUDIO_PRICE}）</button>
     </div>
   ` : `
     <div class="space-y-3">
@@ -5334,7 +5334,7 @@ function openTitleAndFrameStudio(tab = "title") {
         <div class="grid grid-cols-7 gap-1.5">
           ${AVATAR_EMOJI_ICONS.map(em => {
             const active = curAvId === em.id;
-            return `<button data-pick-avatar="${em.id}" title="${em.name}" class="pick-avatar-btn h-10 rounded-full border-2 text-lg flex items-center justify-center transition-transform ${active ? "bg-pink-500 border-pink-600 shadow scale-105" : "bg-white border-pink-200 hover:bg-pink-100"}">${em.icon}</button>`;
+            return `<button data-pick-avatar="${em.id}" title="${em.name}" class="pick-avatar-btn h-10 rounded-full border-2 text-lg flex items-center justify-center transition-transform ${active ? "bg-pink-100 border-pink-400 shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}">${em.icon}</button>`;
           }).join("")}
         </div>
       </div>
@@ -5355,7 +5355,7 @@ function openTitleAndFrameStudio(tab = "title") {
                     <div class="text-[11px] font-bold text-stone-500 leading-snug">${d.desc}</div>
                   </div>
                 </div>
-                <button data-pick-dog-avatar="${d.id}" class="pick-dog-avatar-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 ${active ? "bg-pink-500 text-white" : (owned ? "bg-sky-100 text-sky-900" : "bg-amber-400 text-amber-950")}">${active ? "✓ 使用中" : (owned ? "換上" : `⭐ ${d.price}`)}</button>
+                <button data-pick-dog-avatar="${d.id}" class="pick-dog-avatar-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 ${active ? "bg-pink-100 border border-pink-300 text-pink-900" : (owned ? "bg-sky-100 border border-sky-300 text-sky-900" : "bg-amber-100 border border-amber-300 text-amber-950")}">${active ? "✓ 使用中" : (owned ? "換上" : `⭐ ${d.price}`)}</button>
               </div>`;
           }).join("")}
         </div>
@@ -5374,9 +5374,9 @@ function openTitleAndFrameStudio(tab = "title") {
         </div>
       </div>
       <div class="grid grid-cols-3 gap-1">
-        <button id="tfs-tab-title" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "title" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-stone-200"}">🧩 稱號</button>
-        <button id="tfs-tab-avatar" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "avatar" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-stone-200"}">🎨 頭像圖樣</button>
-        <button id="tfs-tab-frame" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "frame" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">✨ 發光框</button>
+        <button id="tfs-tab-title" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "title" ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">🧩 稱號</button>
+        <button id="tfs-tab-avatar" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "avatar" ? "bg-amber-100 text-amber-950 border-amber-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">🎨 頭像圖樣</button>
+        <button id="tfs-tab-frame" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "frame" ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">✨ 發光框</button>
       </div>
       <div id="tfs-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
       ${tab === "title" ? titleBody : (tab === "avatar" ? avatarBody : frameBody)}
@@ -5562,14 +5562,14 @@ function bindCottageRoomAndExtrasEvents() {
       } else {
         showModal(`🏡 擴建「${def.icon} ${def.name}」`, `
           <div class="text-center space-y-3 py-2">
-            <div class="text-5xl">${def.icon}</div>
+            ${def.img ? `<img src="${def.img}" alt="${def.name}" class="w-24 h-24 mx-auto object-contain drop-shadow-xs" />` : `<div class="text-5xl">${def.icon}</div>`}
             <div class="text-base font-black text-pink-800">${def.name}</div>
             <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed">${def.desc}</p>
             <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">擴建費用：⭐ ${def.price.toLocaleString()}（目前擁有 ⭐ ${(state.stars || 0).toLocaleString()}）</div>
             <div id="rm-buy-err" class="hidden text-xs font-black text-rose-600"></div>
             <div class="grid grid-cols-2 gap-2">
               <button id="rm-cancel" class="sanrio-btn py-2.5 rounded-xl bg-stone-200 text-stone-700 font-black text-xs">先等等</button>
-              <button id="rm-confirm" class="sanrio-btn py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 text-white font-black text-xs">✨ 立刻擴建！</button>
+              <button id="rm-confirm" class="sanrio-btn py-2.5 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 hover:from-amber-200 hover:to-pink-200 border-2 border-pink-300 text-pink-900 font-black text-xs shadow-2xs">✨ 立刻擴建！</button>
             </div>
           </div>
         `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
@@ -5829,7 +5829,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.28.2";
+const APP_VERSION = "v6.29.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

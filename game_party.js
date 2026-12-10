@@ -406,12 +406,12 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
 
   const tabHeader = `
     <div class="grid grid-cols-2 gap-2 pb-2 border-b border-teal-100">
-      <button id="tab-coop-local" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'local' ? 'bg-teal-500 text-white border-teal-600 shadow' : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-50'}">📱 同機雙人（5玩法）</button>
-      <button id="tab-coop-online" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'online' ? 'bg-indigo-500 text-white border-indigo-600 shadow' : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'}">🌐 連線對戰（8玩法）</button>
+      <button id="tab-coop-local" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'local' ? 'bg-teal-100 text-teal-900 border-teal-300 shadow-2xs' : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-50'}">📱 同機雙人（5玩法）</button>
+      <button id="tab-coop-online" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'online' ? 'bg-indigo-100 text-indigo-900 border-indigo-300 shadow-2xs' : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'}">🌐 連線對戰（8玩法）</button>
     </div>
     <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-900">
       <span class="truncate">🎁 今日雙人滿星額度（同機＋連線共用）</span>
-      <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full ${quotaLeft > 0 ? 'bg-amber-400 text-white' : 'bg-stone-300 text-stone-700'}">剩 ${quotaLeft} / ${COOP_DAILY_REWARD_CAP} 場</span>
+      <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full ${quotaLeft > 0 ? 'bg-amber-100 border border-amber-300 text-amber-950' : 'bg-stone-200 text-stone-600'}">剩 ${quotaLeft} / ${COOP_DAILY_REWARD_CAP} 場</span>
     </div>`;
 
   if (activeTab === "local") {
@@ -421,7 +421,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
         <div class="p-3 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-black text-teal-900 mr-1">📚 出題科目：</span>
-            ${subjs.map(s => `<button data-cp-subj="${s}" class="cp-subj-btn px-2.5 py-1 rounded-full border font-black text-[11px] ${prefs.subject === s ? 'bg-teal-500 text-white border-teal-600' : 'bg-white text-teal-800 border-teal-200'}">${s}</button>`).join("")}
+            ${subjs.map(s => `<button data-cp-subj="${s}" class="cp-subj-btn px-2.5 py-1 rounded-full border font-black text-[11px] ${prefs.subject === s ? 'bg-teal-100 text-teal-900 border-teal-300 shadow-2xs' : 'bg-white text-teal-800 border-teal-200'}">${s}</button>`).join("")}
           </div>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center gap-1 bg-white rounded-xl border border-amber-200 px-2 py-1.5 min-w-0">
@@ -440,10 +440,10 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
             </label>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="cp-toggle-handicap" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.handicap ? 'bg-amber-400 text-amber-950 border-amber-500' : 'bg-white text-stone-600 border-stone-200'}">
+            <button id="cp-toggle-handicap" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.handicap ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-stone-600 border-stone-200'}">
               ${prefs.handicap ? '🐣 親子讓分 ON（P2慢1.5秒）' : '🐣 親子讓分 OFF（公平同時）'}
             </button>
-            <button id="cp-toggle-face" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.faceToFace ? 'bg-pink-500 text-white border-pink-600' : 'bg-white text-stone-600 border-stone-200'}">
+            <button id="cp-toggle-face" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.faceToFace ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-stone-600 border-stone-200'}">
               ${prefs.faceToFace ? '🔄 面對面 180° 上下分割' : '👫 並肩左右同向遊玩'}
             </button>
           </div>
@@ -451,43 +451,43 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div data-local-mode="tug" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-1.5 cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-500 text-white">熱血拔河特效！</span></div>
+            <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-900">熱血拔河特效！</span></div>
             <div class="text-sm font-black text-pink-900">面對面拔河大作戰</div>
             <p class="text-[11px] text-stone-600 leading-snug">麻花繩索＋賽末點緊張抖動！2連擊雙倍拉扯、答錯階梯冰凍。${prefs.tugBo3 ? '🏆 3戰2勝總獎勵 +50⭐' : '獎勵 +30⭐（勝+10⭐）'}</p>
             <div class="flex items-center gap-1.5 pt-0.5">
-              <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${!prefs.tugBo3 ? 'bg-pink-500 text-white border-pink-600 shadow-xs' : 'bg-white text-pink-700 border-pink-200'}">⚡ 1場決勝（6格）</button>
-              <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.tugBo3 ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : 'bg-white text-amber-800 border-amber-200'}">🏆 3戰2勝（5格）</button>
+              <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${!prefs.tugBo3 ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-pink-700 border-pink-200'}">⚡ 1場決勝（6格）</button>
+              <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.tugBo3 ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-amber-800 border-amber-200'}">🏆 3戰2勝（5格）</button>
             </div>
           </div>
 
           <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left space-y-1">
-            <div class="flex items-center justify-between"><span class="text-xl">🏁</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white">⚠️ 聽牌警戒！</span></div>
+            <div class="flex items-center justify-between"><span class="text-xl">🏁</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900">⚠️ 聽牌警戒！</span></div>
             <div class="text-sm font-black text-emerald-900">3×3 策略奪地戰</div>
             <p class="text-[11px] text-stone-600 leading-snug">連成一條線就贏！新增聽牌閃光警戒與蓋章動畫，每人 2 張搶地券挑戰英雄題！+40⭐</p>
           </button>
 
           <div data-local-mode="bomb" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-1.5 cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xl">💣</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">📣 隊友加油+1秒</span></div>
+            <div class="flex items-center justify-between"><span class="text-xl">💣</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-900">📣 隊友加油+1秒</span></div>
             <div class="text-sm font-black text-orange-900">星光接力傳炸彈</div>
             <p class="text-[11px] text-stone-600 leading-snug">心跳加速引信＋隊友加油按鈕！答對傳給對方合力拆彈！獎勵 +30⭐ / +45 EXP</p>
             <div class="flex items-center gap-1.5 pt-0.5">
-              <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 12 ? 'bg-orange-500 text-white border-orange-600 shadow-xs' : 'bg-white text-orange-800 border-orange-200'}">🌱 輕鬆 12 次</button>
-              <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 18 ? 'bg-rose-500 text-white border-rose-600 shadow-xs' : 'bg-white text-rose-700 border-rose-200'}">🔥 極限 18 次</button>
+              <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 12 ? 'bg-orange-100 text-orange-900 border-orange-300 shadow-2xs' : 'bg-white text-orange-800 border-orange-200'}">🌱 輕鬆 12 次</button>
+              <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 18 ? 'bg-rose-100 text-rose-900 border-rose-300 shadow-2xs' : 'bg-white text-rose-700 border-rose-200'}">🔥 極限 18 次</button>
             </div>
           </div>
 
           <button data-local-mode="boss" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 text-left space-y-1">
-            <div class="flex items-center justify-between"><span class="text-xl">🤝</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-600 text-white">1,800 HP 爆擊！</span></div>
+            <div class="flex items-center justify-between"><span class="text-xl">🤝</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900">1,800 HP 爆擊！</span></div>
             <div class="text-sm font-black text-purple-900">協力打大魔王（爽感強化）</div>
             <p class="text-[11px] text-stone-600 leading-snug">高倍率傷害 -200、4連擊「🌟雙人合體大招 -450」＋半血水晶護盾聯手破盾！+40⭐</p>
           </button>
 
           <button data-local-mode="vs" class="cp-local-btn sanrio-btn sm:col-span-2 p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-indigo-50 text-left flex items-center justify-between gap-2">
             <div class="space-y-0.5">
-              <div class="text-sm font-black text-sky-900">⚡ 60 秒雙人搶答賽（最後 15 秒 🔥 2× 雙倍逆轉！）</div>
+              <div class="text-sm font-black text-sky-900">⚡ 60 秒雙人搶答賽（最後 15 秒 🔥 雙倍逆轉！）</div>
               <p class="text-[11px] text-stone-600">雙邊同時開放搶答，尾盤 15 秒每題 2 分！連擊火焰加持！獎勵 +30⭐（勝+10⭐）</p>
             </div>
-            <span class="shrink-0 text-xs font-black px-3 py-1.5 rounded-xl bg-sky-500 text-white">開戰 ➜</span>
+            <span class="shrink-0 text-xs font-black px-3 py-1.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900">開戰 ➜</span>
           </button>
         </div>
       </div>
@@ -819,7 +819,7 @@ function updateSplitTimersDOM() {
   [1, 2].forEach(p => {
     const el = document.getElementById(`split-timer-p${p}`);
     if (el) {
-      el.textContent = isRush ? `🔥 2×｜${coop.timeLeft}` : `⏱️ ${coop.timeLeft}`;
+      el.textContent = isRush ? `🔥 雙倍｜${coop.timeLeft}` : `⏱️ ${coop.timeLeft}`;
       el.className = `px-3 py-0.5 rounded-full font-black text-base shadow-sm transition-all ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}`;
     }
     const bar = document.getElementById(`split-tbar-p${p}`);
@@ -840,14 +840,14 @@ function updateSideBySideVsTimerBar() {
   const urgent = coop.timeLeft <= 10;
   const pct = Math.max(0, Math.round((coop.timeLeft / 60) * 100));
   const tb = document.getElementById("coop-timer-box");
-  if (tb) tb.textContent = isRush ? `🔥2× ${coop.timeLeft}s` : `⏱️ ${coop.timeLeft}s`;
+  if (tb) tb.textContent = isRush ? `🔥雙倍 ${coop.timeLeft}s` : `⏱️ ${coop.timeLeft}s`;
   const dyn = document.getElementById("coop-dynamic-arena");
   if (dyn) {
     dyn.innerHTML = `
       <div class="p-2.5 rounded-2xl border-2 ${isRush ? 'bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-rose-400 fever-rainbow-ring' : 'bg-amber-50 border-amber-300'} space-y-1.5">
         <div class="flex items-center justify-between text-sm font-black">
           <span class="text-amber-900">${coop.p1Icon || "🍮"} ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分${coop.p1Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p1Streak}連</span>` : ''}</span>
-          <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-600 text-white text-lg animate-pulse' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white text-base' : 'bg-pink-500 text-white text-base')}">${isRush ? '🔥 2× ' : '⏱️ '}${coop.timeLeft} 秒</span>
+          <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-600 text-white text-lg animate-pulse' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white text-base' : 'bg-pink-500 text-white text-base')}">${isRush ? '🔥 雙倍 ' : '⏱️ '}${coop.timeLeft} 秒</span>
           <span class="text-sky-900">${coop.p2Icon || "🐾"} ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分${coop.p2Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p2Streak}連</span>` : ''}</span>
         </div>
         <div class="h-2.5 rounded-full bg-white overflow-hidden border border-pink-200"><div class="h-full ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-pink-400 to-amber-400'} transition-all" style="width:${pct}%"></div></div>
@@ -946,7 +946,7 @@ function renderFaceToFaceSplit(feedbackMsg = "") {
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-1.5 text-xs font-black">
           <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}分${myScore > oppScore ? ' 👑' : ''}${myStreak >= 3 ? ` 🔥${myStreak}` : ''}</span>
-          <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (coop.timeLeft <= 15 ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}">${coop.timeLeft <= 15 ? '🔥 2×｜' : '⏱️ '}${coop.timeLeft}</span>
+          <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (coop.timeLeft <= 15 ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}">${coop.timeLeft <= 15 ? '🔥 雙倍｜' : '⏱️ '}${coop.timeLeft}</span>
           <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}分${oppScore > myScore ? ' 👑' : ''}</span>
         </div>
         <div class="h-1.5 rounded-full bg-white/80 overflow-hidden"><div id="split-tbar-p${player}" class="h-full ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-pink-500'} transition-all duration-500" style="width:${pct}%"></div></div>

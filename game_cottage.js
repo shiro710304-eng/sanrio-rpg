@@ -496,8 +496,8 @@ function openCollectionModal() {
       <div class="flex flex-wrap items-center justify-between gap-1.5">
         <div class="text-xs sm:text-sm font-black text-purple-900">💎 隨身魔導寶物槽（已開 ${maxSlots} / 4 格）</div>
         <div class="flex items-center gap-1.5">
-          <button id="btn-auto-equip-atk" class="sanrio-btn px-2.5 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black">⚔️ 推關火力裝</button>
-          <button id="btn-auto-equip-farm" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black">⭐ 尋寶孵蛋裝</button>
+          <button id="btn-auto-equip-atk" class="sanrio-btn px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-[11px] font-black">⚔️ 推關火力裝</button>
+          <button id="btn-auto-equip-farm" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">⭐ 尋寶孵蛋裝</button>
         </div>
       </div>
       ${lastSlotMsg ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-black text-rose-700 text-center">${lastSlotMsg}</div>` : ""}
@@ -510,8 +510,8 @@ function openCollectionModal() {
     ${subjMilestoneBar}
     <div class="space-y-2">
       <div class="grid grid-cols-2 gap-1.5">
-        <button id="btn-dex-mode-equip" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="equip" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-purple-200"}">⚡ 只看可裝備 (${equipableCnt})</button>
-        <button id="btn-dex-mode-all" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="all" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">📚 全部圖鑑 (${(state.treasures||[]).length}/${TREASURES.length})</button>
+        <button id="btn-dex-mode-equip" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="equip" ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-600 border-purple-200"}">⚡ 只看可裝備 (${equipableCnt})</button>
+        <button id="btn-dex-mode-all" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="all" ? "bg-amber-100 text-amber-950 border-amber-300 shadow-2xs" : "bg-white text-stone-600 border-amber-200"}">📚 全部圖鑑 (${(state.treasures||[]).length}/${TREASURES.length})</button>
       </div>
       <div class="flex flex-wrap gap-1">${filterBtns}</div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${treasureHtml}</div>
@@ -645,7 +645,7 @@ function openAchievementsModal() {
   const catBtns = cats.map(c => {
     const list = c === "全部" ? ACHIEVEMENTS : ACHIEVEMENTS.filter(a => a.cat === c);
     const doneN = list.filter(a => (state.achievements || []).includes(a.id)).length;
-    return `<button data-ach-cat="${c}" class="ach-cat-btn px-2.5 py-1 rounded-full text-xs font-black border ${achCatFilter === c ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-700 border-emerald-200 hover:bg-emerald-50"}">${c} ${doneN}/${list.length}</button>`;
+    return `<button data-ach-cat="${c}" class="ach-cat-btn px-2.5 py-1 rounded-full text-xs font-black border ${achCatFilter === c ? "bg-emerald-100 text-emerald-900 border-emerald-300 shadow-2xs" : "bg-white text-stone-700 border-emerald-200 hover:bg-emerald-50"}">${c} ${doneN}/${list.length}</button>`;
   }).join("");
 
   const listHtml = sorted.map(a => {
@@ -654,9 +654,9 @@ function openAchievementsModal() {
     const ts = tierStyle[a.tier] || tierStyle.bronze;
     let actionHtml = `<span class="text-xs font-black px-2.5 py-1 rounded-full bg-stone-200 text-stone-500 shrink-0">🔒 +${a.reward}⭐</span>`;
     if (unlocked && !isClaimed) {
-      actionHtml = `<button data-claim-ach="${a.id}" class="ach-claim-btn sanrio-btn px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black shrink-0">🎁 領取 +${a.reward}⭐</button>`;
+      actionHtml = `<button data-claim-ach="${a.id}" class="ach-claim-btn sanrio-btn px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-black shrink-0">🎁 領取 +${a.reward}⭐</button>`;
     } else if (unlocked && isClaimed) {
-      actionHtml = `<span class="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-500 text-white shrink-0">✅ 已領取</span>`;
+      actionHtml = `<span class="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 shrink-0">✅ 已領取</span>`;
     }
     return `
       <div class="p-3 rounded-2xl border-2 ${unlocked ? (isClaimed ? "bg-emerald-50/70 border-emerald-300" : "bg-amber-50 border-amber-400") : "bg-stone-50 border-stone-200 opacity-70"} flex items-center justify-between gap-2.5">
@@ -683,7 +683,7 @@ function openAchievementsModal() {
           🎯 共 ${ACHIEVEMENTS.length} 項成就（總獎金 ${ACHIEVEMENTS.reduce((s, a) => s + a.reward, 0).toLocaleString()} ⭐）｜待領取：${unclaimed.length} 項
         </div>
         ${unclaimed.length > 0 ? `
-          <button id="btn-claim-all-ach" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black">
+          <button id="btn-claim-all-ach" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-black">
             🎁 一鍵領取全部 (+${unclaimedTotal} ⭐)
           </button>
         ` : ""}
@@ -788,8 +788,8 @@ function openStarHubModal() {
   const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
   const { rewards, vouchers } = ensureParentVouchers();
 
-  const tabBtn = (id, label) => `
-    <button data-hub-tab="${id}" class="hub-tab-btn sanrio-btn flex-1 py-2 px-3 rounded-2xl border-2 text-xs sm:text-sm font-black ${starHubTab === id ? "bg-amber-400 border-amber-500 text-amber-950" : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}">${label}</button>
+  const tabBtn = (id, label, iconImg = "") => `
+    <button data-hub-tab="${id}" class="hub-tab-btn sanrio-btn flex-1 py-2 px-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${starHubTab === id ? "bg-amber-100 border-amber-300 text-amber-950 shadow-2xs" : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}">${iconImg ? `<img src="${iconImg}" alt="" class="w-5 h-5 object-contain shrink-0" />` : ""}<span class="truncate">${label}</span></button>
   `;
 
   let contentHtml = "";
@@ -800,7 +800,7 @@ function openStarHubModal() {
     const unownedSubjCR = gachaPoolSubj.filter(t => !(state.treasures || []).includes(t.id));
     const allCRFull = gachaPoolOwned.length >= gachaPoolAll.length;
     const subjBtns = ["全部", "國語", "數學", "自然", "社會", "英文"].map(s => `
-      <button data-gacha-subj="${s}" class="gacha-subj-btn px-2.5 py-1 rounded-full text-xs font-black border ${gachaSubjectFilter === s ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-700 border-purple-200 hover:bg-purple-50"}">${s}</button>
+      <button data-gacha-subj="${s}" class="gacha-subj-btn px-2.5 py-1 rounded-full text-xs font-black border ${gachaSubjectFilter === s ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-700 border-purple-200 hover:bg-purple-50"}">${s}</button>
     `).join("");
 
     contentHtml = `
@@ -892,7 +892,7 @@ function openStarHubModal() {
           </div>
         </div>` : `
         <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
-          <div class="text-3xl">🎨🖼️✨</div>
+          <img src="./assets/images/art_gacha_machine.webp" alt="夢幻插畫扭蛋機" class="w-36 h-36 sm:w-44 sm:h-44 mx-auto object-contain" style="filter:drop-shadow(0 3px 6px rgba(95,60,85,0.14));" />
           <div class="text-base font-black text-pink-900">夢幻插畫扭蛋機（已收集 ${ownedArts.length} / ${ART_CARDS.length} 張）</div>
           <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 星光友誼。</p>
           ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
@@ -996,31 +996,31 @@ function openStarHubModal() {
 
     const trainItems = [
       {
-        key: "purifyLv", icon: "🧠", badge: "🌱 優先推薦・達標免費", isStudy: true,
+        key: "purifyLv", icon: "🧠", img: "./assets/images/icons/icon_train_review.webp", badge: "🌱 優先推薦・達標免費", isStudy: true,
         name: "重溫克星特訓", lv: tr.purifyLv || 0, costs: studyCosts,
         curPts: purifyPts, thresholds: purifyThresholds,
         ptsDesc: "淨化錯題 +1、全對通關 +2",
         desc: "每級讓重溫道場獎勵 +10%（滿級+50%）；Lv.3 起每次重溫額外送 +1 孵蛋！"
       },
       {
-        key: "hintLv", icon: "💡", badge: "🌱 優先推薦・達標免費", isStudy: true,
+        key: "hintLv", icon: "💡", img: "./assets/images/icons/icon_train_hint.webp", badge: "🌱 優先推薦・達標免費", isStudy: true,
         name: "速學提示特訓", lv: tr.hintLv || 0, costs: studyCosts,
         curPts: hintPts, thresholds: hintThresholds,
         ptsDesc: "看提示思考後答對 +1（每場最多 +2）",
         desc: "Lv.1/3/5 各增加 +1 次免費提示；Lv.2 起看提示思考答對額外 +1⭐！"
       },
       {
-        key: "ultLv", icon: "🌟", isStudy: false,
+        key: "ultLv", icon: "🌟", img: "./assets/images/icons/icon_train_combo.webp", isStudy: false,
         name: hasCinnTr ? "三星合體技特訓" : "雙星合體技特訓", lv: tr.ultLv || 0, costs: combatCosts,
         desc: "每級讓合體大招額外 +12 傷害！Lv.5 發動大招時額外加碼 +5⭐！"
       },
       {
-        key: "atkLv", icon: "⚔️", isStudy: false,
+        key: "atkLv", icon: "⚔️", img: "./assets/images/icons/icon_train_attack.webp", isStudy: false,
         name: "智慧攻擊特訓", lv: tr.atkLv || 0, costs: combatCosts,
         desc: "每級讓全科答對基礎攻擊力額外 +3（滿級 +15 攻擊）！"
       },
       {
-        key: "shieldLv", icon: "💖", isStudy: false,
+        key: "shieldLv", icon: "💖", img: "./assets/images/icons/icon_train_shield.webp", isStudy: false,
         name: "愛心護盾特訓", lv: tr.shieldLv || 0, costs: combatCosts,
         desc: "Lv.1–3 各 +1 次回護盾；Lv.4 開局護盾上限 +1；Lv.5 每場首錯免扣護盾！"
       }
@@ -1037,9 +1037,9 @@ function openStarHubModal() {
         <div class="p-3 rounded-2xl border-2 ${canFree ? "border-emerald-400 bg-emerald-50/80 shadow-sm" : (it.isStudy ? "border-teal-200 bg-teal-50/40" : "border-indigo-200 bg-indigo-50/40")} space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5 min-w-0">
-              <span class="text-2xl shrink-0">${it.icon}</span>
+              ${it.img ? `<img src="${it.img}" alt="${it.name}" class="w-10 h-10 object-contain shrink-0 drop-shadow-xs" />` : `<span class="text-2xl shrink-0">${it.icon}</span>`}
               <div class="min-w-0">
-                ${it.badge ? `<span class="inline-block mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-black ${canFree ? "bg-emerald-500 text-white" : "bg-teal-100 text-teal-800"}">${canFree ? "🎁 已達標！立即 0⭐ 免費升級！" : it.badge}</span>` : ""}
+                ${it.badge ? `<span class="inline-block mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-black border ${canFree ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-teal-100 border-teal-200 text-teal-800"}">${canFree ? "🎁 已達標！立即 0⭐ 免費升級！" : it.badge}</span>` : ""}
                 <div class="text-sm font-black text-stone-800">${it.name} <span class="text-xs text-indigo-700">Lv.${it.lv} / 5</span></div>
                 <div class="text-xs text-stone-600 leading-snug">${it.desc}</div>
               </div>
@@ -1060,10 +1060,10 @@ function openStarHubModal() {
           ${isMax
             ? `<div class="flex justify-end"><span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-500 text-xs font-black">👑 已修練滿級</span></div>`
             : (canFree
-                ? `<button data-train-free="${it.key}" class="train-free-btn sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-black shadow">🎁 達標免費升級（0 ⭐）</button>`
+                ? `<button data-train-free="${it.key}" class="train-free-btn sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 border-2 border-emerald-300 text-emerald-900 text-xs font-black shadow-2xs">🎁 達標免費升級（0 ⭐）</button>`
                 : `<div class="grid grid-cols-2 gap-1.5">
-                     <button data-train-exam="${it.key}" data-exam-cost="${examCost}" data-train-name="${it.name}" class="train-exam-btn sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-black shadow-xs whitespace-nowrap">🔥 考3題 8折 (${examCost}⭐)</button>
-                     <button data-train-key="${it.key}" data-full-cost="${cost}" class="train-up-btn sanrio-btn py-2 px-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black whitespace-nowrap">⚡ ${cost}⭐ 直升</button>
+                     <button data-train-exam="${it.key}" data-exam-cost="${examCost}" data-train-name="${it.name}" class="train-exam-btn sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 text-xs font-black shadow-2xs whitespace-nowrap">🔥 考3題 8折 (${examCost}⭐)</button>
+                     <button data-train-key="${it.key}" data-full-cost="${cost}" class="train-up-btn sanrio-btn py-2 px-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 text-indigo-900 text-xs font-black shadow-2xs whitespace-nowrap">⚡ ${cost}⭐ 直升</button>
                    </div>`
               )
           }
@@ -1077,17 +1077,17 @@ function openStarHubModal() {
     ${getHomeHubBar("hub")}
     <div class="space-y-3.5 mt-2">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-        ${tabBtn("gacha", "🎁 寶物扭蛋")}
-        ${tabBtn("art", "🎨 插畫扭蛋＆相簿")}
-        ${tabBtn("voucher", "🎟️ 親子兌換券")}
+        ${tabBtn("gacha", "寶物扭蛋", "./assets/images/icons/icon_park_gacha.webp")}
+        ${tabBtn("art", "插畫扭蛋＆相簿", "./assets/images/icons/icon_park_art.webp")}
+        ${tabBtn("voucher", "親子兌換券", "./assets/images/icons/icon_park_coupon.webp")}
         ${(() => {
           const pT = [3,10,20,35,55], hT = [2,8,18,32,50];
           const pLv = (tr && tr.purifyLv) || 0, hLv = (tr && tr.hintLv) || 0;
           const pPts = (state.purifyTotalCount || 0) + (state.perfectClearTotal || 0) * 2;
           const hPts = (state.hintCorrectTotal || 0);
           const hasFree = (pLv < 5 && pPts >= pT[pLv]) || (hLv < 5 && hPts >= hT[hLv]);
-          const lbl = (state.cinnamonUnlocked ? "🎓 三星特訓室" : "🎓 雙星特訓室") + (hasFree ? " 🎁" : "");
-          return tabBtn("train", lbl);
+          const lbl = (state.cinnamonUnlocked ? "三星特訓室" : "雙星特訓室") + (hasFree ? " 🎁" : "");
+          return tabBtn("train", lbl, "./assets/images/icons/icon_park_training.webp");
         })()}
       </div>
       ${contentHtml}
@@ -2096,9 +2096,9 @@ function openDailyModal(forcedTab = null) {
         ? `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black whitespace-nowrap shadow animate-pulse">🎁 領取</button>`
         : `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-2 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">前往 ➜</button>`;
       return `
-        <div class="relative p-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-amber-50 border-amber-400 shadow-sm" : "bg-white border-amber-200/80 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
+        <div class="relative pt-4 pb-2.5 pr-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-amber-50 border-amber-400 shadow-sm" : "bg-white border-amber-200/80 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
           <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${t.accent};"></div>
-          <div class="absolute top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-amber-900/40 shadow-xs" style="background:${t.accent};"></div>
+          <div class="absolute top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full border border-amber-900/35 shadow-2xs" style="background:${t.accent};"></div>
           <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-2" style="background:${t.avBg};border-color:${t.accent};">
             <img src="${getAvatarUrl(t.hero)}" class="w-9 h-9 object-contain" alt="委託小夥伴" />
           </div>
@@ -2132,23 +2132,33 @@ function openDailyModal(forcedTab = null) {
       </div>
       <div class="space-y-2">${tasksHtml}</div>`;
   } else {
+    const avP7 = (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) ? ASSETS.avatarPurin : "./assets/avatar_purin.webp";
+    const avPo7 = (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) ? ASSETS.avatarPochacco : "./assets/avatar_pochacco.webp";
+    const avC7 = (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) ? ASSETS.avatarCinnamon : "./assets/avatar_cinnamon.webp";
     const themeStamps = [
-      { icon: "🍮", lbl: "布丁" },
-      { icon: "🐾", lbl: "帕恰" },
-      { icon: state.cinnamonUnlocked ? "☁️" : "⭐", lbl: state.cinnamonUnlocked ? "大耳" : "星星" },
-      { icon: "🎀", lbl: "蝴蝶" },
-      { icon: "💰", lbl: "100⭐" },
-      { icon: "🌈", lbl: "彩虹" },
-      { icon: "🎁", lbl: "大禮包" }
+      { icon: "🍮", img: avP7, round: true, lbl: "布丁" },
+      { icon: "🐾", img: avPo7, round: true, lbl: "帕恰" },
+      { icon: state.cinnamonUnlocked ? "☁️" : "⭐", img: state.cinnamonUnlocked ? avC7 : "./assets/images/icons/icon_mono_sparkle.webp", round: !!state.cinnamonUnlocked, lbl: state.cinnamonUnlocked ? "大耳" : "星星" },
+      { icon: "🎀", img: "", lbl: "蝴蝶" },
+      { icon: "💰", img: "./assets/images/icons/icon_mono_sparkle.webp", lbl: "100⭐" },
+      { icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", lbl: "彩虹" },
+      { icon: "🎁", img: "./assets/images/icons/icon_mono_gift.webp", lbl: "大禮包" }
     ];
     const todayCrown = d.stampedDates.includes(d.date) && d.crownDates.includes(d.date);
     const stampsHtml = themeStamps.map((ts, i) => {
       const filled = i < cyclePos;
       const isCrownDay = filled && i === (cyclePos - 1) && todayCrown;
       const isBonus = (i === 4 || i === 6);
+      const stampVisual = isCrownDay
+        ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="皇冠章" class="w-6 h-6 mx-auto object-contain" />`
+        : (filled
+            ? (ts.img ? `<img src="${ts.img}" alt="${ts.lbl}" class="w-6 h-6 mx-auto ${ts.round ? "rounded-full object-cover border border-white shadow-2xs" : "object-contain"}" />` : ts.icon)
+            : (isBonus
+                ? `<img src="./assets/images/icons/icon_mono_gift.webp" alt="禮物" class="w-5 h-5 mx-auto object-contain opacity-85" />`
+                : `<span class="text-xs font-black text-stone-400">${i + 1}</span>`));
       return `
-        <div class="p-1 rounded-xl border-2 text-center ${isCrownDay ? "bg-gradient-to-b from-yellow-200 to-amber-300 border-amber-500 shadow-sm" : (filled ? "bg-amber-200 border-amber-400" : (isBonus ? "bg-rose-50 border-rose-300" : "bg-stone-50 border-stone-200"))}">
-          <div class="text-base leading-none">${isCrownDay ? "👑" : (filled ? ts.icon : (isBonus ? "🎁" : i + 1))}</div>
+        <div class="p-1 rounded-xl border-2 text-center flex flex-col items-center justify-center min-h-[46px] ${isCrownDay ? "bg-gradient-to-b from-yellow-100 to-amber-200 border-amber-400 shadow-2xs" : (filled ? "bg-amber-100 border-amber-300" : (isBonus ? "bg-rose-50 border-rose-200" : "bg-stone-50 border-stone-200"))}">
+          <div class="h-6 flex items-center justify-center leading-none">${stampVisual}</div>
           <div class="text-[9px] font-black mt-0.5 ${filled || isBonus ? "text-amber-900" : "text-stone-400"}">${ts.lbl}</div>
         </div>`;
     }).join("");
@@ -2218,11 +2228,11 @@ function openDailyModal(forcedTab = null) {
     ${getBookHubBar("daily")}
     <div class="space-y-2.5 mt-2">
       <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-pink-50 border-2 border-pink-200">
-        <button id="dq-tab-today" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 ${curTab === "today" ? "bg-pink-500 text-white shadow-sm" : "bg-white/80 text-pink-800"}">
+        <button id="dq-tab-today" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 border ${curTab === "today" ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white/80 text-pink-800 border-transparent"}">
           <span>📋 今日委託 (${doneCount}/4)</span>
           ${dailyTabBadge > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${dailyTabBadge}</span>` : ""}
         </button>
-        <button id="dq-tab-weekly" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 ${curTab === "weekly" ? "bg-violet-500 text-white shadow-sm" : "bg-white/80 text-violet-900"}">
+        <button id="dq-tab-weekly" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 border ${curTab === "weekly" ? "bg-violet-100 text-violet-900 border-violet-300 shadow-2xs" : "bg-white/80 text-violet-900 border-transparent"}">
           <span>🏆 集點＆每週</span>
           ${claimableWeeklyCnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${claimableWeeklyCnt}</span>` : ""}
         </button>
@@ -2239,7 +2249,7 @@ function openDailyModal(forcedTab = null) {
       <div class="p-2.5 rounded-2xl border-[3px] space-y-2.5 shadow-inner" style="background-color:${boardMeta.corkBg};border-color:${boardMeta.corkBorder};background-image:radial-gradient(${boardMeta.dotCol} 1.5px, transparent 1.5px);background-size:18px 18px;">
         ${oneClickBannerHtml}
         ${totalClaimableAll > 0 ? `
-          <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5">
+          <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-pink-100 via-rose-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-pink-300 text-pink-900 font-black text-sm shadow-sm flex items-center justify-center gap-1.5">
             🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項）
           </button>` : ""}
         ${bodyHtml}
@@ -3973,7 +3983,10 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
               <img src="./assets/tea_room_bg.webp?v=6.21.1" alt="午後窗邊茶室" class="absolute inset-0 w-full h-full object-cover" />
               <img src="${heroArtMap[activeTea.hero] || heroArtMap.purin}" alt="${escapeHtmlSafe(heroNameMap[activeTea.hero] || "")}" class="absolute z-10 left-[37%] bottom-[22%] w-[31%] h-[42%] object-contain drop-shadow-sm" />
               <img src="./assets/tea_table_fg.webp?v=6.21.1" alt="" class="pointer-events-none absolute inset-0 z-20 w-full h-full object-cover" />
-              <div class="pointer-events-none absolute z-30 left-[55.5%] top-[73.5%] -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl leading-none" style="filter:drop-shadow(0 3px 3px rgba(120,70,40,0.28));">${activeTea.teaIcon}</div>
+              ${activeTea.img
+                ? `<img src="${activeTea.img}" alt="${escapeHtmlSafe(activeTea.teaName)}" class="pointer-events-none absolute z-30 left-[55.5%] top-[71.5%] -translate-x-1/2 -translate-y-1/2 w-[23%] aspect-square object-contain" style="filter:drop-shadow(0 4px 5px rgba(120,70,40,0.30));" />`
+                : `<div class="pointer-events-none absolute z-30 left-[55.5%] top-[73.5%] -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl leading-none" style="filter:drop-shadow(0 3px 3px rgba(120,70,40,0.28));">${activeTea.teaIcon}</div>`
+              }
             </div>
             <!-- Wide Bottom White Signature Area -->
             <div class="relative pt-1 px-1 flex items-center justify-between gap-2">
@@ -4065,7 +4078,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
         return `
           <div class="p-2.5 rounded-2xl border-2 ${owned ? "border-emerald-200 bg-emerald-50/40" : theme.card} flex flex-col justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="text-2xl shrink-0">${t.teaIcon}</span>
+              ${t.img ? `<img src="${t.img}" alt="${escapeHtmlSafe(t.teaName)}" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />` : `<span class="text-2xl shrink-0">${t.teaIcon}</span>`}
               <div class="min-w-0">
                 <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug">${escapeHtmlSafe(t.teaName)}</div>
                 <div class="text-xs font-bold ${owned ? "text-emerald-700" : "text-stone-500"}">${owned ? "✅ 已收藏" : `${heroNameMap[t.hero] || ""}喜歡`}</div>
@@ -7333,7 +7346,7 @@ async function startTowerMode() {
     </div>
   `;
 
-  showModal("🗼 星光無限塔｜挑戰入口", `
+  showModal("星光無限塔｜挑戰入口", `
     <div class="space-y-2.5">
       <div class="relative rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs" style="background-image:url('./assets/images/starlight_tower_bg.webp'); background-size:cover; background-position:center;">
         <div class="p-3 bg-white/65 backdrop-blur-[1px] space-y-2 text-center">
@@ -7398,7 +7411,7 @@ async function startTowerMode() {
         </div>
       </div>
     </div>
-  `, false, { backToSpecial: true });
+  `, false, { titleIconImg: "./assets/images/icons/icon_mode_tower.webp", backToSpecial: true });
 
   document.querySelectorAll(".btn-tower-elev").forEach(btn => {
     btn.addEventListener("click", () => {

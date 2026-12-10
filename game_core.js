@@ -316,7 +316,7 @@ function openHomeStagePickerModal() {
           <div class="text-xs font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${st.icon} ${st.name}</div>
           <div class="text-[10px] font-bold text-stone-500 leading-snug mt-0.5">${st.desc}</div>
         </div>
-        <span class="px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 ${active ? "bg-emerald-500 text-white" : (unlocked ? "bg-pink-500 text-white" : "bg-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : `🔒 Lv.${st.reqLv}`)}</span>
+        <span class="px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 border ${active ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (unlocked ? "bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : `🔒 Lv.${st.reqLv}`)}</span>
       </button>
     `;
   }).join("");
@@ -2784,7 +2784,7 @@ function renderMap() {
     if (!spunToday) {
       spinBtn.disabled = false;
       spinBtn.textContent = "✨ 展開今日雙倍";
-      spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-black shadow-xs whitespace-nowrap";
+      spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap";
     } else if (!rerolledToday && !anyClaimedToday) {
       spinBtn.disabled = false;
       spinBtn.textContent = "🔄 換一組 (剩1次)";
@@ -2821,7 +2821,7 @@ function renderMap() {
             <div class="text-xs font-bold text-stone-500">點一下立即揭曉今日 3 關「星星＆經驗雙倍」推薦！</div>
           </div>
         </div>
-        <span class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs whitespace-nowrap">✨ 揭曉</span>
+        <span class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap">✨ 揭曉</span>
       `;
       promptBtn.addEventListener("click", () => triggerBoardPick(false));
       luckyBtnWrap.appendChild(promptBtn);
@@ -3009,16 +3009,24 @@ function renderMap() {
   row1.className = "grid grid-cols-2 gap-2";
   const row2 = document.createElement("div");
   row2.className = "grid grid-cols-3 gap-2";
+  const subjIconImgMap = {
+    "國語": "./assets/images/icons/icon_subj_chinese.webp",
+    "數學": "./assets/images/icons/icon_subj_math.webp",
+    "自然": "./assets/images/icons/icon_subj_science.webp",
+    "社會": "./assets/images/icons/icon_subj_social.webp",
+    "英文": "./assets/images/icons/icon_subj_english.webp"
+  };
   ["國語", "數學", "自然", "社會", "英文"].forEach((subj, si) => {
     const subStages = STAGES.filter(s => s.subject === subj);
     const clearedCnt = subStages.filter(s => state.clearedStages.includes(s.id)).length;
     const pctS = Math.round((clearedCnt / Math.max(1, subStages.length)) * 100);
     const stStyle = subjectStyle[subj] || subjectStyle["國語"];
+    const subjImg = subjIconImgMap[subj] || "";
     const subjBtn = document.createElement("button");
     subjBtn.className = `sanrio-btn p-2 sm:p-2.5 rounded-2xl border-2 flex flex-col justify-between text-left ${stStyle.card}`;
     subjBtn.innerHTML = `
       <div class="flex items-center justify-between gap-1 w-full">
-        <span class="text-sm sm:text-base font-black whitespace-nowrap">${stStyle.icon} ${subj}</span>
+        <span class="text-sm sm:text-base font-black whitespace-nowrap inline-flex items-center gap-1.5">${subjImg ? `<img src="${subjImg}" alt="${subj}" class="w-6 h-6 object-contain shrink-0" />` : stStyle.icon}<span>${subj}</span></span>
         <span class="text-[11px] font-black text-stone-600 whitespace-nowrap">${clearedCnt}/9</span>
       </div>
       <div class="w-full h-1.5 rounded-full bg-white/90 border border-stone-200/80 overflow-hidden mt-1.5">
@@ -3043,15 +3051,20 @@ function renderMap() {
     const alreadyClaimed = state.gentleInviteBonusDate === todayStr;
     if (leastSubjs.length > 0 && !alreadyClaimed) {
       const activeHeroId = (state.hero === "cinnamon" && !state.cinnamonUnlocked) ? "purin" : (state.hero || "purin");
-      const buddyTag = activeHeroId === "pochacco" ? "🐾 帕恰狗" : (activeHeroId === "cinnamon" ? "☁️ 大耳狗" : "🍮 布丁狗");
+      const buddyAvSrc = activeHeroId === "pochacco" ? (ASSETS.avatarPochacco || "./assets/avatar_pochacco.webp") : (activeHeroId === "cinnamon" ? (ASSETS.avatarCinnamon || "./assets/avatar_cinnamon.webp") : (ASSETS.avatarPurin || "./assets/avatar_purin.webp"));
+      const buddyNameTxt = activeHeroId === "pochacco" ? "帕恰狗" : (activeHeroId === "cinnamon" ? "大耳狗" : "布丁狗");
       const chipsHtml = leastSubjs.map(s => {
         const stStyle = subjectStyle[s] || subjectStyle["國語"];
-        return `<button type="button" data-gentle-subj="${s}" class="gentle-subj-jump-btn sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-amber-950 text-[11px] font-black shadow-2xs whitespace-nowrap">${stStyle.icon} 去${s}散步</button>`;
+        const sImg = subjIconImgMap[s] || "";
+        return `<button type="button" data-gentle-subj="${s}" class="gentle-subj-jump-btn sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-amber-950 text-[11px] font-black shadow-2xs whitespace-nowrap inline-flex items-center gap-1">${sImg ? `<img src="${sImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : stStyle.icon}<span>去${s}散步</span></button>`;
       }).join("");
       gentleBar.className = "mt-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-amber-50/90 to-sky-50 border-2 border-emerald-200/90 flex flex-wrap items-center justify-between gap-2 shadow-2xs";
       gentleBar.innerHTML = `
-        <div class="text-[11.5px] sm:text-xs font-bold text-stone-700 leading-snug min-w-0 flex-1">
-          <span class="font-black text-emerald-800">${buddyTag}：</span>這週比較少去 <strong class="text-amber-900">${leastSubjs.join("、")}</strong> 散步呢～隨時想去玩一關或小遊戲都可以，今天首次完成再送 <strong class="text-pink-700">+15 ⭐・+1 🥚</strong> 喔！
+        <div class="flex items-start gap-2 min-w-0 flex-1">
+          <img src="${buddyAvSrc}" alt="${buddyNameTxt}" class="w-7 h-7 rounded-full object-cover border-2 border-white shadow-2xs shrink-0 mt-0.5" />
+          <div class="text-[11.5px] sm:text-xs font-bold text-stone-700 leading-snug min-w-0 flex-1">
+            <span class="font-black text-emerald-800">${buddyNameTxt}：</span>這週比較少去 <strong class="text-amber-900">${leastSubjs.join("、")}</strong> 散步呢～隨時想去玩一關或小遊戲都可以，今天首次完成再送 <strong class="text-pink-700">+15 ⭐・+1 🥚</strong> 喔！
+          </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 flex-wrap">${chipsHtml}</div>
       `;

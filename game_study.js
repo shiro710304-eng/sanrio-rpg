@@ -5947,11 +5947,11 @@ function openSpecialHubModal(activeTab = null) {
       <div class="space-y-2.5">
         <button id="hub-go-starlight-exam" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">🎯</span>
+            <img src="./assets/images/icons/icon_mode_target.webp" alt="星光自選挑戰" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光自選挑戰</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white whitespace-nowrap">自選 1–6 關模擬卷</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 whitespace-nowrap">自選 1–6 關模擬卷</span>
               </div>
               <div class="text-[11px] font-bold text-stone-600 truncate">自由挑選單元・10/20 題輕鬆練＋小夥伴成長紀錄！</div>
             </div>
@@ -5961,11 +5961,11 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-purify" class="sanrio-btn w-full p-3 rounded-2xl border-2 ${dueWrongCnt > 0 ? "border-rose-400 bg-gradient-to-r from-rose-50 via-pink-50 to-purple-50 hover:from-rose-100 hover:to-purple-100" : "border-purple-300 bg-gradient-to-r from-purple-50 via-white to-pink-50 hover:bg-purple-100"} flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">⏰</span>
+            <img src="./assets/images/icons/icon_mode_clock.webp" alt="記憶小鬧鐘" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-purple-900 whitespace-nowrap">記憶小鬧鐘</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dueWrongCnt > 0 ? "bg-rose-500 text-white" : "bg-purple-500 text-white"} whitespace-nowrap">${dueWrongCnt > 0 ? `今日到期 ${dueWrongCnt} 題` : (wrongCnt > 0 ? `共 ${wrongCnt} 題待記` : "錯題全清空 ✨")}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dueWrongCnt > 0 ? "bg-rose-100 border border-rose-300 text-rose-900" : "bg-purple-100 border border-purple-300 text-purple-900"} whitespace-nowrap">${dueWrongCnt > 0 ? `今日到期 ${dueWrongCnt} 題` : (wrongCnt > 0 ? `共 ${wrongCnt} 題待記` : "錯題全清空 ✨")}</span>
               </div>
               <div class="text-[11px] font-bold text-stone-600 truncate">1→3→7 天間隔記憶複習・每日首輪 +20⭐/+25EXP！</div>
             </div>
@@ -5975,12 +5975,12 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-en-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-amber-50 to-pink-50 hover:from-sky-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">🏫</span>
+            <img src="./assets/images/icons/icon_mode_school.webp" alt="星光英文練功房" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-sky-900 whitespace-nowrap">星光英文練功房</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white whitespace-nowrap">對應 1–6 關教學</span>
-                <span id="hub-sp-pocket-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 whitespace-nowrap">🎒 口袋 ${pocketCnt}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 whitespace-nowrap">對應 1–6 關教學</span>
+                <span id="hub-sp-pocket-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 whitespace-nowrap">🎒 口袋 ${pocketCnt}</span>
               </div>
               <div class="text-[11px] font-bold text-stone-600 truncate">拆音字卡＋布丁小劇場＋零扣血暖身，練完再戰 EXP +15%！</div>
             </div>
@@ -5992,44 +5992,44 @@ function openSpecialHubModal(activeTab = null) {
     panelHtml = `
       <div class="grid grid-cols-2 gap-2.5">
         <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-[#D0D3EE] bg-[#FFFDF9] hover:bg-indigo-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <span class="text-3xl leading-none">🗼</span>
+          <img src="./assets/images/icons/icon_mode_tower.webp" alt="星光無限塔" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-indigo-900 whitespace-nowrap">星光無限塔</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E4E7FA] text-[#3B3F8A]">最高第 ${bestFloor} 層</span>
         </button>
 
         <button id="hub-go-coop" class="sanrio-btn p-3 rounded-2xl border-2 border-[#C2E2DA] bg-[#FFFDF9] hover:bg-teal-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <span class="text-3xl leading-none">🎮</span>
+          <img src="./assets/images/icons/icon_mode_party.webp" alt="雙人派對＆連線" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-teal-900 whitespace-nowrap">雙人派對＆連線</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D7F0E9] text-[#1D5C50]">同機5玩法＋連線PK</span>
         </button>
 
         <button id="hub-go-monopoly" class="sanrio-btn p-3 rounded-2xl border-2 border-[#EED2DC] bg-[#FFFDF9] hover:bg-pink-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <span class="text-3xl leading-none">🎲</span>
+          <img src="./assets/images/icons/icon_mode_monopoly.webp" alt="三麗鷗大富翁" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-pink-900 whitespace-nowrap">三麗鷗大富翁</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FCE2EB] text-[#8A2F50]">完賽 ${state.monopolyClears || 0} 局</span>
         </button>
 
         <button id="hub-go-tf" class="sanrio-btn p-3 rounded-2xl border-2 border-[#F0CFD4] bg-[#FFFDF9] hover:bg-rose-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <span class="text-3xl leading-none">⚡</span>
+          <img src="./assets/images/icons/icon_mode_blitz.webp" alt="是非快打作戰" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-rose-900 whitespace-nowrap">是非快打作戰</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D]">最高 ${state.bestTfScore || 0} 題</span>
         </button>
 
         <button id="hub-go-match" class="sanrio-btn p-3 rounded-2xl border-2 border-[#ECDAB8] bg-[#FFFDF9] hover:bg-amber-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <span class="text-3xl leading-none">🃏</span>
+          <img src="./assets/images/icons/icon_mode_memory.webp" alt="知識配對連連看" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-amber-900 whitespace-nowrap">知識配對連連看</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDEFD1] text-[#7A4B0E]">過關 ${state.matchClears || 0} 次</span>
         </button>
 
         <button id="hub-go-math" class="sanrio-btn p-3 rounded-2xl border-2 border-[#C5DFEE] bg-[#FFFDF9] hover:bg-sky-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <span class="text-3xl leading-none">🧮</span>
+          <img src="./assets/images/icons/icon_mode_math.webp" alt="數學心算大鍵盤" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-sky-900 whitespace-nowrap">數學心算大鍵盤</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#DCF0FA] text-[#1D5475]">最高 ${state.bestMathScore || 0} 題</span>
         </button>
 
         <button id="hub-go-spell" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-[#DCCCF0] bg-[#FFFDF9] hover:bg-violet-50/60 flex items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">🎧</span>
+            <img src="./assets/images/icons/icon_mode_listening.webp" alt="英文聽力＆拼字" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-violet-900 whitespace-nowrap">英文聽力＆拼字</span>
@@ -6049,11 +6049,11 @@ function openSpecialHubModal(activeTab = null) {
         </div>
         <button id="hub-go-dungeon" class="sanrio-btn w-full p-3.5 rounded-2xl border-2 border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-pink-50 to-amber-50 hover:from-fuchsia-100 hover:to-amber-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">📜</span>
+            <img src="./assets/images/icons/icon_mode_scroll.webp" alt="AI 拍照專屬副本館" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-fuchsia-900 whitespace-nowrap">AI 拍照專屬副本館</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-500 text-white whitespace-nowrap">已有 ${dungeonCnt} 座</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-100 border border-fuchsia-300 text-fuchsia-900 whitespace-nowrap">已有 ${dungeonCnt} 座</span>
               </div>
               <div class="text-[11px] font-bold text-stone-600 truncate">拍課本或練習單自動變 RPG 關卡，隨時挑重點練！</div>
             </div>
@@ -6063,11 +6063,11 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-vocab-dojo" class="sanrio-btn w-full p-3.5 rounded-2xl border-2 border-indigo-300 bg-gradient-to-r from-sky-50 via-indigo-50 to-purple-50 hover:from-sky-100 hover:to-purple-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">📘</span>
+            <img src="./assets/images/icons/icon_mode_book.webp" alt="AI 拍照英文單字道場" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-indigo-900 whitespace-nowrap">AI 拍照英文單字道場</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500 text-white whitespace-nowrap">已有 ${vocabDeckCnt} 本</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 border border-indigo-300 text-indigo-900 whitespace-nowrap">已有 ${vocabDeckCnt} 本</span>
               </div>
               <div class="text-[11px] font-bold text-stone-600 truncate">帶讀＋闖關＋5 款英文遊樂場，背單字像玩遊戲！</div>
             </div>
@@ -7517,22 +7517,22 @@ function startSpellingGame(mode, theme) {
 
 // ====== MODE 5: SANRIO 16-TILE KNOWLEDGE MONOPOLY (三麗鷗知識大富翁) ======
 const MONOPOLY_TILES = [
-  { idx: 0,  r: 1, c: 1, type: "start",   icon: "🚩", label: "起點",   cls: "border-amber-400 text-amber-900 bg-amber-50/85" },
-  { idx: 1,  r: 1, c: 2, type: "quiz",    subj: "國語", icon: "🌸", label: "國語",   cls: "border-pink-300 text-pink-900 bg-white/80" },
-  { idx: 2,  r: 1, c: 3, type: "quiz",    subj: "數學", icon: "📐", label: "數學",   cls: "border-sky-300 text-sky-900 bg-white/80" },
-  { idx: 3,  r: 1, c: 4, type: "lucky",   icon: "🎁", label: "幸運盒", cls: "border-rose-300 text-rose-800 bg-rose-50/85" },
-  { idx: 4,  r: 1, c: 5, type: "quiz",    subj: "自然", icon: "🌿", label: "自然",   cls: "border-emerald-300 text-emerald-900 bg-white/80" },
-  { idx: 5,  r: 2, c: 5, type: "quiz",    subj: "社會", icon: "⛵", label: "社會",   cls: "border-amber-300 text-amber-900 bg-white/80" },
-  { idx: 6,  r: 3, c: 5, type: "quiz",    subj: "英文", icon: "🪄", label: "英文",   cls: "border-violet-300 text-violet-900 bg-white/80" },
-  { idx: 7,  r: 4, c: 5, type: "tea",     icon: "🍮", label: "下午茶", cls: "border-orange-300 text-orange-900 bg-orange-50/85" },
-  { idx: 8,  r: 5, c: 5, type: "double",  icon: "👑", label: "雙倍站", cls: "border-yellow-400 text-amber-900 bg-yellow-50/90" },
-  { idx: 9,  r: 5, c: 4, type: "quiz",    subj: "國語", icon: "🌸", label: "國語",   cls: "border-pink-300 text-pink-900 bg-white/80" },
-  { idx: 10, r: 5, c: 3, type: "quiz",    subj: "數學", icon: "📐", label: "數學",   cls: "border-sky-300 text-sky-900 bg-white/80" },
-  { idx: 11, r: 5, c: 2, type: "chance",  icon: "✨", label: "機會卡", cls: "border-purple-300 text-purple-900 bg-purple-50/85" },
-  { idx: 12, r: 5, c: 1, type: "quiz",    subj: "自然", icon: "🌿", label: "自然",   cls: "border-emerald-300 text-emerald-900 bg-white/80" },
-  { idx: 13, r: 4, c: 1, type: "quiz",    subj: "社會", icon: "⛵", label: "社會",   cls: "border-amber-300 text-amber-900 bg-white/80" },
-  { idx: 14, r: 3, c: 1, type: "quiz",    subj: "英文", icon: "🪄", label: "英文",   cls: "border-violet-300 text-violet-900 bg-white/80" },
-  { idx: 15, r: 2, c: 1, type: "rainbow", icon: "🌈", label: "彩虹橋", cls: "border-pink-400 text-pink-900 bg-pink-50/90" }
+  { idx: 0,  r: 1, c: 1, type: "start",   icon: "🚩", img: "./assets/images/icons/icon_mode_monopoly.webp", label: "起點",   cls: "border-amber-400 text-amber-900 bg-amber-50/85" },
+  { idx: 1,  r: 1, c: 2, type: "quiz",    subj: "國語", icon: "🌸", img: "./assets/images/icons/icon_subj_chinese.webp", label: "國語",   cls: "border-pink-300 text-pink-900 bg-white/80" },
+  { idx: 2,  r: 1, c: 3, type: "quiz",    subj: "數學", icon: "📐", img: "./assets/images/icons/icon_subj_math.webp", label: "數學",   cls: "border-sky-300 text-sky-900 bg-white/80" },
+  { idx: 3,  r: 1, c: 4, type: "lucky",   icon: "🎁", img: "./assets/images/icons/icon_mono_gift.webp", label: "幸運盒", cls: "border-rose-300 text-rose-800 bg-rose-50/85" },
+  { idx: 4,  r: 1, c: 5, type: "quiz",    subj: "自然", icon: "🌿", img: "./assets/images/icons/icon_subj_science.webp", label: "自然",   cls: "border-emerald-300 text-emerald-900 bg-white/80" },
+  { idx: 5,  r: 2, c: 5, type: "quiz",    subj: "社會", icon: "⛵", img: "./assets/images/icons/icon_subj_social.webp", label: "社會",   cls: "border-amber-300 text-amber-900 bg-white/80" },
+  { idx: 6,  r: 3, c: 5, type: "quiz",    subj: "英文", icon: "🪄", img: "./assets/images/icons/icon_subj_english.webp", label: "英文",   cls: "border-violet-300 text-violet-900 bg-white/80" },
+  { idx: 7,  r: 4, c: 5, type: "tea",     icon: "🍮", img: "./assets/images/tea/tea_purin_01.webp", label: "下午茶", cls: "border-orange-300 text-orange-900 bg-orange-50/85" },
+  { idx: 8,  r: 5, c: 5, type: "double",  icon: "👑", img: "./assets/images/icons/icon_mono_crown.webp", label: "雙倍站", cls: "border-yellow-400 text-amber-900 bg-yellow-50/90" },
+  { idx: 9,  r: 5, c: 4, type: "quiz",    subj: "國語", icon: "🌸", img: "./assets/images/icons/icon_subj_chinese.webp", label: "國語",   cls: "border-pink-300 text-pink-900 bg-white/80" },
+  { idx: 10, r: 5, c: 3, type: "quiz",    subj: "數學", icon: "📐", img: "./assets/images/icons/icon_subj_math.webp", label: "數學",   cls: "border-sky-300 text-sky-900 bg-white/80" },
+  { idx: 11, r: 5, c: 2, type: "chance",  icon: "✨", img: "./assets/images/icons/icon_mono_sparkle.webp", label: "機會卡", cls: "border-purple-300 text-purple-900 bg-purple-50/85" },
+  { idx: 12, r: 5, c: 1, type: "quiz",    subj: "自然", icon: "🌿", img: "./assets/images/icons/icon_subj_science.webp", label: "自然",   cls: "border-emerald-300 text-emerald-900 bg-white/80" },
+  { idx: 13, r: 4, c: 1, type: "quiz",    subj: "社會", icon: "⛵", img: "./assets/images/icons/icon_subj_social.webp", label: "社會",   cls: "border-amber-300 text-amber-900 bg-white/80" },
+  { idx: 14, r: 3, c: 1, type: "quiz",    subj: "英文", icon: "🪄", img: "./assets/images/icons/icon_subj_english.webp", label: "英文",   cls: "border-violet-300 text-violet-900 bg-white/80" },
+  { idx: 15, r: 2, c: 1, type: "rainbow", icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", label: "彩虹橋", cls: "border-pink-400 text-pink-900 bg-pink-50/90" }
 ];
 
 let monoState = null;
@@ -7566,13 +7566,13 @@ function renderMonopolyBoard(activeQuizHtml) {
     const isStamped = !!monoState.stamped[t.idx];
     return `
       <div style="grid-row:${t.r}; grid-column:${t.c};"
-           class="relative rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/40 scale-[1.04] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none">
+           class="relative rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/40 scale-[1.04] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center ${t.r === 5 ? "pt-0.5 pb-1.5" : "p-0.5"} text-center transition-all select-none">
         ${isStamped ? `<span class="absolute top-0.5 right-0.5 text-[11px] leading-none drop-shadow">⭐</span>` : ""}
         ${isHere
-          ? `<img src="${heroImg}" alt="hero" class="w-9 h-9 sm:w-11 sm:h-11 object-contain drop-shadow animate-bounce" />
+          ? `<img src="${heroImg}" alt="hero" class="w-8 h-8 sm:w-10 sm:h-10 object-contain drop-shadow animate-bounce" />
              <span class="text-[9px] sm:text-[10px] font-black leading-none -mt-0.5 bg-white/90 text-pink-700 px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">${t.label}</span>`
-          : `<span class="text-lg sm:text-xl leading-none drop-shadow-sm">${t.icon}</span>
-             <span class="text-[10px] sm:text-[11px] font-black text-stone-800 leading-tight mt-0.5 whitespace-nowrap px-1 rounded-full bg-white/65">${t.label}</span>`
+          : `${t.img ? `<img src="${t.img}" alt="${t.label}" class="w-6 h-6 sm:w-7 sm:h-7 object-contain drop-shadow-xs" />` : `<span class="text-lg sm:text-xl leading-none drop-shadow-sm">${t.icon}</span>`}
+             <span class="text-[9.5px] sm:text-[10.5px] font-black text-stone-800 leading-tight mt-0.5 whitespace-nowrap px-1 rounded-full bg-white/75">${t.label}</span>`
         }
       </div>
     `;
@@ -7600,8 +7600,8 @@ function renderMonopolyBoard(activeQuizHtml) {
         <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-stone-700 text-center">${monoState.log}</div>
         <div class="flex items-center justify-center gap-2">
           ${monoState.rollsLeft > 0
-            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white font-black text-base shadow-md ${monoState.busy ? "opacity-60" : ""}">🎲 擲骰前進！</button>`
-            : `<button id="btn-mono-finish" class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-white font-black text-base shadow-md">🏆 領取完賽獎勵！</button>`
+            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">🎲 擲骰前進！</button>`
+            : `<button id="btn-mono-finish" class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">🏆 領取完賽獎勵！</button>`
           }
           <button id="btn-mono-hub" class="sanrio-btn px-3.5 py-3 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">返回</button>
         </div>

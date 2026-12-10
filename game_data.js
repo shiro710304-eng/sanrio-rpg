@@ -1682,7 +1682,7 @@ const PET_EGG_TYPES = {
 const COTTAGE_ROOM_DEFS = [
   { id: "room1", icon: "🏠", name: "1號客廳",     price: 0,    defaultBg: "bg_default",      desc: "溫馨經典主客廳，自由擺放你最愛的家具與畫作！" },
   { id: "room2", icon: "🍰", name: "2號甜點吧",   price: 5000, defaultBg: "bg_dessert_cafe", desc: "附贈專屬焦糖甜點吧背景＋「🍰 下午茶派對 (200⭐)」元氣 +10% EXP！" },
-  { id: "room3", icon: "🔭", name: "3號觀星陽台", price: 8000, defaultBg: "bg_star_balcony", desc: "附贈專屬星夜觀星陽台背景＋「🌠 許願流星籤 (300⭐)」抽幸運籤與禮物！" }
+  { id: "room3", icon: "🔭", name: "3號觀星陽台", img: "./assets/images/pokedex5/sky_mini_telescope.webp", price: 8000, defaultBg: "bg_star_balcony", desc: "附贈專屬星夜觀星陽台背景＋「🌠 許願流星籤 (300⭐)」抽幸運籤與禮物！" }
 ];
 
 // --- COTTAGE_WEATHERS ---
@@ -1952,6 +1952,7 @@ const VOUCHER_TEMPLATES = [
 const AFTERNOON_TEA_PACK = [
   {
     "id": "tea_purin_01",
+    "img": "./assets/images/tea/tea_purin_01.webp",
     "hero": "purin",
     "teaName": "焦糖雲朵烤布丁",
     "teaIcon": "🍮",
@@ -1962,6 +1963,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_purin_02",
+    "img": "./assets/images/tea/tea_purin_02.webp",
     "hero": "purin",
     "teaName": "蜂蜜奶油厚鬆餅",
     "teaIcon": "🥞",
@@ -1972,6 +1974,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_purin_03",
+    "img": "./assets/images/tea/tea_purin_03.webp",
     "hero": "purin",
     "teaName": "紅豆牛奶布丁杯",
     "teaIcon": "🍨",
@@ -1982,6 +1985,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_purin_04",
+    "img": "./assets/images/tea/tea_purin_04.webp",
     "hero": "purin",
     "teaName": "珍珠奶茶小泡芙",
     "teaIcon": "🧋",
@@ -1992,6 +1996,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_purin_05",
+    "img": "./assets/images/tea/tea_purin_05.webp",
     "hero": "purin",
     "teaName": "楓糖香蕉煎餅捲",
     "teaIcon": "🍌",
@@ -2002,6 +2007,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_purin_06",
+    "img": "./assets/images/tea/tea_purin_06.webp",
     "hero": "purin",
     "teaName": "烤布蕾脆糖塔",
     "teaIcon": "🥧",
@@ -2012,6 +2018,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_pochacco_01",
+    "img": "./assets/images/tea/tea_pochacco_01.webp",
     "hero": "pochacco",
     "teaName": "香蕉巧克力聖代",
     "teaIcon": "🍌",
@@ -2022,6 +2029,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_pochacco_02",
+    "img": "./assets/images/tea/tea_pochacco_02.webp",
     "hero": "pochacco",
     "teaName": "鳳梨冰沙小點心",
     "teaIcon": "🍍",
@@ -2032,6 +2040,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_pochacco_03",
+    "img": "./assets/images/tea/tea_pochacco_03.webp",
     "hero": "pochacco",
     "teaName": "香蕉鬆餅棒",
     "teaIcon": "🧇",
@@ -2042,6 +2051,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_pochacco_04",
+    "img": "./assets/images/tea/tea_pochacco_04.webp",
     "hero": "pochacco",
     "teaName": "冬瓜檸檬愛玉凍",
     "teaIcon": "🍋",
@@ -2052,6 +2062,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_pochacco_05",
+    "img": "./assets/images/tea/tea_pochacco_05.webp",
     "hero": "pochacco",
     "teaName": "香蕉牛奶脆餅杯",
     "teaIcon": "🥛",
@@ -2062,6 +2073,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_pochacco_06",
+    "img": "./assets/images/tea/tea_pochacco_06.webp",
     "hero": "pochacco",
     "teaName": "芒果香蕉雪花冰",
     "teaIcon": "🍧",
@@ -2072,6 +2084,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_cinnamon_01",
+    "img": "./assets/images/tea/tea_cinnamon_01.webp",
     "hero": "cinnamon",
     "teaName": "暖心肉桂糖霜捲",
     "teaIcon": "🥐",
@@ -2082,6 +2095,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_cinnamon_02",
+    "img": "./assets/images/tea/tea_cinnamon_02.webp",
     "hero": "cinnamon",
     "teaName": "雲朵棉花糖飲",
     "teaIcon": "☁️",
@@ -2092,6 +2106,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_cinnamon_03",
+    "img": "./assets/images/tea/tea_cinnamon_03.webp",
     "hero": "cinnamon",
     "teaName": "蜂蜜肉桂蘋果派",
     "teaIcon": "🥧",
@@ -2102,6 +2117,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_cinnamon_04",
+    "img": "./assets/images/tea/tea_cinnamon_04.webp",
     "hero": "cinnamon",
     "teaName": "藍天棉花糖鬆餅",
     "teaIcon": "🧁",
@@ -2112,6 +2128,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_cinnamon_05",
+    "img": "./assets/images/tea/tea_cinnamon_05.webp",
     "hero": "cinnamon",
     "teaName": "焦糖肉桂烤布丁",
     "teaIcon": "🍮",
@@ -2122,6 +2139,7 @@ const AFTERNOON_TEA_PACK = [
   },
   {
     "id": "tea_cinnamon_06",
+    "img": "./assets/images/tea/tea_cinnamon_06.webp",
     "hero": "cinnamon",
     "teaName": "棉花糖熱可可杯",
     "teaIcon": "☕",
