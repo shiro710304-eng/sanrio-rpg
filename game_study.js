@@ -11474,16 +11474,20 @@ function openCostumeStylistGame(onDone = null) {
             ${rank.tier >= 1 ? `<div class="absolute top-2 left-[42%] right-[24%] z-20 flex justify-between pointer-events-none text-[11px]"><span class="truck-fairy-twinkle">✨</span><span class="truck-fairy-twinkle" style="animation-delay:0.4s;">🎀</span><span class="truck-fairy-twinkle" style="animation-delay:0.8s;">✨</span></div>` : ""}
             ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星精品店</div>` : ""}
 
-            <!-- Layer 2A: Captain behind left wooden counter -->
-            <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:5%; top:24%; width:23%; height:36%;">
-              <div class="relative w-full aspect-square ${solved ? "truck-captain-cheer" : "anim-hero-idle"}">
+            <!-- Layer 2A: Captain welcoming guest on wooden floor in front of counter -->
+            <div class="absolute z-20 pointer-events-none" style="left:27%; bottom:6%; width:24%; aspect-ratio:1/1;">
+              <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(120,72,38,0.28) 0%, rgba(120,72,38,0) 74%);"></div>
+              <div class="relative w-full h-full ${solved ? "truck-captain-cheer" : "anim-hero-idle"}">
                 ${captainVisualHtml}
               </div>
             </div>
 
             <!-- Layer 2B: Guest standing on sunny wooden floor near fitting mirror -->
-            <div class="absolute z-20 pointer-events-none ${!solved && !hintFeedback ? "truck-guest-enter" : ""}" style="right:15%; bottom:6%; width:25%; aspect-ratio:1/1;">
-              ${guestVisualHtml}
+            <div class="absolute z-20 pointer-events-none ${!solved && !hintFeedback ? "truck-guest-enter" : ""}" style="right:15%; bottom:6%; width:24%; aspect-ratio:1/1;">
+              <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(120,72,38,0.28) 0%, rgba(120,72,38,0) 74%);"></div>
+              <div class="relative w-full h-full">
+                ${guestVisualHtml}
+              </div>
               ${solved ? `<div class="absolute -top-3 left-1/2 -translate-x-1/2 text-base animate-bounce">💖✨</div>` : ""}
             </div>
 

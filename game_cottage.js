@@ -608,7 +608,7 @@ function openAchievementsModal() {
   const unclaimed = getUnclaimedAchievements();
   const unclaimedTotal = unclaimed.reduce((acc, a) => acc + a.reward, 0);
 
-  const cats = ["全部", "冒險通關", "戰鬥技巧", "收集養成", "寵物小屋", "習慣複習", "挑戰模式"];
+  const cats = ["全部", "冒險通關", "戰鬥技巧", "收集養成", "寵物小屋", "圖書館探索", "習慣複習", "挑戰模式"];
   const tierStyle = {
     bronze:  { label: "🥉 銅牌", badge: "bg-amber-100 text-amber-800 border-amber-300" },
     silver:  { label: "🥈 銀牌", badge: "bg-slate-100 text-slate-700 border-slate-300" },
@@ -4111,6 +4111,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
       SFX.win();
       state.stars -= tea.cost;
       state.afternoonTeaCollected.push(tid);
+      if (typeof syncAchievements === "function") syncAchievements();
       state.bondExp = (state.bondExp || 0) + 8;
       if (typeof addPetEggProgress === "function") addPetEggProgress(1);
       if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
@@ -8090,12 +8091,12 @@ function openShowcaseCabinetModal() {
   const photos = state.showcasePhotos;
 
   // Accurate 6-volume library passport counts (synced with Starlight Library bookshelf)
-  const fPass = (typeof ensureFoodPassport === "function") ? ensureFoodPassport() : (state.foodPassport || {});
+  const fPass = (typeof ensureTwFoodPassport === "function") ? ensureTwFoodPassport() : (state.twFoodPassport || {});
   const cPass = (typeof ensureCostumePassport === "function") ? ensureCostumePassport() : (state.costumePassport || {});
   const pPass = (typeof ensurePlantPassport === "function") ? ensurePlantPassport() : (state.plantPassport || {});
   const aPass = (typeof ensureAnimalPassport === "function") ? ensureAnimalPassport() : (state.animalPassport || {});
   const sPass = (typeof ensureSkyPassport === "function") ? ensureSkyPassport() : (state.skyPassport || {});
-  const lPass = (typeof ensureLandmarkPassport === "function") ? ensureLandmarkPassport() : (state.landmarkPassport || {});
+  const lPass = (typeof ensureLandmarksPassport === "function") ? ensureLandmarksPassport() : (state.landmarksPassport || {});
   const len = (arr) => Array.isArray(arr) ? arr.length : 0;
 
   const volBadges = [

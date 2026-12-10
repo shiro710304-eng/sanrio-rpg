@@ -1251,6 +1251,25 @@ const TREASURES = [
   }
 ];
 
+function getLibraryAchStats(s) {
+  const st = s || {};
+  const len = arr => Array.isArray(arr) ? arr.length : 0;
+  const counts = [
+    len(st.twFoodPassport && st.twFoodPassport.eaten),
+    len(st.costumePassport && st.costumePassport.worn),
+    len(st.plantPassport && st.plantPassport.seen),
+    len(st.animalPassport && st.animalPassport.seen),
+    len(st.skyPassport && st.skyPassport.seen),
+    len(st.landmarksPassport && st.landmarksPassport.seen)
+  ];
+  const totals = [42, 30, 30, 30, 30, 30];
+  return {
+    totalSeen: counts.reduce((a, b) => a + b, 0),
+    exploredBooks: counts.filter(c => c > 0).length,
+    fullBooks: counts.filter((c, i) => c >= totals[i]).length
+  };
+}
+
 const ACHIEVEMENTS = [
   { id: "a01", cat: "冒險通關", tier: "bronze", reward: 100, icon: "🌱", title: "初出茅廬", desc: "通關任意 1 個冒險關卡", check: s => (s.clearedStages.length >= 1) },
   { id: "a02", cat: "冒險通關", tier: "bronze", reward: 100, icon: "🗺️", title: "小小探險家", desc: "累計通關 5 個冒險關卡", check: s => (s.clearedStages.length >= 5) },
@@ -1383,7 +1402,20 @@ const ACHIEVEMENTS = [
   { id: "a117", cat: "挑戰模式", tier: "bronze", reward: 150, icon: "📸", title: "AI 副本初體驗", desc: "通關任意 1 次 AI 拍照專屬練習副本", check: s => (s.dungeons || []).some(d => d && d.cleared) },
   { id: "a118", cat: "挑戰模式", tier: "silver", reward: 300, icon: "🗺️", title: "副本征服專家", desc: "累計通關 AI 專屬副本達 5 次以上", check: s => (s.dungeons || []).reduce((acc, d) => acc + ((d && d.plays) ? d.plays : 0), 0) >= 5 },
   { id: "a119", cat: "挑戰模式", tier: "gold", reward: 400, icon: "🗼", title: "星光塔三十層", desc: "在星光無限塔突破第 30 層", check: s => (s.bestTowerFloor || 0) >= 30 },
-  { id: "a120", cat: "挑戰模式", tier: "diamond", reward: 800, icon: "🌌", title: "星光塔四十層賢者", desc: "在星光無限塔突破第 40 層", check: s => (s.bestTowerFloor || 0) >= 40 }
+  { id: "a120", cat: "挑戰模式", tier: "diamond", reward: 800, icon: "🌌", title: "星光塔四十層賢者", desc: "在星光無限塔突破第 40 層", check: s => (s.bestTowerFloor || 0) >= 40 },
+  // === v6.22.2 擴充：圖書館探索 (+6)、寵物小屋 (+5)、收集養成 (+1) 共 +12 項（+1,950⭐） ===
+  { id: "a121", cat: "圖書館探索", tier: "bronze", reward: 50, icon: "📖", title: "圖書館小讀者", desc: "在星光圖書館累計認識 10 種知識條目", check: s => getLibraryAchStats(s).totalSeen >= 10 },
+  { id: "a122", cat: "圖書館探索", tier: "silver", reward: 100, icon: "🧭", title: "跨冊探索家", desc: "6 冊圖鑑每一冊都至少認識 1 種條目", check: s => getLibraryAchStats(s).exploredBooks >= 6 },
+  { id: "a123", cat: "圖書館探索", tier: "silver", reward: 150, icon: "📚", title: "繪本知識達人", desc: "6 冊合計累計認識 50 種知識條目", check: s => getLibraryAchStats(s).totalSeen >= 50 },
+  { id: "a124", cat: "圖書館探索", tier: "gold", reward: 250, icon: "🎓", title: "百科小博士", desc: "6 冊合計累計認識 100 種知識條目", check: s => getLibraryAchStats(s).totalSeen >= 100 },
+  { id: "a125", cat: "圖書館探索", tier: "gold", reward: 250, icon: "🌟", title: "單冊星光大滿貫", desc: "任意 1 冊圖鑑達到 100% 全收集", check: s => getLibraryAchStats(s).fullBooks >= 1 },
+  { id: "a126", cat: "圖書館探索", tier: "diamond", reward: 400, icon: "👑", title: "星光圖書館館長", desc: "全部 6 冊 192 種知識全收集", check: s => getLibraryAchStats(s).fullBooks >= 6 },
+  { id: "a127", cat: "寵物小屋", tier: "bronze", reward: 50, icon: "📸", title: "第一張小屋拍立得", desc: "拍下並收藏第 1 張拍立得到展示櫃", check: s => Array.isArray(s.showcasePhotos) && s.showcasePhotos.length >= 1 },
+  { id: "a128", cat: "寵物小屋", tier: "silver", reward: 150, icon: "🖼️", title: "溫馨回憶相片牆", desc: "展示櫃麻繩相片牆掛滿 6 張拍立得", check: s => Array.isArray(s.showcasePhotos) && s.showcasePhotos.length >= 6 },
+  { id: "a129", cat: "寵物小屋", tier: "bronze", reward: 50, icon: "🫖", title: "午茶故事初聽", desc: "解鎖特別下午茶館第 1 篇角色故事", check: s => Array.isArray(s.afternoonTeaCollected) && s.afternoonTeaCollected.length >= 1 },
+  { id: "a130", cat: "寵物小屋", tier: "silver", reward: 100, icon: "🍰", title: "午茶常客", desc: "解鎖特別下午茶館累計 6 篇故事", check: s => Array.isArray(s.afternoonTeaCollected) && s.afternoonTeaCollected.length >= 6 },
+  { id: "a131", cat: "寵物小屋", tier: "gold", reward: 250, icon: "✨", title: "午茶典藏全集", desc: "解鎖特別下午茶館全部 18 篇故事", check: s => Array.isArray(s.afternoonTeaCollected) && s.afternoonTeaCollected.length >= 18 },
+  { id: "a132", cat: "收集養成", tier: "silver", reward: 150, icon: "🌈", title: "秘密基地好夥伴", desc: "星光友誼達到 Lv.10 滿級", check: s => (s.bondExp || 0) >= 1500 }
 ];
 
 // --- HERO_EQUIP_ANCHORS ---
