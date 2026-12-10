@@ -960,6 +960,271 @@ function getActiveCloudUrl() {
 
 const CLOUD_SAVE_MAX_CHARS = 48000;
 
+// ====== v6.24.2: 純前端 LZ1 Base64 無損壓縮＋錯題結構瘦身（零改動後端 GAS，100% 相容舊明文存檔） ======
+const _LZ_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+const _LZ_B64_REV = (() => {
+  const m = Object.create(null);
+  for (let i = 0; i < _LZ_B64.length; i++) m[_LZ_B64.charAt(i)] = i;
+  return m;
+})();
+
+function _lzCompressCore(uncompressed, bitsPerChar, getCharFromInt) {
+  if (uncompressed == null) return "";
+  let i, value;
+  const context_dictionary = Object.create(null);
+  const context_dictionaryToCreate = Object.create(null);
+  let context_c = "", context_wc = "", context_w = "";
+  let context_enlargeIn = 2, context_dictSize = 3, context_numBits = 2;
+  const context_data = [];
+  let context_data_val = 0, context_data_position = 0;
+
+  const pushBits = (val, nBits) => {
+    for (let k = 0; k < nBits; k++) {
+      context_data_val = (context_data_val << 1) | (val & 1);
+      if (context_data_position === bitsPerChar - 1) {
+        context_data_position = 0;
+        context_data.push(getCharFromInt(context_data_val));
+        context_data_val = 0;
+      } else {
+        context_data_position++;
+      }
+      val >>= 1;
+    }
+  };
+  const pushZeroBits = (nBits) => {
+    for (let k = 0; k < nBits; k++) {
+      context_data_val = (context_data_val << 1);
+      if (context_data_position === bitsPerChar - 1) {
+        context_data_position = 0;
+        context_data.push(getCharFromInt(context_data_val));
+        context_data_val = 0;
+      } else {
+        context_data_position++;
+      }
+    }
+  };
+  const pushOneThenZeros = (nBits) => {
+    let v = 1;
+    for (let k = 0; k < nBits; k++) {
+      context_data_val = (context_data_val << 1) | v;
+      if (context_data_position === bitsPerChar - 1) {
+        context_data_position = 0;
+        context_data.push(getCharFromInt(context_data_val));
+        context_data_val = 0;
+      } else {
+        context_data_position++;
+      }
+      v = 0;
+    }
+  };
+  const emitWord = () => {
+    if (context_dictionaryToCreate[context_w]) {
+      const code = context_w.charCodeAt(0);
+      if (code < 256) {
+        pushZeroBits(context_numBits);
+        pushBits(code, 8);
+      } else {
+        pushOneThenZeros(context_numBits);
+        pushBits(code, 16);
+      }
+      context_enlargeIn--;
+      if (context_enlargeIn === 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+      delete context_dictionaryToCreate[context_w];
+    } else {
+      pushBits(context_dictionary[context_w], context_numBits);
+    }
+    context_enlargeIn--;
+    if (context_enlargeIn === 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+  };
+
+  for (let ii = 0; ii < uncompressed.length; ii++) {
+    context_c = uncompressed.charAt(ii);
+    if (context_dictionary[context_c] === undefined) {
+      context_dictionary[context_c] = context_dictSize++;
+      context_dictionaryToCreate[context_c] = true;
+    }
+    context_wc = context_w + context_c;
+    if (context_dictionary[context_wc] !== undefined) {
+      context_w = context_wc;
+    } else {
+      emitWord();
+      context_dictionary[context_wc] = context_dictSize++;
+      context_w = String(context_c);
+    }
+  }
+  if (context_w !== "") emitWord();
+  pushBits(2, context_numBits);
+  while (true) {
+    context_data_val = (context_data_val << 1);
+    if (context_data_position === bitsPerChar - 1) {
+      context_data.push(getCharFromInt(context_data_val));
+      break;
+    } else {
+      context_data_position++;
+    }
+  }
+  return context_data.join("");
+}
+
+function _lzDecompressCore(length, resetValue, getNextValue) {
+  const dictionary = [0, 1, 2];
+  let enlargeIn = 4, dictSize = 4, numBits = 3, entry = "", w, c;
+  const result = [];
+  const data = { val: getNextValue(0), position: resetValue, index: 1 };
+  const readBits = (n) => {
+    let bits = 0, maxpower = Math.pow(2, n), power = 1;
+    while (power !== maxpower) {
+      const resb = data.val & data.position;
+      data.position >>= 1;
+      if (data.position === 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+      bits |= (resb > 0 ? 1 : 0) * power;
+      power <<= 1;
+    }
+    return bits;
+  };
+  const first = readBits(2);
+  if (first === 0) c = String.fromCharCode(readBits(8));
+  else if (first === 1) c = String.fromCharCode(readBits(16));
+  else return "";
+  dictionary[3] = c;
+  w = c;
+  result.push(c);
+  while (true) {
+    if (data.index > length) return "";
+    c = readBits(numBits);
+    if (c === 0) { dictionary[dictSize++] = String.fromCharCode(readBits(8)); c = dictSize - 1; enlargeIn--; }
+    else if (c === 1) { dictionary[dictSize++] = String.fromCharCode(readBits(16)); c = dictSize - 1; enlargeIn--; }
+    else if (c === 2) return result.join("");
+    if (enlargeIn === 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
+    if (dictionary[c]) entry = dictionary[c];
+    else if (c === dictSize) entry = w + w.charAt(0);
+    else return null;
+    result.push(entry);
+    dictionary[dictSize++] = w + entry.charAt(0);
+    enlargeIn--;
+    w = entry;
+    if (enlargeIn === 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
+  }
+}
+
+function _lzCompressB64(str) {
+  if (!str) return "";
+  const res = _lzCompressCore(str, 6, (a) => _LZ_B64.charAt(a));
+  const rem = res.length % 4;
+  return rem === 0 ? res : (rem === 1 ? res + "===" : (rem === 2 ? res + "==" : res + "="));
+}
+
+function _lzDecompressB64(str) {
+  if (!str) return "";
+  return _lzDecompressCore(str.length, 32, (idx) => _LZ_B64_REV[str.charAt(idx)]);
+}
+
+function _packWrongItem(w) {
+  if (!w || typeof w !== "object" || Array.isArray(w)) return w;
+  const arr = [
+    w.subject || "",
+    w.tag || "",
+    w.q || "",
+    Array.isArray(w.opts) ? w.opts : [],
+    Number(w.ans) || 0,
+    w.hint || "",
+    w.explain || ""
+  ];
+  if (w.ttsWord || w.listenOnly) {
+    arr.push(w.ttsWord || "");
+    if (w.listenOnly) arr.push(1);
+  }
+  while (arr.length > 5 && arr[arr.length - 1] === "") arr.pop();
+  return arr;
+}
+
+function _unpackWrongItem(w) {
+  if (!Array.isArray(w)) return w;
+  return {
+    subject: w[0] || "",
+    tag: w[1] || "",
+    q: w[2] || "",
+    opts: Array.isArray(w[3]) ? w[3] : [],
+    ans: Number(w[4]) || 0,
+    hint: w[5] || "",
+    explain: w[6] || "",
+    ttsWord: w[7] || "",
+    listenOnly: !!w[8]
+  };
+}
+
+function _slimCloudCopy(saveCopy) {
+  // 方案二：將 wrongBank 物件陣列轉為極簡 tuple 並縮短拍立得 ./assets/ 路徑前綴
+  if (Array.isArray(saveCopy.wrongBank)) {
+    saveCopy.wrongBank = saveCopy.wrongBank.map(_packWrongItem);
+  }
+  if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
+    Object.keys(saveCopy.gradeData).forEach(gk => {
+      const b = saveCopy.gradeData[gk];
+      if (b && Array.isArray(b.wrongBank)) b.wrongBank = b.wrongBank.map(_packWrongItem);
+    });
+  }
+  if (Array.isArray(saveCopy.showcasePhotos)) {
+    saveCopy.showcasePhotos = saveCopy.showcasePhotos.map(p => {
+      if (!p || typeof p !== "object" || !Array.isArray(p.layers)) return p;
+      return {
+        ...p,
+        layers: p.layers.map(ly => (Array.isArray(ly) && typeof ly[0] === "string" && ly[0].startsWith("./assets/"))
+          ? ["@a/" + ly[0].slice(9), ...ly.slice(1)]
+          : ly)
+      };
+    });
+  }
+  return saveCopy;
+}
+
+function _expandCloudState(parsed) {
+  if (!parsed || typeof parsed !== "object") return parsed;
+  if (Array.isArray(parsed.wrongBank)) {
+    parsed.wrongBank = parsed.wrongBank.map(_unpackWrongItem);
+  }
+  if (parsed.gradeData && typeof parsed.gradeData === "object") {
+    Object.keys(parsed.gradeData).forEach(gk => {
+      const b = parsed.gradeData[gk];
+      if (b && Array.isArray(b.wrongBank)) b.wrongBank = b.wrongBank.map(_unpackWrongItem);
+    });
+  }
+  if (Array.isArray(parsed.showcasePhotos)) {
+    parsed.showcasePhotos = parsed.showcasePhotos.map(p => {
+      if (!p || typeof p !== "object" || !Array.isArray(p.layers)) return p;
+      return {
+        ...p,
+        layers: p.layers.map(ly => (Array.isArray(ly) && typeof ly[0] === "string" && ly[0].startsWith("@a/"))
+          ? ["./assets/" + ly[0].slice(3), ...ly.slice(1)]
+          : ly)
+      };
+    });
+  }
+  return parsed;
+}
+
+function _encodeCloudPayload(saveCopy) {
+  const raw = JSON.stringify(saveCopy);
+  try {
+    const comp = _lzCompressB64(raw);
+    if (comp && comp.length + 4 < raw.length && _lzDecompressB64(comp) === raw) {
+      return "LZ1:" + comp;
+    }
+  } catch (_) {}
+  return raw;
+}
+
+function parseCloudSaveJson(rawStr) {
+  if (typeof rawStr !== "string" || !rawStr) return null;
+  let jsonStr = rawStr;
+  if (rawStr.startsWith("LZ1:")) {
+    const decomp = _lzDecompressB64(rawStr.slice(4));
+    if (!decomp) throw new Error("雲端壓縮存檔解壓失敗");
+    jsonStr = decomp;
+  }
+  return _expandCloudState(JSON.parse(jsonStr));
+}
+
 function buildCloudSaveJson(forDisplayOnly = false) {
   if (!forDisplayOnly && typeof syncActiveGradeIntoBucket === "function") syncActiveGradeIntoBucket();
   if (!forDisplayOnly && !state.saveUpdatedAt) state.saveUpdatedAt = Date.now();
@@ -981,10 +1246,13 @@ function buildCloudSaveJson(forDisplayOnly = false) {
     delete saveCopy.wrongBank;
     delete saveCopy.stageMastery;
   }
-  let jsonStr = JSON.stringify(saveCopy);
-  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
 
-  // Stage 1: 若仍超過 48,000 字元，先精簡非主修年級的舊錯題與較舊信件
+  // 先套用方案二瘦身＋方案一 LZ1 壓縮（可容納約 150K–200K 原始資料）
+  _slimCloudCopy(saveCopy);
+  let payload = _encodeCloudPayload(saveCopy);
+  if (payload.length <= CLOUD_SAVE_MAX_CHARS) return payload;
+
+  // Stage 1: 若壓縮後仍超過 48,000 字元，先精簡非主修年級的舊錯題與較舊信件
   if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
     Object.keys(saveCopy.gradeData).forEach(gk => {
       const b = saveCopy.gradeData[gk];
@@ -995,8 +1263,8 @@ function buildCloudSaveJson(forDisplayOnly = false) {
   if (Array.isArray(saveCopy.mailbox) && saveCopy.mailbox.length > 30) {
     saveCopy.mailbox = saveCopy.mailbox.slice(-30);
   }
-  jsonStr = JSON.stringify(saveCopy);
-  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+  payload = _encodeCloudPayload(saveCopy);
+  if (payload.length <= CLOUD_SAVE_MAX_CHARS) return payload;
 
   // Stage 2: 精簡錯題詳解與提示長度，並將各年級錯題上限縮至 30 題
   if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
@@ -1004,18 +1272,20 @@ function buildCloudSaveJson(forDisplayOnly = false) {
       const b = saveCopy.gradeData[gk];
       if (!b || !Array.isArray(b.wrongBank)) return;
       b.wrongBank = b.wrongBank.slice(-30).map(w => {
-        if (!w || typeof w !== "object") return w;
-        const slim = { ...w };
-        if (typeof slim.hint === "string" && slim.hint.length > 40) slim.hint = slim.hint.slice(0, 40);
-        if (typeof slim.explain === "string" && slim.explain.length > 80) slim.explain = slim.explain.slice(0, 80);
-        return slim;
+        if (Array.isArray(w)) {
+          const nw = w.slice();
+          if (typeof nw[5] === "string" && nw[5].length > 40) nw[5] = nw[5].slice(0, 40);
+          if (typeof nw[6] === "string" && nw[6].length > 80) nw[6] = nw[6].slice(0, 80);
+          return nw;
+        }
+        return w;
       });
     });
   }
-  jsonStr = JSON.stringify(saveCopy);
-  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+  payload = _encodeCloudPayload(saveCopy);
+  if (payload.length <= CLOUD_SAVE_MAX_CHARS) return payload;
 
-  // Stage 3: 緊急保底——縮減各桶錯題至 12 題並清除大型暫存，確保核心進度 100% 不爆格
+  // Stage 3: 緊急保底——縮減各桶錯題至 12 題並清除大型暫存
   if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
     Object.keys(saveCopy.gradeData).forEach(gk => {
       const b = saveCopy.gradeData[gk];
@@ -1023,8 +1293,8 @@ function buildCloudSaveJson(forDisplayOnly = false) {
     });
   }
   delete saveCopy.towerSavedRun;
-  jsonStr = JSON.stringify(saveCopy);
-  if (jsonStr.length <= CLOUD_SAVE_MAX_CHARS) return jsonStr;
+  payload = _encodeCloudPayload(saveCopy);
+  if (payload.length <= CLOUD_SAVE_MAX_CHARS) return payload;
 
   // Stage 4: 極端保底——清空雲端副本中的錯題陣列（保留全部關卡/星等/寶物/成就/小屋/寵物）
   if (saveCopy.gradeData && typeof saveCopy.gradeData === "object") {
@@ -1033,7 +1303,22 @@ function buildCloudSaveJson(forDisplayOnly = false) {
       if (b && Array.isArray(b.wrongBank)) b.wrongBank = [];
     });
   }
-  return JSON.stringify(saveCopy);
+  payload = _encodeCloudPayload(saveCopy);
+  if (payload.length <= CLOUD_SAVE_MAX_CHARS) return payload;
+
+  // Stage 5: 最終安全閥——精簡信箱至 10 封並移除拍立得詳細圖層（保留房間/角色基礎配方），確保永不爆格
+  if (Array.isArray(saveCopy.mailbox) && saveCopy.mailbox.length > 10) {
+    saveCopy.mailbox = saveCopy.mailbox.slice(-10);
+  }
+  if (Array.isArray(saveCopy.showcasePhotos)) {
+    saveCopy.showcasePhotos = saveCopy.showcasePhotos.map(p => {
+      if (!p || typeof p !== "object") return p;
+      const np = { ...p };
+      delete np.layers;
+      return np;
+    });
+  }
+  return _encodeCloudPayload(saveCopy);
 }
 
 async function cloudRequest(payload) {
@@ -1172,7 +1457,7 @@ async function checkCloudNewerOnStartup() {
       pin: cloudSession.pin
     });
     if (!res || !res.ok || !res.saveJson) return;
-    const parsed = JSON.parse(res.saveJson);
+    const parsed = parseCloudSaveJson(res.saveJson);
     const cloudTs = Number(parsed.saveUpdatedAt) || 0;
     const localTs = Number(state.saveUpdatedAt) || 0;
     const cloudScore = calcProgressScore(parsed);
@@ -1248,8 +1533,12 @@ function openCloudModal() {
             </div>
             ${(() => {
               try {
-                const sz = buildCloudSaveJson(true).length;
-                return `<div class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-black bg-white/80 text-stone-600 border border-emerald-200">📦 存檔 ${(sz / 1000).toFixed(1)}K / 50K 字</div>`;
+                const packed = buildCloudSaveJson(true);
+                const sz = packed.length;
+                const rawLen = JSON.stringify(state).length;
+                const savedPct = (packed.startsWith("LZ1:") && rawLen > sz) ? Math.round((1 - sz / rawLen) * 100) : 0;
+                const badgeTxt = savedPct > 0 ? `📦 雲端 ${(sz / 1000).toFixed(1)}K / 50K 字（省 ${savedPct}%）` : `📦 存檔 ${(sz / 1000).toFixed(1)}K / 50K 字`;
+                return `<div class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-black bg-white/80 text-stone-600 border border-emerald-200">${badgeTxt}</div>`;
               } catch (_) { return ""; }
             })()}
           </div>
@@ -1449,7 +1738,7 @@ function openCloudModal() {
         saveCloudMeta();
 
         if (res.saveJson && !res.created) {
-          const parsed = JSON.parse(res.saveJson);
+          const parsed = parseCloudSaveJson(res.saveJson);
           await applyParsedCloudState(parsed);
         }
         SFX.win();
@@ -1536,7 +1825,7 @@ function openCloudModal() {
         if (!res || !res.ok || !res.saveJson) {
           throw new Error((res && res.error) ? res.error : "雲端尚無存檔資料");
         }
-        const parsed = JSON.parse(res.saveJson);
+        const parsed = parseCloudSaveJson(res.saveJson);
         const cloudScore = calcProgressScore(parsed);
         const localScore = calcProgressScore(state);
         const warnOlder = localScore > cloudScore;

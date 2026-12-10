@@ -14735,7 +14735,7 @@ function openSkyWeatherAnchorGame(onDone) {
             <button id="btn-wtr-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">離開 ✕</button>
           </div>
           <div class="relative w-full aspect-[16/8.6] rounded-2xl overflow-hidden border-2 border-sky-200 shadow-sm bg-[#F5F9FD] select-none">
-            <img src="./assets/images/pokedex5/sky_weather_anchor_bg.webp" alt="星空氣象主播台" class="absolute inset-0 w-full h-full object-cover object-center" />
+            <img src="./assets/images/pokedex5/sky_weather_anchor_bg.webp?v=6.24.2" alt="星空氣象主播台" class="absolute inset-0 w-full h-full object-cover object-center" />
             <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-rose-500/95 text-white text-[10px] font-black shadow animate-pulse">🔴 LIVE 播報中</div>
             <div class="absolute z-20 pointer-events-none" style="left:36%; bottom:5%; width:23%; aspect-ratio:1/1;">
               <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full" style="background:radial-gradient(ellipse at center, rgba(110,76,42,0.28) 0%, rgba(110,76,42,0) 74%);"></div>
@@ -14787,7 +14787,7 @@ function openSkyWeatherAnchorGame(onDone) {
           <button id="btn-wtr-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-sky-200 text-stone-500 text-xs font-black">先休息 ✕</button>
         </div>
         <div class="relative w-full aspect-[16/8.6] rounded-2xl overflow-hidden border-2 border-sky-200 shadow-sm bg-[#F5F9FD] select-none">
-          <img src="./assets/images/pokedex5/sky_weather_anchor_bg.webp" alt="星空氣象主播台" class="absolute inset-0 w-full h-full object-cover object-center" />
+          <img src="./assets/images/pokedex5/sky_weather_anchor_bg.webp?v=6.24.2" alt="星空氣象主播台" class="absolute inset-0 w-full h-full object-cover object-center" />
           <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-white/90 border border-sky-300 text-sky-900 text-[10px] font-black shadow-2xs">🌤️ 氣象觀測室</div>
           <div class="absolute z-20 pointer-events-none" style="right:13%; bottom:6%; width:24%; aspect-ratio:1/1;">
             <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full" style="background:radial-gradient(ellipse at center, rgba(110,76,42,0.28) 0%, rgba(110,76,42,0) 74%);"></div>
