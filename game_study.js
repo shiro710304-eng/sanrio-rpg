@@ -10655,8 +10655,8 @@ async function openThemePokedexHubModal(opts = {}) {
           return `
             <button type="button" data-hub-open-costume="${escapeHtmlSafe(item.id)}" class="hub-cos-card sanrio-btn relative overflow-visible p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${isWorn ? "border-purple-400" : "border-amber-200"} flex flex-col items-center text-center gap-1 shadow-2xs">
               ${(isWorn || isWish) ? `<div class="absolute -top-2 -right-1.5 z-10 flex items-center gap-0.5 pointer-events-none">${isWorn ? dexCheckStickerSvg("#a855f7") : ""}${isWish ? dexStarStickerSvg() : ""}</div>` : ""}
-              <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-white p-1">
-                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-[#FFFDF7] p-1">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "👒"}</div>
               </div>
               <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
@@ -10689,10 +10689,15 @@ async function openThemePokedexHubModal(opts = {}) {
             ${renderStatusPillHtml("wish", "★ 想種", pPass.wish.length, "bg-yellow-400 text-amber-950 border-amber-500", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
-          <button id="btn-hub-florist-game" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🪴 花坊小店長</button>
-          <button id="btn-hub-bouquet-game" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] font-black shadow-xs whitespace-nowrap">💐 花束自由配</button>
-          <button id="btn-hub-bingo-game" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-lime-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🌿 散步賓果</button>
+        <div class="space-y-1.5">
+          <button id="btn-hub-florist-game" type="button" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500 text-white shadow-xs flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-[13px] font-black">🌸 陽光溫室小花坊</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black whitespace-nowrap">點單・雙胞胎・5盆花架 →</span>
+          </button>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-hub-bouquet-game" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] font-black shadow-xs whitespace-nowrap">🎁 手作花草木禮盒</button>
+            <button id="btn-hub-press-game" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 text-white text-[11px] font-black shadow-xs whitespace-nowrap">✉️ 押花標本配對室</button>
+          </div>
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
@@ -10979,8 +10984,8 @@ async function openThemePokedexHubModal(opts = {}) {
   if (flrBtn) flrBtn.addEventListener("click", () => { SFX.click(); openPlantFloristGame(() => openThemePokedexHubModal({ fromCottage, tab: "plants", keepTab: true })); });
   const bqtBtn = document.getElementById("btn-hub-bouquet-game");
   if (bqtBtn) bqtBtn.addEventListener("click", () => { SFX.click(); openPlantBouquetStudio(() => openThemePokedexHubModal({ fromCottage, tab: "plants", keepTab: true })); });
-  const bngBtn = document.getElementById("btn-hub-bingo-game");
-  if (bngBtn) bngBtn.addEventListener("click", () => { SFX.click(); openPlantWalkBingoModal(() => openThemePokedexHubModal({ fromCottage, tab: "plants", keepTab: true })); });
+  const prsBtn = document.getElementById("btn-hub-press-game");
+  if (prsBtn) prsBtn.addEventListener("click", () => { SFX.click(); openPlantPressGame(() => openThemePokedexHubModal({ fromCottage, tab: "plants", keepTab: true })); });
 
   const aniNightBtn = document.getElementById("btn-hub-ani-night");
   if (aniNightBtn) aniNightBtn.addEventListener("click", () => {
@@ -11820,7 +11825,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
             <div class="p-2.5 rounded-2xl bg-amber-50/90 border-2 border-amber-200 text-left space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="text-[11px] font-black text-amber-900">🔍 雙胞胎比一比：${escapeHtmlSafe(item.zh)} vs. ${escapeHtmlSafe(twin.otherName)}</div>
-                ${twinTarget ? `<button id="btn-plt-twin-jump" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[10.5px] font-black shrink-0 shadow-2xs">去看${escapeHtmlSafe(twin.otherName)} →</button>` : ""}
+                ${twinTarget ? `<button id="btn-plt-twin-jump" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[10.5px] font-black shrink-0 shadow-2xs">去看${escapeHtmlSafe(twin.otherName)} →</button>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-black shrink-0">💡 延伸知識</span>`}
               </div>
               <div class="text-xs font-bold text-stone-700 leading-snug space-y-1">
                 <div><span class="text-emerald-800 font-black">▶ ${escapeHtmlSafe(item.zh)}：</span>${escapeHtmlSafe(twin.myTrait)}</div>
@@ -12007,7 +12012,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
 // 玩法 4：🪴 花坊小店長＋佈置小櫥窗（非測驗、無分數、季節窗景＋溫柔休息）
 // ----------------------------------------------------------------------------
 function openPlantFloristGame(onDone = null) {
-  grantPokedexDailyPraise("玩小花藝師");
+  grantPokedexDailyPraise("玩溫室小花坊");
   const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   if (allPlt.length < 4) return;
   const oldOv = document.getElementById("plant-florist-overlay");
@@ -12026,40 +12031,71 @@ function openPlantFloristGame(onDone = null) {
     if (typeof onDone === "function") onDone();
   };
 
+  const capId = (state && state.activeHero === "pochacco") ? "pochacco" : ((state && state.activeHero === "cinnamon" && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) ? "cinnamon" : "purin");
+  const captainVisualHtml = (typeof renderHeroLayersHtml === "function")
+    ? renderHeroLayersHtml(capId, null, { compact: true })
+    : `<img src="${capId === "pochacco" ? ASSETS.avatarPochacco : ASSETS.avatarPurin}" alt="小店長" class="w-full h-full object-contain sprite-cutout" />`;
+
   const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
-  const guests = [
-    { name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～就是這盆！擺在花坊小櫥窗裡一定超美，謝謝小店長！" },
-    { name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 太厲害了！小店長好懂花草的秘密，聞起來真舒服！" }
+  const allGuests = [
+    { id: "purin", name: "布丁狗", img: ASSETS.avatarPurin, cheer: "🍮 哇～就是這株！擺上溫室木花台整個香氣四溢，謝謝小店長！" },
+    { id: "pochacco", name: "帕恰狗", img: ASSETS.avatarPochacco, cheer: "🐾 眼睛好利喔！一下就幫我挑對了，今天心情像陽光一樣暖！" }
   ];
   if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) {
-    guests.push({ name: cinName, img: ASSETS.avatarCinnamon, cheer: "☁️ 好喜歡這株植物喔～把它放上櫥窗大家一定都會微笑！" });
+    allGuests.push({ id: "cinnamon", name: cinName, img: ASSETS.avatarCinnamon, cheer: "☁️ 好溫柔的花草喔～擺在玻璃窗邊曬太陽一定超美！" });
   }
+  const guests = allGuests.filter(g => g.id !== capId);
+  if (!guests.length) guests.push(allGuests[0]);
+
+  const byId = Object.fromEntries(allPlt.map(x => [x.id, x]));
+  const byZh = Object.fromEntries(allPlt.map(x => [x.zh, x]));
+
+  const getFloristRank = (cnt) => {
+    if (cnt >= 5) return { tier: 3, badge: "👑 魔法溫室店長", cls: "bg-amber-100 text-amber-900 border-amber-400" };
+    if (cnt >= 3) return { tier: 2, badge: "🌸 四季花藝達人", cls: "bg-pink-100 text-pink-900 border-pink-300" };
+    if (cnt >= 1) return { tier: 1, badge: "🌿 香氛小花師", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" };
+    return { tier: 0, badge: "🌱 溫室見習生", cls: "bg-lime-50 text-emerald-900 border-emerald-200" };
+  };
+
+  const getSeasonAtmosphere = (seasonTag) => {
+    const s = String(seasonTag || "");
+    if (s.includes("春")) return { tint: "linear-gradient(180deg, rgba(255,214,229,0.26) 0%, rgba(255,255,255,0) 62%)", particle: "🌸", label: "🌷 春日陽光", pill: "bg-pink-100 text-pink-800 border-pink-200" };
+    if (s.includes("夏")) return { tint: "linear-gradient(180deg, rgba(186,230,253,0.24) 0%, rgba(254,249,195,0.12) 60%, rgba(255,255,255,0) 80%)", particle: "✨", label: "☀️ 夏日晴空", pill: "bg-sky-100 text-sky-800 border-sky-200" };
+    if (s.includes("秋")) return { tint: "linear-gradient(180deg, rgba(254,215,170,0.28) 0%, rgba(255,255,255,0) 65%)", particle: "🍂", label: "🍂 秋風暖陽", pill: "bg-orange-100 text-orange-800 border-orange-200" };
+    if (s.includes("冬")) return { tint: "linear-gradient(180deg, rgba(224,231,255,0.28) 0%, rgba(255,255,255,0) 65%)", particle: "❄️", label: "❄️ 冬日晨光", pill: "bg-indigo-100 text-indigo-800 border-indigo-200" };
+    return { tint: "linear-gradient(180deg, rgba(209,250,229,0.22) 0%, rgba(255,255,255,0) 62%)", particle: "🍃", label: "🌿 四季微風", pill: "bg-emerald-100 text-emerald-800 border-emerald-200" };
+  };
+
+  const maskPlantName = (text, zh) => {
+    let out = String(text || "");
+    const base = String(zh || "").split("（")[0].trim();
+    if (zh) out = out.split(zh).join("這株植物");
+    if (base && base !== zh) out = out.split(base).join("這株植物");
+    return out;
+  };
 
   let deck = [...allPlt].sort(() => Math.random() - 0.5);
   let deckIdx = 0;
   let served = 0;
   let shelfItems = [];
   let isResting = false;
-  let feedback = "";
+  let listeningMode = false;
+  let peekRevealed = false;
+  let solved = false;
+  let sensoryTriggered = false;
+  let hintFeedback = "";
   let currentTarget = null;
+  let currentMode = "ask"; // "ask" | "twin" | "clue"
+  let currentPromptText = "";
   let currentChoices = [];
-  let transitioning = false;
+  let currentGuest = guests[0];
 
   const shouldRestAfterGuest = (count) => {
     if (count < 5) return false;
-    if (count === 5) return Math.random() < 0.25;
-    if (count === 6) return Math.random() < 0.45;
-    if (count === 7) return Math.random() < 0.70;
+    if (count === 5) return Math.random() < 0.30;
+    if (count === 6) return Math.random() < 0.50;
+    if (count === 7) return Math.random() < 0.75;
     return true;
-  };
-
-  const getSeasonTheme = (seasonTag) => {
-    const s = String(seasonTag || "");
-    if (s.includes("春")) return { box: "bg-pink-50/90 border-pink-200", pill: "from-pink-500 to-rose-400", label: "🌷 春日花窗" };
-    if (s.includes("夏")) return { box: "bg-sky-50/90 border-sky-200", pill: "from-sky-500 to-teal-500", label: "☀️ 夏日花窗" };
-    if (s.includes("秋")) return { box: "bg-orange-50/90 border-orange-200", pill: "from-amber-500 to-orange-500", label: "🍂 秋日花窗" };
-    if (s.includes("冬")) return { box: "bg-indigo-50/90 border-indigo-200", pill: "from-indigo-400 to-sky-500", label: "❄️ 冬日花窗" };
-    return { box: "bg-emerald-50/90 border-emerald-200", pill: "from-emerald-500 to-teal-500", label: "🌿 四季花窗" };
   };
 
   const prepareNextGuest = () => {
@@ -12068,129 +12104,328 @@ function openPlantFloristGame(onDone = null) {
       deckIdx = 0;
     }
     currentTarget = deck[deckIdx++];
-    // 防呆去重：優先挑選不同香氣且不同顏色的干擾項，若不足再由全體補齊
-    const strictPool = allPlt.filter(x => x.id !== currentTarget.id && x.scentTag !== currentTarget.scentTag && x.colorTag !== currentTarget.colorTag);
-    const fallbackPool = allPlt.filter(x => x.id !== currentTarget.id);
-    const chosen = [...strictPool].sort(() => Math.random() - 0.5).slice(0, 3);
-    if (chosen.length < 3) {
-      const more = fallbackPool.filter(x => !chosen.some(c => c.id === x.id)).sort(() => Math.random() - 0.5);
+    currentGuest = guests[served % guests.length];
+    solved = false;
+    peekRevealed = false;
+    sensoryTriggered = false;
+    hintFeedback = "";
+
+    const twinObj = (currentTarget.twinTip && currentTarget.twinTip.otherName)
+      ? (byZh[currentTarget.twinTip.otherName] || null)
+      : null;
+
+    // Choose question mode: twin (~35% if twin in deck), clue (~22%), else floristAsk
+    const r = Math.random();
+    if (twinObj && twinObj.id !== currentTarget.id && r < 0.36) {
+      currentMode = "twin";
+      currentPromptText = `「糟糕！我差點把『${currentTarget.twinTip.otherName}』當成今天要找的植物帶回家了！幸好記得秘訣是：${currentTarget.twinTip.myTrait}！」`;
+      const others = allPlt
+        .filter(x => x.id !== currentTarget.id && x.id !== twinObj.id && x.colorTag !== currentTarget.colorTag)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 2);
+      if (others.length < 2) {
+        const fb = allPlt.filter(x => x.id !== currentTarget.id && x.id !== twinObj.id && !others.some(o => o.id === x.id)).sort(() => Math.random() - 0.5);
+        while (others.length < 2 && fb.length) others.push(fb.shift());
+      }
+      currentChoices = [currentTarget, twinObj, ...others].sort(() => Math.random() - 0.5);
+    } else if (currentTarget.note && r >= 0.76) {
+      currentMode = "clue";
+      const firstSentence = maskPlantName(currentTarget.note.split("。")[0] + "。", currentTarget.zh);
+      currentPromptText = `「店長～我想找一種有著『${currentTarget.scentTag || "自然清香"}』、在『${currentTarget.seasonTag || "四季"}』常見的植物！線索是：${firstSentence}」`;
+      const strict = allPlt.filter(x => x.id !== currentTarget.id && x.id !== currentTarget.compareWith && x.scentTag !== currentTarget.scentTag && x.seasonTag !== currentTarget.seasonTag);
+      const mid = allPlt.filter(x => x.id !== currentTarget.id && x.id !== currentTarget.compareWith && x.scentTag !== currentTarget.scentTag);
+      const fb = allPlt.filter(x => x.id !== currentTarget.id && x.id !== currentTarget.compareWith);
+      const chosen = [...strict].sort(() => Math.random() - 0.5).slice(0, 3);
+      for (const pool of [mid, fb]) {
+        const more = pool.filter(x => !chosen.some(c => c.id === x.id)).sort(() => Math.random() - 0.5);
+        while (chosen.length < 3 && more.length) chosen.push(more.shift());
+      }
+      currentChoices = [currentTarget, ...chosen].sort(() => Math.random() - 0.5);
+    } else {
+      currentMode = "ask";
+      currentPromptText = `「${currentTarget.floristAsk || maskPlantName(currentTarget.note, currentTarget.zh)}」`;
+      const strict = allPlt.filter(x => x.id !== currentTarget.id && x.id !== currentTarget.compareWith && x.scentTag !== currentTarget.scentTag && x.colorTag !== currentTarget.colorTag);
+      const fb = allPlt.filter(x => x.id !== currentTarget.id && x.id !== currentTarget.compareWith);
+      const chosen = [...strict].sort(() => Math.random() - 0.5).slice(0, 3);
+      const more = fb.filter(x => !chosen.some(c => c.id === x.id)).sort(() => Math.random() - 0.5);
       while (chosen.length < 3 && more.length) chosen.push(more.shift());
+      currentChoices = [currentTarget, ...chosen].sort(() => Math.random() - 0.5);
     }
-    currentChoices = [currentTarget, ...chosen].sort(() => Math.random() - 0.5);
   };
   prepareNextGuest();
 
-  const renderShelfHtml = () => {
-    const slots = [];
-    for (let i = 0; i < 5; i++) {
+  const renderWoodenShelfHtml = () => {
+    const full = shelfItems.length >= 5;
+    const slots = [0, 1, 2, 3, 4].map(i => {
       const it = shelfItems[i];
       if (it) {
-        slots.push(`
-          <div class="w-11 h-11 rounded-xl bg-white border-2 border-emerald-300 flex items-center justify-center overflow-hidden shadow-2xs" title="${escapeHtmlSafe(it.zh)}">
-            <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-9 h-9 object-contain" />
-          </div>`);
-      } else {
-        slots.push(`<div class="w-11 h-11 rounded-xl bg-amber-100/50 border-2 border-dashed border-amber-300/80 flex items-center justify-center text-sm text-amber-400">🪴</div>`);
+        return `
+          <div class="w-11 h-11 rounded-xl bg-[#FFFDF7] border-2 ${full ? "border-amber-400" : "border-emerald-300"} flex items-center justify-center overflow-hidden shadow-xs" title="${escapeHtmlSafe(it.zh)}">
+            <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-9 h-9 object-contain" style="mix-blend-mode:multiply;" />
+          </div>`;
       }
-    }
+      return `<div class="w-11 h-11 rounded-xl bg-[#FFFDF7]/55 border-2 border-dashed border-[#B68452]/55 flex items-center justify-center text-sm text-[#B68452]/70">🪴</div>`;
+    }).join("");
     return `
-      <div class="p-2 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/80 border-2 border-amber-200 space-y-1">
-        <div class="flex items-center justify-between text-[10.5px] font-black text-amber-900 px-1">
-          <span>🪟 今日花坊小櫥窗（已佈置 ${shelfItems.length}/5 盆）</span>
-          ${shelfItems.length >= 5 ? `<span class="text-emerald-700">✨ 櫥窗滿盆！</span>` : ""}
+      <div class="px-2.5 py-2 rounded-b-2xl border-x-2 border-b-2 border-[#C79B6B] shadow-inner space-y-1.5" style="background:linear-gradient(180deg,#F5E2C4 0%,#E7C596 100%);">
+        <div class="flex items-center justify-between text-[10.5px] font-black text-[#6B4220] px-0.5">
+          <span>🪵 今日溫室木花台（${shelfItems.length}/5 盆）</span>
+          <span>${full ? "✨ 花台滿盆閃亮！" : "答對就擺上一盆！"}</span>
         </div>
-        <div class="flex items-center justify-around gap-1">${slots.join("")}</div>
+        <div class="flex items-center justify-around gap-1 pb-0.5">${slots}</div>
       </div>`;
   };
 
-  const renderRound = () => {
-    if (isResting) {
-      SFX.win();
-      if (typeof confetti === "function") confetti({ particleCount: 65, spread: 68, origin: { y: 0.55 } });
-      const restHost = guests[served % guests.length];
-      ov.innerHTML = `
-        <div class="w-[92vw] max-w-[370px] rounded-3xl border-4 border-emerald-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-300 overflow-hidden"><img src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
-          <div class="text-lg font-black text-emerald-900">🍵 花坊小店休息喝花茶囉！</div>
-          ${renderShelfHtml()}
-          <div class="text-sm font-bold text-stone-700 leading-relaxed">
-            小店長今天已經幫了 <strong class="text-emerald-600">${served} 位</strong>小夥伴挑到喜歡的花草，櫥窗變得好繽紛呀～我們先替盆栽澆澆水、喝杯洋甘菊花茶休息一下吧！
-          </div>
-          <button id="btn-flr-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm">📚 回到四季花草圖鑑</button>
-        </div>`;
-      ov.querySelector("#btn-flr-finish").onclick = () => { SFX.click(); closeGame(); };
-      return;
-    }
+  const renderClosingSummary = () => {
+    SFX.win();
+    if (served >= 3 && typeof confetti === "function") confetti({ particleCount: 60, spread: 68, origin: { y: 0.55 } });
+    const restHost = currentGuest || guests[0];
+    const rank = getFloristRank(served);
+    ov.innerHTML = `
+      <div class="w-[92vw] max-w-[380px] rounded-3xl border-4 border-emerald-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-300 overflow-hidden"><img src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
+        <div class="inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-black ${rank.cls}">${rank.badge}</div>
+        <div class="text-lg font-black text-emerald-950">☕ 陽光溫室花坊休息囉！</div>
+        <div class="text-sm font-bold text-stone-700 leading-relaxed">
+          ${served > 0
+            ? `小店長今天幫了 <strong class="text-emerald-600">${served} 位</strong>小夥伴挑到心儀花草，木花台擺得超漂亮！泡杯花草茶休息一下，下次再來開店喔！`
+            : `先休息一下沒關係喔～想替溫室擺滿可愛花草時，隨時再回來開店吧！`}
+        </div>
+        ${shelfItems.length ? `
+          <div class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-2xl bg-[#F5E6D0]/70 border border-[#D4A97A]">
+            ${shelfItems.map(it => `<div class="w-11 h-11 rounded-xl bg-[#FFFDF7] border border-emerald-300 p-1 flex items-center justify-center"><img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" /></div>`).join("")}
+          </div>` : ""}
+        <div class="space-y-2 pt-1">
+          <button id="btn-flr-goto-box" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 text-white font-black text-sm shadow">🎁 帶著靈感去手作花草木禮盒 →</button>
+          <button id="btn-flr-finish" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 font-black text-xs">📚 回到四季花草植物</button>
+        </div>
+      </div>`;
+    ov.onclick = (ev) => { if (ev.target === ov) closeGame(); };
+    ov.querySelector("#btn-flr-finish").onclick = () => { SFX.click(); closeGame(); };
+    ov.querySelector("#btn-flr-goto-box").onclick = () => {
+      SFX.click();
+      if (ov && ov.parentNode) ov.remove();
+      if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+      openPlantBouquetStudio(onDone);
+    };
+  };
 
+  const renderRound = () => {
+    if (isResting) { renderClosingSummary(); return; }
     const target = currentTarget;
-    const guest = guests[served % guests.length];
-    const theme = getSeasonTheme(target.seasonTag);
-    const askLine = target.floristAsk || target.note || "店長～可以幫我推薦一盆可愛的花草嗎？";
+    const guest = currentGuest;
+    const rank = getFloristRank(served);
+    const atm = getSeasonAtmosphere(target.seasonTag);
+    const guestVisualHtml = (typeof renderHeroLayersHtml === "function")
+      ? renderHeroLayersHtml(guest.id, null, { compact: true })
+      : `<img src="${escapeHtmlSafe(guest.img)}" alt="${escapeHtmlSafe(guest.name)}" class="w-full h-full object-contain sprite-cutout" />`;
+
+    const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStepFont === 2 ? "A++" : (curStepFont === 1 ? "A+ 大" : "A+");
+    const fontBtnCls = curStepFont > 0 ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-emerald-900 border-emerald-300";
+
+    const enDisplayHtml = (!listeningMode || peekRevealed || solved)
+      ? `<span class="text-emerald-700 font-black">${escapeHtmlSafe(target.en)}</span>`
+      : `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-black">🎧 聽力模式（點「聽英文」猜猜看！）</span>`;
+
+    const modeBadgeHtml = currentMode === "twin"
+      ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">🔍 雙胞胎抓包挑戰</span>`
+      : (currentMode === "clue"
+        ? `<span class="px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-teal-900 text-[10px] font-black">🌿 香氣季節線索</span>`
+        : `<span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${atm.pill}">${atm.label}</span>`);
 
     ov.innerHTML = `
-      <div class="w-[92vw] max-w-[396px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-emerald-200 bg-[#FFFDF7] p-3.5 sm:p-4 space-y-2.5 shadow-2xl">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r ${theme.pill} text-white text-xs font-black">${theme.label}・第 ${served + 1} 位客人</span>
-          <button id="btn-flr-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-emerald-200 text-stone-500 text-xs font-black">先休息 ✕</button>
-        </div>
-        ${renderShelfHtml()}
-        <div class="p-3 rounded-2xl ${theme.box} border-2 space-y-2">
-          <div class="flex items-start gap-2.5">
-            <img src="${guest.img}" alt="${escapeHtmlSafe(guest.name)}" class="w-11 h-11 rounded-full bg-white border-2 border-emerald-300 object-cover shrink-0 mt-0.5" />
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="text-xs font-black text-emerald-950">${escapeHtmlSafe(guest.name)}走進花坊說：</div>
-              <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(askLine)}」</div>
-            </div>
+      <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-emerald-300 shadow-2xl overflow-hidden" style="background:#FAFDF7;">
+        <!-- Top Header -->
+        <div class="px-3 py-2 bg-gradient-to-r from-emerald-200 via-lime-100 to-amber-100 border-b-2 border-dashed border-emerald-300 flex items-center justify-between gap-1.5 shrink-0">
+          <div class="min-w-0 flex items-center gap-1.5">
+            <span class="text-sm font-black text-emerald-950 truncate">🌸 陽光溫室小花坊</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-emerald-300 text-[11px] font-black text-emerald-900 whitespace-nowrap tabular-nums">${served} 位</span>
           </div>
-          <div class="pt-1.5 border-t border-black/10 flex items-center justify-between gap-1.5 flex-wrap">
-            <div class="text-[11px] font-bold text-stone-500 truncate">✨ 英文：<span class="text-emerald-800 font-black">${escapeHtmlSafe(target.en)}</span></div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button id="btn-flr-say-zh" type="button" title="唸中文花坊需求" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">🔊 唸題目</button>
-              <button id="btn-flr-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[11px] font-black">🔊 聽英文</button>
-            </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-flr-font" type="button" class="btn-detail-local-font sanrio-btn px-2 py-1 rounded-full border text-[11px] font-black ${fontBtnCls}">${fontLbl}</button>
+            <button id="btn-flr-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-emerald-300 text-[11px] font-black text-emerald-900 whitespace-nowrap">休息一下</button>
           </div>
         </div>
-        ${feedback ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center leading-relaxed">${escapeHtmlSafe(feedback)}</div>` : ""}
-        <div class="grid grid-cols-2 gap-2">
-          ${currentChoices.map(c => `
-            <button type="button" data-flr-pick="${escapeHtmlSafe(c.id)}" class="flr-pick-btn sanrio-btn p-2 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-emerald-200 flex flex-col items-center gap-1">
-              <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex items-center justify-center">
-                <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${c.fallbackEmoji || "🌸"}</div>
+
+        <!-- Body -->
+        <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <!-- 3-Layer Sunlit Greenhouse Stage + Attached Wooden 5-Pot Shelf -->
+          <div class="rounded-2xl overflow-hidden shadow-sm">
+            <div class="relative w-full aspect-[16/8.6] overflow-hidden border-2 border-emerald-200/90 rounded-t-2xl bg-[#F5F9F0] select-none">
+              <!-- Layer 1: Sunlit Greenhouse Background + Seasonal Tint -->
+              <img src="./assets/images/pokedex3/plant_greenhouse_bg.webp" alt="陽光玻璃溫室花坊" class="absolute inset-0 w-full h-full object-cover object-center" />
+              <div class="absolute inset-0 pointer-events-none" style="background:${atm.tint};"></div>
+              <div class="absolute top-2 left-[36%] right-[16%] z-10 flex justify-between pointer-events-none text-xs opacity-80">
+                <span class="truck-fairy-twinkle">${atm.particle}</span>
+                <span class="truck-fairy-twinkle" style="animation-delay:0.5s;">${atm.particle}</span>
+                <span class="truck-fairy-twinkle" style="animation-delay:1.0s;">${atm.particle}</span>
               </div>
-              <div class="text-xs font-black text-stone-800">${escapeHtmlSafe(c.zh)}</div>
-            </button>
-          `).join("")}
+
+              <!-- Rank Badge -->
+              <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${rank.badge}</div>
+              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星花坊</div>` : ""}
+
+              <!-- Layer 2A: Captain welcoming on sunny wooden floor in front of florist workbench -->
+              <div class="absolute z-20 pointer-events-none" style="left:26%; bottom:6%; width:24%; aspect-ratio:1/1;">
+                <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(120,78,38,0.28) 0%, rgba(120,78,38,0) 74%);"></div>
+                <div class="relative w-full h-full ${solved ? "truck-captain-cheer" : "anim-hero-idle"}">
+                  ${captainVisualHtml}
+                </div>
+              </div>
+
+              <!-- Layer 2B: Guest standing by right greenhouse door -->
+              <div class="absolute z-20 pointer-events-none ${!solved && !hintFeedback ? "truck-guest-enter" : ""}" style="right:14%; bottom:6%; width:24%; aspect-ratio:1/1;">
+                <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(120,78,38,0.28) 0%, rgba(120,78,38,0) 74%);"></div>
+                <div class="relative w-full h-full">
+                  ${guestVisualHtml}
+                </div>
+                ${solved ? `<div class="absolute -top-3 left-1/2 -translate-x-1/2 text-base animate-bounce">${atm.particle}✨</div>` : ""}
+              </div>
+
+              <!-- Layer 3: Spotlight Plant Pop on Match -->
+              ${solved ? `
+                <div class="absolute z-30 pointer-events-none" style="left:48%; top:46%; transform:translate(-50%,-50%);">
+                  <div class="truck-serve-pop w-14 h-14 rounded-2xl bg-[#FFFDF7]/95 border-2 border-emerald-400 shadow-lg p-1.5 flex items-center justify-center ${sensoryTriggered ? "animate-bounce" : ""}">
+                    <img src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                  </div>
+                </div>` : ""}
+            </div>
+            ${renderWoodenShelfHtml()}
+          </div>
+
+          <!-- Middle Guest Request Card -->
+          <div class="p-3 rounded-2xl bg-white border-2 border-emerald-200 shadow-xs space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-black text-emerald-900">💐 ${escapeHtmlSafe(guest.name)} 逛花坊中</span>
+                ${modeBadgeHtml}
+              </div>
+              <button id="btn-flr-listen-toggle" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black ${listeningMode ? "bg-indigo-500 text-white border-indigo-600" : "bg-stone-100 text-stone-600 border-stone-300"}">🎧 聽力挑戰</button>
+            </div>
+
+            <div class="dex-detail-note text-xs sm:text-sm font-black text-stone-800 leading-relaxed">
+              ${escapeHtmlSafe(currentPromptText)}
+            </div>
+
+            <div class="flex items-center flex-wrap gap-1.5 text-[11px] font-bold">
+              ${target.scentTag ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800">👃 ${escapeHtmlSafe(target.scentTag)}</span>` : ""}
+              ${target.colorTag ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">🎨 ${escapeHtmlSafe(target.colorTag)}</span>` : ""}
+              <span class="text-stone-500">✨ 英文：${enDisplayHtml}</span>
+            </div>
+
+            <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
+              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">🔊 唸題目</button>
+              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black">🔊 聽英文</button>
+              <button id="btn-flr-say-slow" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black">🐢 慢速聽</button>
+              ${listeningMode && !peekRevealed && !solved ? `<button id="btn-flr-peek" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">👀 偷看英文</button>` : ""}
+            </div>
+          </div>
+
+          <!-- Feedback / Solved Sensory Easter Egg -->
+          ${solved ? `
+            <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-black text-emerald-900">${escapeHtmlSafe(guest.cheer)}</span>
+                ${currentMode === "twin" ? `<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">🏆 成功分辨雙胞胎！</span>` : ""}
+              </div>
+              ${target.sensoryAction ? `
+                <div class="flex items-center justify-between gap-2 flex-wrap bg-white/85 rounded-xl p-2 border border-emerald-200">
+                  <div class="text-xs font-bold text-emerald-800 flex-1 min-w-0">
+                    ${sensoryTriggered ? `✨ ${escapeHtmlSafe(target.sensoryAction.effectText)}` : "答對小彩蛋：點一下試試看這株植物的特色！"}
+                  </div>
+                  <button id="btn-flr-sensory" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-black shrink-0">${escapeHtmlSafe(target.sensoryAction.btnLabel || "👆 試試互動")}</button>
+                </div>` : ""}
+              <button id="btn-flr-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm shadow">下一位客人 →</button>
+            </div>` : (hintFeedback ? `
+            <div class="px-3 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900 text-center">
+              ${escapeHtmlSafe(hintFeedback)}
+            </div>` : "")}
+
+          <!-- 2x2 Large Choice Cards -->
+          <div class="grid grid-cols-2 gap-2.5">
+            ${currentChoices.map(c => {
+              const isTarget = c.id === target.id;
+              const ring = solved && isTarget ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300" : "border-emerald-200 bg-[#FFFDF7] hover:border-emerald-400";
+              return `
+                <button type="button" data-flr-choice="${escapeHtmlSafe(c.id)}" ${solved ? "disabled" : ""} class="flr-choice-btn sanrio-btn p-2.5 rounded-2xl border-2 ${ring} flex flex-col items-center gap-1.5 shadow-2xs transition">
+                  <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-[#FFFDF7] flex items-center justify-center overflow-hidden">
+                    <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                  </div>
+                  <div class="text-xs sm:text-sm font-black text-stone-800 leading-tight">${escapeHtmlSafe(c.zh)}</div>
+                </button>`;
+            }).join("")}
+          </div>
         </div>
       </div>`;
 
-    ov.querySelector("#btn-flr-close").onclick = () => { SFX.click(); closeGame(); };
-    ov.querySelector("#btn-flr-say").onclick = () => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.90); };
-    const flrZhBtn = ov.querySelector("#btn-flr-say-zh");
-    if (flrZhBtn) flrZhBtn.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(applyPlantTtsFix(`${guest.name}說：${askLine}`), "zh-TW", 0.92); };
-    ov.querySelectorAll(".flr-pick-btn").forEach(b => {
-      b.onclick = () => {
-        if (transitioning) return;
-        const pid = b.getAttribute("data-flr-pick");
-        if (pid === target.id) {
-          transitioning = true;
+    ov.onclick = (ev) => { if (ev.target === ov) closeGame(); };
+    const closeBtn = ov.querySelector("#btn-flr-close");
+    if (closeBtn) closeBtn.onclick = () => { SFX.click(); isResting = true; renderRound(); };
+
+    const fontBtn = ov.querySelector("#btn-flr-font");
+    if (fontBtn) fontBtn.onclick = () => {
+      SFX.click();
+      if (typeof cycleModalLocalFont === "function") cycleModalLocalFont();
+      else _modalLocalFontStep = ((_modalLocalFontStep || 0) + 1) % 3;
+      renderRound();
+    };
+
+    const listenBtn = ov.querySelector("#btn-flr-listen-toggle");
+    if (listenBtn) listenBtn.onclick = () => { SFX.click(); listeningMode = !listeningMode; peekRevealed = false; renderRound(); };
+
+    const peekBtn = ov.querySelector("#btn-flr-peek");
+    if (peekBtn) peekBtn.onclick = () => { SFX.click(); peekRevealed = true; renderRound(); };
+
+    const sayAsk = ov.querySelector("#btn-flr-say-ask");
+    if (sayAsk) sayAsk.onclick = () => { SFX.click(); if (typeof speakText === "function") speakText(currentPromptText, "zh-TW"); };
+    const sayEn = ov.querySelector("#btn-flr-say-en");
+    if (sayEn) sayEn.onclick = () => { SFX.click(); if (typeof speakEnglishSmart === "function") speakEnglishSmart(target.en, { rate: 0.92 }); else if (typeof speakText === "function") speakText(target.en, "en-US"); };
+    const saySlow = ov.querySelector("#btn-flr-say-slow");
+    if (saySlow) saySlow.onclick = () => { SFX.click(); if (typeof speakEnglishSmart === "function") speakEnglishSmart(target.en, { rate: 0.65 }); else if (typeof speakText === "function") speakText(target.en, "en-US"); };
+
+    const sensBtn = ov.querySelector("#btn-flr-sensory");
+    if (sensBtn) sensBtn.onclick = () => {
+      SFX.win();
+      sensoryTriggered = true;
+      renderRound();
+    };
+
+    const nextBtn = ov.querySelector("#btn-flr-next");
+    if (nextBtn) nextBtn.onclick = () => {
+      SFX.click();
+      if (shouldRestAfterGuest(served)) {
+        isResting = true;
+        renderRound();
+      } else {
+        prepareNextGuest();
+        renderRound();
+      }
+    };
+
+    ov.querySelectorAll(".flr-choice-btn").forEach(btn => {
+      btn.onclick = () => {
+        if (solved) return;
+        const cid = btn.getAttribute("data-flr-choice");
+        if (cid === target.id) {
           SFX.win();
+          solved = true;
+          hintFeedback = "";
           served += 1;
-          if (shelfItems.length < 5) shelfItems.push(target);
-          feedback = guest.cheer;
+          if (shelfItems.length < 5 && !shelfItems.some(x => x.id === target.id)) {
+            shelfItems.push(target);
+          }
+          if (shelfItems.length === 5 && typeof confetti === "function") {
+            confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+          }
           renderRound();
-          setTimeout(() => {
-            transitioning = false;
-            feedback = "";
-            if (shouldRestAfterGuest(served)) isResting = true;
-            else prepareNextGuest();
-            renderRound();
-          }, 850);
         } else {
-          SFX.click();
-          const pickedItem = currentChoices.find(x => x.id === pid);
-          const pickedLbl = pickedItem ? `「${pickedItem.zh}」` : "這盆";
-          feedback = `💛 ${pickedLbl}也很漂亮耶！不過我想找的是「${target.seasonBadge || target.seasonTag}・${target.colorTag}」的那株，再幫我看看旁邊好嗎？`;
+          SFX.wrong();
+          const picked = byId[cid];
+          hintFeedback = picked
+            ? `💡 差一點點！那是「${picked.zh}」，再看看提示的「${target.colorTag || target.scentTag || "特徵"}」找找看喔！`
+            : "💡 差一點點！再聽一次或看一次線索試試看喔！";
           renderRound();
         }
       };
@@ -12200,9 +12435,6 @@ function openPlantFloristGame(onDone = null) {
   renderRound();
 }
 
-// ----------------------------------------------------------------------------
-// 玩法 1：💐 花束＆香草小袋自由配（DIY 2～3 種花草組合＋隱藏稱號＋安全彩蛋）
-// ----------------------------------------------------------------------------
 function openPlantBouquetStudio(onDone = null) {
   const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   if (allPlt.length < 3) return;
@@ -12223,471 +12455,684 @@ function openPlantBouquetStudio(onDone = null) {
   };
 
   const wishes = [
-    { icon: "🎀", text: "想送一束「春天粉嫩又溫柔」的祝福花束給最喜歡的人！", matchTag: "spring" },
-    { icon: "🦟", text: "想做一個「清香又讓蚊子不敢靠近」的陽台香草小袋！", matchTag: "repel" },
-    { icon: "🌙", text: "想配一束「傍晚會飄出溫柔香氣」的睡前舒壓小花瓶！", matchTag: "relax" },
-    { icon: "☀️", text: "想綁一束「陽光活力滿滿」的打氣花束送給好朋友！", matchTag: "bright" },
-    { icon: "🍂", text: "想收集一束「暖暖秋冬散步風」的書桌小花束！", matchTag: "autumn" }
+    { icon: "🎀", text: "想做一盒「春天粉嫩又溫柔」的祝福木禮盒送給好朋友！", matchTag: "spring" },
+    { icon: "🦟", text: "想組一盒「清香又讓蚊子不敢靠近」的陽台香草禮盒！", matchTag: "repel" },
+    { icon: "🌙", text: "想配一盒「傍晚飄出溫柔香氣」的睡前舒壓香氛盒！", matchTag: "relax" },
+    { icon: "☀️", text: "想送一盒「陽光活力滿滿」的元氣花草伴手禮！", matchTag: "bright" },
+    { icon: "🍂", text: "想收集一盒「暖暖秋冬散步風」的書桌自然禮盒！", matchTag: "autumn" }
   ];
+
+  const LINER_THEMES = {
+    pink:  { label: "🌸 櫻花蕾絲", tint: "rgba(253,242,248,0.42)", border: "border-pink-200", badge: "bg-pink-100 text-pink-800 border-pink-200" },
+    kraft: { label: "📜 復古牛皮", tint: "rgba(254,243,199,0.46)", border: "border-amber-300", badge: "bg-amber-100 text-amber-900 border-amber-300" },
+    mint:  { label: "🌿 薄荷格紋", tint: "rgba(236,253,245,0.44)", border: "border-emerald-200", badge: "bg-emerald-100 text-emerald-800 border-emerald-200" }
+  };
+
+  const getCraftForm = (item) => {
+    if (item.id === "tw_plt_28") return { icon: "🖼️", label: "安全觀察畫卡", cls: "bg-amber-100 text-amber-900 border-amber-300" };
+    if (item.id === "tw_plt_25" || item.category === "campus_wonders") return { icon: "🪴", label: "迷你觀察盆栽", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" };
+    if (item.category === "aromatic_herbs") return { icon: "🌿", label: "乾燥香氛袋", cls: "bg-teal-100 text-teal-900 border-teal-300" };
+    return { icon: "💐", label: "鮮花小束", cls: "bg-pink-100 text-pink-900 border-pink-300" };
+  };
+
+  const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
+  const recipients = [
+    { id: "purin", name: "布丁狗", img: ASSETS.avatarPurin },
+    { id: "pochacco", name: "帕恰狗", img: ASSETS.avatarPochacco }
+  ];
+  if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) {
+    recipients.push({ id: "cinnamon", name: cinName, img: ASSETS.avatarCinnamon });
+  }
 
   let wishIdx = Math.floor(Math.random() * wishes.length);
   let selectedIds = [];
   let filterCat = "all";
-  let resultCard = null;
-  let wrapStyle = "pink"; // "pink" | "kraft" | "mint"
-  let giftedCaptain = null;
+  let resultItems = null;
+  let linerStyle = "pink";
+  let safetyAlert = "";
+  let giftedRecipient = null;
 
-  const WRAP_THEMES = {
-    pink:  { label: "🌸 櫻花粉", dot: "#F48FB1", border: "border-pink-200", back: "#FCE7F3", inner: "#FFF5F7", left: "#FBCFE8", right: "#F9A8D4", ribbon: "#EC4899", bow: "#DB2777" },
-    kraft: { label: "📜 復古牛皮", dot: "#D4A373", border: "border-amber-300", back: "#F5E6D3", inner: "#FFFBEB", left: "#E6C79C", right: "#D4A373", ribbon: "#B45309", bow: "#92400E" },
-    mint:  { label: "🌿 薄荷綠", dot: "#6EE7B7", border: "border-emerald-200", back: "#DCFCE7", inner: "#F0FDF4", left: "#A7F3D0", right: "#6EE7B7", ribbon: "#10B981", bow: "#059669" }
+  const getGiftReaction = (cap, items) => {
+    const names = items.map(x => x.zh).join("・");
+    const tags = items.flatMap(x => x.bouquetTags || []);
+    if (items.some(x => x.id === "tw_plt_28")) {
+      if (cap.id === "pochacco") return `🐾 謝謝你這麼細心！把姑婆芋改做成安全觀察畫卡放進木禮盒超帥的，我要擺在書桌最顯眼的位置！`;
+      if (cap.id === "cinnamon") return `☁️ 哇～謝謝你的安全觀察畫卡木禮盒！我們一起記住姑婆芋只能遠遠欣賞喔！`;
+      return `🍮 哈哈～還好有安全小警衛提醒！這盒「${names}」知識木禮盒我超喜歡！`;
+    }
+    if (items.some(x => x.id === "tw_plt_25")) {
+      if (cap.id === "pochacco") return `🐾 幫仙人掌換成可愛迷你盆栽裝進木禮盒太貼心了！擺在窗台曬太陽一定超有精神！`;
+      if (cap.id === "cinnamon") return `☁️ 謝謝你保護大家的手手～這組「${names}」木禮盒好溫柔，我會好好照顧它的！`;
+      return `🍮 嘿嘿！迷你仙人掌盆栽配木禮盒超有文創感，我要收進小屋當寶貝！`;
+    }
+    if (tags.includes("repel")) return `${cap.id === "pochacco" ? "🐾" : (cap.id === "cinnamon" ? "☁️" : "🍮")} 哇～這盒「${names}」香氛袋味道好清新，掛在陽台連小蚊子都不敢靠近啦！`;
+    if (tags.includes("relax") || tags.includes("night")) return `${cap.id === "pochacco" ? "🐾" : (cap.id === "cinnamon" ? "☁️" : "🍮")} 好溫柔的香氣喔～今晚把這盒「${names}」放床頭，一定會做甜甜的好夢！`;
+    if (tags.includes("bright")) return `${cap.id === "pochacco" ? "🐾" : (cap.id === "cinnamon" ? "☁️" : "🍮")} 一打開木禮盒就像看到陽光在微笑！「${names}」讓我今天元氣滿滿！`;
+    return `${cap.id === "pochacco" ? "🐾" : (cap.id === "cinnamon" ? "☁️" : "🍮")} 哇呼～你親手挑的「${names}」三格木禮盒好精緻，這是我收過最暖心的花坊禮物！`;
   };
 
-  const getCaptainGiftLine = (cap, items) => {
-    const names = items.map(x => x.zh).join("＋");
-    const hasToxic = items.some(x => x.id === "tw_plt_28");
-    const hasCactus = items.some(x => x.id === "tw_plt_25");
-    if (hasToxic) {
-      if (cap.id === "pochacco") return `🐾 謝謝你這麼貼心！知道姑婆芋不能直接碰，做成觀察畫卡送我超酷的，我要貼在小屋牆上！`;
-      if (cap.id === "cinnamon") return `☁️ 哇～謝謝你的安全觀察小畫卡！我們一起記住姑婆芋只能遠遠欣賞喔！`;
-      return `🍮 哈哈～還好我們改成觀察小畫卡了！這份有「${names}」的知識花束我超喜歡！`;
-    }
-    if (hasCactus) {
-      if (cap.id === "pochacco") return `🐾 哇！連仙人掌都幫我換成可愛小盆栽一起送，擺在書桌上一定超有精神！`;
-      if (cap.id === "cinnamon") return `☁️ 謝謝你溫柔地保護我的手手～這組「${names}」小花束好特別，我會好好照顧它！`;
-      return `🍮 嘿嘿！花束配迷你仙人掌盆栽也太有創意了吧，我要擺在小屋窗邊曬太陽！`;
-    }
-    if (cap.id === "pochacco") return `🐾 哇～這束「${names}」好香好亮眼！謝謝你親手幫我綁花束，今天散步心情滿分！`;
-    if (cap.id === "cinnamon") return `☁️ 收到你親手配的「${names}」花束好幸福喔～我要把它插在雲朵花瓶裡天天欣賞！`;
-    return `🍮 哇呼～「${names}」配在一起好療癒呀！謝謝小花藝師，這是我收過最暖心的花束！`;
+  const evaluateBoxTitle = (items) => {
+    const tags = items.flatMap(x => x.bouquetTags || []);
+    if (items.some(x => x.id === "tw_plt_28")) return { badge: "🛡️ 生態安全觀察禮盒", summary: "兼顧自然知識與安全守則的貼心手作木禮盒！" };
+    if (tags.filter(t => t === "spring").length >= 2) return { badge: "🌸 春日櫻風花坊禮盒", summary: "粉嫩溫柔的春天氣息，一打開就像走進櫻花花園！" };
+    if (tags.includes("repel")) return { badge: "🌿 陽台清香守護禮盒", summary: "清新草本香氣撲鼻，既療癒又能守護陽台小角落！" };
+    if (tags.includes("relax")) return { badge: "🌙 晚安香氛療癒禮盒", summary: "柔和迷人的花草芬芳，是睡前最舒服的小驚喜！" };
+    if (tags.includes("bright")) return { badge: "☀️ 陽光元氣花藝禮盒", summary: "明亮充滿活力，把大太陽的微笑裝進手作木盒裡！" };
+    return { badge: "🎁 四季典藏植物木禮盒", summary: "獨一無二的三株植物搭配，每一格都藏著你的細心巧思！" };
   };
 
-  const evaluateBouquet = (items, wish) => {
-    const ids = items.map(x => x.id);
-    const allTags = items.flatMap(x => x.bouquetTags || []);
-    const herbCnt = items.filter(x => x.category === "aromatic_herbs").length;
-    const springCnt = items.filter(x => (x.bouquetTags || []).includes("spring")).length;
-    const repelCnt = items.filter(x => (x.bouquetTags || []).includes("repel")).length;
-    const nightCnt = items.filter(x => (x.bouquetTags || []).includes("night")).length;
-    const brightCnt = items.filter(x => (x.bouquetTags || []).includes("bright")).length;
-    const cinLbl = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
+  const render = () => {
+    const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStepFont === 2 ? "A++" : (curStepFont === 1 ? "A+ 大" : "A+");
 
-    if (ids.includes("tw_plt_28")) {
-      return {
-        title: "⚠️ 安全觀察小警長",
-        badge: "bg-amber-500",
-        comment: "布丁狗笑著提醒：「呀！姑婆芋全株汁液會咬手，不能直接綁進花束喔～我們幫你改成可愛的姑婆芋觀察畫卡，遠遠欣賞最安全！」"
-      };
-    }
-    if (ids.includes("tw_plt_25")) {
-      return {
-        title: "🌵 沙漠小綠洲設計師",
-        badge: "bg-emerald-600",
-        comment: "帕恰狗拍拍手：「小心手手！仙人掌刺刺的，我們貼心幫它換成迷你小盆栽跟花束一起送，超有創意！」"
-      };
-    }
-    if (repelCnt >= 2) {
-      return {
-        title: "🍋 檸檬驅蚊香草師",
-        badge: "bg-lime-600",
-        comment: `太實用了！清新草本香氣撲鼻而來，小蚊子聞到都要繞路走，${cinLbl}說好想掛一個在小屋門口！`
-      };
-    }
-    if (nightCnt >= 2) {
-      return {
-        title: "🌙 星夜尋香花藝師",
-        badge: "bg-indigo-500",
-        comment: "哇～這束花一到傍晚就越開越香，就像把整片溫柔的夏夜星空包進花束裡一樣夢幻！"
-      };
-    }
-    if (herbCnt >= 2) {
-      return {
-        title: "🌲 森林芳療小達人",
-        badge: "bg-teal-600",
-        comment: "輕輕聞一下就好放鬆！你挑的療癒香草配在一起超和諧，簡直是專業級的香氛小袋！"
-      };
-    }
-    if (springCnt >= 2) {
-      return {
-        title: "🌸 春日櫻雪詩人",
-        badge: "bg-pink-500",
-        comment: "粉嫩又充滿春天的氣息！收到這束花的人，一定會覺得像吹過一陣暖暖的春風一樣幸福！"
-      };
-    }
-    if (brightCnt >= 2) {
-      return {
-        title: "☀️ 陽光元氣花藝師",
-        badge: "bg-amber-500",
-        comment: "亮眼又充滿活力！這束花就像把大太陽的微笑裝進包裝紙裡，看了心情立刻變超級好！"
-      };
-    }
-    const matchedWish = wish && allTags.includes(wish.matchTag);
-    return {
-      title: matchedWish ? "💐 貼心願望花藝師" : "🎨 繽紛魔法調色師",
-      badge: "bg-rose-500",
-      comment: matchedWish
-        ? "你完全聽懂小客人的心願了！色彩跟香氣搭配得好巧妙，是一束獨一無二的暖心花束！"
-        : "好有想像力的自由混搭！每種植物都有自己的個性，湊在一起就是全世界唯一一束專屬花束！"
-    };
-  };
-
-  const renderStudio = () => {
-    const wish = wishes[wishIdx % wishes.length];
-    const pickedItems = selectedIds.map(id => allPlt.find(x => x.id === id)).filter(Boolean);
-
-    if (resultCard) {
-      const { items, evalRes } = resultCard;
-      const wt = WRAP_THEMES[wrapStyle] || WRAP_THEMES.pink;
-      const cap = (typeof getActiveCaptainVisual === "function")
-        ? getActiveCaptainVisual()
-        : { id: "purin", name: "布丁狗", avatar: ASSETS.avatarPurin };
-
+    if (resultItems) {
+      const lt = LINER_THEMES[linerStyle] || LINER_THEMES.pink;
+      const ev = evaluateBoxTitle(resultItems);
       ov.innerHTML = `
-        <div class="w-[92vw] max-w-[392px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 ${wt.border} bg-[#FFFDF7] p-4 text-center space-y-2.5 shadow-2xl">
-          <div class="flex items-center justify-between">
-            <span class="px-2.5 py-0.5 rounded-full ${evalRes.badge} text-white text-xs font-black">${escapeHtmlSafe(evalRes.title)}</span>
-            <button id="btn-bqt-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-pink-200 text-stone-500 text-xs font-black">關閉 ✕</button>
+        <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
+          <div class="px-3.5 py-2.5 bg-gradient-to-r from-[#F9E4C8] via-[#FCE7F3] to-[#F9E4C8] border-b-2 border-dashed border-[#D8AC7A] flex items-center justify-between gap-2 shrink-0">
+            <span class="text-sm font-black text-[#6B4220] truncate">${ev.badge}</span>
+            <button id="btn-box-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-[#D8AC7A] text-xs font-black text-[#6B4220]">關閉 ×</button>
           </div>
-
-          <div id="bqt-stage" class="relative mx-auto w-[274px] h-[222px] rounded-3xl border-2 ${wt.border} overflow-hidden shadow-inner" style="background:#FFFDF7;">
-            <!-- 後層包裝紙扇形（只襯托花束下半，維持花瓣區純淨 #FFFDF7） -->
-            <svg viewBox="0 0 274 222" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index:1;">
-              <path d="M52,98 L137,214 L222,98 Q180,82 137,88 Q94,82 52,98 Z" fill="${wt.back}" opacity="0.88" />
-              <path d="M68,108 L137,208 L206,108 Q172,96 137,102 Q102,96 68,108 Z" fill="${wt.inner}" opacity="0.92" />
-            </svg>
-
-            <!-- 中層：3 株花草以 multiply 魔法融合去背，無方框、不互相遮擋 -->
-            <div class="absolute inset-0 flex items-center justify-center pointer-events-none" style="z-index:10;">
-              ${items.map((it, idx) => {
-                const rot = items.length === 2 ? (idx === 0 ? -16 : 16) : (idx === 0 ? -22 : (idx === 1 ? 0 : 22));
-                const tx = items.length === 2 ? (idx === 0 ? -36 : 36) : (idx === 0 ? -50 : (idx === 1 ? 0 : 50));
-                const ty = items.length === 3 ? (idx === 1 ? -28 : -10) : -18;
-                const sz = items.length === 3 && idx === 1 ? "w-[134px] h-[134px]" : "w-[126px] h-[126px]";
-                return `<img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="absolute ${sz} object-contain" style="transform:translate(${tx}px, ${ty}px) rotate(${rot}deg); mix-blend-mode:multiply;" />`;
-              }).join("")}
-            </div>
-
-            <!-- 前層：V 型精品花束包裝紙＋立體緞帶蝴蝶結 -->
-            <svg viewBox="0 0 274 222" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index:20;">
-              <path d="M74,126 L137,214 L142,158 Z" fill="${wt.left}" />
-              <path d="M200,126 L137,214 L132,158 Z" fill="${wt.right}" />
-              <path d="M84,132 L137,206 L190,132 L137,156 Z" fill="${wt.inner}" opacity="0.32" />
-              <!-- 緞帶束腰 -->
-              <rect x="115" y="164" width="44" height="10" rx="5" fill="${wt.ribbon}" />
-              <!-- 蝴蝶結左右耳與飄帶 -->
-              <path d="M137,169 C122,156 106,161 112,172 C117,181 129,176 137,171 Z" fill="${wt.bow}" />
-              <path d="M137,169 C152,156 168,161 162,172 C157,181 145,176 137,171 Z" fill="${wt.bow}" />
-              <path d="M133,172 L120,198 L128,195 L136,174 Z" fill="${wt.ribbon}" />
-              <path d="M141,172 L154,198 L146,195 L138,174 Z" fill="${wt.ribbon}" />
-              <circle cx="137" cy="170" r="5.5" fill="${wt.ribbon}" stroke="#FFFDF7" stroke-width="1.5" />
-            </svg>
-          </div>
-
-          <!-- 包裝紙色系切換列 -->
-          <div class="flex items-center justify-center gap-1.5">
-            ${Object.entries(WRAP_THEMES).map(([k, t]) => `
-              <button type="button" data-bqt-wrap="${k}" class="bqt-wrap-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border-2 flex items-center gap-1 ${wrapStyle === k ? "bg-stone-800 text-white border-stone-800 shadow-xs" : "bg-white text-stone-700 border-stone-200"}">
-                <span class="w-2.5 h-2.5 rounded-full inline-block border border-black/15" style="background:${t.dot};"></span>
-                <span>${t.label}</span>
-              </button>
-            `).join("")}
-          </div>
-
-          <div class="flex flex-wrap justify-center gap-1">
-            ${items.map(it => `<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900 text-[11px] font-black">${it.fallbackEmoji || "🌸"} ${escapeHtmlSafe(it.zh)}</span>`).join("")}
-          </div>
-
-          ${giftedCaptain ? `
-            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-emerald-50 border-2 border-amber-300 flex items-start gap-2.5 text-left">
-              <img src="${giftedCaptain.avatar}" alt="${escapeHtmlSafe(giftedCaptain.name)}" class="w-11 h-11 rounded-full bg-white border-2 border-amber-300 object-cover shrink-0 mt-0.5" />
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-black text-amber-900">💝 ${escapeHtmlSafe(giftedCaptain.name)}開心地收下花束說：</div>
-                <div class="text-xs font-bold text-stone-700 leading-relaxed mt-0.5">${escapeHtmlSafe(giftedCaptain.line)}</div>
+          <div class="p-3.5 overflow-y-auto overscroll-contain space-y-3 flex-1" style="touch-action:pan-y;">
+            <!-- Handcrafted Wooden 3-Slot Botanical Gift Box -->
+            <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden border-2 border-[#D8AC7A] shadow-md bg-[#FAF5EA] select-none">
+              <img src="./assets/images/pokedex3/plant_giftbox_bg.webp" alt="手作三格木禮盒" class="absolute inset-0 w-full h-full object-cover object-center" />
+              <div class="absolute inset-[18%_17%_15%_17%] rounded-xl pointer-events-none" style="background:${lt.tint};"></div>
+              <div class="absolute inset-[23%_19%_17%_19%] grid grid-cols-3 gap-1.5 items-center">
+                ${resultItems.map(it => {
+                  const cf = getCraftForm(it);
+                  return `
+                    <div class="h-full rounded-xl bg-[#FFFDF7]/75 border border-[#DFC6A5]/80 p-1 flex flex-col items-center justify-between text-center shadow-2xs">
+                      <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
+                        <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="max-w-full max-h-full object-contain" style="mix-blend-mode:multiply;" />
+                      </div>
+                      <div class="w-full space-y-0.5 pt-0.5">
+                        <div class="text-[10px] font-black text-stone-800 leading-tight truncate">${escapeHtmlSafe(it.zh)}</div>
+                        <div class="inline-block px-1 py-0.5 rounded-md border text-[8.5px] font-black leading-none ${cf.cls}">${cf.icon} ${cf.label}</div>
+                      </div>
+                    </div>`;
+                }).join("")}
               </div>
             </div>
-          ` : `
-            <div class="p-2.5 rounded-2xl bg-white border-2 ${wt.border} text-xs sm:text-sm font-bold text-stone-700 leading-relaxed text-left">
-              ${escapeHtmlSafe(evalRes.comment)}
-            </div>
-            <button id="btn-bqt-gift" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-gradient-to-r from-amber-400 via-pink-400 to-rose-400 text-white text-xs font-black shadow-xs">
-              💝 把這束花送給今天的小隊長（${escapeHtmlSafe(cap.name)}）！
-            </button>
-          `}
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-bqt-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-black">💐 再配一束新花</button>
-            <button id="btn-bqt-back" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
+            <!-- Liner Theme Switcher -->
+            <div class="flex items-center justify-center gap-1.5 flex-wrap">
+              ${Object.entries(LINER_THEMES).map(([k, v]) => `
+                <button type="button" data-box-liner="${k}" class="box-liner-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${linerStyle === k ? "bg-[#6B4220] text-white border-[#6B4220]" : "bg-white text-stone-700 border-stone-300"}">${v.label}</button>`).join("")}
+            </div>
+
+            <div class="p-2.5 rounded-2xl bg-white border-2 border-[#EED3B1] text-xs font-bold text-stone-700 leading-relaxed text-center">
+              ${escapeHtmlSafe(ev.summary)}
+            </div>
+
+            <!-- Gift Delivery Mini-Theater -->
+            ${giftedRecipient ? `
+              <div class="p-3 rounded-2xl bg-gradient-to-r from-pink-50 via-amber-50 to-emerald-50 border-2 border-pink-300 flex items-center gap-2.5 shadow-xs">
+                <div class="w-12 h-12 rounded-full bg-white border-2 border-pink-300 overflow-hidden shrink-0">
+                  <img src="${giftedRecipient.img}" alt="${escapeHtmlSafe(giftedRecipient.name)}" class="w-full h-full object-cover" />
+                </div>
+                <div class="text-xs font-bold text-stone-800 leading-relaxed flex-1">
+                  <div class="text-[11px] font-black text-pink-700 mb-0.5">💝 已送給 ${escapeHtmlSafe(giftedRecipient.name)}！</div>
+                  ${escapeHtmlSafe(getGiftReaction(giftedRecipient, resultItems))}
+                </div>
+              </div>` : `
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-black text-center text-[#7A512A]">💝 把這盒手作植物木禮盒送給哪位夥伴？</div>
+                <div class="grid grid-cols-${recipients.length} gap-1.5">
+                  ${recipients.map(r => `
+                    <button type="button" data-box-gift="${r.id}" class="box-gift-btn sanrio-btn py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-400 text-white text-xs font-black shadow flex items-center justify-center gap-1">
+                      <img src="${r.img}" alt="${escapeHtmlSafe(r.name)}" class="w-5 h-5 rounded-full bg-white object-cover" />
+                      <span>送給${escapeHtmlSafe(r.name)}</span>
+                    </button>`).join("")}
+                </div>
+              </div>`}
+
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button id="btn-box-again" type="button" class="sanrio-btn py-2 rounded-2xl bg-pink-500 text-white text-xs font-black shadow-xs">🎁 再配一盒新禮盒</button>
+              <button id="btn-box-back" type="button" class="sanrio-btn py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
+            </div>
           </div>
         </div>`;
 
-      ov.querySelector("#btn-bqt-close").onclick = () => { SFX.click(); closeStudio(); };
-      ov.querySelector("#btn-bqt-back").onclick = () => { SFX.click(); closeStudio(); };
-      ov.querySelectorAll(".bqt-wrap-btn").forEach(b => b.onclick = () => {
-        if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-        wrapStyle = b.getAttribute("data-bqt-wrap") || "pink";
-        renderStudio();
-      });
-      const giftBtn = ov.querySelector("#btn-bqt-gift");
-      if (giftBtn) {
-        giftBtn.onclick = () => {
-          SFX.win();
-          if (typeof confetti === "function") confetti({ particleCount: 75, spread: 72, origin: { y: 0.55 } });
-          giftedCaptain = { name: cap.name, avatar: cap.avatar, line: getCaptainGiftLine(cap, items) };
-          renderStudio();
-        };
-      }
-      ov.querySelector("#btn-bqt-again").onclick = () => {
+      ov.onclick = (ev) => { if (ev.target === ov) closeStudio(); };
+      ov.querySelector("#btn-box-close").onclick = () => { SFX.click(); closeStudio(); };
+      ov.querySelector("#btn-box-back").onclick = () => { SFX.click(); closeStudio(); };
+      ov.querySelector("#btn-box-again").onclick = () => {
         SFX.click();
-        resultCard = null;
-        giftedCaptain = null;
         selectedIds = [];
+        resultItems = null;
+        giftedRecipient = null;
+        safetyAlert = "";
         wishIdx = (wishIdx + 1) % wishes.length;
-        renderStudio();
+        render();
       };
+      ov.querySelectorAll(".box-liner-btn").forEach(b => {
+        b.onclick = () => { SFX.click(); linerStyle = b.getAttribute("data-box-liner") || "pink"; render(); };
+      });
+      ov.querySelectorAll(".box-gift-btn").forEach(b => {
+        b.onclick = () => {
+          SFX.win();
+          const rid = b.getAttribute("data-box-gift");
+          giftedRecipient = recipients.find(r => r.id === rid) || recipients[0];
+          grantPokedexDailyPraise("手作植物木禮盒");
+          if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
+          render();
+        };
+      });
       return;
     }
 
+    const wish = wishes[wishIdx];
     const shown = filterCat === "all" ? allPlt : allPlt.filter(x => x.category === filterCat);
+    const cats = [
+      { id: "all", lbl: `全部 (${allPlt.length})` },
+      { id: "seasonal_flowers", lbl: "🌸 四季花朵" },
+      { id: "aromatic_herbs", lbl: "🌿 香氛草本" },
+      { id: "campus_wonders", lbl: "🍀 校園奧秘" }
+    ];
 
     ov.innerHTML = `
-      <div class="w-[94vw] max-w-[410px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-pink-200 bg-[#FFFDF7] p-3.5 space-y-2.5 shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between gap-2 shrink-0">
-          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-black">💐 花束＆香草小袋自由配</span>
-          <button id="btn-bqt-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-pink-200 text-stone-500 text-xs font-black">關閉 ✕</button>
+      <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
+        <!-- Warm Storybook Header -->
+        <div class="px-3 py-2 bg-gradient-to-r from-[#F9E4C8] via-[#FCE7F3] to-[#F9E4C8] border-b-2 border-dashed border-[#D8AC7A] flex items-center justify-between gap-1.5 shrink-0">
+          <span class="text-sm font-black text-[#6B4220] truncate">🎁 手作花草木禮盒</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-box-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-[#D8AC7A] text-[11px] font-black text-[#6B4220]">${fontLbl}</button>
+            <button id="btn-box-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-[#D8AC7A] text-xs font-black text-[#6B4220]">關閉 ×</button>
+          </div>
         </div>
 
-        <div class="p-2.5 rounded-2xl bg-pink-50/90 border-2 border-pink-200 flex items-center justify-between gap-2 shrink-0">
-          <div class="text-xs font-bold text-stone-800 leading-snug"><span class="font-black text-pink-700">${wish.icon} 靈感許願：</span>${escapeHtmlSafe(wish.text)}</div>
-          <button id="btn-bqt-next-wish" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-pink-300 text-pink-700 text-[10.5px] font-black shrink-0">換靈感</button>
-        </div>
+        <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <!-- Inspiration Wish -->
+          <div class="p-2.5 rounded-2xl bg-pink-50/90 border-2 border-pink-200 flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-pink-950 leading-snug">
+              <span class="font-black text-pink-700">${wish.icon} 靈感許願：</span>${escapeHtmlSafe(wish.text)}
+            </div>
+            <button id="btn-box-wish" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-pink-300 text-[11px] font-black text-pink-800 shrink-0">換靈感</button>
+          </div>
 
-        <div class="flex items-center justify-between gap-2 p-2 rounded-2xl bg-amber-50/80 border border-amber-200 shrink-0">
-          <div class="flex items-center gap-1.5">
-            ${[0, 1, 2].map(idx => {
-              const it = pickedItems[idx];
-              return it
-                ? `<button type="button" data-bqt-rm="${escapeHtmlSafe(it.id)}" title="點此移除" class="bqt-rm-btn relative w-11 h-11 rounded-xl bg-white border-2 border-pink-400 flex items-center justify-center overflow-hidden"><img src="${escapeHtmlSafe(it.image)}" class="w-9 h-9 object-contain" /><span class="absolute -top-0.5 -right-0.5 text-[9px] bg-pink-500 text-white rounded-full px-1">✕</span></button>`
-                : `<div class="w-11 h-11 rounded-xl bg-white/70 border-2 border-dashed border-amber-300 flex items-center justify-center text-xs text-amber-400">${idx + 1}</div>`;
+          <!-- Safety Guard Instant Bubble (姑婆芋 / 仙人掌) -->
+          ${safetyAlert ? `
+            <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-400 flex items-center gap-2 shadow-2xs">
+              <div class="w-9 h-9 rounded-full bg-white border border-amber-300 overflow-hidden shrink-0">
+                <img src="${ASSETS.avatarPochacco}" alt="安全小警衛" class="w-full h-full object-cover" />
+              </div>
+              <div class="text-xs font-black text-amber-950 leading-snug flex-1">${escapeHtmlSafe(safetyAlert)}</div>
+            </div>` : ""}
+
+          <!-- 3 Selected Slots + Pack CTA -->
+          <div class="p-2.5 rounded-2xl bg-[#F8ECDC] border-2 border-[#DFB98C] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              ${[0, 1, 2].map(i => {
+                const pid = selectedIds[i];
+                const it = pid ? allPlt.find(x => x.id === pid) : null;
+                if (it) {
+                  return `
+                    <button type="button" data-box-rm="${escapeHtmlSafe(it.id)}" class="box-rm-btn relative w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-pink-400 p-1 flex items-center justify-center shadow-2xs" title="點擊取消 ${escapeHtmlSafe(it.zh)}">
+                      <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                      <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">×</span>
+                    </button>`;
+                }
+                return `<div class="w-12 h-12 rounded-xl bg-[#FFFDF7]/70 border-2 border-dashed border-[#C79B6B] flex items-center justify-center text-sm text-[#B68452]">🌱</div>`;
+              }).join("")}
+            </div>
+            <button id="btn-box-pack" type="button" ${selectedIds.length < 3 ? "disabled" : ""} class="sanrio-btn px-3.5 py-2 rounded-2xl font-black text-xs shadow ${selectedIds.length === 3 ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">🎁 裝進木禮盒 (${selectedIds.length}/3)</button>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="flex flex-wrap gap-1.5">
+            ${cats.map(c => `<button type="button" data-box-cat="${c.id}" class="box-cat-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${filterCat === c.id ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
+          </div>
+
+          <!-- Seamless #FFFDF7 Plant Grid -->
+          <div class="grid grid-cols-3 gap-2">
+            ${shown.map(it => {
+              const picked = selectedIds.includes(it.id);
+              const cf = getCraftForm(it);
+              return `
+                <button type="button" data-box-pick="${escapeHtmlSafe(it.id)}" class="box-pick-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${picked ? "border-pink-500 ring-2 ring-pink-200" : "border-[#E9D5B5] hover:border-pink-300"} flex flex-col items-center gap-1 shadow-2xs">
+                  ${picked ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-md bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center shadow-2xs">✓</span>` : ""}
+                  <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
+                    <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" loading="lazy" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                  </div>
+                  <div class="text-[11px] font-black text-stone-800 leading-tight truncate w-full text-center">${escapeHtmlSafe(it.zh)}</div>
+                  <div class="text-[9px] font-bold text-stone-500 leading-none">${cf.icon} ${cf.label}</div>
+                </button>`;
             }).join("")}
           </div>
-          <button id="btn-bqt-wrap" type="button" ${pickedItems.length < 2 ? "disabled" : ""} class="sanrio-btn px-3 py-2 rounded-xl text-xs font-black ${pickedItems.length >= 2 ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow-xs" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
-            🎀 綁花束 (${pickedItems.length}/3)
-          </button>
-        </div>
-
-        <div class="flex flex-wrap gap-1 shrink-0">
-          ${[
-            ["all", "全部 (30)"],
-            ["seasonal_flowers", "🌸 四季花朵"],
-            ["aromatic_herbs", "🌿 香氛草本"],
-            ["campus_wonders", "🍀 校園奧秘"]
-          ].map(([k, lbl]) => `<button type="button" data-bqt-cat="${k}" class="bqt-cat-btn px-2 py-0.5 rounded-full text-[11px] font-black border ${filterCat === k ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-900 border-pink-200"}">${lbl}</button>`).join("")}
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain flex-1 pr-0.5" style="touch-action:pan-y;">
-          ${shown.map(item => {
-            const sel = selectedIds.includes(item.id);
-            return `
-              <button type="button" data-bqt-pick="${escapeHtmlSafe(item.id)}" class="bqt-pick-btn sanrio-btn p-1.5 rounded-2xl border-2 flex flex-col items-center text-center gap-0.5 ${sel ? "bg-pink-50 border-pink-500 shadow-xs" : "bg-white border-amber-200"}">
-                <div class="relative w-14 h-14 flex items-center justify-center">
-                  <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" />
-                  ${sel ? `<span class="absolute top-0 right-0 text-xs">✅</span>` : ""}
-                </div>
-                <div class="text-[10.5px] font-black text-stone-800 line-clamp-1">${escapeHtmlSafe(item.zh)}</div>
-              </button>`;
-          }).join("")}
         </div>
       </div>`;
 
-    ov.querySelector("#btn-bqt-close").onclick = () => { SFX.click(); closeStudio(); };
-    ov.querySelector("#btn-bqt-next-wish").onclick = () => { SFX.click(); wishIdx = (wishIdx + 1) % wishes.length; renderStudio(); };
-    ov.querySelectorAll(".bqt-cat-btn").forEach(b => b.onclick = () => { SFX.click(); filterCat = b.getAttribute("data-bqt-cat") || "all"; renderStudio(); });
-    ov.querySelectorAll(".bqt-rm-btn").forEach(b => b.onclick = () => {
+    ov.onclick = (ev) => { if (ev.target === ov) closeStudio(); };
+    ov.querySelector("#btn-box-close").onclick = () => { SFX.click(); closeStudio(); };
+    ov.querySelector("#btn-box-font").onclick = () => {
       SFX.click();
-      const rid = b.getAttribute("data-bqt-rm");
-      selectedIds = selectedIds.filter(x => x !== rid);
-      renderStudio();
+      if (typeof cycleModalLocalFont === "function") cycleModalLocalFont();
+      else _modalLocalFontStep = ((_modalLocalFontStep || 0) + 1) % 3;
+      render();
+    };
+    ov.querySelector("#btn-box-wish").onclick = () => { SFX.click(); wishIdx = (wishIdx + 1) % wishes.length; render(); };
+    ov.querySelectorAll(".box-cat-btn").forEach(b => {
+      b.onclick = () => { SFX.click(); filterCat = b.getAttribute("data-box-cat") || "all"; render(); };
     });
-    ov.querySelectorAll(".bqt-pick-btn").forEach(b => b.onclick = () => {
-      const pid = b.getAttribute("data-bqt-pick");
-      if (selectedIds.includes(pid)) {
+    ov.querySelectorAll(".box-rm-btn").forEach(b => {
+      b.onclick = () => {
         SFX.click();
+        const pid = b.getAttribute("data-box-rm");
         selectedIds = selectedIds.filter(x => x !== pid);
-      } else if (selectedIds.length < 3) {
-        if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-        selectedIds.push(pid);
-      } else {
-        SFX.click();
-        selectedIds.shift();
-        selectedIds.push(pid);
-      }
-      renderStudio();
-    });
-    const wrapBtn = ov.querySelector("#btn-bqt-wrap");
-    if (wrapBtn) {
-      wrapBtn.onclick = () => {
-        if (pickedItems.length < 2) return;
-        SFX.win();
-        if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } });
-        resultCard = { items: pickedItems, evalRes: evaluateBouquet(pickedItems, wish) };
-        renderStudio();
+        if (!selectedIds.includes("tw_plt_28") && !selectedIds.includes("tw_plt_25")) safetyAlert = "";
+        render();
       };
-    }
+    });
+    ov.querySelectorAll(".box-pick-btn").forEach(b => {
+      b.onclick = () => {
+        const pid = b.getAttribute("data-box-pick");
+        if (selectedIds.includes(pid)) {
+          SFX.click();
+          selectedIds = selectedIds.filter(x => x !== pid);
+          if (!selectedIds.includes("tw_plt_28") && !selectedIds.includes("tw_plt_25")) safetyAlert = "";
+          render();
+          return;
+        }
+        if (selectedIds.length >= 3) { SFX.wrong(); return; }
+        SFX.click();
+        selectedIds.push(pid);
+        if (pid === "tw_plt_28") {
+          safetyAlert = "🛡️ 安全小警衛提醒：姑婆芋汁液碰了會癢癢，等等幫你轉成「🖼️ 安全觀察畫卡」裝進木禮盒喔！";
+        } else if (pid === "tw_plt_25") {
+          safetyAlert = "🛡️ 安全小警衛提醒：仙人掌刺刺會扎手，等等幫你換成「🪴 迷你觀察盆栽」裝進木禮盒喔！";
+        }
+        render();
+      };
+    });
+    const packBtn = ov.querySelector("#btn-box-pack");
+    if (packBtn) packBtn.onclick = () => {
+      if (selectedIds.length < 3) return;
+      SFX.win();
+      resultItems = selectedIds.map(id => allPlt.find(x => x.id === id)).filter(Boolean);
+      giftedRecipient = null;
+      if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.55 } });
+      render();
+    };
   };
 
-  renderStudio();
+  render();
 }
 
-// ----------------------------------------------------------------------------
-// 玩法 3：🌿 公園散步 3×3 尋寶賓果（直接連動 state.plantPassport.seen，零新存檔欄位）
-// ----------------------------------------------------------------------------
-function openPlantWalkBingoModal(onDone = null) {
+function openPlantPressGame(onDone = null) {
   const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
-  const meta = window.POKEDEX3_PLANTS_META;
-  const boards = (meta && Array.isArray(meta.bingoBoards)) ? meta.bingoBoards : [];
-  if (!allPlt.length || !boards.length) return;
-
-  const oldOv = document.getElementById("plant-bingo-overlay");
+  if (allPlt.length < 3) return;
+  const oldOv = document.getElementById("plant-press-overlay");
   if (oldOv) oldOv.remove();
 
   const ov = document.createElement("div");
-  ov.id = "plant-bingo-overlay";
+  ov.id = "plant-press-overlay";
   ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
-  const closeBingo = () => {
+  const closePress = () => {
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
-  const pass = ensurePlantPassport();
-  let boardIdx = 0;
-  let bingoToast = "";
-
-  const LINES = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8],
-    [0, 3, 6], [1, 4, 7], [2, 5, 8],
-    [0, 4, 8], [2, 4, 6]
+  const PAPER_THEMES = {
+    ivory: { label: "📄 象牙棉紙", bg: "#FFFDF7", border: "#DFC8A6", stampFrame: "#F7EFE1" },
+    kraft: { label: "📜 復古牛皮", bg: "#F6E7CF", border: "#C89D6C", stampFrame: "#EFE0C6" },
+    sakura:{ label: "🌸 淡粉櫻紙", bg: "#FFF2F6", border: "#F3B6CA", stampFrame: "#FDE7EE" }
+  };
+  const SEALS = [
+    { id: "sakura", icon: "🌸", label: "櫻花蠟封" },
+    { id: "leaf",   icon: "🌿", label: "葉片蠟封" },
+    { id: "star",   icon: "✨", label: "星光蠟封" }
   ];
 
-  const countLines = (ids) => {
-    let cnt = 0;
-    const litCells = new Set();
-    for (const ln of LINES) {
-      if (ln.every(idx => pass.seen.includes(ids[idx]))) {
-        cnt += 1;
-        ln.forEach(idx => litCells.add(idx));
-      }
+  const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
+  const mailTargets = [
+    { id: "far_friend", name: "遠方的好朋友", icon: "💌", img: "" },
+    { id: "purin", name: "布丁狗", icon: "🍮", img: ASSETS.avatarPurin },
+    { id: "pochacco", name: "帕恰狗", icon: "🐾", img: ASSETS.avatarPochacco }
+  ];
+  if (state && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) {
+    mailTargets.push({ id: "cinnamon", name: cinName, icon: "☁️", img: ASSETS.avatarCinnamon });
+  }
+
+  const buildTraitText = (item) => {
+    const rawTags = Array.isArray(item.tags) && item.tags.length ? item.tags.join("・") : (item.featureBadge || item.colorTag || "自然觀察");
+    const extra = item.scentTag ? `（${item.scentTag}）` : (item.seasonTag ? `（${item.seasonTag}）` : "");
+    let s = `${rawTags}${extra}`;
+    const base = String(item.zh || "").split("（")[0].trim();
+    if (item.zh) s = s.split(item.zh).join("這種花草");
+    if (base && base !== item.zh) s = s.split(base).join("這種花草");
+    return s;
+  };
+
+  let catFilter = "all";
+  let roundPlants = [];
+  let slips = [];
+  let matched = {}; // plantId -> slipObj
+  let selectedSlipId = null;
+  let selectedPlantId = null;
+  let gentleHint = "";
+  let phase = "match"; // "match" | "pressing" | "postcard"
+  let paperKey = "ivory";
+  let sealKey = "sakura";
+  let chosenTargetId = "far_friend";
+  let mailedTarget = null;
+
+  const dealNewRound = () => {
+    const pool = catFilter === "all" ? [...allPlt] : allPlt.filter(x => x.category === catFilter);
+    const shuffled = pool.sort(() => Math.random() - 0.5);
+    const chosen = [];
+    for (const p of shuffled) {
+      if (chosen.length >= 3) break;
+      if (chosen.some(c => c.compareWith === p.id || p.compareWith === c.id)) continue;
+      chosen.push(p);
     }
-    return { cnt, litCells };
+    while (chosen.length < 3 && shuffled.length) {
+      const next = shuffled.find(x => !chosen.some(c => c.id === x.id));
+      if (!next) break;
+      chosen.push(next);
+    }
+    roundPlants = chosen;
+    slips = chosen.map(p => ({ id: p.id, text: buildTraitText(p), plant: p })).sort(() => Math.random() - 0.5);
+    matched = {};
+    selectedSlipId = null;
+    selectedPlantId = null;
+    gentleHint = "";
+    phase = "match";
+    mailedTarget = null;
+  };
+  dealNewRound();
+
+  const tryMatch = (plantId, slipId) => {
+    if (!plantId || !slipId) return;
+    if (matched[plantId]) return;
+    const slip = slips.find(s => s.id === slipId);
+    if (!slip) return;
+    if (plantId === slipId) {
+      SFX.win();
+      matched[plantId] = slip;
+      selectedSlipId = null;
+      selectedPlantId = null;
+      gentleHint = "";
+      render();
+    } else {
+      SFX.wrong();
+      gentleHint = `🐾 帕恰狗提醒：這張紙條寫著「${slip.text}」，再仔細看看上方哪一株最符合這個特徵喔！`;
+      selectedSlipId = null;
+      selectedPlantId = null;
+      render();
+    }
   };
 
-  const getDetectiveRank = (totalLines) => {
-    if (totalLines >= 8) return "👑 四季生態小博士";
-    if (totalLines >= 3) return "🏅 小小植物偵探";
-    if (totalLines >= 1) return "🌿 公園觀察員";
-    return "🔍 散步尋寶見習生";
+  const getMailReplyText = (targetObj, plants) => {
+    const names = plants.map(p => p.zh).join("・");
+    if (targetObj.id === "far_friend") {
+      return `🕊️ 郵差小鳥已經帶著你的「${names}」復古押花明信片飛向遠方囉！收到的好朋友打開信封時，一定會聞到淡淡花香、露出大大的微笑呢 💌✨`;
+    }
+    if (targetObj.id === "pochacco") {
+      return `🐾 帕恰狗回信：「收到你的『${names}』手工押花明信片啦！每一株的特徵都標得好清楚，我要貼在小屋牆上天天欣賞！」`;
+    }
+    if (targetObj.id === "cinnamon") {
+      return `☁️ ${cinName} 回信：「哇～這張『${names}』押花明信片像魔法繪本一樣美！謝謝你寄給我這麼溫柔的自然禮物！」`;
+    }
+    return `🍮 布丁狗回信：「收到你的『${names}』押花明信片囉！我把它夾進最喜歡的繪本裡當書籤，每次翻書都會想起你喔！」`;
   };
 
-  const renderBingo = () => {
-    const board = boards[boardIdx] || boards[0];
-    const { cnt: lineCnt, litCells } = countLines(board.ids);
-    const totalLinesAll = boards.reduce((acc, b) => acc + countLines(b.ids).cnt, 0);
-    const rankLbl = getDetectiveRank(totalLinesAll);
+  const render = () => {
+    const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
+    const fontLbl = curStepFont === 2 ? "A++" : (curStepFont === 1 ? "A+ 大" : "A+");
+
+    if (phase === "pressing") {
+      ov.innerHTML = `
+        <div class="w-[88vw] max-w-[340px] rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF7] p-6 text-center space-y-3 shadow-2xl">
+          <div class="text-4xl animate-bounce">🌸📖✨</div>
+          <div class="text-base font-black text-[#6B4220]">正在輕輕壓製復古植物押花…</div>
+          <div class="text-xs font-bold text-stone-500">把三株花草的色彩與特徵，一起封存進棉紙明信片裡！</div>
+        </div>`;
+      return;
+    }
+
+    if (phase === "postcard") {
+      const pt = PAPER_THEMES[paperKey] || PAPER_THEMES.ivory;
+      const seal = SEALS.find(s => s.id === sealKey) || SEALS[0];
+      ov.innerHTML = `
+        <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#D9B181] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
+          <div class="px-3.5 py-2.5 bg-gradient-to-r from-[#F9E4C8] via-[#FEF3C7] to-[#FCE7F3] border-b-2 border-dashed border-[#D8AC7A] flex items-center justify-between gap-2 shrink-0">
+            <span class="text-sm font-black text-[#6B4220]">✉️ 復古植物押花明信片</span>
+            <button id="btn-prs-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-[#D8AC7A] text-xs font-black text-[#6B4220]">關閉 ×</button>
+          </div>
+          <div class="p-3.5 overflow-y-auto overscroll-contain space-y-3 flex-1" style="touch-action:pan-y;">
+            <!-- Vintage Botanical Pressed-Flower Postcard -->
+            <div class="relative rounded-2xl p-3 shadow-md border-2 space-y-2.5 overflow-hidden" style="background:${pt.bg}; border-color:${pt.border};">
+              <div class="flex items-center justify-between border-b border-dashed pb-1.5" style="border-color:${pt.border};">
+                <div>
+                  <div class="text-[10px] font-black tracking-widest text-[#9C6E3E] uppercase">BOTANICAL PRESS POSTCARD</div>
+                  <div class="text-xs font-black text-[#5C3A1E]">四季花草・手作押花標本卡</div>
+                </div>
+                <div class="w-10 h-10 rounded-full border-2 border-dashed flex items-center justify-center text-lg shadow-2xs" style="border-color:${pt.border}; background:${pt.stampFrame};">${seal.icon}</div>
+              </div>
+
+              ${mailedTarget ? `
+                <div class="absolute top-3 right-14 z-20 px-2.5 py-1 rounded-full border-2 border-rose-500/80 bg-rose-50/90 text-rose-700 text-[10.5px] font-black shadow-xs" style="transform:rotate(-12deg);">
+                  📮 已寄出 ✦
+                </div>` : ""}
+
+              <div class="grid grid-cols-3 gap-2">
+                ${roundPlants.map(p => `
+                  <div class="rounded-t-full rounded-b-xl p-1.5 border flex flex-col items-center text-center gap-1" style="background:${pt.stampFrame}; border-color:${pt.border};">
+                    <div class="w-full aspect-square flex items-center justify-center overflow-hidden p-0.5">
+                      <img src="${escapeHtmlSafe(p.image)}" alt="${escapeHtmlSafe(p.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                    </div>
+                    <div class="text-[11px] font-black text-[#5C3A1E] leading-tight">${escapeHtmlSafe(p.zh)}</div>
+                    <div class="text-[9px] font-bold text-[#8A623C] leading-tight truncate w-full">${escapeHtmlSafe(p.en)}</div>
+                  </div>`).join("")}
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-dashed text-[10.5px] font-bold text-[#7A512A]" style="border-color:${pt.border};">
+                <span class="truncate">🏷️ ${roundPlants.map(p => p.zh).join("・")}</span>
+                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-black shrink-0">🔊 聽三株英文</button>
+              </div>
+            </div>
+
+            <!-- Paper & Wax Seal Switcher -->
+            <div class="flex items-center justify-center gap-1.5 flex-wrap">
+              ${Object.entries(PAPER_THEMES).map(([k, v]) => `
+                <button type="button" data-prs-paper="${k}" class="prs-paper-btn sanrio-btn px-2 py-1 rounded-full text-[10.5px] font-black border ${paperKey === k ? "bg-[#6B4220] text-white border-[#6B4220]" : "bg-white text-stone-700 border-stone-300"}">${v.label}</button>`).join("")}
+              ${SEALS.map(s => `
+                <button type="button" data-prs-seal="${s.id}" class="prs-seal-btn sanrio-btn px-2 py-1 rounded-full text-[10.5px] font-black border ${sealKey === s.id ? "bg-rose-500 text-white border-rose-600" : "bg-white text-stone-700 border-stone-300"}">${s.icon}</button>`).join("")}
+            </div>
+
+            <!-- Starlight Postbox Ending -->
+            ${mailedTarget ? `
+              <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-emerald-50 border-2 border-rose-300 flex items-center gap-2.5 shadow-xs">
+                ${mailedTarget.img
+                  ? `<div class="w-12 h-12 rounded-full bg-white border-2 border-rose-300 overflow-hidden shrink-0"><img src="${mailedTarget.img}" alt="${escapeHtmlSafe(mailedTarget.name)}" class="w-full h-full object-cover" /></div>`
+                  : `<div class="w-12 h-12 rounded-full bg-white border-2 border-rose-300 flex items-center justify-center text-2xl shrink-0">🕊️</div>`}
+                <div class="text-xs font-bold text-stone-800 leading-relaxed flex-1">
+                  ${escapeHtmlSafe(getMailReplyText(mailedTarget, roundPlants))}
+                </div>
+              </div>` : `
+              <div class="p-2.5 rounded-2xl bg-white border-2 border-[#EED3B1] space-y-2">
+                <div class="text-[11px] font-black text-center text-[#7A512A]">📮 選擇收件人，投進星光郵筒寄出吧！</div>
+                <div class="flex flex-wrap items-center justify-center gap-1.5">
+                  ${mailTargets.map(t => `
+                    <button type="button" data-prs-to="${t.id}" class="prs-to-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${chosenTargetId === t.id ? "bg-rose-500 text-white border-rose-600" : "bg-[#FFFBF3] text-stone-700 border-[#DFB98C]"}">${t.icon} ${escapeHtmlSafe(t.name)}</button>`).join("")}
+                </div>
+                <button id="btn-prs-send" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white text-xs sm:text-sm font-black shadow">📮 投進星光郵筒・寄出明信片！</button>
+              </div>`}
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-prs-again" type="button" class="sanrio-btn py-2 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-xs">🔄 再做一張新押花</button>
+              <button id="btn-prs-back" type="button" class="sanrio-btn py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
+            </div>
+          </div>
+        </div>`;
+
+      ov.onclick = (ev) => { if (ev.target === ov) closePress(); };
+      ov.querySelector("#btn-prs-close").onclick = () => { SFX.click(); closePress(); };
+      ov.querySelector("#btn-prs-back").onclick = () => { SFX.click(); closePress(); };
+      ov.querySelector("#btn-prs-again").onclick = () => { SFX.click(); dealNewRound(); render(); };
+      ov.querySelector("#btn-prs-say-en").onclick = () => {
+        SFX.click();
+        const phrase = roundPlants.map(p => p.en).join(", ");
+        if (typeof speakEnglishSmart === "function") speakEnglishSmart(phrase, { rate: 0.88 });
+        else if (typeof speakText === "function") speakText(phrase, "en-US");
+      };
+      ov.querySelectorAll(".prs-paper-btn").forEach(b => { b.onclick = () => { SFX.click(); paperKey = b.getAttribute("data-prs-paper") || "ivory"; render(); }; });
+      ov.querySelectorAll(".prs-seal-btn").forEach(b => { b.onclick = () => { SFX.click(); sealKey = b.getAttribute("data-prs-seal") || "sakura"; render(); }; });
+      ov.querySelectorAll(".prs-to-btn").forEach(b => { b.onclick = () => { SFX.click(); chosenTargetId = b.getAttribute("data-prs-to") || "far_friend"; render(); }; });
+      const sendBtn = ov.querySelector("#btn-prs-send");
+      if (sendBtn) sendBtn.onclick = () => {
+        SFX.win();
+        mailedTarget = mailTargets.find(t => t.id === chosenTargetId) || mailTargets[0];
+        grantPokedexDailyPraise("寄出押花明信片");
+        if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.55 } });
+        render();
+      };
+      return;
+    }
+
+    const matchedCnt = Object.keys(matched).length;
+    const allMatched = matchedCnt >= roundPlants.length;
+    const themeCats = [
+      { id: "all", lbl: "🎲 隨機 3 株" },
+      { id: "seasonal_flowers", lbl: "🌸 四季花朵" },
+      { id: "aromatic_herbs", lbl: "🌿 香氛草本" },
+      { id: "campus_wonders", lbl: "🍀 校園奧秘" }
+    ];
 
     ov.innerHTML = `
-      <div class="w-[93vw] max-w-[400px] max-h-[92dvh] overflow-y-auto rounded-3xl border-4 border-lime-300 bg-[#FFFDF7] p-3.5 sm:p-4 space-y-2.5 shadow-2xl">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-lime-500 text-white text-xs font-black">🌿 公園散步 3×3 賓果</span>
-          <button id="btn-bng-close" type="button" class="px-2.5 h-8 rounded-full bg-white border border-lime-300 text-stone-500 text-xs font-black">關閉 ✕</button>
-        </div>
-
-        <div class="p-2.5 rounded-2xl bg-gradient-to-r from-lime-50 to-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-black text-emerald-950">${rankLbl}</div>
-            <div class="text-[11px] font-bold text-stone-600">本張已連成 <strong class="text-emerald-700">${lineCnt} 條線</strong>・全 3 張累計 ${totalLinesAll} 條線</div>
+      <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#D9B181] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
+        <div class="px-3 py-2 bg-gradient-to-r from-[#F9E4C8] via-[#FEF3C7] to-[#FCE7F3] border-b-2 border-dashed border-[#D8AC7A] flex items-center justify-between gap-1.5 shrink-0">
+          <span class="text-sm font-black text-[#6B4220] truncate">✉️ 押花標本配對室</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-prs-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-[#D8AC7A] text-[11px] font-black text-[#6B4220]">${fontLbl}</button>
+            <button id="btn-prs-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-[#D8AC7A] text-xs font-black text-[#6B4220]">關閉 ×</button>
           </div>
-          <span class="text-2xl">🔎</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-1">
-          ${boards.map((b, i) => `
-            <button type="button" data-bng-tab="${i}" class="bng-tab-btn py-1.5 px-1 rounded-xl text-[10.5px] font-black border-2 ${i === boardIdx ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-emerald-900 border-emerald-200"}">${escapeHtmlSafe(b.title.replace(" 9 宮格", ""))}</button>
-          `).join("")}
-        </div>
+        <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <div class="flex flex-wrap gap-1">
+              ${themeCats.map(c => `<button type="button" data-prs-cat="${c.id}" class="prs-cat-btn px-2 py-0.5 rounded-full text-[10.5px] font-black border ${catFilter === c.id ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
+            </div>
+            <button id="btn-prs-reroll" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[10.5px] font-black text-[#6B4220]">🔄 換三株</button>
+          </div>
 
-        <div class="text-[11px] font-bold text-stone-600 text-center">${escapeHtmlSafe(board.subtitle)}（點一下即可打勾「我看過！」）</div>
-        ${bingoToast ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black text-center">${escapeHtmlSafe(bingoToast)}</div>` : ""}
+          <div class="px-2.5 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-black text-amber-950 text-center">
+            ${allMatched ? "✨ 三張特徵全部配對成功！快按下「製作壓花」吧！" : "👆 先點下方「特徵紙條」，再點上方對應的「植物標本」貼上！（雙向皆可點）"}
+          </div>
 
-        <div class="grid grid-cols-3 gap-2">
-          ${board.ids.map((pid, idx) => {
-            const it = allPlt.find(x => x.id === pid);
-            if (!it) return "";
-            const isSeen = pass.seen.includes(pid);
-            const isLit = litCells.has(idx);
-            return `
-              <div class="relative rounded-2xl border-2 p-1.5 flex flex-col items-center text-center gap-0.5 transition-all ${isLit ? "bg-gradient-to-b from-amber-50 to-emerald-100 border-amber-400 shadow-sm" : (isSeen ? "bg-emerald-50 border-emerald-400" : "bg-white border-stone-200")}">
-                <button type="button" data-bng-toggle="${escapeHtmlSafe(pid)}" class="bng-toggle-btn w-full flex flex-col items-center gap-0.5">
-                  <div class="relative w-16 h-16 flex items-center justify-center">
-                    <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain ${isSeen ? "" : "opacity-65 grayscale-[30%]"}" />
-                    ${isSeen ? `<span class="absolute top-0 right-0 text-sm">${isLit ? "🌟" : "✅"}</span>` : ""}
+          <!-- Top 3 Plant Specimen Cards -->
+          <div class="grid grid-cols-3 gap-2">
+            ${roundPlants.map(p => {
+              const mSlip = matched[p.id];
+              const isSel = selectedPlantId === p.id;
+              return `
+                <button type="button" data-prs-plant="${escapeHtmlSafe(p.id)}" ${mSlip ? "disabled" : ""} class="prs-plant-btn sanrio-btn p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${mSlip ? "border-emerald-400 bg-emerald-50/40" : (isSel ? "border-rose-500 ring-2 ring-rose-200" : "border-[#DFB98C] hover:border-amber-500")} flex flex-col items-center gap-1 shadow-2xs">
+                  <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
+                    <img src="${escapeHtmlSafe(p.image)}" alt="植物標本" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                   </div>
-                  <div class="text-[10.5px] font-black text-stone-800 line-clamp-1">${escapeHtmlSafe(it.zh)}</div>
-                </button>
-                <button type="button" data-bng-info="${escapeHtmlSafe(pid)}" class="bng-info-btn text-xs font-bold text-sky-700 underline">看圖鑑</button>
-              </div>`;
-          }).join("")}
+                  ${mSlip
+                    ? `<div class="w-full px-1 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-[10px] font-black text-emerald-900 leading-tight">✅ ${escapeHtmlSafe(p.zh)}</div>`
+                    : `<div class="w-full px-1 py-1 rounded-lg border border-dashed ${isSel ? "border-rose-400 bg-rose-50 text-rose-700" : "border-[#C79B6B] bg-[#FAF1E4] text-[#9C6E3E]"} text-[10px] font-black leading-tight">${isSel ? "請選下方紙條" : "待貼特徵"}</div>`}
+                </button>`;
+            }).join("")}
+          </div>
+
+          <!-- Gentle Hint Bubble -->
+          ${gentleHint ? `
+            <div class="px-3 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-950 leading-snug">
+              ${escapeHtmlSafe(gentleHint)}
+            </div>` : ""}
+
+          <!-- Bottom 3 Kraft-Paper Trait Slips -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-black text-[#7A512A]">🏷️ 特徵小紙條（已配對 ${matchedCnt}/3）</div>
+            ${slips.map(s => {
+              const used = !!matched[s.id];
+              const isSel = selectedSlipId === s.id;
+              return `
+                <button type="button" data-prs-slip="${escapeHtmlSafe(s.id)}" ${used ? "disabled" : ""} class="prs-slip-btn sanrio-btn w-full px-3 py-2 rounded-2xl border-2 text-left text-xs font-black flex items-center justify-between gap-2 transition ${used ? "bg-emerald-50/70 border-emerald-300 text-emerald-800 opacity-75" : (isSel ? "bg-rose-50 border-rose-500 text-rose-900 ring-2 ring-rose-200" : "bg-[#FAF0DF] border-[#D8B282] text-[#5C3A1E] hover:border-amber-500")}">
+                  <span class="leading-snug">${escapeHtmlSafe(s.text)}</span>
+                  <span class="text-[10.5px] shrink-0">${used ? "✅ 已貼上" : (isSel ? "📌 已選取" : "點選")}</span>
+                </button>`;
+            }).join("")}
+          </div>
+
+          <!-- Press Action CTA -->
+          <button id="btn-prs-make" type="button" ${allMatched ? "" : "disabled"} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow transition ${allMatched ? "bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white animate-pulse" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
+            ${allMatched ? "🌸 製作壓花明信片！" : `🌸 配對完成即可製作壓花 (${matchedCnt}/3)`}
+          </button>
         </div>
       </div>`;
 
-    ov.querySelector("#btn-bng-close").onclick = () => { SFX.click(); closeBingo(); };
-    ov.querySelectorAll(".bng-tab-btn").forEach(b => b.onclick = () => {
+    ov.onclick = (ev) => { if (ev.target === ov) closePress(); };
+    ov.querySelector("#btn-prs-close").onclick = () => { SFX.click(); closePress(); };
+    ov.querySelector("#btn-prs-font").onclick = () => {
       SFX.click();
-      boardIdx = Number(b.getAttribute("data-bng-tab")) || 0;
-      bingoToast = "";
-      renderBingo();
+      if (typeof cycleModalLocalFont === "function") cycleModalLocalFont();
+      else _modalLocalFontStep = ((_modalLocalFontStep || 0) + 1) % 3;
+      render();
+    };
+    ov.querySelector("#btn-prs-reroll").onclick = () => { SFX.click(); dealNewRound(); render(); };
+    ov.querySelectorAll(".prs-cat-btn").forEach(b => {
+      b.onclick = () => { SFX.click(); catFilter = b.getAttribute("data-prs-cat") || "all"; dealNewRound(); render(); };
     });
-    ov.querySelectorAll(".bng-toggle-btn").forEach(b => b.onclick = () => {
-      const pid = b.getAttribute("data-bng-toggle");
-      const beforeLines = countLines(board.ids).cnt;
-      const i = pass.seen.indexOf(pid);
-      if (i >= 0) {
+    ov.querySelectorAll(".prs-slip-btn").forEach(b => {
+      b.onclick = () => {
+        const sid = b.getAttribute("data-prs-slip");
+        if (matched[sid]) return;
         SFX.click();
-        pass.seen.splice(i, 1);
-        bingoToast = "";
-      } else {
-        pass.seen.push(pid);
-        const afterLines = countLines(board.ids).cnt;
-        if (afterLines > beforeLines) {
-          SFX.win();
-          if (typeof confetti === "function") confetti({ particleCount: 75, spread: 75, origin: { y: 0.55 } });
-          bingoToast = `🎉 耶！賓果連成第 ${afterLines} 條線啦！小小植物偵探超棒！`;
+        if (selectedPlantId) {
+          tryMatch(selectedPlantId, sid);
         } else {
-          if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-          const it = allPlt.find(x => x.id === pid);
-          bingoToast = `🌱 已蓋上「${it ? it.zh : "植物"}」觀察印章！`;
+          selectedSlipId = (selectedSlipId === sid) ? null : sid;
+          render();
         }
-      }
-      saveState();
-      renderBingo();
+      };
     });
-    ov.querySelectorAll(".bng-info-btn").forEach(b => b.onclick = () => {
-      SFX.click();
-      const pid = b.getAttribute("data-bng-info");
-      if (pid) openPlantPokedexModal(pid, "all", () => renderBingo());
+    ov.querySelectorAll(".prs-plant-btn").forEach(b => {
+      b.onclick = () => {
+        const pid = b.getAttribute("data-prs-plant");
+        if (matched[pid]) return;
+        SFX.click();
+        if (selectedSlipId) {
+          tryMatch(pid, selectedSlipId);
+        } else {
+          selectedPlantId = (selectedPlantId === pid) ? null : pid;
+          render();
+        }
+      };
     });
+    const makeBtn = ov.querySelector("#btn-prs-make");
+    if (makeBtn) makeBtn.onclick = () => {
+      if (!allMatched) return;
+      SFX.win();
+      phase = "pressing";
+      render();
+      setTimeout(() => {
+        phase = "postcard";
+        if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
+        render();
+      }, 600);
+    };
   };
 
-  renderBingo();
+  render();
 }
 
+function openPlantWalkBingoModal(onDone = null) {
+  openPlantPressGame(onDone);
+}
 
-// ============================================================================
-// v6.14.0：主題圖鑑第四冊《台灣野生動物＆保育萌寵圖鑑》
-// 包含：橡皮擦 SVG 比例尺、1 秒習性微互動、點選式朗讀、送迷路動物回家、保育小偵探
 // ============================================================================
 
 function ensureAnimalPassport() {
