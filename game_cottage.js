@@ -8232,12 +8232,12 @@ function openShowcaseCabinetModal() {
   const len = (arr) => Array.isArray(arr) ? arr.length : 0;
 
   const volBadges = [
-    { vol: 1, miniImg: "./assets/images/shelf_mini_v1.webp", name: "台灣在地美食", seen: len(fPass.eaten), total: 42 },
-    { vol: 2, miniImg: "./assets/images/shelf_mini_v2.webp", name: "傳統文化服飾", seen: len(cPass.worn), total: 30 },
-    { vol: 3, miniImg: "./assets/images/shelf_mini_v3.webp", name: "四季花草植物", seen: len(pPass.seen), total: 30 },
-    { vol: 4, miniImg: "./assets/images/shelf_mini_v4.webp", name: "台灣野生動物", seen: len(aPass.seen), total: 30 },
-    { vol: 5, miniImg: "./assets/images/shelf_mini_v5.webp", name: "星空宇宙氣象", seen: len(sPass.seen), total: 30 },
-    { vol: 6, miniImg: "./assets/images/shelf_mini_v6.webp", name: "台灣地標交通", seen: len(lPass.seen), total: 30 }
+    { vol: 1, miniImg: "./assets/images/shelf_mini_v1.webp?v=6.27.2", name: "台灣在地美食", seen: len(fPass.eaten), total: 42 },
+    { vol: 2, miniImg: "./assets/images/shelf_mini_v2.webp?v=6.27.2", name: "傳統文化服飾", seen: len(cPass.worn), total: 30 },
+    { vol: 3, miniImg: "./assets/images/shelf_mini_v3.webp?v=6.27.2", name: "四季花草植物", seen: len(pPass.seen), total: 30 },
+    { vol: 4, miniImg: "./assets/images/shelf_mini_v4.webp?v=6.27.2", name: "台灣野生動物", seen: len(aPass.seen), total: 30 },
+    { vol: 5, miniImg: "./assets/images/shelf_mini_v5.webp?v=6.27.2", name: "星空宇宙氣象", seen: len(sPass.seen), total: 30 },
+    { vol: 6, miniImg: "./assets/images/shelf_mini_v6.webp?v=6.27.2", name: "台灣地標交通", seen: len(lPass.seen), total: 30 }
   ];
   const litBadgeCnt = volBadges.filter(b => b.seen > 0).length;
 
@@ -8332,7 +8332,7 @@ function openShowcaseCabinetModal() {
     <div class="space-y-2">
       <!-- Vertical Full-Bleed 3-Tier Warm Wooden Showcase Cabinet (v6.25.0) -->
       <div class="relative w-full mx-auto rounded-2xl overflow-hidden shadow-md bg-[#F9F2E4] select-none" style="aspect-ratio:720/946; max-height:66dvh;">
-        <img src="./assets/images/showcase_cabinet_bg.webp?v=6.25.0" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-fill" />
+        <img src="./assets/images/showcase_cabinet_bg.webp?v=6.27.2" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-fill" />
 
         <!-- Top Shelf: Hanging Polaroid Gallery -->
         <div class="absolute z-10 flex items-center gap-2 overflow-x-auto px-2" style="left:11%; right:11%; top:21%; height:21.5%; scrollbar-width:none;">

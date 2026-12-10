@@ -10432,7 +10432,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "food",
         badge: "第 1 冊",
-        miniImg: "./assets/images/shelf_mini_v1.webp",
+        miniImg: "./assets/images/shelf_mini_v1.webp?v=6.27.2",
         icon: "🍢",
         title: "台灣在地美食",
         thumb: pickDailyCoverImg(foods, "food", ""),
@@ -10446,7 +10446,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "costumes",
         badge: "第 2 冊",
-        miniImg: "./assets/images/shelf_mini_v2.webp",
+        miniImg: "./assets/images/shelf_mini_v2.webp?v=6.27.2",
         icon: "👘",
         title: "傳統文化服飾",
         thumb: pickDailyCoverImg(costumes, "costumes", ""),
@@ -10460,7 +10460,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "plants",
         badge: "第 3 冊",
-        miniImg: "./assets/images/shelf_mini_v3.webp",
+        miniImg: "./assets/images/shelf_mini_v3.webp?v=6.27.2",
         icon: "🌸",
         title: "四季花草植物",
         thumb: pickDailyCoverImg(plants, "plants", ""),
@@ -10474,7 +10474,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "animals",
         badge: "第 4 冊",
-        miniImg: "./assets/images/shelf_mini_v4.webp",
+        miniImg: "./assets/images/shelf_mini_v4.webp?v=6.27.2",
         icon: "🐾",
         title: "台灣野生動物",
         thumb: pickDailyCoverImg(animals, "animals", "./assets/images/pokedex4/tw_ani_01_black_bear.webp"),
@@ -10488,7 +10488,7 @@ async function openThemePokedexHubModal(opts = {}) {
       {
         tab: "sky",
         badge: "第 5 冊",
-        miniImg: "./assets/images/shelf_mini_v5.webp",
+        miniImg: "./assets/images/shelf_mini_v5.webp?v=6.27.2",
         icon: "🌌",
         title: "星空宇宙氣象",
         thumb: pickDailyCoverImg(skies, "sky", "./assets/images/pokedex5/sky_26.webp"),
@@ -10503,7 +10503,7 @@ async function openThemePokedexHubModal(opts = {}) {
         tab: "landmarks",
         badge: "第 6 冊",
         isNew: true,
-        miniImg: "./assets/images/shelf_mini_v6.webp",
+        miniImg: "./assets/images/shelf_mini_v6.webp?v=6.27.2",
         icon: "🗺️",
         title: "台灣地標交通",
         thumb: pickDailyCoverImg(landmarks, "landmarks", "./assets/images/pokedex6/tw_lm_01.webp"),
@@ -10579,12 +10579,12 @@ async function openThemePokedexHubModal(opts = {}) {
   const getDexScaleStyle = (id) => POKEDEX_IMG_SCALE_MAP[id] ? `style="transform:scale(${POKEDEX_IMG_SCALE_MAP[id]});"` : "";
 
   const bookHeaders = {
-    food: { icon: "🍢", miniImg: "./assets/images/shelf_mini_v1.webp", fullTitle: "台灣在地美食", titleCol: "text-amber-950" },
-    costumes: { icon: "👘", miniImg: "./assets/images/shelf_mini_v2.webp", fullTitle: "傳統文化服飾", titleCol: "text-purple-950" },
-    plants: { icon: "🌸", miniImg: "./assets/images/shelf_mini_v3.webp", fullTitle: "四季花草＆香氛植物", titleCol: "text-emerald-950" },
-    animals: { icon: "🐾", miniImg: "./assets/images/shelf_mini_v4.webp", fullTitle: "台灣野生動物＆保育萌寵", titleCol: "text-teal-950" },
-    sky: { icon: "🌌", miniImg: "./assets/images/shelf_mini_v5.webp", fullTitle: "星空宇宙＆奇幻氣象", titleCol: "text-indigo-950" },
-    landmarks: { icon: "🗺️", miniImg: "./assets/images/shelf_mini_v6.webp", fullTitle: "台灣地標古蹟＆環島交通", titleCol: "text-rose-950" }
+    food: { icon: "🍢", miniImg: "./assets/images/shelf_mini_v1.webp?v=6.27.2", fullTitle: "台灣在地美食", titleCol: "text-amber-950" },
+    costumes: { icon: "👘", miniImg: "./assets/images/shelf_mini_v2.webp?v=6.27.2", fullTitle: "傳統文化服飾", titleCol: "text-purple-950" },
+    plants: { icon: "🌸", miniImg: "./assets/images/shelf_mini_v3.webp?v=6.27.2", fullTitle: "四季花草＆香氛植物", titleCol: "text-emerald-950" },
+    animals: { icon: "🐾", miniImg: "./assets/images/shelf_mini_v4.webp?v=6.27.2", fullTitle: "台灣野生動物＆保育萌寵", titleCol: "text-teal-950" },
+    sky: { icon: "🌌", miniImg: "./assets/images/shelf_mini_v5.webp?v=6.27.2", fullTitle: "星空宇宙＆奇幻氣象", titleCol: "text-indigo-950" },
+    landmarks: { icon: "🗺️", miniImg: "./assets/images/shelf_mini_v6.webp?v=6.27.2", fullTitle: "台灣地標古蹟＆環島交通", titleCol: "text-rose-950" }
   };
   const activeBook = bookHeaders[_themeDexActiveTab] || bookHeaders.food;
   const statusFilter = _themeDexStatusFilter[_themeDexActiveTab] || "all";
