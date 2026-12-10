@@ -10875,7 +10875,7 @@ async function openThemePokedexHubModal(opts = {}) {
               ${isStar ? `<div class="absolute -top-2 -left-1.5 z-10 pointer-events-none">${dexMoonStickerSvg()}</div>` : ""}
               ${(isSeen || isWish) ? `<div class="absolute -top-2 -right-1.5 z-10 flex items-center gap-0.5 pointer-events-none">${isSeen ? dexCheckStickerSvg("#6366f1") : ""}${isWish ? dexStarStickerSvg() : ""}</div>` : ""}
               <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center ${isNight ? `bg-gradient-to-br ${item.cardGrad || "from-sky-50 to-indigo-50"}` : "bg-[#FFFDF7]"} p-1">
-                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${isNight ? getDexScaleStyle(item.id) : getDexBlendStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${isNight ? getDexScaleStyle(item.id) : `style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);"`} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "✨"}</div>
               </div>
               <div class="dex-card-title font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
@@ -12591,7 +12591,7 @@ function openPlantBouquetStudio(onDone = null) {
                   return `
                     <div class="h-full rounded-xl bg-[#FFFDF7] border border-[#DFC6A5]/80 p-1 flex flex-col items-center justify-between text-center shadow-2xs">
                       <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
-                        <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="max-w-full max-h-full object-contain" style="mix-blend-mode:multiply;" />
+                        <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="max-w-full max-h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);" />
                       </div>
                       <div class="w-full space-y-0.5 pt-0.5">
                         <div class="text-[10px] font-black text-stone-800 leading-tight truncate">${escapeHtmlSafe(it.zh)}</div>
@@ -12627,7 +12627,7 @@ function openPlantBouquetStudio(onDone = null) {
                 <div class="text-[11px] font-black text-center text-[#7A512A]">💝 把這盒手作植物木禮盒送給哪位夥伴？</div>
                 <div class="grid grid-cols-${recipients.length} gap-1.5">
                   ${recipients.map(r => `
-                    <button type="button" data-box-gift="${r.id}" class="box-gift-btn sanrio-btn py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-400 text-white text-xs font-black shadow flex items-center justify-center gap-1">
+                    <button type="button" data-box-gift="${r.id}" class="box-gift-btn sanrio-btn py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 hover:from-amber-200 hover:to-pink-200 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs flex items-center justify-center gap-1">
                       <img src="${r.img}" alt="${escapeHtmlSafe(r.name)}" class="w-5 h-5 rounded-full bg-white object-cover" />
                       <span>送給${escapeHtmlSafe(r.name)}</span>
                     </button>`).join("")}
@@ -12635,7 +12635,7 @@ function openPlantBouquetStudio(onDone = null) {
               </div>`}
 
             <div class="grid grid-cols-2 gap-2 pt-0.5">
-              <button id="btn-box-again" type="button" class="sanrio-btn py-2 rounded-2xl bg-pink-500 text-white text-xs font-black shadow-xs">🎁 再配一盒新禮盒</button>
+              <button id="btn-box-again" type="button" class="sanrio-btn py-2 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs">🎁 再配一盒新禮盒</button>
               <button id="btn-box-back" type="button" class="sanrio-btn py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 text-xs font-black">📚 回圖鑑</button>
             </div>
           </div>
@@ -12723,12 +12723,12 @@ function openPlantBouquetStudio(onDone = null) {
                 return `<div class="w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-dashed border-[#C79B6B] flex items-center justify-center text-sm text-[#B68452]">🌱</div>`;
               }).join("")}
             </div>
-            <button id="btn-box-pack" type="button" ${selectedIds.length < 3 ? "disabled" : ""} class="sanrio-btn px-3.5 py-2 rounded-2xl font-black text-xs shadow ${selectedIds.length === 3 ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">🎁 裝進木禮盒 (${selectedIds.length}/3)</button>
+            <button id="btn-box-pack" type="button" ${selectedIds.length < 3 ? "disabled" : ""} class="sanrio-btn px-3.5 py-2 rounded-2xl font-black text-xs shadow ${selectedIds.length === 3 ? "bg-gradient-to-r from-pink-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-pink-300 text-pink-900" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">🎁 裝進木禮盒 (${selectedIds.length}/3)</button>
           </div>
 
           <!-- Category Filter -->
           <div class="flex flex-wrap gap-1.5">
-            ${cats.map(c => `<button type="button" data-box-cat="${c.id}" class="box-cat-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${filterCat === c.id ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
+            ${cats.map(c => `<button type="button" data-box-cat="${c.id}" class="box-cat-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${filterCat === c.id ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
           </div>
 
           <!-- Seamless #FFFDF7 Plant Grid -->
@@ -12740,7 +12740,7 @@ function openPlantBouquetStudio(onDone = null) {
                 <button type="button" data-box-pick="${escapeHtmlSafe(it.id)}" class="box-pick-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${picked ? "border-pink-500 ring-2 ring-pink-200" : "border-[#E9D5B5] hover:border-pink-300"} flex flex-col items-center gap-1 shadow-2xs">
                   ${picked ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-md bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center shadow-2xs">✓</span>` : ""}
                   <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
-                    <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" loading="lazy" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                    <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" loading="lazy" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);" />
                   </div>
                   <div class="text-[11px] font-black text-stone-800 leading-tight truncate w-full text-center">${escapeHtmlSafe(it.zh)}</div>
                   <div class="text-[9px] font-bold text-stone-500 leading-none">${cf.icon} ${cf.label}</div>
@@ -12987,11 +12987,11 @@ function openPlantPressGame(onDone = null) {
                       <div class="w-full h-[62%] flex items-center justify-center px-1 pt-0.5">
                         <img src="${escapeHtmlSafe(p.image)}" alt="${escapeHtmlSafe(p.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.03);-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%);" />
                       </div>
-                      <div class="w-full px-0.5 text-center leading-none -mt-1" style="font-family:Georgia,'Times New Roman',serif; font-style:italic;">
-                        <div class="text-[11px] sm:text-[12px] font-bold text-[#6E4A28] truncate w-full">${escapeHtmlSafe(p.en)}</div>
+                      <div class="w-full px-0.5 text-center leading-tight -mt-1" style="font-family:Georgia,'Times New Roman',serif; font-style:italic;">
+                        <div class="${String(p.en || "").length > 12 ? "text-[9.5px] sm:text-[10.5px]" : "text-[11px] sm:text-[12px]"} font-bold text-[#6E4A28] leading-tight w-full break-words">${escapeHtmlSafe(p.en)}</div>
                       </div>
-                      <div class="w-[86%] h-[20%] flex items-center justify-center text-center leading-none px-0.5" style="transform:translateY(3.5px);">
-                        <div class="text-[12px] sm:text-[13px] font-black text-[#4E3119] truncate w-full">${escapeHtmlSafe(zhShort)}</div>
+                      <div class="w-[88%] h-[20%] flex items-center justify-center text-center leading-none px-1" style="transform:translateY(3.5px);">
+                        <div class="${zhShort.length >= 5 ? "text-[10.5px] sm:text-[11.5px] tracking-tight" : "text-[12px] sm:text-[13px]"} font-black text-[#4E3119] whitespace-nowrap">${escapeHtmlSafe(zhShort)}</div>
                       </div>
                     </div>`;
                 }).join("")}
@@ -13663,10 +13663,10 @@ function openAnimalHabitatGame(onBack = null) {
     { id: "ocean",    label: "🌊 海岸海洋", top: "85%" }
   ];
   const HAB_VEHICLE_FALLBACK = {
-    mountain: { name: "高山小火車", img: "./assets/images/pokedex4/hab_1_train.webp" },
-    forest:   { name: "森林腳踏車", img: "./assets/images/pokedex4/hab_2_bike.webp" },
-    wetland:  { name: "溪流小木舟", img: "./assets/images/pokedex4/hab_3_canoe.webp" },
-    ocean:    { name: "海洋小帆船", img: "./assets/images/pokedex4/hab_4_boat.webp" }
+    mountain: { name: "高山小火車", shortName: "小火車", img: "./assets/images/pokedex4/hab_1_train.webp" },
+    forest:   { name: "森林腳踏車", shortName: "腳踏車", img: "./assets/images/pokedex4/hab_2_bike.webp" },
+    wetland:  { name: "溪流小木舟", shortName: "小木舟", img: "./assets/images/pokedex4/hab_3_canoe.webp" },
+    ocean:    { name: "海洋小帆船", shortName: "小帆船", img: "./assets/images/pokedex4/hab_4_boat.webp" }
   };
 
   const getHabVehicle = (habId) => {
@@ -13674,6 +13674,7 @@ function openAnimalHabitatGame(onBack = null) {
     const fb = HAB_VEHICLE_FALLBACK[habId] || HAB_VEHICLE_FALLBACK.forest;
     return {
       name: (h && h.vehicleName) || fb.name,
+      shortName: fb.shortName,
       img: ((h && h.vehicleImg) || fb.img) + "?v=6.16.6"
     };
   };
@@ -13737,7 +13738,7 @@ function openAnimalHabitatGame(onBack = null) {
       <div class="w-[96vw] max-w-[450px] max-h-[94dvh] overflow-y-auto rounded-3xl border-4 border-teal-300 bg-[#FFFDF7] p-3 space-y-2.5 shadow-2xl">
         <!-- 頂部標題列 -->
         <div class="flex items-center justify-between gap-1.5">
-          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-xs sm:text-sm font-black shadow-xs">🐾 送小動物回家・${idx + 1}/${deck.length}</span>
+          <span class="px-3 py-1 rounded-full bg-gradient-to-r from-teal-100 to-emerald-100 border border-teal-300 text-teal-900 text-xs sm:text-sm font-black shadow-2xs">🐾 送小動物回家・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
             ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
             <button id="btn-hab-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${habFontStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300"}">${habFontStep === 2 ? "A++" : (habFontStep === 1 ? "A+ 大" : "A+")}</button>
@@ -13814,7 +13815,7 @@ function openAnimalHabitatGame(onBack = null) {
               <button type="button" data-hab-pick="${h.id}" ${isBusy || solved ? "disabled" : ""} class="hab-pick-btn sanrio-btn p-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300 scale-105 shadow-sm" : "border-teal-200 bg-white hover:bg-teal-50/70"} ${(isBusy || solved) && !active ? "opacity-55" : ""}">
                 <img src="${escapeHtmlSafe(hv.img)}" alt="${escapeHtmlSafe(hv.name)}" class="w-11 h-11 object-contain" />
                 <span class="text-[11px] font-black text-teal-950 leading-tight whitespace-nowrap">${escapeHtmlSafe(h.shortLabel)}</span>
-                <span class="text-[9.5px] font-bold text-stone-500 leading-none whitespace-nowrap">${escapeHtmlSafe(hv.name)}</span>
+                <span class="text-[9.5px] font-bold text-stone-500 leading-none whitespace-nowrap">${escapeHtmlSafe(hv.shortName || hv.name)}</span>
               </button>`;
           }).join("")}
         </div>
@@ -16648,9 +16649,9 @@ function openLandmarksPostcardGame(onDone) {
               <img src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-full h-full object-contain rounded-lg" />
             </div>` : ""}
 
-          <!-- Top-Right Watercolor Stamp Box -->
-          <div class="absolute z-20 flex items-center justify-center rounded-sm border ${st.border} p-0.5 shadow-2xs overflow-hidden" style="right:7.2%; top:10.2%; width:13.2%; height:20.8%;">
-            <img src="${escapeHtmlSafe(st.img)}" alt="${escapeHtmlSafe(st.label)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+          <!-- Top-Right Watercolor Stamp Box (v6.29.1: soft linen border + feathered watercolor blend) -->
+          <div class="absolute z-20 flex items-center justify-center rounded-md p-0.5 overflow-hidden" style="right:7.2%; top:10.2%; width:13.2%; height:20.8%; background:rgba(255,253,247,0.45); border:1px solid rgba(196,158,136,0.42); box-shadow:0 1px 3px rgba(120,85,60,0.10);">
+            <img src="${escapeHtmlSafe(st.img)}" alt="${escapeHtmlSafe(st.label)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.03) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 84% 84% at 50% 50%, #000 72%, transparent 100%);mask-image:radial-gradient(ellipse 84% 84% at 50% 50%, #000 72%, transparent 100%);" />
           </div>
 
           ${mailedMsg ? `
@@ -16659,7 +16660,7 @@ function openLandmarksPostcardGame(onDone) {
             </div>` : ""}
 
           <!-- Middle-Right Clean 3-Line Writing Area (Title + Hand-drawn Pin Location + Buddy Signature) -->
-          <div class="absolute z-20 flex flex-col justify-center gap-1 text-left" style="left:65.5%; right:4.8%; top:34.5%; height:30.5%;">
+          <div class="absolute z-20 flex flex-col justify-center gap-1 text-left" style="left:67.4%; right:4.2%; top:34.5%; height:30.5%;">
             <div class="text-[11.5px] sm:text-[12.5px] font-black text-[#4E3119] leading-tight truncate">${escapeHtmlSafe(card.zh)}</div>
             <div class="flex items-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-bold text-[#9C443A] leading-tight min-w-0">
               ${PIN_SVG}
