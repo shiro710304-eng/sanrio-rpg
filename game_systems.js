@@ -3767,11 +3767,11 @@ function syncPinkHamsterSister(showArrivalModal = false) {
         <div class="text-center space-y-3 py-1">
           <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-pink-100 border border-pink-300 text-pink-900 text-xs font-black">${stIc("✨", "w-4 h-4 inline-block object-contain")}隱藏姊妹彩蛋觸發${stIc("✨", "w-4 h-4 inline-block object-contain")}</div>
           <div class="w-40 h-40 mx-auto rounded-3xl bg-gradient-to-b from-pink-50 to-amber-50/70 border-2 border-pink-200 flex items-center justify-center p-2 shadow-sm">
-            <img src="${pinkPet.portraitImg || pinkPet.img}" alt="粉紅姐姐倉倉" class="w-36 h-36 object-contain sprite-cutout" />
+            <img src="${pinkPet.portraitImg || pinkPet.img}" alt="粉紅愛心小倉鼠" class="w-36 h-36 object-contain sprite-cutout" />
           </div>
-          <div class="text-lg font-black text-pink-900">粉紅姐姐「倉倉」加入小屋啦！</div>
+          <div class="text-lg font-black text-pink-900">「粉紅愛心小倉鼠」加入小屋啦！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed px-2">
-            咚咚咚！「${escapeHtmlSafe(mintName)}」升到 <b>${targetLv} 級</b>，散發出的香甜星星氣息把最疼妹妹的粉紅姐姐<b>「倉倉」</b>吸引來作客囉！<br/>
+            咚咚咚！「${escapeHtmlSafe(mintName)}」升到 <b>${targetLv} 級</b>，散發出的香甜星星氣息把最疼妹妹的姐姐<b>「粉紅愛心小倉鼠」</b>吸引來作客囉！<br/>
             以後姐姐會跟著妹妹<b>同心同步升級</b>，一起陪你冒險喔！
           </p>
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-900">
@@ -4904,9 +4904,8 @@ function openWeatherOrbModal() {
   }).join("");
   showModal("🔮 天氣魔法球", `
     <div class="space-y-3">
-      <div class="flex items-center justify-between text-xs font-black">
-        <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">⭐ ${(state.stars || 0).toLocaleString()}</span>
-        <span class="text-[11px] text-purple-600 font-bold">點上方「🏠 回小屋」返回</span>
+      <div class="flex items-center justify-start text-xs font-black">
+        <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full inline-flex items-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain") : "⭐"}${(state.stars || 0).toLocaleString()}</span>
       </div>
       <div id="wb-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
       <div class="space-y-2">${cards}</div>
@@ -5204,13 +5203,16 @@ function openChalkboardModal(skipAiRefresh = false) {
       likedSet.add(lid);
       state.chalkLikes.likedIds = Array.from(likedSet);
       SFX.win();
+      b.className = "btn-chalk-like whitespace-nowrap px-2 py-0.5 rounded-full border text-[10px] font-black bg-rose-500 border-rose-600 text-white";
+      b.textContent = "💖 已讚";
+      const cardEl = b.closest(".chalk-note-card");
+      if (cardEl) cardEl.classList.add("is-liked");
       if (likedSet.size >= notes.length && state.chalkLikeRewardDate !== today) {
         state.chalkLikeRewardDate = today;
         state.stars = (state.stars || 0) + 3;
         renderHUD();
       }
       saveState();
-      openChalkboardModal(true);
     }
   }));
 
@@ -5937,7 +5939,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.30.0";
+const APP_VERSION = "v6.30.1";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

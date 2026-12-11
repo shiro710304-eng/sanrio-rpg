@@ -1,10 +1,10 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 7 支核心 JS 檔（共 44,045 行）稽核並同步校驗至 v6.29.3 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經全 7 支核心 JS 檔（共 44,045 行）稽核並同步校驗至 v6.30.0 實碼之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.29.6"
+  version: "v6.30.1"
   audited_at: "2026-12-11"
   coverage:
     game_data.js: "L1-L2267 (100%)"
@@ -173,7 +173,7 @@ combat_and_progression_formulas:
     rule: "SRS_STANDARD_INTERVALS = {1: 1天, 2: 3天, 3: 7天}，答對升級延後到期日，答錯重置縮短間隔"
     source: "game_study.js:L8281, L8407-L8433"
   - name: "小屋寵物被動與連攜（上限 Lv.5）"
-    rule: "頭巾狗 EXP+lv*2%、薄荷倉鼠 星+lv*2%、龍貓 傷+lv*1%且蛋+lv*5%、莓果貓 掉寶+lv*0.01、雲朵鴨 默契+lv*1、星光獨角獸 攻+lv*1、粉紅姐姐倉倉(B-1隱藏訪客) EXP+lv*1%且掉寶+lv*0.8%(Lv.5主線/淨化免費提示+1)；散步預設 3 場，毛絨三寶派對／汪鼠／倉鼠姊妹花／毛球茶會降為 2 場；4 組均衡 3 寵連攜（毛絨三寶派對、汪汪與倉鼠姊妹、萌寵星光茶會、幻夢星夜騎士團）＋星光守護團全科傷 +5%；Lv>=3 可隨機助陣"
+    rule: "頭巾狗 EXP+lv*2%、薄荷倉鼠 星+lv*2%、龍貓 傷+lv*1%且蛋+lv*5%、莓果貓 掉寶+lv*0.01、雲朵鴨 默契+lv*1、星光獨角獸 攻+lv*1、粉紅愛心小倉鼠(B-1隱藏訪客) EXP+lv*1%且掉寶+lv*0.8%(Lv.5主線/淨化免費提示+1)；散步預設 3 場，毛絨三寶派對／汪鼠／倉鼠姊妹花／毛球茶會降為 2 場；4 組均衡 3 寵連攜（毛絨三寶派對、汪汪與倉鼠姊妹、萌寵星光茶會、幻夢星夜騎士團）＋星光守護團全科傷 +5%；Lv>=3 可隨機助陣"
     source: "game_systems.js:L3767-L3825"
   - name: "雙人派對關鍵數值（拔河／協力魔王／奪地／炸彈）"
     rule: "拔河連擊>=2 拉2格，答錯階梯冰凍 1.5/3/5/7 秒；協力魔王同機 1800 HP / 連線 2000 HP，每 4 連擊 450 傷（一般 200），半血開護盾需雙方各對 1 題破盾(+350傷)；炸彈初始 12 秒，每傳 3 次減 1 秒（最低 8 秒），答錯扣 2 秒（留 1 秒）"
@@ -259,7 +259,7 @@ updates_v6_24_to_v6_29_2:
   cloud_sync_lz1_v6_24_2:
     format: "純 ASCII LZ1: Base64 無損壓縮（100% 向下相容舊明文 JSON，零 GAS 修改）＋ 5 階壓縮守在 48,000 字以內，節省 70%-80% 儲存格空間"
   hidden_visitor_pet_b1_v6_29_2:
-    pet_id: "pet_pink_hamster（粉紅姐姐倉倉）"
+    pet_id: "pet_pink_hamster（粉紅愛心小倉鼠）"
     egg_pool_policy: "不進入 6 寵扭蛋池（rollPetFromEgg 嚴格過濾 !p.special），a91 六萌寵全圖鑑維持基礎 6 隻，零稀釋其他玩家抽蛋機率"
     unlock_and_level_sync: "薄荷倉鼠（pet_mint_hamster）達 Lv.2 時，進小屋觸發 lockClose:true 拜訪彈窗免費加入；等級由 syncPinkHamsterSister() 永遠與薄荷倉鼠同步（免額外吃點心）"
     passive_and_lv5_bonus: "每級 EXP +1%、掉寶率 +0.8%；Lv.5 時主線關卡（startStage）與重溫道場（startPurifyMode）每場免費提示 +1（hintLeft）"
@@ -280,3 +280,13 @@ updates_v6_24_to_v6_29_2:
     added_content: "新增 66 組多句小劇場（模組 A 六冊已點亮 21 組、模組 B 六冊願望 12 組、模組 C 姊妹 4 組＋4 組 3 寵連攜 8 組、模組 D 美食英文 12 組、模組 E 童趣 9 組）＋12 句單人點擊台詞（粉紅姐姐 6 句、戴帽小汪 6 句）"
     bucket_weights: "保留前置情緒／凱旋／發呆／出門護欄後，主抽池採 4 桶權重：圖鑑連動 28%（已點亮 60% / 願望 40%）、連攜彩蛋 16%、寵物與美食英文 22%、三狗舒壓日常 34%（空桶自動順延），全桶共用最近 25 組 ID 去重"
     pokedex_lazy_sync: "ensureCottagePokedexLoaded() 進入小屋時僅對有紀錄之冊別背景預載，零額外資源浪費；單人點擊新增 _lastPetClickLineById 防連續重複"
+
+treasure_system_v630:
+  total_count: 125
+  breakdown: "5 科各 21 件（10普/6稀/4傳/1神）+ 通用 20 件（10普/5稀/5傳）；45 可裝備 / 80 被動"
+  total_passive_stats: "total_atk=+43.00, total_star=+81.25%"
+  dmg_mult_cap: "被動+裝備 dmgPct 上限 +65%，搭同科雙裝共鳴 +10% -> 總倍率上限 1.75x"
+  scheme_b_fifty: "每件 +2/+3 次（單場上限 5 次）；每次隨機刪 1 個未停用錯誤選項，每題最多 2 次且至少保留 2 選項"
+  scheme_2_ult4: "全模式大絕招門檻底線鎖定 4 連對；大耳狗當隊長裝備 ult4 時轉為大絕招攻 +15"
+  mythic_unlocks: "t121–t125 不進掉寶與扭蛋池，需達成該科 1–9 關全通 + 傳說數量 + 3 階段試煉里程碑自動解鎖"
+  art_assets: "30 張透明 WebP（25 傳說 512x512 + 5 神話 768x768），神話支援典藏大圖燈箱"

@@ -5967,7 +5967,7 @@ function openSpecialHubModal(activeTab = null) {
                 <span class="text-sm font-black text-purple-900 whitespace-nowrap">記憶小鬧鐘</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dueWrongCnt > 0 ? "bg-rose-100 border border-rose-300 text-rose-900" : "bg-purple-100 border border-purple-300 text-purple-900"} whitespace-nowrap">${dueWrongCnt > 0 ? `今日到期 ${dueWrongCnt} 題` : (wrongCnt > 0 ? `共 ${wrongCnt} 題待記` : "錯題全清空 ✨")}</span>
               </div>
-              <div class="text-[11px] font-bold text-stone-600 truncate">1→3→7 天間隔記憶複習・每日首輪 +20⭐/+25EXP！</div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">1→3→7 天間隔記憶複習・每日首輪 +20⭐/+25 經驗！</div>
             </div>
           </div>
           <span class="text-xs font-black ${dueWrongCnt > 0 ? "text-rose-700" : "text-purple-700"} shrink-0 whitespace-nowrap">暖身 ➜</span>
@@ -7561,18 +7561,20 @@ function openMonopolyGame() {
 function renderMonopolyBoard(activeQuizHtml) {
   if (!monoState) return;
   const heroImg = (typeof getHeroSkinImg === "function") ? getHeroSkinImg(state.hero, state.activeSkin || "default") : HEROES[state.hero].img;
+  const wcMono = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s) : s;
+  const starStampHtml = (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("⭐", "w-3.5 h-3.5") : "⭐";
   const tilesHtml = MONOPOLY_TILES.map(t => {
     const isHere = monoState.pos === t.idx;
     const isStamped = !!monoState.stamped[t.idx];
     return `
       <div style="grid-row:${t.r}; grid-column:${t.c};"
-           class="relative rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/40 scale-[1.04] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center ${t.r === 5 ? "pt-0.5 pb-1.5" : "p-0.5"} text-center transition-all select-none">
-        ${isStamped ? `<span class="absolute top-0.5 right-0.5 text-[11px] leading-none drop-shadow">⭐</span>` : ""}
+           class="relative rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/45 scale-[1.04] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none">
+        ${isStamped ? `<span class="absolute top-0.5 right-0.5 leading-none drop-shadow">${starStampHtml}</span>` : ""}
         ${isHere
-          ? `<img src="${heroImg}" alt="hero" class="w-8 h-8 sm:w-10 sm:h-10 object-contain drop-shadow animate-bounce" />
-             <span class="text-[9px] sm:text-[10px] font-black leading-none -mt-0.5 bg-white/90 text-pink-700 px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">${t.label}</span>`
-          : `${t.img ? `<img src="${t.img}" alt="${t.label}" class="w-6 h-6 sm:w-7 sm:h-7 object-contain drop-shadow-xs" />` : `<span class="text-lg sm:text-xl leading-none drop-shadow-sm">${t.icon}</span>`}
-             <span class="text-[9.5px] sm:text-[10.5px] font-black text-stone-800 leading-tight mt-0.5 whitespace-nowrap px-1 rounded-full bg-white/75">${t.label}</span>`
+          ? `<img src="${heroImg}" alt="hero" class="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow animate-bounce" />
+             <span class="text-[9px] sm:text-[10px] font-black leading-none -mt-1 bg-white/90 text-pink-700 px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">${t.label}</span>`
+          : `${t.img ? `<img src="${t.img}" alt="${t.label}" class="w-9 h-9 sm:w-11 sm:h-11 object-contain drop-shadow-xs" />` : `<span class="text-2xl sm:text-3xl leading-none drop-shadow-sm">${t.icon}</span>`}
+             <span class="text-[9.5px] sm:text-[10.5px] font-black text-stone-800 leading-none -mt-0.5 whitespace-nowrap px-1.5 py-0.5 rounded-full bg-white/85 shadow-2xs">${t.label}</span>`
         }
       </div>
     `;
@@ -7581,9 +7583,9 @@ function renderMonopolyBoard(activeQuizHtml) {
   showModal("🎲 三麗鷗知識大富翁", `
     <div class="space-y-2.5">
       <div class="flex items-center justify-between gap-2 bg-pink-50 border-2 border-pink-200 rounded-2xl px-3 py-1.5 text-xs font-black">
-        <span class="text-pink-800 whitespace-nowrap">🎲 剩餘 ${monoState.rollsLeft} 次</span>
-        <span class="text-amber-700 whitespace-nowrap">⭐ 本局 +${monoState.earnedStars}</span>
-        <span class="text-emerald-700 whitespace-nowrap">🏅 蓋章 ${Object.keys(monoState.stamped).length} 格</span>
+        <span class="text-pink-800 whitespace-nowrap">${wcMono(`🎲 剩餘 ${monoState.rollsLeft} 次`)}</span>
+        <span class="text-amber-700 whitespace-nowrap">${wcMono(`⭐ 本局 +${monoState.earnedStars}`)}</span>
+        <span class="text-emerald-700 whitespace-nowrap">${wcMono(`🏅 蓋章 ${Object.keys(monoState.stamped).length} 格`)}</span>
       </div>
 
       <div class="relative mx-auto w-full max-w-[390px] aspect-square rounded-3xl overflow-hidden border-2 border-pink-300 shadow-md bg-[#fffaf2]"
@@ -7591,17 +7593,17 @@ function renderMonopolyBoard(activeQuizHtml) {
         <div class="grid grid-cols-5 grid-rows-5 w-full h-full" style="gap:2.2%;">
           ${tilesHtml}
           <div style="grid-row:2 / 5; grid-column:2 / 5;" class="pointer-events-none flex items-start justify-center pt-1">
-            ${monoState.busy ? `<div class="px-3 py-1 rounded-full bg-white/90 border-2 border-pink-300 text-pink-700 font-black text-sm shadow-md animate-bounce">🎲 骰出 ${monoState.lastDice} 點！</div>` : ""}
+            ${monoState.busy ? `<div class="px-3 py-1 rounded-full bg-white/90 border-2 border-pink-300 text-pink-700 font-black text-sm shadow-md animate-bounce">${wcMono(`🎲 骰出 ${monoState.lastDice} 點！`)}</div>` : ""}
           </div>
         </div>
       </div>
 
       ${activeQuizHtml ? activeQuizHtml : `
-        <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-stone-700 text-center">${monoState.log}</div>
+        <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-stone-700 text-center">${wcMono(monoState.log)}</div>
         <div class="flex items-center justify-center gap-2">
           ${monoState.rollsLeft > 0
-            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">🎲 擲骰前進！</button>`
-            : `<button id="btn-mono-finish" class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">🏆 領取完賽獎勵！</button>`
+            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">${wcMono("🎲 擲骰前進！")}</button>`
+            : `<button id="btn-mono-finish" class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">${wcMono("🏆 領取完賽獎勵！")}</button>`
           }
           <button id="btn-mono-hub" class="sanrio-btn px-3.5 py-3 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">返回</button>
         </div>
@@ -8243,8 +8245,9 @@ function openGuideModal(tab = null) {
   };
 
   const curPage = pages[guideTab] || pages.cottage;
+  const wcGuide = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s) : s;
   const tabBtns = tabs.map(([k, lbl]) => `
-    <button data-guide-tab="${k}" class="guide-tab-btn px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap text-center ${guideTab === k ? "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0] shadow-2xs" : "bg-[#FFFDF9] text-stone-700 border-[#D5E6F0] hover:bg-sky-50/70"}">${lbl}</button>
+    <button data-guide-tab="${k}" class="guide-tab-btn px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap text-center ${guideTab === k ? "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0] shadow-2xs" : "bg-[#FFFDF9] text-stone-700 border-[#D5E6F0] hover:bg-sky-50/70"}">${wcGuide(lbl)}</button>
   `).join("");
 
   showModal("📘 冒險小百科", `
@@ -8253,12 +8256,12 @@ function openGuideModal(tab = null) {
       <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-amber-200 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-300 overflow-hidden shrink-0"><img src="${curPage.buddy.img}" alt="${escapeHtmlSafe(curPage.buddy.name)}" class="w-full h-full object-cover" /></div>
-          <div class="text-xs font-bold text-stone-700 leading-snug"><strong class="text-pink-700">${escapeHtmlSafe(curPage.buddy.name)}：</strong>${escapeHtmlSafe(curPage.buddy.line)}</div>
+          <div class="text-xs font-bold text-stone-700 leading-snug"><strong class="text-pink-700">${wcGuide(escapeHtmlSafe(curPage.buddy.name))}：</strong>${escapeHtmlSafe(curPage.buddy.line)}</div>
         </div>
-        <button id="btn-guide-speak" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap">🔊 唸這頁</button>
+        <button id="btn-guide-speak" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap">${wcGuide("🔊 唸這頁")}</button>
       </div>
-      ${curPage.html}
-      ${curPage.portal ? `<button id="btn-guide-portal" class="sanrio-btn w-full py-2.5 rounded-2xl ${curPage.portal.cls} font-black text-sm shadow-sm">${curPage.portal.label} ➜</button>` : ""}
+      ${wcGuide(curPage.html)}
+      ${curPage.portal ? `<button id="btn-guide-portal" class="sanrio-btn w-full py-2.5 rounded-2xl ${curPage.portal.cls} font-black text-sm shadow-sm">${wcGuide(curPage.portal.label)} ➜</button>` : ""}
     </div>
   `, false, { closeLabel: (document.getElementById("view-battle") && !document.getElementById("view-battle").classList.contains("hidden")) ? "← 返回戰鬥" : "🗺️ 返回地圖" });
 
@@ -8554,7 +8557,7 @@ function openMemoryAlarmModal(subjFilter = null) {
       <div class="p-3 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-200 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="text-xs sm:text-sm font-black text-purple-950">🧠 黃金遺忘曲線排程（1天 → 3天 → 7天 → 🎓畢業）</div>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-400 text-amber-950"}">${dailyBonusDone ? "✓ 今日首輪獎勵已領" : "🎁 每日首輪 +20⭐/+25EXP"}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-400 text-amber-950"}">${dailyBonusDone ? "✓ 今日首輪獎勵已領" : "🎁 每日首輪 +20⭐/+25 經驗"}</span>
         </div>
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="p-1.5 rounded-xl bg-white border border-rose-200">
@@ -9055,7 +9058,7 @@ async function openStarlightExamModal(presetSubj = null) {
     <div class="space-y-3">
       <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 flex items-center justify-between gap-2 flex-wrap">
         <div class="text-xs font-black text-amber-950">✨ 自由勾選單元・零扣血・不倒數壓力</div>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-500 text-white"}">${dailyBonusDone ? "✓ 今日首次挑戰獎勵已領" : "🎁 每日首次挑戰 +30⭐/+40EXP"}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${dailyBonusDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-500 text-white"}">${dailyBonusDone ? "✓ 今日首次挑戰獎勵已領" : "🎁 每日首次挑戰 +30⭐/+40 經驗"}</span>
       </div>
 
       <div class="space-y-1.5">

@@ -707,7 +707,7 @@ const MINI_PETS = [
     maxQuote: "👑 ✨ 滿等星夜魔導覺醒！星光披風與你並肩征服所有大魔王！"
   },
   {
-    id: "pet_pink_hamster", icon: "💗", name: "粉紅姐姐倉倉", rarity: "SR", special: true,
+    id: "pet_pink_hamster", icon: "💗", name: "粉紅愛心小倉鼠", rarity: "SR", special: true,
     img: ASSETS.pet_pink_hamster,
     portraitImg: ASSETS.pet_pink_hamster_portrait,
     skillDesc: "戰鬥 EXP +1%/級＋通關友誼 +1/級｜Lv.3 愛心應援｜Lv.5 開場免費提示 +1",
@@ -725,7 +725,7 @@ const MINI_PETS = [
 const SPECIAL_PET_WALL_ARTS = [
   { id: "wall_pet_dog", petId: "pet_hood_dog", title: "🐾 大不點的幸運時光", rarity: "紀念", img: ASSETS.pet_dog_portrait, story: "戴著毛絨大狗帽的小汪，坐在幸運四葉草與小肉球光點中，隨時準備陪你一起出發冒險！" },
   { id: "wall_pet_mint", petId: "pet_mint_hamster", title: "🌟 倉倉妹的星光小確幸", rarity: "紀念", img: ASSETS.pet_hamster_mint_portrait, story: "雙手緊緊捧著發光小星星的薄荷緞帶小倉鼠，臉頰紅通通的模樣最療癒了！" },
-  { id: "wall_pet_pink", petId: "pet_pink_hamster", title: "💗 粉紅倉倉的愛心祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的粉紅姐姐倉倉，循著妹妹的星星香氣來到小屋作客囉！" }
+  { id: "wall_pet_pink", petId: "pet_pink_hamster", title: "💗 粉紅愛心小倉鼠的祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的粉紅愛心小倉鼠，循著妹妹的星星香氣來到小屋作客囉！" }
 ];
 
 // --- PET_EGG_TYPES ---
@@ -790,7 +790,7 @@ const AVATAR_STUDIO_PRICE = 300;
 const AVATAR_EMOJI_ICONS = [
   { id: "pet_dog",      icon: "pet_dog",  name: "大不點（小汪）",   requirePet: "pet_hood_dog" },
   { id: "pet_mint",     icon: "pet_mint", name: "薄荷倉倉妹",       requirePet: "pet_mint_hamster" },
-  { id: "pet_pink",     icon: "pet_pink", name: "粉紅姐姐倉倉",     requirePet: "pet_pink_hamster" },
+  { id: "pet_pink",     icon: "pet_pink", name: "粉紅愛心小倉鼠",   requirePet: "pet_pink_hamster" },
   { id: "emoji_paw", icon: "🐾", name: "萌萌肉球", free: true },
   { id: "emoji_purin", icon: "🍮", name: "焦糖布丁" },
   { id: "emoji_ribbon", icon: "🎀", name: "粉紅蝴蝶結" },

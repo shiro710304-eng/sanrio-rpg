@@ -5812,7 +5812,7 @@ function finishBattle() {
   if (mythicPerfectMsg) extraBonuses.push(mythicPerfectMsg);
   if (lootDroppedLabel) extraBonuses.push(`🍀 幸運戰利品袋觸發：額外撿到 ${lootDroppedLabel}！`);
   if (battle.mode === "stage" && (state.winStreak || 0) >= 3) {
-    extraBonuses.push(`🔥 連勝熱血氣勢：目前 ${state.winStreak} 連勝！${winStreakEgg ? "（連勝 ≥5 額外 +1 孵蛋進度！）" : ""}`);
+    extraBonuses.push(`${renderStickerIconHtml("🔥", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}連勝熱血氣勢：目前 ${state.winStreak} 連勝！${winStreakEgg ? "（連勝 ≥5 額外 +1 孵蛋進度！）" : ""}`);
   }
   const extraBonusHtml = extraBonuses.length ? `<div class="p-3 rounded-2xl bg-pink-50 border border-pink-200 text-sm font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${x}</div>`).join("")}</div>` : "";
 
@@ -5871,15 +5871,15 @@ function finishBattle() {
         const postLine = pickBattleShout("post", getCurrentGradeShortLabel());
         const perfBadge = isPerfect ? `<span class="inline-block ml-1.5 px-2.5 py-0.5 rounded-full bg-amber-200 border border-amber-400 text-amber-950 text-xs font-black align-middle shadow-2xs">💯 全對王！</span>` : "";
         const heroStageHtml = (typeof renderHeroLayersHtml === "function")
-          ? renderHeroLayersHtml(leadKeyW, { wrapClass: "w-28 h-28 sm:w-32 sm:h-32 mx-auto", imgClass: "w-full h-full object-contain object-bottom sprite-cutout" })
-          : `<img referrerpolicy="no-referrer" src="${(HEROES[leadKeyW] || HEROES.purin).img}" class="w-28 h-28 sm:w-32 sm:h-32 object-contain object-bottom sprite-cutout mx-auto" alt="勝利英雄" />`;
+          ? renderHeroLayersHtml(leadKeyW, null)
+          : `<img referrerpolicy="no-referrer" src="${(HEROES[leadKeyW] || HEROES.purin).img}" class="w-full h-full object-contain object-bottom sprite-cutout mx-auto" alt="勝利英雄" />`;
         return `
           <div class="relative w-full aspect-[16/9] max-h-[195px] rounded-3xl overflow-hidden border-2 border-amber-200 shadow-sm bg-amber-50 select-none">
             <img src="./assets/images/victory_stage_bg.webp" alt="" class="w-full h-full object-cover block pointer-events-none" />
             <div class="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-24 h-4 rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(138,94,54,0.32) 0%, rgba(138,94,54,0) 72%);"></div>
             <div class="absolute inset-x-0 bottom-[15%] flex items-end justify-center gap-2 pointer-events-none">
               <img src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-10 h-10 sm:w-12 sm:h-12 object-contain mb-3 drop-shadow-xs -scale-x-100" />
-              <div class="shrink-0 drop-shadow-sm">${heroStageHtml}</div>
+              <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 drop-shadow-sm">${heroStageHtml}</div>
               <img src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-10 h-10 sm:w-12 sm:h-12 object-contain mb-3 drop-shadow-xs" />
             </div>
           </div>
@@ -5932,7 +5932,7 @@ function finishBattle() {
         return `
           <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-300 flex items-center justify-between gap-2 text-left shadow-xs">
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-black text-amber-900">🎒 伴手禮任務達成！</div>
+              <div class="text-xs font-black text-amber-900">${renderStickerIconHtml("🎒", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}伴手禮任務達成！</div>
               <div class="text-[11px] font-bold text-stone-700 mt-0.5">已經買到${escapeHtmlSafe(wNm)}喜歡的 ${w.itemIcon} ${escapeHtmlSafe(w.itemEn)}（${escapeHtmlSafe(w.itemZh)}）囉！回小屋送給牠吧！</div>
             </div>
             <button type="button" id="btn-win-go-cottage" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap shadow-xs">🏠 回小屋送禮</button>

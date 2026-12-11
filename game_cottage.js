@@ -117,7 +117,7 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   const sp = document.getElementById("modal-star-pill");
   if (sp) {
     if (showStarPill) {
-      sp.textContent = `⭐ ${state.stars}`;
+      sp.innerHTML = `${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : "⭐ "}${(state.stars || 0).toLocaleString()}`;
       sp.classList.remove("hidden");
     } else {
       sp.classList.add("hidden");
@@ -126,7 +126,9 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   const closeBtn = document.getElementById("modal-close");
   if (closeBtn) {
     if (opts && opts.closeLabel) {
-      closeBtn.textContent = opts.closeLabel;
+      closeBtn.innerHTML = (typeof renderWatercolorTextHtml === "function")
+        ? renderWatercolorTextHtml(opts.closeLabel, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")
+        : opts.closeLabel;
       closeBtn.className = "sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-pink-300 text-pink-700 hover:bg-pink-50 text-xs font-black whitespace-nowrap shrink-0";
     } else {
       closeBtn.textContent = "✕";
@@ -389,34 +391,35 @@ function openTreasureDetailModal(tid) {
   const sk = t.skill ? TREASURE_SKILL_META[t.skill] : null;
   const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
   const prog = isMythic && (typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
-  const rarLabel = isMythic ? "👑 神話寶物" : (t.rarity === "legendary" ? "🌟 傳說寶物" : (t.rarity === "rare" ? "✨ 稀有寶物" : "🟢 普通寶物"));
+  const wIc = (tok) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : tok;
+  const rarLabel = isMythic ? `${wIc("👑")}神話寶物` : (t.rarity === "legendary" ? `${wIc("🌟")}傳說寶物` : (t.rarity === "rare" ? `${wIc("✨")}稀有寶物` : "🟢 普通寶物"));
 
   showModal(`🔍 寶物典藏詳情｜${t.name}`, `
     <div class="space-y-3 text-center">
       <div class="flex flex-wrap items-center justify-center gap-1.5">
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-black border ${isMythic ? "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500" : "bg-amber-100 text-amber-950 border-amber-300"}">${t.subject}・${rarLabel}</span>
-        ${sk ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-300">${sk.icon} ${sk.name}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300">✨ 收藏即生效</span>`}
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black border inline-flex items-center ${isMythic ? "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500" : "bg-amber-100 text-amber-950 border-amber-300"}">${t.subject}・${rarLabel}</span>
+        ${sk ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-300 inline-flex items-center">${wIc(sk.icon)}${sk.name}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 inline-flex items-center">${wIc("✨")}收藏即生效</span>`}
       </div>
       <div class="mx-auto w-52 h-52 rounded-3xl ${isMythic ? "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-400 cursor-pointer" : "bg-[#FFFDF9] border-2 border-amber-200"} flex items-center justify-center p-3 shadow-sm" ${isMythic && t.img ? `id="btn-open-mythic-zoom"` : ""}>
         ${t.img ? `<img src="${t.img}" alt="${t.name}" class="w-44 h-44 object-contain drop-shadow-sm" />` : `<span class="text-6xl">${t.icon}</span>`}
       </div>
-      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-300 to-rose-300 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs">✨ 開啟神話典藏大圖燈箱</button>` : ""}
+      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-300 to-rose-300 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs">${wIc("✨")}開啟神話典藏大圖燈箱</button>` : ""}
       <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">${descTxt}</div>
       <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="p-2 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-stone-500">⚔️ 攻擊加成</div><div class="text-sm font-black text-rose-700">+${t.atk}</div></div>
-        <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">⭐ 星星加成</div><div class="text-sm font-black text-amber-700">+${t.starPct}%</div></div>
-        <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">🔥 學科火力</div><div class="text-sm font-black text-purple-700">+${t.dmgPct || 0}%</div></div>
+        <div class="p-2 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⚔️")}攻擊加成</div><div class="text-sm font-black text-rose-700">+${t.atk}</div></div>
+        <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⭐")}星星加成</div><div class="text-sm font-black text-amber-700">+${t.starPct}%</div></div>
+        <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">${wIc("🔥")}學科火力</div><div class="text-sm font-black text-purple-700">+${t.dmgPct || 0}%</div></div>
       </div>
       ${prog ? `<div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-left space-y-1">
-        <div class="text-xs font-black text-amber-950">🏅 ${prog.spec.title}里程碑</div>
-        ${prog.steps.map(s => `<div class="text-[11px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? "✅" : "🔒"} ${s.label}</div>`).join("")}
+        <div class="text-xs font-black text-amber-950">${wIc("🏅")}${prog.spec.title}里程碑</div>
+        ${prog.steps.map(s => `<div class="text-[11px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? wIc("✅") : wIc("🔒")}${s.label}</div>`).join("")}
       </div>` : ""}
       <div class="flex gap-2">
-        ${t.skill ? `<button id="btn-detail-toggle-eq" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl font-black text-sm border-2 ${isEq ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-pink-500 text-white border-pink-600"}">${isEq ? "卸下這件寶物" : "⚔️ 裝備到魔導槽"}</button>` : ""}
-        <button id="btn-detail-back-dex" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm border-2 border-amber-300">📖 返回百寶圖鑑</button>
+        ${t.skill ? `<button id="btn-detail-toggle-eq" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl font-black text-sm border-2 ${isEq ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-pink-100 text-pink-900 border-pink-300"}">${isEq ? "卸下這件寶物" : `${wIc("⚔️")}裝備到魔導槽`}</button>` : ""}
+        <button id="btn-detail-back-dex" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm border-2 border-amber-300">${wIc("📖")}返回百寶圖鑑</button>
       </div>
     </div>
-  `, false, { closeLabel: "關閉" });
+  `, false, { lockClose: true });
 
   const z1 = document.getElementById("btn-open-mythic-zoom");
   const z2 = document.getElementById("btn-mythic-zoom-cta");
@@ -4904,7 +4907,7 @@ function openShopAndCottageModal() {
     const widthPct = (baseW * spot.scale).toFixed(1) + "%";
     const glowCls = lv >= 5 ? "drop-shadow-[0_0_10px_rgba(244,114,182,0.95)]" : (lv >= 3 ? "drop-shadow-[0_0_7px_rgba(251,191,36,0.9)]" : "");
     const giftPin = (idx === 0 && walkGiftReady) ? `<span class="absolute -top-5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-black shadow animate-bounce whitespace-nowrap">🎁 點我收禮</span>` : "";
-    const crownPin = lv >= 5 ? `<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-xs sm:text-sm drop-shadow">👑</span>` : "";
+    const crownPin = "";
     return `
       <div data-minipet-id="${pet.id}" class="cottage-minipet cottage-waddling cursor-pointer select-none" title="${dName}（點我互動！）"
            style="position:absolute; left:${spot.left}%; bottom:${spot.bottom}%; width:${widthPct}; z-index:${spot.z}; animation-delay:${idx * 0.45}s;">
@@ -5853,12 +5856,12 @@ function openShopAndCottageModal() {
           <div class="space-y-3 text-center">
             <img src="${dataUrl}" alt="小屋拍立得" class="w-full rounded-2xl border-2 border-pink-200 shadow-md" />
             <div class="grid grid-cols-2 gap-2">
-              <a id="btn-dl-polaroid" href="${dataUrl}" download="${fileName}" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs sm:text-sm font-black shadow text-center">💾 下載照片</a>
-              <button id="btn-share-polaroid" type="button" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs sm:text-sm font-black shadow">📤 分享給爸媽</button>
+              <a id="btn-dl-polaroid" href="${dataUrl}" download="${fileName}" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-900 text-xs sm:text-sm font-black shadow-2xs text-center inline-flex items-center justify-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("📷", "w-4 h-4 inline-block object-contain") : "📷"}下載照片</a>
+              <button id="btn-share-polaroid" type="button" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs sm:text-sm font-black shadow-2xs inline-flex items-center justify-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("🎁", "w-4 h-4 inline-block object-contain") : "🎁"}分享給爸媽</button>
             </div>
-            <button id="btn-save-showcase-photo" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 text-xs sm:text-sm font-black shadow">🖼️ 放進星光展示櫃（${savedCnt} / 6 張）</button>
+            <button id="btn-save-showcase-photo" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-black shadow-2xs inline-flex items-center justify-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("✨", "w-4 h-4 inline-block object-contain") : "✨"}放進星光展示櫃（${savedCnt} / 6 張）</button>
             <div id="showcase-save-fb" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1.5"></div>
-            <div class="text-[11px] font-bold text-stone-500">💡 iPhone 也可以直接「長按上方照片」存到相簿喔！</div>
+            <div class="text-[11px] font-bold text-stone-500">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("💡", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : "💡 "}iPhone 也可以直接「長按上方照片」存到相簿喔！</div>
           </div>
         `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
 
@@ -8680,7 +8683,7 @@ function openShowcaseCabinetModal() {
   const litBadgeCnt = volBadges.filter(b => b.seen > 0).length;
 
   // Tier 3 collectibles
-  const petLevels = (state.miniPetLevels && typeof state.miniPetLevels === "object") ? state.miniPetLevels : {};
+  const petLevels = (state.ownedMiniPets && typeof state.ownedMiniPets === "object") ? state.ownedMiniPets : {};
   const petDefs = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS : [];
   const maxPets = petDefs.filter(p => Number(petLevels[p.id] || 0) >= 5);
   const maxPetCnt = maxPets.length;
@@ -8714,7 +8717,7 @@ function openShowcaseCabinetModal() {
           <span class="text-[8px] font-bold text-amber-900/55 leading-tight mt-0.5">新增回憶</span>
         </div>` : "")
     : `<div class="w-full flex items-center justify-center">
-         <div class="px-3.5 py-1.5 rounded-full bg-[#FFFDF7]/80 border border-[#DFC19A]/80 text-[11px] font-bold text-amber-900/80 shadow-2xs backdrop-blur-[1px]">
+         <div class="px-3.5 py-1.5 rounded-full border border-[#DFC19A] text-[11px] font-bold text-amber-900/85 shadow-2xs" style="background:rgba(255,253,247,0.88);">
            📷 在小屋拍下拍立得，就能掛上星光層板喔
          </div>
        </div>`;
@@ -8786,7 +8789,7 @@ function openShowcaseCabinetModal() {
         <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-2" style="left:10.5%; right:10.5%; top:71.5%; height:21.5%;">
           <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
             ${maxPetCnt > 0
-              ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><span class="absolute -top-2 left-1/2 -translate-x-1/2 text-xs z-10">👑</span><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
+              ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
               : `<div class="w-11 h-5 rounded-full border border-dashed border-[#B99268]/70 bg-[#FFFDF7]/65 flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1">5 級</div>`}
           </button>
           <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
@@ -8801,11 +8804,11 @@ function openShowcaseCabinetModal() {
       <!-- Compact Single-Bar Overview + Tap-to-Inspect Strip -->
       <div class="px-3 py-2 rounded-2xl bg-[#FFFDF7] border border-[#EAD4B4] space-y-1.5">
         <div class="flex items-center justify-around text-xs font-black text-amber-950">
-          <span>📷 拍立得 <strong class="text-pink-600">${photos.length}/6</strong></span>
+          <span class="inline-flex items-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("📷", "w-4 h-4 inline-block object-contain") : "📷"}拍立得 <strong class="text-pink-600">${photos.length}/6</strong></span>
           <span class="text-amber-300">·</span>
-          <span>🧸 模型 <strong class="text-amber-700">${litBadgeCnt}/6</strong></span>
+          <span class="inline-flex items-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("🧸", "w-4 h-4 inline-block object-contain") : "🧸"}模型 <strong class="text-amber-700">${litBadgeCnt}/6</strong></span>
           <span class="text-amber-300">·</span>
-          <span>✨ 珍藏 <strong class="text-emerald-700">${collectibleCount}/3</strong></span>
+          <span class="inline-flex items-center gap-1">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("✨", "w-4 h-4 inline-block object-contain") : "✨"}珍藏 <strong class="text-emerald-700">${collectibleCount}/3</strong></span>
         </div>
         <div id="sc-inspect-strip" class="pt-1.5 border-t border-amber-100/90 text-center">
           <div class="text-[11px] sm:text-xs font-bold text-stone-500">✨ 點點看櫃子裡的拍立得、微縮模型或珍藏擺設！</div>
