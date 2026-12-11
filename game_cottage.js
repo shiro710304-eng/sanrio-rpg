@@ -174,7 +174,8 @@ function showModal(title, html, showStarPill = false, opts = {}) {
     card.classList.toggle("h-[92dvh]", isGameFocus);
     card.classList.toggle("max-h-[94dvh]", !isGameFocus);
   }
-  document.getElementById("modal-body").innerHTML = html;
+  const _mBody = document.getElementById("modal-body");
+  if (_mBody) { _mBody.innerHTML = html; _mBody.scrollTop = 0; }
   if (ov) ov.classList.remove("hidden");
   syncOverlayScrollLock();
 }
@@ -7641,7 +7642,7 @@ async function startTowerMode() {
   showModal("星光無限塔｜挑戰入口", `
     <div class="space-y-2.5">
       <div class="relative rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs" style="background-image:url('./assets/images/starlight_tower_bg.webp'); background-size:cover; background-position:center;">
-        <div class="p-3 bg-white/65 backdrop-blur-[1px] space-y-2 text-center">
+        <div class="p-3 space-y-2 text-center" style="background:rgba(255,253,249,0.72);">
           <div class="flex justify-center items-center gap-3">
             <img src="./assets/tower_guard.webp" class="w-14 h-14 object-contain sprite-cutout drop-shadow-sm" alt="星塵守衛" />
             <img src="./assets/tower_phoenix.webp" class="w-16 h-16 object-contain sprite-cutout drop-shadow-sm" alt="星穹小鳳凰王" />
