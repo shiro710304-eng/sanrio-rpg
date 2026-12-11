@@ -372,6 +372,111 @@ function getRoomTabDisplay(roomId) {
 
 
 
+const WATERCOLOR_ICON_MAP = {
+  // Sheet A (Titles / Avatars / Frames)
+  "🐾": "./assets/images/icons/icon_t_paw.webp",
+  "🎀": "./assets/images/icons/icon_t_ribbon.webp",
+  "🐹": "./assets/images/pets/pet_hamster_mint_head.webp",
+  "🔥": "./assets/images/icons/icon_t_flame.webp",
+  "🍓": "./assets/images/icons/icon_t_strawberry.webp",
+  "🧁": "./assets/images/icons/icon_t_cupcake.webp",
+  "🍀": "./assets/images/icons/icon_t_clover.webp",
+  "💎": "./assets/images/icons/icon_t_diamond.webp",
+  "🦋": "./assets/images/icons/icon_t_butterfly.webp",
+  "🐱": "./assets/images/icons/icon_t_cat.webp",
+  "🦄": "./assets/images/icons/icon_t_unicorn.webp",
+  "🧸": "./assets/images/icons/icon_t_bear.webp",
+  // Sheet B (Cottage / Weather / Room Signs / Bag)
+  "🛋️": "./assets/images/icons/icon_cot_sofa.webp",
+  "🎒": "./assets/images/icons/icon_cot_bag.webp",
+  "🍬": "./assets/images/icons/icon_cot_candy.webp",
+  "☀️": "./assets/images/icons/icon_cot_sun.webp",
+  "❄️": "./assets/images/icons/icon_cot_snow.webp",
+  "🌠": "./assets/images/icons/icon_cot_wish.webp",
+  "🏕️": "./assets/images/icons/icon_cot_camp.webp",
+  "🏖️": "./assets/images/icons/icon_cot_beach.webp",
+  "🌙": "./assets/images/icons/icon_cot_moon.webp",
+  // Special Pet Heads
+  "pet_dog": "./assets/images/pets/pet_dog_head.webp",
+  "pet_mint": "./assets/images/pets/pet_hamster_mint_head.webp",
+  "pet_pink": "./assets/images/pets/pet_pink_hamster_head.webp",
+  "💗": "./assets/images/pets/pet_pink_hamster_head.webp",
+  // Free Existing Watercolor Reuses
+  "🍮": "./assets/images/tea/tea_purin_01.webp",
+  "🍰": "./assets/images/tea/tea_purin_02.webp",
+  "⚡": "./assets/images/icons/icon_mode_blitz.webp",
+  "🌸": "./assets/images/icons/icon_subj_chinese.webp",
+  "✨": "./assets/images/icons/icon_mono_sparkle.webp",
+  "🌟": "./assets/images/icons/icon_train_combo.webp",
+  "⭐": "./assets/images/icons/icon_train_combo.webp",
+  "🌈": "./assets/images/icons/icon_mono_rainbow.webp",
+  "👑": "./assets/images/icons/icon_mono_crown.webp",
+  "🗼": "./assets/images/icons/icon_mode_tower.webp",
+  "🛡️": "./assets/images/icons/icon_train_shield.webp",
+  "🏠": "./assets/images/icon_hub_home.webp",
+  "🏡": "./assets/images/icon_hub_home.webp",
+  "📖": "./assets/images/icon_hub_book.webp",
+  "📚": "./assets/images/icons/icon_mode_book.webp",
+  "📘": "./assets/images/icons/icon_mode_book.webp",
+  "🪄": "./assets/images/icons/icon_subj_english.webp",
+  "🏆": "./assets/images/showcase_trophy.webp",
+  "🎵": "./assets/images/icons/icon_mode_listening.webp",
+  "🎧": "./assets/images/icons/icon_mode_listening.webp",
+  "🎨": "./assets/images/icons/icon_park_art.webp",
+  "✏️": "./assets/images/icons/icon_park_art.webp",
+  "⚔️": "./assets/images/icon_hub_special.webp",
+  "🎮": "./assets/images/icons/icon_mode_party.webp",
+  "🎲": "./assets/images/icons/icon_mode_monopoly.webp",
+  "🧮": "./assets/images/icons/icon_mode_math.webp",
+  "🃏": "./assets/images/icons/icon_mode_memory.webp",
+  "⏰": "./assets/images/icons/icon_mode_clock.webp",
+  "🎯": "./assets/images/icons/icon_mode_target.webp",
+  "🏫": "./assets/images/icons/icon_mode_school.webp",
+  "📜": "./assets/images/icons/icon_mode_scroll.webp",
+  "🔮": "./assets/images/icon_cottage_weather.webp",
+  "🪧": "./assets/images/icon_cottage_chalkboard.webp",
+  "📷": "./assets/images/icon_cottage_polaroid.webp",
+  "🥚": "./assets/images/icon_cot_pet.webp",
+  "🔭": "./assets/images/pokedex5/sky_mini_telescope.webp",
+  "🎁": "./assets/images/icons/icon_mono_gift.webp",
+  "🎟️": "./assets/images/icons/icon_park_coupon.webp",
+  "💡": "./assets/images/icons/icon_train_hint.webp"
+};
+
+function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain align-text-bottom shrink-0") {
+  const key = String(token || "").trim();
+  if (!key) return "";
+  const src = WATERCOLOR_ICON_MAP[key];
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+  if (src) {
+    return `<img src="${src}" alt="" class="${cls} pointer-events-none select-none" />`;
+  }
+  return `<span>${esc(key)}</span>`;
+}
+
+function renderWatercolorTextHtml(text, iconCls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+  const raw = String(text || "");
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+  const m = raw.match(/^(pet_dog|pet_mint|pet_pink|\S+)\s+(.*)$/);
+  if (m && WATERCOLOR_ICON_MAP[m[1]]) {
+    return `${renderStickerIconHtml(m[1], iconCls)}<span>${esc(m[2])}</span>`;
+  }
+  if (WATERCOLOR_ICON_MAP[raw.trim()]) {
+    return renderStickerIconHtml(raw.trim(), iconCls);
+  }
+  return esc(raw);
+}
+
+function resolveModalTitleIcon(titleStr) {
+  const raw = String(titleStr || "").trim();
+  const m = raw.match(/^(pet_dog|pet_mint|pet_pink|\S+)\s+(.*)$/);
+  if (m && WATERCOLOR_ICON_MAP[m[1]]) {
+    // Avoid overriding 💗 unless explicitly used for pink hamster; still fine for sister modal!
+    return { iconImg: WATERCOLOR_ICON_MAP[m[1]], cleanTitle: m[2] };
+  }
+  return null;
+}
+
 function getAvatarInnerHtml(avatarId) {
   const id = avatarId || "emoji_paw";
   const dog = AVATAR_DOG_ICONS.find(d => d.id === id);
@@ -379,7 +484,11 @@ function getAvatarInnerHtml(avatarId) {
     const src = ASSETS[dog.imgKey] || "";
     return `<img src="${src}" alt="${dog.name}" class="w-full h-full object-cover rounded-full pointer-events-none select-none" />`;
   }
-  const em = AVATAR_EMOJI_ICONS.find(e => e.id === id) || AVATAR_EMOJI_ICONS[0];
+  const em = AVATAR_EMOJI_ICONS.find(e => e.id === id) || AVATAR_EMOJI_ICONS.find(e => !e.requirePet) || AVATAR_EMOJI_ICONS[0];
+  const src = WATERCOLOR_ICON_MAP[em.icon];
+  if (src) {
+    return `<img src="${src}" alt="${em.name || ""}" class="w-4/5 h-4/5 object-contain pointer-events-none select-none" />`;
+  }
   return `<span>${em.icon}</span>`;
 }
 
@@ -3811,7 +3920,7 @@ async function startStage(stageId) {
     subjectResonance: tb.resonance,
     eggBoostPct: tb.eggBoostPct,
     lootBagPct: tb.lootBagPct,
-    hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
+    hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2) + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().hintBonus || 0) : 0), hintCountedThisBattle: 0, hintOpenedAt: 0,
     usedHintThisQ: false,
     luckyQIdx: selectedQs.length >= 3 ? (1 + Math.floor(Math.random() * (selectedQs.length - 2))) : -1,
     luckyPrizeType: Math.random() < 0.55 ? "stars" : "egg",
@@ -3857,7 +3966,7 @@ function startPurifyMode() {
     usedFiftyThisQ: false,
     fiftyLeft: getTreasureBonuses().fiftyUses,
     healLeft: Math.min(2 + (getCollectionBonuses().shieldSet ? 1 : 0), getTreasureBonuses().healUses + getCollectionBonuses().healBonus),
-    hintLeft: 1 + getCollectionBonuses().hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
+    hintLeft: 1 + getCollectionBonuses().hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2) + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().hintBonus || 0) : 0), hintCountedThisBattle: 0, hintOpenedAt: 0,
     usedHintThisQ: false
   };
   openBattleView();

@@ -30,6 +30,13 @@ const ASSETS = {
   pet_mint_hamster: "./assets/pet_mint_hamster.webp",
   pet_berry_cat: "./assets/pet_berry_cat.webp",
   pet_star_unicorn: "./assets/pet_star_unicorn.webp",
+  pet_pink_hamster: "./assets/images/pets/pet_pink_hamster.webp",
+  pet_pink_hamster_portrait: "./assets/images/pets/pet_pink_hamster_portrait.webp",
+  pet_pink_hamster_head: "./assets/images/pets/pet_pink_hamster_head.webp",
+  pet_dog_portrait: "./assets/images/pets/pet_dog_portrait.webp",
+  pet_dog_head: "./assets/images/pets/pet_dog_head.webp",
+  pet_hamster_mint_portrait: "./assets/images/pets/pet_hamster_mint_portrait.webp",
+  pet_hamster_mint_head: "./assets/images/pets/pet_hamster_mint_head.webp",
   pet_chinchilla: "./assets/pet_chinchilla.webp",
   pet_cloud_duck: "./assets/pet_cloud_duck.webp",
   room_dessert_cafe: "./assets/room_dessert_cafe.webp",
@@ -1369,7 +1376,7 @@ const ACHIEVEMENTS = [
   // === v3.7 擴充：寵物小屋 (新分類 20 項) ===
   { id: "a89", cat: "寵物小屋", tier: "bronze", reward: 100, icon: "🥚", title: "第一位小跟班", desc: "成功孵化出第 1 隻迷你小跟班", check: s => Object.keys(s.ownedMiniPets || {}).length >= 1 },
   { id: "a90", cat: "寵物小屋", tier: "silver", reward: 200, icon: "🐾", title: "萌寵三人行", desc: "收集 3 隻以上不同的迷你小跟班", check: s => Object.keys(s.ownedMiniPets || {}).length >= 3 },
-  { id: "a91", cat: "寵物小屋", tier: "diamond", reward: 800, icon: "🦄", title: "六萌寵全圖鑑", desc: "集齊全部 6 隻小屋迷你小跟班", check: s => Object.keys(s.ownedMiniPets || {}).length >= 6 },
+  { id: "a91", cat: "寵物小屋", tier: "diamond", reward: 800, icon: "🦄", title: "六萌寵全圖鑑", desc: "集齊全部 6 隻小屋迷你小跟班", check: s => MINI_PETS.filter(p => !p.special && (s.ownedMiniPets || {})[p.id] > 0).length >= 6 },
   { id: "a92", cat: "寵物小屋", tier: "bronze", reward: 100, icon: "✏️", title: "專屬愛的暱稱", desc: "幫任意一隻小跟班取一個專屬名字", check: s => Object.keys(s.miniPetNames || {}).length >= 1 },
   { id: "a93", cat: "寵物小屋", tier: "silver", reward: 200, icon: "⭐", title: "戰鬥應援夥伴", desc: "任意一隻小跟班升到 Lv.3 解鎖戰鬥追擊", check: s => Object.values(s.ownedMiniPets || {}).some(lv => lv >= 3) },
   { id: "a94", cat: "寵物小屋", tier: "gold", reward: 400, icon: "👑", title: "皇冠滿等萌寵", desc: "將任意一隻小跟班培養至 Lv.5 戴皇冠", check: s => Object.values(s.ownedMiniPets || {}).some(lv => lv >= 5) },
@@ -1537,9 +1544,9 @@ const BOSS_DIALOGUES = {
 
 // --- BAG_ITEMS ---
 const BAG_ITEMS = [
-  { id: "item_candy", icon: "🍬", name: "雙倍幸運糖", price: 150, desc: "在戰鬥中使用，本場通關獲得星星額外 ×2 倍！" },
-  { id: "item_shield", icon: "🛡️", name: "黃金備用盾", price: 100, desc: "在戰鬥中使用，立刻回復 +2（滿血後會轉為 🛡️ 護盾，最多疊至 3 顆 🛡️）！" },
-  { id: "item_skip", icon: "⚡", name: "必勝跳題卡", price: 200, desc: "遇到難題時使用，直接算答對並跳出詳細解析！" }
+  { id: "item_candy", icon: "🍬", img: "./assets/images/icons/icon_cot_candy.webp", name: "雙倍幸運糖", price: 150, desc: "在戰鬥中使用，本場通關獲得星星額外雙倍！" },
+  { id: "item_shield", icon: "🛡️", img: "./assets/images/icons/icon_train_shield.webp", name: "黃金備用盾", price: 100, desc: "在戰鬥中使用，立刻回復 +2（滿血後會轉為 🛡️ 護盾，最多疊至 3 顆 🛡️）！" },
+  { id: "item_skip", icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp", name: "必勝跳題卡", price: 200, desc: "遇到難題時使用，直接算答對並跳出詳細解析！" }
 ];
 
 // --- PET_QUOTES ---
@@ -1591,7 +1598,7 @@ const HOME_STAGES = [
 ];
 
 // --- ROOM_SIGN_ICONS ---
-const ROOM_SIGN_ICONS = ["🏠", "🍰", "🔭", "🌸", "🏖️", "🏕️", "🌙", "⭐", "🍮", "🎀"];
+const ROOM_SIGN_ICONS = ["🏠", "🍰", "🔭", "🌸", "🏖️", "🏕️", "🌙", "⭐", "🍮", "🎀", "pet_dog", "pet_mint", "pet_pink"];
 
 // --- ROOM_SIGN_UNLOCK_COST ---
 const ROOM_SIGN_UNLOCK_COST = 500;
@@ -1601,11 +1608,13 @@ const MINI_PETS = [
   {
     id: "pet_hood_dog", icon: "🐾", name: "戴帽小汪", rarity: "SR",
     img: ASSETS.pet_hood_dog,
+    portraitImg: ASSETS.pet_dog_portrait,
     skillDesc: "戰鬥 EXP +2%/級（滿 +10%）｜Lv.3 汪汪追擊｜Lv.5 友誼 +2",
     lv1Skill: "戰鬥 EXP +2%/級（Lv.5 達 +10%）",
     lv3Skill: "戰鬥 3 連擊發動「汪汪追擊」助陣傷害",
     lv5Skill: "👑 滿等覺醒：每場通關額外 +2 星光友誼",
-    synergyHint: "與「倉鼠＋龍貓」湊三寵【毛絨三寶派對】；或配倉鼠／龍貓／小貓咪皆有雙寵連攜！",
+    synergyHint: "三寵：與「倉鼠＋龍貓」湊【毛絨三寶派對】、或配獨角獸＋任一 Lv.3+ 夥伴湊【幻夢星夜騎士團】；雙寵：配倉鼠【汪鼠黃金拍檔】／龍貓【貝雷帽探險隊】／小貓【貓狗好朋友】！",
+    synergyHintWithSister: "三寵：與「倉鼠＋龍貓」湊【毛絨三寶派對】、與「薄荷倉鼠＋粉紅倉倉」湊【汪汪與倉鼠姊妹】、或配獨角獸湊【幻夢星夜騎士團】；雙寵：配倉鼠／龍貓／小貓皆有連攜！",
     desc: "戴著棕白小狗毛絨帽的熱血小白汪，最愛跟在布丁狗身旁衝鋒冒險！",
     quote: "汪嗚～戴著毛絨帽帽好暖和，我們一起去冒險吧！",
     maxQuote: "👑 汪汪！我已經是滿等皇家小汪了，永遠守護主人拿滿分！"
@@ -1613,11 +1622,13 @@ const MINI_PETS = [
   {
     id: "pet_mint_hamster", icon: "🐹", name: "薄荷緞帶小倉鼠", rarity: "SR",
     img: ASSETS.pet_mint_hamster,
+    portraitImg: ASSETS.pet_hamster_mint_portrait,
     skillDesc: "戰鬥星星 +2%/級（滿 +10%）｜Lv.3 頰囊抖星星｜Lv.5 叼寶 +15⭐",
     lv1Skill: "戰鬥星星 +2%/級（Lv.5 達 +10%）",
     lv3Skill: "戰鬥 3 連擊發動「頰囊抖星星」額外撒星",
     lv5Skill: "👑 滿等覺醒：小屋散步叼寶額外 +15 ⭐",
-    synergyHint: "與「小汪＋龍貓」湊三寵【毛絨三寶派對】；或配小汪／龍貓／小鴨鴨觸發尋寶連攜！",
+    synergyHint: "三寵：與「小汪＋龍貓」湊【毛絨三寶派對】；雙寵：配小汪【汪鼠黃金拍檔】／龍貓【蓬鬆毛球茶會】／小鴨【點心尋寶隊】！（偷偷說：升到 Lv.2 回小屋會有神秘家人來作客喔！）",
+    synergyHintWithSister: "三寵：與「小汪＋粉紅倉倉」湊【汪汪與倉鼠姊妹】、或與「小汪＋龍貓」湊【毛絨三寶派對】；雙寵：配粉紅倉倉【倉鼠姊妹花】／小汪／龍貓／小鴨皆有連攜！",
     desc: "戴著緞帶的薄荷小倉鼠，圓滾滾頰囊裡總是藏著閃亮亮的小星星！",
     quote: "吱吱～把幸運小星星送給你，答題一定全對！",
     maxQuote: "👑 吱吱吱！滿等頰囊裝滿超級星光，星星源源不絕送給主人！"
@@ -1629,7 +1640,7 @@ const MINI_PETS = [
     lv1Skill: "全科傷害 +1%/級 ＋ 孵蛋催化 +5%/級",
     lv3Skill: "戰鬥 3 連擊發動「星尾追擊＋加速孵蛋」",
     lv5Skill: "👑 滿等覺醒：全科傷害再額外 +3%（合計 +8%）",
-    synergyHint: "與「小汪＋倉鼠」湊三寵【毛絨三寶派對】；或配倉鼠【蓬鬆毛球茶會】、配小汪【貝雷帽探險隊】！",
+    synergyHint: "三寵：與「小汪＋倉鼠」湊【毛絨三寶派對】、或與「小貓＋小鴨」湊【萌寵星光茶會】；雙寵：配倉鼠【蓬鬆毛球茶會】／小汪【貝雷帽探險隊】！",
     desc: "戴著粉紅薰衣草貝雷帽與奶油針織圍巾的蓬鬆小龍貓，尾巴軟綿綿的！",
     quote: "咪嗚～圍著暖暖圍巾陪你讀書，蓬鬆大尾巴給你加油！",
     maxQuote: "👑 咪嗚！滿等薰衣草星塵綻放中，答題跟孵蛋都會超順利喔！"
@@ -1641,7 +1652,7 @@ const MINI_PETS = [
     lv1Skill: "關卡掉寶率 +1%/級（Lv.5 達 +5%）",
     lv3Skill: "戰鬥 3 連擊發動「星爪追擊」助陣",
     lv5Skill: "👑 滿等覺醒：關卡掉寶率再額外 +3%（合計 +8%）",
-    synergyHint: "與「戴帽小汪」一起放進小屋，可觸發【✨ 貓狗好朋友】每場通關 +3 星光友誼！",
+    synergyHint: "三寵：與「小鴨＋龍貓」湊【萌寵星光茶會】、或配獨角獸湊【幻夢星夜騎士團】；雙寵：配小汪【貓狗好朋友】／小鴨【貓鴨午茶小隊】！",
     desc: "戴著粉紅草莓帽與金鈴鐺的奶油小貓，走起路來叮噹作響！",
     quote: "喵嗚～鈴鐺響起來代表好運掉寶降臨囉！",
     maxQuote: "👑 喵嗚～滿等幸運金鈴響不停，傳說寶物快快掉出來吧！"
@@ -1653,7 +1664,7 @@ const MINI_PETS = [
     lv1Skill: "通關星光友誼 +1/級（Lv.5 達 +5）",
     lv3Skill: "戰鬥 3 連擊發動「元氣應援」加油鼓舞",
     lv5Skill: "👑 滿等覺醒：戰鬥獲得星星額外 +2%",
-    synergyHint: "與「薄荷緞帶小倉鼠」同行可觸發【🍬 點心尋寶隊】散步叼寶星星 +30%！",
+    synergyHint: "三寵：與「小貓＋龍貓」湊【萌寵星光茶會】、或配獨角獸湊【幻夢星夜騎士團】；雙寵：配倉鼠【點心尋寶隊】／小貓【貓鴨午茶小隊】！",
     desc: "圍著天藍星星領巾的元氣小鴨，答對題目會開心拍翅膀！",
     quote: "呱呱！你剛剛的表現超級棒，繼續加油！",
     maxQuote: "👑 呱呱呱！滿等元氣小鴨全力應援，我們的默契天下無敵！"
@@ -1665,33 +1676,53 @@ const MINI_PETS = [
     lv1Skill: "戰鬥 ATK +2/級（滿 +10）＋ 戰鬥星星 +1%/級（滿 +5%）",
     lv3Skill: "戰鬥 3 連擊發動「星夜魔杖追擊」強力助陣",
     lv5Skill: "👑 滿等覺醒：每場冒險開場額外 +1 顆守護護盾 🛡️",
-    synergyHint: "搭配任一隻 Lv.3 以上小寵物同行，即可觸發【🌈 星光守護團】全科傷害 +5%！",
+    synergyHint: "三寵：搭配任兩隻 Lv.3 以上夥伴湊【幻夢星夜騎士團】（全科傷害 +8%＋星星 +5%＋開場護盾 +1）；雙寵：搭配任一隻 Lv.3 以上夥伴觸發【星光守護團】（全科傷害 +5%）！",
     desc: "披著星夜藍披風、揮舞發光星星魔杖的傳說級夢幻獨角獸小跟班！",
     quote: "✨ 揮動星夜魔杖，為你點亮最閃耀的勝利星光！",
     maxQuote: "👑 ✨ 滿等星夜魔導覺醒！星光披風與你並肩征服所有大魔王！"
+  },
+  {
+    id: "pet_pink_hamster", icon: "💗", name: "粉紅姐姐倉倉", rarity: "SR", special: true,
+    img: ASSETS.pet_pink_hamster,
+    portraitImg: ASSETS.pet_pink_hamster_portrait,
+    skillDesc: "戰鬥 EXP +1%/級＋通關友誼 +1/級｜Lv.3 愛心應援｜Lv.5 開場免費提示 +1",
+    lv1Skill: "戰鬥 EXP +1%/級（滿 +5%）＋ 通關友誼 +1/級（滿 +5）",
+    lv3Skill: "戰鬥 3 連擊發動「愛心應援」暖心助陣傷害",
+    lv5Skill: "👑 滿等覺醒：每場冒險額外獲得免費提示 +1 次",
+    synergyHint: "三寵：與「小汪＋薄荷倉鼠」湊【汪汪與倉鼠姊妹】（每 2 場叼寶＋20⭐＋EXP +5%＋友誼 +3）；雙寵：與薄荷倉鼠湊【倉鼠姊妹花】（戰鬥星星 +5%＋通關友誼 +3）！",
+    desc: "薄荷小倉鼠最溫柔的粉紅姐姐！頭上別著冬青漿果小飾品、雙手捧著暖暖紅愛心，等級會與妹妹同心同步成長喔！",
+    quote: "吱吱～妹妹在這裡過得這麼開心，姐姐也一起來陪你們加油喔！",
+    maxQuote: "👑 💗 滿等姊妹同心覺醒！把滿滿的愛心能量與提示靈感送給主人！"
   }
+];
+
+// --- SPECIAL_PET_WALL_ARTS (免費解鎖的小屋萌寵紀念掛畫) ---
+const SPECIAL_PET_WALL_ARTS = [
+  { id: "wall_pet_dog", petId: "pet_hood_dog", title: "🐾 大不點的幸運時光", rarity: "紀念", img: ASSETS.pet_dog_portrait, story: "戴著毛絨大狗帽的小汪，坐在幸運四葉草與小肉球光點中，隨時準備陪你一起出發冒險！" },
+  { id: "wall_pet_mint", petId: "pet_mint_hamster", title: "🌟 倉倉妹的星光小確幸", rarity: "紀念", img: ASSETS.pet_hamster_mint_portrait, story: "雙手緊緊捧著發光小星星的薄荷緞帶小倉鼠，臉頰紅通通的模樣最療癒了！" },
+  { id: "wall_pet_pink", petId: "pet_pink_hamster", title: "💗 粉紅倉倉的愛心祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的粉紅姐姐倉倉，循著妹妹的星星香氣來到小屋作客囉！" }
 ];
 
 // --- PET_EGG_TYPES ---
 const PET_EGG_TYPES = {
-  star:    { id: "star",    icon: "🥚", name: "神秘星光蛋", price: 1500, target: 15, desc: "累積答對 15 題孵化（優先孵出未擁有寵物！）" },
-  rainbow: { id: "rainbow", icon: "🌈", name: "奇蹟彩虹蛋", price: 3000, target: 10, desc: "累積答對 10 題快速孵化（保底 SR／SSR 稀有寵！）" }
+  star:    { id: "star",    icon: "🥚", img: "./assets/images/icon_cot_pet.webp", name: "神秘星光蛋", price: 1500, target: 15, desc: "累積答對 15 題孵化（優先孵出未擁有寵物！）" },
+  rainbow: { id: "rainbow", icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", name: "奇蹟彩虹蛋", price: 3000, target: 10, desc: "累積答對 10 題快速孵化（保底 SR／SSR 稀有寵！）" }
 };
 
 // --- COTTAGE_ROOM_DEFS ---
 const COTTAGE_ROOM_DEFS = [
-  { id: "room1", icon: "🏠", name: "1號客廳",     price: 0,    defaultBg: "bg_default",      desc: "溫馨經典主客廳，自由擺放你最愛的家具與畫作！" },
-  { id: "room2", icon: "🍰", name: "2號甜點吧",   price: 5000, defaultBg: "bg_dessert_cafe", desc: "附贈專屬焦糖甜點吧背景＋「🍰 下午茶派對 (200⭐)」元氣 +10% EXP！" },
-  { id: "room3", icon: "🔭", name: "3號觀星陽台", img: "./assets/images/pokedex5/sky_mini_telescope.webp", price: 8000, defaultBg: "bg_star_balcony", desc: "附贈專屬星夜觀星陽台背景＋「🌠 許願流星籤 (300⭐)」抽幸運籤與禮物！" }
+  { id: "room1", icon: "🏠", img: "./assets/images/icon_hub_home.webp", name: "1號客廳",     price: 0,    defaultBg: "bg_default",      desc: "溫馨經典主客廳，自由擺放你最愛的家具與畫作！" },
+  { id: "room2", icon: "🍰", img: "./assets/images/icon_cot_tea.webp", name: "2號甜點吧",   price: 5000, defaultBg: "bg_dessert_cafe", desc: "附贈專屬焦糖甜點吧背景＋「🍰 下午茶派對 (200⭐)」元氣 +10% EXP！" },
+  { id: "room3", icon: "🔭", img: "./assets/images/pokedex5/sky_mini_telescope.webp", price: 8000, defaultBg: "bg_star_balcony", desc: "附贈專屬星夜觀星陽台背景＋「🌠 許願流星籤 (300⭐)」抽幸運籤與禮物！" }
 ];
 
 // --- COTTAGE_WEATHERS ---
 const COTTAGE_WEATHERS = [
-  { id: "none",    icon: "☀️", name: "晴朗微風", price: 0,    particles: [] },
-  { id: "sakura",  icon: "🌸", name: "櫻花飄落", price: 1200, particles: ["🌸", "✿", "🌸", "💮", "🌸", "✿"] },
-  { id: "firefly", icon: "✨", name: "星空微光", price: 1500, particles: ["✨", "⭐", "✦", "✨", "⭐", "✧"] },
-  { id: "snow",    icon: "❄️", name: "柔光飄雪", price: 1800, particles: ["❄️", "❅", "✨", "❄️", "❅", "❄️"] },
-  { id: "bubble",  icon: "🌈", name: "彩虹泡泡", price: 2200, particles: ["🫧", "🌈", "🫧", "✨", "🫧", "⭐"] }
+  { id: "none",    icon: "☀️", img: "./assets/images/icons/icon_cot_sun.webp", name: "晴朗微風", price: 0,    particles: [] },
+  { id: "sakura",  icon: "🌸", img: "./assets/images/icons/icon_subj_chinese.webp", name: "櫻花飄落", price: 1200, particles: ["🌸", "✿", "🌸", "💮", "🌸", "✿"] },
+  { id: "firefly", icon: "✨", img: "./assets/images/icons/icon_mono_sparkle.webp", name: "星空微光", price: 1500, particles: ["✨", "⭐", "✦", "✨", "⭐", "✧"] },
+  { id: "snow",    icon: "❄️", img: "./assets/images/icons/icon_cot_snow.webp", name: "柔光飄雪", price: 1800, particles: ["❄️", "❅", "✨", "❄️", "❅", "❄️"] },
+  { id: "bubble",  icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", name: "彩虹泡泡", price: 2200, particles: ["🫧", "🌈", "🫧", "✨", "🫧", "⭐"] }
 ];
 
 // --- TITLE_PREFIXES ---
@@ -1732,6 +1763,9 @@ const AVATAR_STUDIO_PRICE = 300;
 
 // --- AVATAR_EMOJI_ICONS ---
 const AVATAR_EMOJI_ICONS = [
+  { id: "pet_dog",      icon: "pet_dog",  name: "大不點（小汪）",   requirePet: "pet_hood_dog" },
+  { id: "pet_mint",     icon: "pet_mint", name: "薄荷倉倉妹",       requirePet: "pet_mint_hamster" },
+  { id: "pet_pink",     icon: "pet_pink", name: "粉紅姐姐倉倉",     requirePet: "pet_pink_hamster" },
   { id: "emoji_paw", icon: "🐾", name: "萌萌肉球", free: true },
   { id: "emoji_purin", icon: "🍮", name: "焦糖布丁" },
   { id: "emoji_ribbon", icon: "🎀", name: "粉紅蝴蝶結" },

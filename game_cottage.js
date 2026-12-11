@@ -100,8 +100,11 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   const _mTitleEl = document.getElementById("modal-title");
   if (_mTitleEl) {
     const _esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
-    const _iconHtml = (opts && opts.titleIconImg)
-      ? `<img src="${_esc(opts.titleIconImg)}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0 inline-block mr-1 -mt-0.5" />`
+    const _autoTitle = (!(opts && opts.titleIconImg) && typeof resolveModalTitleIcon === "function") ? resolveModalTitleIcon(title) : null;
+    const _finalIconImg = (opts && opts.titleIconImg) || (_autoTitle ? _autoTitle.iconImg : "");
+    if (_autoTitle && !(opts && opts.titleIconImg)) title = _autoTitle.cleanTitle;
+    const _iconHtml = _finalIconImg
+      ? `<img src="${_esc(_finalIconImg)}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0 inline-block mr-1 -mt-0.5" />`
       : "";
     if (opts && opts.eyebrow) {
       _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="flex items-center text-sm sm:text-base font-black text-pink-700 leading-tight truncate mt-0.5">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
@@ -4185,6 +4188,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
 
 function openShopAndCottageModal() {
   stopCottageWalk();
+  if (typeof syncPinkHamsterSister === "function" && syncPinkHamsterSister(true)) return;
   if (typeof ensureCottageRooms === "function") ensureCottageRooms();
   if (typeof loadActiveRoomIntoLegacyState === "function") loadActiveRoomIntoLegacyState();
   const previewItem = previewItemId ? SHOP_ITEMS.find(x => x.id === previewItemId) : null;
@@ -4225,8 +4229,8 @@ function openShopAndCottageModal() {
           <div class="text-xs text-stone-600">布丁狗與帕恰狗最愛吃甜甜的焦糖布丁與草莓蛋糕！</div>
         </div>
         <div class="flex gap-1.5">
-          <button data-snack-cost="80" data-snack-name="🍮 焦糖布丁" class="feed-snack-btn sanrio-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">🍮 80⭐</button>
-          <button data-snack-cost="120" data-snack-name="🍓 草莓蛋糕" class="feed-snack-btn sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 text-white text-xs font-black">🍓 120⭐</button>
+          <button data-snack-cost="80" data-snack-name="🍮 焦糖布丁" class="feed-snack-btn sanrio-btn px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black inline-flex items-center gap-1"><img src="./assets/images/tea/tea_purin_01.webp" alt="" class="w-5 h-5 object-contain" /><span>80⭐</span></button>
+          <button data-snack-cost="120" data-snack-name="🍓 草莓蛋糕" class="feed-snack-btn sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black inline-flex items-center gap-1"><img src="./assets/images/tea/tea_purin_02.webp" alt="" class="w-5 h-5 object-contain" /><span>120⭐</span></button>
         </div>
       </div>
       ${BAG_ITEMS.map(b => {
@@ -4236,13 +4240,13 @@ function openShopAndCottageModal() {
         return `
           <div class="p-3 rounded-2xl border-2 border-sky-200 bg-sky-50/40 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <span class="text-3xl">${b.icon}</span>
+              ${b.img ? `<img src="${b.img}" alt="${b.name}" class="w-10 h-10 object-contain shrink-0" />` : `<span class="text-3xl">${b.icon}</span>`}
               <div>
                 <div class="flex flex-wrap items-center gap-1.5 text-sm font-black"><span>${b.name}</span><span class="text-xs px-2 py-0.5 rounded-full ${isFull ? "bg-rose-100 text-rose-700" : "bg-sky-200 text-sky-900"} whitespace-nowrap shrink-0">持有 ${cnt}/${cap}</span></div>
                 <div class="text-xs text-stone-600">${b.desc}</div>
               </div>
             </div>
-            <button data-buy-bag="${b.id}" ${isFull ? "disabled" : ""} class="buy-bag-btn sanrio-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-black ${isFull ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-amber-400 hover:bg-amber-500 text-amber-950"}">${isFull ? `已滿 (${cnt}/${cap})` : `⭐ ${b.price} 購買`}</button>
+            <button data-buy-bag="${b.id}" ${isFull ? "disabled" : ""} class="buy-bag-btn sanrio-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-black ${isFull ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950"}">${isFull ? `已滿 (${cnt}/${cap})` : `⭐ ${b.price} 購買`}</button>
           </div>
         `;
       }).join("")}
@@ -4262,15 +4266,15 @@ function openShopAndCottageModal() {
   });
 
   const shopTabList = [
-    ["purin", "🍮 布丁狗"],
-    ["pochacco", "🐾 帕恰狗"],
-    ...(hasCinnShop ? [["cinnamon", "☁️ 大耳狗"]] : []),
-    ["room", "🛋️ 家具"],
-    ["bg", "🎨 場景"],
-    ["bag", "🎒 道具"]
+    ["purin", "布丁狗", ASSETS.avatarPurin, true],
+    ["pochacco", "帕恰狗", ASSETS.avatarPochacco, true],
+    ...(hasCinnShop ? [["cinnamon", "大耳狗", ASSETS.avatarCinnamon, true]] : []),
+    ["room", "家具", "./assets/images/icons/icon_cot_sofa.webp", false],
+    ["bg", "場景", "./assets/images/icons/icon_park_art.webp", false],
+    ["bag", "道具", "./assets/images/icons/icon_cot_bag.webp", false]
   ];
-  const shopTabsHtml = shopTabList.map(([k, lbl]) => `
-    <button data-shop-tab="${k}" class="shop-tab-btn py-1.5 px-1.5 rounded-full text-xs font-black border text-center whitespace-nowrap ${shopTab === k ? "bg-pink-500 text-white border-pink-600 shadow-xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${lbl}</button>
+  const shopTabsHtml = shopTabList.map(([k, lbl, imgSrc, isRound]) => `
+    <button data-shop-tab="${k}" class="shop-tab-btn py-1.5 px-1.5 rounded-full text-xs font-black border-2 text-center whitespace-nowrap inline-flex items-center justify-center gap-1 ${shopTab === k ? "bg-pink-100 text-pink-950 border-pink-400 shadow-2xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}"><img src="${imgSrc}" alt="" class="${isRound ? "w-5 h-5 rounded-full object-cover border border-white shadow-2xs" : "w-5 h-5 object-contain"} shrink-0" /><span>${lbl}</span></button>
   `).join("");
 
   const isHeroTab = (shopTab === "purin" || shopTab === "pochacco" || shopTab === "cinnamon");
@@ -4286,19 +4290,19 @@ function openShopAndCottageModal() {
     const avoidedNote = (owned && isEquipped && !isWand && item.type !== "furniture" && isSlotAvoidedBySkin(targetHero, item.type, activeSkNow))
       ? `<div class="text-[10px] font-bold text-amber-700 mt-0.5">🛡️ 主題造型防撞暫隱外觀（數值照常生效）</div>` : "";
     let btnLabel = item.honorOnly ? "🔒 榮譽通行證訂製" : `⭐ ${item.price} 購買`;
-    let btnClass = item.honorOnly ? "bg-stone-200 text-stone-500" : "bg-amber-400 hover:bg-amber-500 text-amber-950";
+    let btnClass = item.honorOnly ? "bg-stone-200 text-stone-500" : "bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950";
     if (owned) {
       if (item.type === "furniture") {
         btnLabel = isPlaced ? "📦 收起家具" : "🏠 擺進小屋";
-        btnClass = isPlaced ? "bg-stone-200 text-stone-700" : "bg-emerald-500 text-white";
+        btnClass = isPlaced ? "bg-stone-200 text-stone-700" : "bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900";
       } else if (isWand) {
         const wModeNow = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(targetHero, activeSkNow) : "held";
         btnLabel = isEquipped ? (wModeNow === "hidden" ? "🙈 已隱藏" : "✨ 浮游中") : "⚔️ 開啟浮游";
-        btnClass = isEquipped ? "bg-indigo-500 text-white" : "bg-white border border-indigo-300 text-indigo-700";
+        btnClass = isEquipped ? "bg-indigo-100 border border-indigo-300 text-indigo-900" : "bg-white border border-indigo-300 text-indigo-700";
       } else {
         const who = targetHero === "purin" ? "布丁狗" : (targetHero === "cinnamon" ? "大耳狗" : "帕恰狗");
         btnLabel = isEquipped ? `👕 卸下(${who})` : `✨ 穿戴(${who})`;
-        btnClass = isEquipped ? "bg-stone-200 text-stone-700" : "bg-pink-500 text-white";
+        btnClass = isEquipped ? "bg-stone-200 text-stone-700" : "bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900";
       }
     }
     return `
@@ -4359,8 +4363,8 @@ function openShopAndCottageModal() {
     };
     itemsHtml = `
       <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
-        <button id="btn-toggle-smart-avoid" class="sanrio-btn px-2.5 py-1 rounded-full border ${smartOn ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-300"}">🛡️ 造型防撞：${smartOn ? "開" : "關"}</button>
-        <button id="btn-toggle-pure-mode" data-pure-hero="${shopTab}" class="sanrio-btn px-2.5 py-1 rounded-full border ${pureOn ? "bg-violet-500 text-white border-violet-600" : "bg-white text-stone-600 border-stone-300"}">👁️ 純淨立繪：${pureOn ? "開（隱藏疊圖）" : "關"}</button>
+        <button id="btn-toggle-smart-avoid" class="sanrio-btn px-2.5 py-1 rounded-full border ${smartOn ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-white text-stone-600 border-stone-300"}">🛡️ 造型防撞：${smartOn ? "開" : "關"}</button>
+        <button id="btn-toggle-pure-mode" data-pure-hero="${shopTab}" class="sanrio-btn px-2.5 py-1 rounded-full border ${pureOn ? "bg-purple-100 text-purple-900 border-purple-300" : "bg-white text-stone-600 border-stone-300"}">👁️ 純淨立繪：${pureOn ? "開（隱藏疊圖）" : "關"}</button>
       </div>
       <div class="p-2 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-1.5">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -4381,7 +4385,7 @@ function openShopAndCottageModal() {
     const unownedList = filteredShop.filter(it => !(state.ownedItems || []).includes(it.id));
     const furnCtrlBar = (shopTab === "room") ? `
       <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
-        <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border ${furnLocked ? "bg-emerald-500 border-emerald-600 text-white" : "bg-sky-500 border-sky-600 text-white"}">${furnLocked ? "🔒 鎖定中" : "🔓 佈置中"}</button>
+        <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border ${furnLocked ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-sky-100 border-sky-300 text-sky-900"}">${furnLocked ? "🔒 鎖定中" : "🔓 佈置中"}</button>
         ${!furnLocked ? `<button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1">↺ 重設位置</button>` : ""}
         <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 ml-auto">${wallArtObj ? "🖼️ 更換掛畫" : "🖼️ 掛上畫作"}</button>
       </div>
@@ -4400,17 +4404,17 @@ function openShopAndCottageModal() {
   const roomSignCardHtml = signUnlocked ? `
     <div class="p-3 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-pink-50/90 to-amber-50/80 space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-black text-pink-900 truncate">✏️ 秘密門牌・${curRoomDisp.icon} ${curRoomDisp.name}</span>
+        <span class="text-xs font-black text-pink-900 truncate inline-flex items-center gap-1">✏️ 秘密門牌・${renderStickerIconHtml(curRoomDisp.icon, "w-4 h-4 object-contain")} ${escapeHtmlSafe(curRoomDisp.name)}</span>
         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">✓ 免費改名</span>
       </div>
       <div class="flex flex-wrap gap-1">
-        ${ROOM_SIGN_ICONS.map(ic => `
-          <button type="button" data-sign-icon="${ic}" class="room-sign-icon-btn w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${pickedSignIcon === ic ? "bg-pink-500 border-pink-600 shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}">${ic}</button>
+        ${ROOM_SIGN_ICONS.filter(ic => (ic !== "pet_dog" || (state.ownedMiniPets && state.ownedMiniPets.pet_hood_dog > 0)) && (ic !== "pet_mint" || (state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0)) && (ic !== "pet_pink" || (state.ownedMiniPets && state.ownedMiniPets.pet_pink_hamster > 0))).map(ic => `
+          <button type="button" data-sign-icon="${ic}" class="room-sign-icon-btn w-8 h-8 rounded-lg flex items-center justify-center border-2 ${pickedSignIcon === ic ? "bg-pink-100 border-pink-400 shadow-2xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}">${renderStickerIconHtml(ic, "w-5 h-5 object-contain")}</button>
         `).join("")}
       </div>
       <div class="flex items-center gap-1.5">
         <input id="input-room-sign-name" type="text" maxlength="5" value="${(curSignObj.text || "").replace(/"/g, "&quot;")}" placeholder="輸入 1~5 字基地名（留空跟隨場景）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
-        <button id="btn-save-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-black shrink-0">💾 套用</button>
+        <button id="btn-save-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black shrink-0">💾 套用</button>
         ${curRoomDisp.isCustom ? `<button id="btn-reset-room-sign" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原跟隨場景名">🔄</button>` : ""}
       </div>
     </div>
@@ -4441,7 +4445,7 @@ function openShopAndCottageModal() {
         </div>
         <div class="flex items-center gap-1.5 shrink-0 ml-auto">
           ${!owned ? `<button data-preview-bg="${bg.id}" class="bg-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPrev ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">${isPrev ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
-          <button data-bg-id="${bg.id}" class="bg-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${active ? "bg-emerald-500 text-white" : (owned ? "bg-pink-500 text-white" : ((bg.honorOnly || bg.roomOnly) ? "bg-stone-200 text-stone-500" : "bg-amber-400 text-amber-950"))}">${active ? "✓ 使用中" : (owned ? "🏡 套用場景" : (bg.honorOnly ? "🔒 榮譽通行證訂製" : (bg.roomOnly ? (bg.roomOnly === "room2" ? "🔒 擴建 2 號房解鎖" : "🔒 擴建 3 號房解鎖") : `⭐ ${bg.price} 購買`)))}</button>
+          <button data-bg-id="${bg.id}" class="bg-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${active ? "bg-emerald-100 border border-emerald-300 text-emerald-900" : (owned ? "bg-pink-100 border border-pink-300 text-pink-900" : ((bg.honorOnly || bg.roomOnly) ? "bg-stone-200 text-stone-500" : "bg-amber-100 border border-amber-300 text-amber-950"))}">${active ? "✓ 使用中" : (owned ? "🏡 套用場景" : (bg.honorOnly ? "🔒 榮譽通行證訂製" : (bg.roomOnly ? (bg.roomOnly === "room2" ? "🔒 擴建 2 號房解鎖" : "🔒 擴建 3 號房解鎖") : `⭐ ${bg.price} 購買`)))}</button>
         </div>
       </div>
     `;
@@ -4695,7 +4699,7 @@ function openShopAndCottageModal() {
       </div>
       <div class="rounded-2xl border-2 border-pink-200/90 bg-white/90 overflow-hidden">
         <button id="btn-toggle-cottage-decor" type="button" class="w-full px-3 py-2.5 bg-gradient-to-r from-pink-50/90 via-white to-amber-50/90 flex items-center justify-between gap-2 text-left">
-          <span class="text-xs font-black text-pink-800">🛋️ 佈置小屋・換角色與家具</span>
+          <span class="text-xs font-black text-pink-800 inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_cot_sofa.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>佈置小屋・換角色與家具</span></span>
           <span id="cottage-decor-arrow" class="text-xs font-black text-pink-500 shrink-0">${cottageDecorOpen ? "收合 ▴" : "展開 ▾"}</span>
         </button>
         <div id="cottage-decor-panel" class="${cottageDecorOpen ? "" : "hidden"} p-2.5 pt-2 border-t border-pink-100 space-y-2.5">
