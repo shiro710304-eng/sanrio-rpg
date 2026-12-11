@@ -2974,6 +2974,62 @@ function ensurePetWishState() {
   return state.cottageSouvenirWish;
 }
 
+function ensureCottagePokedexLoaded() {
+  if (typeof window === "undefined") return;
+  if (!window._cottageDexLoadTriggered) window._cottageDexLoadTriggered = {};
+  const jobs = [
+    { key: "food", pass: state.twFoodPassport, litK: "eaten", wishK: "want", glob: "SANRIO_TAIWAN_FOOD_POKEDEX", loader: "loadTaiwanFoodPokedexBank" },
+    { key: "costume", pass: state.costumePassport, litK: "worn", wishK: "wish", glob: "SANRIO_COSTUMES_POKEDEX", loader: "loadCostumePokedexBank" },
+    { key: "plant", pass: state.plantPassport, litK: "seen", wishK: "wish", glob: "SANRIO_PLANTS_POKEDEX", loader: "loadPlantPokedexBank" },
+    { key: "animal", pass: state.animalPassport, litK: "seen", wishK: "wish", glob: "SANRIO_ANIMALS_POKEDEX", loader: "loadAnimalPokedexBank" },
+    { key: "sky", pass: state.skyPassport, litK: "seen", wishK: "wish", glob: "SANRIO_SKY_POKEDEX", loader: "loadSkyPokedexBank" },
+    { key: "landmark", pass: state.landmarksPassport, litK: "seen", wishK: "wish", glob: "SANRIO_LANDMARKS_POKEDEX", loader: "loadLandmarksPokedexBank" }
+  ];
+  jobs.forEach(j => {
+    if (Array.isArray(window[j.glob]) || window._cottageDexLoadTriggered[j.key]) return;
+    const p = j.pass || {};
+    const hasAny = (Array.isArray(p[j.litK]) && p[j.litK].length > 0) || (Array.isArray(p[j.wishK]) && p[j.wishK].length > 0);
+    if (hasAny && typeof window[j.loader] === "function") {
+      window._cottageDexLoadTriggered[j.key] = true;
+      try { Promise.resolve(window[j.loader]()).catch(() => {}); } catch (e) {}
+    }
+  });
+}
+
+function getCottagePokedexSnapshot() {
+  const cleanName = (raw) => String(raw || "").split("/")[0].trim();
+  const resolveList = (ids, bankArr) => {
+    if (!Array.isArray(ids) || !ids.length || !Array.isArray(bankArr) || !bankArr.length) return [];
+    const byId = new Map();
+    bankArr.forEach(item => { if (item && item.id) byId.set(item.id, cleanName(item.zh || item.name || "")); });
+    const out = [];
+    ids.forEach(id => {
+      const nm = byId.get(id);
+      if (nm) out.push(nm);
+    });
+    return out;
+  };
+  const fPass = state.twFoodPassport || {};
+  const cPass = state.costumePassport || {};
+  const pPass = state.plantPassport || {};
+  const aPass = state.animalPassport || {};
+  const sPass = state.skyPassport || {};
+  const lPass = state.landmarksPassport || {};
+  const snap = {
+    food:     { lit: resolveList(fPass.eaten, window.SANRIO_TAIWAN_FOOD_POKEDEX), wish: resolveList(fPass.want, window.SANRIO_TAIWAN_FOOD_POKEDEX) },
+    costume:  { lit: resolveList(cPass.worn, window.SANRIO_COSTUMES_POKEDEX),     wish: resolveList(cPass.wish, window.SANRIO_COSTUMES_POKEDEX) },
+    plant:    { lit: resolveList(pPass.seen, window.SANRIO_PLANTS_POKEDEX),       wish: resolveList(pPass.wish, window.SANRIO_PLANTS_POKEDEX) },
+    animal:   { lit: resolveList(aPass.seen, window.SANRIO_ANIMALS_POKEDEX),      wish: resolveList(aPass.wish, window.SANRIO_ANIMALS_POKEDEX) },
+    sky:      { lit: resolveList(sPass.seen, window.SANRIO_SKY_POKEDEX),          wish: resolveList(sPass.wish, window.SANRIO_SKY_POKEDEX) },
+    landmark: { lit: resolveList(lPass.seen, window.SANRIO_LANDMARKS_POKEDEX),    wish: resolveList(lPass.wish, window.SANRIO_LANDMARKS_POKEDEX) }
+  };
+  snap.allLit = [
+    ...snap.food.lit, ...snap.costume.lit, ...snap.plant.lit,
+    ...snap.animal.lit, ...snap.sky.lit, ...snap.landmark.lit
+  ];
+  return snap;
+}
+
 function getPetDynamicLine(pet) {
   const nm = getMiniPetDisplayName(pet);
   const fw = getTodayFoodWord();
@@ -2990,18 +3046,37 @@ function getPetDynamicLine(pet) {
   const bInfo = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, title: "初見面小夥伴" };
   const streak = state.winStreak || 0;
   const tot = state.totalCorrect || 0;
+  const dex = getCottagePokedexSnapshot();
+  const foodPool = dex.food.lit.length ? dex.food.lit : dex.food.wish;
+  const dogFoodItem = foodPool.length ? foodPool[Math.floor(Math.random() * foodPool.length)] : "香噴噴的小點心";
+  const mintPetObj = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(x => x.id === "pet_mint_hamster") : null;
+  const mintName = mintPetObj ? getMiniPetDisplayName(mintPetObj) : "倉倉妹";
   const pools = {
     pet_hood_dog: [
       `好想跟主人一起吃熱騰騰的 ${fw.en}（${fw.zh}）！`,
       `今天好想點一份 ${rf.icon} ${rf.en}（${rf.zh}）來吃，汪！`,
       `去闖 1 關回來就一起吃 ${fw.en} 吧！`,
-      `肚子餓了嗎？英文「${rf.zh}」就是 ${rf.en} 喔！`
+      `肚子餓了嗎？英文「${rf.zh}」就是 ${rf.en} 喔！`,
+      `汪！點到我啦～今天的小屋空氣裡有甜甜的味道耶！`,
+      `只要看到小主人來找我，我的尾巴就會搖得像小風車一樣！`,
+      `肚子有點餓了嗎？要不要一起去看看${dogFoodItem}呀，汪？`,
+      `剛剛伸懶腰的時候，小帽帽差點歪一邊，好險我站穩了！`,
+      `不管在小屋裡散步還是發呆，能跟小主人在一起最開心了～`,
+      `再摸摸我的頭一下吧！充飽元氣，等一下一起去逛逛！`
     ],
     pet_mint_hamster: [
       `Good morning! 答錯沒關係，我陪你慢慢看一定行！`,
       `You can do it!（你可以的！）今天已經累計答對 ${tot} 題囉！`,
       `Good job! 呼呼～不管什麼難題，我都會陪著你！`,
       `How are you? 今天精神還不錯嗎？Let's go!`
+    ],
+    pet_pink_hamster: [
+      `只要看到小主人跟妹妹開心的笑容，我就覺得好幸福喔～`,
+      `我最喜歡收集閃亮亮的小星星跟愛心，全部都要送給你！`,
+      `累了的話就靠過來休息一下吧，姐姐會溫柔地陪著你喔。`,
+      `不知道${mintName}有沒有乖乖吃點心？我剛剛偷偷幫她留了一顆草莓糖～`,
+      `今天的小屋充滿了暖暖的愛心魔法，待在這裡真舒服呢！`,
+      `不管你想去哪裡冒險，姐姐都會在背後輕輕為你加油打氣喔！`
     ],
     pet_chinchilla: [
       `Thank you!（謝謝你）每次有你來小屋我都好開心。`,
@@ -3031,7 +3106,12 @@ function getPetDynamicLine(pet) {
   }
   if (lv >= 5 && Math.random() < 0.25 && pet.maxQuote) return `${pet.icon} ${nm}：${pet.maxQuote}`;
   const list = pools[pet.id] || [pet.quote];
-  return `${pet.icon} ${nm}：${list[Math.floor(Math.random() * list.length)]}`;
+  if (!window._lastPetClickLineById) window._lastPetClickLineById = {};
+  const lastLine = window._lastPetClickLineById[pet.id] || "";
+  const freshList = list.length > 1 ? list.filter(x => x !== lastLine) : list;
+  const picked = freshList[Math.floor(Math.random() * freshList.length)];
+  window._lastPetClickLineById[pet.id] = picked;
+  return `${pet.icon} ${nm}：${picked}`;
 }
 
 function runCottageBubbleRelay(line1, line2 = null, line3 = null) {
@@ -3506,18 +3586,224 @@ function build260CottageSkits(ctx, petById, fw, rf1, rf2) {
   // 5) 環境/夜語彩蛋併入 threeDogPool
   envPool.forEach((p, i) => pushSkit(threeDogPool, `env_${i}`, p[0], p[1], ["env"]));
 
-  // 6) 60% 三狗主導權重 vs 40% 小寵物互動權重
+  // === ⑥ v6.29.4 擴充劇本：模組 A（六冊圖鑑回憶）/ 模組 B（六冊願望連動）/ 模組 C（粉紅姐姐＆4 組 3 寵連攜）/ 模組 D（美食英文）/ 模組 E（小屋童趣） ===
+  const pokedexLitPool = [];
+  const pokedexWishPool = [];
+  const synergyPool = [];
+  const dex = getCottagePokedexSnapshot();
+  const pickItem = (arr) => (Array.isArray(arr) && arr.length) ? arr[Math.floor(Math.random() * arr.length)] : "";
+  const dogN = petById.pet_hood_dog ? petById.pet_hood_dog.name : "";
+  const mintN = petById.pet_mint_hamster ? petById.pet_mint_hamster.name : "";
+  const pinkN = petById.pet_pink_hamster ? petById.pet_pink_hamster.name : "";
+  const chiN = petById.pet_chinchilla ? petById.pet_chinchilla.name : "";
+  const catN = petById.pet_berry_cat ? petById.pet_berry_cat.name : "";
+  const duckN = petById.pet_cloud_duck ? petById.pet_cloud_duck.name : "";
+  const uniN = petById.pet_star_unicorn ? petById.pet_star_unicorn.name : "";
+
+  // ── 模組 A：六冊圖鑑「已點亮」溫馨回憶（21 組） ──
+  const foodLit = pickItem(dex.food.lit);
+  if (foodLit) {
+    pushSkit(pokedexLitPool, "dexA1_1", `🍮 布丁狗：想到你吃過的${foodLit}，我的肚子又咕嚕叫啦～`, `🐾 帕恰狗：那可是台灣超棒的美味耶，光想就讓人流口水！`, ["dex", "food"], `🍮 布丁狗：下次我們在小屋也來辦一場迷你美食會吧！`);
+    if (dogN) {
+      pushSkit(pokedexLitPool, "dexA1_2", `🐾 帕恰狗：${dogN}，小主人之前品嚐過${foodLit}喔！`, `🐾 ${dogN}：哇！好羨慕喔，一定超級香噴噴又好吃對吧，汪！`, ["dex", "food", "pet"]);
+      pushSkit(pokedexLitPool, "dexA1_4", `🐾 ${dogN}：自從知道你吃過${foodLit}，我的小鼻子每天都在空氣裡聞香香！`, `🍮 布丁狗：看你這麼期待的樣子，下次吃點心時我分你一小塊好不好～`, ["dex", "food", "pet"], `🐾 ${dogN}：太棒了！有布丁狗分享，吃什麼都特別香，汪！`);
+      pushSkit(pokedexLitPool, "dexA1_5", `🐾 帕恰狗：${dogN}，小主人之前吃過${foodLit}之後，笑得好開心喔！`, `🐾 ${dogN}：那我也好想嚐嚐${foodLit}是什麼味道，一定超讚的！`, ["dex", "food", "pet"], `🐾 帕恰狗：等下次我們一起去散步，說不定會遇到好吃的攤位喔！`);
+      if (cinOk) {
+        pushSkit(pokedexLitPool, "dexA1_3", `☁️ 大耳狗：聽說${foodLit}是台灣非常受歡迎的點心呢～`, `🍮 布丁狗：對呀！小主人吃過之後，整個人都充滿幸福能量了！`, ["dex", "food", "cin", "pet"], `🐾 ${dogN}：下次出門散步，我也要跟在旁邊聞香香！`);
+      }
+    }
+    if (cinOk) {
+      pushSkit(pokedexLitPool, "dexA1_6", `☁️ 大耳狗：我飛過夜市上空時，也聞到過${foodLit}的香味呢！`, `🍮 布丁狗：哇！小主人吃過之後，整個人都充滿甜甜的幸福感了～`, ["dex", "food", "cin"], `☁️ 大耳狗：等下次我們一起去散步，我帶路去找找看！`);
+    }
+  }
+  const cosLit = pickItem(dex.costume.lit);
+  if (cosLit) {
+    pushSkit(pokedexLitPool, "dexA2_1", `🐾 帕恰狗：你上次試穿${cosLit}的樣子，真的超級帥氣又可愛！`, `🍮 布丁狗：連我都想找一件同款的小衣服來搭配貝雷帽了～`, ["dex", "costume"]);
+    pushSkit(pokedexLitPool, "dexA2_2", `🍮 布丁狗：好想把${cosLit}放進小屋的衣櫃裡收藏喔！`, `🐾 帕恰狗：那我們今晚就在客廳舉辦一場小屋變裝派對吧！`, ["dex", "costume"], `🍮 布丁狗：耶～我要當第一個走紅毯的小模特兒！`);
+    if (cinOk) {
+      pushSkit(pokedexLitPool, "dexA2_3", `☁️ 大耳狗：${cosLit}上面的花紋跟配色都好精緻，就像雲朵上的藝術品。`, `🐾 帕恰狗：小主人穿起來一百分！我們在旁邊拍手拍到手都紅了～`, ["dex", "costume", "cin"]);
+    }
+  }
+  const pltLit = pickItem(dex.plant.lit);
+  if (pltLit) {
+    pushSkit(pokedexLitPool, "dexA3_1", `🍮 布丁狗：自從認識了${pltLit}，總覺得小屋窗邊飄著淡淡花香呢～`, `🐾 帕恰狗：好想把${pltLit}做成漂亮的押花明信片送給你！`, ["dex", "plant"]);
+    pushSkit(pokedexLitPool, "dexA3_2", `🐾 帕恰狗：我們要不要在小屋的陽台種一盆${pltLit}？`, `🍮 布丁狗：好主意！我每天都會準時幫它澆水、跟它說早安～`, ["dex", "plant"], `🐾 帕恰狗：有我們一起照顧，它一定會長得綠油油的！`);
+    if (cinOk) {
+      pushSkit(pokedexLitPool, "dexA3_3", `☁️ 大耳狗：我從雲端吹風經過花園時，也看見過${pltLit}喔！`, `🍮 布丁狗：小主人早就跟它成為好朋友啦，大自然真的好奇妙～`, ["dex", "plant", "cin"]);
+    }
+  }
+  const aniLit = pickItem(dex.animal.lit);
+  if (aniLit) {
+    pushSkit(pokedexLitPool, "dexA4_1", `🐾 帕恰狗：自從你認識了${aniLit}，我就好想去森林裡探險喔！`, `🍮 布丁狗：記得走路要輕手輕腳的，才不會嚇到可愛的動物朋友～`, ["dex", "animal"]);
+    pushSkit(pokedexLitPool, "dexA4_2", `🍮 布丁狗：原來台灣的大自然裡住著這麼特別的${aniLit}呀！`, `🐾 帕恰狗：我們要一起愛護地球，讓${aniLit}每天都能快樂生活！`, ["dex", "animal"], `🍮 布丁狗：沒問題，保護動物小隊隨時準備出發！`);
+    if (cinOk) {
+      pushSkit(pokedexLitPool, "dexA4_3", `☁️ 大耳狗：如果在山林裡遇見${aniLit}，真想輕輕跟牠打聲招呼。`, `🐾 帕恰狗：遠遠地欣賞、不打擾牠們，就是最棒的森林小禮貌！`, ["dex", "animal", "cin"]);
+    }
+  }
+  const skyLit = pickItem(dex.sky.lit);
+  if (skyLit) {
+    pushSkit(pokedexLitPool, "dexA5_1", `🍮 布丁狗：今晚我們搬兩張小椅子，一起到陽台看${skyLit}吧！`, `🐾 帕恰狗：好呀！還要準備熱可可跟軟綿綿的小毯子～`, ["dex", "sky"]);
+    pushSkit(pokedexLitPool, "dexA5_2", `🐾 帕恰狗：知道${skyLit}的小秘密之後，每次抬頭看天空都覺得好有趣！`, `🍮 布丁狗：大自然就像一位神奇的魔術師，每天都在變出驚喜呢～`, ["dex", "sky"], `🐾 帕恰狗：小主人就是最懂天空魔法的小小觀察家！`);
+    if (cinOk) {
+      pushSkit(pokedexLitPool, "dexA5_3", `☁️ 大耳狗：我在高空散步的時候，最喜歡觀察${skyLit}的變化了～`, `🍮 布丁狗：下次大耳狗飛上去時，記得幫我們拍張照片帶回來喔！`, ["dex", "sky", "cin"]);
+    }
+  }
+  const lmLit = pickItem(dex.landmark.lit);
+  if (lmLit) {
+    pushSkit(pokedexLitPool, "dexA6_1", `🐾 帕恰狗：好想搭著嗚嗚叫的小火車，帶你再去一次${lmLit}玩喔！`, `🍮 布丁狗：我要在背包裡裝滿小餅乾，沿路一邊看風景一邊野餐～`, ["dex", "landmark"]);
+    pushSkit(pokedexLitPool, "dexA6_2", `🍮 布丁狗：${lmLit}的風景真的好美，讓人好想來一趟環島大旅行！`, `🐾 帕恰狗：不管去台灣哪個角落，${cinOk ? "我們三隻小狗" : "我們兩隻小狗"}都會緊緊跟著你～`, ["dex", "landmark"], `🍮 布丁狗：還要一起在景點前面拍張大合照留念！`);
+    if (cinOk) {
+      pushSkit(pokedexLitPool, "dexA6_3", `☁️ 大耳狗：從天空中往下看，${lmLit}就像一顆閃閃發光的寶石呢！`, `🐾 帕恰狗：等假日有空，我們就組隊出發去那裡散步吧！`, ["dex", "landmark", "cin"]);
+    }
+  }
+
+  // ── 模組 B：六冊圖鑑「願望清單」許願連動（12 組） ──
+  const foodWish = pickItem(dex.food.wish);
+  if (foodWish) {
+    pushSkit(pokedexWishPool, "dexB1_1", `🍮 布丁狗：偷偷告訴你，我看到你把${foodWish}放進願望清單囉！`, `🐾 帕恰狗：我也超想吃吃看的！改天我們一起去大快朵頤吧～`, ["dex", "wish", "food"]);
+    if (dogN) {
+      pushSkit(pokedexWishPool, "dexB1_2", `🐾 ${dogN}：汪！小主人的心願單裡有${foodWish}耶，聽起來就超美味！`, `🐾 帕恰狗：我們先在小屋存好肚子的空間，等著一起去圓夢！`, ["dex", "wish", "food", "pet"]);
+    }
+  }
+  const cosWish = pickItem(dex.costume.wish);
+  if (cosWish) {
+    pushSkit(pokedexWishPool, "dexB2_1", `🐾 帕恰狗：聽說你把${cosWish}收進心願清單了耶！`, `🍮 布丁狗：等你穿上的那天，我們一定要在小屋幫你鋪紅地毯歡迎！`, ["dex", "wish", "costume"]);
+    if (cinOk) {
+      pushSkit(pokedexWishPool, "dexB2_2", `☁️ 大耳狗：${cosWish}穿起來一定特別飄逸好看，好期待看到那一刻！`, `🍮 布丁狗：我們先把相機準備好，幫小主人拍出最帥氣的寫真集～`, ["dex", "wish", "costume", "cin"]);
+    }
+  }
+  const pltWish = pickItem(dex.plant.wish);
+  if (pltWish) {
+    pushSkit(pokedexWishPool, "dexB3_1", `🍮 布丁狗：我在你的願望小本本裡發現${pltWish}囉～`, `🐾 帕恰狗：改天陽光好的時候，我們一起去植物園尋找它的蹤影吧！`, ["dex", "wish", "plant"]);
+    if (mintN) {
+      pushSkit(pokedexWishPool, "dexB3_2", `🐹 ${mintN}：主人的心願清單裡有${pltWish}耶，好浪漫喔！`, `🐾 帕恰狗：等我們真的見到了，就一起在花朵旁邊跳支舞慶祝！`, ["dex", "wish", "plant", "pet"]);
+    }
+  }
+  const aniWish = pickItem(dex.animal.wish);
+  if (aniWish) {
+    pushSkit(pokedexWishPool, "dexB4_1", `🐾 帕恰狗：哇！你把${aniWish}列進想認識的願望清單了對不對？`, `🍮 布丁狗：我們已經把望遠鏡擦亮了，隨時可以陪你出發去探險！`, ["dex", "wish", "animal"]);
+    if (catN) {
+      pushSkit(pokedexWishPool, "dexB4_2", `🐱 ${catN}：哼，我才不會說我也想跟著主人一起去見見${aniWish}呢！`, `🍮 布丁狗：哈哈，那我們就約好囉，下次森林小旅行算你一份！`, ["dex", "wish", "animal", "pet"]);
+    }
+  }
+  const skyWish = pickItem(dex.sky.wish);
+  if (skyWish) {
+    pushSkit(pokedexWishPool, "dexB5_1", `🍮 布丁狗：聽說你正期待著親眼看見${skyWish}呢！`, `🐾 帕恰狗：我們每天一起祈禱好天氣，願望一定很快就會實現～`, ["dex", "wish", "sky"]);
+    if (uniN) {
+      pushSkit(pokedexWishPool, "dexB5_2", `🦄 ${uniN}：✨ 我的星光角角感應到囉，你把${skyWish}放進心願裡了！`, `🐾 帕恰狗：有獨角獸的魔法加持，我們很快就能在夜空遇見它啦！`, ["dex", "wish", "sky", "pet"]);
+    }
+  }
+  const lmWish = pickItem(dex.landmark.wish);
+  if (lmWish) {
+    pushSkit(pokedexWishPool, "dexB6_1", `🐾 帕恰狗：我偷偷瞄到你的旅行願望清單寫著${lmWish}耶！`, `🍮 布丁狗：好期待喔！我現在就開始收拾小背包，等著跟你一起出發！`, ["dex", "wish", "landmark"]);
+    if (cinOk) {
+      pushSkit(pokedexWishPool, "dexB6_2", `☁️ 大耳狗：想去${lmWish}玩嗎？我可以先飛到前面幫大家探路喔！`, `🍮 布丁狗：太棒了！一場最歡樂的小旅行就快要成真啦～`, ["dex", "wish", "landmark", "cin"]);
+    }
+  }
+
+  // ── 模組 C2：倉鼠姊妹雙寵小劇場（4 組） ──
+  if (mintN && pinkN) {
+    pushSkit(synergyPool, "synC2_1", `🐹 ${mintN}：姐姐你看！我今天把薄荷色緞帶綁得超整齊喔！`, `🌸 ${pinkN}：哇～我們家${mintN}真棒，像一顆可愛的薄荷糖果呢！`, ["synergy", "sister"], `🐹 ${mintN}：嘿嘿，被姐姐誇獎好開心！`);
+    pushSkit(synergyPool, "synC2_2", `🌸 ${pinkN}：${mintN}跑太快小心跌倒喔，來，姐姐幫你擦擦臉頰～`, `🐹 ${mintN}：Thank you 姐姐！有你在我身邊最有安全感了！`, ["synergy", "sister"]);
+    pushSkit(synergyPool, "synC2_3", `🐹 ${mintN}：姐姐，我口袋裡的葵花籽分你一半，我們一起吃！`, `🌸 ${pinkN}：謝謝貼心的${mintN}，跟妹妹一起分享的點心最甜了～`, ["synergy", "sister"]);
+    pushSkit(synergyPool, "synC2_4", `🌸 ${pinkN}：我們一起折一顆粉紅愛心星星送給小主人好不好？`, `🐹 ${mintN}：Good idea! 這樣小主人每天都會充滿好運氣！`, ["synergy", "sister"]);
+  }
+
+  // ── 模組 C3：4 組「3 寵連攜」專屬三人小劇場（8 組） ──
+  if (dogN && mintN && chiN) {
+    pushSkit(synergyPool, "synC3_1_1", `🐾 ${dogN}：我們三個毛茸茸的湊在一起，好像一盤軟綿綿的三色麻糬喔！`, `🐹 ${mintN}：那我就是清涼的薄荷口味，${chiN}是夢幻的紫薯口味！`, ["synergy", "tri1"], `💜 ${chiN}：咪嗚…軟乎乎地靠在一起，最暖和了～`);
+    pushSkit(synergyPool, "synC3_1_2", `💜 ${chiN}：今天風涼涼的，大家快鑽進我的大尾巴下面躲風吧！`, `🐾 ${dogN}：哇～好舒服喔，簡直像五星級的毛絨帳篷，汪！`, ["synergy", "tri1"], `🐹 ${mintN}：Cozy! 我們就在這裡開一場秘密睡衣派對吧！`);
+  }
+  if (dogN && mintN && pinkN) {
+    pushSkit(synergyPool, "synC3_2_1", `🐾 ${dogN}：剛出爐的餅乾香噴噴的，我要分給${mintN}跟${pinkN}姐姐一起吃！`, `🌸 ${pinkN}：${dogN}真體貼呢！不過你也要留最大塊的給自己喔～`, ["synergy", "tri2"], `🐹 ${mintN}：大家一人一口，餅乾變得超級美味！`);
+    pushSkit(synergyPool, "synC3_2_2", `🐹 ${mintN}：我們來排隊玩開火車遊戲，姐姐當車頭，我當中間車廂！`, `🐾 ${dogN}：那我就當最有精神的車尾小衛兵，出發囉，汪汪！`, ["synergy", "tri2"], `🌸 ${pinkN}：列車要開往幸福小屋站囉，大家抓緊啦～`);
+  }
+  if (pinkN && catN && duckN) {
+    pushSkit(synergyPool, "synC3_3_1", `🌸 ${pinkN}：我泡好了香甜的花果茶，歡迎大家參加粉紅星光茶會～`, `🐱 ${catN}：哼、我剛好路過而已，順便帶了最愛的草莓蛋糕來配茶！`, ["synergy", "tri3"], `🐤 ${duckN}：呱呱！有蛋糕又有花茶，我來幫大家跳一段迎賓舞！`);
+    pushSkit(synergyPool, "synC3_3_2", `🐤 ${duckN}：茶杯上的小星星倒影一閃一閃的好漂亮呱！`, `🌸 ${pinkN}：那是因為大家的心情都像星星一樣閃亮呀～`, ["synergy", "tri3"], `🐱 ${catN}：鈴鐺也跟著響起來了，這場茶會真是太完美啦！`);
+  }
+  if (chiN && catN && uniN) {
+    pushSkit(synergyPool, "synC3_4_1", `🦄 ${uniN}：✨ 夜幕降臨了，幻夢星夜騎士團準備巡邏守護小屋囉！`, `🐱 ${catN}：我的鈴鐺雷達已經開啟，任何壞心情都別想靠近這裡！`, ["synergy", "tri4"], `💜 ${chiN}：咪嗚…我也會用暖暖的圍巾守護小主人的美夢。`);
+    pushSkit(synergyPool, "synC3_4_2", `💜 ${chiN}：今晚的月光好溫柔，像替小屋蓋上一層銀色的薄紗。`, `🦄 ${uniN}：我用小角在空中畫了一道彩虹星塵，祝福大家晚安～`, ["synergy", "tri4"], `🐱 ${catN}：任務圓滿達成！我們就在星光下陪著小主人安心睡覺吧！`);
+  }
+
+  // ── 模組 D2 & D3：美食英文固定＆動態台詞（12 組，對齊 FOOD_ENGLISH_MENU） ──
+  const modDFood = foodLit || foodWish || "台灣小吃";
+  if (dogN) {
+    pushSkit(petPool, "foodD2_1", `🐾 ${dogN}：你知道嗎？milk（牛奶）跟 apple（蘋果）都超健康的，汪！`, `🐾 帕恰狗：哇！${dogN}連英文單字都記得好清楚，真是厲害～`, ["pet", "foodEn"]);
+    pushSkit(petPool, "foodD2_2", `🐾 ${dogN}：剛出爐的 bread（麵包）好香喔，我也好想嚐嚐${modDFood}的味道！`, `🐾 ${dogN}：等下次去散步，說不定會遇到香噴噴的美食攤位呢！`, ["pet", "foodEn"]);
+    pushSkit(petPool, "foodD2_4", `🐾 ${dogN}：夏天最喜歡冰冰涼涼的 ice cream（冰淇淋）了，汪汪！`, `🍮 布丁狗：要是能跟${modDFood}一起分享，一定會變成雙倍快樂～`, ["pet", "foodEn"]);
+    pushSkit(petPool, "foodD2_5", `🐾 ${dogN}：香酥脆脆的 cookie（餅乾）最棒了，配上一口${modDFood}剛剛好！`, `🍮 布丁狗：餅乾罐裡還留著幾塊呢，我們一起分著吃吧～`, ["pet", "foodEn"]);
+    pushSkit(petPool, "foodD3_1", `🐾 ${dogN}：今天好想吃一份 ${fw.en}（${fw.zh}），配上一口${modDFood}一定超讚！`, `🍮 布丁狗：聽起來好幸福喔～甜滋滋的點心最能讓人放鬆了！`, ["pet", "foodEn"]);
+    pushSkit(petPool, "foodD3_2", `🐾 ${dogN}：猜猜我現在最想吃 ${rf1.icon} ${rf1.en}（${rf1.zh}）！跟${modDFood}一起吃好不好？`, `🐾 帕恰狗：不管吃什麼，只要大家一起分享就最好吃啦！`, ["pet", "foodEn"]);
+    if (mintN) {
+      pushSkit(petPool, "foodD2_3", `🐾 ${dogN}：喝一口暖呼呼的 hot chocolate（熱可可）再吃${modDFood}，整個人都暖起來了～`, `🐹 ${mintN}：Yummy! 慢慢享受點心時間，一點都不急喔！`, ["pet", "foodEn"]);
+      pushSkit(petPool, "foodD2_8", `🐹 ${mintN}：Yummy! 喝一口香濃的 milk tea（奶茶）配${modDFood}，超幸福的！`, `🐾 ${dogN}：茶香跟奶香混在一起好迷人，我也好想喝一口，汪！`, ["pet", "foodEn"]);
+      pushSkit(petPool, "foodD2_10", `🐾 ${dogN}：剛烤好的 apple pie（蘋果派）暖呼呼的，聞起來跟${modDFood}一樣香！`, `🐹 ${mintN}：Yummy! 咬下去有甜甜的果香，慢慢吃最享受囉～`, ["pet", "foodEn"]);
+    }
+  }
+  pushSkit(threeDogPool, "foodD2_6", `🍮 布丁狗：酸酸甜甜的 strawberry cake（草莓蛋糕）好夢幻，跟${modDFood}一樣迷人！`, `🐾 帕恰狗：上面的草莓看起來像小紅燈籠，我先偷看兩眼就好～`, ["dog", "foodEn"]);
+  pushSkit(threeDogPool, "foodD2_7", `🐾 帕恰狗：滑嫩嫩的 pudding（焦糖布丁）搖一搖好可愛，吃過${modDFood}也一樣開心！`, `🍮 布丁狗：嘿嘿，焦糖醬甜甜的，吃完心情馬上變軟綿綿～`, ["dog", "foodEn"]);
+  pushSkit(threeDogPool, "foodD2_9", `🐾 帕恰狗：黃澄澄的 banana（香蕉）甜滋滋的，跟${modDFood}一起當點心超讚！`, `🍮 布丁狗：剝開香蕉皮就像拆小禮物一樣，每次都好期待呢～`, ["dog", "foodEn"]);
+
+  // ── 模組 E：小屋童趣延伸彩蛋（9 組） ──
+  const anyLitItem = pickItem(dex.allLit) || "小屋裡的星星抱枕";
+  pushSkit(threeDogPool, "whimE1_1", `🐾 帕恰狗：看！我把抱枕疊成一座大城堡，連小巨人都能住進來！`, `🍮 布丁狗：那我就在沙發山丘上當守護城堡的焦糖小衛兵～`, ["whim"], `🐾 帕恰狗：歡迎來到軟綿綿大王國，今天免門票入場喔！`);
+  pushSkit(threeDogPool, "whimE2_1", `🍮 布丁狗：我偷偷覺得${anyLitItem}看起來像一塊會發光的魔法小點心！`, `🐾 帕恰狗：哈哈，布丁狗看什麼都像好吃的，不過這個聯想好可愛！`, ["whim"]);
+  pushSkit(threeDogPool, "whimE2_2", `🐾 帕恰狗：下雨的時候，我都在想是不是天空在幫屋頂洗澡呀？`, `🍮 布丁狗：洗得乾乾淨淨的，等雨停時屋頂就會亮晶晶囉～`, ["whim"], `🐾 帕恰狗：連雨滴聽起來都像在輕輕拍手呢！`);
+  pushSkit(threeDogPool, "whimE3_1", `🍮 布丁狗：如果今天能變出一個超怪的新口味點心，你會加什麼？`, `🐾 帕恰狗：我想加彩虹棉花糖！不管加什麼，開心最重要啦～`, ["whim"]);
+  if (dogN) {
+    pushSkit(petPool, "whimE1_2", `🐾 ${dogN}：汪！如果餅乾變得比我的頭還大，一口咬下去會怎樣呀？`, `🍮 布丁狗：那我們就得抱著餅乾滾回家啦，畫面一定超好笑！`, ["whim", "pet"], `🐾 ${dogN}：光用想的我就先流口水了，咕嚕～`);
+  }
+  if (mintN) {
+    pushSkit(petPool, "whimE1_3", `🐹 ${mintN}：今天換我當點心店小老闆，大家想點什麼口味呀？`, `🐾 帕恰狗：我要一份「跳跳糖雲朵」配「笑嘻嘻果汁」，謝謝老闆！`, ["whim", "pet"], `🐹 ${mintN}：Coming right up! 馬上幫你現做，請慢用喔～`);
+  }
+  if (uniN) {
+    pushSkit(petPool, "whimE2_3", `🦄 ${uniN}：✨ 今晚的星星好像在排隊跟我們眨眼睛，晚安喔～`, `🍮 布丁狗：星星也想跟小主人說一聲，今天真的好棒呢！`, ["whim", "pet"]);
+  }
+  if (duckN) {
+    pushSkit(petPool, "whimE3_2", `🐤 ${duckN}：呱呱！如果今天我們去散步，你最想先跟誰打招呼？`, `🐾 帕恰狗：先跟風打招呼，再跟路邊的小花說哈囉，呱！`, ["whim", "pet"]);
+  }
+  if (catN) {
+    pushSkit(petPool, "whimE3_3", `🐱 ${catN}：哼、要是今天能當一分鐘魔法師，你會變出什麼？`, `🍮 布丁狗：我會變出好多軟綿綿靠墊，讓大家隨時都能抱抱～`, ["whim", "pet"]);
+  }
+
+  // 6) v6.29.4 四桶分層權重抽池（圖鑑連動 28% / 連攜彩蛋 16% / 寵物與美食英文 22% / 三狗日常 34%，空桶自動順延）
   const recent = window._recentCottageSkitIds || [];
   const pickFrom = (arr) => {
     const fresh = arr.filter(x => !recent.includes(x.id));
     const src = fresh.length ? fresh : arr;
     return src[Math.floor(Math.random() * src.length)];
   };
+  const hasDexBucket = pokedexLitPool.length > 0 || pokedexWishPool.length > 0;
+  const buckets = [];
+  if (hasDexBucket) buckets.push({ key: "dex", w: 28 });
+  if (synergyPool.length > 0) buckets.push({ key: "synergy", w: 16 });
+  if (petPool.length > 0) buckets.push({ key: "pet", w: 22 });
+  if (threeDogPool.length > 0) buckets.push({ key: "dog", w: 34 });
+
   let chosen = null;
-  if (petPool.length > 0 && Math.random() >= 0.60) {
-    chosen = pickFrom(petPool);
-  } else {
-    chosen = pickFrom(threeDogPool);
+  if (buckets.length > 0) {
+    const totalW = buckets.reduce((a, b) => a + b.w, 0);
+    let roll = Math.random() * totalW;
+    let pickedKey = buckets[buckets.length - 1].key;
+    for (const b of buckets) {
+      roll -= b.w;
+      if (roll <= 0) { pickedKey = b.key; break; }
+    }
+    if (pickedKey === "dex") {
+      if (pokedexLitPool.length > 0 && pokedexWishPool.length > 0) {
+        chosen = Math.random() < 0.60 ? pickFrom(pokedexLitPool) : pickFrom(pokedexWishPool);
+      } else {
+        chosen = pickFrom(pokedexLitPool.length > 0 ? pokedexLitPool : pokedexWishPool);
+      }
+    } else if (pickedKey === "synergy") {
+      chosen = pickFrom(synergyPool);
+    } else if (pickedKey === "pet") {
+      chosen = pickFrom(petPool);
+    } else {
+      chosen = pickFrom(threeDogPool);
+    }
   }
   if (chosen) {
     recent.push(chosen.id);
@@ -3528,6 +3814,7 @@ function build260CottageSkits(ctx, petById, fw, rf1, rf2) {
 }
 
 function triggerRandomCottageSkit() {
+  ensureCottagePokedexLoaded();
   if (window._cottageCompanionQuizActive) return;
   const bub = document.getElementById("cottage-pet-bubble");
   if (!bub || !bub.classList.contains("hidden") || cottagePolaroidMode) return;
@@ -3576,6 +3863,7 @@ function spawnFloatingCottageFx(targetEl, svgKey, extraCls = "") {
 }
 
 function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 1400) {
+  ensureCottagePokedexLoaded();
   stopCottageWalk();
   cottageWalkActive = true;
   const idMap = { lead: "cottage-pet-lead", partner: "cottage-pet-partner", third: "cottage-pet-third" };
