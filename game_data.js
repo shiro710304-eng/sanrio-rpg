@@ -133,7 +133,7 @@ const HEROES = {
     id: "purin",
     name: "布丁狗｜星光魔導士",
     short: "🍮 布丁狗",
-    perk: "隊長技：國語＆社會傷害 +15%｜過關星星 +10%",
+    perk: "隊長技：國語＆社會攻擊力 +15%｜過關星星 +10%",
     bonusSubjects: ["國語", "社會"],
     img: ASSETS.purin
   },
@@ -141,7 +141,7 @@ const HEROES = {
     id: "pochacco",
     name: "帕恰狗｜星星護衛隊",
     short: "🐾 帕恰狗",
-    perk: "隊長技：數學＆自然傷害 +15%｜開局護盾 +1",
+    perk: "隊長技：數學＆自然攻擊力 +15%｜開局愛心護盾 +1",
     bonusSubjects: ["數學", "自然"],
     img: ASSETS.pochacco
   },
@@ -149,7 +149,7 @@ const HEROES = {
     id: "cinnamon",
     name: "大耳狗｜肉桂星劍士",
     short: "☁️ 大耳狗",
-    perk: "隊長技：英文傷害 +20%｜無限塔/淨化 +10%｜大招 -1 連擊",
+    perk: "隊長技：英文攻擊力 +20%｜無限塔／淨化 +10%｜大絕招少 1 連對",
     bonusSubjects: ["英文"],
     img: ASSETS.cinnamon
   }

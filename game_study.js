@@ -600,7 +600,7 @@ function toggleZhPocketItem(item) {
       mastery: 0,
       addedAt: Date.now()
     });
-    if (list.length > 80) list.length = 80;
+    if (list.length > 20) list.length = 20;
     added = true;
   }
   if (typeof saveState === "function") saveState();
@@ -3318,18 +3318,19 @@ function openMagicPocketModal(opts = {}) {
     const zhMasteredCnt = zhAll.filter(x => (x.mastery || 0) >= 3).length;
     const overCap = enList.length > 20;
 
+    const wcMp = (s, c = "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0") => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, c) : s;
     let bodyHtml = "";
     if (activeTab === "en") {
       bodyHtml = `
-        ${overCap ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-black text-rose-700">🍮 布丁狗提醒：英語小口袋裝超過 20 個字囉！先玩幾題收服畢業吧～</div>` : ""}
+        ${overCap ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-black text-rose-700">${wcMp("🍮 布丁狗提醒：英語小口袋裝超過 20 個字囉！先玩幾題收服畢業吧～", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}</div>` : ""}
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-mp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] hover:from-[#F6C8DB] hover:to-[#F2B4CD] border-2 border-[#DF8EAA] text-[#6E1F3F] text-sm font-black shadow-xs whitespace-nowrap">${wcMp(`🎮 ${fromCottage ? "找小夥伴玩！" : "跟布丁狗玩！"}`)}</button>
+          <button id="btn-mp-radio" type="button" ${!enList.length ? "disabled" : ""} class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-[#D7EFFA] to-[#C3E5F6] hover:from-[#C8E7F7] hover:to-[#B3DDF3] border-2 border-[#7DBBE0] text-[#1A5478] text-sm font-black shadow-xs whitespace-nowrap disabled:opacity-45">${wcMp("📻 幫我全部唸")}</button>
+        </div>
         ${enList.length ? `
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-mp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-sm font-black shadow-sm whitespace-nowrap">🎮 ${fromCottage ? "找小夥伴玩！" : "跟布丁狗玩！"}</button>
-            <button id="btn-mp-radio" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-black shadow-sm whitespace-nowrap">📻 幫我全部唸</button>
-          </div>
           <div class="flex items-center justify-between gap-2 px-0.5">
-            <span class="text-[11px] font-bold text-stone-500">💡 點單字發音${mpHideZh ? "＋偷看中文" : ""}，集滿 ⭐⭐⭐ 畢業！</span>
-            <button id="btn-mp-mask-zh" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${mpHideZh ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${mpHideZh ? "👀 顯示中文" : "🙈 遮中文自測"}</button>
+            <span class="text-[11px] font-bold text-stone-500">${wcMp(`💡 點單字發音${mpHideZh ? "＋偷看中文" : ""}，集滿 ⭐⭐⭐ 畢業！`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>
+            <button id="btn-mp-mask-zh" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${mpHideZh ? "bg-[#FFE6A8] text-[#7A4A0A] border-[#DFAA4B]" : "bg-white text-amber-800 border-amber-300"}">${wcMp(mpHideZh ? "👀 顯示中文" : "🙈 遮中文自測", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5")}</button>
           </div>
           <div class="space-y-2">
             ${[...enList].sort((a, b) => ((dj.pocketMastery[a.en] || 0) >= 3 ? 1 : 0) - ((dj.pocketMastery[b.en] || 0) >= 3 ? 1 : 0)).map((v, i) => {
@@ -3365,27 +3366,27 @@ function openMagicPocketModal(opts = {}) {
             }).join("")}
           </div>
         ` : `
-          <div class="py-8 text-center space-y-2">
-            <div class="text-4xl">🎉✨</div>
+          <div class="py-7 text-center space-y-2">
+            <div class="flex items-center justify-center gap-1.5">${wcMp("🎉✨", "w-10 h-10 inline-block object-contain")}</div>
             <div class="text-sm font-black text-amber-900">英語小口袋清空！你把難字全都收服啦！</div>
-            <div class="text-xs font-bold text-stone-500">在英文練功房或冒險答題時點「⭐ 收進口袋」，單字就會飛進魔法寶箱喔～</div>
+            <div class="text-xs font-bold text-stone-500 leading-relaxed">${wcMp("在英文練功房或冒險答題時點「⭐ 收進口袋」，就能收進這裡複習；也可以直接點上方「🎮 找小夥伴玩！」隨機練 5 個單字喔！", "w-4 h-4 inline-block object-contain align-[-3px]")}</div>
           </div>
         `}`;
     } else {
       // 📒 國語小詞本 tab
       bodyHtml = `
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-zhp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-sm font-black shadow-sm whitespace-nowrap">🎮 找小夥伴玩！</button>
-          <button id="btn-zhp-radio" type="button" ${!zhFiltered.length ? "disabled" : ""} class="sanrio-btn py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-black shadow-sm whitespace-nowrap disabled:opacity-40">📻 幫我全部唸</button>
+          <button id="btn-zhp-play" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] hover:from-[#F6C8DB] hover:to-[#F2B4CD] border-2 border-[#DF8EAA] text-[#6E1F3F] text-sm font-black shadow-xs whitespace-nowrap">${wcMp("🎮 找小夥伴玩！")}</button>
+          <button id="btn-zhp-radio" type="button" ${!zhFiltered.length ? "disabled" : ""} class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-[#D7EFFA] to-[#C3E5F6] hover:from-[#C8E7F7] hover:to-[#B3DDF3] border-2 border-[#7DBBE0] text-[#1A5478] text-sm font-black shadow-xs whitespace-nowrap disabled:opacity-45">${wcMp("📻 幫我全部唸")}</button>
         </div>
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="flex items-center gap-1 flex-wrap">
-            <button type="button" data-zhf="all" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="all" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">全部(${zhAll.length})</button>
-            <button type="button" data-zhf="char" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="char" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">🔤 生字多音</button>
-            <button type="button" data-zhf="phrase" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="phrase" ? "bg-sky-500 text-white border-sky-600" : "bg-white text-stone-600 border-sky-200"}">📜 成語詞語</button>
-            ${zhMasteredCnt > 0 ? `<button id="btn-zhp-clear-grad" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border bg-emerald-50 text-emerald-800 border-emerald-300">✨ 清理已收服(${zhMasteredCnt})</button>` : ""}
+            <button type="button" data-zhf="all" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="all" ? "bg-[#FFE6A8] text-[#7A4A0A] border-[#DFAA4B]" : "bg-white text-stone-600 border-amber-200"}">全部(${zhAll.length})</button>
+            <button type="button" data-zhf="char" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="char" ? "bg-[#FAD9E6] text-[#6E1F3F] border-[#DF8EAA]" : "bg-white text-stone-600 border-pink-200"}">${wcMp("📒 生字多音", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>
+            <button type="button" data-zhf="phrase" class="btn-zhp-filter px-2.5 py-0.5 rounded-full text-[11px] font-black border ${zhFilter==="phrase" ? "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]" : "bg-white text-stone-600 border-sky-200"}">${wcMp("📜 成語詞語", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>
+            ${zhMasteredCnt > 0 ? `<button id="btn-zhp-clear-grad" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border bg-emerald-50 text-emerald-800 border-emerald-300">${wcMp(`✨ 清理已收服(${zhMasteredCnt})`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>` : ""}
           </div>
-          <button id="btn-zhp-mask" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${zhHideHint ? "bg-amber-500 text-white border-amber-600" : "bg-white text-amber-800 border-amber-300"}">${zhHideHint ? "👀 顯示提示" : "🙈 遮提示自測"}</button>
+          <button id="btn-zhp-mask" type="button" class="px-2.5 py-0.5 rounded-full text-[11px] font-black border whitespace-nowrap ${zhHideHint ? "bg-[#FFE6A8] text-[#7A4A0A] border-[#DFAA4B]" : "bg-white text-amber-800 border-amber-300"}">${wcMp(zhHideHint ? "👀 顯示提示" : "🙈 遮提示自測", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5")}</button>
         </div>
         ${zhFiltered.length ? `
           <div class="space-y-2">
@@ -3451,9 +3452,9 @@ function openMagicPocketModal(opts = {}) {
           </div>
         ` : `
           <div class="py-7 text-center space-y-2">
-            <div class="text-4xl">📒✨</div>
+            <div class="flex items-center justify-center gap-1.5">${wcMp("📒✨", "w-10 h-10 inline-block object-contain")}</div>
             <div class="text-sm font-black text-amber-900">國語小詞本還是空的喔！</div>
-            <div class="text-xs font-bold text-stone-500">在布丁狗生字＆成語小助手裡按「⭐ 收進寶箱」，就能收進這裡複習；也可以直接點上方「🎮 找小夥伴玩！」練 5 題多音字＆成語喔！</div>
+            <div class="text-xs font-bold text-stone-500 leading-relaxed">${wcMp("在布丁狗生字＆成語小助手裡按「⭐ 收進寶箱」，就能收進這裡複習；也可以直接點上方「🎮 找小夥伴玩！」練 5 題多音字＆成語喔！", "w-4 h-4 inline-block object-contain align-[-3px]")}</div>
           </div>
         `}`;
     }
@@ -3464,15 +3465,15 @@ function openMagicPocketModal(opts = {}) {
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-10 h-10 rounded-full bg-white border-2 border-amber-400 flex items-center justify-center overflow-hidden shrink-0"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain" /></div>
             <div class="min-w-0">
-              <div class="text-sm sm:text-base font-black text-amber-950 truncate">✨ 魔法寶箱</div>
-              <div class="text-[11px] font-bold text-amber-800">${activeTab==="en" ? (enList.length ? `英語小口袋裝了 ${enList.length} 顆單字寶石！` : "英語小口袋空空的，好棒！") : (zhUnmastered ? `國語小詞本有 ${zhUnmastered} 筆待收服寶藏！` : "隨時都能找小夥伴玩多音字＆成語！")}</div>
+              <div class="text-sm sm:text-base font-black text-amber-950 truncate">${wcMp("✨ 魔法寶箱")}</div>
+              <div class="text-[11px] font-bold text-amber-800">${activeTab==="en" ? (enList.length ? `英語小口袋裝了 ${enList.length} / 20 顆單字寶石！` : "隨時都能找小夥伴玩英文單字！") : (zhUnmastered ? `國語小詞本有 ${zhUnmastered} 筆待收服寶藏！` : "隨時都能找小夥伴玩多音字＆成語！")}</div>
             </div>
           </div>
           <button id="btn-mp-close" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-amber-300 text-amber-900 text-xs font-black shrink-0">收起寶箱</button>
         </div>
         <div class="px-3.5 pt-3 pb-1 grid grid-cols-2 gap-2 shrink-0">
-          <button id="btn-chest-tab-en" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 ${activeTab==="en" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-amber-200"}">🔤 英語小口袋 (${enList.length})</button>
-          <button id="btn-chest-tab-zh" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 ${activeTab==="zh" ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-600 border-pink-200"}">📒 國語小詞本 (${zhAll.length})</button>
+          <button id="btn-chest-tab-en" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 transition-colors ${activeTab==="en" ? "bg-gradient-to-r from-[#FFF0C8] to-[#FFE1A0] text-[#7A4A0A] border-[#E5B05A] shadow-2xs" : "bg-[#FFFDF9] text-stone-600 border-[#EEDAB8] hover:bg-amber-50/70"}">${wcMp(`🔤 英語小口袋 (${enList.length}/20)`)}</button>
+          <button id="btn-chest-tab-zh" type="button" class="py-1.5 rounded-2xl text-xs font-black border-2 transition-colors ${activeTab==="zh" ? "bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-[#DF8EAA] shadow-2xs" : "bg-[#FFFDF9] text-stone-600 border-[#F0D2DC] hover:bg-pink-50/70"}">${wcMp(`📒 國語小詞本 (${zhAll.length}/20)`)}</button>
         </div>
         <div class="p-3.5 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="-webkit-overflow-scrolling:touch; touch-action:pan-y;">
           ${bodyHtml}
@@ -3493,10 +3494,19 @@ function openMagicPocketModal(opts = {}) {
       SFX.click(); stopPocketRadio();
       if (ov && ov.parentNode) ov.remove();
       if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+      const gNum = (typeof CLOUD_GRADE === "number" ? CLOUD_GRADE : 4);
+      let playWords = enList;
+      let playMode = "pocket";
+      if (!playWords.length) {
+        const pool = Array.from(getAllDojoVocabIndex().values()).filter(x => x && x.en && x.zh);
+        const src = pool.length ? pool : EN_CORE_FALLBACK_POOL;
+        playWords = [...src].sort(() => Math.random() - 0.5).slice(0, 5);
+        playMode = "freestyle";
+      }
       openPurinPlayQuizModal({
-        words: enList,
-        grade: (typeof CLOUD_GRADE === "number" ? CLOUD_GRADE : 4),
-        mode: "pocket",
+        words: playWords,
+        grade: gNum,
+        mode: playMode,
         inCottage: fromCottage,
         onClose: () => {
           updateMagicChestBadge();
@@ -5431,9 +5441,9 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           dj.pocket.splice(idx, 1);
           _dojoDexNotice = "";
         } else {
-          if ((dj.pocket || []).length >= 15) {
+          if ((dj.pocket || []).length >= 20) {
             if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-            _dojoDexNotice = "🎒 英語小口袋已經裝滿 15 個重點字囉！先回小屋找布丁狗收服幾個畢業，再裝新單字吧～";
+            _dojoDexNotice = "🎒 英語小口袋已經裝滿 20 個重點字囉！先回小屋找布丁狗收服幾個畢業，再裝新單字吧～";
             openEnglishDojoModal("dex1000", true);
             return;
           }
@@ -8260,7 +8270,7 @@ function openGuideModal(tab = null) {
         </div>
         <button id="btn-guide-speak" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap">${wcGuide("🔊 唸這頁")}</button>
       </div>
-      ${wcGuide(curPage.html)}
+      ${(typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(curPage.html) : curPage.html}
       ${curPage.portal ? `<button id="btn-guide-portal" class="sanrio-btn w-full py-2.5 rounded-2xl ${curPage.portal.cls} font-black text-sm shadow-sm">${wcGuide(curPage.portal.label)} ➜</button>` : ""}
     </div>
   `, false, { closeLabel: (document.getElementById("view-battle") && !document.getElementById("view-battle").classList.contains("hidden")) ? "← 返回戰鬥" : "🗺️ 返回地圖" });

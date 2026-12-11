@@ -5066,7 +5066,7 @@ function openShopAndCottageModal() {
 
       <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
         <div class="flex items-center justify-between gap-2">
-          <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">💗 星光友誼 ${bInfoNow.lv} 級・${bInfoNow.title}</div>
+          <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`💗 星光友誼 ${bInfoNow.lv} 級・${bInfoNow.title}`) : `💗 星光友誼 ${bInfoNow.lv} 級・${bInfoNow.title}`}</div>
           <span id="cottage-bonus-arrow" class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
         </div>
         <div id="cottage-bonus-detail" class="${cottageBonusOpen ? "" : "hidden"} mt-2 pt-2 border-t border-pink-200/70 space-y-2">
@@ -5994,7 +5994,7 @@ function openShopAndCottageModal() {
       const sumEl = document.getElementById("cottage-bonus-summary-txt");
       if (sumEl) {
         const cbNow = getCollectionBonuses();
-        sumEl.textContent = `✨ 星光友誼 ${bNew.lv} 級（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・大絕招+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
+        sumEl.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`✨ 星光友誼 ${bNew.lv} 級（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・大絕招+${cbNow.ultBonus}・星+${cbNow.starPct}%`) : `✨ 星光友誼 ${bNew.lv} 級（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・大絕招+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
       }
       refreshSnackBtnUI();
       launchSanrioPuddingFx(() => {

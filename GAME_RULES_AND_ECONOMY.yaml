@@ -4,7 +4,7 @@
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.30.1"
+  version: "v6.30.2"
   audited_at: "2026-12-11"
   coverage:
     game_data.js: "L1-L2267 (100%)"

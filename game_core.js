@@ -313,10 +313,10 @@ function openHomeStagePickerModal() {
       <button type="button" data-home-stage="${st.id}" ${unlocked ? "" : "disabled"} class="home-stage-pick-btn sanrio-btn w-full p-2 rounded-2xl border-2 text-left flex items-center gap-2.5 ${active ? "border-pink-500 bg-pink-50 ring-2 ring-pink-200" : (unlocked ? "border-amber-200 bg-white hover:bg-amber-50" : "border-stone-200 bg-stone-100/80 opacity-65")}">
         <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${st.img}" class="w-20 h-14 object-cover rounded-xl border border-pink-200 shrink-0 ${unlocked ? "" : "grayscale contrast-50"}" alt="${st.name}" />
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${st.icon} ${st.name}</div>
+          <div class="text-xs font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${renderWatercolorTextHtml(`${st.icon} ${st.name}`, "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-1 shrink-0")}</div>
           <div class="text-[10px] font-bold text-stone-500 leading-snug mt-0.5">${st.desc}</div>
         </div>
-        <span class="px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 border ${active ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (unlocked ? "bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : `🔒 ${st.reqLv} 級`)}</span>
+        <span class="px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 border ${active ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (unlocked ? "bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : renderWatercolorTextHtml(`🔒 ${st.reqLv} 級`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0"))}</span>
       </button>
     `;
   }).join("");
@@ -375,6 +375,27 @@ function getRoomTabDisplay(roomId) {
 const WATERCOLOR_ICON_MAP = {
   // Sheet A (Titles / Avatars / Frames)
   "🐾": "./assets/images/icons/icon_t_paw.webp",
+  // v6.30.2 18 New Crisp Hand-Painted UI / Bond / Stage / Role Icons
+  "🧰": "./assets/images/icons/icon_ui_chest_mini.webp",
+  "🔤": "./assets/images/icons/icon_ui_abc_card.webp",
+  "📒": "./assets/images/icons/icon_ui_zh_notebook.webp",
+  "🙈": "./assets/images/icons/icon_ui_peek_hide.webp",
+  "🎭": "./assets/images/icons/icon_ui_stage.webp",
+  "🍪": "./assets/images/icons/icon_bond_cookie.webp",
+  "🎈": "./assets/images/icons/icon_bond_balloon.webp",
+  "⬆️": "./assets/images/icons/icon_ui_arrow_up.webp",
+  "📻": "./assets/images/icons/icon_ui_radio.webp",
+  "🌼": "./assets/images/icons/icon_stage_sunflower.webp",
+  "🎪": "./assets/images/icons/icon_stage_circus.webp",
+  "🍭": "./assets/images/icons/icon_stage_lollipop.webp",
+  "🐚": "./assets/images/icons/icon_stage_shell.webp",
+  "🏰": "./assets/images/icons/icon_stage_castle.webp",
+  "🚂": "./assets/images/icons/icon_stage_train.webp",
+  "☁️": "./assets/images/icons/icon_bond_cloud.webp",
+  "⛄": "./assets/images/icons/icon_role_snowman.webp",
+  "🍉": "./assets/images/icons/icon_role_watermelon.webp",
+  "💫": "./assets/images/icons/icon_mono_sparkle.webp",
+  "📐": "./assets/images/icons/icon_subj_math.webp",
   "🎀": "./assets/images/icons/icon_t_ribbon.webp",
   "🐹": "./assets/images/pets/pet_hamster_mint_head.webp",
   "🔥": "./assets/images/icons/icon_t_flame.webp",
@@ -491,32 +512,33 @@ function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain
   return `<span>${esc(key)}</span>`;
 }
 
-function renderWatercolorTextHtml(text, iconCls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+let _wcEmojiRegexCache = null;
+function getWatercolorEmojiRegex() {
+  if (_wcEmojiRegexCache) return _wcEmojiRegexCache;
+  const keys = Object.keys(WATERCOLOR_ICON_MAP).sort((a, b) => b.length - a.length);
+  const escaped = keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  _wcEmojiRegexCache = new RegExp(`(${escaped.join("|")})`, "g");
+  return _wcEmojiRegexCache;
+}
+
+function renderWatercolorTextHtml(text, iconCls = "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
   const raw = String(text || "");
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
   if (WATERCOLOR_ICON_MAP[raw.trim()]) {
     return renderStickerIconHtml(raw.trim(), iconCls);
   }
-  const parts = raw.split(/(\s+)/);
-  let out = "";
-  let skipNextSpace = false;
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    if (!part) continue;
-    if (/^\s+$/.test(part)) {
-      if (skipNextSpace) { skipNextSpace = false; continue; }
-      out += " ";
-      continue;
-    }
-    if (WATERCOLOR_ICON_MAP[part]) {
-      out += renderStickerIconHtml(part, iconCls);
-      skipNextSpace = true;
-    } else {
-      out += `<span>${esc(part)}</span>`;
-      skipNextSpace = false;
-    }
-  }
-  return out || esc(raw);
+  const re = getWatercolorEmojiRegex();
+  const safe = esc(raw);
+  return safe.replace(re, (m) => renderStickerIconHtml(m, iconCls));
+}
+
+function renderWatercolorHtmlSafe(htmlStr, iconCls = "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+  const raw = String(htmlStr || "");
+  const re = getWatercolorEmojiRegex();
+  return raw.split(/(<[^>]+>)/g).map(seg => {
+    if (!seg || seg.startsWith("<")) return seg;
+    return seg.replace(re, (m) => renderStickerIconHtml(m, iconCls));
+  }).join("");
 }
 
 function resolveModalTitleIcon(titleStr) {
@@ -2385,7 +2407,7 @@ function renderHUD() {
     const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
     const bPerk = bondInfo.ultBonus > 0 ? `大招+${bondInfo.ultBonus}${bondInfo.starPct > 0 ? `・星+${bondInfo.starPct}%` : ""}` : ultReqTxt;
     const bProg = bondInfo.nextReq ? `${bondInfo.pts}/${bondInfo.nextReq}` : `滿級・再${bondInfo.toNextGift}點送禮`;
-    bondEl.textContent = `💗 星光友誼 ${bondLv} 級・${bondInfo.title}`;
+    bondEl.innerHTML = renderWatercolorTextHtml(`💗 星光友誼 ${bondLv} 級・${bondInfo.title}`, "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0");
   }
   const btnPurin = document.getElementById("select-purin");
   const btnPochacco = document.getElementById("select-pochacco");
@@ -2408,17 +2430,17 @@ function renderHUD() {
     } else {
       const isReadyToAwaken = (typeof getCinnamonUnlockProgress === "function") && getCinnamonUnlockProgress().qualified;
       if (isReadyToAwaken) {
-        btnCinn.textContent = "✨ ☁️ ？？？(點我!)";
+        btnCinn.innerHTML = renderWatercolorTextHtml("✨ ☁️ ？？？(點我!)", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
         btnCinn.className = "sanrio-btn cinn-ready-glow px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black whitespace-nowrap bg-gradient-to-r from-sky-100 via-pink-100 to-amber-100 border-pink-400 text-pink-800";
       } else {
-        btnCinn.textContent = "☁️ ？？？";
+        btnCinn.innerHTML = renderWatercolorTextHtml("☁️ ？？？", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
         btnCinn.className = "sanrio-btn px-3 py-1.5 rounded-full border-2 border-dashed text-xs sm:text-sm font-black whitespace-nowrap bg-stone-100 border-stone-300 text-stone-500 hover:bg-sky-50";
       }
     }
   }
   if (btnAuto) {
     const autoOn = !!state.autoCaptain;
-    btnAuto.textContent = autoOn ? "⚡ 最佳隊長：ON" : "⚡ 最佳隊長：OFF";
+    btnAuto.innerHTML = renderWatercolorTextHtml(autoOn ? "⚡ 最佳隊長：ON" : "⚡ 最佳隊長：OFF", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
     btnAuto.className = "sanrio-btn px-2.5 py-0.5 rounded-full border text-xs font-black " + (autoOn ? "bg-[#FDE8F0] text-[#88204E] border-[#E38EAE] shadow-2xs" : "bg-[#FFFDF9] border-[#E6C7D4] text-[#6E344C]");
   }
   if (btnReplay) btnReplay.classList.toggle("hidden", !(hasCinn && activeId === "cinnamon"));
@@ -2827,7 +2849,7 @@ function renderMap() {
   const mapHdrTitle = document.getElementById("map-header-title");
   if (w === 1) {
     mapImg.src = ASSETS.map1;
-    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="inline-flex items-center gap-1 text-pink-700">${renderStickerIconHtml("🌸", "w-4 h-4 inline-block object-contain")}國語</span><span class="text-stone-400">・</span><span class="inline-flex items-center gap-1 text-sky-700">${renderStickerIconHtml("💎", "w-4 h-4 inline-block object-contain")}數學</span>`;
+    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="inline-flex items-center gap-1 text-pink-700">${renderStickerIconHtml("🌸", "w-[18px] h-[18px] inline-block object-contain")}國語</span><span class="text-stone-400">・</span><span class="inline-flex items-center gap-1 text-sky-700">${renderStickerIconHtml("📐", "w-[18px] h-[18px] inline-block object-contain")}數學</span>`;
     subBar.innerHTML = "";
     subBar.classList.add("hidden");
   } else if (w === 2) {
@@ -2841,7 +2863,7 @@ function renderMap() {
     subBar.classList.remove("hidden");
     const w3Subjs = [
       ["國語", "🌸", "國", "bg-pink-100 text-pink-950 border-pink-400 shadow-xs", "bg-white text-pink-800 border-pink-200 hover:bg-pink-50"],
-      ["數學", "💎", "數", "bg-sky-100 text-sky-950 border-sky-400 shadow-xs", "bg-white text-sky-800 border-sky-200 hover:bg-sky-50"],
+      ["數學", "📐", "數", "bg-sky-100 text-sky-950 border-sky-400 shadow-xs", "bg-white text-sky-800 border-sky-200 hover:bg-sky-50"],
       ["自然", "🌿", "自", "bg-emerald-100 text-emerald-950 border-emerald-400 shadow-xs", "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"],
       ["社會", "⛵", "社", "bg-amber-100 text-amber-950 border-amber-400 shadow-xs", "bg-white text-amber-900 border-amber-200 hover:bg-amber-50"],
       ["英文", "🪄", "英", "bg-purple-100 text-purple-950 border-purple-400 shadow-xs", "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"]
@@ -2945,15 +2967,15 @@ function renderMap() {
   if (spinBtn) {
     if (!spunToday) {
       spinBtn.disabled = false;
-      spinBtn.textContent = "✨ 展開今日雙倍";
+      spinBtn.innerHTML = renderWatercolorTextHtml("✨ 揭曉雙倍", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
       spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap";
     } else if (!rerolledToday && !anyClaimedToday) {
       spinBtn.disabled = false;
-      spinBtn.textContent = "🔄 換一組 (剩1次)";
+      spinBtn.innerHTML = renderWatercolorTextHtml("🔄 換一組 (剩1次)", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
       spinBtn.className = "sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black whitespace-nowrap";
     } else {
       spinBtn.disabled = true;
-      spinBtn.textContent = "⭐ 星星＆經驗雙倍";
+      spinBtn.innerHTML = renderWatercolorTextHtml("⭐ 星星＆經驗雙倍", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
       spinBtn.className = "px-2.5 py-0.5 rounded-full bg-white border border-pink-200 text-pink-700 text-xs font-black whitespace-nowrap";
     }
   }
@@ -2979,11 +3001,11 @@ function renderMap() {
             <img src="./assets/pochacco.webp" alt="帕恰狗" class="w-9 h-9 rounded-full bg-sky-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
           </div>
           <div class="min-w-0">
-            <div class="text-xs sm:text-sm font-black text-pink-800">今天小夥伴想陪你去哪 3 關拿雙倍？</div>
-            <div class="text-xs font-bold text-stone-500">點一下立即揭曉今日 3 關「星星＆經驗雙倍」推薦！</div>
+            <div class="text-xs sm:text-sm font-black text-pink-800">今天想跟小夥伴去哪 3 關？</div>
+            <div class="text-xs font-bold text-stone-500">每天精選 3 關，過關星星＆經驗通通 2 倍！</div>
           </div>
         </div>
-        <span class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap">✨ 揭曉</span>
+        <span class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap">${renderWatercolorTextHtml("✨ 揭曉", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
       `;
       promptBtn.addEventListener("click", () => triggerBoardPick(false));
       luckyBtnWrap.appendChild(promptBtn);
@@ -3124,13 +3146,16 @@ function renderMap() {
         const isLucky = isDailyDoubleAvailable(st.id);
         const mastery = getStageMasteryInfo(st.id);
         const stStyle = subjectStyle[st.subject] || subjectStyle["國語"];
+        const _pinSvg = `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0 inline-block -mt-0.5 text-[#C85A4D]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5s4.5-4.1 4.5-7.8A4.5 4.5 0 1 0 3.5 6.7c0 3.7 4.5 7.8 4.5 7.8Z" fill="#FDE4E0"/><circle cx="8" cy="6.6" r="1.5" fill="currentColor" stroke="none"/></svg>`;
+        const _subjIconTok = st.subject === "數學" ? "📐" : stStyle.icon;
+        const _subjIconHtml = renderStickerIconHtml(_subjIconTok, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
         const statusBadge = isLucky
-          ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black whitespace-nowrap">🔥 2x</span>`
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔥 2x", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>`
           : (cleared
-              ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black whitespace-nowrap">${mastery.stars >= 3 ? "👑 完美" : "★ 通關"}</span>`
-              : (!unlocked ? `<span class="px-1.5 py-0.5 rounded-full bg-stone-400 text-white text-[10px] font-black whitespace-nowrap">🔒 鎖定</span>` : `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black whitespace-nowrap">可挑戰</span>`));
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-black whitespace-nowrap shrink-0">${mastery.stars >= 3 ? renderWatercolorTextHtml("👑 完美", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : "★ 通關"}</span>`
+              : (!unlocked ? `<span class="px-2 py-0.5 rounded-full bg-stone-200 border border-stone-300 text-stone-600 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔒 鎖定", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap shrink-0">可挑戰</span>`));
         const card = document.createElement("button");
-        card.className = `sanrio-btn p-3 rounded-2xl border-2 text-left flex flex-col justify-between gap-1.5 shadow-sm ${!unlocked ? "bg-stone-100 border-stone-300 opacity-75" : (isLucky ? "bg-rose-50 border-rose-400 ring-2 ring-rose-200" : stStyle.card)}`;
+        card.className = `sanrio-btn p-2.5 sm:p-3 rounded-2xl border-2 text-left flex flex-col justify-between gap-1 shadow-sm ${!unlocked ? "bg-stone-100 border-stone-300 opacity-80" : (isLucky ? "bg-rose-50 border-rose-400 ring-2 ring-rose-200" : stStyle.card)}`;
         const _parts = String(st.name || "").split("・");
         const _loc = _parts.length >= 2 ? _parts[0] : "";
         const _sNum = Number(st.stageNum);
@@ -3138,17 +3163,16 @@ function renderMap() {
           : (_sNum === 8 ? "・🍉 暑假快來獸"
           : (_sNum === 7 ? "・⛄ 寒假擋路怪"
           : ((_sNum === 3 || _sNum === 6) ? "・⚔️ 小魔王" : "")));
+        const _roleHtml = _roleTag ? renderWatercolorTextHtml(_roleTag, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : "";
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-1 w-full">
-            <div class="flex items-center gap-1 min-w-0">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 ${stStyle.badge}">${stStyle.icon} ${st.id}</span>
-              ${_loc ? `<span class="text-[11px] font-bold text-stone-500 truncate">📍${_loc}</span>` : ""}
-            </div>
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 inline-flex items-center ${stStyle.badge}">${_subjIconHtml}${st.id}</span>
             ${statusBadge}
           </div>
-          <div class="map-big-title font-black text-stone-900 break-words">${st.short}</div>
-          <div class="map-big-meta font-bold text-stone-600 flex items-center justify-between gap-1">
-            <span class="truncate">${st.subject}${_roleTag}</span>
+          <div class="map-big-title font-black text-stone-900 break-words leading-snug mt-0.5">${st.short}</div>
+          ${_loc ? `<div class="flex items-center gap-1 text-[11px] font-bold text-[#8B4C42] leading-tight min-w-0">${_pinSvg}<span class="truncate">${_loc}</span></div>` : ""}
+          <div class="map-big-meta font-bold text-stone-600 flex items-center justify-between gap-1 pt-0.5">
+            <span class="truncate">${st.subject}${_roleHtml}</span>
             <span class="text-amber-500 tracking-tight shrink-0">${"⭐".repeat(Math.min(3, mastery.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mastery.stars || 0)))}</span>
           </div>
         `;
@@ -3220,17 +3244,19 @@ function renderMap() {
       const chipsHtml = leastSubjs.map(s => {
         const stStyle = subjectStyle[s] || subjectStyle["國語"];
         const sImg = subjIconImgMap[s] || "";
-        return `<button type="button" data-gentle-subj="${s}" class="gentle-subj-jump-btn sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-amber-950 text-[11px] font-black shadow-2xs whitespace-nowrap inline-flex items-center gap-1">${sImg ? `<img src="${sImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : stStyle.icon}<span>去${s}散步</span></button>`;
+        return `<button type="button" data-gentle-subj="${s}" class="gentle-subj-jump-btn sanrio-btn py-1.5 px-2.5 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1.5">${sImg ? `<img src="${sImg}" alt="" class="w-[18px] h-[18px] object-contain shrink-0" />` : stStyle.icon}<span>去${s}散步</span></button>`;
       }).join("");
-      gentleBar.className = "mt-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-amber-50/90 to-sky-50 border-2 border-emerald-200/90 flex flex-wrap items-center justify-between gap-2 shadow-2xs";
+      const _starWc = renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain align-[-2px]");
+      const _eggWc = renderStickerIconHtml("🥚", "w-4 h-4 inline-block object-contain align-[-2px]");
+      gentleBar.className = "mt-2.5 p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-amber-50/90 to-sky-50 border-2 border-emerald-200/90 flex flex-col gap-2 shadow-2xs";
       gentleBar.innerHTML = `
-        <div class="flex items-start gap-2 min-w-0 flex-1">
-          <img src="${buddyAvSrc}" alt="${buddyNameTxt}" class="w-7 h-7 rounded-full object-cover border-2 border-white shadow-2xs shrink-0 mt-0.5" />
-          <div class="text-[11.5px] sm:text-xs font-bold text-stone-700 leading-snug min-w-0 flex-1">
-            <span class="font-black text-emerald-800">${buddyNameTxt}：</span>這週比較少去 <strong class="text-amber-900">${leastSubjs.join("、")}</strong> 散步呢～隨時想去玩一關或小遊戲都可以，今天首次完成再送 <strong class="text-pink-700">+15 ⭐・+1 🥚</strong> 喔！
+        <div class="flex items-start gap-2.5 min-w-0">
+          <img src="${buddyAvSrc}" alt="${buddyNameTxt}" class="w-8 h-8 rounded-full object-cover border-2 border-white shadow-2xs shrink-0 mt-0.5" />
+          <div class="text-xs font-bold text-stone-700 leading-relaxed min-w-0 flex-1">
+            <span class="font-black text-emerald-800">${buddyNameTxt}：</span>這週還沒去 <strong class="text-amber-900">${leastSubjs.join("、")}</strong> 散步耶～玩一關或小遊戲，今天首次再送 <strong class="text-pink-700 whitespace-nowrap">+15 ${_starWc} ＋ 1 ${_eggWc}</strong>！
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">${chipsHtml}</div>
+        <div class="grid ${leastSubjs.length >= 2 ? "grid-cols-2" : "grid-cols-1"} gap-2">${chipsHtml}</div>
       `;
       gentleBar.querySelectorAll(".gentle-subj-jump-btn").forEach(btn => {
         btn.addEventListener("click", () => {
