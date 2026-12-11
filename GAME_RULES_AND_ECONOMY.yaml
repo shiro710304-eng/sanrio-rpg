@@ -1,0 +1,282 @@
+# GAME_RULES_AND_ECONOMY.yaml
+# 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
+# 經全 7 支核心 JS 檔（共 44,045 行）稽核並同步校驗至 v6.29.3 實碼之唯一規則與經濟事實來源（SSOT）。
+
+meta:
+  project: "布丁狗＆帕恰狗的知識大冒險"
+  version: "v6.29.6"
+  audited_at: "2026-12-11"
+  coverage:
+    game_data.js: "L1-L2267 (100%)"
+    game_core.js: "L1-L5777 (100%)"
+    game_cottage.js: "L1-L8437 (100%)"
+    game_party.js: "L1-L3561 (100%)"
+    game_study.js: "L1-L16735 (100%)"
+    game_systems.js: "L1-L6091 (100%)"
+    english_arcade.js: "L1-L1177 (100%)"
+  global_rate_modifiers:
+    review_mode_rate: "isReviewMode()（目前年級 < 主修年級）時 applyReviewStarRate(base) = Math.max(1, Math.round(base * 0.3))（game_systems.js:L916-L925）"
+    special_daily_quota: "applySpecialQuotaStars(raw)：每日滿星額度 3 次；超出後折算 Math.max(2, Math.round(raw * 0.2))（game_systems.js:L691-L704，已於 v6.19.0 統一改用本地日期 getTodayStr()）"
+    coop_daily_quota: "consumeCoopDailyReward(raw)：同機＋連線共用每日 5 場滿星額度；先套用 applyReviewStarRate，超出額度折算 Math.max(3, Math.round(reviewAdj * 0.2))（game_party.js:L6, L116-L131，已於 v6.19.0 統一改用本地日期 getTodayStr()）"
+
+economy_and_rewards:
+  # ── 1. 主線戰鬥、錯題與副本（game_core.js / game_systems.js） ──
+  - mode: "主線關卡（stage）"
+    trigger: "finishBattle 通關（擊殺或答對 >= Math.ceil(totalQ * 0.66)）"
+    stars: "普通 25（全對 +10）；BOSS 40（全對 +10）；第 9 關大魔王 48（全對 +12）；布丁狗國語/社會 +max(2, round(earned*0.10))；零失誤且 sharedHatSet +10；另有單科制霸 masterStars 與戰中 bonusStars"
+    exp: "normal 40(BOSS 60)+全對10；elite 65(BOSS 95)+全對15；hero 100(BOSS 150)+全對25；大魔王 190+全對35；bondExp 基礎 +1、速殺 +2、寵物/收藏 +1"
+    multipliers: "tierMult(1x/1.5x/2.5x)、luckyMult(每日雙倍 2x * 雙倍糖 2x)、速殺 EXP 1.10x、英語練功房熱身 EXP 1.15x、starPct/expPct、重溫模式 applyReviewStarRate"
+    daily_or_cap: "今日幸運雙倍每學年每日最多 3 關、免費重轉每日 1 次；連勝 >=5 額外 +1 孵蛋進度"
+    source: "game_core.js:L1705-L1840, L2025-L2118, L4804-L4916"
+
+  - mode: "戰鬥中即時獎勵（handleAnswer）"
+    trigger: "破罩、黃金幸運題、自信宣言、hard 題、大招、連擊或提示答對"
+    stars: "大魔王破罩 +25；黃金幸運題 +8 或 +1 孵蛋；自信宣言 +10 與 +1 默契（搭幸運題再 +1 默契）；hard 題 +5；大招且 ultLv>=5 +5；提示答對且 hintLv>=2 +1；3 連擊 purinAccSet +3；3 劍大招 +3；pochaccoAccSet 免耗提示答對 +3"
+    exp: "bondExp 答對 +1"
+    multipliers: "stage 星星受 applyReviewStarRate 折算"
+    daily_or_cap: "自信宣言每場 1 次（無限塔每 5 層 1 次）；提示加星每場上限 2 次；寵物應援每場 1 次"
+    source: "game_core.js:L1391-L1546, L4056-L4360"
+
+  - mode: "熟練度星等寶箱與 Boss 幸運布丁箱"
+    trigger: "單關累積答對達標／擊敗 BOSS 且當日額度 > 0（3 選 1）"
+    stars: "熟練度 2星 +80、3星 +200、4星殿堂(題庫>=50且答對>=50) +150；Boss 布丁箱三選一：+15⭐（套用 applyReviewStarRate）／+2 孵蛋／+5 友誼"
+    exp: "0"
+    multipliers: "Boss 布丁箱星星受 applyReviewStarRate 折算"
+    daily_or_cap: "熟練度每關各星等限領 1 次且最高星等永久鎖定；Boss 布丁箱每日上限 3 次（本地日期 getTodayStr() 切日）"
+    source: "game_core.js:L745-L760, L1281-L1287, L2126-L2148, L5076-L5120"
+
+  - mode: "錯題淨化道場（purify）"
+    trigger: "finishBattle 通關"
+    stars: "淨化題數 * 5 + 清倉獎勵 10（淨化 >=6 題或錯題清空且 >=3 題）；書架家具每題 +2；錯題克星特訓每級 +10%（滿級 +50%，Lv.3 起額外 +1 孵蛋）"
+    exp: "淨化題數 * 8"
+    multipliers: "大耳狗劍 +5% 星星；收藏／寵物／友誼百分比加成"
+    daily_or_cap: "每次最多抽 6 題（wrongBank.slice(0, 6)）；不掉落寶物"
+    source: "game_core.js:L1139, L1712-L1785, L4804-L4900; game_cottage.js:L937"
+
+  - mode: "專屬副本（dungeon）"
+    trigger: "完成練習結算（accPct >= 60% 算通關）"
+    stars: "首通 40／重複通關 10／未達標 5；首次零失誤滿分額外 +30；通關另結算戰中 bonusStars"
+    exp: "首通 60／重複通關 15／未達標 8"
+    multipliers: "無"
+    daily_or_cap: "無"
+    source: "game_core.js:L1661-L1685, L4732-L4753; game_systems.js:L271, L568-L581"
+
+  - mode: "角色升級、巔峰星階與友誼溢位（grantExp / getBondInfo）"
+    trigger: "EXP 達門檻或友誼滿 8000 點後累加"
+    stars: "升級賀禮 Math.min(180, 30 + lv * 2)；Lv.100 滿級後每滿 3500 paragonExp 贈 +150⭐、+3 孵蛋與隨機道具；友誼滿 8000 後每 200 點贈 +50⭐"
+    exp: "Lv.1-30: 60+(lv-1)*20；Lv.31-60: 660+(lv-30)*45；Lv.61-99: 2010+(lv-60)*80"
+    multipliers: "下午茶 Buff teaPartyBuff 下一場 EXP 1.1x（單次消耗）"
+    daily_or_cap: "MAX_LEVEL = 100"
+    source: "game_core.js:L528-L598, L601-L618"
+
+  # ── 2. 星光無限塔、每日／每週任務、扭蛋與特訓（game_cottage.js） ──
+  - mode: "星光無限塔（finishTowerBattle / ensureTowerWeekly）"
+    trigger: "完成爬塔結算（至少實際通過 1 層才扣週門票）"
+    stars: "baseRun = round(actualCleared * 6 * (1 + starMultPct/100)) + bossStars + bonusStars；10層倍數見好就收(>=5層) +20⭐；陣亡折算 0.8x；單場上限 TOWER_STAR_CAP = 500⭐（套用 applyReviewStarRate）；首次里程碑 5/10/20/30/50 層分贈 100/200/400/600/1000⭐；本週累計 10/25 層分贈 30⭐+1蛋／60⭐+2蛋；跨週未用門票每張折現 30⭐+20 EXP 寄至小信箱"
+    exp: "actualCleared * 10 + bossExp + bonusExp（每 5 層塔王另賞 +50 EXP）"
+    multipliers: "塔內正向祝福 starMultPct、applyReviewStarRate"
+    daily_or_cap: "每週有獎門票 TOWER_WEEKLY_TICKETS = 3（週一刷新，0 層失敗不扣票）；最高 50 層；滿 15 分鐘護眼可暫存"
+    source: "game_cottage.js:L6324-L6435, L6970-L7131"
+
+  - mode: "每日任務、活躍寶箱、印章與每週任務（openDailyModal）"
+    trigger: "完成任務領獎或累積活躍點數 50/75/100"
+    stars: "每日 4 任務分贈 30⭐ / 50⭐ / 40⭐(+2蛋) / 60⭐(+80 EXP)；寶箱：銅(50分)+40⭐、銀(75分)+60⭐+2蛋、金(100分)+80⭐+100 EXP；每週 3 任務分贈 200⭐ / 150⭐+5蛋 / 300⭐+隨機道具；乖寶寶印章里程碑額外 +100⭐／+250⭐"
+    exp: "每日任務 d4 +80 EXP；金寶箱 +100 EXP"
+    multipliers: "週末降低蓋章門檻（stampChestScore = 50，平日 75）"
+    daily_or_cap: "每日依本地日期 getTodayStr() 重置；每週依 getWeekKey() 重置"
+    source: "game_cottage.js:L1515-L1860, L2150-L2285"
+
+  - mode: "星光扭蛋、插畫扭蛋與小信箱（openStarHubModal / Mailbox）"
+    trigger: "抽扭蛋／領取插畫相簿里程碑／開信箱禮盒"
+    stars: "寶物單抽 300⭐（重複退 +40⭐ 並 50% 補物）；知識 7 折抽 200⭐（答對 1 題觸發，稀有率提至 40%，重複 +40⭐ +5 友誼）；必中新寶 1,800⭐；插畫單抽 500⭐（重複退 +150⭐ +5 友誼）、必中新插畫 2,500⭐；插畫里程碑 4張 +500⭐、8張 +1,500⭐；好友餅乾信 +5⭐；家長禮盒 45% +2蛋 / 35% +70⭐ / 20% +5友誼"
+    exp: "0"
+    multipliers: "付費榮譽造型 4 套全齊時每日知識 7 折抽上限由 3 提升至 4 次"
+    daily_or_cap: "好友送禮每日 3 封、領餅乾每日 3 份；信箱上限 20 封（14 天過期，最多置頂 10 封）"
+    source: "game_cottage.js:L773-L790, L847-L862, L1041-L1200, L1322-L1400, L5406-L5655"
+
+  # ── 3. 小屋寵物、房間互動與榮譽訂製（game_systems.js） ──
+  - mode: "寵物散步叼寶、孵蛋溢出、房間互動與留言板"
+    trigger: "小屋領散步禮／滿級蛋溢出／留言板全讚／伴手禮心願／下午茶／流星許願"
+    stars: "散步叼寶 round((base(35/50/80) + walkBonus) * walkMult)，當日道具滿 3/3 改補 +25⭐；滿級 Lv.5 寵物蛋溢出 +800⭐ + 1 隨機道具；留言板全讚 +3⭐；伴手禮心願 +3⭐；2 號甜點吧下午茶花費 200⭐（折扣 150⭐，換下一場 EXP +10% 與友誼 +5/+7）；3 號觀星台許願花費 300⭐（折扣 200⭐，3 籤等機率抽糖果/盾/友誼+12）"
+    exp: "0"
+    multipliers: "毛絨三寶/汪鼠 walkBonus +20；點心尋寶隊 walkStarMult 1.3x"
+    daily_or_cap: "散步道具每日上限 3 次；留言板全讚每日 1 次；流星許願每日 1 次（本地日期 getTodayStr() 切日）；下午茶 Buff 最多疊 1 層"
+    source: "game_systems.js:L3760-L3854, L4083-L4091, L4564-L4573, L4938-L4952, L5446-L5564"
+
+  - mode: "特訓室、家具／頭像工坊與 12 階榮譽訂製花費（Stars Sinks）"
+    trigger: "主動花費星星升級或解鎖"
+    stars: "學習特訓 5 級費用 [150, 350, 700, 1200, 1800]（達門檻可免費升級）；戰鬥特訓 [500, 1000, 2000, 3500, 5000]（升段考 8 折）；寵物點心 400⭐/次（3 次升 1 級）、改名 100⭐、提早開第 3 寵物位 3,000⭐；家具工坊 2,500⭐；自訂稱號 1,000⭐（改字 100⭐）；寶物槽擴充 2/3/4 格為 1200/3500/7500⭐；12 階榮譽訂製共 7 階付費（800～2,500⭐，5 階免費）"
+    exp: "0"
+    multipliers: "無"
+    daily_or_cap: "特訓上限 Lv.5；寵物上限 Lv.5；榮譽最高門檻 135 有效主線星"
+    source: "game_cottage.js:L924-L967; game_core.js:L870; game_systems.js:L598-L611, L3747-L3765, L5072-L5433"
+
+  # ── 4. 特別挑戰小遊戲、英文道場、遊樂場與自主挑戰（game_study.js / game_systems.js / english_arcade.js） ──
+  - mode: "特別挑戰小遊戲群（是非快打 / 心算鍵盤 / 自然發音與拼字 / 大富翁 / 連連看）"
+    trigger: "小遊戲結算"
+    stars: "是非快打 min(75, score*3)（防亂按 acc<0.6 折半）；心算鍵盤 min(90, score*4)（acc<0.5 折半）；自然發音閃卡首次 +10⭐；拼字/聽力 correct*(5或4) + 全對10（大耳狗全對再 +5⭐）；大富翁 途經星星 + 完賽20⭐；連連看 25 + 全對10⭐"
+    exp: "是非 min(120, score*4)；心算 min(140, score*6)；拼字 correct*(8或6)；大富翁 途經+30；連連看 40；皆另加友誼 +3（大富翁 +2）與孵蛋進度"
+    multipliers: "是非／心算／拼字／連連看皆依序套用 applyReviewStarRate → applySpecialQuotaStars"
+    daily_or_cap: "受每日 3 次特別模式滿星額度折算；發音閃卡獎勵每日限領 1 次"
+    source: "game_study.js:L6234-L6252, L6644-L6665, L7231-L7295, L7751-L7765, L7921-L7935"
+
+  - mode: "英語練功房暖身、記憶小鬧鐘與星光自選挑戰"
+    trigger: "完成暖身 3 題／完成記憶小鬧鐘／完成星光自選挑戰（非重練）"
+    stars: "英語練功房暖身 +15⭐ +2 友誼 +1 孵蛋（並附帶下一場本關 EXP +15%）；記憶小鬧鐘 +20⭐；星光自選挑戰 +30⭐"
+    exp: "記憶小鬧鐘 +25 EXP；星光自選挑戰 +40 EXP"
+    multipliers: "無"
+    daily_or_cap: "練功房暖身每日上限 2 次；記憶小鬧鐘與星光自選挑戰各每日首通限領 1 次（本地日期）"
+    source: "game_study.js:L5838-L5850, L8791-L8798, L9239-L9246"
+
+  - mode: "英文單字道場與英語遊樂場 5 模式（game_systems.js / english_arcade.js）"
+    trigger: "單字道場 4 階通關（flash 或正確率 >= 60%）／英語遊樂場 5 模式結算"
+    stars: "道場 flash 12⭐ / 其餘 25⭐（套用 applySpecialQuotaStars），小老師帶讀 +15⭐，翻牌配對 +25⭐；遊樂場依 baseStars*(0.4+0.6*acc)（火車24/偵探26/聽寫24*階/輸送帶24/音波22，最低5⭐），每日首勝額外 +15⭐；單字本 4 徽章全亮首次大師獎 +60⭐"
+    exp: "道場 15/35 EXP（帶讀 20、翻牌 35）；遊樂場依 baseExp*(0.4+0.6*acc)（28～35，最低 8 EXP）；大師獎 +80 EXP"
+    multipliers: "道場 4 階受 applySpecialQuotaStars 折算；遊樂場直接發放"
+    daily_or_cap: "每本單字本大師獎限領 1 次；遊樂場每日首勝獎 1 次（本地日期）；短期單字本 7 天自動歸檔"
+    source: "game_systems.js:L2880-L2941, L3131-L3136; english_arcade.js:L42-L88, L379, L529, L658, L955, L1061"
+
+  - mode: "六冊主題圖鑑與專屬舒壓小遊戲（Vol.1 美食 ～ Vol.6 台灣地標）"
+    trigger: "瀏覽圖鑑、打卡集章與遊玩 12 款主題小遊戲"
+    stars: "0（純舒壓探索、護照蓋章與稱號里程碑收集，無星星通貨膨脹）"
+    exp: "0"
+    multipliers: "無"
+    daily_or_cap: "無次數限制"
+    source: "game_study.js:L3654-L4380, L9919-L15116"
+
+  # ── 5. 雙人派對與連線對戰（game_party.js） ──
+  - mode: "同機雙人（5 玩法）與連線對戰（8 玩法）"
+    trigger: "finishCoopGame / finishOnlineMatch"
+    stars: "有效遊玩：consumeCoopDailyReward(baseStars + winBonus)，baseStars 為 40(奪地/魔王)、35(三戰二勝拔河/連線拼字)、30(其餘)，勝場 +10（三戰二勝拔河 +15）；未有效答題安慰獎 5⭐"
+    exp: "有效遊玩 40～60 EXP + 孵蛋 +2 + 友誼 +5/+6；安慰獎 10 EXP + 友誼 +1"
+    multipliers: "consumeCoopDailyReward（先重溫折算再每日 5 場額度折算）"
+    daily_or_cap: "同機＋連線共用每日 5 場滿星額度；單場累計 totalCorrect 上限 +15；連線房效期 2 小時"
+    source: "game_party.js:L6, L116-L131, L1631-L1679, L3431-L3452"
+
+combat_and_progression_formulas:
+  - name: "我方傷害、大招門檻與隊長倍率"
+    rule: "rawDmg = (大招: 45 + ultLv*12 + cb.ultBonus + bond.ultBonus / 一般: 20 + (combo>=3?5:0)) + tb.atkBonus + cb.atkBonus + atkLv*3 + getLevelAtkBonus() + pet.atkBonus；captainDmgMult：強項科目大耳狗 1.20x、布丁狗/帕恰狗 1.15x，無限塔/淨化大耳狗 1.10x；dmg = round(rawDmg * captainDmgMult * subjectDmgMult * (1 + pet.dmgPct/100))；大招門檻 max(3, (tb.ultThreshold||5) - (cinnamon?1:0))"
+    source: "game_core.js:L1374-L1412, L3770-L3772, L4043-L4089"
+  - name: "怪物血量、大魔王護罩與反擊保底"
+    rule: "stage HP：normal 180 / elite 320 / hero 480 / 第9關大魔王 720；無限塔：一般層 20、BOSS 層(5倍數) 120/200/320(50層)；大魔王 HP<=50% 鎖血開 2 連擊護罩（答錯重置為 2）；反擊扣血：normal 扣1(不死留1)、elite 扣1、hero 扣2、無限塔>=26層扣2、大魔王隨機扣 2(25%)/3(50%)/4(25%) 且原生命>=2 時保底留 1"
+    source: "game_core.js:L1091, L1392-L1410, L4370-L4406; game_cottage.js:L6351-L6355"
+  - name: "我方生命、護盾與補盾硬上限"
+    rule: "baseHp：無限塔 4、其餘 3；初始總生命 = baseHp + cb.startShieldBonus + (帕恰狗帶數學/自然 +1)；硬上限 baseHp + 3；補盾次數上限 min(2 + (shieldSet?1:0), tb.healUses + cb.healBonus)"
+    source: "game_core.js:L1094-L1095, L1289-L1295, L3761-L3768"
+  - name: "關卡抽題、過關門檻與 1-4 星熟練度"
+    rule: "一般關 6 題（數學含 2 動態題）、大魔王 8 題（70%本關+30%第1-8關代表，數學含 3 動態題）；過關門檻 ceil(totalQ * 0.66)（6題與8題皆最多錯 2 題）；2星 max(4, min(G1-2:12/G3+:15, ceil(total*0.5)))；3星 max(6, min(G1-2:18/G3-4:24/G5-6:30, ceil(total*0.85)))；4星需題庫>=50 且答對>=50"
+    source: "game_core.js:L736-L756, L2130-L2141, L3200-L3284, L4780-L4788; game_systems.js:L1821-L1827"
+  - name: "寶物掉落、雙保底與背包道具上限"
+    rule: "掉寶率 normal 30% / elite 38% / hero 48% / 大魔王 60% + 加成；連 3 場未掉必掉；重複 3 次且有未擁有池必掉新寶；各科首通大魔王 100% 掉未擁有稀有/傳說；重複寶物轉 傳說+120 / 稀有+70 / 一般+40⭐；道具上限 盾10 / 糖10 / 跳題卡5，滿袋轉 +50⭐；答對催化孵蛋總機率上限 85%"
+    source: "game_core.js:L502-L515, L3048-L3115, L4142-L4187"
+  - name: "記憶小鬧鐘 SRS 複習間隔"
+    rule: "SRS_STANDARD_INTERVALS = {1: 1天, 2: 3天, 3: 7天}，答對升級延後到期日，答錯重置縮短間隔"
+    source: "game_study.js:L8281, L8407-L8433"
+  - name: "小屋寵物被動與連攜（上限 Lv.5）"
+    rule: "頭巾狗 EXP+lv*2%、薄荷倉鼠 星+lv*2%、龍貓 傷+lv*1%且蛋+lv*5%、莓果貓 掉寶+lv*0.01、雲朵鴨 默契+lv*1、星光獨角獸 攻+lv*1、粉紅姐姐倉倉(B-1隱藏訪客) EXP+lv*1%且掉寶+lv*0.8%(Lv.5主線/淨化免費提示+1)；散步預設 3 場，毛絨三寶派對／汪鼠／倉鼠姊妹花／毛球茶會降為 2 場；4 組均衡 3 寵連攜（毛絨三寶派對、汪汪與倉鼠姊妹、萌寵星光茶會、幻夢星夜騎士團）＋星光守護團全科傷 +5%；Lv>=3 可隨機助陣"
+    source: "game_systems.js:L3767-L3825"
+  - name: "雙人派對關鍵數值（拔河／協力魔王／奪地／炸彈）"
+    rule: "拔河連擊>=2 拉2格，答錯階梯冰凍 1.5/3/5/7 秒；協力魔王同機 1800 HP / 連線 2000 HP，每 4 連擊 450 傷（一般 200），半血開護盾需雙方各對 1 題破盾(+350傷)；炸彈初始 12 秒，每傳 3 次減 1 秒（最低 8 秒），答錯扣 2 秒（留 1 秒）"
+    source: "game_party.js:L700-L716, L1254-L1628, L2624-L3130"
+
+unlock_and_milestone_rules:
+  - target: "關卡篇章解鎖（第一篇 / 第二篇 / 假期挑戰）"
+    condition: "第一篇(1-3關) 預設解鎖；第二篇(4-6關) 需 1-3 關全通；第 7 關需 1-3 關全通；第 8-9 關需 4-6 關全通"
+    source: "game_core.js:L758-L775, L2150-L2165"
+  - target: "隱藏夥伴：大耳狗（cinnamonUnlocked）"
+    condition: "達成任一：擊敗任一科第 9 關大魔王／本年級累計通關 >= 20 關／星光無限塔突破第 25 層"
+    source: "game_core.js:L615-L629, L1958-L2002"
+  - target: "星光無限塔電梯樓層與塔頂詞條"
+    condition: "電梯起點 [1, 11, 21, 31, 41] 需歷史最高層 >= (f - 1)；塔頂限定稱號詞條需首次征服第 50 層"
+    source: "game_cottage.js:L6330, L6499; game_systems.js:L5089-L5118"
+  - target: "小屋第 3 寵物位與學年畢業徽章"
+    condition: "第 3 寵物位：解鎖 room2 免費開通或花 3,000⭐ 提早解鎖；學年畢業徽章：該學年通關 >= 45 關"
+    source: "game_systems.js:L941-L944, L3762-L3765"
+  - target: "寶物槽位、單科里程碑與稱號里程碑"
+    condition: "寶物滿 25 件免費開第 2 格；單科寶物 5/10/15/20 件分贈 EXP+5% / 攻+4 / 掉寶+5% / 全對+15星&+2默契；稱號 8/12/16/20 詞條分贈 EXP+2% / 星+2% / 大招+5 / 滿額再+4%EXP&+3%星"
+    source: "game_core.js:L870-L940, L2871-L2976; game_systems.js:L5057-L5065"
+
+probabilities_and_resets:
+  - name: "主要機率表"
+    rule: "戰鬥隨機道具：盾 55% / 糖 30% / 跳題卡 15%；幸運題：星 55% / 蛋 45%；星光蛋（無未擁有保底觸發時）：SSR 18% / SR 47% / R 35%（有未擁有時 75% 直出未擁有）；插畫單抽：SSR 12% / SR 33% / R 55%；寶物單抽稀有率 25%（知識 7 折抽提升至 40%）"
+    source: "game_core.js:L517-L526, L3320; game_cottage.js:L1056-L1060, L1154, L1388; game_systems.js:L3728-L3745"
+  - name: "每日／每週重置時區對照"
+    rule: "本地日期 getTodayStr()：每日任務、印章、幸運雙倍關、知識7折抽、留言板按讚/AI快取、英語遊樂場首勝、練功房暖身、記憶小鬧鐘、星光自選挑戰；每週週一 getWeekKey()：每週任務、無限塔門票；v6.19.0 起全站所有每日重置（含 Boss 幸運箱、特別模式 3 次額度、雙人 5 次額度、觀星台流星許願）皆已統一採用本地日期 getTodayStr()（附 fallback）"
+    source: "game_cottage.js:L1515-L1528; game_core.js:L1282; game_systems.js:L691, L5538; game_party.js:L116"
+
+resolved_in_v6_18_5:
+  - severity: "HIGH"
+    file: "game_study.js:L7280, L7288"
+    issue: "拼字遊戲結算以 const 宣告 starsWon，當大耳狗為隊長且全對觸發 cinnSpellBonus 時執行 starsWon += cinnSpellBonus，會直接拋出 TypeError: Assignment to constant variable 導致結算中斷"
+  - severity: "HIGH"
+    file: "game_systems.js:L4751, L4775"
+    issue: "openChalkboardModal 定義 const today = getTodayStr()，但 L4775 誤用未定義變數 todayStr 比對 state.cottageMoodNote.date，有心情貼紙資料時會拋出 ReferenceError"
+  - severity: "MEDIUM"
+    file: "game_core.js:L1282; game_systems.js:L691, L4564, L5538; game_party.js:L116"
+    issue: "4 處每日重置使用 UTC 日期 new Date().toISOString().slice(0, 10)（Boss 幸運箱、特別模式 3 次額度、雙人 5 次額度、流星許願），與全站本地日期 getTodayStr() 不一致，台灣凌晨 00:00～08:00 跨日重置異常"
+  - severity: "MEDIUM"
+    file: "game_systems.js:L4914, L5032-L5038"
+    issue: "留言板按鈕 btn-chalk-go-chal 在無錯題時顯示「打今日雙倍關」，點擊卻只判斷 if (wrongCnt > 0)，導致僅關閉彈窗無後續動作"
+  - severity: "MEDIUM"
+    file: "game_party.js:L2394, L2845-L2857, L2520, L3346, L3406"
+    issue: "連線拔河 freezeTimer 以 setInterval 建立但 startOnlineMatch 用 clearTimeout 清理且 onlineRoom 為 null 時未 clearInterval；連線拼字 PK 逾時／略過寫入 spellWrongWords，結算回顧卻讀取 onlineRoom.wrongList"
+  - severity: "MEDIUM"
+    file: "game_core.js:L4981-L4983, L5002, L5010"
+    issue: "finishBattle 重複寶物 extraEgg 區塊缺少閉合 </div>；同處勝利英雄頭像直接取 HEROES[state.hero].img，未套用 cinnamonUnlocked 守衛的 leadKeyW"
+  - severity: "LOW"
+    file: "game_systems.js:L514, L2507, L2710, L3082, L5527, L5531, L5778, L5785"
+    issue: "發布副本／單字本儲存按鈕未防連擊重入；單字輪播電台未於 onClose 掛載 stopVocabRadio()；下午茶有折扣實際友誼 +7 但氣泡寫死 +5；window online 同步監聽重複註冊兩次"
+  - severity: "LOW"
+    file: "english_arcade.js:L686; game_party.js:L1675, L1686, L3449, L3471"
+    issue: "english_arcade.js L686 的 setTimeout(..., 1100) 未存入 _eaConveyorTimer；雙人同機／連線安慰獎實際發放 10 EXP / +1 默契，但結算畫面文案仍顯示原 baseExp / +5 默契"
+
+achievements_economy_v6_22_2:
+  total_achievements: 132
+  total_one_time_stars: 46900
+  base_120_stars: 44950 # 銅29(3,050)、銀41(9,500)、金32(14,500)、鑽18(17,900)
+  added_12_exploration_stars: 1950 # 採半價象徵星制（銅50/銀100-150/金250/鑽400），零經濟膨脹
+  categories_count:
+    冒險通關: "24 項 (10,900⭐)"
+    收集養成: "25 項 (10,650⭐，含 a132 星光友誼 Lv.10 滿級 150⭐)"
+    戰鬥技巧: "22 項 (8,600⭐)"
+    寵物小屋: "25 項 (5,900⭐，含 a127-a128 拍立得展示櫃 200⭐、a129-a131 下午茶館 18 篇 400⭐)"
+    習慣複習: "16 項 (5,400⭐)"
+    挑戰模式: "14 項 (4,250⭐)"
+    圖書館探索: "6 項 (1,200⭐，a121-a126 跨 6 冊 192 條目里程碑)"
+  major_one_time_star_sinks_reference:
+    total_sink_estimate: "125,000+⭐（成就總星僅佔約 37%，不會加速中後期星星溢出）"
+    shop_items_27: "34,700⭐"
+    treasure_slots_2_to_4: "9,500⭐ (1,200 / 2,800 / 5,500)"
+    combat_trainings_3: "30,900⭐ ([500, 1000, 2000, 2800, 4000] × 3)"
+    mini_pets_6_eggs_and_lv5: "~37,000-43,000⭐"
+    rooms_themes_18_teas: "15,000+⭐"
+  pokedex_minigames_policy_v6_23_0:
+    star_reward: "0⭐（純探索成就感＋每日圖鑑讚美，不綁刷星、不設懲罰與倒數）"
+    vol3_upgraded_modes: ["陽光溫室小花坊", "手作花草木禮盒", "押花標本配對室（當場即時回信，不寫入信箱與存檔）"]
+    cloud_sync_guard_v6_21_2: "buildCloudSaveJson() 強制壓縮於 48,000 字以內（Google Sheets 單格 50K 上限），展示櫃拍立得僅存 <250B 場景配方"
+
+updates_v6_24_to_v6_29_2:
+  cloud_sync_lz1_v6_24_2:
+    format: "純 ASCII LZ1: Base64 無損壓縮（100% 向下相容舊明文 JSON，零 GAS 修改）＋ 5 階壓縮守在 48,000 字以內，節省 70%-80% 儲存格空間"
+  hidden_visitor_pet_b1_v6_29_2:
+    pet_id: "pet_pink_hamster（粉紅姐姐倉倉）"
+    egg_pool_policy: "不進入 6 寵扭蛋池（rollPetFromEgg 嚴格過濾 !p.special），a91 六萌寵全圖鑑維持基礎 6 隻，零稀釋其他玩家抽蛋機率"
+    unlock_and_level_sync: "薄荷倉鼠（pet_mint_hamster）達 Lv.2 時，進小屋觸發 lockClose:true 拜訪彈窗免費加入；等級由 syncPinkHamsterSister() 永遠與薄荷倉鼠同步（免額外吃點心）"
+    passive_and_lv5_bonus: "每級 EXP +1%、掉寶率 +0.8%；Lv.5 時主線關卡（startStage）與重溫道場（startPurifyMode）每場免費提示 +1（hintLeft）"
+    balanced_3pet_synergies:
+      - "毛絨三寶派對（汪＋綠倉＋粉倉）：散步縮短為 2 場＋散步星 +20"
+      - "汪汪與倉鼠姊妹（汪＋綠倉＋龍貓）：EXP +5%＋掉寶 +3%"
+      - "萌寵星光茶會（綠倉＋莓果貓＋雲朵鴨）：星星 +5%＋默契 +2"
+      - "幻夢星夜騎士團（龍貓＋莓果貓＋獨角獸）：全科傷害 +5%＋攻擊 +3"
+    free_commemorative_wall_arts: "SPECIAL_PET_WALL_ARTS（3 幅免費小屋紀念掛畫，分別由擁有大不點／倉倉妹／粉紅倉倉解鎖）"
+  watercolor_sticker_engine_v6_29_2:
+    assets_added_v6_29_0_to_v6_29_2: "共 77 張透明 Retina WebP（v6.29.0 49 張＋v6.29.2 28 張）"
+    global_helpers: "WATERCOLOR_ICON_MAP、renderStickerIconHtml()、renderWatercolorTextHtml()、resolveModalTitleIcon()（game_core.js）＋ showModal() 自動水彩標題（game_cottage.js）"
+  v6_29_3_visual_polish:
+    assets_added: "9 張通用與連線玩法水彩 WebP（icon_ui_* / icon_mode_*）＋ 16:9 勝利慶祝舞台橫幅（victory_stage_bg.webp）"
+    ui_updates: "戰鬥勝利結算繪本舞台＋標準字級放大、連線大廳 8 玩法全水彩＋字級放大、首頁/孵蛋/敲門/下午茶色調統一為暖奶油粉彩；經濟與戰鬥數值零變動"
+
+  cottage_dialogue_expansion_v6_29_4:
+    added_content: "新增 66 組多句小劇場（模組 A 六冊已點亮 21 組、模組 B 六冊願望 12 組、模組 C 姊妹 4 組＋4 組 3 寵連攜 8 組、模組 D 美食英文 12 組、模組 E 童趣 9 組）＋12 句單人點擊台詞（粉紅姐姐 6 句、戴帽小汪 6 句）"
+    bucket_weights: "保留前置情緒／凱旋／發呆／出門護欄後，主抽池採 4 桶權重：圖鑑連動 28%（已點亮 60% / 願望 40%）、連攜彩蛋 16%、寵物與美食英文 22%、三狗舒壓日常 34%（空桶自動順延），全桶共用最近 25 組 ID 去重"
+    pokedex_lazy_sync: "ensureCottagePokedexLoaded() 進入小屋時僅對有紀錄之冊別背景預載，零額外資源浪費；單人點擊新增 _lastPetClickLineById 防連續重複"

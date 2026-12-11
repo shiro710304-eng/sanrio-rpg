@@ -10,7 +10,7 @@ const ONLINE_MODE_LIST = [
   { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽", desc: "大布丁即時互拉！" },
   { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非快打 60秒PK", desc: "比分拉鋸＋FEVER" },
   { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "數學心算 60秒PK", desc: "大鍵盤＋5連擊加分" },
-  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打超級魔王", desc: "2,000HP＋爽感爆擊破盾" },
+  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打超級魔王", desc: "2,000 體力＋爽感重擊破盾" },
   { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈", desc: "傳炸彈＋隊友加油+1秒" },
   { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "知識配對競速賽", desc: "3盤連連看比誰先清空" },
   { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力拼字PK", desc: "8題搶分＋Phonics不卡關" }
@@ -20,7 +20,7 @@ const ONLINE_MODE_TIPS = {
   tug:        "💡 玩法：快答題把中間巨無霸布丁狗拉向自己！2連擊可 2 倍大力拉，答錯會階梯冰凍 1.5～7 秒（連錯越凍越久，答對歸零）喔～",
   tf_pk:      "💡 玩法：60秒內快速判斷答案對不對！每 5 連擊觸發 FEVER 時間 +3 秒，看誰答對最多題！",
   math_pk:    "💡 玩法：60秒心算大對決！用數字鍵盤算出答案，每 5 連擊額外送 +1 神算獎勵分！",
-  boss:       "💡 玩法：兩人合作打倒 2,000 HP 彩虹水晶龍！普攻 -200、4連擊合體爆擊 -450，半血護盾聯手破盾再炸 -350 HP！",
+  boss:       "💡 玩法：兩人合作打倒 2,000 體力彩虹水晶龍！普攻 -200、4連對合體大絕招 -450，半血護盾聯手破盾再炸 -350 體力！",
   bomb:       "💡 玩法：炸彈傳到你手上時快答對傳給對方！等待的人可以點「📣 加油」幫隊友引信 +1 秒喔！",
   match_race: "💡 玩法：總共 3 盤（15 組）精簡配對卡！先點左邊再點右邊消除，看誰最快全部清空奪冠！",
   spell_pk:   "💡 玩法：共 8 題英文聽音與拼字！5 秒內答對得 2 分、一般 1 分；不會可按「💡 自然發音提示」或「⏭️ 略過」絕不卡關！"
@@ -334,7 +334,7 @@ function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p
     <div class="relative rounded-2xl border-2 ${shieldActive ? 'border-sky-400 bg-gradient-to-br from-sky-100 via-indigo-50 to-purple-100' : 'border-purple-300 bg-gradient-to-br from-purple-100 via-pink-50 to-amber-50'} ${compact ? 'p-2' : 'p-3'} overflow-hidden shadow-inner ${isBig ? 'boss-ult-shake' : ''}">
       <div class="flex items-center justify-between gap-2 text-xs font-black ${compact ? 'mb-1' : 'mb-1.5'}">
         <span class="text-purple-900">🐉 彩虹水晶龍</span>
-        <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-sky-500 text-white animate-pulse' : 'bg-rose-500 text-white'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} HP</span>
+        <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-sky-500 text-white animate-pulse' : 'bg-rose-500 text-white'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} 體力</span>
       </div>
       <div class="${compact ? 'h-3 mb-1' : 'h-3.5 mb-2'} rounded-full bg-white/90 border border-purple-300 overflow-hidden shadow-inner">
         <div class="h-full transition-all duration-300 ${shieldActive ? 'bg-gradient-to-r from-sky-400 to-indigo-500' : (pct <= 30 ? 'bg-gradient-to-r from-rose-500 to-orange-400' : 'bg-gradient-to-r from-purple-500 via-pink-500 to-rose-400')}" style="width:${pct}%"></div>
@@ -350,13 +350,13 @@ function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p
       </div>
       ${shieldActive ? `
         <div class="mt-1 p-2 rounded-xl bg-white/90 border border-sky-300 text-center text-[11px] font-black text-sky-900 space-y-0.5">
-          <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾爆擊 -350 HP！）</div>
+          <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾重擊 -350 體力！）</div>
           <div>${escapeHtmlSafe(p1Label)}：${p1Hit ? '✅ 已破盾' : '⚔️ 待擊破'} ｜ ${escapeHtmlSafe(p2Label)}：${p2Hit ? '✅ 已破盾' : '⚔️ 待擊破'}</div>
         </div>
       ` : `
         <div class="flex items-center justify-between text-[11px] font-black text-purple-800 pt-0.5">
           <span class="flex items-center gap-1">🌟 合體大招充能：${orbs}</span>
-          <span class="text-rose-600">滿4擊爆擊 -450！</span>
+          <span class="text-rose-600">滿4對重擊 -450！</span>
         </div>
       `}
     </div>`;
@@ -406,11 +406,11 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
 
   const tabHeader = `
     <div class="grid grid-cols-2 gap-2 pb-2 border-b border-teal-100">
-      <button id="tab-coop-local" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'local' ? 'bg-teal-100 text-teal-900 border-teal-300 shadow-2xs' : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-50'}">📱 同機雙人（5玩法）</button>
-      <button id="tab-coop-online" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap ${activeTab === 'online' ? 'bg-indigo-100 text-indigo-900 border-indigo-300 shadow-2xs' : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'}">🌐 連線對戰（8玩法）</button>
+      <button id="tab-coop-local" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${activeTab === 'local' ? 'bg-teal-100 text-teal-900 border-teal-300 shadow-2xs' : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-50'}"><img src="./assets/images/icons/icon_mode_local_2p.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>同機雙人（5玩法）</span></button>
+      <button id="tab-coop-online" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${activeTab === 'online' ? 'bg-indigo-100 text-indigo-900 border-indigo-300 shadow-2xs' : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'}"><img src="./assets/images/icons/icon_mode_online.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>連線對戰（8玩法）</span></button>
     </div>
-    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-900">
-      <span class="truncate">🎁 今日雙人滿星額度（同機＋連線共用）</span>
+    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">
+      <span class="truncate inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mono_gift.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="truncate">今日雙人滿星次數（同機＋連線共用）</span></span>
       <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full ${quotaLeft > 0 ? 'bg-amber-100 border border-amber-300 text-amber-950' : 'bg-stone-200 text-stone-600'}">剩 ${quotaLeft} / ${COOP_DAILY_REWARD_CAP} 場</span>
     </div>`;
 
@@ -418,76 +418,112 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
     showModal("🎮 雙人派對＆親子共玩中心", `
       <div class="space-y-3">
         ${tabHeader}
-        <div class="p-3 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5 text-xs">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-black text-teal-900 mr-1">📚 出題科目：</span>
-            ${subjs.map(s => `<button data-cp-subj="${s}" class="cp-subj-btn px-2.5 py-1 rounded-full border font-black text-[11px] ${prefs.subject === s ? 'bg-teal-100 text-teal-900 border-teal-300 shadow-2xs' : 'bg-white text-teal-800 border-teal-200'}">${s}</button>`).join("")}
+        <div class="p-3 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+          <div class="space-y-1.5">
+            <div class="text-xs font-black text-teal-900 inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mode_book.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>出題科目</span></div>
+            <div class="grid grid-cols-6 gap-1">
+              ${subjs.map(s => `<button data-cp-subj="${s}" class="cp-subj-btn py-1.5 px-0.5 rounded-full border font-black text-xs text-center whitespace-nowrap ${prefs.subject === s ? 'bg-teal-100 text-teal-900 border-teal-400 shadow-2xs' : 'bg-white text-teal-800 border-teal-200'}">${s}</button>`).join("")}
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-1 bg-white rounded-xl border border-amber-200 px-2 py-1.5 min-w-0">
+            <label class="flex items-center gap-1.5 bg-white rounded-xl border border-amber-200 px-2.5 py-2 min-w-0">
               ${state.cinnamonUnlocked
-                ? `<button type="button" id="cp-p1-hero-btn" title="切換 P1 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-black text-amber-800 text-[11px]">${(prefs.p1Hero === "cinnamon" ? "☁️" : (prefs.p1Hero === "pochacco" ? "🐾" : "🍮"))}P1</button>`
-                : `<span class="shrink-0 font-black text-amber-700">🍮P1</span>`
+                ? `<button type="button" id="cp-p1-hero-btn" title="切換 P1 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-black text-amber-800 text-xs">${(prefs.p1Hero === "cinnamon" ? "☁️" : (prefs.p1Hero === "pochacco" ? "🐾" : "🍮"))}P1</button>`
+                : `<span class="shrink-0 font-black text-amber-700 text-[13px]">🍮P1</span>`
               }
-              <input id="cp-p1-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p1Name)}" class="w-full min-w-0 text-xs font-bold text-stone-800 outline-none bg-transparent" />
+              <input id="cp-p1-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p1Name)}" class="w-full min-w-0 text-[13px] font-bold text-stone-800 outline-none bg-transparent" />
             </label>
-            <label class="flex items-center gap-1 bg-white rounded-xl border border-sky-200 px-2 py-1.5 min-w-0">
+            <label class="flex items-center gap-1.5 bg-white rounded-xl border border-sky-200 px-2.5 py-2 min-w-0">
               ${state.cinnamonUnlocked
-                ? `<button type="button" id="cp-p2-hero-btn" title="切換 P2 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-black text-sky-800 text-[11px]">${(prefs.p2Hero === "cinnamon" ? "☁️" : (prefs.p2Hero === "purin" ? "🍮" : "🐾"))}P2</button>`
-                : `<span class="shrink-0 font-black text-sky-700">🐾P2</span>`
+                ? `<button type="button" id="cp-p2-hero-btn" title="切換 P2 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-black text-sky-800 text-xs">${(prefs.p2Hero === "cinnamon" ? "☁️" : (prefs.p2Hero === "purin" ? "🍮" : "🐾"))}P2</button>`
+                : `<span class="shrink-0 font-black text-sky-700 text-[13px]">🐾P2</span>`
               }
-              <input id="cp-p2-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p2Name)}" class="w-full min-w-0 text-xs font-bold text-stone-800 outline-none bg-transparent" />
+              <input id="cp-p2-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p2Name)}" class="w-full min-w-0 text-[13px] font-bold text-stone-800 outline-none bg-transparent" />
             </label>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="cp-toggle-handicap" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.handicap ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-stone-600 border-stone-200'}">
+            <button id="cp-toggle-handicap" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-[12.5px] sm:text-[13px] font-black leading-tight ${prefs.handicap ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">
               ${prefs.handicap ? '🐣 親子讓分 ON（P2慢1.5秒）' : '🐣 親子讓分 OFF（公平同時）'}
             </button>
-            <button id="cp-toggle-face" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${prefs.faceToFace ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-stone-600 border-stone-200'}">
+            <button id="cp-toggle-face" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-[12.5px] sm:text-[13px] font-black leading-tight ${prefs.faceToFace ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">
               ${prefs.faceToFace ? '🔄 面對面 180° 上下分割' : '👫 並肩左右同向遊玩'}
             </button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div data-local-mode="tug" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-1.5 cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xl">🪢</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-900">熱血拔河特效！</span></div>
-            <div class="text-sm font-black text-pink-900">面對面拔河大作戰</div>
-            <p class="text-[11px] text-stone-600 leading-snug">麻花繩索＋賽末點緊張抖動！2連擊雙倍拉扯、答錯階梯冰凍。${prefs.tugBo3 ? '🏆 3戰2勝總獎勵 +50⭐' : '獎勵 +30⭐（勝+10⭐）'}</p>
+          <div data-local-mode="tug" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-2 cursor-pointer">
+            <div class="flex items-start gap-2.5">
+              <img src="./assets/images/icons/icon_mode_tug.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="text-base font-black text-pink-900 leading-tight">面對面拔河大作戰</div>
+                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-900">熱血拔河特效！</span>
+                </div>
+                <p class="text-[13px] text-[#44403C] font-bold leading-snug">麻花繩索＋賽末點緊張抖動！2連擊雙倍拉扯、答錯階梯冰凍。${prefs.tugBo3 ? '3戰2勝總獎勵 +50⭐' : '獎勵 +30⭐（勝+10⭐）'}</p>
+              </div>
+            </div>
             <div class="flex items-center gap-1.5 pt-0.5">
-              <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${!prefs.tugBo3 ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-pink-700 border-pink-200'}">⚡ 1場決勝（6格）</button>
-              <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.tugBo3 ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-amber-800 border-amber-200'}">🏆 3戰2勝（5格）</button>
+              <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${!prefs.tugBo3 ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-pink-800 border-pink-200'}"><img src="./assets/images/icons/icon_mode_blitz.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>1場決勝（6格）</span></button>
+              <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${prefs.tugBo3 ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-amber-800 border-amber-200'}"><img src="./assets/images/icons/icon_ui_trophy.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>3戰2勝（5格）</span></button>
             </div>
           </div>
 
-          <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left space-y-1">
-            <div class="flex items-center justify-between"><span class="text-xl">🏁</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900">⚠️ 聽牌警戒！</span></div>
-            <div class="text-sm font-black text-emerald-900">3×3 策略奪地戰</div>
-            <p class="text-[11px] text-stone-600 leading-snug">連成一條線就贏！新增聽牌閃光警戒與蓋章動畫，每人 2 張搶地券挑戰英雄題！+40⭐</p>
+          <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left">
+            <div class="flex items-start gap-2.5">
+              <img src="./assets/images/icons/icon_mode_territory.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="text-base font-black text-emerald-900 leading-tight">3×3 策略奪地戰</div>
+                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900">聽牌警戒！</span>
+                </div>
+                <p class="text-[13px] text-[#44403C] font-bold leading-snug">連成一條線就贏！新增聽牌閃光警戒與蓋章動畫，每人 2 張搶地券挑戰英雄題！+40⭐</p>
+              </div>
+            </div>
           </button>
 
-          <div data-local-mode="bomb" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-1.5 cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xl">💣</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-900">📣 隊友加油+1秒</span></div>
-            <div class="text-sm font-black text-orange-900">星光接力傳炸彈</div>
-            <p class="text-[11px] text-stone-600 leading-snug">心跳加速引信＋隊友加油按鈕！答對傳給對方合力拆彈！獎勵 +30⭐ / +45 EXP</p>
+          <div data-local-mode="bomb" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-2 cursor-pointer">
+            <div class="flex items-start gap-2.5">
+              <img src="./assets/images/icons/icon_mode_bomb.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="text-base font-black text-orange-900 leading-tight">星光接力傳炸彈</div>
+                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-900">隊友加油+1秒</span>
+                </div>
+                <p class="text-[13px] text-[#44403C] font-bold leading-snug">心跳加速引信＋隊友加油按鈕！答對傳給對方合力拆彈！獎勵 +30⭐ / +45 經驗</p>
+              </div>
+            </div>
             <div class="flex items-center gap-1.5 pt-0.5">
-              <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 12 ? 'bg-orange-100 text-orange-900 border-orange-300 shadow-2xs' : 'bg-white text-orange-800 border-orange-200'}">🌱 輕鬆 12 次</button>
-              <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1 px-1.5 rounded-xl border text-[10px] font-black ${prefs.bombGoal === 18 ? 'bg-rose-100 text-rose-900 border-rose-300 shadow-2xs' : 'bg-white text-rose-700 border-rose-200'}">🔥 極限 18 次</button>
+              <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${prefs.bombGoal === 12 ? 'bg-orange-100 text-orange-900 border-orange-300 shadow-2xs' : 'bg-white text-orange-800 border-orange-200'}"><img src="./assets/images/icons/icon_ui_sprout.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>輕鬆 12 次</span></button>
+              <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${prefs.bombGoal === 18 ? 'bg-rose-100 text-rose-900 border-rose-300 shadow-2xs' : 'bg-white text-rose-700 border-rose-200'}"><img src="./assets/images/icons/icon_t_flame.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>極限 18 次</span></button>
             </div>
           </div>
 
-          <button data-local-mode="boss" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 text-left space-y-1">
-            <div class="flex items-center justify-between"><span class="text-xl">🤝</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900">1,800 HP 爆擊！</span></div>
-            <div class="text-sm font-black text-purple-900">協力打大魔王（爽感強化）</div>
-            <p class="text-[11px] text-stone-600 leading-snug">高倍率傷害 -200、4連擊「🌟雙人合體大招 -450」＋半血水晶護盾聯手破盾！+40⭐</p>
+          <button data-local-mode="boss" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 text-left">
+            <div class="flex items-start gap-2.5">
+              <img src="./assets/images/icons/icon_mode_coop_boss.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="text-base font-black text-purple-900 leading-tight">協力打大魔王</div>
+                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900">1,800 體力重擊！</span>
+                </div>
+                <p class="text-[13px] text-[#44403C] font-bold leading-snug">高倍率傷害 -200、4連擊「雙人合體大招 -450」＋半血水晶護盾聯手破盾！+40⭐</p>
+              </div>
+            </div>
           </button>
 
-          <button data-local-mode="vs" class="cp-local-btn sanrio-btn sm:col-span-2 p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-indigo-50 text-left flex items-center justify-between gap-2">
-            <div class="space-y-0.5">
-              <div class="text-sm font-black text-sky-900">⚡ 60 秒雙人搶答賽（最後 15 秒 🔥 雙倍逆轉！）</div>
-              <p class="text-[11px] text-stone-600">雙邊同時開放搶答，尾盤 15 秒每題 2 分！連擊火焰加持！獎勵 +30⭐（勝+10⭐）</p>
+          <button data-local-mode="vs" class="cp-local-btn sanrio-btn sm:col-span-2 p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-indigo-50 text-left flex items-center justify-between gap-2.5">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <img src="./assets/images/icons/icon_mode_blitz.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <div class="text-base font-black text-sky-900 leading-tight">60 秒雙人搶答賽</div>
+                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900">尾盤 15 秒雙倍！</span>
+                </div>
+                <p class="text-[13px] text-[#44403C] font-bold leading-snug">雙邊同時開放搶答，尾盤 15 秒每題 2 分！連擊火焰加持！獎勵 +30⭐（勝+10⭐）</p>
+              </div>
             </div>
-            <span class="shrink-0 text-xs font-black px-3 py-1.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900">開戰 ➜</span>
+            <span class="shrink-0 text-[13.5px] font-black px-3.5 py-2 rounded-xl bg-sky-100 border border-sky-300 text-sky-900">開戰 ➜</span>
           </button>
         </div>
       </div>
@@ -581,7 +617,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-sm font-black text-purple-950 flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🏠", "w-5 h-5 inline-block object-contain") : "🏠"}<span>自己當房主開新房（房內可隨時換遊戲＆聊天）</span></span>
           <button id="btn-ol-sameq" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${sameQ ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}">
-            ${sameQ ? `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🎯", "w-4 h-4 inline-block object-contain") : "🎯"}同題公平 PK（同份題庫）` : `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("📚", "w-4 h-4 inline-block object-contain") : "📚"}跨年級各自出題（依各自年級）`}
+            ${sameQ ? `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🎯", "w-4 h-4 inline-block object-contain") : "🎯"}同題公平對戰（同份題庫）` : `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("📚", "w-4 h-4 inline-block object-contain") : "📚"}跨年級各自出題（依各自年級）`}
           </button>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -735,7 +771,7 @@ function startCoopGame(subMode) {
   if (p1Z) p1Z.textContent = `${p1Icon} ${coop.p1Name} 作答區`;
   if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
 
-  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（1,800 HP）", vs: "⚡ 60 秒雙人搶答賽" };
+  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（1,800 體力）", vs: "⚡ 60 秒雙人搶答賽" };
   document.getElementById("coop-title").textContent = titles[subMode] || "雙人派對";
   document.getElementById("coop-mode-badge").textContent = `🎮 同機雙人｜${coop.subj}`;
 
@@ -809,7 +845,7 @@ function startCoopGame(subMode) {
   }
   document.getElementById("coop-dynamic-arena").classList.remove("hidden");
   document.getElementById("coop-standard-body").classList.remove("hidden");
-  document.getElementById("coop-timer-box").textContent = "🤝 4連擊爆擊 -450";
+  document.getElementById("coop-timer-box").textContent = "🤝 4連對重擊 -450";
   renderCoopState(coop.firstTurnBanner);
 }
 
@@ -1061,7 +1097,7 @@ function renderCoopState(bannerMsg = "") {
     const centerLbl = document.getElementById("coop-center-label");
     if (centerLbl) centerLbl.textContent = coop.bossShieldActive
       ? `🛡️ 半血護盾啟動！雙方各答 1 題破盾！`
-      : `🐉 魔王 HP ${coop.bossHp.toLocaleString()}/${coop.bossMaxHp.toLocaleString()}（合擊 ${coop.teamCombo % 4}/4）`;
+      : `🐉 魔王體力 ${coop.bossHp.toLocaleString()}/${coop.bossMaxHp.toLocaleString()}（合擊 ${coop.teamCombo % 4}/4）`;
     const dyn = document.getElementById("coop-dynamic-arena");
     if (dyn) {
       const p1TurnCls = coop.turn === 1
@@ -1277,7 +1313,7 @@ function handleCoopAnswer(player, idx) {
           coop.bossShieldDone = true;
           coop.bossHp = Math.max(0, coop.bossHp - 350);
           coop.bossLastHit = { dmg: 350, isBreak: true, label: "🛡️ 破盾 -350!!", ts: Date.now() };
-          msg = `💥 雙人聯手擊碎水晶護盾！爆擊 -350 HP！`;
+          msg = `💥 雙人聯手擊碎水晶護盾！重擊 -350 體力！`;
         } else {
           SFX.attack();
           coop.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
@@ -1300,7 +1336,7 @@ function handleCoopAnswer(player, idx) {
         } else {
           if (isUlt) SFX.bossCrit(); else SFX.attack();
           coop.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
-          msg = isUlt ? `🌟 雙人合體大招！超高爆擊 -${dmg} HP！` : `⚔️ ${pName} 造成 -${dmg} HP！${q.explain || ""}`;
+          msg = isUlt ? `🌟 雙人合體大招！超高重擊 -${dmg} 體力！` : `⚔️ ${pName} 造成 -${dmg} 體力！${q.explain || ""}`;
         }
         coop.bossHp = nextHp;
         coop.turn = coop.turn === 1 ? 2 : 1;
@@ -1644,7 +1680,7 @@ function finishCoopGame(outcome = "") {
   const baseBond = isHighTier ? 6 : 5;
   let winBonus = 0; let headline = "🎊 雙人派對完成！";
 
-  if (st.subMode === "boss") { winBonus = 10; headline = "🏆 雙人協力擊敗 1,800 HP 彩虹水晶龍！"; }
+  if (st.subMode === "boss") { winBonus = 10; headline = "🏆 雙人協力擊敗 1,800 體力彩虹水晶龍！"; }
   else if (st.subMode === "bomb") {
     if (outcome === "bomb_clear") { winBonus = 10; headline = `🎉 成功接力 ${st.bombGoal} 次，完美拆彈！`; }
     else headline = `💥 炸彈引爆了！合力撐過 ${st.bombPasses} 次接力！`;
@@ -1694,11 +1730,11 @@ function finishCoopGame(outcome = "") {
       <div class="text-xl sm:text-2xl font-black text-pink-600">${headline}</div>
       <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(st.p1Name)}：${st.p1} 題 ｜ 🐾 ${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</p>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-        獲得 +${rew.stars} ⭐ ｜ +${actualExp} EXP ｜ +${actualBond} 星光友誼
-        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整 EXP、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+        獲得 +${rew.stars} ⭐ ｜ +${actualExp} 經驗 ｜ +${actualBond} 星光友誼
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整經驗、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${_localGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_localGentleRes.text}</div>` : ""}
-      ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
+      ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 ${coopExp.newLevel} 級！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
       ${buildWrongReviewHtml(st.wrongList)}
       <div class="space-y-2 pt-1">
         <button id="btn-coop-again" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm shadow">🔄 再玩一場（同玩法）</button>
@@ -2153,7 +2189,7 @@ function enterOnlineReadyRoom(code, role, data) {
 
     showModal(isCountdown ? "🚀 雙方準備完畢！倒數開戰" : `🌐 連線準備室｜房號 ${code}（第 ${d.roundId || 1} 局）`, `
       <div class="text-center space-y-2.5 py-0.5">
-        <div class="text-xs font-black text-indigo-700">${ONLINE_MODE_MAP[d.mode] || d.mode}｜${escapeHtmlSafe(d.subject)}｜${d.sameQ ? '🎯 同題公平 PK' : '📚 跨年級各自出題'}</div>
+        <div class="text-xs font-black text-indigo-700">${ONLINE_MODE_MAP[d.mode] || d.mode}｜${escapeHtmlSafe(d.subject)}｜${d.sameQ ? '🎯 同題公平對戰' : '📚 跨年級各自出題'}</div>
         <div class="p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-bold text-amber-900 text-left leading-snug">${escapeHtmlSafe(ONLINE_MODE_TIPS[d.mode] || "")}</div>
         ${d.restNotice ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(d.restNotice)}</div>` : ""}
 
@@ -2605,7 +2641,7 @@ function updateOnlineScoreBanner(d) {
 
   if (d.mode === "boss") {
     const bMax = d.bossMaxHp || 2000;
-    document.getElementById("coop-center-label").textContent = d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王 HP ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`;
+    document.getElementById("coop-center-label").textContent = d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王體力 ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`;
     document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round(((d.bossHp ?? bMax) / bMax) * 100))}%`;
   } else if (d.mode === "tug") {
     const pct = Math.max(6, Math.min(94, 50 + ((d.ropePos || 0) / 6) * 44));
@@ -2994,7 +3030,7 @@ function renderOnlineArena() {
       <div class="space-y-2.5">
         ${renderCoopBossStageHtml(d.bossHp ?? bossMax, bossMax, d.teamCombo || 0, !!d.shieldActive, !!d.shieldHostHit, !!d.shieldGuestHit, `🍮 ${hNm}`, `🐾 ${gNm}`, onlineRoom.bossLastHit)}
         <div class="text-center text-xs font-black text-purple-700 bg-purple-50 border border-purple-200 rounded-xl py-1.5 px-2">
-          ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 2,000 HP 彩虹水晶龍！')}
+          ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 2,000 體力彩虹水晶龍！')}
         </div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
           <div class="text-xs font-bold text-purple-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
@@ -3029,7 +3065,7 @@ function renderOnlineArena() {
               patch.shieldActive = false;
               patch.shieldDone = true;
               patch.bossHp = Math.max(0, (curD.bossHp ?? halfHp) - 350);
-              patch.lastMsg = "💥 雙人聯手擊碎水晶護盾！爆擊 -350 HP！";
+              patch.lastMsg = "💥 雙人聯手擊碎水晶護盾！重擊 -350 體力！";
               onlineRoom.bossLastHit = { dmg: 350, isBreak: true, label: "🛡️ 破盾 -350!!", ts: Date.now() };
             } else {
               patch.lastMsg = `🛡️ ${myName} 已擊裂護盾，等隊友補上一擊！`;
@@ -3049,7 +3085,7 @@ function renderOnlineArena() {
               onlineRoom.bossLastHit = { dmg, isUlt: true, label: `-${dmg} 🛡️護盾!`, ts: Date.now() };
             } else {
               if (isUlt) SFX.bossCrit();
-              patch.lastMsg = isUlt ? `🌟 連線合體大招！${myName} 超高爆擊 -450 HP！` : `⚔️ ${myName} 造成 -200 HP！`;
+              patch.lastMsg = isUlt ? `🌟 連線合體大招！${myName} 超高重擊 -450 體力！` : `⚔️ ${myName} 造成 -200 體力！`;
               onlineRoom.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
             }
             patch.bossHp = nextHp;
@@ -3490,11 +3526,11 @@ function finishOnlineMatch(reason = "") {
       </div>
       <div id="ol-rest-notice-banner" class="${snap.restNotice ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(snap.restNotice || '')}</div>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
-        獲得 +${rew.stars} ⭐ ｜ +${baseExp} EXP ｜ +${actualBond} 星光友誼
-        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整 EXP、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+        獲得 +${rew.stars} ⭐ ｜ +${baseExp} 經驗 ｜ +${actualBond} 星光友誼
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整經驗、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${_olGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_olGentleRes.text}</div>` : ""}
-      ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 Lv.${coopExp.newLevel}！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
+      ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 ${coopExp.newLevel} 級！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
       ${buildWrongReviewHtml(wrongs)}
       ${buildMiniChatBoxHtml()}
       <div class="space-y-2 pt-1">

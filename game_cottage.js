@@ -272,12 +272,12 @@ function getCaptainEquipComment(eqIds, maxSlots) {
   const daySeed = Number(String(typeof getTodayDateStr === "function" ? getTodayDateStr() : "1").replace(/\D/g, "")) || 1;
   const pick3 = (arr) => arr[(daySeed + items.length + (cap.id === "pochacco" ? 1 : (cap.id === "cinnamon" ? 2 : 0))) % arr.length];
 
-  const legCnt = items.filter(t => t.rarity === "legendary").length;
+  const legCnt = items.filter(t => t.rarity === "legendary" || t.rarity === "mythic").length;
   const skills = items.map(t => String(t.skill || ""));
-  const hasTactical = skills.some(s => /fifty|scissor|heal|shield|ult|skip/i.test(s));
-  const hasEgg = skills.some(s => /egg/i.test(s));
-  const hasStar = skills.some(s => /star|gold|lucky/i.test(s));
-  const hasAtk = skills.some(s => /atk|crit|dmg|power/i.test(s));
+  const hasTactical = skills.some(s => /fifty|scissor|heal|shield|ult|skip|freeHint|firstWrong/i.test(s));
+  const hasEgg = skills.some(s => /egg|bondBoost/i.test(s));
+  const hasStar = skills.some(s => /star|gold|lucky|comboStar|perfectOrPurify/i.test(s));
+  const hasAtk = skills.some(s => /atk|crit|dmg|power|ultBoost/i.test(s));
 
   const LINES = {
     empty_slot: [
@@ -303,7 +303,7 @@ function getCaptainEquipComment(eqIds, maxSlots) {
     tactical: [
       `帶著主動輔助技出門超有安全感！遇到拿不準的題目就放心用道具幫忙喔！`,
       `好聰明的策略配裝！進可攻、退可守，這就是成熟小勇者的風範～`,
-      `留著削錯或護盾當後盾超穩健，完全不用緊張，按自己的步調作答就好！`
+      `留著刪錯或護盾當後盾超穩健，完全不用緊張，按自己的步調作答就好！`
     ],
     power: [
       `火力推關模式全開！這套打菁英關和英雄關超俐落，我們一起帥氣出擊吧！`,
@@ -330,15 +330,17 @@ function getCaptainEquipComment(eqIds, maxSlots) {
 function autoEquipTreasuresByMode(mode, preferSubj) {
   const maxSlots = getUnlockedTreasureSlots();
   const ownedSkills = TREASURES.filter(t => (state.treasures || []).includes(t.id) && t.skill);
+  const isCinn = (state.hero === "cinnamon");
   const score = (t) => {
     const sk = String(t.skill || "");
-    const rarW = t.rarity === "legendary" ? 30 : (t.rarity === "rare" ? 15 : 5);
-    const subjW = (preferSubj && t.subject === preferSubj) ? 18 : 0;
+    const rarW = t.rarity === "mythic" ? 45 : (t.rarity === "legendary" ? 30 : (t.rarity === "rare" ? 15 : 5));
+    const subjW = (preferSubj && t.subject === preferSubj) ? 18 : (t.subject === "通用" ? 8 : 0);
     if (mode === "farm") {
-      const farmW = (/egg/i.test(sk) ? 40 : 0) + (/star|gold|lucky/i.test(sk) ? 35 : 0) + (t.starPct || 0) * 10;
+      const farmW = (/egg|bondBoost/i.test(sk) ? 40 : 0) + (/star|gold|lucky|comboStar|perfectOrPurify/i.test(sk) ? 35 : 0) + (t.starPct || 0) * 10;
       return farmW + rarW + subjW;
     }
-    const atkW = (/fifty|scissor|heal|shield|ult/i.test(sk) ? 36 : 0) + (/atk|crit|dmg|power/i.test(sk) ? 32 : 0) + (t.atk || 0) * 15;
+    const cinnUltPenalty = (isCinn && sk === "ult4") ? -24 : 0;
+    const atkW = (/fifty|scissor|heal|shield|ult|freeHint|firstWrong/i.test(sk) ? 36 : 0) + (/atk|crit|dmg|power|ultBoost/i.test(sk) ? 32 : 0) + (t.atk || 0) * 15 + cinnUltPenalty;
     return atkW + rarW + subjW;
   };
   const picked = [...ownedSkills].sort((a, b) => score(b) - score(a)).slice(0, maxSlots).map(t => t.id);
@@ -347,15 +349,111 @@ function autoEquipTreasuresByMode(mode, preferSubj) {
   return picked;
 }
 
+function openMythicZoomLightbox(t) {
+  if (!t || !t.img) return;
+  const old = document.getElementById("mythic-zoom-lightbox");
+  if (old) old.remove();
+  const prog = (typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
+  const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
+  const box = document.createElement("div");
+  box.id = "mythic-zoom-lightbox";
+  box.className = "fixed inset-0 z-[120] bg-stone-950/85 flex items-center justify-center p-4";
+  box.innerHTML = `
+    <div class="relative w-full max-w-md rounded-3xl border-4 border-amber-300 bg-gradient-to-b from-[#FFFDF7] via-amber-50 to-rose-50 p-5 text-center shadow-2xl space-y-3">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 border border-amber-500 text-amber-950 text-xs font-black shadow-2xs">👑 神話典藏大圖燈箱・${t.subject}</div>
+      <div class="mx-auto w-64 h-64 sm:w-72 sm:h-72 rounded-3xl bg-white/90 border-2 border-amber-200 flex items-center justify-center p-3 shadow-inner" style="box-shadow: 0 0 28px rgba(251,191,36,0.28) inset;">
+        <img src="${t.img}" alt="${t.name}" class="w-full h-full object-contain drop-shadow-md" />
+      </div>
+      <div class="text-xl font-black text-amber-950">${t.name}</div>
+      <div class="text-xs font-bold text-stone-700 leading-relaxed">${descTxt}</div>
+      ${prog ? `<div class="p-2 rounded-2xl bg-amber-100/70 border border-amber-300 text-[11px] font-black text-amber-900">🏅 ${prog.spec.title}｜${prog.steps.map(s => `${s.ok ? "✅" : "🔒"} ${s.label}`).join("・")}</div>` : ""}
+      <button id="btn-close-mythic-lightbox" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-400 text-amber-950 font-black text-sm border-2 border-amber-500 shadow-sm">✨ 收起典藏大圖</button>
+    </div>
+  `;
+  document.body.appendChild(box);
+  const closeFn = () => { SFX.click(); box.remove(); };
+  box.addEventListener("click", (e) => { if (e.target === box) closeFn(); });
+  const closeBtn = document.getElementById("btn-close-mythic-lightbox");
+  if (closeBtn) closeBtn.addEventListener("click", closeFn);
+}
+
+function openTreasureDetailModal(tid) {
+  const t = TREASURES.find(x => x.id === tid);
+  if (!t) return;
+  const owned = (state.treasures || []).includes(t.id);
+  if (!owned) return;
+  const eqIds = syncEquippedTreasures(false);
+  const isEq = eqIds.includes(t.id);
+  const maxSlots = getUnlockedTreasureSlots();
+  const isMythic = t.rarity === "mythic";
+  const sk = t.skill ? TREASURE_SKILL_META[t.skill] : null;
+  const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
+  const prog = isMythic && (typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
+  const rarLabel = isMythic ? "👑 神話寶物" : (t.rarity === "legendary" ? "🌟 傳說寶物" : (t.rarity === "rare" ? "✨ 稀有寶物" : "🟢 普通寶物"));
+
+  showModal(`🔍 寶物典藏詳情｜${t.name}`, `
+    <div class="space-y-3 text-center">
+      <div class="flex flex-wrap items-center justify-center gap-1.5">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black border ${isMythic ? "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500" : "bg-amber-100 text-amber-950 border-amber-300"}">${t.subject}・${rarLabel}</span>
+        ${sk ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-300">${sk.icon} ${sk.name}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300">✨ 收藏即生效</span>`}
+      </div>
+      <div class="mx-auto w-52 h-52 rounded-3xl ${isMythic ? "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-400 cursor-pointer" : "bg-[#FFFDF9] border-2 border-amber-200"} flex items-center justify-center p-3 shadow-sm" ${isMythic && t.img ? `id="btn-open-mythic-zoom"` : ""}>
+        ${t.img ? `<img src="${t.img}" alt="${t.name}" class="w-44 h-44 object-contain drop-shadow-sm" />` : `<span class="text-6xl">${t.icon}</span>`}
+      </div>
+      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-300 to-rose-300 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs">✨ 開啟神話典藏大圖燈箱</button>` : ""}
+      <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">${descTxt}</div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="p-2 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-stone-500">⚔️ 攻擊加成</div><div class="text-sm font-black text-rose-700">+${t.atk}</div></div>
+        <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">⭐ 星星加成</div><div class="text-sm font-black text-amber-700">+${t.starPct}%</div></div>
+        <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">🔥 學科火力</div><div class="text-sm font-black text-purple-700">+${t.dmgPct || 0}%</div></div>
+      </div>
+      ${prog ? `<div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-left space-y-1">
+        <div class="text-xs font-black text-amber-950">🏅 ${prog.spec.title}里程碑</div>
+        ${prog.steps.map(s => `<div class="text-[11px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? "✅" : "🔒"} ${s.label}</div>`).join("")}
+      </div>` : ""}
+      <div class="flex gap-2">
+        ${t.skill ? `<button id="btn-detail-toggle-eq" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl font-black text-sm border-2 ${isEq ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-pink-500 text-white border-pink-600"}">${isEq ? "卸下這件寶物" : "⚔️ 裝備到魔導槽"}</button>` : ""}
+        <button id="btn-detail-back-dex" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm border-2 border-amber-300">📖 返回百寶圖鑑</button>
+      </div>
+    </div>
+  `, false, { closeLabel: "關閉" });
+
+  const z1 = document.getElementById("btn-open-mythic-zoom");
+  const z2 = document.getElementById("btn-mythic-zoom-cta");
+  if (z1) z1.addEventListener("click", () => { SFX.click(); openMythicZoomLightbox(t); });
+  if (z2) z2.addEventListener("click", () => { SFX.click(); openMythicZoomLightbox(t); });
+  const eqBtn = document.getElementById("btn-detail-toggle-eq");
+  if (eqBtn) eqBtn.addEventListener("click", () => {
+    const cur = syncEquippedTreasures(false);
+    if (cur.includes(t.id)) {
+      state.equippedTreasures = cur.filter(x => x !== t.id);
+      SFX.click();
+    } else {
+      state.equippedTreasures = cur.length >= maxSlots ? [...cur.slice(1), t.id] : [...cur, t.id];
+      SFX.win();
+    }
+    saveState();
+    openCollectionModal();
+  });
+  const backBtn = document.getElementById("btn-detail-back-dex");
+  if (backBtn) backBtn.addEventListener("click", () => { SFX.click(); openCollectionModal(); });
+}
+
 function openCollectionModal() {
+  const newlyMythics = (typeof checkAndUnlockMythicTreasures === "function") ? checkAndUnlockMythicTreasures() : [];
+  if (newlyMythics.length > 0) {
+    saveState();
+    if (typeof renderHUD === "function") renderHUD();
+  }
   const tb = getTreasureBonuses(dexFilter === "全部" ? "" : dexFilter);
   const maxSlots = getUnlockedTreasureSlots();
   const eqIds = syncEquippedTreasures(false);
-  const subjects = ["全部", "國語", "數學", "自然", "社會", "英文"];
+  const subjects = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"];
   const rarityMeta = {
     common: { label: "普通", cls: "bg-stone-100 text-stone-700 border-stone-300", card: "bg-amber-50/70 border-amber-200", src: "🟢 普通／菁英關掉落、或星光扭蛋" },
     rare: { label: "稀有", cls: "bg-purple-100 text-purple-800 border-purple-300", card: "bg-purple-50/70 border-purple-300", src: "🔵 菁英／英雄關掉落、或星光扭蛋" },
-    legendary: { label: "傳說", cls: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400", card: "bg-gradient-to-br from-amber-50 to-pink-50 border-amber-400", src: "🟣 英雄關(7–8)與第 9 關大魔王限定" }
+    legendary: { label: "傳說", cls: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400", card: "bg-gradient-to-br from-amber-50 to-pink-50 border-amber-400", src: "🟣 英雄關(7–8)與第 9 關大魔王限定" },
+    mythic: { label: "神話", cls: "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500 shadow-2xs", card: "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-amber-400 shadow-sm", src: "👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖" }
   };
 
   const slotCardsHtml = [1, 2, 3, 4].map(idx => {
@@ -367,7 +465,7 @@ function openCollectionModal() {
         return `
           <div class="p-2 rounded-2xl border-2 border-pink-300 bg-white flex flex-col justify-between gap-1 shadow-sm">
             <div class="flex items-center gap-1.5">
-              <span class="text-xl">${t.icon}</span>
+              ${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-7 h-7") : `<span class="text-xl">${t.icon}</span>`}
               <div class="min-w-0 flex-1">
                 <div class="text-[11px] font-black text-stone-800 truncate">${t.name}</div>
                 <div class="text-[10px] font-bold text-purple-700 truncate">${sk.icon} ${sk.name}</div>
@@ -396,18 +494,18 @@ function openCollectionModal() {
 
   const capComment = getCaptainEquipComment(eqIds, maxSlots);
 
-  const subjMilestoneBar = dexFilter !== "全部" ? (() => {
+  const subjMilestoneBar = (dexFilter !== "全部" && dexFilter !== "通用") ? (() => {
     const ms = getSubjectMilestoneBonuses(dexFilter);
     const steps = [
-      { n: 5, label: "EXP+5%" },
-      { n: 10, label: "ATK+4" },
+      { n: 5, label: "經驗+5%" },
+      { n: 10, label: "攻擊+4" },
       { n: 15, label: "掉寶+5%" },
       { n: 20, label: "全對+15⭐" }
     ];
     return `
       <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5">
         <div class="flex items-center justify-between text-xs font-black text-sky-900">
-          <span>🏅 ${dexFilter}學科收藏里程碑（${ms.count} / 20）</span>
+          <span>🏅 ${dexFilter}學科收藏里程碑（已收 ${ms.count} / 21 件）</span>
           <span class="text-[11px] text-purple-700">裝 2 顆同科即觸發 ✨共鳴</span>
         </div>
         <div class="grid grid-cols-4 gap-1.5 text-center">
@@ -425,7 +523,7 @@ function openCollectionModal() {
   if (dexViewMode === "equip") {
     filtered = filtered.filter(t => ownedSet.has(t.id) && t.skill);
   }
-  const rarRank = { legendary: 0, rare: 1, common: 2 };
+  const rarRank = { mythic: 0, legendary: 1, rare: 2, common: 3 };
   filtered.sort((a, b) => {
     const ea = eqIds.includes(a.id) ? 0 : 1;
     const eb = eqIds.includes(b.id) ? 0 : 1;
@@ -447,24 +545,32 @@ function openCollectionModal() {
     const isEq = eqIds.includes(t.id);
     const rm = rarityMeta[t.rarity] || rarityMeta.common;
     const sk = t.skill ? TREASURE_SKILL_META[t.skill] : null;
+    const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.desc) : t.desc;
+    const mythicProg = (!owned && t.rarity === "mythic" && typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
+    const mythicProgHtml = mythicProg ? `<div class="mt-1 space-y-0.5">${mythicProg.steps.map(s => `<div class="text-[10px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? "✅" : "🔒"} ${s.label}</div>`).join("")}</div>` : "";
+    const hasArtDetail = owned && !!t.img;
     const actionBtn = (owned && t.skill)
       ? `<button data-toggle-eq="${t.id}" class="btn-toggle-eq shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black border ${isEq ? "bg-pink-500 text-white border-pink-600" : "bg-white hover:bg-amber-100 text-amber-900 border-amber-300"}">${isEq ? "✅ 已裝備" : "⚔️ 裝備"}</button>`
       : "";
+    const iconHtml = owned
+      ? (typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl sm:text-3xl">${t.icon}</span>`)
+      : `<span class="text-2xl sm:text-3xl">${t.rarity === "mythic" ? "👑" : "❔"}</span>`;
     return `
-      <div class="p-2.5 rounded-2xl border-2 ${isEq ? "border-pink-400 bg-pink-50/70 ring-1 ring-pink-300" : (owned ? rm.card : "bg-stone-100 border-stone-200 opacity-65")} flex items-center gap-2.5">
-        <div class="text-2xl sm:text-3xl shrink-0">${owned ? t.icon : "❔"}</div>
+      <div class="p-2.5 rounded-2xl border-2 ${isEq ? "border-pink-400 bg-pink-50/70 ring-1 ring-pink-300" : (owned ? rm.card : "bg-stone-100 border-stone-200 opacity-80")} flex items-center gap-2.5 ${hasArtDetail ? "cursor-pointer hover:brightness-[0.99]" : ""}" ${hasArtDetail ? `data-open-tr-detail="${t.id}"` : ""}>
+        <div class="shrink-0 relative">${iconHtml}${hasArtDetail ? `<span class="absolute -bottom-1 -right-1 text-[10px] bg-white/95 rounded-full px-1 border border-amber-300 shadow-2xs">🔍</span>` : ""}</div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1 flex-wrap">
-            <span class="text-xs sm:text-sm font-black">${owned ? t.name : "尚未獲得的寶物"}</span>
+            <span class="text-xs sm:text-sm font-black">${owned ? t.name : (t.rarity === "mythic" ? `${t.subject}神話寶物（未解鎖）` : "尚未獲得的寶物")}</span>
             <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full border ${rm.cls}">${t.subject}・${rm.label}</span>
             ${sk && owned ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-800">${sk.icon}${sk.name}</span>` : ""}
           </div>
-          <div class="text-[11px] text-stone-600 mt-0.5">${owned ? `${t.desc}（增傷+${t.atk} / 星星+${t.starPct}%）` : rm.src}</div>
+          <div class="text-[11px] text-stone-600 mt-0.5">${owned ? `${descTxt}（攻擊+${t.atk} / 星星+${t.starPct}%）` : rm.src}</div>
+          ${mythicProgHtml}
         </div>
         ${actionBtn}
       </div>
     `;
-  }).join("") : `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-black text-amber-900">✨ 這個分類目前還沒有可裝備的稀有／傳說寶物喔！切到「📚 全部圖鑑」可以欣賞完整收藏～</div>`;
+  }).join("") : `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-black text-amber-900">✨ 這個分類目前還沒有可裝備的稀有／傳說／神話寶物喔！切到「📚 全部圖鑑」可以欣賞完整收藏～</div>`;
 
   const monsters = [
     { name: "墨水史萊姆", img: ASSETS.slime, desc: "（國語專屬）喜歡把課本的字弄亂，菁英與英雄級會綻放櫻花粉墨光環。" },
@@ -472,7 +578,7 @@ function openCollectionModal() {
     { name: "葉子小精靈", img: ASSETS.nature, desc: "（自然專屬）最愛觀察植物與自然奧秘，高階形態會圍繞翠綠森靈微粒。" },
     { name: "星光貓頭鷹博士", img: ASSETS.owl, desc: "（社會專屬）熟悉地理歷史的智者，高階形態會散發金色星海羅盤光環。" },
     { name: "魔法書小惡魔", img: ASSETS.english, desc: "（英文專屬）愛用英文單字變魔術，高階形態會啟動秘紫奧術符文陣。" },
-    { name: "彩虹水晶龍", img: ASSETS.dragon, desc: "（各科第 9 關最終魔王，720 HP 雙階段水晶護罩）會依科目化身五大屬性魔王！" }
+    { name: "彩虹水晶龍", img: ASSETS.dragon, desc: "（各科第 9 關最終魔王，720 體力雙階段水晶護罩）會依科目化身五大屬性魔王！" }
   ];
   const monsterHtml = monsters.map(m => {
     const keyWord = m.name.slice(0, 2);
@@ -488,14 +594,23 @@ function openCollectionModal() {
     `;
   }).join("");
 
+  const mythicUnlockBanner = newlyMythics.length > 0
+    ? `<div class="p-2.5 mt-2 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-rose-100 border-2 border-amber-400 text-xs font-black text-amber-950 text-center shadow-2xs">👑 恭喜解鎖神話寶物：${newlyMythics.map(m => m.name).join("、")}！已收進百寶圖鑑囉～</div>`
+    : "";
+  const cinnUltTag = (tb.ult4CinnBonus > 0)
+    ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-black text-sky-900 text-center">☁️ 大耳狗專屬強化：大絕招攻 +${tb.ult4CinnBonus}</div>`
+    : "";
+
   showModal("📖 冒險手冊｜百寶圖鑑＆裝備槽", `
     ${getBookHubBar("dex")}
+    ${mythicUnlockBanner}
     <div class="p-3 mt-2 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-      <div><div class="text-[11px] text-stone-500 font-bold">⚔️ 圖鑑總增傷</div><div class="text-base font-black text-rose-600">+${tb.atkBonus}</div></div>
+      <div><div class="text-[11px] text-stone-500 font-bold">⚔️ 圖鑑總攻擊</div><div class="text-base font-black text-rose-600">+${tb.atkBonus}${tb.critBonusPct ? ` / +${tb.critBonusPct}%` : ""}</div></div>
       <div><div class="text-[11px] text-stone-500 font-bold">⭐ 圖鑑星星加成</div><div class="text-base font-black text-amber-600">+${tb.starPct}%</div></div>
       <div><div class="text-[11px] text-stone-500 font-bold">✂️/💖 裝備主動技</div><div class="text-base font-black text-purple-600">${tb.fiftyUses}刪 / ${tb.healUses}盾</div></div>
-      <div><div class="text-[11px] text-stone-500 font-bold">⚡ 必殺門檻</div><div class="text-base font-black text-pink-600">${tb.ultThreshold} 連擊</div></div>
+      <div><div class="text-[11px] text-stone-500 font-bold">⚡ 大絕招門檻</div><div class="text-base font-black text-pink-600">${tb.ultThreshold} 連對</div></div>
     </div>
+    ${cinnUltTag}
     <div class="p-3 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-1.5">
         <div class="text-xs sm:text-sm font-black text-purple-900">💎 隨身魔導寶物槽（已開 ${maxSlots} / 4 格）</div>
@@ -589,6 +704,15 @@ function openCollectionModal() {
       }
       saveState();
       openCollectionModal();
+    });
+  });
+  document.querySelectorAll("[data-open-tr-detail]").forEach(card => {
+    card.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".btn-toggle-eq")) return;
+      const tid = card.getAttribute("data-open-tr-detail");
+      if (!tid) return;
+      SFX.click();
+      openTreasureDetailModal(tid);
     });
   });
   document.querySelectorAll(".dex-filter-btn").forEach(btn => {
@@ -798,12 +922,12 @@ function openStarHubModal() {
 
   let contentHtml = "";
   if (starHubTab === "gacha") {
-    const gachaPoolAll = TREASURES.filter(t => t.rarity !== "legendary");
+    const gachaPoolAll = TREASURES.filter(t => t.rarity !== "legendary" && t.rarity !== "mythic");
     const gachaPoolOwned = gachaPoolAll.filter(t => (state.treasures || []).includes(t.id));
     const gachaPoolSubj = gachaSubjectFilter === "全部" ? gachaPoolAll : gachaPoolAll.filter(t => t.subject === gachaSubjectFilter);
     const unownedSubjCR = gachaPoolSubj.filter(t => !(state.treasures || []).includes(t.id));
     const allCRFull = gachaPoolOwned.length >= gachaPoolAll.length;
-    const subjBtns = ["全部", "國語", "數學", "自然", "社會", "英文"].map(s => `
+    const subjBtns = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"].map(s => `
       <button data-gacha-subj="${s}" class="gacha-subj-btn px-2.5 py-1 rounded-full text-xs font-black border ${gachaSubjectFilter === s ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-700 border-purple-200 hover:bg-purple-50"}">${s}</button>
     `).join("");
 
@@ -812,7 +936,7 @@ function openStarHubModal() {
         <img src="./assets/images/${allCRFull ? "icon_mail_gift.webp" : "star_gacha_machine.webp"}?v=6.27.3" alt="星光扭蛋機" class="w-36 h-36 sm:w-44 sm:h-44 mx-auto object-contain" style="filter:drop-shadow(0 3px 6px rgba(95,60,85,0.14));" />
         <div class="text-base font-black text-purple-900">
           ${(() => {
-            if (allCRFull) return "星光驚喜道具池（普／稀 80 件全收集！）";
+            if (allCRFull) return `星光驚喜道具池（普／稀 ${gachaPoolAll.length} 件全收集！）`;
             const subjOwnedCnt = gachaPoolSubj.filter(t => (state.treasures || []).includes(t.id)).length;
             if (gachaSubjectFilter === "全部") return `學科星光扭蛋機（普／稀 ${gachaPoolOwned.length} / ${gachaPoolAll.length} 件）`;
             const fullTag = subjOwnedCnt >= gachaPoolSubj.length ? "・已集滿✨" : "";
@@ -1004,19 +1128,19 @@ function openStarHubModal() {
         name: "重溫克星特訓", lv: tr.purifyLv || 0, costs: studyCosts,
         curPts: purifyPts, thresholds: purifyThresholds,
         ptsDesc: "淨化錯題 +1、全對通關 +2",
-        desc: "每級讓重溫道場獎勵 +10%（滿級+50%）；Lv.3 起每次重溫額外送 +1 孵蛋！"
+        desc: "每級讓重溫道場獎勵 +10%（滿級+50%）；3 級起每次重溫額外送 +1 孵蛋！"
       },
       {
         key: "hintLv", icon: "💡", img: "./assets/images/icons/icon_train_hint.webp", badge: "🌱 優先推薦・達標免費", isStudy: true,
         name: "速學提示特訓", lv: tr.hintLv || 0, costs: studyCosts,
         curPts: hintPts, thresholds: hintThresholds,
         ptsDesc: "看提示思考後答對 +1（每場最多 +2）",
-        desc: "Lv.1/3/5 各增加 +1 次免費提示；Lv.2 起看提示思考答對額外 +1⭐！"
+        desc: "1/3/5 級各增加 +1 次免費提示；2 級起看提示思考答對額外 +1⭐！"
       },
       {
         key: "ultLv", icon: "🌟", img: "./assets/images/icons/icon_train_combo.webp", isStudy: false,
         name: hasCinnTr ? "三星合體技特訓" : "雙星合體技特訓", lv: tr.ultLv || 0, costs: combatCosts,
-        desc: "每級讓合體大招額外 +12 傷害！Lv.5 發動大招時額外加碼 +5⭐！"
+        desc: "每級讓大絕招額外 +12 攻擊！5 級發動大絕招時額外加碼 +5⭐！"
       },
       {
         key: "atkLv", icon: "⚔️", img: "./assets/images/icons/icon_train_attack.webp", isStudy: false,
@@ -1026,7 +1150,7 @@ function openStarHubModal() {
       {
         key: "shieldLv", icon: "💖", img: "./assets/images/icons/icon_train_shield.webp", isStudy: false,
         name: "愛心護盾特訓", lv: tr.shieldLv || 0, costs: combatCosts,
-        desc: "Lv.1–3 各 +1 次回護盾；Lv.4 開局護盾上限 +1；Lv.5 每場首錯免扣護盾！"
+        desc: "1–3 級各 +1 次回護盾；4 級開局護盾上限 +1；5 級每場首錯免扣護盾！"
       }
     ];
 
@@ -1044,7 +1168,7 @@ function openStarHubModal() {
               ${it.img ? `<img src="${it.img}" alt="${it.name}" class="w-10 h-10 object-contain shrink-0 drop-shadow-xs" />` : `<span class="text-2xl shrink-0">${it.icon}</span>`}
               <div class="min-w-0">
                 ${it.badge ? `<span class="inline-block mb-0.5 px-2 py-0.5 rounded-full text-[10px] font-black border ${canFree ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-teal-100 border-teal-200 text-teal-800"}">${canFree ? "🎁 已達標！立即 0⭐ 免費升級！" : it.badge}</span>` : ""}
-                <div class="text-sm font-black text-stone-800">${it.name} <span class="text-xs text-indigo-700">Lv.${it.lv} / 5</span></div>
+                <div class="text-sm font-black text-stone-800">${it.name} <span class="text-xs text-indigo-700">${it.lv} 級 / 5</span></div>
                 <div class="text-xs text-stone-600 leading-snug">${it.desc}</div>
               </div>
             </div>
@@ -1210,7 +1334,7 @@ function openStarHubModal() {
       if (state.stars < 300) { lastGachaMsg = "⚠️ 星星不足 300 ⭐，再去闖關存一點吧！"; openStarHubModal(); return; }
       state.stars -= 300;
       state.gachaPulls = (state.gachaPulls || 0) + 1;
-      const allCR = TREASURES.filter(t => t.rarity !== "legendary");
+      const allCR = TREASURES.filter(t => t.rarity !== "legendary" && t.rarity !== "mythic");
       const allCRFull = allCR.every(t => (state.treasures || []).includes(t.id));
       if (allCRFull) {
         const it1 = grantRandomBattleItem();
@@ -1253,7 +1377,7 @@ function openStarHubModal() {
   if (g3000) {
     g3000.addEventListener("click", () => {
       if (state.stars < 1800) { lastGachaMsg = "⚠️ 指定必中扭蛋需要 1,800 ⭐，目前星星還不夠喔！"; openStarHubModal(); return; }
-      const allCR = TREASURES.filter(t => t.rarity !== "legendary");
+      const allCR = TREASURES.filter(t => t.rarity !== "legendary" && t.rarity !== "mythic");
       const subPool = gachaSubjectFilter === "全部" ? allCR : allCR.filter(t => t.subject === gachaSubjectFilter);
       const unowned = subPool.filter(t => !(state.treasures || []).includes(t.id));
       if (unowned.length === 0) return;
@@ -1416,7 +1540,7 @@ function openStarHubModal() {
             state.wrongBank.splice(wrongIdx, 1);
             state.purifyTotalCount = (state.purifyTotalCount || 0) + 1;
           }
-          const allCR = TREASURES.filter(t => t.rarity !== "legendary");
+          const allCR = TREASURES.filter(t => t.rarity !== "legendary" && t.rarity !== "mythic");
           const allCRFull = allCR.every(t => (state.treasures || []).includes(t.id));
           let msg = "", rar = "common";
           if (allCRFull) {
@@ -2095,7 +2219,7 @@ function openDailyModal(forcedTab = null) {
       }
       const pct = t.progRatio !== undefined ? Math.round(t.progRatio * 100) : Math.min(100, Math.round((t.cur / Math.max(1, t.goal)) * 100));
       const progTxt = t.progLabel || `${t.cur} / ${t.goal}`;
-      const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp}EXP` : ""}`;
+      const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp} 經驗` : ""}`;
       const rightHtml = done
         ? `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black whitespace-nowrap shadow animate-pulse">🎁 領取</button>`
         : `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-2 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">前往 ➜</button>`;
@@ -2318,7 +2442,7 @@ function openDailyModal(forcedTab = null) {
       if (cnt > 0) {
         const parts = [];
         if (sumStars > 0) parts.push(`+${sumStars} ⭐`);
-        if (sumExp > 0) parts.push(`+${sumExp} EXP`);
+        if (sumExp > 0) parts.push(`+${sumExp} 經驗`);
         if (sumEgg > 0) parts.push(`🥚 孵蛋 +${sumEgg}`);
         if (gotItem > 0) parts.push(`🎒 道具 +${gotItem}`);
         extraMsgs.forEach(m => parts.push(m));
@@ -2394,7 +2518,7 @@ function openDailyModal(forcedTab = null) {
       let extraMsg = "";
       if (sc === 50) { state.stars += 40; extraMsg = "銅寶箱 +40 ⭐"; }
       else if (sc === 75) { state.stars += 60; if (typeof addPetEggProgress === "function") addPetEggProgress(2); extraMsg = "銀寶箱 +60 ⭐、孵蛋 +2"; }
-      else if (sc === 100) { state.stars += 80; grantExp(100); extraMsg = "金寶箱 +80 ⭐、+100 EXP"; }
+      else if (sc === 100) { state.stars += 80; grantExp(100); extraMsg = "金寶箱 +80 ⭐、+100 經驗"; }
       if (sc >= stampChestScore) {
         const stRes = applyDailyStampReward(sc === 100);
         if (stRes.msgs.length) extraMsg += "｜" + stRes.msgs.join(" ");
@@ -3102,7 +3226,7 @@ function getPetDynamicLine(pet) {
     ]
   };
   if (pools[pet.id]) {
-    pools[pet.id].push(`${bgHint}（Lv.${bInfo.lv} ${bInfo.title}最棒了！）`);
+    pools[pet.id].push(`${bgHint}（${bInfo.lv} 級 ${bInfo.title}最棒了！）`);
     if (lv >= 5) pools[pet.id].push(`👑 我已經滿等囉！今天也會全力守護主人！`);
   }
   if (lv >= 5 && Math.random() < 0.25 && pet.maxQuote) return `${pet.icon} ${nm}：${pet.maxQuote}`;
@@ -4514,7 +4638,7 @@ function openShopAndCottageModal() {
     <div class="space-y-2.5">
       <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div class="text-sm font-black text-amber-900">🍮 餵食小屋小點心（立即 +3 星光友誼＆+20 EXP）</div>
+          <div class="text-sm font-black text-amber-900">🍮 餵食小屋小點心（立即 +3 星光友誼＆+20 經驗）</div>
           <div class="text-xs text-stone-600">布丁狗與帕恰狗最愛吃甜甜的焦糖布丁與草莓蛋糕！</div>
         </div>
         <div class="flex gap-1.5">
@@ -4939,7 +5063,7 @@ function openShopAndCottageModal() {
 
       <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
         <div class="flex items-center justify-between gap-2">
-          <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">💗 星光友誼 Lv.${bInfoNow.lv}・${bInfoNow.title}</div>
+          <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">💗 星光友誼 ${bInfoNow.lv} 級・${bInfoNow.title}</div>
           <span id="cottage-bonus-arrow" class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
         </div>
         <div id="cottage-bonus-detail" class="${cottageBonusOpen ? "" : "hidden"} mt-2 pt-2 border-t border-pink-200/70 space-y-2">
@@ -4950,7 +5074,7 @@ function openShopAndCottageModal() {
             return `
               <div class="p-2 rounded-xl bg-white/80 border border-pink-200/80 space-y-1">
                 <div class="flex items-center justify-between gap-2 text-[11px]">
-                  <span class="font-black text-pink-700">${bInfoNow.title}（Lv.${bInfoNow.lv}）</span>
+                  <span class="font-black text-pink-700">${bInfoNow.title}（${bInfoNow.lv} 級）</span>
                   <span class="font-bold text-stone-500">${progLabel}</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-pink-100 overflow-hidden">
@@ -4975,14 +5099,14 @@ function openShopAndCottageModal() {
             ${cbShop.wandSet ? `<span class="text-pink-600 font-black">👑 3杖套裝</span>` : ""}
             ${cbShop.shieldSet ? `<span class="text-sky-600 font-black">🛡️ 3盾套裝</span>` : ""}
           </div>
-          <div class="flex flex-wrap gap-1 pt-1 border-t border-pink-100 text-[10px] font-black">
-            <span class="px-2 py-0.5 rounded-full ${cbShop.purinAccSet ? "bg-amber-400 text-white" : "bg-amber-50 text-amber-800 border border-amber-200"}">🍮 布丁飾品 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓甜點連擊" : ""}</span>
-            <span class="px-2 py-0.5 rounded-full ${cbShop.pochaccoAccSet ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-800 border border-sky-200"}">🐾 帕恰飾品 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓首提示免費" : ""}</span>
-            ${hasCinnShop ? `<span class="px-2 py-0.5 rounded-full ${cbShop.cinnamonAccSet ? "bg-cyan-500 text-white" : "bg-cyan-50 text-cyan-800 border border-cyan-200"}">☁️ 大耳狗飾品 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓4連劍氣" : ""}</span>` : ""}
-            ${hasCinnShop && cbShop.cinnamonSwordSet ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500 text-white">⚔️ 3劍套裝 ✓大招+10傷/+3⭐</span>` : ""}
-            <span class="px-2 py-0.5 rounded-full ${cbShop.sharedHatSet ? "bg-pink-500 text-white" : "bg-pink-50 text-pink-800 border border-pink-200"}">👑 共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓全對+10⭐" : ""}</span>
-            <span class="px-2 py-0.5 rounded-full ${cbShop.furnSet6 ? "bg-emerald-500 text-white" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">🛋️ 家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓許願特價" : (cbShop.furnSet3 ? " ✓星星+3%" : "")}</span>
-            <span class="px-2 py-0.5 rounded-full ${cbShop.honorSkinSet4 ? "bg-purple-500 text-white" : "bg-purple-50 text-purple-800 border border-purple-200"}">👗 訂製造型 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓知識抽4次" : ""}</span>
+          <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-pink-100 text-[10.5px] sm:text-[11px] font-black">
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.purinAccSet ? "bg-[#FDE9B8] text-[#6E450A] border border-[#E3B86A]" : "bg-amber-50 text-amber-800 border border-amber-200"}">${renderStickerIconHtml("🍮", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">布丁 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓" : ""}</span></span>
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.pochaccoAccSet ? "bg-[#DCF0FC] text-[#1A5276] border border-[#96CBEB]" : "bg-sky-50 text-sky-800 border border-sky-200"}">${renderStickerIconHtml("🐾", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">帕恰 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓" : ""}</span></span>
+            ${hasCinnShop ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.cinnamonAccSet ? "bg-[#D8F3F8] text-[#145B6E] border border-[#8FD4E3]" : "bg-cyan-50 text-cyan-800 border border-cyan-200"}"><span class="truncate">☁️ 大耳狗 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓" : ""}</span></span>` : ""}
+            ${hasCinnShop && cbShop.cinnamonSwordSet ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 bg-[#E4E7FA] text-[#353C80] border border-[#B2B9EB]">${renderStickerIconHtml("⚔️", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">3劍套裝 ✓</span></span>` : ""}
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.sharedHatSet ? "bg-[#FCE2EE] text-[#8F2652] border border-[#E69EBD]" : "bg-pink-50 text-pink-800 border border-pink-200"}">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓+10⭐" : ""}</span></span>
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.furnSet6 ? "bg-[#DDF5E8] text-[#1D5E3F] border border-[#92D6B4]" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">${renderStickerIconHtml("🛋️", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓特價" : (cbShop.furnSet3 ? " ✓+3%" : "")}</span></span>
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.honorSkinSet4 ? "bg-[#EFE3FA] text-[#5B2C82] border border-[#C9A8E6]" : "bg-purple-50 text-purple-800 border border-purple-200"}"><span class="truncate">👗 訂製 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓" : ""}</span></span>
           </div>
         </div>
       </div>
@@ -5325,7 +5449,7 @@ function openShopAndCottageModal() {
       saveState();
       renderHUD();
       openShopAndCottageModal();
-      setTimeout(() => showCottageBubble(`😋 謝謝主人的 ${sName}！星光友誼 +3、EXP +20！`), 80);
+      setTimeout(() => showCottageBubble(`😋 謝謝主人的 ${sName}！星光友誼 +3、經驗 +20！`), 80);
     });
   });
 
@@ -5867,13 +5991,13 @@ function openShopAndCottageModal() {
       const sumEl = document.getElementById("cottage-bonus-summary-txt");
       if (sumEl) {
         const cbNow = getCollectionBonuses();
-        sumEl.textContent = `✨ 星光友誼 Lv.${bNew.lv}（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・必殺+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
+        sumEl.textContent = `✨ 星光友誼 ${bNew.lv} 級（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・大絕招+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
       }
       refreshSnackBtnUI();
       launchSanrioPuddingFx(() => {
         showCottageBubble(isFree
-          ? "😋 免費焦糖布丁超好吃！星光友誼 +3、EXP +20 🍮"
-          : `😋 嚼嚼嚼！焦糖布丁超好吃！星光友誼 +3、EXP +20${rebate > 0 ? `（返還 +${rebate}⭐）` : ""}`);
+          ? "😋 免費焦糖布丁超好吃！星光友誼 +3、經驗 +20 🍮"
+          : `😋 嚼嚼嚼！焦糖布丁超好吃！星光友誼 +3、經驗 +20${rebate > 0 ? `（返還 +${rebate}⭐）` : ""}`);
       });
     });
   }
@@ -6985,11 +7109,11 @@ function openMailboxModal(opts = {}) {
     const rw = m.rewards || {};
     const parts = [];
     if (m.giftBox && !m.claimed) {
-      parts.push(`<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-200 to-pink-200 border border-amber-400 text-amber-950 font-black">🎁 驚喜禮盒（保底 +${rw.stars}⭐/+${rw.exp}EXP ＋ 隨機加碼）</span>`);
+      parts.push(`<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-200 to-pink-200 border border-amber-400 text-amber-950 font-black">🎁 驚喜禮盒（必得 +${rw.stars}⭐/+${rw.exp}經驗 ＋ 隨機加碼）</span>`);
       return parts.join(" ");
     }
     if (rw.stars > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black">+${rw.stars} ⭐</span>`);
-    if (rw.exp > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-800 font-black">+${rw.exp} EXP</span>`);
+    if (rw.exp > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-800 font-black">+${rw.exp} 經驗</span>`);
     if (rw.eggStep > 0) parts.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-black">🥚+${rw.eggStep}</span>`);
     if (m.giftRevealed) parts.push(`<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 font-black">✨ 開出：${escapeHtmlSafe(m.giftRevealed)}</span>`);
     return parts.join(" ");
@@ -7242,7 +7366,7 @@ function openMailboxModal(opts = {}) {
   const formatClaimSummary = (res) => {
     const parts = [];
     if (res.stars > 0) parts.push(`+${res.stars} ⭐`);
-    if (res.exp > 0) parts.push(`+${res.exp} EXP`);
+    if (res.exp > 0) parts.push(`+${res.exp} 經驗`);
     if (res.eggStep > 0) parts.push(`🥚+${res.eggStep}`);
     if (res.bond > 0) parts.push(`💖星光友誼+${res.bond}`);
     return parts.join("・");
@@ -7412,7 +7536,7 @@ const TOWER_WEEKLY_MILESTONES = [
 ];
 const TOWER_ZONE_MODS = [
   { id: "comboFever", icon: "🔥", name: "連擊狂熱區", desc: "3 連擊以上每層額外 +3 ⭐" },
-  { id: "weakDrill",  icon: "📚", name: "弱科特訓區", desc: "優先考弱點，每題額外 +5 EXP" },
+  { id: "weakDrill",  icon: "📚", name: "弱科特訓區", desc: "優先考弱點，每題額外 +5 經驗" },
   { id: "shieldZone", icon: "🛡️", name: "星光庇護區", desc: "本 10 層享 1 次首錯免傷" },
   { id: "bossBounty", icon: "⚡", name: "塔王賞金區", desc: "塔王血量+20%，賞金翻倍 +60⭐" }
 ];
@@ -7504,7 +7628,7 @@ function ensureTowerWeekly() {
         id: `tower_saved_expired_${sr.weekKey}_${sr.savedAt || actualCleared}`,
         category: "tower",
         sender: "🐾 帕恰狗",
-        title: `上週未完爬塔保底結算（過 ${actualCleared} 層）`,
+        title: `上週未完爬塔暖心結算（過 ${actualCleared} 層）`,
         body: `上週暫存在第 ${sr.towerFloor} 層的冒險已經幫你安全結算好囉，完全不扣本週新門票！`,
         rewards: { stars: finalStars, exp: totalExp }
       });
@@ -7571,7 +7695,7 @@ async function startTowerMode() {
   const allMsClaimed = TOWER_MILESTONES.every(m => claimedMs.includes(m.floor));
   const msHtml = TOWER_MILESTONES.map(m => {
     const done = claimedMs.includes(m.floor);
-    return `<div class="p-1.5 rounded-xl border text-center ${done ? "bg-emerald-50/80 border-[#BFE0CE] text-[#266047]" : "bg-[#FFFDF9] border-[#ECD6B5] text-stone-700"}"><div class="text-xs font-black">${done ? "✅" : m.icon} ${m.floor}層</div><div class="text-[10.5px] font-bold text-amber-700">+${m.stars}⭐</div></div>`;
+    return `<div class="p-1.5 rounded-xl border text-center ${done ? "bg-emerald-50/80 border-[#BFE0CE] text-[#266047]" : "bg-[#FFFDF9] border-[#ECD6B5] text-stone-700"}"><div class="text-xs font-black">${done ? "✅" : m.icon} ${m.floor}層</div><div class="text-xs font-black text-amber-800">+${m.stars}⭐</div></div>`;
   }).join("");
 
   // Clamp selected elevator floor to highest unlocked
@@ -7630,7 +7754,7 @@ async function startTowerMode() {
       <div class="w-full h-2 rounded-full bg-[#E8EFFB] overflow-hidden">
         <div class="h-full rounded-full bg-gradient-to-r from-[#93C5FD] to-[#B49AE8] transition-all" style="width:${wkPct}%"></div>
       </div>
-      <div class="flex items-center justify-between text-[11px] font-bold text-[#4A648A]">
+      <div class="flex items-center justify-between text-xs font-black text-[#4A648A]">
         ${TOWER_WEEKLY_MILESTONES.map(m => {
           const got = wkClaimed.includes(m.floors);
           return `<span>${got ? "✅" : m.icon} 滿 ${m.floors} 層：+${m.stars}⭐・🥚+${m.eggStep}</span>`;
@@ -7816,10 +7940,11 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     wrongCount: 0,
     combo: 0,
     answered: false,
-    usedFiftyThisQ: false,
-    fiftyLeft: Math.min(2, tb.fiftyUses),
+    ultThreshold: tb.ultThreshold || 4,
+    usedFiftyThisQ: 0,
+    fiftyLeft: tb.fiftyUses,
     healLeft: Math.min(2, tb.healUses + cb.healBonus),
-    hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
+    hintLeft: 1 + (tb.freeHintUses || 0) + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
     usedHintThisQ: false
   };
 
@@ -7873,6 +7998,7 @@ function pauseTowerRun(reason = "eyecare") {
     fiftyLeft: battle.fiftyLeft || 0,
     healLeft: battle.healLeft || 0,
     hintLeft: battle.hintLeft || 0,
+    ultThreshold: battle.ultThreshold || 4,
     combo: battle.combo || 0,
     wrongCount: battle.wrongCount || 0,
     towerBlessings: Array.isArray(battle.towerBlessings) ? battle.towerBlessings.slice() : [],
@@ -7980,7 +8106,8 @@ function resumeTowerRun() {
     wrongCount: sr.wrongCount || 0,
     combo: sr.combo || 0,
     answered: false,
-    usedFiftyThisQ: false,
+    ultThreshold: sr.ultThreshold || getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter).ultThreshold || 4,
+    usedFiftyThisQ: 0,
     fiftyLeft: sr.fiftyLeft || 0,
     healLeft: sr.healLeft || 0,
     hintLeft: sr.hintLeft || 0,
@@ -8085,7 +8212,7 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
         ✨ 電梯直達第 ${clearedFloor} 層！${autoBlessCount > 0 ? `已先幫你配好 ${autoBlessCount} 張隨機祝福（${battle.towerBlessings.join("・")}），` : ""}再親手挑 1 張喜歡的祝福開局吧！
       </div>`
     : `<div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900">
-        🎉 成功擊敗星穹小鳳凰王！獲得塔王賞金 +${bossStarReward} ⭐、+50 EXP！（目前 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}）
+        🎉 成功擊敗星穹小鳳凰王！獲得塔王賞金 +${bossStarReward} ⭐、+50 經驗！（目前 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}）
       </div>`;
 
   showModal(modalTitle, `
@@ -8251,7 +8378,7 @@ function finishTowerBattle(reason = "defeat") {
       <p class="text-xs font-bold text-stone-600 leading-relaxed">${subMsgMap[reason] || ""}</p>
       <div class="grid grid-cols-2 gap-2 text-xs font-black">
         <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">本輪獲得星星</div><div class="text-base text-amber-600">+${earnedStars + msStars + wkMsStars} ⭐</div></div>
-        <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">本輪獲得經驗</div><div class="text-base text-pink-600">+${expAdded} EXP</div></div>
+        <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">本輪獲得經驗</div><div class="text-base text-pink-600">+${expAdded} 經驗</div></div>
       </div>
       ${!battle.towerRewarded ? `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-600">📚 本週 ${TOWER_WEEKLY_TICKETS} 張有獎門票已用完，本場為純練功／刷紀錄模式（仍累計本週過層）。</div>` : (actualCleared === 0 ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">🎫 本場尚未突破樓層，門票沒有扣除，放心再挑戰一次吧！</div>` : (ticketConsumed ? `<div class="text-[11px] font-bold text-stone-500">🎫 已消耗 1 張本週有獎門票（剩餘 ${Math.max(0, TOWER_WEEKLY_TICKETS - (twNow.runs || 0))} / ${TOWER_WEEKLY_TICKETS} 張）</div>` : ""))}
       ${newWeeklyMs.length ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-xs font-black text-sky-900">📈 達成本週累計里程碑：${newWeeklyMs.map(m => `${m.icon}${m.floors}層(+${m.stars}⭐・🥚+${m.eggStep})`).join("、")}！</div>` : ""}
@@ -8622,7 +8749,7 @@ function openShowcaseCabinetModal() {
     : "";
   inspectMap.pet = {
     title: "👑 滿等萌寵小夥伴",
-    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} / 6 隻萌寵達到 Lv.5 滿等（${topPetName}等）！` : "目前 0 / 6 隻（把萌寵照顧到 Lv.5 就會登上展示櫃喔！）",
+    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} / 6 隻萌寵達到 5 級滿等（${topPetName}等）！` : "目前 0 / 6 隻（把萌寵照顧到 5 級就會登上展示櫃喔！）",
     pct: Math.round((maxPetCnt / 6) * 100),
     barCls: "from-pink-400 to-rose-400"
   };
@@ -8660,7 +8787,7 @@ function openShowcaseCabinetModal() {
           <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
             ${maxPetCnt > 0
               ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><span class="absolute -top-2 left-1/2 -translate-x-1/2 text-xs z-10">👑</span><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
-              : `<div class="w-11 h-5 rounded-full border border-dashed border-[#B99268]/70 bg-[#FFFDF7]/65 flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1">Lv.5</div>`}
+              : `<div class="w-11 h-5 rounded-full border border-dashed border-[#B99268]/70 bg-[#FFFDF7]/65 flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1">5 級</div>`}
           </button>
           <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
             <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />

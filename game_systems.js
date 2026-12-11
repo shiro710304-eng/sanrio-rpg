@@ -575,10 +575,11 @@ function startDungeonBattle(dungeonId) {
     wrongCount: 0,
     combo: 0,
     answered: false,
-    usedFiftyThisQ: false,
+    ultThreshold: tb.ultThreshold || 4,
+    usedFiftyThisQ: 0,
     fiftyLeft: tb.fiftyUses,
     healLeft: Math.max(1, tb.healUses) + cb.healSkillBonus,
-    hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
+    hintLeft: 1 + (tb.freeHintUses || 0) + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2), hintCountedThisBattle: 0, hintOpenedAt: 0,
     doubleStarActive: false,
     luckyQIdx: selectedQs.length >= 3 ? (1 + Math.floor(Math.random() * (selectedQs.length - 2))) : -1,
     luckyPrizeType: Math.random() < 0.55 ? "stars" : "egg",
@@ -602,11 +603,11 @@ const HONOR_PASS_TIERS = [
   { step: 1,  req: 10,  cost: 0,    id: "h_academy",  theme: "🎓 學院風",         type: "skin",  skinKey: "academy",  title: "雙犬學院風限定造型",   desc: "首頁、小屋、戰鬥與大富翁同步換上可愛學院風！" },
   { step: 2,  req: 20,  cost: 0,    id: "h_sports",   theme: "🏀 運動風",         type: "art",   imgKey: "honor_art_sports", title: "《雙犬活力運動會》掛畫", desc: "限量小屋掛畫 ＋「活力健將」榮譽稱號！" },
   { step: 3,  req: 30,  cost: 1200, id: "h_beach",    theme: "🏖️ 海灘風",         type: "skin",  skinKey: "beach",    title: "雙犬夏日海灘限定造型", desc: "草帽、星星墨鏡與鳳梨泳圈登場！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
-  { step: 4,  req: 42,  cost: 1000, id: "h_dessert",  theme: "🍰 甜點主廚風",     type: "furn",  imgKey: "honor_furn_dessert", title: "焦糖布丁甜點櫃", desc: "非賣品榮譽家具（訂製後可擺小屋，永久 +3% EXP）！" },
+  { step: 4,  req: 42,  cost: 1000, id: "h_dessert",  theme: "🍰 甜點主廚風",     type: "furn",  imgKey: "honor_furn_dessert", title: "焦糖布丁甜點櫃", desc: "非賣品榮譽家具（訂製後可擺小屋，永久 +3% 經驗）！" },
   { step: 5,  req: 55,  cost: 1800, id: "h_space",    theme: "🚀 星際探險風",     type: "skin",  skinKey: "space",    title: "雙犬星際探險限定造型", desc: "太空裝、星光披風與火箭背包出擊！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
   { step: 6,  req: 68,  cost: 0,    id: "h_royal",    theme: "👑 皇家慶典風",     type: "art",   imgKey: "honor_art_royal", title: "《星光城堡加冕典禮》SSR", desc: "SSR 限量掛畫 ＋「👑 皇家知識騎士」稱號！" },
   { step: 7,  req: 80,  cost: 2000, id: "h_yukata",   theme: "🏮 日式和風祭典",   type: "skin",  skinKey: "yukata",   title: "雙犬和風祭典法被造型", desc: "和風祭典法被、海浪紋腰帶與鈴鐺頭帶超萌登場！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
-  { step: 8,  req: 92,  cost: 2500, id: "h_pajama",   theme: "💤 雲朵睡衣派對",   type: "bg",    imgKey: "honor_bg_pajama", title: "星夜雲朵睡衣小屋背景", desc: "非賣品夜景小屋背景（訂製永久 +5% EXP）！" },
+  { step: 8,  req: 92,  cost: 2500, id: "h_pajama",   theme: "💤 雲朵睡衣派對",   type: "bg",    imgKey: "honor_bg_pajama", title: "星夜雲朵睡衣小屋背景", desc: "非賣品夜景小屋背景（訂製永久 +5% 經驗）！" },
   { step: 9,  req: 104, cost: 0,    id: "h_detective",theme: "🔍 格紋名偵探",     type: "badge", title: "星光大偵探榮譽徽章",   desc: "永久被動：雙星合體大招傷害 +10！" },
   { step: 10, req: 115, cost: 2200, id: "h_camping",  theme: "🏕️ 森林露營探險",   type: "skin",  skinKey: "camping",  title: "雙犬森林露營限定造型", desc: "探險帽、小提燈與望遠鏡整裝出發！【持有即生效】星星 +2%（集齊 4 套訂製造型，每日知識 7 折抽 +1 次）！" },
   { step: 11, req: 125, cost: 800,  id: "h_concert",  theme: "🎸 閃耀偶像音樂祭", type: "art",   imgKey: "honor_art_concert", title: "《雙犬星光演唱會》SSR", desc: "SSR 限量掛畫 ＋ 戰鬥連擊音符閃耀祝福！" },
@@ -1859,17 +1860,18 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("beginner-guide-bar").classList.add("hidden");
   });
   document.getElementById("btn-skill-fifty").addEventListener("click", () => {
-    if (!battle || battle.answered || battle.usedFiftyThisQ || battle.fiftyLeft <= 0 || battle.confidentActive) return;
-    SFX.click();
+    const usedThisQ = Number((battle && battle.usedFiftyThisQ) || 0);
+    if (!battle || battle.answered || usedThisQ >= 2 || battle.fiftyLeft <= 0 || battle.confidentActive) return;
     const q = battle.questions[battle.qIndex];
     const btns = Array.from(document.querySelectorAll("#q-options button"));
-    const wrongIdxs = btns.map((_, i) => i).filter(i => i !== q.correctIdx);
-    shuffle(wrongIdxs).slice(0, 2).forEach(idx => {
-      btns[idx].disabled = true;
-      btns[idx].className = "p-2.5 sm:p-3.5 rounded-2xl border-2 border-stone-200 bg-stone-100 font-bold text-sm sm:text-base flex items-center gap-2.5 opacity-35 line-through";
-    });
+    const wrongIdxs = btns.map((_, i) => i).filter(i => !btns[i].disabled && i !== q.correctIdx);
+    if (wrongIdxs.length <= 1) return;
+    SFX.click();
+    const pickIdx = shuffle(wrongIdxs)[0];
+    btns[pickIdx].disabled = true;
+    btns[pickIdx].className = "p-2.5 sm:p-3.5 rounded-2xl border-2 border-stone-200 bg-stone-100 font-bold text-sm sm:text-base flex items-center gap-2.5 opacity-35 line-through";
     battle.fiftyLeft -= 1;
-    battle.usedFiftyThisQ = true;
+    battle.usedFiftyThisQ = usedThisQ + 1;
     renderBattleSkills();
     renderConfidentBetUI();
   });
@@ -2919,10 +2921,10 @@ function finishVocabMode(deckId, modeKey, correctCnt, totalCnt, onlyWeak) {
     <div class="text-center space-y-3 py-2">
       <div class="text-5xl">${masterBonus ? "🏆✨" : (passed ? "📘🌟" : "🐾")}</div>
       <div class="text-base font-black text-indigo-900">${escapeHtmlSafe(dk.title)}｜${modeNames[modeKey]}</div>
-      ${masterBonus ? `<div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-950">🎊 恭喜點亮全部 4 顆單字徽章！解鎖「單字大師首次通關大獎」+60⭐、+80 EXP！</div>` : ""}
+      ${masterBonus ? `<div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-950">🎊 恭喜點亮全部 4 顆單字徽章！解鎖「單字大師首次通關大獎」+60⭐、+80 經驗！</div>` : ""}
       <div class="grid grid-cols-2 gap-2 text-xs font-black">
         <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200"><div class="text-stone-500">本次表現</div><div class="text-lg text-indigo-700">${correctCnt} / ${totalCnt}</div></div>
-        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">獲得獎勵</div><div class="text-base text-amber-700">+${starsWon} ⭐ / +${expWon} EXP</div></div>
+        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">獲得獎勵</div><div class="text-base text-amber-700">+${starsWon} ⭐ / +${expWon} 經驗</div></div>
       </div>
       ${!passed ? `<p class="text-xs font-bold text-rose-600">答對率達 60% 以上即可點亮徽章並領取獎勵，先看一次記憶閃卡再挑戰吧！</p>` : ""}
       <div class="grid grid-cols-2 gap-2 pt-1">
@@ -2957,7 +2959,7 @@ function startVocabTeacherMode(deckId) {
         <div class="text-center space-y-3 py-2">
           <div class="text-5xl">🎉📘✨</div>
           <div class="text-base sm:text-lg font-black text-emerald-800">太棒了！已經把這本的 ${list.length} 個單字都預習一遍囉！</div>
-          <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得預習獎勵：+15 ⭐｜+20 EXP</div>
+          <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得預習獎勵：+15 ⭐｜+20 經驗</div>
           <div class="grid grid-cols-2 gap-2">
             <button id="vt-go-mem" class="sanrio-btn py-2.5 rounded-2xl bg-rose-500 text-white font-black text-xs sm:text-sm">🃏 馬上玩翻牌記憶</button>
             <button id="vt-go-hub" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
@@ -3152,7 +3154,7 @@ function startVocabMemoryMatch(deckId) {
         <div class="text-center space-y-3 py-2">
           <div class="text-5xl">🃏🎉🌟</div>
           <div class="text-base sm:text-lg font-black text-rose-700">只用 ${moves} 步就配對完 ${chosen.length} 組單字！</div>
-          <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得獎勵：+25 ⭐｜+35 EXP（單字熟練度 +1★）</div>
+          <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得獎勵：+25 ⭐｜+35 經驗（單字熟練度 +1★）</div>
           <div class="grid grid-cols-2 gap-2">
             <button id="vm-again" class="sanrio-btn py-2.5 rounded-2xl bg-rose-500 text-white font-black text-xs sm:text-sm">🔄 再玩一盤</button>
             <button id="vm-hub" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-xs sm:text-sm">回單字道場</button>
@@ -3769,7 +3771,7 @@ function syncPinkHamsterSister(showArrivalModal = false) {
           </div>
           <div class="text-lg font-black text-pink-900">粉紅姐姐「倉倉」加入小屋啦！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed px-2">
-            咚咚咚！「${escapeHtmlSafe(mintName)}」升到 <b>Lv.${targetLv}</b>，散發出的香甜星星氣息把最疼妹妹的粉紅姐姐<b>「倉倉」</b>吸引來作客囉！<br/>
+            咚咚咚！「${escapeHtmlSafe(mintName)}」升到 <b>${targetLv} 級</b>，散發出的香甜星星氣息把最疼妹妹的粉紅姐姐<b>「倉倉」</b>吸引來作客囉！<br/>
             以後姐姐會跟著妹妹<b>同心同步升級</b>，一起陪你冒險喔！
           </p>
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-900">
@@ -3859,19 +3861,19 @@ function getActivePetBonuses() {
   const has = (id) => activeIds.includes(id);
   const lv3OthersForUni = activePets.filter(p => p.id !== "pet_star_unicorn" && p.lv >= 3).length;
   if (has("pet_hood_dog") && has("pet_mint_hamster") && has("pet_chinchilla")) {
-    synergy = { icon: "🎀", name: "毛絨三寶派對", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋道具機率 +15%＋戰鬥 EXP +5%！" };
+    synergy = { icon: "🎀", name: "毛絨三寶派對", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋道具機率 +15%＋戰鬥經驗 +5%！" };
     walkNeed = 2;
     walkBonusStars += 20;
     walkItemBonusPct += 15;
     expPct += 5;
   } else if (has("pet_hood_dog") && has("pet_mint_hamster") && has("pet_pink_hamster")) {
-    synergy = { icon: "💗", name: "汪汪與倉鼠姊妹", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋戰鬥 EXP +5%＋通關友誼 +3！" };
+    synergy = { icon: "💗", name: "汪汪與倉鼠姊妹", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋戰鬥經驗 +5%＋通關友誼 +3！" };
     walkNeed = 2;
     walkBonusStars += 20;
     expPct += 5;
     bondBonus += 3;
   } else if (has("pet_berry_cat") && has("pet_cloud_duck") && has("pet_chinchilla")) {
-    synergy = { icon: "🍓", name: "萌寵星光茶會", tierLabel: "三寵連攜", desc: "戰鬥掉寶率 +4%＋通關友誼 +4＋戰鬥 EXP +5%！" };
+    synergy = { icon: "🍓", name: "萌寵星光茶會", tierLabel: "三寵連攜", desc: "戰鬥掉寶率 +4%＋通關友誼 +4＋戰鬥經驗 +5%！" };
     dropBonus += 0.04;
     bondBonus += 4;
     expPct += 5;
@@ -3893,7 +3895,7 @@ function getActivePetBonuses() {
     walkNeed = 2;
     walkItemBonusPct += 15;
   } else if (has("pet_chinchilla") && has("pet_hood_dog")) {
-    synergy = { icon: "🌸", name: "貝雷帽探險隊", desc: "戰鬥額外 EXP +8% ＋ 通關星光友誼 +2！" };
+    synergy = { icon: "🌸", name: "貝雷帽探險隊", desc: "戰鬥額外經驗 +8% ＋ 通關星光友誼 +2！" };
     expPct += 8;
     bondBonus += 2;
   } else if (has("pet_hood_dog") && has("pet_berry_cat")) {
@@ -4088,9 +4090,9 @@ function openPetEggModal() {
   const ownedCount = Object.keys(state.ownedMiniPets).length;
 
   const getMiniPetShortBuff = (p, lv) => {
-    if (p.id === "pet_hood_dog") return `戰鬥 EXP +${lv * 2}%${lv >= 5 ? "・友誼 +2" : ""}`;
+    if (p.id === "pet_hood_dog") return `戰鬥經驗 +${lv * 2}%${lv >= 5 ? "・友誼 +2" : ""}`;
     if (p.id === "pet_mint_hamster") return `戰鬥星星 +${lv * 2}%${lv >= 5 ? "・叼寶 +15⭐" : ""}`;
-    if (p.id === "pet_pink_hamster") return `EXP +${lv * 1}%・友誼 +${lv * 1}${lv >= 5 ? "・免費提示 +1" : ""}`;
+    if (p.id === "pet_pink_hamster") return `經驗 +${lv * 1}%・友誼 +${lv * 1}${lv >= 5 ? "・免費提示 +1" : ""}`;
     if (p.id === "pet_chinchilla") return `全科傷害 +${lv + (lv >= 5 ? 3 : 0)}%・孵蛋 +${lv * 5}%`;
     if (p.id === "pet_berry_cat") return `關卡掉寶率 +${lv + (lv >= 5 ? 3 : 0)}%`;
     if (p.id === "pet_cloud_duck") return `通關友誼 +${lv}${lv >= 5 ? "・星星 +2%" : ""}`;
@@ -4115,7 +4117,7 @@ function openPetEggModal() {
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-sm font-black text-stone-800">${owned ? `${p.icon} ${escapeHtmlSafe(dispName)}` : "神秘小跟班"}</span>
             <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full border ${rarityBadge[p.rarity]}">${p.rarity}</span>
-            ${owned ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-amber-100 text-amber-800"}">${lv >= 5 ? "👑 Lv.5" : `Lv.${lv}`}</span>` : ""}
+            ${owned ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-amber-100 text-amber-800"}">${lv >= 5 ? "👑 5 級" : `${lv} 級`}</span>` : ""}
           </div>
           <div class="text-xs font-black text-purple-700 mt-1 truncate">
             ${owned ? `✨ ${getMiniPetShortBuff(p, lv)}` : "購買寵物蛋並答題即可孵化解鎖！"}
@@ -4234,7 +4236,7 @@ function openPetEggModal() {
           </div>
           <div class="text-lg sm:text-xl font-black text-pink-800 inline-flex items-center justify-center">${petBadgeIc}${getMiniPetDisplayName(pet)}（${pet.rarity}）</div>
           <div class="text-sm font-black ${prevLv > 0 ? "text-amber-800" : "text-emerald-800"}">
-            ${isOverflowMax ? `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}已滿等 Lv.5・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `${hIc("✨", "w-4 h-4 inline-block object-contain mr-1")}閃耀升級！成長為 Lv.${newLv} 星光小跟班！` : `${hIc("⭐", "w-4 h-4 inline-block object-contain mr-1")}新夥伴加入！已自動幫你放進冒險小屋一起散步！`)}
+            ${isOverflowMax ? `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}已滿等 5 級・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `${hIc("✨", "w-4 h-4 inline-block object-contain mr-1")}閃耀升級！成長為 ${newLv} 級星光小跟班！` : `${hIc("⭐", "w-4 h-4 inline-block object-contain mr-1")}新夥伴加入！已自動幫你放進冒險小屋一起散步！`)}
           </div>
           ${isOverflowMax ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-xs sm:text-sm font-bold text-pink-900 space-y-1"><div>${overflowQuote}</div><div class="text-xs font-black text-amber-800">${hIc("🐾", "w-4 h-4 inline-block object-contain mr-1")}滿等陪伴足跡：累計第 ${overflowFootprintCnt} 次驚喜相遇</div></div>` : ""}
           <p class="text-sm font-bold text-stone-700 leading-relaxed">${pet.desc}</p>
@@ -4315,7 +4317,7 @@ function openMiniPetDetailModal(petId) {
     <div class="space-y-3">
       <div class="flex flex-col items-center p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-pink-50/60 to-white border-2 border-pink-200 relative">
         <span class="absolute top-2.5 left-3 text-xs font-black px-2 py-0.5 rounded-full border ${rarityBadge[p.rarity]}">${p.rarity}</span>
-        <span class="absolute top-2.5 right-3 text-xs font-black px-2.5 py-0.5 rounded-full ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-amber-100 text-amber-900"}">${lv >= 5 ? "👑 Lv.5 滿等" : `Lv.${lv} / 5`}</span>
+        <span class="absolute top-2.5 right-3 text-xs font-black px-2.5 py-0.5 rounded-full ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-amber-100 text-amber-900"}">${lv >= 5 ? "👑 5 級 滿等" : `${lv} 級 / 5`}</span>
         <button id="btn-pet-detail-boop" type="button" class="w-40 h-40 rounded-3xl flex items-center justify-center active:scale-95 transition-transform focus:outline-none" title="摸摸牠聽撒嬌！">
           <img referrerpolicy="no-referrer" src="${p.portraitImg || p.img}" alt="${escapeHtmlSafe(dispName)}" class="w-36 h-36 object-contain sprite-cutout drop-shadow-md" />
         </button>
@@ -4334,7 +4336,7 @@ function openMiniPetDetailModal(petId) {
       </div>
       ${p.special ? `
         <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center text-xs font-black text-pink-900">
-          💗 姊妹同心等級：會跟著「薄荷緞帶小倉鼠」同步升等（目前 Lv.${lv} / 5），免重複餵食喔！
+          💗 姊妹同心等級：會跟著「薄荷緞帶小倉鼠」同步升等（目前 ${lv} 級 / 5），免重複餵食喔！
         </div>
       ` : (lv < 5 ? `
         <button id="btn-pd-feed" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 border-2 border-pink-300 text-pink-900 text-xs sm:text-sm font-black shadow-2xs flex items-center justify-between gap-2">
@@ -4343,7 +4345,7 @@ function openMiniPetDetailModal(petId) {
         </button>
       ` : `
         <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-center text-xs font-black text-amber-900">
-          👑 已達滿等 Lv.5 皇家覺醒！${(state.maxPetFootprints && state.maxPetFootprints[p.id]) ? `・🐾 滿等陪伴足跡 ×${state.maxPetFootprints[p.id]}` : ""}
+          👑 已達滿等 5 級皇家覺醒！${(state.maxPetFootprints && state.maxPetFootprints[p.id]) ? `・🐾 滿等陪伴足跡 ×${state.maxPetFootprints[p.id]}` : ""}
         </div>
       `)}
 
@@ -4356,15 +4358,15 @@ function openMiniPetDetailModal(petId) {
         <div class="text-xs font-black text-purple-900">✨ 技能成長階段</div>
         <div class="space-y-1.5 text-xs">
           <div class="p-2 rounded-xl bg-white border border-emerald-200 flex items-start gap-2">
-            <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-black text-[11px] shrink-0">Lv.1</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-black text-[11px] shrink-0">1 級</span>
             <span class="font-bold text-stone-700">${escapeHtmlSafe(p.lv1Skill || p.skillDesc)}</span>
           </div>
           <div class="p-2 rounded-xl ${lv >= 3 ? "bg-white border border-emerald-200" : "bg-stone-50/80 border border-stone-200 opacity-75"} flex items-start gap-2">
-            <span class="px-1.5 py-0.5 rounded-md ${lv >= 3 ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 3 ? "Lv.3 ✓" : "Lv.3 🔒"}</span>
+            <span class="px-1.5 py-0.5 rounded-md ${lv >= 3 ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 3 ? "3 級 ✓" : "3 級 🔒"}</span>
             <span class="font-bold ${lv >= 3 ? "text-stone-700" : "text-stone-500"}">${escapeHtmlSafe(p.lv3Skill || "3 連擊助陣技能")}</span>
           </div>
           <div class="p-2 rounded-xl ${lv >= 5 ? "bg-amber-50 border border-amber-300" : "bg-stone-50/80 border border-stone-200 opacity-75"} flex items-start gap-2">
-            <span class="px-1.5 py-0.5 rounded-md ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 5 ? "Lv.5 ✓" : "Lv.5 🔒"}</span>
+            <span class="px-1.5 py-0.5 rounded-md ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 5 ? "5 級 ✓" : "5 級 🔒"}</span>
             <span class="font-bold ${lv >= 5 ? "text-amber-950" : "text-stone-500"}">${escapeHtmlSafe(p.lv5Skill || "滿等皇家覺醒加成")}</span>
           </div>
         </div>
@@ -5044,8 +5046,8 @@ function openChalkboardModal(skipAiRefresh = false) {
         ? `今天已經破關 ${todayClearsCb} 場、答對 ${todayRightCb} 題超帥的！等等要不要再跟我去跑一關？`
         : `「${getGradeMeta(CLOUD_GRADE).label}」元氣滿滿！我已經在門口熱身好了，隨時陪你跑步衝關！`);
   const rwCinn = moodStickerTxt
-    ? `剛剛看到你的心情貼紙，我從軟綿綿的雲端飛來「${roomName}」靜靜陪你！星光友誼 Lv.${bInfoCb.lv} 永遠罩你～`
-    : `從軟綿綿的雲端飛來「${roomName}」陪你囉！星光友誼 Lv.${bInfoCb.lv} 的閃亮祝福送給你～`;
+    ? `剛剛看到你的心情貼紙，我從軟綿綿的雲端飛來「${roomName}」靜靜陪你！星光友誼 ${bInfoCb.lv} 級 永遠罩你～`
+    : `從軟綿綿的雲端飛來「${roomName}」陪你囉！星光友誼 ${bInfoCb.lv} 級 的閃亮祝福送給你～`;
   const notes = [
     {
       id: "n_purin", who: "🍮 布丁狗", av: getHeroSkinImg("purin", state.activeSkin || "default"),
@@ -5075,7 +5077,7 @@ function openChalkboardModal(skipAiRefresh = false) {
     else if (p.id === "pet_mint_hamster") speakPhrase = hamEn.en;
     else if (p.id === "pet_chinchilla") speakPhrase = chiEn.en;
     const pLv = (state.ownedMiniPets && state.ownedMiniPets[p.id]) || 1;
-    const pBadge = pLv >= 5 ? "👑 Lv.5" : `Lv.${pLv}`;
+    const pBadge = pLv >= 5 ? "👑 5 級" : `${pLv} 級`;
     if (!txt) {
       if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～`;
       else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
@@ -5323,12 +5325,12 @@ function openTitleAndFrameStudio(tab = "title") {
   const curFr = AVATAR_FRAMES.find(f => f.id === (state.activeFrame || "frame_default")) || AVATAR_FRAMES[0];
   const titleOwnedCnt = state.ownedTitlePre.length + state.ownedTitleSuf.length;
   const totalTitles = TITLE_PREFIXES.length + TITLE_SUFFIXES.length;
-  const nextMs = titleOwnedCnt < 8 ? "8款→EXP+2%" : (titleOwnedCnt < 12 ? "12款→星星+2%" : (titleOwnedCnt < 16 ? "16款→必殺+5" : (titleOwnedCnt < 20 ? "20款→EXP+4%＆星+3%" : "👑 收藏加成全解鎖！")));
+  const nextMs = titleOwnedCnt < 8 ? "8款→經驗+2%" : (titleOwnedCnt < 12 ? "12款→星星+2%" : (titleOwnedCnt < 16 ? "16款→大絕招+5" : (titleOwnedCnt < 20 ? "20款→經驗+4%＆星+3%" : "👑 收藏加成全解鎖！")));
   const activeMsTags = [
-    titleOwnedCnt >= 8 ? "EXP+2%" : "",
+    titleOwnedCnt >= 8 ? "經驗+2%" : "",
     titleOwnedCnt >= 12 ? "星+2%" : "",
-    titleOwnedCnt >= 16 ? "必殺+5" : "",
-    titleOwnedCnt >= 20 ? "滿額+4%EXP/+3%星" : ""
+    titleOwnedCnt >= 16 ? "大絕招+5" : "",
+    titleOwnedCnt >= 20 ? "滿額+4%經驗/+3%星" : ""
   ].filter(Boolean).join("・") || "尚未達標";
 
   const preGrid = `
@@ -5337,7 +5339,7 @@ function openTitleAndFrameStudio(tab = "title") {
         const owned = state.ownedTitlePre.includes(p.id);
         const active = !state.useCustomTitle && curPre === p.id;
         const lockSub = p.towerOnly ? "🔒 登頂50層" : `⭐ ${p.price}`;
-        return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-100 text-pink-900 border-pink-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${renderWatercolorTextHtml(p.text)}${!owned ? `<div class="text-[10px] ${p.towerOnly ? "text-indigo-700" : "text-amber-700"} mt-0.5">${lockSub}</div>` : ""}</button>`;
+        return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-100 text-pink-900 border-pink-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${renderWatercolorTextHtml(p.text)}${!owned ? `<div class="text-xs font-black ${p.towerOnly ? "text-indigo-700" : "text-amber-800"} mt-0.5">${lockSub}</div>` : ""}</button>`;
       }).join("")}
     </div>`;
 
@@ -5346,7 +5348,7 @@ function openTitleAndFrameStudio(tab = "title") {
       ${TITLE_SUFFIXES.map(s => {
         const owned = state.ownedTitleSuf.includes(s.id);
         const active = !state.useCustomTitle && curSuf === s.id;
-        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${renderWatercolorTextHtml(s.text)}${!owned ? `<div class="text-[10px] text-amber-700 mt-0.5">⭐ ${s.price}</div>` : ""}</button>`;
+        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${renderWatercolorTextHtml(s.text)}${!owned ? `<div class="text-xs font-black text-amber-800 mt-0.5 inline-flex items-center justify-center gap-0.5">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${s.price}</span></div>` : ""}</button>`;
       }).join("")}
     </div>`;
 
@@ -5386,9 +5388,9 @@ function openTitleAndFrameStudio(tab = "title") {
 
   const titleBody = `
     <div class="space-y-2.5">
-      <div class="px-2.5 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-[11px] font-black">
-        <span class="text-amber-900">📚 詞條收藏 ${titleOwnedCnt}/${totalTitles}（${activeMsTags}）</span>
-        <span class="text-pink-600 whitespace-nowrap shrink-0">下階：${nextMs}</span>
+      <div class="px-3 py-2 rounded-xl bg-amber-50/95 border border-amber-200 space-y-1 text-[12.5px] sm:text-[13px] font-black leading-snug">
+        <div class="text-amber-900 flex items-center gap-1 flex-wrap">${renderStickerIconHtml("📚", "w-4 h-4 inline-block object-contain shrink-0")}<span>稱號字卡收藏 ${titleOwnedCnt}/${totalTitles}（${activeMsTags}）</span></div>
+        <div class="text-pink-700">下階：${renderWatercolorTextHtml(nextMs, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5")}</div>
       </div>
       <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-pink-100/80 border border-pink-200">
         <button data-tsub="pre" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "pre" ? "bg-white text-pink-600 shadow-xs" : "text-pink-800/80"}">前綴 (12)</button>
@@ -5486,7 +5488,7 @@ function openTitleAndFrameStudio(tab = "title") {
       </div>
       <div id="tfs-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
       ${tab === "title" ? titleBody : (tab === "avatar" ? avatarBody : frameBody)}
-      ${_cottageSubReturn ? "" : `<button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs">🏠 前往冒險小屋</button>`}
+      ${_cottageSubReturn ? "" : `<button id="tfs-back-cottage" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FFF4E6] to-[#FCEAF1] hover:from-[#FDE9D2] hover:to-[#F9DCE8] border-2 border-[#E6C5A0] text-[#6B4220] font-black text-[13px] inline-flex items-center justify-center gap-1.5 shadow-2xs">${renderStickerIconHtml("🏠", "w-4 h-4 object-contain")}<span>前往冒險小屋</span></button>`}
     </div>
   `, true, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
 
@@ -5514,8 +5516,8 @@ function openTitleAndFrameStudio(tab = "title") {
       const obj = TITLE_PREFIXES.find(x => x.id === id);
       if (!obj) return;
       if (!state.ownedTitlePre.includes(id)) {
-        if (obj.towerOnly) return showErr("🗼 此為限定榮譽詞條，首次征服「星光無限塔第 50 層」即免費解鎖！");
-        if ((state.stars || 0) < obj.price) return showErr(`⚠️ 星星不夠喔！鑄造此詞條需要 ${obj.price} ⭐。`);
+        if (obj.towerOnly) return showErr("🗼 此為限定榮譽稱號字卡，首次征服「星光無限塔第 50 層」即免費解鎖！");
+        if ((state.stars || 0) < obj.price) return showErr(`⚠️ 星星不夠喔！鑄造此稱號字卡需要 ${obj.price} ⭐。`);
         state.stars -= obj.price;
         state.ownedTitlePre.push(id);
         SFX.win();
@@ -5532,7 +5534,7 @@ function openTitleAndFrameStudio(tab = "title") {
       const obj = TITLE_SUFFIXES.find(x => x.id === id);
       if (!obj) return;
       if (!state.ownedTitleSuf.includes(id)) {
-        if ((state.stars || 0) < obj.price) return showErr(`⚠️ 星星不夠喔！鑄造此詞條需要 ${obj.price} ⭐。`);
+        if ((state.stars || 0) < obj.price) return showErr(`⚠️ 星星不夠喔！鑄造此稱號字卡需要 ${obj.price} ⭐。`);
         state.stars -= obj.price;
         state.ownedTitleSuf.push(id);
         SFX.win();
@@ -5784,7 +5786,7 @@ function bindCottageRoomAndExtrasEvents() {
   const teaBtn = document.getElementById("btn-room-teaparty");
   if (teaBtn) {
     teaBtn.addEventListener("click", () => {
-      if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% EXP 吧！"); return; }
+      if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% 經驗吧！"); return; }
       const cbTea = getCollectionBonuses();
       const teaCostNow = cbTea.teaPartyDiscount ? 150 : 200;
       if ((state.stars || 0) < teaCostNow) { showCottageBubble(`⚠️ 辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
@@ -5796,7 +5798,7 @@ function bindCottageRoomAndExtrasEvents() {
       if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
       openShopAndCottageModal();
       const teaBondAdd = cbTea.teaPartyDiscount ? 7 : 5;
-      setTimeout(() => showCottageBubble(`🍰 乾杯！星光友誼 +${teaBondAdd}，下一場戰鬥 EXP +10%！`), 90);
+      setTimeout(() => showCottageBubble(`🍰 乾杯！星光友誼 +${teaBondAdd}，下一場戰鬥經驗 +10%！`), 90);
     });
   }
 
@@ -5935,7 +5937,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.29.5";
+const APP_VERSION = "v6.30.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

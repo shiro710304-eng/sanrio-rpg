@@ -75,7 +75,7 @@
             dk.masterClaimed = true;
             starsWon += 60;
             expWon += 80;
-            deckBadgeMsg = "🏆 點亮全部 4 顆徽章！領取單字大師大獎 +60 ⭐、+80 EXP！";
+            deckBadgeMsg = "🏆 點亮全部 4 顆徽章！領取單字大師大獎 +60 ⭐、+80 經驗！";
           } else {
             deckBadgeMsg = "✨ 已同步累積本單字本熟練度與通關徽章！";
           }
@@ -657,7 +657,7 @@
     const renderWord = () => {
       if (idx >= words.length) {
         const mult = tier === 3 ? 1.6 : (tier === 2 ? 1.3 : 1.0);
-        eaAwardAndFinish(`3階聽寫 Lv.${tier}`, "🎧⌨️", correctCnt, words.length, Math.round(24 * mult), Math.round(30 * mult), "dictation", () => startPhonicsDictation(deckId, tier), deckId ? "active" : "arcade", deckId ? { deckId, badgeKey: "spell", masteredWords } : null);
+        eaAwardAndFinish(`3階聽寫・${tier} 級`, "🎧⌨️", correctCnt, words.length, Math.round(24 * mult), Math.round(30 * mult), "dictation", () => startPhonicsDictation(deckId, tier), deckId ? "active" : "arcade", deckId ? { deckId, badgeKey: "spell", masteredWords } : null);
         return;
       }
       const w = words[idx];
@@ -777,9 +777,9 @@
         showModal(`🎧 3 階鷹架聽寫（${idx + 1}/${words.length}）`, `
           <div class="space-y-2.5">
             <div class="grid grid-cols-3 gap-1.5">
-              <button data-dc-t="1" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 1 ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-200"}">Lv.1 補母音</button>
-              <button data-dc-t="2" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 2 ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">Lv.2 首尾提示</button>
-              <button data-dc-t="3" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 3 ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">Lv.3 全空盲拼</button>
+              <button data-dc-t="1" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 1 ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-200"}">1 級 補母音</button>
+              <button data-dc-t="2" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 2 ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">2 級 首尾提示</button>
+              <button data-dc-t="3" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 3 ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">3 級 全空盲拼</button>
             </div>
 
             <div class="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border-2 border-indigo-200 text-center space-y-2">

@@ -316,13 +316,13 @@ function openHomeStagePickerModal() {
           <div class="text-xs font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${st.icon} ${st.name}</div>
           <div class="text-[10px] font-bold text-stone-500 leading-snug mt-0.5">${st.desc}</div>
         </div>
-        <span class="px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 border ${active ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (unlocked ? "bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : `🔒 Lv.${st.reqLv}`)}</span>
+        <span class="px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 border ${active ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (unlocked ? "bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : `🔒 ${st.reqLv} 級`)}</span>
       </button>
     `;
   }).join("");
   showModal("🎭 登場大舞台（每 10 級解鎖）", `
     <div class="space-y-2">
-      <div class="text-xs font-bold text-pink-700 bg-pink-50 border border-pink-200 rounded-xl px-3 py-1.5">目前等級：<strong>Lv.${lv}</strong>（已解鎖 ${HOME_STAGES.filter(s => lv >= s.reqLv).length} / ${HOME_STAGES.length} 座舞台）</div>
+      <div class="text-xs font-bold text-pink-700 bg-pink-50 border border-pink-200 rounded-xl px-3 py-1.5">目前等級：<strong>${lv} 級</strong>（已解鎖 ${HOME_STAGES.filter(s => lv >= s.reqLv).length} / ${HOME_STAGES.length} 座舞台）</div>
       <div class="space-y-2">${cardsHtml}</div>
     </div>
   `);
@@ -416,7 +416,12 @@ const WATERCOLOR_ICON_MAP = {
   "💣": "./assets/images/icons/icon_mode_bomb.webp",
   "🌿": "./assets/images/icons/icon_subj_science.webp",
   "⛵": "./assets/images/icons/icon_subj_social.webp",
-  "🗺️": "./assets/images/icons/icon_mode_monopoly.webp",
+  "🗺️": "./assets/images/icons/icon_ui_map.webp",
+  "🧳": "./assets/images/icons/icon_ui_postcard.webp",
+  "📱": "./assets/images/icons/icon_mode_local_2p.webp",
+  "🍱": "./assets/images/icons/icon_mono_bento.webp",
+  "🚪": "./assets/images/icons/icon_mono_door.webp",
+  "🌱": "./assets/images/icons/icon_ui_sprout.webp",
   "📋": "./assets/images/icons/icon_mode_scroll.webp",
   // Free Existing Watercolor Reuses
   "🍮": "./assets/images/tea/tea_purin_01.webp",
@@ -428,13 +433,13 @@ const WATERCOLOR_ICON_MAP = {
   "👑": "./assets/images/icons/icon_mono_crown.webp",
   "🗼": "./assets/images/icons/icon_mode_tower.webp",
   "🛡️": "./assets/images/icons/icon_train_shield.webp",
-  "🏠": "./assets/images/icon_hub_home.webp",
-  "🏡": "./assets/images/icon_hub_home.webp",
+  "🏠": "./assets/images/icons/icon_ui_house.webp",
+  "🏡": "./assets/images/icons/icon_ui_house.webp",
   "📖": "./assets/images/icon_hub_book.webp",
   "📚": "./assets/images/icons/icon_mode_book.webp",
   "📘": "./assets/images/icons/icon_mode_book.webp",
   "🪄": "./assets/images/icons/icon_subj_english.webp",
-  "🏆": "./assets/images/showcase_trophy.webp",
+  "🏆": "./assets/images/icons/icon_ui_trophy.webp",
   "🎵": "./assets/images/icons/icon_mode_listening.webp",
   "🎧": "./assets/images/icons/icon_mode_listening.webp",
   "🎨": "./assets/images/icons/icon_park_art.webp",
@@ -450,7 +455,7 @@ const WATERCOLOR_ICON_MAP = {
   "📜": "./assets/images/icons/icon_mode_scroll.webp",
   "🔮": "./assets/images/icon_cottage_weather.webp",
   "🪧": "./assets/images/icon_cottage_chalkboard.webp",
-  "📷": "./assets/images/icon_cottage_polaroid.webp",
+  "📷": "./assets/images/icons/icon_mode_camera.webp",
   "🥚": "./assets/images/icon_cot_pet.webp",
   "🔭": "./assets/images/pokedex5/sky_mini_telescope.webp",
   "🎁": "./assets/images/icons/icon_mono_gift.webp",
@@ -472,14 +477,29 @@ function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain
 function renderWatercolorTextHtml(text, iconCls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
   const raw = String(text || "");
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
-  const m = raw.match(/^(pet_dog|pet_mint|pet_pink|\S+)\s+(.*)$/);
-  if (m && WATERCOLOR_ICON_MAP[m[1]]) {
-    return `${renderStickerIconHtml(m[1], iconCls)}<span>${esc(m[2])}</span>`;
-  }
   if (WATERCOLOR_ICON_MAP[raw.trim()]) {
     return renderStickerIconHtml(raw.trim(), iconCls);
   }
-  return esc(raw);
+  const parts = raw.split(/(\s+)/);
+  let out = "";
+  let skipNextSpace = false;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (!part) continue;
+    if (/^\s+$/.test(part)) {
+      if (skipNextSpace) { skipNextSpace = false; continue; }
+      out += " ";
+      continue;
+    }
+    if (WATERCOLOR_ICON_MAP[part]) {
+      out += renderStickerIconHtml(part, iconCls);
+      skipNextSpace = true;
+    } else {
+      out += `<span>${esc(part)}</span>`;
+      skipNextSpace = false;
+    }
+  }
+  return out || esc(raw);
 }
 
 function resolveModalTitleIcon(titleStr) {
@@ -537,6 +557,7 @@ function migrateSave(data) {
       merged.exp = 0;
     }
   }
+  if (typeof merged.combo3Total !== "number") merged.combo3Total = 0;
   if (!Array.isArray(merged.equippedTreasures)) merged.equippedTreasures = [];
   if (!merged.dailyDouble || typeof merged.dailyDouble !== "object") merged.dailyDouble = { date: "", claimed: [] };
   if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
@@ -1600,13 +1621,13 @@ async function checkCloudNewerOnStartup() {
           <div class="grid grid-cols-2 gap-2 text-xs text-left">
             <div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-1">
               <div class="font-black text-emerald-800">☁️ 雲端最新（推薦）</div>
-              <div class="font-bold text-stone-700">Lv.${parsed.level || 1}｜⭐ ${(parsed.stars || 0).toLocaleString()}</div>
+              <div class="font-bold text-stone-700">${parsed.level || 1} 級｜⭐ ${(parsed.stars || 0).toLocaleString()}</div>
               <div class="text-[11px] text-stone-600">答對 ${parsed.totalCorrect || 0} 題</div>
               <div class="text-[10px] text-emerald-700">${cloudTs ? "更新：" + formatSyncClock(cloudTs) : "較新進度"}</div>
             </div>
             <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-1">
               <div class="font-black text-amber-900">📱 這台裝置目前</div>
-              <div class="font-bold text-stone-700">Lv.${state.level || 1}｜⭐ ${(state.stars || 0).toLocaleString()}</div>
+              <div class="font-bold text-stone-700">${state.level || 1} 級｜⭐ ${(state.stars || 0).toLocaleString()}</div>
               <div class="text-[11px] text-stone-600">答對 ${state.totalCorrect || 0} 題</div>
               <div class="text-[10px] text-amber-800">${localTs ? "更新：" + formatSyncClock(localTs) : "本機舊快取"}</div>
             </div>
@@ -1675,7 +1696,7 @@ function openCloudModal() {
           ${(() => {
             const snap = loadRescueSnapshot();
             if (!snap) return "";
-            return `<div class="pt-1"><button id="btn-cloud-rescue" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🛟 還原覆蓋前急救快照（${formatSyncClock(snap.ts)}｜Lv.${snap.level}）</button></div>`;
+            return `<div class="pt-1"><button id="btn-cloud-rescue" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">🛟 還原覆蓋前急救快照（${formatSyncClock(snap.ts)}｜${snap.level} 級）</button></div>`;
           })()}
           <div id="cloud-status-msg" class="text-xs font-bold text-emerald-700 min-h-[16px]"></div>
         </div>
@@ -1959,12 +1980,12 @@ function openCloudModal() {
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
             <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
               <div class="font-black text-emerald-800">☁️ 雲端存檔</div>
-              <div>Lv.${parsed.level || 1}｜⭐ ${(parsed.stars || 0).toLocaleString()}</div>
+              <div>${parsed.level || 1} 級｜⭐ ${(parsed.stars || 0).toLocaleString()}</div>
               <div class="text-stone-600">答對 ${parsed.totalCorrect || 0} 題</div>
             </div>
             <div class="p-2 rounded-xl bg-amber-50 border border-amber-200">
               <div class="font-black text-amber-900">📱 本機目前</div>
-              <div>Lv.${state.level || 1}｜⭐ ${(state.stars || 0).toLocaleString()}</div>
+              <div>${state.level || 1} 級｜⭐ ${(state.stars || 0).toLocaleString()}</div>
               <div class="text-stone-600">答對 ${state.totalCorrect || 0} 題</div>
             </div>
           </div>
@@ -2122,7 +2143,7 @@ function getLevelInfo() {
   const lv = Math.min(MAX_LEVEL, Math.max(1, state.level || 1));
   const pStars = state.paragonStars || 0;
   const starBadge = (lv >= MAX_LEVEL && pStars > 0) ? ` ★${pStars}` : "";
-  return `Lv.${lv}${starBadge} ${getTitleForLevel(lv)}`;
+  return `${lv} 級${starBadge} ${getTitleForLevel(lv)}`;
 }
 
 const BAG_ITEM_CAPS = { item_shield: 10, item_candy: 10, item_skip: 5 };
@@ -2240,7 +2261,7 @@ function renderHUD() {
       const need = expToNextLevel(curLv);
       const curE = state.exp || 0;
       const pct = Math.min(100, Math.round((curE / need) * 100));
-      expLbl.textContent = `EXP ${curE} / ${need}`;
+      expLbl.textContent = `經驗 ${curE} / ${need}`;
       expPctEl.textContent = `${pct}%`;
       expBarEl.style.width = `${pct}%`;
     }
@@ -2347,7 +2368,7 @@ function renderHUD() {
     const ultReqTxt = activeId === "cinnamon" ? "4 連擊三星合體大招！" : (hasCinn ? "5 連擊三星合體大招" : "5 連擊雙星合體大招");
     const bPerk = bondInfo.ultBonus > 0 ? `大招+${bondInfo.ultBonus}${bondInfo.starPct > 0 ? `・星+${bondInfo.starPct}%` : ""}` : ultReqTxt;
     const bProg = bondInfo.nextReq ? `${bondInfo.pts}/${bondInfo.nextReq}` : `滿級・再${bondInfo.toNextGift}點送禮`;
-    bondEl.textContent = `💗 星光友誼 Lv.${bondLv}・${bondInfo.title}`;
+    bondEl.textContent = `💗 星光友誼 ${bondLv} 級・${bondInfo.title}`;
   }
   const btnPurin = document.getElementById("select-purin");
   const btnPochacco = document.getElementById("select-pochacco");
@@ -3509,15 +3530,114 @@ function getCollectionBonuses() {
 
 const TREASURE_SLOT_COSTS = { 2: 1200, 3: 2800, 4: 5500 };
 const TREASURE_SKILL_META = {
-  fifty:      { icon: "✂️", name: "刪錯剪刀", short: "刪去2錯選項 +1次/場" },
-  heal:       { icon: "💖", name: "護盾回復", short: "回復1護盾 +1次/場" },
-  both:       { icon: "🌟", name: "雙重秘技", short: "刪錯 +1 且 回盾 +1" },
-  firstWrong: { icon: "🛡️", name: "首錯結界", short: "第1次答錯免傷不斷連擊" },
-  ult4:       { icon: "⚡", name: "連擊蓄力", short: "4 連擊即可放必殺技" },
-  crit25:     { icon: "🔥", name: "學科爆擊", short: "對應學科傷害 +25%" },
-  eggBoost:   { icon: "🥚", name: "孵蛋催化", short: "答對 25% 額外 +1 孵蛋" },
-  lootBag:    { icon: "🍀", name: "幸運戰利品", short: "通關 15% 額外撿道具" }
+  fifty:           { icon: "✂️", name: "刪錯小剪刀", short: "每題可刪 1 錯（最多 2 次）" },
+  heal:            { icon: "💖", name: "愛心護盾回復", short: "戰鬥補 1 個愛心護盾" },
+  both:            { icon: "🌟", name: "雙效防護", short: "刪錯 +2 次且補護盾 +1 次" },
+  firstWrong:      { icon: "🛡️", name: "首錯防護罩", short: "第 1 次答錯不扣愛心護盾" },
+  ult4:            { icon: "⚡", name: "快充大絕招", short: "4 連對放招（{{CIN_ZH}}轉 +15 攻）" },
+  crit25:          { icon: "🔥", name: "學科純火力", short: "對應科目穩定攻擊加成" },
+  eggBoost:        { icon: "🥚", name: "孵蛋加速", short: "答對有機會 +1 孵蛋進度" },
+  lootBag:         { icon: "🍀", name: "幸運尋寶袋", short: "過關更易撿到寶物與道具" },
+  freeHint:        { icon: "💡", name: "免費小提示", short: "每場多送 1 次小精靈提示" },
+  comboStar:       { icon: "⭐", name: "連對掉星星", short: "每 3 連對額外掉 +3 ⭐" },
+  ultBoost:        { icon: "💥", name: "大絕招加強", short: "放大絕招時攻擊額外 +25" },
+  bondBoost:       { icon: "💞", name: "友誼加倍光", short: "過關額外 +2 星光友誼" },
+  perfectOrPurify: { icon: "🏅", name: "完美／重溫禮", short: "全對或重溫過關送 +12⭐ +20經驗" }
 };
+
+function formatTreasureText(str) {
+  const s = String(str || "");
+  if (typeof resolveHeroStoryText === "function") return resolveHeroStoryText(s);
+  const cinOk = !!(typeof state !== "undefined" && state && state.cinnamonUnlocked);
+  return s.replace(/\{\{CIN_ZH\}\}/g, cinOk ? "大耳狗" : "雲朵好友");
+}
+
+function renderTreasureIconHtml(t, sizeCls = "w-8 h-8") {
+  if (!t) return `<span class="inline-flex items-center justify-center ${sizeCls} text-2xl leading-none">❔</span>`;
+  if (t.img) {
+    return `<img src="${t.img}" alt="${t.shortName || t.name}" class="${sizeCls} object-contain shrink-0 pointer-events-none" />`;
+  }
+  return `<span class="inline-flex items-center justify-center ${sizeCls} text-2xl sm:text-3xl leading-none shrink-0">${t.icon || "✨"}</span>`;
+}
+
+const MYTHIC_STAGE_PREFIX = { "國語": "M", "數學": "S", "自然": "N", "社會": "H", "英文": "E" };
+const MYTHIC_UNLOCK_SPECS = [
+  { id: "t125", subject: "英文", legNeed: 1, title: "英文破冰神話", condText: "小精靈提示答對 ≥10 次 或 英文累計答對 ≥110 題" },
+  { id: "t123", subject: "自然", legNeed: 2, title: "自然陪伴神話", condText: "小跟班散步領禮 ≥14 次 或 餵點心 ≥16 次" },
+  { id: "t124", subject: "社會", legNeed: 2, title: "社會自律神話", condText: "零失誤完美通關 ≥18 次 或 重溫道場淨化 ≥40 題" },
+  { id: "t122", subject: "數學", legNeed: 2, title: "數學連對神話", condText: "達成 3 連對 ≥30 次 或 數學累計答對 ≥170 題" },
+  { id: "t121", subject: "國語", legNeed: 2, title: "國語壓軸神話", condText: "（國語答對 ≥200 題 且 完美通關 ≥22 次）或 國語累計答對 ≥240 題" }
+];
+
+function getMythicUnlockProgress(tid) {
+  const spec = MYTHIC_UNLOCK_SPECS.find(x => x.id === tid);
+  if (!spec) return null;
+  const s = state || {};
+  const cleared = Array.isArray(s.clearedStages) ? s.clearedStages : [];
+  const ownedSet = new Set(s.treasures || []);
+  const pfx = MYTHIC_STAGE_PREFIX[spec.subject] || "M";
+  let clearedCnt = 0;
+  for (let i = 1; i <= 9; i++) {
+    if (cleared.includes(pfx + i)) clearedCnt++;
+  }
+  const s1Done = clearedCnt >= 9;
+  const legOwned = TREASURES.filter(t => t.subject === spec.subject && t.rarity === "legendary" && ownedSet.has(t.id)).length;
+  const s2Done = legOwned >= spec.legNeed;
+
+  const subOk = ((s.subjectStats && s.subjectStats[spec.subject] && s.subjectStats[spec.subject].ok) || 0);
+  let s3Done = false;
+  let s3Prog = "";
+  if (tid === "t125") {
+    const hc = s.hintCorrectTotal || 0;
+    s3Done = hc >= 10 || subOk >= 110;
+    s3Prog = `提示答對 ${hc}/10 或 英文答對 ${subOk}/110`;
+  } else if (tid === "t123") {
+    const wg = s.petWalkGiftCount || 0;
+    const fc = s.petFeedCount || 0;
+    s3Done = wg >= 14 || fc >= 16;
+    s3Prog = `散步禮 ${wg}/14 或 餵點心 ${fc}/16`;
+  } else if (tid === "t124") {
+    const pc = s.perfectClears || 0;
+    const pf = s.purifiedCount || 0;
+    s3Done = pc >= 18 || pf >= 40;
+    s3Prog = `零失誤 ${pc}/18 或 重溫 ${pf}/40`;
+  } else if (tid === "t122") {
+    const c3 = s.combo3Total || 0;
+    s3Done = c3 >= 30 || subOk >= 170;
+    s3Prog = `3連對 ${c3}/30 或 數學答對 ${subOk}/170`;
+  } else if (tid === "t121") {
+    const pc = s.perfectClears || 0;
+    s3Done = (subOk >= 200 && pc >= 22) || subOk >= 240;
+    s3Prog = `國語 ${subOk}/200 且 零失誤 ${pc}/22（或國語 ${subOk}/240）`;
+  }
+  return {
+    spec,
+    owned: ownedSet.has(tid),
+    ready: s1Done && s2Done && s3Done,
+    steps: [
+      { ok: s1Done, label: `${spec.subject} 1–9 關全通 (${clearedCnt}/9)` },
+      { ok: s2Done, label: `${spec.subject}傳說寶物 (${legOwned}/${spec.legNeed})` },
+      { ok: s3Done, label: `${s3Prog}` }
+    ]
+  };
+}
+
+function checkAndUnlockMythicTreasures() {
+  if (!state || !Array.isArray(state.treasures)) return [];
+  const unlocked = [];
+  MYTHIC_UNLOCK_SPECS.forEach(spec => {
+    if (!state.treasures.includes(spec.id)) {
+      const prog = getMythicUnlockProgress(spec.id);
+      if (prog && prog.ready) {
+        state.treasures.push(spec.id);
+        const item = TREASURES.find(t => t.id === spec.id);
+        if (item) unlocked.push(item);
+      }
+    }
+  });
+  if (unlocked.length > 0) syncEquippedTreasures(true);
+  return unlocked;
+}
 
 function getUnlockedTreasureSlots() {
   const base = Math.max(1, Math.min(4, Number(state.treasureSlots || 1)));
@@ -3538,10 +3658,11 @@ function syncEquippedTreasures(autoFill = false) {
     .slice(0, maxSlots);
 
   if (autoFill && state.equippedTreasures.length < maxSlots) {
+    const rarRank = { mythic: 4, legendary: 3, rare: 2, common: 1 };
     const candidates = (state.treasures || [])
       .map(id => TREASURES.find(x => x.id === id))
       .filter(t => t && t.skill && !state.equippedTreasures.includes(t.id))
-      .sort((a, b) => (b.rarity === "legendary" ? 2 : 1) - (a.rarity === "legendary" ? 2 : 1));
+      .sort((a, b) => (rarRank[b.rarity] || 1) - (rarRank[a.rarity] || 1));
     for (const c of candidates) {
       if (state.equippedTreasures.length >= maxSlots) break;
       state.equippedTreasures.push(c.id);
@@ -3552,15 +3673,21 @@ function syncEquippedTreasures(autoFill = false) {
 
 function autoRecommendTreasures(preferSubject = "") {
   const maxSlots = getUnlockedTreasureSlots();
+  const isCinn = (state && state.hero === "cinnamon");
   const ownedSkill = (state.treasures || [])
     .map(id => TREASURES.find(x => x.id === id))
     .filter(t => t && t.skill);
-  const priority = ["firstWrong", "ult4", "both", "crit25", "fifty", "heal", "eggBoost", "lootBag"];
+  const priority = isCinn
+    ? ["ultBoost", "crit25", "firstWrong", "both", "fifty", "heal", "comboStar", "eggBoost", "lootBag", "freeHint", "bondBoost", "perfectOrPurify", "ult4"]
+    : ["ultBoost", "firstWrong", "ult4", "both", "crit25", "fifty", "heal", "comboStar", "eggBoost", "lootBag", "freeHint", "bondBoost", "perfectOrPurify"];
+  const rarW = { mythic: 38, legendary: 24, rare: 12, common: 5 };
   const scored = ownedSkill.map(t => {
-    let sc = (t.rarity === "legendary" ? 20 : 10);
+    let sc = (rarW[t.rarity] || 10);
     const idx = priority.indexOf(t.skill);
-    if (idx >= 0) sc += (10 - idx);
-    if (preferSubject && t.subject === preferSubject) sc += 15;
+    if (idx >= 0) sc += (14 - idx);
+    if (preferSubject && t.subject === preferSubject) sc += 20;
+    else if (t.subject === "通用") sc += 8;
+    if (isCinn && t.skill === "ult4") sc -= 12;
     return { t, sc };
   }).sort((a, b) => b.sc - a.sc);
   const picked = [];
@@ -3581,7 +3708,7 @@ function autoRecommendTreasures(preferSubject = "") {
 }
 
 function getSubjectMilestoneBonuses(subject) {
-  if (!subject) return { count: 0, expPct: 0, atkBonus: 0, dropBonus: 0, masterStars: 0, masterBond: 0 };
+  if (!subject || subject === "通用") return { count: 0, expPct: 0, atkBonus: 0, dropBonus: 0, masterStars: 0, masterBond: 0 };
   const count = (state.treasures || []).filter(id => {
     const t = TREASURES.find(x => x.id === id);
     return t && t.subject === subject;
@@ -3598,39 +3725,70 @@ function getSubjectMilestoneBonuses(subject) {
 
 function getTreasureBonuses(subject = "") {
   const owned = (state.treasures || []).map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
-  const atkBonus = Math.floor(owned.reduce((acc, t) => acc + (t.atk || 0.25), 0));
-  const starPct = Math.round(owned.reduce((acc, t) => acc + (t.starPct || 0.4), 0));
+  const atkBonus = Math.floor(owned.reduce((acc, t) => acc + (t.atk || 0.20), 0));
+  const starPct = Math.round(owned.reduce((acc, t) => acc + (t.starPct || 0.35), 0));
 
   const eqIds = syncEquippedTreasures(state.equippedTreasures.length === 0);
   const equipped = eqIds.map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
+
+  let passiveDmgPct = 0;
+  owned.forEach(t => {
+    if ((t.passiveDmgPct || 0) > 0 && (!subject || t.subject === subject || t.subject === "通用")) {
+      passiveDmgPct += t.passiveDmgPct;
+    }
+  });
 
   let fiftyUses = 0;
   let healUses = 0;
   let firstWrongShields = 0;
   let ultThreshold = 5;
-  let critBonusPct = 0;
+  let hasUlt4 = false;
+  let ultBoostAtk = 0;
+  let freeHintUses = 0;
+  let comboStarBonus = 0;
+  let bondBoostBonus = 0;
+  let perfectOrPurifyBonus = false;
+  let equippedDmgPct = 0;
   let eggBoostPct = 0;
   let lootBagPct = 0;
   let sameSubjCount = 0;
 
   equipped.forEach(t => {
-    if (t.skill === "fifty" || t.skill === "both") fiftyUses += 1;
-    if (t.skill === "heal" || t.skill === "both") healUses += 1;
+    if (t.skill === "fifty") fiftyUses += (t.rarity === "legendary" || t.rarity === "mythic") ? 3 : 2;
+    else if (t.skill === "both") { fiftyUses += 2; healUses += 1; }
+    if (t.skill === "heal") healUses += 1;
     if (t.skill === "firstWrong") firstWrongShields = 1;
-    if (t.skill === "ult4") ultThreshold = 4;
-    if (t.skill === "crit25" && (!subject || t.subject === subject)) critBonusPct += 25;
+    if (t.skill === "ult4") { ultThreshold = 4; hasUlt4 = true; }
+    if (t.skill === "ultBoost") ultBoostAtk += 25;
+    if (t.skill === "freeHint") freeHintUses += 1;
+    if (t.skill === "comboStar") comboStarBonus += 3;
+    if (t.skill === "bondBoost") bondBoostBonus += 2;
+    if (t.skill === "perfectOrPurify") perfectOrPurifyBonus = true;
+    if ((t.dmgPct || 0) > 0 && (!subject || t.subject === subject || t.subject === "通用")) {
+      equippedDmgPct += t.dmgPct;
+    } else if (t.skill === "crit25" && (!subject || t.subject === subject)) {
+      equippedDmgPct += (t.rarity === "legendary" ? 25 : 14);
+    }
     if (t.skill === "eggBoost") eggBoostPct += 25;
     if (t.skill === "lootBag") lootBagPct += 15;
-    if (subject && t.subject === subject) sameSubjCount += 1;
+    if (subject && subject !== "通用" && t.subject === subject) sameSubjCount += 1;
   });
 
-  fiftyUses = Math.min(2, fiftyUses);
-  healUses = Math.min(2, healUses);
-  critBonusPct = Math.min(50, critBonusPct);
+  fiftyUses = Math.min(5, fiftyUses);
+  healUses = Math.min(3, healUses);
+  freeHintUses = Math.min(2, freeHintUses);
+  bondBoostBonus = Math.min(4, bondBoostBonus);
   eggBoostPct = Math.min(50, eggBoostPct);
-  lootBagPct = Math.min(25, lootBagPct);
+  lootBagPct = Math.min(30, lootBagPct);
 
-  const resonance = !!(subject && sameSubjCount >= 2);
+  const isCinn = (typeof state !== "undefined" && state && state.hero === "cinnamon");
+  const ult4CinnBonus = (isCinn && hasUlt4) ? 15 : 0;
+  const effectiveUltThreshold = isCinn ? 4 : ultThreshold;
+
+  const rawInternalDmgPct = Math.min(65, passiveDmgPct + equippedDmgPct);
+  const resonance = !!(subject && subject !== "通用" && sameSubjCount >= 2);
+  const dmgMult = Math.min(1.75, 1 + (rawInternalDmgPct / 100) + (resonance ? 0.10 : 0));
+
   const ms = getSubjectMilestoneBonuses(subject);
   const trShield = (state.training && state.training.shieldLv) ? state.training.shieldLv : 0;
   const trHint = (state.training && state.training.hintLv) ? state.training.hintLv : 0;
@@ -3644,9 +3802,18 @@ function getTreasureBonuses(subject = "") {
     firstWrongShields: firstWrongShields + (trShield >= 5 ? 1 : 0),
     trainStartShieldBonus: trShield >= 4 ? 1 : 0,
     trainHintBonus: Math.ceil(trHint / 2),
-    ultThreshold,
-    critBonusPct,
-    dmgMult: 1 + (critBonusPct / 100) + (resonance ? 0.10 : 0),
+    ultThreshold: effectiveUltThreshold,
+    hasUlt4,
+    ult4CinnBonus,
+    ultBoostAtk,
+    freeHintUses,
+    comboStarBonus,
+    bondBoostBonus,
+    perfectOrPurifyBonus,
+    passiveDmgPct,
+    equippedDmgPct,
+    critBonusPct: rawInternalDmgPct,
+    dmgMult,
     eggBoostPct,
     lootBagPct,
     resonance,
@@ -3663,10 +3830,11 @@ function rollTreasureDrop(stage) {
   const subj = (stage && stage.subject) ? stage.subject : "國語";
   const tier = (stage && stage.tier) ? stage.tier : "normal";
   const isFinalBoss = !!(stage && (stage.isFinalBoss || Number(stage.stageNum) === 9 || (tier === "hero" && stage.isBoss)));
-  const subjPool = TREASURES.filter(t => t.subject === subj);
+  const subjPool = TREASURES.filter(t => t.subject === subj && t.rarity !== "mythic");
+  const genPool = TREASURES.filter(t => t.subject === "通用" && t.rarity !== "mythic");
   const ownedSet = new Set(state.treasures || []);
 
-  // 第 9 關大魔王每學科首次擊敗：100% 必掉該科未擁有之稀有／傳說寶物
+  // 1. 第 9 關大魔王每學科首次擊敗：100% 必掉該科未擁有之稀有／傳說寶物
   if (isFinalBoss && !state.bossFirstClearSubjects.includes(subj)) {
     state.bossFirstClearSubjects.push(subj);
     const firstCandidates = subjPool.filter(t => (t.rarity === "legendary" || t.rarity === "rare") && !ownedSet.has(t.id));
@@ -3685,6 +3853,7 @@ function rollTreasureDrop(stage) {
   const msDrop = getSubjectMilestoneBonuses(subj).dropBonus;
   const petDrop = (typeof getActivePetBonuses === "function") ? getActivePetBonuses().dropBonus : 0;
   const baseRate = (isFinalBoss ? 0.60 : (tier === "hero" ? 0.48 : (tier === "elite" ? 0.38 : 0.30))) + cbDrop + msDrop + petDrop;
+  // 2. 未掉落連敗保底 (noDropStreak >= 3)
   const guaranteed = state.noDropStreak >= 3;
   const dropped = guaranteed || Math.random() < baseRate;
 
@@ -3697,22 +3866,29 @@ function rollTreasureDrop(stage) {
   const eligRarities = isFinalBoss ? ["rare", "legendary"]
     : (tier === "hero" ? ["rare", "legendary"]
     : (tier === "elite" ? ["common", "rare"] : ["common", "rare"]));
-  const eligPool = subjPool.filter(t => eligRarities.includes(t.rarity));
-  const eligUnowned = eligPool.filter(t => !ownedSet.has(t.id));
+
+  const combinedEligPool = [...subjPool, ...genPool].filter(t => eligRarities.includes(t.rarity));
+  const combinedEligUnowned = combinedEligPool.filter(t => !ownedSet.has(t.id));
 
   let picked = null;
-  if (state.dupDropCount >= 3 && eligUnowned.length > 0) {
-    picked = eligUnowned[Math.floor(Math.random() * eligUnowned.length)];
+  // 3. 重複保底 (dupDropCount >= 3)：從本科 + 通用未擁有池必出新寶物
+  if (state.dupDropCount >= 3 && combinedEligUnowned.length > 0) {
+    picked = combinedEligUnowned[Math.floor(Math.random() * combinedEligUnowned.length)];
     state.dupDropCount = 0;
   } else {
+    // 4. 一般隨機：75% 科目 / 25% 通用（空池自動回落科目池），甜化稀有度權重
     const r = Math.random();
     let targetRarity = "common";
-    if (isFinalBoss) targetRarity = r < 0.55 ? "legendary" : "rare";
-    else if (tier === "hero") targetRarity = r < 0.35 ? "legendary" : "rare";
-    else if (tier === "elite") targetRarity = r < 0.55 ? "rare" : "common";
-    else targetRarity = r < 0.15 ? "rare" : "common";
-    const rPool = subjPool.filter(t => t.rarity === targetRarity);
-    const finalPool = rPool.length > 0 ? rPool : eligPool;
+    if (isFinalBoss) targetRarity = r < 0.65 ? "legendary" : "rare";
+    else if (tier === "hero") targetRarity = r < 0.45 ? "legendary" : "rare";
+    else if (tier === "elite") targetRarity = r < 0.65 ? "rare" : "common";
+    else targetRarity = r < 0.22 ? "rare" : "common";
+
+    const useGeneral = Math.random() < 0.25;
+    const genRPool = genPool.filter(t => t.rarity === targetRarity);
+    const subjRPool = subjPool.filter(t => t.rarity === targetRarity);
+    let finalPool = useGeneral ? (genRPool.length > 0 ? genRPool : subjRPool) : (subjRPool.length > 0 ? subjRPool : genRPool);
+    if (finalPool.length === 0) finalPool = combinedEligPool;
     picked = finalPool[Math.floor(Math.random() * finalPool.length)];
   }
 
@@ -3730,7 +3906,7 @@ function rollTreasureDrop(stage) {
       addPetEggProgress(1);
       extraEgg = true;
     }
-    const poolFull = eligUnowned.length === 0;
+    const poolFull = combinedEligUnowned.length === 0;
     if (poolFull) state.dupDropCount = 0;
     return { dropped: true, isNew: false, item: picked, dupCount: Math.min(3, state.dupDropCount), dupStars, extraEgg, poolFull };
   }
@@ -3743,7 +3919,10 @@ function renderBattleSkills() {
   if (battle.fiftyLeft > 0) {
     bFifty.classList.remove("hidden");
     bFifty.textContent = `✂️ 刪錯 (${battle.fiftyLeft})`;
-    bFifty.disabled = battle.answered || battle.usedFiftyThisQ || !!battle.confidentActive;
+    const qNow = battle.questions && battle.questions[battle.qIndex];
+    const optCount = qNow && Array.isArray(qNow.options) ? qNow.options.length : 4;
+    const usedThisQ = Number(battle.usedFiftyThisQ || 0);
+    bFifty.disabled = battle.answered || usedThisQ >= 2 || (optCount - usedThisQ <= 2) || !!battle.confidentActive;
   } else {
     bFifty.classList.add("hidden");
   }
@@ -3932,12 +4111,12 @@ async function startStage(stageId) {
     fiftyLeft: tb.fiftyUses,
     healLeft: Math.min(2 + (cb.shieldSet ? 1 : 0), tb.healUses + cb.healBonus),
     firstWrongLeft: tb.firstWrongShields,
-    ultThreshold: Math.max(3, (tb.ultThreshold || 5) - (state.hero === "cinnamon" ? 1 : 0)),
+    ultThreshold: tb.ultThreshold || 4,
     subjectDmgMult: tb.dmgMult,
     subjectResonance: tb.resonance,
     eggBoostPct: tb.eggBoostPct,
     lootBagPct: tb.lootBagPct,
-    hintLeft: 1 + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2) + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().hintBonus || 0) : 0), hintCountedThisBattle: 0, hintOpenedAt: 0,
+    hintLeft: 1 + (tb.freeHintUses || 0) + cb.hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2) + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().hintBonus || 0) : 0), hintCountedThisBattle: 0, hintOpenedAt: 0,
     usedHintThisQ: false,
     luckyQIdx: selectedQs.length >= 3 ? (1 + Math.floor(Math.random() * (selectedQs.length - 2))) : -1,
     luckyPrizeType: Math.random() < 0.55 ? "stars" : "egg",
@@ -3980,10 +4159,11 @@ function startPurifyMode() {
     wrongCount: 0,
     combo: 0,
     answered: false,
-    usedFiftyThisQ: false,
+    usedFiftyThisQ: 0,
     fiftyLeft: getTreasureBonuses().fiftyUses,
-    healLeft: Math.min(2 + (getCollectionBonuses().shieldSet ? 1 : 0), getTreasureBonuses().healUses + getCollectionBonuses().healBonus),
-    hintLeft: 1 + getCollectionBonuses().hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2) + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().hintBonus || 0) : 0), hintCountedThisBattle: 0, hintOpenedAt: 0,
+    healLeft: Math.min(3 + (getCollectionBonuses().shieldSet ? 1 : 0), getTreasureBonuses().healUses + getCollectionBonuses().healBonus),
+    ultThreshold: getTreasureBonuses().ultThreshold || 4,
+    hintLeft: 1 + (getTreasureBonuses().freeHintUses || 0) + getCollectionBonuses().hintBonus + Math.ceil(((state.training && state.training.hintLv) || 0) / 2) + ((typeof getActivePetBonuses === "function") ? (getActivePetBonuses().hintBonus || 0) : 0), hintCountedThisBattle: 0, hintOpenedAt: 0,
     usedHintThisQ: false
   };
   openBattleView();
@@ -4390,7 +4570,8 @@ function getBattleVitalMeta(b) {
 }
 
 function getBattleUltNeed(b) {
-  return Math.max(3, ((b && b.ultThreshold) || 5) - (state.hero === "cinnamon" && b && b.mode !== "stage" ? 1 : 0));
+  if (state && state.hero === "cinnamon") return 4;
+  return Math.max(4, (b && b.ultThreshold) || 5);
 }
 
 function renderBattleStatus() {
@@ -4401,7 +4582,7 @@ function renderBattleStatus() {
   const shieldTag = (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)
     ? ` 🛡️水晶護罩(${battle.bossShieldHits}連擊破)` : (battle.bossShieldBroken ? " 💥已破罩" : "");
   const resTag = battle.subjectResonance ? " ✨共鳴" : "";
-  document.getElementById("battle-monster-hp-text").textContent = `HP ${battle.monsterHp}/${battle.monsterMaxHp}${shieldTag}${resTag}`;
+  document.getElementById("battle-monster-hp-text").textContent = `體力 ${battle.monsterHp}/${battle.monsterMaxHp}${shieldTag}${resTag}`;
   const vm = getBattleVitalMeta(battle);
   battle.shields = vm.total;
   const shTxtEl = document.getElementById("battle-shield-text");
@@ -4507,7 +4688,7 @@ function renderHintButton() {
 function renderCurrentQuestion() {
   const q = battle.questions[battle.qIndex];
   battle.answered = false;
-  battle.usedFiftyThisQ = false;
+  battle.usedFiftyThisQ = 0;
   battle.usedHintThisQ = false;
   battle.usedFreeHintThisQ = false;
   battle.confidentActive = false;
@@ -4673,7 +4854,7 @@ function handleAnswer(chosenIdx) {
     const cb = getCollectionBonuses();
     const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, eggBoostPct: 0, assistPet: null };
     const bondB = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { ultBonus: 0, starPct: 0 };
-    const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 12 + cb.ultBonus + (bondB.ultBonus || 0)) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 3 + getLevelAtkBonus() + (petB.atkBonus || 0);
+    const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 12 + cb.ultBonus + (bondB.ultBonus || 0) + (tb.ultBoostAtk || 0) + (tb.ult4CinnBonus || 0)) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 3 + getLevelAtkBonus() + (petB.atkBonus || 0);
     const dmg = Math.round(rawDmg * captainDmgMult * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
     if (isUlt && (tr.ultLv || 0) >= 5) { state.stars = (state.stars || 0) + 5; }
     if (battle.usedHintThisQ && battle.hintOpenedAt && (Date.now() - battle.hintOpenedAt >= 1500)) {
@@ -4712,6 +4893,12 @@ function handleAnswer(chosenIdx) {
     const cbNow = getCollectionBonuses();
     const gearTrigTags = [];
     if (battle.combo > 0 && battle.combo % 3 === 0) {
+      state.combo3Total = (state.combo3Total || 0) + 1;
+      if (tb.comboStarBonus > 0) {
+        const cStar = (battle.mode === "stage" && typeof applyReviewStarRate === "function") ? applyReviewStarRate(tb.comboStarBonus) : tb.comboStarBonus;
+        state.stars = (state.stars || 0) + cStar;
+        gearTrigTags.push(`⭐ 星語神筆3連對 +${cStar}⭐`);
+      }
       if (cbNow.purinAccSet) {
         if (battle.mode !== "dungeon" && !(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
           const halfHpP = Math.ceil(battle.monsterMaxHp * 0.5);
@@ -4740,6 +4927,8 @@ function handleAnswer(chosenIdx) {
       }
       gearTrigTags.push("☁️ 肉桂劍氣4連擊 +8傷");
     }
+    if (isUlt && (tb.ult4CinnBonus || 0) > 0) gearTrigTags.push("✨ 寶物強化 +15 攻");
+    if (isUlt && (tb.ultBoostAtk || 0) > 0) gearTrigTags.push("📏 星算神尺 +25 攻");
     if (isUlt && cbNow.cinnamonSwordSet) {
       if (battle.mode !== "dungeon" && !(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
         const halfHpS = Math.ceil(battle.monsterMaxHp * 0.5);
@@ -4805,7 +4994,7 @@ function handleAnswer(chosenIdx) {
         if (typeof addPetEggProgress === "function") addPetEggProgress(1);
         extraTxt = `，蓬鬆星尾再 +1 孵蛋進度！`;
       }
-      petAssistHtml = `<div class="mt-1.5 p-2 rounded-xl bg-gradient-to-r from-pink-100 to-amber-100 border border-pink-300 flex items-center gap-2 text-xs font-black text-pink-900"><img referrerpolicy="no-referrer" src="${ap.img}" class="w-9 h-9 object-contain sprite-cutout shrink-0" alt="${aName}" /><div>${ap.icon} <strong>${aName} (Lv.${ap.lv})</strong> 蹦出來應援追擊！造成 <strong>-${aDmg}</strong> 傷害${extraTxt}</div></div>`;
+      petAssistHtml = `<div class="mt-1.5 p-2 rounded-xl bg-gradient-to-r from-pink-100 to-amber-100 border border-pink-300 flex items-center gap-2 text-xs font-black text-pink-900"><img referrerpolicy="no-referrer" src="${ap.img}" class="w-9 h-9 object-contain sprite-cutout shrink-0" alt="${aName}" /><div>${ap.icon} <strong>${aName} (${ap.lv} 級)</strong> 蹦出來應援追擊！造成 <strong>-${aDmg}</strong> 傷害${extraTxt}</div></div>`;
     }
     battle._lastPhaseMsg = phaseEventMsg;
     battle._lastEggExtra = eggExtra;
@@ -4912,8 +5101,8 @@ function handleAnswer(chosenIdx) {
       const hStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(5) : 5;
       battle.bonusStars = (battle.bonusStars || 0) + hStars;
       if (!battle.bonusLogs) battle.bonusLogs = [];
-      battle.bonusLogs.push(`⚡ 素養爆擊：+${hStars} ⭐`);
-      funRewardTags.push(`⚡ 素養爆擊！額外 +${hStars}⭐`);
+      battle.bonusLogs.push(`⚡ 素養火力：+${hStars} ⭐`);
+      funRewardTags.push(`⚡ 素養火力！額外 +${hStars}⭐`);
     }
     let isSuperJackpot = false;
     if (wasConfident) {
@@ -4962,7 +5151,7 @@ function handleAnswer(chosenIdx) {
     }
     setTimeout(() => {
       triggerAnim(monsterWrap, "anim-monster-hit", "anim-monster-idle");
-      spawnBattleFX(battle.combo >= 3 ? `Combo×${battle.combo}! -${dmg}` : `-${dmg}!`, isSubjectBonus || isCinnSpecial || battle.combo >= 3);
+      spawnBattleFX(battle.combo >= 3 ? `連對×${battle.combo}! -${dmg}` : `-${dmg}!`, isSubjectBonus || isCinnSpecial || battle.combo >= 3);
       if (typeof spawnFrameBattleCelebration === "function") spawnFrameBattleCelebration(battle.combo);
     }, 220);
 
@@ -5113,7 +5302,7 @@ function handleAnswer(chosenIdx) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-300 bg-amber-50 space-y-3";
       const vmB = getBattleVitalMeta(battle);
       const bossFbHead = bossGutsSaved
-        ? `🛡️ 大魔王 ${bossRollDmg} 點超重擊！但狗狗奮力撐住保底剩 ❤️1！`
+        ? `🛡️ 大魔王 ${bossRollDmg} 點超重擊！但狗狗奮力撐住最後 ❤️1！`
         : (bossRollDmg === 2
             ? `🍮 呼～狗狗勉強避開要害！只受 2 點傷害（剩 ❤️${vmB.hp}${vmB.shield > 0 ? ` 🛡️${vmB.shield}` : ""}）`
             : `🌋 大魔王重擊！受到 ${bossRollDmg} 點傷害（剩 ❤️${vmB.hp}${vmB.shield > 0 ? ` 🛡️${vmB.shield}` : ""}）`);
@@ -5138,7 +5327,7 @@ function handleAnswer(chosenIdx) {
     gentleWrap.className = "mt-2 p-2.5 rounded-xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-2 flex-wrap";
     const buddyName = (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
     gentleWrap.innerHTML = `
-      <span class="text-xs font-bold text-sky-900 leading-snug">${buddyName}：這關單字有點調皮～要不要先去練功房聽發音、拿個 <strong>EXP +15%</strong> 熱身能量再回來？</span>
+      <span class="text-xs font-bold text-sky-900 leading-snug">${buddyName}：這關單字有點調皮～要不要先去練功房聽發音、拿個 <strong>經驗 +15%</strong> 熱身能量再回來？</span>
       <button type="button" id="btn-battle-gentle-dojo" class="sanrio-btn shrink-0 px-3 py-1 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black whitespace-nowrap">🏫 去練功房熱身</button>`;
     fbText.appendChild(gentleWrap);
     const gBtn = gentleWrap.querySelector("#btn-battle-gentle-dojo");
@@ -5195,7 +5384,7 @@ function handleAnswer(chosenIdx) {
   const isTowerBless = (battle.mode === "tower" && !battle.lastWrong && (battle._towerJustBeatBoss || 0) > 0);
   const isLast = battle.qIndex >= battle.questions.length - 1 || battle.monsterHp <= 0;
   const finalNextLabel = battle.mode === "tower"
-    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (battle._towerBossContinue ? `⚔️ 追擊小鳳凰王（剩 ${battle.monsterHp} HP）➜` : (battle.lastWrong ? `重戰第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
+    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (battle._towerBossContinue ? `⚔️ 追擊小鳳凰王（剩 ${battle.monsterHp} 體力）➜` : (battle.lastWrong ? `重戰第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
     : (isHeroDefeat ? "查看挑戰結果 💔" : (isLast ? "查看冒險結算 🏆" : "下一題 ➜"));
   if (battleExplainLockTimer) { clearInterval(battleExplainLockTimer); battleExplainLockTimer = null; }
   if (!isCorrect && (battle.mode === "stage" || battle.mode === "dungeon")) {
@@ -5298,14 +5487,14 @@ function finishStageNotPassed() {
       <div class="text-base sm:text-lg font-black text-amber-800">${titleText} 尚未達過關門檻</div>
       ${isEnNotPassed ? `
         <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-xs sm:text-sm font-bold text-sky-900 leading-relaxed">
-          ${npBuddy}：「這關的單字好像有點調皮～要不要先去練功房聽聽發音、拿個 <strong>EXP +15% 熱身能量</strong> 再回來？」
+          ${npBuddy}：「這關的單字好像有點調皮～要不要先去練功房聽聽發音、拿個 <strong>經驗 +15% 熱身能量</strong> 再回來？」
         </div>` : `
         <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200 text-xs sm:text-sm font-bold text-rose-800 leading-relaxed">
           本場答對 <strong>${correctQ} 題</strong>、答錯 <strong>${wrongQ} 題</strong>（需至少答對 <strong>${minPass} / ${totalQ} 題</strong> 才能過關領取獎勵喔！）
         </div>`}
       <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 重溫道場」（目前 ${wrongBankCnt} 題），準備好再回來一定能順利拿滿星！</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
-        ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🏫 去練功房熱身 (EXP +15%)</button>` : ""}
+        ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🏫 去練功房熱身 (經驗 +15%)</button>` : ""}
         <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs sm:text-sm">🔄 再試一次</button>
         ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-black text-xs sm:text-sm">✨ 去重溫題目</button>` : ""}
         <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>
@@ -5385,7 +5574,7 @@ function finishBattle() {
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">答對題數</div><div class="text-lg text-emerald-700">${correctQ}/${totalQ}</div></div>
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">正確率</div><div class="text-lg text-amber-700">${accPct}%</div></div>
-          <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} EXP</div></div></div>
+          <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} 經驗</div></div></div>
         </div>
         <p class="text-[11px] font-bold text-stone-600">${firstClear ? "🌟 首次通關大獎已領取！" : (passed ? "📚 已完整複習全部題目！" : "💡 還沒答對的題目已自動收進重溫道場，再去重溫一次就過關囉！")}${perfectNow ? " ＋ 零失誤滿分加碼 +30 ⭐！" : ""}</p>
         <div class="flex justify-center gap-2 pt-2">
@@ -5509,7 +5698,21 @@ function finishBattle() {
   }
   const dojoWarmupMult = dojoWarmupUsed ? 1.15 : 1.0;
   const msExpPct = (tb.milestone && tb.milestone.expPct) ? tb.milestone.expPct : 0;
-  const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * dojoWarmupMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)));
+  let mythicBondMsg = "";
+  if ((tb.bondBoostBonus || 0) > 0) {
+    state.bondExp = (state.bondExp || 0) + tb.bondBoostBonus;
+    mythicBondMsg = `💞 星森友誼加倍：額外 +${tb.bondBoostBonus} 星光友誼！`;
+  }
+  let mythicPerfectMsg = "";
+  let mythicExtraExp = 0;
+  if (tb.perfectOrPurifyBonus && ((battle.mode === "stage" && isPerfect) || battle.mode === "purify")) {
+    const pStar = (battle.mode === "stage" && typeof applyReviewStarRate === "function") ? applyReviewStarRate(12) : 12;
+    state.stars += pStar;
+    earnedStars += pStar;
+    mythicExtraExp = 20;
+    mythicPerfectMsg = `🏮 星光同心燈禮讚：額外 +${pStar} ⭐、+20 冒險經驗！`;
+  }
+  const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * dojoWarmupMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)) + mythicExtraExp);
   if (isEarlyKill) state.bondExp = (state.bondExp || 0) + 2;
   if (battle.mode === "stage" && (petFinish.bondBonus || 0) > 0) state.bondExp = (state.bondExp || 0) + petFinish.bondBonus;
   if (cbFinish.bondPct > 0) state.bondExp = (state.bondExp || 0) + 1;
@@ -5561,7 +5764,8 @@ function finishBattle() {
 
   // Roll 30% random treasure drop (with 50% BOSS / 45% Hero / 3-streak pity & +50 duplicate star)
   const dropRes = battle.mode === "purify" ? { dropped: false, skippedPurify: true } : rollTreasureDrop(battle.stage);
-  const rarityLabel = { common: "普通", rare: "稀有", legendary: "傳說" };
+  const newlyMythics = checkAndUnlockMythicTreasures();
+  const rarityLabel = { common: "普通", rare: "稀有", legendary: "傳說", mythic: "神話" };
 
   const newlyUnlocked = [];
   ACHIEVEMENTS.forEach(a => {
@@ -5581,12 +5785,14 @@ function finishBattle() {
     battle.bonusLogs.forEach(bl => extraBonuses.push(bl));
   }
   if (hatPerfectBonus > 0) extraBonuses.push(`👑 完美加冕雙帽套裝：全對通關 +${hatPerfectBonus} ⭐`);
-  if (dojoWarmupUsed) extraBonuses.push("🏫 練功房熱身能量生效：EXP +15%！");
-  if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：EXP +10%、星光友誼 +2！`);
+  if (dojoWarmupUsed) extraBonuses.push("🏫 練功房熱身能量生效：經驗 +15%！");
+  if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：經驗 +10%、星光友誼 +2！`);
   if (battle.bossShieldBonus > 0) extraBonuses.push(`💥 大魔王破罩賞金：+${battle.bossShieldBonus} ⭐！`);
   if (_gentleInviteRes) extraBonuses.push(_gentleInviteRes.text);
   if (battle.subjectResonance) extraBonuses.push(`✨ ${subj}學科共鳴生效（傷害 +10%、星星 +5%）！`);
   if (masterBonusMsg) extraBonuses.push(masterBonusMsg);
+  if (mythicBondMsg) extraBonuses.push(mythicBondMsg);
+  if (mythicPerfectMsg) extraBonuses.push(mythicPerfectMsg);
   if (lootDroppedLabel) extraBonuses.push(`🍀 幸運戰利品袋觸發：額外撿到 ${lootDroppedLabel}！`);
   if (battle.mode === "stage" && (state.winStreak || 0) >= 3) {
     extraBonuses.push(`🔥 連勝熱血氣勢：目前 ${state.winStreak} 連勝！${winStreakEgg ? "（連勝 ≥5 額外 +1 孵蛋進度！）" : ""}`);
@@ -5599,8 +5805,8 @@ function finishBattle() {
     dropHtml = `${extraBonusHtml}
       <div class="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 space-y-1.5">
         <div class="text-sm font-black text-amber-900 inline-flex items-center justify-center gap-1">${dropRes.firstBossGuarantee ? `${renderStickerIconHtml("👑", "w-5 h-5 inline-block object-contain")}大魔王首通必掉！` : `${renderStickerIconHtml("🎁", "w-5 h-5 inline-block object-contain")}幸運掉寶！`}・【${r.subject}・${rarityLabel[r.rarity]}】</div>
-        <div class="text-lg sm:text-xl font-black ${rarityNameCls} leading-snug inline-flex items-center justify-center gap-1.5">${renderStickerIconHtml(r.icon, "w-6 h-6 inline-block object-contain")}${r.name}</div>
-        <div class="text-sm font-bold text-amber-900/90">${r.desc}</div>
+        <div class="text-lg sm:text-xl font-black ${rarityNameCls} leading-snug inline-flex items-center justify-center gap-1.5">${r.img ? renderTreasureIconHtml(r, "w-10 h-10") : renderStickerIconHtml(r.icon, "w-6 h-6 inline-block object-contain")}${r.name}</div>
+        <div class="text-sm font-bold text-amber-900/90">${formatTreasureText(r.desc)}</div>
       </div>`;
   } else if (dropRes.dropped && !dropRes.isNew) {
     const r = dropRes.item;
@@ -5609,7 +5815,7 @@ function finishBattle() {
         <div class="text-sm font-bold text-sky-900 inline-flex items-center justify-center gap-1 flex-wrap">♻️ 重複寶物【${rarityLabel[r.rarity]}】・換成 <strong class="text-amber-700 inline-flex items-center gap-0.5">+${dropRes.dupStars || 40}${renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain")}</strong></div>
         <div class="text-base sm:text-lg font-black text-sky-950 leading-snug inline-flex items-center justify-center gap-1.5">${renderStickerIconHtml(r.icon, "w-5 h-5 inline-block object-contain")}${r.name}</div>
         <div class="text-xs font-bold text-sky-800">${dropRes.extraEgg ? `${renderStickerIconHtml("🥚", "w-4 h-4 inline-block object-contain mr-1")}孵蛋 +1！<br/>` : ""}</div>
-        <span class="text-xs sm:text-sm font-bold text-sky-800">${dropRes.poolFull ? "（本科此分級寶物已全收齊，改換星星回饋！）" : `（重複保底進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
+        <span class="text-xs sm:text-sm font-bold text-sky-800">${dropRes.poolFull ? "（本科此分級寶物已全收齊，改換星星回饋！）" : `（重複必中進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
       </div>`;
   } else if (dropRes.skippedPurify) {
     dropHtml = `
@@ -5619,10 +5825,23 @@ function finishBattle() {
   } else {
     dropHtml = `${extraBonusHtml}
       <div class="p-2.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-bold text-stone-500">
-        💫 本次未掉落寶物（保底進度 ${dropRes.noDropStreak}/3，滿 3 次下次必掉！）
+        💫 本次未掉落寶物（必中進度 ${dropRes.noDropStreak}/3，滿 3 次下次必掉！）
       </div>`;
   }
 
+  if (newlyMythics.length > 0) {
+    dropHtml = newlyMythics.map(my => `
+      <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-amber-400 text-amber-950 space-y-1.5 shadow-sm">
+        <div class="text-sm font-black text-amber-800">👑✨ 三段里程碑達成！解鎖神話級寶物！</div>
+        <div class="flex items-center justify-center gap-2">
+          ${renderTreasureIconHtml(my, "w-12 h-12")}
+          <div class="text-left">
+            <div class="text-lg font-black text-rose-700">${my.friendlyName || my.name}</div>
+            <div class="text-xs font-bold text-stone-700">${formatTreasureText(my.plainDesc || my.desc)}</div>
+          </div>
+        </div>
+      </div>`).join("") + dropHtml;
+  }
   const hasBossChest = !!(battle.mode === "stage" && battle.stage && battle.stage.isBoss && typeof getBossChestQuotaLeft === "function" && getBossChestQuotaLeft() > 0);
   const justFulfilledWish = (typeof fulfillSouvenirWishIfPending === "function") ? fulfillSouvenirWishIfPending() : false;
   saveState();
@@ -5660,10 +5879,10 @@ function finishBattle() {
         </div>
         <div class="flex items-center justify-center gap-2.5 mt-2.5 flex-wrap">
           <span class="px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-900 text-base sm:text-lg font-black inline-flex items-center gap-1.5 shadow-2xs">${renderStickerIconHtml("⭐", "w-5 h-5 inline-block object-contain")}+${earnedStars} 星星</span>
-          ${expRes.added > 0 ? `<span class="px-4 py-1.5 rounded-full bg-pink-100 border-2 border-pink-300 text-pink-800 text-base sm:text-lg font-black inline-flex items-center gap-1.5 shadow-2xs">${renderStickerIconHtml("✨", "w-5 h-5 inline-block object-contain")}+${expRes.added} EXP</span>` : ""}
+          ${expRes.added > 0 ? `<span class="px-4 py-1.5 rounded-full bg-pink-100 border-2 border-pink-300 text-pink-800 text-base sm:text-lg font-black inline-flex items-center gap-1.5 shadow-2xs">${renderStickerIconHtml("✨", "w-5 h-5 inline-block object-contain")}+${expRes.added} 經驗</span>` : ""}
         </div>
         ${(isRevStar || tierMult > 1 || tb.starPct > 0) ? `<div class="text-xs font-bold text-stone-500 mt-1.5">${[isRevStar ? "複習 30%" : "", tierMult > 1 ? (battle.stage.tier === "hero" ? "英雄 2.5x" : "菁英 1.5x") : "", tb.starPct > 0 ? `寶物 +${tb.starPct}%` : ""].filter(Boolean).join(" ・ ")}</div>` : ""}
-        ${expRes.levelsGained > 0 ? `<div class="mt-2.5 p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-sm sm:text-base font-black text-amber-950 flex items-center justify-center gap-1.5 flex-wrap">${renderStickerIconHtml("🎉", "w-5 h-5 inline-block object-contain")}<span>勇者升級！Lv.${expRes.oldLevel} ➜ Lv.${expRes.newLevel}（${getTitleForLevel(expRes.newLevel)}），贈送升級賀禮 +${expRes.giftStars}</span>${renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain")}</div>` : ""}
+        ${expRes.levelsGained > 0 ? `<div class="mt-2.5 p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-sm sm:text-base font-black text-amber-950 flex items-center justify-center gap-1.5 flex-wrap">${renderStickerIconHtml("🎉", "w-5 h-5 inline-block object-contain")}<span>勇者升級！${expRes.oldLevel} 級 ➜ ${expRes.newLevel} 級（${getTitleForLevel(expRes.newLevel)}），贈送升級賀禮 +${expRes.giftStars}</span>${renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain")}</div>` : ""}
         ${expRes.paragonChests > 0 ? `<div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm font-black text-amber-900">${renderStickerIconHtml("👑", "w-5 h-5 inline-block object-contain mr-1")}晉升巔峰星階 ★${state.paragonStars || 1}（寶箱 ×${expRes.paragonChests}）！獲得 +${expRes.paragonChests * 150} ⭐、孵蛋 +${expRes.paragonChests * 3}、${(expRes.paragonItems || []).join("、")}！</div>` : ""}
       </div>
       ${isLuckyDouble ? `<div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-sm sm:text-base font-black text-rose-800 inline-flex items-center justify-center gap-1.5 w-full">${renderStickerIconHtml("🔥", "w-5 h-5 inline-block object-contain")}觸發「今日幸運雙倍關」加成！星星與經驗值雙倍獲得！</div>` : ""}
@@ -5676,7 +5895,7 @@ function finishBattle() {
       ${hasBossChest ? `
         <div id="boss-chest-panel" class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-yellow-50 border-2 border-amber-300 space-y-2">
           <div class="flex items-center justify-between gap-2 text-xs font-black text-amber-900">
-            <span>🎁 Boss 幸運布丁箱（3 選 1 開大獎！）</span>
+            <span>🎁 大魔王幸運布丁箱（3 選 1 開大獎！）</span>
             <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px]">今日剩 ${getBossChestQuotaLeft()}/3 次</span>
           </div>
           <div id="boss-chest-grid" class="grid grid-cols-3 gap-2">

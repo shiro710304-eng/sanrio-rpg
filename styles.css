@@ -1329,3 +1329,9 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 .truck-fairy-twinkle {
   animation: truckFairyTwinkle 1.6s ease-in-out infinite;
 }
+
+/* v6.18.4: Food Truck 2x2 answer card Chinese food label (larger & respects A+/A++ local font) */
+.nmo-choice-label {
+  font-size: calc(0.95rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.3 !important;
+}
