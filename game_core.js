@@ -460,7 +460,24 @@ const WATERCOLOR_ICON_MAP = {
   "🔭": "./assets/images/pokedex5/sky_mini_telescope.webp",
   "🎁": "./assets/images/icons/icon_mono_gift.webp",
   "🎟️": "./assets/images/icons/icon_park_coupon.webp",
-  "💡": "./assets/images/icons/icon_train_hint.webp"
+  "💡": "./assets/images/icons/icon_train_hint.webp",
+  "🔊": "./assets/images/icons/icon_ui_speaker.webp",
+  "✅": "./assets/images/icons/icon_ui_check.webp",
+  "✔️": "./assets/images/icons/icon_ui_check.webp",
+  "🔒": "./assets/images/icons/icon_ui_lock.webp",
+  "🔍": "./assets/images/icons/icon_ui_search.webp",
+  "🔎": "./assets/images/icons/icon_ui_search.webp",
+  "🔄": "./assets/images/icons/icon_ui_refresh.webp",
+  "❌": "./assets/images/icons/icon_ui_close.webp",
+  "✖️": "./assets/images/icons/icon_ui_close.webp",
+  "❓": "./assets/images/icons/icon_ui_help.webp",
+  "⚙️": "./assets/images/icons/icon_ui_settings.webp",
+  "⚙": "./assets/images/icons/icon_ui_settings.webp",
+  "🏅": "./assets/images/icons/icon_ui_medal.webp",
+  "🐢": "./assets/images/icons/icon_ui_turtle.webp",
+  "🔇": "./assets/images/icons/icon_ui_mute.webp",
+  "🐇": "./assets/images/icons/icon_ui_rabbit.webp",
+  "🧭": "./assets/images/icons/icon_ui_compass.webp"
 };
 
 function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain align-text-bottom shrink-0") {

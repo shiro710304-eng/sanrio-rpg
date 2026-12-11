@@ -2045,7 +2045,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (coopFontBtn) coopFontBtn.addEventListener("click", cycleCoopFontScale);
   document.getElementById("btn-sound").addEventListener("click", (e) => {
     soundMuted = !soundMuted;
-    e.currentTarget.textContent = soundMuted ? "🔇" : "🔊";
+    e.currentTarget.innerHTML = `<img src="./assets/images/icons/${soundMuted ? "icon_ui_mute.webp" : "icon_ui_speaker.webp"}" alt="音效" class="w-4 h-4 inline-block object-contain pointer-events-none" />`;
     if (!soundMuted) SFX.click();
   });
   document.getElementById("modal-close").addEventListener("click", () => closeModal(false));
