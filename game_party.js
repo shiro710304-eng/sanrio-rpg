@@ -6,14 +6,14 @@ const FIREBASE_RTDB_URL = "https://sanrio-rpg-default-rtdb.asia-southeast1.fireb
 const COOP_DAILY_REWARD_CAP = 5;
 const TF_DOUBLE_NEG_RE = /何者錯誤|何者正確|何者不|哪一個不|以上皆|何者為非|下列何者無|何者敘述錯誤|何者敘述正確|何者不正確|何者不是/;
 const ONLINE_MODE_LIST = [
-  { id: "territory",  icon: "🏁", name: "3×3 策略奪地戰", desc: "60秒限時＋搶地券" },
-  { id: "tug",        icon: "🪢", name: "星光拔河賽", desc: "大布丁即時互拉！" },
-  { id: "tf_pk",      icon: "⚡", name: "是非快打 60秒PK", desc: "比分拉鋸＋FEVER" },
-  { id: "math_pk",    icon: "🧮", name: "數學心算 60秒PK", desc: "大鍵盤＋5連擊加分" },
-  { id: "boss",       icon: "🤝", name: "協力打超級魔王", desc: "2,000HP＋爽感爆擊破盾" },
-  { id: "bomb",       icon: "💣", name: "接力傳炸彈", desc: "傳炸彈＋隊友加油+1秒" },
-  { id: "match_race", icon: "🃏", name: "知識配對競速賽", desc: "3盤連連看比誰先清空" },
-  { id: "spell_pk",   icon: "🎧", name: "英文聽力拼字PK", desc: "8題搶分＋Phonics不卡關" }
+  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3 策略奪地戰", desc: "60秒限時＋搶地券" },
+  { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽", desc: "大布丁即時互拉！" },
+  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非快打 60秒PK", desc: "比分拉鋸＋FEVER" },
+  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "數學心算 60秒PK", desc: "大鍵盤＋5連擊加分" },
+  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打超級魔王", desc: "2,000HP＋爽感爆擊破盾" },
+  { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈", desc: "傳炸彈＋隊友加油+1秒" },
+  { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "知識配對競速賽", desc: "3盤連連看比誰先清空" },
+  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力拼字PK", desc: "8題搶分＋Phonics不卡關" }
 ];
 const ONLINE_MODE_TIPS = {
   territory:  "💡 玩法：60秒內點空地答題佔領，連成一條線就贏！點對手沒上鎖的格子可花搶地券挑戰英雄題搶過來！",
@@ -557,47 +557,49 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
   showModal("🌐 雙手機網路連線對戰大廳", `
     <div class="space-y-3">
       ${tabHeader}
-      <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2 text-xs">
+      <div class="p-3 rounded-2xl bg-purple-50/70 border-2 border-purple-200 space-y-2 text-sm">
         <div class="grid grid-cols-2 gap-2">
-          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-indigo-200 px-2.5 py-1.5 min-w-0">
-            <span class="shrink-0 font-black text-indigo-700">🏷️ 暱稱</span>
-            <input id="ol-nick" type="text" maxlength="8" value="${escapeHtmlSafe(defaultNick)}" class="w-full min-w-0 text-xs font-black text-stone-800 outline-none bg-transparent" />
+          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-purple-200 px-3 py-2 min-w-0">
+            <span class="shrink-0 font-black text-purple-900">暱稱</span>
+            <input id="ol-nick" type="text" maxlength="8" value="${escapeHtmlSafe(defaultNick)}" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
           </label>
-          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-indigo-200 px-2.5 py-1.5 min-w-0">
-            <span class="shrink-0 font-black text-indigo-700">🔒 密碼</span>
-            <input id="ol-pwd" type="text" maxlength="4" placeholder="選填4碼" class="w-full min-w-0 text-xs font-black text-stone-800 outline-none bg-transparent" />
+          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-purple-200 px-3 py-2 min-w-0">
+            <span class="shrink-0 font-black text-purple-900">密碼</span>
+            <input id="ol-pwd" type="text" maxlength="4" placeholder="選填4碼" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
           </label>
         </div>
-        <div id="ol-status-msg" class="text-[11px] font-black text-rose-600 min-h-[16px]"></div>
+        <div id="ol-status-msg" class="text-xs font-black text-rose-600 min-h-[16px]"></div>
       </div>
 
-      <div class="p-3 rounded-2xl bg-emerald-50/85 border-2 border-emerald-300 space-y-2.5">
-        <div class="text-xs font-black text-emerald-900">🚪 加入朋友的房間（輸入 4 碼房號）</div>
-        <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(prefillRoomCode)}" placeholder="輸入 4 碼房號（如 5405）" class="w-full min-w-0 box-border px-3 py-2.5 rounded-xl bg-white border-2 border-emerald-300 text-center text-lg sm:text-xl font-black tracking-[0.25em] text-emerald-900 outline-none" />
-        <button id="btn-ol-join" class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow">🚪 立即加入房間 ➜</button>
+      <div class="p-3.5 rounded-2xl bg-emerald-50/80 border-2 border-emerald-200 space-y-2.5">
+        <div class="text-sm font-black text-emerald-950 flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🏠", "w-5 h-5 inline-block object-contain") : "🚪"}<span>加入朋友的房間（輸入 4 碼房號）</span></div>
+        <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(prefillRoomCode)}" placeholder="輸入 4 碼房號（如 5405）" class="w-full min-w-0 box-border px-3 py-2.5 rounded-xl bg-white border-2 border-emerald-300 text-center text-lg sm:text-xl font-black tracking-[0.25em] text-emerald-950 outline-none" />
+        <button id="btn-ol-join" class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-950 font-black text-sm sm:text-base shadow-xs">立即加入房間 ➜</button>
       </div>
 
-      <div class="p-3 rounded-2xl bg-white border-2 border-indigo-200 space-y-2.5">
+      <div class="p-3.5 rounded-2xl bg-[#FFFDF9] border-2 border-purple-200 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="text-xs font-black text-indigo-900">🏠 自己當房主開新房（房內可隨時換遊戲＆聊天）</span>
-          <button id="btn-ol-sameq" class="sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${sameQ ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-amber-100 text-amber-900 border-amber-300'}">
-            ${sameQ ? '🎯 同題公平 PK（同份題庫）' : '📚 跨年級各自出題（依各自年級）'}
+          <span class="text-sm font-black text-purple-950 flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🏠", "w-5 h-5 inline-block object-contain") : "🏠"}<span>自己當房主開新房（房內可隨時換遊戲＆聊天）</span></span>
+          <button id="btn-ol-sameq" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${sameQ ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}">
+            ${sameQ ? `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🎯", "w-4 h-4 inline-block object-contain") : "🎯"}同題公平 PK（同份題庫）` : `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("📚", "w-4 h-4 inline-block object-contain") : "📚"}跨年級各自出題（依各自年級）`}
           </button>
         </div>
-        <div class="flex flex-wrap items-center gap-1">
-          ${subjs.map(s => `<button data-ol-subj="${s}" class="ol-subj-btn px-2 py-0.5 rounded-full border font-black text-[11px] ${prefs.subject === s ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-stone-50 text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${subjs.map(s => `<button data-ol-subj="${s}" class="ol-subj-btn px-3 py-1 rounded-full border-2 font-black text-xs ${prefs.subject === s ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200 hover:bg-purple-50'}">${s}</button>`).join("")}
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           ${ONLINE_MODE_LIST.map(m => `
-            <button data-ol-mode="${m.id}" class="ol-mode-btn sanrio-btn p-2 rounded-xl border-2 text-left space-y-0.5 ${selOnlineMode === m.id ? 'bg-indigo-100 border-indigo-500 ring-2 ring-indigo-200' : 'bg-stone-50/70 border-stone-200 hover:bg-indigo-50'}">
-              <div class="text-base leading-none">${m.icon}</div>
-              <div class="text-xs font-black text-indigo-950 leading-tight">${m.name}</div>
-              <div class="text-[10px] text-stone-500 leading-tight">${m.desc}</div>
+            <button data-ol-mode="${m.id}" class="ol-mode-btn sanrio-btn p-2.5 rounded-2xl border-2 text-left flex flex-col gap-1 ${selOnlineMode === m.id ? 'bg-purple-100 border-purple-400 ring-2 ring-purple-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-purple-50'}">
+              <div class="flex items-center gap-2">
+                ${m.img ? `<img src="${m.img}" alt="" class="w-8 h-8 object-contain shrink-0 pointer-events-none select-none" />` : `<span class="text-xl leading-none">${m.icon}</span>`}
+                <div class="text-sm font-black text-purple-950 leading-snug">${m.name}</div>
+              </div>
+              <div class="text-xs font-bold text-stone-600 leading-snug">${m.desc}</div>
             </button>
           `).join("")}
         </div>
-        <button id="btn-ol-create" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-black text-sm shadow">
-          ✨ 建立連線房間（取得 4 碼房號＆LINE 邀請連結）
+        <button id="btn-ol-create" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-purple-100 via-pink-100 to-amber-100 hover:from-purple-200 hover:to-amber-200 border-2 border-purple-400 text-purple-950 font-black text-sm sm:text-base shadow-xs inline-flex items-center justify-center gap-1.5">
+          ${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("✨", "w-5 h-5 inline-block object-contain") : "✨"}<span>建立連線房間（取得 4 碼房號＆LINE 邀請連結）</span>
         </button>
       </div>
     </div>

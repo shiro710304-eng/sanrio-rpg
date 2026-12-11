@@ -4031,7 +4031,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
       { id: "pochacco", avatar: avPo, label: `帕恰狗 ${pochCnt}/6` }
     ];
     if (hasCinn) tabDefs.push({ id: "cinnamon", avatar: avC, label: `大耳狗 ${cinnCnt}/6` });
-    tabDefs.push({ id: "sink", avatar: "", label: "✨ 星光轉換" });
+    tabDefs.push({ id: "sink", avatar: "", label: `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("✨", "w-4 h-4 inline-block object-contain mr-0.5") : "✨ "}星光轉換` });
 
     const tabsHtml = tabDefs.map(tb => {
       const isAct = _teaActiveTab === tb.id;
@@ -4048,26 +4048,26 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <span class="text-xs font-bold text-stone-600">多餘星星的溫柔去處（每日定量，保持冒險節奏）</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black shrink-0">⭐ ${state.stars || 0}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-black shrink-0 inline-flex items-center gap-1">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain") : "⭐"}${state.stars || 0}</span>
           </div>
 
           <div class="p-3 rounded-2xl bg-white border-2 border-pink-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="text-sm font-black text-pink-900">💗 星光友誼 +5</div>
+              <div class="text-sm font-black text-pink-900 inline-flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("💗", "w-5 h-5 inline-block object-contain") : "💗"}星光友誼 +5</div>
               <div class="text-xs font-bold text-stone-500">今日剩 ${sinkBondLeft}/3 次</div>
             </div>
-            <button id="btn-sink-bond" type="button" ${sinkBondLeft <= 0 || (state.stars || 0) < 100 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border ${sinkBondLeft > 0 && (state.stars || 0) >= 100 ? "bg-pink-50 hover:bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
-              ${sinkBondLeft <= 0 ? "今日已滿" : "⭐ 100 兌換"}
+            <button id="btn-sink-bond" type="button" ${sinkBondLeft <= 0 || (state.stars || 0) < 100 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border inline-flex items-center gap-1 ${sinkBondLeft > 0 && (state.stars || 0) >= 100 ? "bg-pink-50 hover:bg-pink-100 border-pink-300 text-pink-900" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
+              ${sinkBondLeft <= 0 ? "今日已滿" : `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain") : "⭐"}100 兌換`}
             </button>
           </div>
 
           <div class="p-3 rounded-2xl bg-white border-2 border-emerald-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="text-sm font-black text-emerald-900">🥚 孵蛋進度 +1</div>
+              <div class="text-sm font-black text-emerald-900 inline-flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🥚", "w-5 h-5 inline-block object-contain") : "🥚"}孵蛋進度 +1</div>
               <div class="text-xs font-bold text-stone-500">今日剩 ${sinkEggLeft}/2 次</div>
             </div>
-            <button id="btn-sink-egg" type="button" ${sinkEggLeft <= 0 || (state.stars || 0) < 150 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border ${sinkEggLeft > 0 && (state.stars || 0) >= 150 ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-800" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
-              ${sinkEggLeft <= 0 ? "今日已滿" : "⭐ 150 兌換"}
+            <button id="btn-sink-egg" type="button" ${sinkEggLeft <= 0 || (state.stars || 0) < 150 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border inline-flex items-center gap-1 ${sinkEggLeft > 0 && (state.stars || 0) >= 150 ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
+              ${sinkEggLeft <= 0 ? "今日已滿" : `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain") : "⭐"}150 兌換`}
             </button>
           </div>
         </div>

@@ -400,15 +400,30 @@ const WATERCOLOR_ICON_MAP = {
   "pet_dog": "./assets/images/pets/pet_dog_head.webp",
   "pet_mint": "./assets/images/pets/pet_hamster_mint_head.webp",
   "pet_pink": "./assets/images/pets/pet_pink_hamster_head.webp",
-  "💗": "./assets/images/pets/pet_pink_hamster_head.webp",
+  // v6.29.3 New Universal & Online Mode Icons
+  "🎉": "./assets/images/icons/icon_ui_party_popper.webp",
+  "🎊": "./assets/images/icons/icon_ui_party_popper.webp",
+  "⭐": "./assets/images/icons/icon_ui_star.webp",
+  "🌟": "./assets/images/icons/icon_ui_star.webp",
+  "💗": "./assets/images/icons/icon_ui_heart.webp",
+  "💖": "./assets/images/icons/icon_ui_heart.webp",
+  "💞": "./assets/images/icons/icon_ui_heart.webp",
+  "win_shield": "./assets/images/icons/icon_ui_shield_win.webp",
+  "🌐": "./assets/images/icons/icon_mode_online.webp",
+  "🏁": "./assets/images/icons/icon_mode_territory.webp",
+  "🪢": "./assets/images/icons/icon_mode_tug.webp",
+  "🤝": "./assets/images/icons/icon_mode_coop_boss.webp",
+  "💣": "./assets/images/icons/icon_mode_bomb.webp",
+  "🌿": "./assets/images/icons/icon_subj_science.webp",
+  "⛵": "./assets/images/icons/icon_subj_social.webp",
+  "🗺️": "./assets/images/icons/icon_mode_monopoly.webp",
+  "📋": "./assets/images/icons/icon_mode_scroll.webp",
   // Free Existing Watercolor Reuses
   "🍮": "./assets/images/tea/tea_purin_01.webp",
   "🍰": "./assets/images/tea/tea_purin_02.webp",
   "⚡": "./assets/images/icons/icon_mode_blitz.webp",
   "🌸": "./assets/images/icons/icon_subj_chinese.webp",
   "✨": "./assets/images/icons/icon_mono_sparkle.webp",
-  "🌟": "./assets/images/icons/icon_train_combo.webp",
-  "⭐": "./assets/images/icons/icon_train_combo.webp",
   "🌈": "./assets/images/icons/icon_mono_rainbow.webp",
   "👑": "./assets/images/icons/icon_mono_crown.webp",
   "🗼": "./assets/images/icons/icon_mode_tower.webp",
@@ -2774,29 +2789,29 @@ function renderMap() {
   const mapHdrTitle = document.getElementById("map-header-title");
   if (w === 1) {
     mapImg.src = ASSETS.map1;
-    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-pink-600">🌸 國語</span><span class="text-stone-400">・</span><span class="text-sky-600">💎 數學</span>`;
+    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="inline-flex items-center gap-1 text-pink-700">${renderStickerIconHtml("🌸", "w-4 h-4 inline-block object-contain")}國語</span><span class="text-stone-400">・</span><span class="inline-flex items-center gap-1 text-sky-700">${renderStickerIconHtml("💎", "w-4 h-4 inline-block object-contain")}數學</span>`;
     subBar.innerHTML = "";
     subBar.classList.add("hidden");
   } else if (w === 2) {
     mapImg.src = ASSETS.map2;
-    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-emerald-600">🌿 自然</span><span class="text-stone-400">・</span><span class="text-amber-600">⛵ 社會</span><span class="text-stone-400">・</span><span class="text-purple-600">🪄 英文</span>`;
+    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="inline-flex items-center gap-1 text-emerald-700">${renderStickerIconHtml("🌿", "w-4 h-4 inline-block object-contain")}自然</span><span class="text-stone-400">・</span><span class="inline-flex items-center gap-1 text-amber-700">${renderStickerIconHtml("⛵", "w-4 h-4 inline-block object-contain")}社會</span><span class="text-stone-400">・</span><span class="inline-flex items-center gap-1 text-purple-700">${renderStickerIconHtml("🪄", "w-4 h-4 inline-block object-contain")}英文</span>`;
     subBar.innerHTML = "";
     subBar.classList.add("hidden");
   } else {
     mapImg.src = ASSETS.map3;
-    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="text-purple-700">🌈 菁英・英雄・魔王</span>`;
+    if (mapHdrTitle) mapHdrTitle.innerHTML = `<span class="inline-flex items-center gap-1 text-purple-800">${renderStickerIconHtml("🌈", "w-4 h-4 inline-block object-contain")}菁英・英雄・魔王</span>`;
     subBar.classList.remove("hidden");
     const w3Subjs = [
-      ["國語", "🌸", "國", "bg-pink-500 text-white border-pink-600 shadow-sm", "bg-white text-pink-700 border-pink-200 hover:bg-pink-50"],
-      ["數學", "💎", "數", "bg-sky-500 text-white border-sky-600 shadow-sm", "bg-white text-sky-700 border-sky-200 hover:bg-sky-50"],
-      ["自然", "🌿", "自", "bg-emerald-500 text-white border-emerald-600 shadow-sm", "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50"],
-      ["社會", "⛵", "社", "bg-amber-500 text-white border-amber-600 shadow-sm", "bg-white text-amber-800 border-amber-200 hover:bg-amber-50"],
-      ["英文", "🪄", "英", "bg-purple-500 text-white border-purple-600 shadow-sm", "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"]
+      ["國語", "🌸", "國", "bg-pink-100 text-pink-950 border-pink-400 shadow-xs", "bg-white text-pink-800 border-pink-200 hover:bg-pink-50"],
+      ["數學", "💎", "數", "bg-sky-100 text-sky-950 border-sky-400 shadow-xs", "bg-white text-sky-800 border-sky-200 hover:bg-sky-50"],
+      ["自然", "🌿", "自", "bg-emerald-100 text-emerald-950 border-emerald-400 shadow-xs", "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50"],
+      ["社會", "⛵", "社", "bg-amber-100 text-amber-950 border-amber-400 shadow-xs", "bg-white text-amber-900 border-amber-200 hover:bg-amber-50"],
+      ["英文", "🪄", "英", "bg-purple-100 text-purple-950 border-purple-400 shadow-xs", "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"]
     ];
     subBar.innerHTML = `
       <div class="w-full grid grid-cols-5 gap-1">
         ${w3Subjs.map(([s, ic, sh, actCls, idleCls]) => `
-          <button data-w3-subj="${s}" class="w3-subj-btn sanrio-btn py-1 px-1 rounded-full text-[11px] sm:text-xs font-black border-2 text-center whitespace-nowrap ${world3Subject === s ? actCls : idleCls}">${ic}${sh}</button>
+          <button data-w3-subj="${s}" class="w3-subj-btn sanrio-btn py-1 px-1 rounded-full text-xs font-black border-2 inline-flex items-center justify-center gap-0.5 whitespace-nowrap ${world3Subject === s ? actCls : idleCls}">${renderStickerIconHtml(ic, "w-4 h-4 inline-block object-contain")}${sh}</button>
         `).join("")}
       </div>
     `;
@@ -3055,8 +3070,10 @@ function renderMap() {
   const bMapBtn = document.getElementById("btn-mapview-map");
   const bListBtn = document.getElementById("btn-mapview-list");
   if (bMapBtn && bListBtn) {
-    bMapBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap " + (viewMode === "map" ? "bg-pink-500 text-white shadow-xs" : "text-pink-700 hover:bg-pink-100");
-    bListBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black whitespace-nowrap " + (viewMode === "list" ? "bg-pink-500 text-white shadow-xs" : "text-pink-700 hover:bg-pink-100");
+    bMapBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap inline-flex items-center gap-1 border " + (viewMode === "map" ? "bg-pink-100 text-pink-950 border-pink-400 shadow-xs" : "border-transparent text-pink-800 hover:bg-pink-50");
+    bListBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap inline-flex items-center gap-1 border " + (viewMode === "list" ? "bg-pink-100 text-pink-950 border-pink-400 shadow-xs" : "border-transparent text-pink-800 hover:bg-pink-50");
+    bMapBtn.innerHTML = `${renderStickerIconHtml("🗺️", "w-3.5 h-3.5 inline-block object-contain")}地圖`;
+    bListBtn.innerHTML = `${renderStickerIconHtml("📋", "w-3.5 h-3.5 inline-block object-contain")}列表`;
   }
   if (mapCont && bigList) {
     mapCont.classList.toggle("hidden", viewMode === "list");
@@ -5574,25 +5591,25 @@ function finishBattle() {
   if (battle.mode === "stage" && (state.winStreak || 0) >= 3) {
     extraBonuses.push(`🔥 連勝熱血氣勢：目前 ${state.winStreak} 連勝！${winStreakEgg ? "（連勝 ≥5 額外 +1 孵蛋進度！）" : ""}`);
   }
-  const extraBonusHtml = extraBonuses.length ? `<div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-xs font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${x}</div>`).join("")}</div>` : "";
+  const extraBonusHtml = extraBonuses.length ? `<div class="p-3 rounded-2xl bg-pink-50 border border-pink-200 text-sm font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${x}</div>`).join("")}</div>` : "";
 
   if (dropRes.dropped && dropRes.isNew) {
     const r = dropRes.item;
-    const rarityNameCls = r.rarity === "legendary" ? "text-rose-600" : (r.rarity === "rare" ? "text-violet-700" : "text-amber-950");
+    const rarityNameCls = r.rarity === "legendary" ? "text-rose-700" : (r.rarity === "rare" ? "text-violet-800" : "text-amber-950");
     dropHtml = `${extraBonusHtml}
-      <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 space-y-1">
-        <div class="text-xs font-black text-amber-800">${dropRes.firstBossGuarantee ? "👑 大魔王首通必掉！" : "🎁 幸運掉寶！"}・【${r.subject}・${rarityLabel[r.rarity]}】</div>
-        <div class="text-base font-black ${rarityNameCls} leading-snug">${r.icon} ${r.name}</div>
-        <div class="text-xs font-medium text-amber-800">${r.desc}</div>
+      <div class="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 space-y-1.5">
+        <div class="text-sm font-black text-amber-900 inline-flex items-center justify-center gap-1">${dropRes.firstBossGuarantee ? `${renderStickerIconHtml("👑", "w-5 h-5 inline-block object-contain")}大魔王首通必掉！` : `${renderStickerIconHtml("🎁", "w-5 h-5 inline-block object-contain")}幸運掉寶！`}・【${r.subject}・${rarityLabel[r.rarity]}】</div>
+        <div class="text-lg sm:text-xl font-black ${rarityNameCls} leading-snug inline-flex items-center justify-center gap-1.5">${renderStickerIconHtml(r.icon, "w-6 h-6 inline-block object-contain")}${r.name}</div>
+        <div class="text-sm font-bold text-amber-900/90">${r.desc}</div>
       </div>`;
   } else if (dropRes.dropped && !dropRes.isNew) {
     const r = dropRes.item;
     dropHtml = `${extraBonusHtml}
-      <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 text-sky-900 space-y-1">
-        <div class="text-xs font-bold text-sky-800">♻️ 重複寶物【${rarityLabel[r.rarity]}】・換成 <strong class="text-amber-600">+${dropRes.dupStars || 40} ⭐</strong></div>
-        <div class="text-sm font-black text-sky-950 leading-snug">${r.icon} ${r.name}</div>
-        <div class="text-[11px] text-sky-700">${dropRes.extraEgg ? "🥚 孵蛋 +1！<br/>" : ""}</div>
-        <span class="text-xs font-medium text-sky-700">${dropRes.poolFull ? "（✨ 本科此分級寶物已全收齊，改換星星回饋！）" : `（重複保底進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
+      <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-300 text-sky-900 space-y-1.5">
+        <div class="text-sm font-bold text-sky-900 inline-flex items-center justify-center gap-1 flex-wrap">♻️ 重複寶物【${rarityLabel[r.rarity]}】・換成 <strong class="text-amber-700 inline-flex items-center gap-0.5">+${dropRes.dupStars || 40}${renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain")}</strong></div>
+        <div class="text-base sm:text-lg font-black text-sky-950 leading-snug inline-flex items-center justify-center gap-1.5">${renderStickerIconHtml(r.icon, "w-5 h-5 inline-block object-contain")}${r.name}</div>
+        <div class="text-xs font-bold text-sky-800">${dropRes.extraEgg ? `${renderStickerIconHtml("🥚", "w-4 h-4 inline-block object-contain mr-1")}孵蛋 +1！<br/>` : ""}</div>
+        <span class="text-xs sm:text-sm font-bold text-sky-800">${dropRes.poolFull ? "（本科此分級寶物已全收齊，改換星星回饋！）" : `（重複保底進度 ${dropRes.dupCount}/3，滿 3 次下次必出本階新寶物）`}</span>
       </div>`;
   } else if (dropRes.skippedPurify) {
     dropHtml = `
@@ -5613,32 +5630,48 @@ function finishBattle() {
     <div class="text-center space-y-3.5">
       ${(() => {
         const leadKeyW = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
-        const leadNameW = leadKeyW === "cinnamon" ? "☁️ 大耳狗" : (leadKeyW === "pochacco" ? "🐾 帕恰狗" : "🍮 布丁狗");
+        const leadAvW = (typeof getHeroAvatarImg === "function") ? getHeroAvatarImg(leadKeyW) : ((HEROES[leadKeyW] && HEROES[leadKeyW].img) || "./assets/purin.webp");
+        const leadNameW = leadKeyW === "cinnamon" ? "大耳狗" : (leadKeyW === "pochacco" ? "帕恰狗" : "布丁狗");
         const postLine = pickBattleShout("post", getCurrentGradeShortLabel());
-        const perfBadge = isPerfect ? `<span class="inline-block ml-1.5 px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black align-middle shadow-xs">💯 全對王！</span>` : "";
-        return `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 text-xs sm:text-sm font-bold text-stone-800 text-left leading-snug"><strong class="text-pink-600">${leadNameW}：</strong>${postLine}${perfBadge}</div>`;
+        const perfBadge = isPerfect ? `<span class="inline-block ml-1.5 px-2.5 py-0.5 rounded-full bg-amber-200 border border-amber-400 text-amber-950 text-xs font-black align-middle shadow-2xs">💯 全對王！</span>` : "";
+        const heroStageHtml = (typeof renderHeroLayersHtml === "function")
+          ? renderHeroLayersHtml(leadKeyW, { wrapClass: "w-28 h-28 sm:w-32 sm:h-32 mx-auto", imgClass: "w-full h-full object-contain object-bottom sprite-cutout" })
+          : `<img referrerpolicy="no-referrer" src="${(HEROES[leadKeyW] || HEROES.purin).img}" class="w-28 h-28 sm:w-32 sm:h-32 object-contain object-bottom sprite-cutout mx-auto" alt="勝利英雄" />`;
+        return `
+          <div class="relative w-full aspect-[16/9] max-h-[195px] rounded-3xl overflow-hidden border-2 border-amber-200 shadow-sm bg-amber-50 select-none">
+            <img src="./assets/images/victory_stage_bg.webp" alt="" class="w-full h-full object-cover block pointer-events-none" />
+            <div class="absolute left-1/2 -translate-x-1/2 bottom-[14%] w-24 h-4 rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(138,94,54,0.32) 0%, rgba(138,94,54,0) 72%);"></div>
+            <div class="absolute inset-x-0 bottom-[15%] flex items-end justify-center gap-2 pointer-events-none">
+              <img src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-10 h-10 sm:w-12 sm:h-12 object-contain mb-3 drop-shadow-xs -scale-x-100" />
+              <div class="shrink-0 drop-shadow-sm">${heroStageHtml}</div>
+              <img src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-10 h-10 sm:w-12 sm:h-12 object-contain mb-3 drop-shadow-xs" />
+            </div>
+          </div>
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 text-sm sm:text-base font-bold text-stone-800 text-left leading-relaxed flex items-start gap-2">
+            <img src="${leadAvW}" alt="${leadNameW}" class="w-7 h-7 rounded-full object-cover border border-pink-200 shrink-0 mt-0.5" />
+            <div class="min-w-0 flex-1"><strong class="text-pink-700">${leadNameW}：</strong>${postLine}${perfBadge}</div>
+          </div>`;
       })()}
-      ${battle.candyActive ? `<div class="p-2 rounded-xl bg-amber-100 border border-amber-300 text-xs font-black text-amber-900">🍬 雙倍幸運糖生效！本場星星 ×2 倍！</div>` : ""}
-      <div class="flex justify-center items-center gap-3">
-        <img referrerpolicy="no-referrer" src="${((state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? HEROES[state.hero] : HEROES.purin).img}" class="w-20 h-20 object-contain sprite-cutout" alt="勝利英雄" />
-        <div class="text-3xl">🎊</div>
-      </div>
+      ${battle.candyActive ? `<div class="p-2.5 rounded-xl bg-amber-100 border border-amber-300 text-sm font-black text-amber-900 inline-flex items-center justify-center gap-1.5 w-full">${renderStickerIconHtml("🍬", "w-5 h-5 inline-block object-contain")}雙倍幸運糖生效！本場星星 雙倍獲得！</div>` : ""}
       <div>
-        <div class="text-xl font-black text-pink-600">${battle.stage.name} ${battle.mode === "stage" ? (isKilled ? "⚔️ 完美擊破！" : "🛡️ 成功擊退！") : "通關完成！"}</div>
-        <div class="flex items-center justify-center gap-2 mt-2 flex-wrap">
-          <span class="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-sm font-black">⭐ +${earnedStars} 星星</span>
-          ${expRes.added > 0 ? `<span class="px-3 py-1 rounded-full bg-pink-100 border border-pink-300 text-pink-700 text-sm font-black">✨ +${expRes.added} EXP</span>` : ""}
+        <div class="text-xl sm:text-2xl font-black text-pink-700 flex items-center justify-center gap-1.5 flex-wrap">
+          <span>${battle.stage.name}</span>
+          <span class="inline-flex items-center gap-1">${battle.mode === "stage" ? (isKilled ? `${renderStickerIconHtml("⚔️", "w-6 h-6 inline-block object-contain")}完美擊破！` : `${renderStickerIconHtml("win_shield", "w-6 h-6 inline-block object-contain")}成功擊退！`) : "通關完成！"}</span>
         </div>
-        ${(isRevStar || tierMult > 1 || tb.starPct > 0) ? `<div class="text-[11px] font-bold text-stone-500 mt-1">${[isRevStar ? "複習 30%" : "", tierMult > 1 ? (battle.stage.tier === "hero" ? "英雄 2.5x" : "菁英 1.5x") : "", tb.starPct > 0 ? `寶物 +${tb.starPct}%` : ""].filter(Boolean).join(" ・ ")}</div>` : ""}
-        ${expRes.levelsGained > 0 ? `<div class="mt-2 p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-950">🎉 勇者升級！Lv.${expRes.oldLevel} ➜ Lv.${expRes.newLevel}（${getTitleForLevel(expRes.newLevel)}），贈送升級賀禮 +${expRes.giftStars} ⭐！</div>` : ""}
-        ${expRes.paragonChests > 0 ? `<div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-800">👑 晉升巔峰星階 ★${state.paragonStars || 1}（寶箱 ×${expRes.paragonChests}）！獲得 +${expRes.paragonChests * 150} ⭐、🥚 孵蛋 +${expRes.paragonChests * 3}、${(expRes.paragonItems || []).join("、")}！</div>` : ""}
+        <div class="flex items-center justify-center gap-2.5 mt-2.5 flex-wrap">
+          <span class="px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-900 text-base sm:text-lg font-black inline-flex items-center gap-1.5 shadow-2xs">${renderStickerIconHtml("⭐", "w-5 h-5 inline-block object-contain")}+${earnedStars} 星星</span>
+          ${expRes.added > 0 ? `<span class="px-4 py-1.5 rounded-full bg-pink-100 border-2 border-pink-300 text-pink-800 text-base sm:text-lg font-black inline-flex items-center gap-1.5 shadow-2xs">${renderStickerIconHtml("✨", "w-5 h-5 inline-block object-contain")}+${expRes.added} EXP</span>` : ""}
+        </div>
+        ${(isRevStar || tierMult > 1 || tb.starPct > 0) ? `<div class="text-xs font-bold text-stone-500 mt-1.5">${[isRevStar ? "複習 30%" : "", tierMult > 1 ? (battle.stage.tier === "hero" ? "英雄 2.5x" : "菁英 1.5x") : "", tb.starPct > 0 ? `寶物 +${tb.starPct}%` : ""].filter(Boolean).join(" ・ ")}</div>` : ""}
+        ${expRes.levelsGained > 0 ? `<div class="mt-2.5 p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-sm sm:text-base font-black text-amber-950 flex items-center justify-center gap-1.5 flex-wrap">${renderStickerIconHtml("🎉", "w-5 h-5 inline-block object-contain")}<span>勇者升級！Lv.${expRes.oldLevel} ➜ Lv.${expRes.newLevel}（${getTitleForLevel(expRes.newLevel)}），贈送升級賀禮 +${expRes.giftStars}</span>${renderStickerIconHtml("⭐", "w-4 h-4 inline-block object-contain")}</div>` : ""}
+        ${expRes.paragonChests > 0 ? `<div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm font-black text-amber-900">${renderStickerIconHtml("👑", "w-5 h-5 inline-block object-contain mr-1")}晉升巔峰星階 ★${state.paragonStars || 1}（寶箱 ×${expRes.paragonChests}）！獲得 +${expRes.paragonChests * 150} ⭐、孵蛋 +${expRes.paragonChests * 3}、${(expRes.paragonItems || []).join("、")}！</div>` : ""}
       </div>
-      ${isLuckyDouble ? `<div class="p-2.5 rounded-2xl bg-rose-50 border-2 border-rose-300 text-xs sm:text-sm font-black text-rose-700">🔥 觸發「今日幸運雙倍關」加成！星星與經驗值雙倍獲得！</div>` : ""}
-      ${masteryRewardMsg ? `<div class="p-2.5 rounded-2xl bg-amber-100 border-2 border-amber-400 text-xs sm:text-sm font-black text-amber-950">${masteryRewardMsg}</div>` : ""}
+      ${isLuckyDouble ? `<div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-sm sm:text-base font-black text-rose-800 inline-flex items-center justify-center gap-1.5 w-full">${renderStickerIconHtml("🔥", "w-5 h-5 inline-block object-contain")}觸發「今日幸運雙倍關」加成！星星與經驗值雙倍獲得！</div>` : ""}
+      ${masteryRewardMsg ? `<div class="p-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-sm sm:text-base font-black text-amber-950">${masteryRewardMsg}</div>` : ""}
       ${dropHtml}
       ${newlyUnlocked.length ? `
-        <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-sm font-bold text-emerald-900">
-          🏆 解鎖新成就：${newlyUnlocked.map(a => `${a.icon} ${a.title}`).join("、")}
+        <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-sm sm:text-base font-black text-emerald-900 flex items-center justify-center gap-1.5 flex-wrap">
+          ${renderStickerIconHtml("🏆", "w-5 h-5 inline-block object-contain")}<span>解鎖新成就：${newlyUnlocked.map(a => `${a.title}`).join("、")}</span>
         </div>` : ""}
       ${hasBossChest ? `
         <div id="boss-chest-panel" class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-yellow-50 border-2 border-amber-300 space-y-2">
@@ -5669,7 +5702,7 @@ function finishBattle() {
             <button type="button" id="btn-win-go-cottage" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap shadow-xs">🏠 回小屋送禮</button>
           </div>`;
       })()}
-      <button id="btn-win-back" class="sanrio-btn w-full py-2.5 rounded-2xl ${hasBossChest ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-pink-500 hover:bg-pink-600 text-white"} font-black text-base">
+      <button id="btn-win-back" class="sanrio-btn w-full py-3 rounded-2xl border-2 ${hasBossChest ? "bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-950" : "bg-pink-100 hover:bg-pink-200 border-pink-400 text-pink-950"} font-black text-base sm:text-lg shadow-xs">
         ${hasBossChest ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
       </button>
     </div>
@@ -5726,7 +5759,7 @@ function finishBattle() {
           resEl.classList.remove("hidden");
         }
         if (winBackBtn) {
-          winBackBtn.className = "sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-base";
+          winBackBtn.className = "sanrio-btn w-full py-3 rounded-2xl border-2 bg-pink-100 hover:bg-pink-200 border-pink-400 text-pink-950 font-black text-base sm:text-lg shadow-xs";
           winBackBtn.textContent = "回到冒險地圖";
         }
       });

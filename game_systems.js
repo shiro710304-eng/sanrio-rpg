@@ -3755,26 +3755,29 @@ function syncPinkHamsterSister(showArrivalModal = false) {
     saveState();
     const pinkPet = MINI_PETS.find(p => p.id === "pet_pink_hamster");
     const mintPet = MINI_PETS.find(p => p.id === "pet_mint_hamster");
+    const dogPet = MINI_PETS.find(p => p.id === "pet_hood_dog");
     const mintName = (mintPet && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(mintPet) : "薄荷緞帶小倉鼠";
+    const dogName = (dogPet && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(dogPet) : "戴帽小汪";
+    const stIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
     if (pinkPet && typeof showModal === "function") {
       if (typeof SFX !== "undefined" && typeof SFX.win === "function") SFX.win();
-      showModal("💗 特別小夥伴來敲門！", `
+      showModal("特別小夥伴來敲門！", `
         <div class="text-center space-y-3 py-1">
-          <div class="inline-block px-3 py-1 rounded-full bg-pink-100 border border-pink-300 text-pink-900 text-xs font-black">✨ 隱藏姊妹彩蛋觸發 ✨</div>
+          <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-pink-100 border border-pink-300 text-pink-900 text-xs font-black">${stIc("✨", "w-4 h-4 inline-block object-contain")}隱藏姊妹彩蛋觸發${stIc("✨", "w-4 h-4 inline-block object-contain")}</div>
           <div class="w-40 h-40 mx-auto rounded-3xl bg-gradient-to-b from-pink-50 to-amber-50/70 border-2 border-pink-200 flex items-center justify-center p-2 shadow-sm">
             <img src="${pinkPet.portraitImg || pinkPet.img}" alt="粉紅姐姐倉倉" class="w-36 h-36 object-contain sprite-cutout" />
           </div>
           <div class="text-lg font-black text-pink-900">粉紅姐姐「倉倉」加入小屋啦！</div>
-          <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed px-2">
+          <p class="text-sm font-bold text-stone-700 leading-relaxed px-2">
             咚咚咚！「${escapeHtmlSafe(mintName)}」升到 <b>Lv.${targetLv}</b>，散發出的香甜星星氣息把最疼妹妹的粉紅姐姐<b>「倉倉」</b>吸引來作客囉！<br/>
             以後姐姐會跟著妹妹<b>同心同步升級</b>，一起陪你冒險喔！
           </p>
-          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">
-            💞 專屬連攜解鎖：與妹妹同隊觸發【倉鼠姊妹花】，再配戴帽小汪湊三寵【汪汪與倉鼠姊妹】！
+          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-900">
+            ${stIc("💗", "w-4 h-4 inline-block object-contain mr-1 align-[-2px]")}專屬連攜解鎖：與妹妹同隊觸發【倉鼠姊妹花】，再配${escapeHtmlSafe(dogName)}湊三寵【汪汪與倉鼠姊妹】！
           </div>
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-pink-vis-pet" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-900 text-xs font-black">🐾 去寵物屋看看</button>
-            <button id="btn-pink-vis-stay" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xs font-black">🏠 留在冒險小屋</button>
+            <button id="btn-pink-vis-pet" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-950 text-sm font-black inline-flex items-center justify-center gap-1">${stIc("🐾", "w-4 h-4 inline-block object-contain")}去寵物屋看看</button>
+            <button id="btn-pink-vis-stay" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-sm font-black inline-flex items-center justify-center gap-1">${stIc("🏠", "w-4 h-4 inline-block object-contain")}留在冒險小屋</button>
           </div>
         </div>
       `, false, { lockClose: true, closeLabel: "🏠 留在小屋", titleIconImg: "./assets/images/pets/pet_pink_hamster_head.webp", onClose: () => { if (typeof openShopAndCottageModal === "function") openShopAndCottageModal(); } });
@@ -4220,21 +4223,25 @@ function openPetEggModal() {
       SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: 75, spread: 80, origin: { y: 0.55 } });
 
+      const hIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
+      const petBadgeIc = pet.headImg
+        ? `<img src="${pet.headImg}" alt="" class="w-6 h-6 inline-block object-contain align-[-4px] mr-1" />`
+        : hIc(pet.icon, "w-5 h-5 inline-block object-contain align-[-3px] mr-1");
       showModal("🎉 寵物蛋孵化成功！", `
         <div class="text-center space-y-3 py-2">
           <div class="w-32 h-32 mx-auto rounded-3xl bg-gradient-to-br from-amber-50 via-pink-50 to-purple-50 border-2 border-amber-300 flex items-center justify-center shadow">
-            <img referrerpolicy="no-referrer" src="${pet.img}" alt="${pet.name}" class="w-28 h-28 object-contain sprite-cutout" />
+            <img referrerpolicy="no-referrer" src="${pet.portraitImg || pet.img}" alt="${pet.name}" class="w-28 h-28 object-contain sprite-cutout" />
           </div>
-          <div class="text-lg font-black text-pink-700">${pet.icon} ${getMiniPetDisplayName(pet)}（${pet.rarity}）</div>
-          <div class="text-xs sm:text-sm font-black ${prevLv > 0 ? "text-amber-700" : "text-emerald-700"}">
-            ${isOverflowMax ? `👑 已滿等 Lv.5・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `✨ 閃耀升級！成長為 Lv.${newLv} 星光小跟班！` : "🌟 新夥伴加入！已自動幫你放進冒險小屋一起散步！")}
+          <div class="text-lg sm:text-xl font-black text-pink-800 inline-flex items-center justify-center">${petBadgeIc}${getMiniPetDisplayName(pet)}（${pet.rarity}）</div>
+          <div class="text-sm font-black ${prevLv > 0 ? "text-amber-800" : "text-emerald-800"}">
+            ${isOverflowMax ? `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}已滿等 Lv.5・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `${hIc("✨", "w-4 h-4 inline-block object-contain mr-1")}閃耀升級！成長為 Lv.${newLv} 星光小跟班！` : `${hIc("⭐", "w-4 h-4 inline-block object-contain mr-1")}新夥伴加入！已自動幫你放進冒險小屋一起散步！`)}
           </div>
-          ${isOverflowMax ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-xs font-bold text-pink-900 space-y-1"><div>${overflowQuote}</div><div class="text-[11px] font-black text-amber-800">🐾 滿等陪伴足跡：累計第 ${overflowFootprintCnt} 次驚喜相遇</div></div>` : ""}
-          <p class="text-xs font-bold text-stone-600">${pet.desc}</p>
-          ${prevLv === 0 ? `<button id="hatch-rename-now" class="sanrio-btn w-full py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm shadow-sm">✏️ 幫新夥伴取個名字（首次免費！）</button>` : ""}
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="hatch-go-cottage" class="sanrio-btn py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">🏠 去小屋看牠</button>
-            <button id="hatch-go-egg" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-sm">🐾 回寵物屋</button>
+          ${isOverflowMax ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-xs sm:text-sm font-bold text-pink-900 space-y-1"><div>${overflowQuote}</div><div class="text-xs font-black text-amber-800">${hIc("🐾", "w-4 h-4 inline-block object-contain mr-1")}滿等陪伴足跡：累計第 ${overflowFootprintCnt} 次驚喜相遇</div></div>` : ""}
+          <p class="text-sm font-bold text-stone-700 leading-relaxed">${pet.desc}</p>
+          ${prevLv === 0 ? `<button id="hatch-rename-now" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-950 font-black text-sm shadow-xs inline-flex items-center justify-center gap-1">${hIc("✏️", "w-4 h-4 inline-block object-contain")}幫新夥伴取個名字（首次免費！）</button>` : ""}
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="hatch-go-cottage" class="sanrio-btn py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-950 font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🏠", "w-4 h-4 inline-block object-contain")}去小屋看牠</button>
+            <button id="hatch-go-egg" class="sanrio-btn py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-950 font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🐾", "w-4 h-4 inline-block object-contain")}回寵物屋</button>
           </div>
         </div>
       `);
@@ -5928,7 +5935,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.29.2";
+const APP_VERSION = "v6.29.3";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
