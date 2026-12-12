@@ -4,7 +4,7 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.38.0"
+  app_version: "v6.38.2"
   generated_at: "2026-12-12 10:42"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
@@ -400,3 +400,11 @@ persistence_and_localstorage_keys:
 banks_inventory:
   grade_subject_banks_count: 36
   pokedex_banks: [banks/animals_pokedex.js, banks/costumes_pokedex.js, banks/landmarks_pokedex.js, banks/plants_pokedex.js, banks/sky_pokedex.js, banks/taiwan_food_pokedex.js]
+
+# 英文 MP3 索引表保護鐵律（v6.38.2+）
+en_audio_index_policy:
+  file: "assets/audio/en/index.json"
+  mode: "merge_only_never_overwrite"
+  rules:
+    - "新增或補錄英文 MP3（含各圖鑑與新單元）時，必須先讀取既有 index.json 再增量合併，嚴禁只輸出本次新增詞條覆蓋舊檔。"
+    - "打包發布 ZIP 前必須檢查 index.json 筆數不得異常縮水；若工作副本缺少 GitHub 既有 MP3，嚴禁以殘缺的 index.json 覆蓋遠端。"

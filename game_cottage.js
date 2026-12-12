@@ -1615,7 +1615,7 @@ function openStarHubModal() {
       state.ownedArts.push(pick.id);
       if (!state.wallArt) state.wallArt = pick.id;
       SFX.win();
-      lastArtGachaMsg = `🎉 抽中全新 [${pick.rarity}]「${pick.title}」！已收藏進相簿！`;
+      lastArtGachaMsg = `🎉 抽中全新 [${(typeof getPetRarityMeta === "function" ? getPetRarityMeta(pick.rarity).label : pick.rarity)}]「${pick.title}」！已收藏進相簿！`;
     } else {
       state.stars += 150;
       state.bondExp = (state.bondExp || 0) + 5;
@@ -3046,7 +3046,9 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
       _enAudioPlayer.preload = "auto";
     }
     const a = _enAudioPlayer;
-    const targetRate = isSlow ? 0.68 : 1.0;
+    const _slowPreset = (typeof state !== "undefined" && state && state.enSlowPreset) || "std";
+    const _mp3SlowRate = _slowPreset === "slow" ? 0.56 : (_slowPreset === "fast" ? 0.72 : 0.64);
+    const targetRate = isSlow ? _mp3SlowRate : 1.0;
     const applyRate = () => {
       if (mySeq !== _enPlaySeq) return;
       try {
@@ -3072,6 +3074,7 @@ function _tryPlayEnMp3(text, isSlow, fallbackFn) {
     a.onended = clearPulse;
     a.onloadedmetadata = applyRate;
     a.onplay = applyRate;
+    a.onplaying = applyRate;
     a.defaultPlaybackRate = targetRate;
     const sameFile = (_enActiveFname === fname && a.readyState >= 2);
     a.pause();
@@ -3196,25 +3199,6 @@ function speakText(text, langOverride, rateOverride) {
     };
     if (useEnglish && _tryPlayEnMp3(speakStr, _isEnSlow, _dispatchTtsFallback)) return;
     _dispatchTtsFallback();
-    return;
-    const finalStr = useEnglish ? (", " + speakStr) : speakStr;
-    const u = new SpeechSynthesisUtterance(finalStr);
-    const targetLang = useEnglish ? "en-US" : "zh-TW";
-    u.lang = targetLang;
-    if (useEnglish) {
-      if (typeof rateOverride === "number" && rateOverride > 0) {
-        u.rate = (rateOverride <= 0.76) ? getEnSlowRate() : (rateOverride >= 0.88 ? getEnNormRate() : rateOverride);
-      } else {
-        u.rate = getEnNormRate();
-      }
-    } else {
-      u.rate = (typeof rateOverride === "number" && rateOverride > 0) ? rateOverride : 0.95;
-    }
-    const isAndroid = /Android/i.test(navigator.userAgent || "");
-    const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
-    if (v) u.voice = v;
-    u.volume = 1.0;
-    _dispatchSafeTts(u);
   } catch (e) {}
 }
 

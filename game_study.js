@@ -6954,12 +6954,18 @@ const SPELL_BANK_G4 = [
 // ====== 🔤 157-WORD TAIWAN ELEMENTARY PHONICS DICTIONARY + RULE FALLBACK + SLOW TTS ======
 function getEnSlowRate() {
   const p = (state && state.enSlowPreset) || "std";
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  if (isIOS) {
+    if (p === "slow") return 0.36;
+    if (p === "fast") return 0.48;
+    return 0.40;
+  }
   if (p === "slow") return 0.48;
   if (p === "fast") return 0.62;
   return 0.52;
 }
 function getEnNormRate() {
-  return 0.88;
+  return 0.94;
 }
 function speakSlow(text) {
   if (soundMuted) return;
@@ -6967,12 +6973,17 @@ function speakSlow(text) {
     const s = String(text || "").trim();
     if (!s) return;
     const _fallbackSlowTts = () => {
+      try { if (typeof _enAudioPlayer !== "undefined" && _enAudioPlayer && !_enAudioPlayer.paused) _enAudioPlayer.pause(); } catch (e) {}
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-      const ttsSafe = s
+      let ttsSafe = s
         .replace(/\b([A-Za-z])\.([A-Za-z])\./g, "$1 $2")
         .replace(/\b([A-Za-z])\.([A-Za-z])\b/g, "$1 $2")
         .replace(/\s+/g, " ")
         .trim();
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      if (isIOS && /\s/.test(ttsSafe)) {
+        ttsSafe = ttsSafe.split(/\s+/).join(", ");
+      }
       const u = new SpeechSynthesisUtterance(", " + ttsSafe);
       u.lang = "en-US";
       u.rate = getEnSlowRate();
@@ -7299,8 +7310,8 @@ function startPhonicsFlashcards(theme = "all") {
           <img src="${ASSETS.iconModalPhonicsCards}" alt="自然發音預習完成" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <div class="text-base font-black text-violet-900">${bonusMsg}</div>
           <div class="space-y-2">
-            <button id="fc-go-spell" class="sanrio-btn w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black text-sm shadow">🔤 馬上玩拼字（+5⭐/題）</button>
-            <button id="fc-go-listen" class="sanrio-btn w-full py-2.5 rounded-2xl bg-sky-500 text-white font-black text-sm shadow">👂 馬上練聽力（+4⭐/題）</button>
+            <button id="fc-go-spell" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#ECE2FB] hover:bg-[#E1D2F8] border-2 border-[#C8AFE8] text-[#4E2F7A] font-black text-sm shadow-2xs">🔤 馬上玩拼字（+5⭐/題）</button>
+            <button id="fc-go-listen" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#DCF0FC] hover:bg-[#CBE7F9] border-2 border-[#9AC9E8] text-[#1E4F75] font-black text-sm shadow-2xs">👂 馬上練聽力（+4⭐/題）</button>
             <button id="fc-back-sp" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">返回英文選單</button>
           </div>
         </div>
@@ -14956,7 +14967,7 @@ function openSkyWeatherAnchorGame(onDone) {
           <img src="${ASSETS.iconModalWeatherMic}" alt="小小氣象主播" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <div class="text-lg font-black text-sky-900">獲得「小小氣象主播」貼紙！</div>
           <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">太棒了！你成功幫小夥伴打包完 5 趟天氣裝備，還完成了超專業的氣象播報！</p>
-          <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white font-black text-sm">🌌 回到星空圖鑑</button>
+          <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#DCF0FC] to-[#D8F3EA] hover:from-[#CCE7F8] hover:to-[#C8ECE0] border-2 border-[#8EC6DE] text-[#1A4E66] font-black text-sm shadow-2xs">🌌 回到星空圖鑑</button>
         </div>`;
       ov.querySelector("#btn-wtr-done").onclick = () => { SFX.click(); closeGame(); };
       return;
