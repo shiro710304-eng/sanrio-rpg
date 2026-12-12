@@ -1440,7 +1440,7 @@ function openStarHubModal() {
       `;
     }).join("") : `
       <div class="p-5 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-dashed border-pink-200 text-center space-y-2">
-        <div class="text-4xl">🎟️</div>
+        <img src="${ASSETS.iconModalTicket}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
         <div class="text-sm font-black text-pink-900">還沒設定親子小約定喔！</div>
         <p class="text-xs font-bold text-stone-600 leading-relaxed">請爸媽從首頁「⚙️ 家長」或「🛡️ 家長管理中心 → 🎫 親子兌換券」挑選範本或新增專屬獎勵，設定好就會出現在這裡～</p>
       </div>
@@ -1969,7 +1969,7 @@ function openStarHubModal() {
             saveState(); renderHUD();
             showModal("🏆 特訓進階挑戰通過！", `
               <div class="text-center space-y-3 py-2">
-                <div class="text-5xl">🎉✨</div>
+                <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
                 <div class="text-base font-black text-emerald-800">答對 ${correct}/3 題！成功以 8 折（${examCost} ⭐）升級「${tName}」！</div>
                 <button id="ex-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F0E4] text-[#1E5D46] border-2 border-[#7BC2A4] font-black text-sm">✨ 回到特訓室</button>
               </div>
@@ -5209,6 +5209,31 @@ function openShopAndCottageModal() {
             <span>${wallArtObj ? "更換掛畫" : "掛上畫作"}</span>
           </button>
         </div>
+        ${!furnLocked ? (() => {
+          const favs = Array.isArray(state.cottageFavLayouts) ? state.cottageFavLayouts : [null, null, null];
+          const saveOpen = !!window._cottageFavSaveMode;
+          return `
+            <div class="p-2 rounded-xl bg-[#FFF7FA] border border-[#F2C6D6] space-y-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-black text-[#8E2A4A] shrink-0">我的最愛擺設</span>
+                ${[0, 1, 2].map(idx => {
+                  const slot = favs[idx];
+                  const hasSlot = !!(slot && typeof slot === "object");
+                  return `<button type="button" data-fav-load="${idx}" class="btn-fav-load sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${hasSlot ? "bg-[#FCE4EC] hover:bg-[#F9D2DF] border-[#E49BB2] text-[#8E2A4A]" : "bg-white border-stone-200 text-stone-400"}" title="${hasSlot ? "套用最愛 " + (idx + 1) + "（含背景、掛畫、天氣與家具）" : "尚未儲存"}">⭐ ${idx + 1}${hasSlot ? "" : " 空"}</button>`;
+                }).join("")}
+                <button id="btn-fav-save-toggle" type="button" class="sanrio-btn ml-auto px-2.5 py-1 rounded-full border text-[11px] font-black ${saveOpen ? "bg-[#FDECC8] border-[#DFAC5B] text-[#6E3B09]" : "bg-white border-[#E49BB2] text-[#8E2A4A]"}">${saveOpen ? "取消儲存" : "💾 存成最愛"}</button>
+              </div>
+              ${saveOpen ? `
+                <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                  ${[0, 1, 2].map(idx => {
+                    const hasSlot = !!(favs[idx] && typeof favs[idx] === "object");
+                    return `<button type="button" data-fav-save="${idx}" class="btn-fav-save sanrio-btn py-1.5 px-2 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#DFAC5B] text-[#6E3B09] text-[11px] font-black">${hasSlot ? `覆蓋最愛 ${idx + 1}` : `存入最愛 ${idx + 1}`}</button>`;
+                  }).join("")}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        })() : ""}
       `;
       const ownedGridHtml = ownedList.length ? `
         <div class="space-y-1.5">
@@ -6634,14 +6659,18 @@ function openShopAndCottageModal() {
     });
   }
 
-  if (typeof window.pushCottageLayoutUndo !== "function") {
-    window.pushCottageLayoutUndo = () => {
-      window._cottageLayoutUndo = {
-        placed: [...(state.placedFurniture || [])],
-        pos: JSON.parse(JSON.stringify(state.furniturePos || {}))
-      };
+  window.pushCottageLayoutUndo = () => {
+    const rid = state.activeRoomId || "room1";
+    const curRm = state.cottageRooms && state.cottageRooms[rid];
+    window._cottageLayoutUndo = {
+      activeBg: state.activeBg || "bg_default",
+      wallArt: state.wallArt || "",
+      wallArtPos: curRm && curRm.wallArtPos ? JSON.parse(JSON.stringify(curRm.wallArtPos)) : undefined,
+      weather: state.activeWeather || "none",
+      placed: [...(state.placedFurniture || [])],
+      pos: JSON.parse(JSON.stringify(state.furniturePos || {}))
     };
-  }
+  };
   const spawnFurnSparkle = (stageNode, leftPct, bottomPct) => {
     if (!stageNode) return;
     ["✨", "⭐"].forEach((sym, i) => {
@@ -6710,10 +6739,18 @@ function openShopAndCottageModal() {
   if (undoFurnBtn) {
     undoFurnBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (!window._cottageLayoutUndo) return;
+      const snap = window._cottageLayoutUndo;
+      if (!snap) return;
       SFX.click();
-      state.placedFurniture = [...window._cottageLayoutUndo.placed];
-      state.furniturePos = JSON.parse(JSON.stringify(window._cottageLayoutUndo.pos));
+      if (snap.activeBg) state.activeBg = snap.activeBg;
+      if (typeof snap.wallArt === "string") state.wallArt = snap.wallArt;
+      if (typeof snap.weather === "string") state.activeWeather = snap.weather;
+      state.placedFurniture = [...(snap.placed || [])];
+      state.furniturePos = JSON.parse(JSON.stringify(snap.pos || {}));
+      const rid = state.activeRoomId || "room1";
+      if (state.cottageRooms && state.cottageRooms[rid] && snap.wallArtPos) {
+        state.cottageRooms[rid].wallArtPos = JSON.parse(JSON.stringify(snap.wallArtPos));
+      }
       window._cottageLayoutUndo = null;
       selectedFurnId = null;
       if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
@@ -6721,6 +6758,77 @@ function openShopAndCottageModal() {
       openShopAndCottageModal();
     });
   }
+
+  // v6.37.0 3 Full-Room Favorite Layout Presets (save & load bg + wallArt + wallArtPos + weather + furniture)
+  const favToggleBtn = document.getElementById("btn-fav-save-toggle");
+  if (favToggleBtn) {
+    favToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SFX.click();
+      window._cottageFavSaveMode = !window._cottageFavSaveMode;
+      openShopAndCottageModal();
+    });
+  }
+  document.querySelectorAll(".btn-fav-save").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(btn.getAttribute("data-fav-save"));
+      if (idx < 0 || idx > 2) return;
+      if (!Array.isArray(state.cottageFavLayouts)) state.cottageFavLayouts = [null, null, null];
+      const rid = state.activeRoomId || "room1";
+      const curRm = state.cottageRooms && state.cottageRooms[rid];
+      state.cottageFavLayouts[idx] = {
+        activeBg: state.activeBg || "bg_default",
+        wallArt: state.wallArt || "",
+        wallArtPos: curRm && curRm.wallArtPos ? JSON.parse(JSON.stringify(curRm.wallArtPos)) : undefined,
+        weather: state.activeWeather || "none",
+        placedFurniture: [...(state.placedFurniture || [])],
+        furniturePos: JSON.parse(JSON.stringify(state.furniturePos || {}))
+      };
+      window._cottageFavSaveMode = false;
+      saveState();
+      SFX.win();
+      openShopAndCottageModal();
+      setTimeout(() => showCottageBubble(`已把目前整間小屋存成「我的最愛 ${idx + 1}」囉！`), 90);
+    });
+  });
+  document.querySelectorAll(".btn-fav-load").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(btn.getAttribute("data-fav-load"));
+      const favs = Array.isArray(state.cottageFavLayouts) ? state.cottageFavLayouts : [];
+      const slot = favs[idx];
+      if (!slot || typeof slot !== "object") {
+        SFX.click();
+        window._cottageFavSaveMode = true;
+        openShopAndCottageModal();
+        setTimeout(() => showCottageBubble(`最愛 ${idx + 1} 還是空的喔！點上方按鈕就能把現在的佈置存進去～`), 90);
+        return;
+      }
+      window.pushCottageLayoutUndo();
+      const ownedItemsSet = new Set(state.ownedItems || []);
+      const ownedBgsSet = new Set(state.ownedBgs || ["bg_default"]);
+      if (slot.activeBg && (ownedBgsSet.has(slot.activeBg) || slot.activeBg === "bg_default")) {
+        state.activeBg = slot.activeBg;
+      }
+      state.wallArt = slot.wallArt || "";
+      state.activeWeather = slot.weather || "none";
+      state.placedFurniture = (slot.placedFurniture || []).filter(fid => ownedItemsSet.has(fid));
+      state.furniturePos = JSON.parse(JSON.stringify(slot.furniturePos || {}));
+      const rid = state.activeRoomId || "room1";
+      if (state.cottageRooms && state.cottageRooms[rid]) {
+        state.cottageRooms[rid].wallArtPos = slot.wallArtPos ? JSON.parse(JSON.stringify(slot.wallArtPos)) : undefined;
+      }
+      selectedFurnId = null;
+      window._cottageLayoutDirty = true;
+      window._cottageFavSaveMode = false;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
+      saveState();
+      SFX.win();
+      openShopAndCottageModal();
+      setTimeout(() => showCottageBubble(`已套用「我的最愛 ${idx + 1}」！想反悔可按「復原」還原喔！`), 90);
+    });
+  });
 
   const clearFurnBtn = document.getElementById("btn-clear-furn");
   if (clearFurnBtn) {
@@ -7681,7 +7789,7 @@ function openSendFriendMailModal(opts = {}) {
   if (!isCloudMailEnabled()) {
     showModal("✏️ 寫信給親友好友", `
       <div class="text-center space-y-3 py-2">
-        <div class="text-4xl">☁️📬</div>
+        <img src="${ASSETS.iconModalMail}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
         <div class="text-sm font-black text-indigo-900">登入雲端帳號後就能和親友互寄明信片！</div>
         <p class="text-xs font-bold text-stone-600 leading-relaxed">
           登入後會自動獲得專屬的 <strong>6 碼郵遞地址</strong>，可以和兄弟姊妹或認識的同學互寄鼓勵紙條與小屋拍立得明信片喔！
@@ -8830,7 +8938,7 @@ function pauseTowerRun(reason = "eyecare") {
 
   showModal(title, `
     <div class="text-center space-y-3 py-1">
-      <div class="text-4xl">🌿✨</div>
+      <img src="${ASSETS.iconModalLeaf}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
       <p class="text-xs font-bold text-stone-700 leading-relaxed">${bodyMsg}</p>
       <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-800">
         📌 已保留：第 ${state.towerSavedRun.towerFloor} 層・防護 ${state.towerSavedRun.shields} 格・祝福 ${state.towerSavedRun.towerBlessings.length} 張
@@ -9172,7 +9280,7 @@ function finishTowerBattle(reason = "defeat") {
 
   showModal(headerMap[reason] || headerMap.defeat, `
     <div class="text-center space-y-3 py-1">
-      <div class="text-4xl">${reason === "summit" ? "👑🎉" : (reason === "eyecare" ? "🌿✨" : "🗼⭐")}</div>
+      <img src="${reason === "summit" ? ASSETS.badgePerfect : (reason === "eyecare" ? ASSETS.iconModalLeaf : ASSETS.iconModalTower)}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
       <div class="text-base font-black text-indigo-900">本次抵達：第 ${absCleared} 層${isNewRecord ? " 🆕破紀錄！" : ""}</div>
       ${elevSummary ? `<div class="text-[11px] font-bold text-indigo-600">${elevSummary}</div>` : ""}
       <p class="text-xs font-bold text-stone-600 leading-relaxed">${subMsgMap[reason] || ""}</p>

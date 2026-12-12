@@ -121,7 +121,7 @@ async function syncCloudDungeons(silent = false) {
 async function openCloudDungeonPicker() {
   showModal("☁️ 挑選雲端副本匯入", `
     <div class="text-center py-8 space-y-2">
-      <div class="text-4xl animate-bounce">☁️</div>
+      <img src="${ASSETS.iconModalCloud}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout animate-bounce" />
       <div class="text-sm font-black text-sky-900">正在讀取雲端副本清單...</div>
     </div>
   `, false, { backTo: "dungeon" });
@@ -129,7 +129,7 @@ async function openCloudDungeonPicker() {
   if (!res.ok || res.dungeons.length === 0) {
     showModal("☁️ 挑選雲端副本匯入", `
       <div class="text-center py-6 space-y-2.5">
-        <div class="text-4xl">📭</div>
+        <img src="${ASSETS.iconModalMail}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
         <div class="text-sm font-black text-stone-700">目前雲端沒有這個年級的副本喔！</div>
         <p class="text-xs font-bold text-stone-500">可以先用「📷 拍照建副本」建立並上傳至雲端。</p>
       </div>
@@ -1425,7 +1425,7 @@ function openParentPinPrompt(onSuccess, mode = "unlock", onCancel = null) {
   const isSetup = mode === "setup" || !hasPin;
   showModal(isSetup ? "🔒 設定 4 碼家長密碼" : "🔓 輸入 4 碼家長密碼", `
     <div class="space-y-3 text-center">
-      <div class="text-4xl">${isSetup ? "🔐" : "🔑"}</div>
+      <img src="${isSetup ? ASSETS.iconModalLock : ASSETS.iconModalKey}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
       <p class="text-xs text-stone-600 leading-relaxed">
         ${isSetup
           ? "設定一組 4 碼數字密碼（同步存入雲端存檔），用來保護「🛡️ 家長管理中心」（週報與鼓勵信、主修年級、護眼定時、好友信箱開關與存檔備份）以及「刪除練習副本」。"
@@ -1985,7 +1985,7 @@ document.addEventListener("DOMContentLoaded", function () {
       : "對戰已暫停，確定要結束這場雙人遊戲並回到特別挑戰嗎？";
     showModal("⏸️ 對戰暫停中", `
       <div class="text-center space-y-3 py-1">
-        <div class="text-4xl">⏸️🎮</div>
+        <img src="${ASSETS.iconModalGamepad}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
         <p class="text-sm font-black text-stone-800">${timeHint}</p>
         <p class="text-xs font-bold text-stone-500">若只是不小心點到，按「繼續對戰」就會立刻恢復喔！</p>
         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -2920,7 +2920,7 @@ function finishVocabMode(deckId, modeKey, correctCnt, totalCnt, onlyWeak) {
   const modeNames = { flash: "🔊 記憶閃卡", listen: "🎧 聽音辨義", spell: "🧩 積木拼字", sentence: "💬 例句填空" };
   showModal(passed ? "🎉 單字特訓完成！" : "💪 差一點點就過關囉！", `
     <div class="text-center space-y-3 py-2">
-      <div class="text-5xl">${masterBonus ? "🏆✨" : (passed ? "📘🌟" : "🐾")}</div>
+      <img src="${masterBonus ? ASSETS.badgePerfect : (passed ? ASSETS.badgePass : ASSETS.badgeEncourage)}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
       <div class="text-base font-black text-indigo-900">${escapeHtmlSafe(dk.title)}｜${modeNames[modeKey]}</div>
       ${masterBonus ? `<div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-950">🎊 恭喜點亮全部 4 顆單字徽章！解鎖「單字大師首次通關大獎」+60⭐、+80 經驗！</div>` : ""}
       <div class="grid grid-cols-2 gap-2 text-xs font-black">
@@ -2958,7 +2958,7 @@ function startVocabTeacherMode(deckId) {
       if (typeof confetti === "function") confetti({ particleCount: 60, spread: 70, origin: { y: 0.55 } });
       showModal("👩‍🏫 小老師帶讀完成！", `
         <div class="text-center space-y-3 py-2">
-          <div class="text-5xl">🎉📘✨</div>
+          <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
           <div class="text-base sm:text-lg font-black text-emerald-800">太棒了！已經把這本的 ${list.length} 個單字都預習一遍囉！</div>
           <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得預習獎勵：+15 ⭐｜+20 經驗</div>
           <div class="grid grid-cols-2 gap-2">
@@ -3153,7 +3153,7 @@ function startVocabMemoryMatch(deckId) {
       if (typeof confetti === "function") confetti({ particleCount: 80, spread: 75, origin: { y: 0.55 } });
       showModal("🏆 單字翻牌大滿貫！", `
         <div class="text-center space-y-3 py-2">
-          <div class="text-5xl">🃏🎉🌟</div>
+          <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
           <div class="text-base sm:text-lg font-black text-rose-700">只用 ${moves} 步就配對完 ${chosen.length} 組單字！</div>
           <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">獲得獎勵：+25 ⭐｜+35 經驗（單字熟練度 +1★）</div>
           <div class="grid grid-cols-2 gap-2">
@@ -5832,19 +5832,52 @@ function bindCottageRoomAndExtrasEvents() {
   const teaBtn = document.getElementById("btn-room-teaparty");
   if (teaBtn) {
     teaBtn.addEventListener("click", () => {
-      if (state.teaPartyBuff) { showCottageBubble("🍰 下午茶元氣 Buff 已經生效中，快去闖關拿 +10% 經驗吧！"); return; }
+      if (state.teaPartyBuff) { showCottageBubble("下午茶元氣加成已經生效中，快去闖關拿 +10% 冒險經驗吧！"); return; }
       const cbTea = getCollectionBonuses();
       const teaCostNow = cbTea.teaPartyDiscount ? 150 : 200;
-      if ((state.stars || 0) < teaCostNow) { showCottageBubble(`⚠️ 辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
+      if ((state.stars || 0) < teaCostNow) { showCottageBubble(`辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
       state.stars -= teaCostNow;
       state.teaPartyBuff = true;
       state.teaPartyCount = (state.teaPartyCount || 0) + 1;
-      state.bondExp = (state.bondExp || 0) + (cbTea.teaPartyDiscount ? 7 : 5) + (cbTea.dessertCartTeaBond || 0);
-      saveState(); renderHUD(); SFX.win();
-      if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
-      openShopAndCottageModal();
       const teaBondAdd = (cbTea.teaPartyDiscount ? 7 : 5) + (cbTea.dessertCartTeaBond || 0);
-      setTimeout(() => showCottageBubble(`🍰 乾杯！星光友誼 +${teaBondAdd}，下一場戰鬥經驗 +10%！`), 90);
+      state.bondExp = (state.bondExp || 0) + teaBondAdd;
+      saveState(); renderHUD(); SFX.win();
+      if (typeof confetti === "function") confetti({ particleCount: 50, spread: 65, origin: { y: 0.5 } });
+      const hasCinTea = !!(state && state.cinnamonUnlocked);
+      const teaArt = hasCinTea ? ASSETS.artTeaPartyBannerCin : ASSETS.artTeaPartyBanner;
+      const teaStories = hasCinTea ? [
+        { story: "暖暖的陽光灑進甜點吧，布丁狗、帕恰狗與大耳狗舉起花朵茶杯一起乾杯！桌上的焦糖布丁、草莓蛋糕與剛出爐的肉桂捲香氣四溢，連小汪和迷你夥伴們都開心到搖尾巴。", note: "大耳狗的小紙條：大家圍在同一張圓桌喝下午茶，是小屋裡最幸福的時刻呢！" },
+        { story: "三層點心架剛端上桌，薄荷小倉鼠和小龍貓就迫不及待捧起馬卡龍。布丁狗幫大家倒好溫熱的花果茶，滿滿的元氣在笑聲中悄悄充飽電了。", note: "布丁狗的小紙條：吃飽喝足再去冒險，待會答題一定會超級順手喔！" },
+        { story: "窗外微風吹動粉彩三角旗，帕恰狗分給小汪一塊香酥小餅乾，大耳狗輕輕飄在桌邊替大家添茶，整個甜點吧充滿了溫暖又熱鬧的笑聲。", note: "帕恰狗的小紙條：乾杯！下一場冒險我們也一起全力以赴吧！" }
+      ] : [
+        { story: "暖暖的陽光灑進甜點吧，布丁狗與帕恰狗舉起花朵茶杯開心乾杯！桌上的焦糖布丁、草莓蛋糕與馬卡龍閃閃發亮，小汪和迷你寵物夥伴們也圍在桌邊一起享受點心時光。", note: "布丁狗的小紙條：有大家一起分享的下午茶，每一口點心都變得特別香甜！" },
+        { story: "三層點心架剛端上桌，薄荷小倉鼠和小龍貓就迫不及待捧起馬卡龍。帕恰狗幫大家倒好溫熱的花果茶，滿滿的元氣在笑聲中悄悄充飽電了。", note: "帕恰狗的小紙條：吃飽喝足再去冒險，待會答題一定會超級順手喔！" },
+        { story: "窗外微風吹動粉彩三角旗，小汪乖乖坐在軟墊椅上露出大大的微笑，草莓小貓咪與小鴨鴨也舉起迷你茶杯一起慶祝今天的努力！", note: "小汪的小紙條：汪！今天的點心派對一百分，期待下次再一起開茶會！" }
+      ];
+      const tPick = teaStories[Math.floor(Math.random() * teaStories.length)];
+      showModal("甜點吧下午茶派對", `
+        <div class="space-y-3 py-1">
+          <div class="rounded-2xl overflow-hidden border-2 border-[#EED3B1] bg-[#FFFDF7] shadow-xs">
+            <img src="${teaArt}" alt="下午茶派對" class="w-full h-auto object-cover block" />
+          </div>
+          <div class="p-3.5 rounded-2xl bg-[#FFFDF7] border-2 border-[#F2D5B3] space-y-2.5 text-left">
+            <p class="text-[13.5px] sm:text-sm font-bold text-[#5C3A1E] leading-relaxed">${tPick.story}</p>
+            <div class="p-2.5 rounded-xl bg-[#FFF6F9] border border-dashed border-[#EAB5C9] text-xs font-black text-[#8E2A4A] leading-relaxed">
+              ${tPick.note}
+            </div>
+          </div>
+          <div class="text-center">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-[#FFF5D9] border-2 border-[#E6C584] text-[#6E450A] text-xs sm:text-sm font-black">
+              派對元氣加成：下一場冒險經驗 +10%・星光友誼 +${teaBondAdd}
+            </span>
+          </div>
+          <button id="tea-ok" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm">
+            開心乾杯回小屋
+          </button>
+        </div>
+      `, false, { closeLabel: "回小屋", onClose: () => openShopAndCottageModal() });
+      const teaOk = document.getElementById("tea-ok");
+      if (teaOk) teaOk.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
     });
   }
 
@@ -5852,30 +5885,71 @@ function bindCottageRoomAndExtrasEvents() {
   if (wishBtn) {
     wishBtn.addEventListener("click", () => {
       const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
-      if (state.lastWishDate === today) { showCottageBubble("🌠 今天已經向流星許過願囉，明天晚上再來吧！"); return; }
+      if (state.lastWishDate === today) { showCottageBubble("今天已經向流星許過願囉，明天晚上再來吧！"); return; }
       const wishCostNow = getCollectionBonuses().wishDiscount ? 200 : 300;
-      if ((state.stars || 0) < wishCostNow) { showCottageBubble(`⚠️ 向流星許願需要 ${wishCostNow} ⭐ 喔！`); SFX.hit(); return; }
+      if ((state.stars || 0) < wishCostNow) { showCottageBubble(`向流星許願需要 ${wishCostNow} ⭐ 喔！`); SFX.hit(); return; }
       state.stars -= wishCostNow;
       state.lastWishDate = today;
       state.wishStarCount = (state.wishStarCount || 0) + 1;
+      const hasCinWish = !!(state && state.cinnamonUnlocked);
+      const wishArt = hasCinWish ? ASSETS.artStarWishBannerCin : ASSETS.artStarWishBanner;
       const fortunes = [
-        { f: "🌟 大吉｜今日靈感大爆發，難題都能迎刃而解！", gift: "🍬 雙倍幸運糖 ×1", fn: () => { addBagItemWithCap("item_candy", "🍬 雙倍幸運糖"); } },
-        { f: "✨ 上吉｜星光守護著你，連擊手感超級順！", gift: "🛡️ 黃金備用盾 ×1", fn: () => { addBagItemWithCap("item_shield", "🛡️ 黃金備用盾"); } },
-        { f: "🌈 幸運｜雙星與小跟班今天特別黏你喔！", gift: "💕 星光友誼 +12", fn: () => { state.bondExp = (state.bondExp || 0) + 12; } }
+        {
+          title: "大吉｜今日靈感大爆發，難題都能迎刃而解！",
+          story: hasCinWish
+            ? "一道帶著彩虹星塵的金色流星劃過陽台夜空，大耳狗在星光下輕輕揮手，布丁狗、帕恰狗與小汪一起合十許下心願，柔和的星光落在每個人身上。"
+            : "一道帶著彩虹星塵的金色流星劃過陽台夜空，布丁狗與帕恰狗靠在暖燈木欄杆旁仰望星空，小汪與小寵物們也窩在野餐墊上虔誠許願。",
+          note: "布丁狗的小紙條：流星聽見你的心願囉！今天不管遇到什麼題目都會閃閃發亮！",
+          gift: "雙倍幸運糖 ×1",
+          fn: () => { addBagItemWithCap("item_candy", "雙倍幸運糖"); }
+        },
+        {
+          title: "上吉｜星光守護著你，連對手感超級順！",
+          story: hasCinWish
+            ? "夜風輕輕吹動陽台上的星光燈串，大耳狗帶著流星的祝福飛過夜空，桌上的小星燈跟著亮起溫暖的光暈，把滿滿的好運送到你手裡。"
+            : "夜風輕輕吹動陽台上的星光燈串，小汪和小獨角獸盯著劃過雲層的金色流星，桌上的小星燈跟著亮起溫暖的光暈，把滿滿的好運送到你手裡。",
+          note: "帕恰狗的小紙條：有星光和小夥伴當你的後盾，放心往前衝就對了！",
+          gift: "黃金備用盾 ×1",
+          fn: () => { addBagItemWithCap("item_shield", "黃金備用盾"); }
+        },
+        {
+          title: "幸運｜小夥伴與迷你跟班今天特別黏你喔！",
+          story: hasCinWish
+            ? "璀璨的彩虹流星點亮整片紫藍星空，布丁狗、帕恰狗、大耳狗和 7 隻迷你寵物擠在陽台毯子上互相靠在一起，分享著今天的快樂與默契。"
+            : "璀璨的彩虹流星點亮整片紫藍星空，布丁狗、帕恰狗和 7 隻迷你寵物擠在陽台毯子上互相靠在一起，分享著今天的快樂與默契。",
+          note: "小汪的小紙條：汪！我們許的願望是每天都能陪你一起開心學習、一起長大！",
+          gift: "星光友誼 +12",
+          fn: () => { state.bondExp = (state.bondExp || 0) + 12; }
+        }
       ];
       const pick = fortunes[Math.floor(Math.random() * fortunes.length)];
       pick.fn();
       saveState(); renderHUD(); SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: 55, spread: 70, origin: { y: 0.5 } });
-      showModal("🌠 流星許願幸運籤", `
-        <div class="text-center space-y-3 py-2">
-          <div class="text-5xl">🌠✨</div>
-          <div class="text-base font-black text-indigo-900">${pick.f}</div>
-          <div class="inline-block px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-900 text-sm font-black">獲得流星禮物：${pick.gift}</div>
-          <button id="wish-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-sm">🏠 開心收下回陽台</button>
+      showModal("流星許願幸運籤", `
+        <div class="space-y-3 py-1">
+          <div class="rounded-2xl overflow-hidden border-2 border-[#C8CBEF] bg-[#FFFDF7] shadow-xs">
+            <img src="${wishArt}" alt="星空陽台許願" class="w-full h-auto object-cover block" />
+          </div>
+          <div class="p-3.5 rounded-2xl bg-[#FFFDF7] border-2 border-[#D9DCF5] space-y-2 text-left">
+            <div class="text-sm sm:text-[15px] font-black text-[#38367A] text-center">${pick.title}</div>
+            <p class="text-[13px] sm:text-sm font-bold text-stone-700 leading-relaxed">${pick.story}</p>
+            <div class="p-2.5 rounded-xl bg-[#F5F4FE] border border-dashed border-[#B8BCEB] text-xs font-black text-[#433E8C] leading-relaxed">
+              ${pick.note}
+            </div>
+          </div>
+          <div class="text-center">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-[#FFF5D9] border-2 border-[#E6C584] text-[#6E450A] text-xs sm:text-sm font-black">
+              獲得流星禮物：${pick.gift}
+            </span>
+          </div>
+          <button id="wish-ok" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E6E5FA] to-[#FCE4EC] hover:from-[#D8D6F7] hover:to-[#F9D2DF] border-2 border-[#B8B5E8] text-[#3B377A] font-black text-sm">
+            開心收下回陽台
+          </button>
         </div>
-      `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
-      document.getElementById("wish-ok").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+      `, false, { closeLabel: "回小屋", onClose: () => openShopAndCottageModal() });
+      const wishOk = document.getElementById("wish-ok");
+      if (wishOk) wishOk.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
     });
   }
 }
@@ -5984,7 +6058,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.36.0";
+const APP_VERSION = "v6.37.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

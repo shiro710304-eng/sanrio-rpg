@@ -97,7 +97,7 @@
 
     showModal(`${icon} ${title} 完成！`, `
       <div class="text-center space-y-3 py-2">
-        <div class="text-5xl">${acc >= 80 ? "🎉🌟" : "👏✨"}</div>
+        <img src="${acc >= 80 ? ASSETS.badgePerfect : ASSETS.badgePass}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
         <div class="text-lg font-black text-indigo-900">${acc === 100 ? "太厲害了！全對零失誤通關！" : (acc >= 70 ? "表現超棒，英文實力又升級啦！" : "練習得很好，再玩一次會更順手！")}</div>
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">正確率</div><div class="text-lg text-emerald-700">${acc}%</div></div>

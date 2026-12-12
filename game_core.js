@@ -4644,7 +4644,7 @@ function startPurifyMode() {
   if (state.wrongBank.length === 0) {
     showModal("✨ 重溫道場", `
       <div class="text-center py-6 space-y-3">
-        <div class="text-5xl">🌟</div>
+        <img src="${ASSETS.iconModalWish}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
         <div class="text-lg font-black text-emerald-700">太棒了！目前沒有需要淨化的錯題！</div>
         <p class="text-sm text-stone-600">如果在冒險中有答錯的題目，它們會變成迷霧小怪來到這裡，重新答對就能淨化並獲得雙倍星星喔！</p>
       </div>
@@ -5943,7 +5943,7 @@ function finishHeroDefeat() {
   const st = battle.stage;
   showModal("💔 英雄級挑戰失敗", `
     <div class="text-center space-y-3.5 py-2">
-      <div class="text-5xl">🛡️💥</div>
+      <img src="${ASSETS.iconModalShield}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
       <div class="text-lg font-black text-rose-700">生命歸零！暫時先撤退整裝吧！</div>
       <p class="text-sm text-stone-600 leading-relaxed">
         英雄級關卡每次答錯會扣除 <strong>2 格生命／護盾</strong>，歸 0 即戰敗（本場不發放過關星星與寶物）。<br/>
@@ -5996,7 +5996,7 @@ function finishStageNotPassed() {
   const npBuddy = (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
   showModal(isEnNotPassed ? "🍮 先補充一下熱身能量吧！" : "💪 差一點點！先複習一下再戰", `
     <div class="text-center space-y-3 py-2">
-      <div class="text-5xl">🍮📖🐾</div>
+      <img src="${ASSETS.iconModalBook}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
       <div class="text-base sm:text-lg font-black text-amber-800">${titleText} 尚未達過關門檻</div>
       ${isEnNotPassed ? `
         <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-xs sm:text-sm font-bold text-sky-900 leading-relaxed">
