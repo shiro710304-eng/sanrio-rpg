@@ -379,297 +379,561 @@ function openMythicZoomLightbox(t) {
   if (closeBtn) closeBtn.addEventListener("click", closeFn);
 }
 
-function openTreasureDetailModal(tid) {
+let eqLoadoutSubj = "國語";
+let eqPoolSubjFilter = "全部";
+let eqPoolRoleFilter = "all";
+let eqSmartOpen = false;
+let eqPassiveOpen = false;
+let eqPendingReplaceTid = "";
+let eqToastMsg = "";
+let dexMainTab = "equip"; // "equip" (出戰換裝) | "dex" (百寶圖鑑 125)
+
+function getTreasureMicroTag(t) {
+  if (!t) return "";
+  if (t.subject === "通用" && (t.dmgPct || 0) > 0) return `全科 +${t.dmgPct}%`;
+  if ((t.dmgPct || 0) > 0) return `${t.subject} +${t.dmgPct}%`;
+  if (t.skill === "crit25") return `${t.subject} +${t.rarity === "legendary" ? 25 : 14}%`;
+  if (t.skill === "fifty") return `剪刀 +${(t.rarity === "legendary" || t.rarity === "mythic") ? 3 : 2}`;
+  if (t.skill === "both") return "剪刀+2・盾+1";
+  if (t.skill === "firstWrong") return "首錯護盾";
+  if (t.skill === "heal") return "補愛心盾";
+  if (t.skill === "ult4") return "4連對大招";
+  if (t.skill === "ultBoost") return "大絕招+25";
+  if (t.skill === "freeHint") return "免費小提示";
+  if (t.skill === "eggBoost") return "孵蛋 +25%";
+  if (t.skill === "lootBag") return "掉寶 +15%";
+  if (t.skill === "bondBoost") return "友誼 +2";
+  if (t.skill === "comboStar") return "連對掉星";
+  if (t.skill === "perfectOrPurify") return "全對加碼";
+  return t.subject || "收藏";
+}
+
+function getTreasureRoleLabel(roleTag) {
+  const map = { atk: "推關火力", guard: "護盾容錯", farm: "星星孵蛋", study: "提示重溫" };
+  return map[roleTag] || "";
+}
+
+function openTreasureDetailModal(tid, targetSubj = "") {
   const t = TREASURES.find(x => x.id === tid);
   if (!t) return;
   const owned = (state.treasures || []).includes(t.id);
   if (!owned) return;
-  const eqIds = syncEquippedTreasures(false);
+  const activeSubj = (typeof normalizeLoadoutSubject === "function")
+    ? normalizeLoadoutSubject(targetSubj || eqLoadoutSubj)
+    : "綜合";
+  const eqIds = (typeof getEquippedIdsForSubject === "function")
+    ? getEquippedIdsForSubject(activeSubj, false)
+    : syncEquippedTreasures(false);
   const isEq = eqIds.includes(t.id);
   const maxSlots = getUnlockedTreasureSlots();
+  const isEquippable = (typeof isTreasureEquippableObj === "function") ? isTreasureEquippableObj(t) : !!t.skill;
   const isMythic = t.rarity === "mythic";
   const sk = t.skill ? TREASURE_SKILL_META[t.skill] : null;
   const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
   const prog = isMythic && (typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
   const wIc = (tok) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : tok;
   const rarLabel = isMythic ? `${wIc("👑")}神話寶物` : (t.rarity === "legendary" ? `${wIc("🌟")}傳說寶物` : (t.rarity === "rare" ? `${wIc("✨")}稀有寶物` : "🟢 普通寶物"));
+  const displayName = t.friendlyName || t.name;
+  const dmgShow = (t.dmgPct || 0) > 0 ? t.dmgPct : (t.skill === "crit25" ? (t.rarity === "legendary" ? 25 : 14) : (t.passiveDmgPct || 0));
 
-  showModal(`🔍 寶物典藏詳情｜${t.name}`, `
+  showModal(`🔍 寶物典藏詳情｜${t.shortName || t.name}`, `
     <div class="space-y-3 text-center">
       <div class="flex flex-wrap items-center justify-center gap-1.5">
         <span class="px-2.5 py-0.5 rounded-full text-xs font-black border inline-flex items-center ${isMythic ? "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500" : "bg-amber-100 text-amber-950 border-amber-300"}">${t.subject}・${rarLabel}</span>
-        ${sk ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-300 inline-flex items-center">${wIc(sk.icon)}${sk.name}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 inline-flex items-center">${wIc("✨")}收藏即生效</span>`}
+        ${isEquippable && sk ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-300 inline-flex items-center">${wIc(sk.icon)}${sk.name}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 inline-flex items-center">${wIc("✨")}收藏即生效</span>`}
+        ${isEquippable && t.subject === "通用" && (t.dmgPct || 0) > 0 ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-100 text-sky-900 border border-sky-300">全科 +${t.dmgPct}%</span>` : ""}
       </div>
+      <div class="text-base font-black text-stone-800">${displayName}</div>
       <div class="mx-auto w-52 h-52 rounded-3xl ${isMythic ? "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-400 cursor-pointer" : "bg-[#FFFDF9] border-2 border-amber-200"} flex items-center justify-center p-3 shadow-sm" ${isMythic && t.img ? `id="btn-open-mythic-zoom"` : ""}>
-        ${t.img ? `<img src="${t.img}" alt="${t.name}" class="w-44 h-44 object-contain drop-shadow-sm" />` : `<span class="text-6xl">${t.icon}</span>`}
+        ${t.img ? `<img src="${t.img}" alt="${displayName}" class="w-44 h-44 object-contain drop-shadow-sm" />` : `<span class="text-6xl">${t.icon}</span>`}
       </div>
-      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-300 to-rose-300 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs">${wIc("✨")}開啟神話典藏大圖燈箱</button>` : ""}
+      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-200 to-rose-200 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs">${wIc("✨")}放大鑑賞 1:1 神話典藏大圖</button>` : ""}
       <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">${descTxt}</div>
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="p-2 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⚔️")}攻擊加成</div><div class="text-sm font-black text-rose-700">+${t.atk}</div></div>
         <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⭐")}星星加成</div><div class="text-sm font-black text-amber-700">+${t.starPct}%</div></div>
-        <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">${wIc("🔥")}學科火力</div><div class="text-sm font-black text-purple-700">+${t.dmgPct || 0}%</div></div>
+        <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">${wIc("🔥")}學科火力</div><div class="text-sm font-black text-purple-700">+${dmgShow}%</div></div>
       </div>
       ${prog ? `<div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-left space-y-1">
         <div class="text-xs font-black text-amber-950">${wIc("🏅")}${prog.spec.title}里程碑</div>
         ${prog.steps.map(s => `<div class="text-[11px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? wIc("✅") : wIc("🔒")}${s.label}</div>`).join("")}
       </div>` : ""}
       <div class="flex gap-2">
-        ${t.skill ? `<button id="btn-detail-toggle-eq" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl font-black text-sm border-2 ${isEq ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-pink-100 text-pink-900 border-pink-300"}">${isEq ? "卸下這件寶物" : `${wIc("⚔️")}裝備到魔導槽`}</button>` : ""}
-        <button id="btn-detail-back-dex" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm border-2 border-amber-300">${wIc("📖")}返回百寶圖鑑</button>
+        ${isEquippable ? `<button id="btn-detail-toggle-eq" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl font-black text-sm border-2 ${isEq ? "bg-stone-100 text-stone-700 border-stone-300" : "bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-[#DF8EAA]"}">${isEq ? `從【${activeSubj}】卸下` : (eqIds.length >= maxSlots ? `${wIc("🔄")}替換【${activeSubj}】裝備` : `${wIc("⚔️")}裝備到【${activeSubj}】`)}</button>` : ""}
+        <button id="btn-detail-back-dex" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-sm border-2 border-amber-300">${wIc("📖")}返回百寶頁</button>
       </div>
     </div>
   `, false, { lockClose: true });
 
-  const z1 = document.getElementById("btn-open-mythic-zoom");
-  const z2 = document.getElementById("btn-mythic-zoom-cta");
-  if (z1) z1.addEventListener("click", () => { SFX.click(); openMythicZoomLightbox(t); });
-  if (z2) z2.addEventListener("click", () => { SFX.click(); openMythicZoomLightbox(t); });
-  const eqBtn = document.getElementById("btn-detail-toggle-eq");
-  if (eqBtn) eqBtn.addEventListener("click", () => {
-    const cur = syncEquippedTreasures(false);
+  const zoomHandler = () => { SFX.click(); openMythicZoomLightbox(t); };
+  const zoomBox = document.getElementById("btn-open-mythic-zoom");
+  const zoomCta = document.getElementById("btn-mythic-zoom-cta");
+  if (zoomBox) zoomBox.addEventListener("click", zoomHandler);
+  if (zoomCta) zoomCta.addEventListener("click", zoomHandler);
+
+  const toggleBtn = document.getElementById("btn-detail-toggle-eq");
+  if (toggleBtn) toggleBtn.addEventListener("click", () => {
+    const cur = (typeof getEquippedIdsForSubject === "function") ? [...getEquippedIdsForSubject(activeSubj, false)] : [];
     if (cur.includes(t.id)) {
-      state.equippedTreasures = cur.filter(x => x !== t.id);
+      const next = cur.filter(x => x !== t.id);
+      if (typeof setEquippedIdsForSubject === "function") setEquippedIdsForSubject(activeSubj, next);
+      saveState();
       SFX.click();
+      eqToastMsg = `已從【${activeSubj}】卸下「${t.shortName || t.name}」`;
+      openCollectionModal("equip", activeSubj);
+    } else if (cur.length >= maxSlots) {
+      SFX.click();
+      eqPendingReplaceTid = t.id;
+      eqToastMsg = `【${activeSubj}】已滿 ${maxSlots} 格，請點上方要替換的槽位！`;
+      openCollectionModal("equip", activeSubj);
     } else {
-      state.equippedTreasures = cur.length >= maxSlots ? [...cur.slice(1), t.id] : [...cur, t.id];
+      cur.push(t.id);
+      if (typeof setEquippedIdsForSubject === "function") setEquippedIdsForSubject(activeSubj, cur);
+      saveState();
       SFX.win();
+      eqToastMsg = `已將「${t.shortName || t.name}」裝備到【${activeSubj}】！`;
+      openCollectionModal("equip", activeSubj);
     }
-    saveState();
-    openCollectionModal();
   });
   const backBtn = document.getElementById("btn-detail-back-dex");
   if (backBtn) backBtn.addEventListener("click", () => { SFX.click(); openCollectionModal(); });
 }
 
-function openCollectionModal() {
+function openCollectionModal(initialTab = "", initialSubj = "") {
+  if (initialTab === "equip" || initialTab === "dex") dexMainTab = initialTab;
+  if (initialSubj && typeof normalizeLoadoutSubject === "function") {
+    eqLoadoutSubj = normalizeLoadoutSubject(initialSubj);
+    eqPoolSubjFilter = (eqLoadoutSubj === "綜合") ? "全部" : eqLoadoutSubj;
+  }
   const newlyMythics = (typeof checkAndUnlockMythicTreasures === "function") ? checkAndUnlockMythicTreasures() : [];
   if (newlyMythics.length > 0) {
     saveState();
     if (typeof renderHUD === "function") renderHUD();
   }
-  const tb = getTreasureBonuses(dexFilter === "全部" ? "" : dexFilter);
+  const wc = (s, c = "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 shrink-0") =>
+    (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, c) : s;
+  const wIc = (tok, c = "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 shrink-0") =>
+    (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, c) : tok;
+
   const maxSlots = getUnlockedTreasureSlots();
-  const eqIds = syncEquippedTreasures(false);
-  const subjects = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"];
-  const rarityMeta = {
-    common: { label: "普通", cls: "bg-stone-100 text-stone-700 border-stone-300", card: "bg-amber-50/70 border-amber-200", src: "🟢 普通／菁英關掉落、或星光扭蛋" },
-    rare: { label: "稀有", cls: "bg-purple-100 text-purple-800 border-purple-300", card: "bg-purple-50/70 border-purple-300", src: "🔵 菁英／英雄關掉落、或星光扭蛋" },
-    legendary: { label: "傳說", cls: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400", card: "bg-gradient-to-br from-amber-50 to-pink-50 border-amber-400", src: "🟣 英雄關(7–8)與第 9 關大魔王限定" },
-    mythic: { label: "神話", cls: "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500 shadow-2xs", card: "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-amber-400 shadow-sm", src: "👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖" }
-  };
-
-  const slotCardsHtml = [1, 2, 3, 4].map(idx => {
-    if (idx <= maxSlots) {
-      const tid = eqIds[idx - 1];
-      const t = tid ? TREASURES.find(x => x.id === tid) : null;
-      if (t) {
-        const sk = TREASURE_SKILL_META[t.skill] || { icon: "✨", name: "特殊技", short: "" };
-        return `
-          <div class="p-2 rounded-2xl border-2 border-pink-300 bg-white flex flex-col justify-between gap-1 shadow-sm">
-            <div class="flex items-center gap-1.5">
-              ${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-7 h-7") : `<span class="text-xl">${t.icon}</span>`}
-              <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-black text-stone-800 truncate">${t.name}</div>
-                <div class="text-[10px] font-bold text-purple-700 truncate">${sk.icon} ${sk.name}</div>
-              </div>
-            </div>
-            <button data-unequip-tid="${t.id}" class="btn-unequip-tr w-full py-0.5 rounded-lg bg-stone-100 hover:bg-rose-100 text-stone-600 hover:text-rose-700 text-[10px] font-black">卸下</button>
-          </div>`;
-      }
-      return `
-        <div class="p-2 rounded-2xl border-2 border-dashed border-pink-200 bg-pink-50/40 flex flex-col items-center justify-center text-center min-h-[68px]">
-          <div class="text-base">➕</div>
-          <div class="text-[10px] font-bold text-stone-500">第 ${idx} 格空位</div>
-          <div class="text-xs text-stone-400">點下方技能寶物裝備</div>
-        </div>`;
-    }
-    const cost = TREASURE_SLOT_COSTS[idx] || 3500;
-    const canUnlockNow = idx === maxSlots + 1;
-    const freeHint = idx === 2 ? "或集滿 25 寶物免費" : "";
-    return `
-      <div class="p-2 rounded-2xl border-2 border-stone-200 bg-stone-100/80 flex flex-col items-center justify-center text-center gap-1 min-h-[68px]">
-        <div class="text-xs font-black text-stone-600">🔒 第 ${idx} 格</div>
-        ${freeHint ? `<div class="text-[11px] font-bold text-emerald-700">${freeHint}</div>` : ""}
-        <button data-unlock-slot="${idx}" ${canUnlockNow ? "" : "disabled"} class="btn-unlock-slot px-2 py-1 rounded-lg text-[10px] font-black ${canUnlockNow ? "bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-sm" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">⭐ ${cost.toLocaleString()} 解鎖</button>
-      </div>`;
-  }).join("");
-
-  const capComment = getCaptainEquipComment(eqIds, maxSlots);
-
-  const subjMilestoneBar = (dexFilter !== "全部" && dexFilter !== "通用") ? (() => {
-    const ms = getSubjectMilestoneBonuses(dexFilter);
-    const steps = [
-      { n: 5, label: "經驗+5%" },
-      { n: 10, label: "攻擊+4" },
-      { n: 15, label: "掉寶+5%" },
-      { n: 20, label: "全對+15⭐" }
-    ];
-    return `
-      <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5">
-        <div class="flex items-center justify-between text-xs font-black text-sky-900">
-          <span>🏅 ${dexFilter}學科收藏里程碑（已收 ${ms.count} / 21 件）</span>
-          <span class="text-[11px] text-purple-700">裝 2 顆同科即觸發 ✨共鳴</span>
-        </div>
-        <div class="grid grid-cols-4 gap-1.5 text-center">
-          ${steps.map(st => {
-            const ok = ms.count >= st.n;
-            return `<div class="py-1 px-1 rounded-xl border text-[10px] font-black ${ok ? "bg-emerald-100 border-emerald-300 text-emerald-800" : "bg-white border-sky-100 text-stone-400"}">${ok ? "✅" : "🔒"} ${st.n}顆 ${st.label}</div>`;
-          }).join("")}
-        </div>
-      </div>`;
-  })() : "";
-
   const ownedSet = new Set(state.treasures || []);
-  const equipableCnt = TREASURES.filter(t => ownedSet.has(t.id) && t.skill).length;
-  let filtered = dexFilter === "全部" ? [...TREASURES] : TREASURES.filter(t => t.subject === dexFilter);
-  if (dexViewMode === "equip") {
-    filtered = filtered.filter(t => ownedSet.has(t.id) && t.skill);
-  }
-  const rarRank = { mythic: 0, legendary: 1, rare: 2, common: 3 };
-  filtered.sort((a, b) => {
-    const ea = eqIds.includes(a.id) ? 0 : 1;
-    const eb = eqIds.includes(b.id) ? 0 : 1;
-    if (ea !== eb) return ea - eb;
-    const oa = ownedSet.has(a.id) ? 0 : 1;
-    const ob = ownedSet.has(b.id) ? 0 : 1;
-    if (oa !== ob) return oa - ob;
-    return (rarRank[a.rarity] ?? 2) - (rarRank[b.rarity] ?? 2);
-  });
-
-  const filterBtns = subjects.map(s => {
-    const cnt = s === "全部" ? (state.treasures || []).length : (state.treasures || []).filter(id => { const x = TREASURES.find(t => t.id === id); return x && x.subject === s; }).length;
-    const tot = s === "全部" ? TREASURES.length : TREASURES.filter(t => t.subject === s).length;
-    return `<button data-dex-subj="${s}" class="dex-filter-btn px-2.5 py-1 rounded-full text-xs font-black border ${dexFilter === s ? "bg-pink-500 text-white border-pink-600" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${s} ${cnt}/${tot}</button>`;
-  }).join("");
-
-  const treasureHtml = filtered.length ? filtered.map(t => {
-    const owned = ownedSet.has(t.id);
-    const isEq = eqIds.includes(t.id);
-    const rm = rarityMeta[t.rarity] || rarityMeta.common;
-    const sk = t.skill ? TREASURE_SKILL_META[t.skill] : null;
-    const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.desc) : t.desc;
-    const mythicProg = (!owned && t.rarity === "mythic" && typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
-    const mythicProgHtml = mythicProg ? `<div class="mt-1 space-y-0.5">${mythicProg.steps.map(s => `<div class="text-[10px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? "✅" : "🔒"} ${s.label}</div>`).join("")}</div>` : "";
-    const hasArtDetail = owned && !!t.img;
-    const actionBtn = (owned && t.skill)
-      ? `<button data-toggle-eq="${t.id}" class="btn-toggle-eq shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black border ${isEq ? "bg-pink-500 text-white border-pink-600" : "bg-white hover:bg-amber-100 text-amber-900 border-amber-300"}">${isEq ? "✅ 已裝備" : "⚔️ 裝備"}</button>`
-      : "";
-    const iconHtml = owned
-      ? (typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl sm:text-3xl">${t.icon}</span>`)
-      : `<span class="text-2xl sm:text-3xl">${t.rarity === "mythic" ? "👑" : "❔"}</span>`;
-    return `
-      <div class="p-2.5 rounded-2xl border-2 ${isEq ? "border-pink-400 bg-pink-50/70 ring-1 ring-pink-300" : (owned ? rm.card : "bg-stone-100 border-stone-200 opacity-80")} flex items-center gap-2.5 ${hasArtDetail ? "cursor-pointer hover:brightness-[0.99]" : ""}" ${hasArtDetail ? `data-open-tr-detail="${t.id}"` : ""}>
-        <div class="shrink-0 relative">${iconHtml}${hasArtDetail ? `<span class="absolute -bottom-1 -right-1 text-[10px] bg-white/95 rounded-full px-1 border border-amber-300 shadow-2xs">🔍</span>` : ""}</div>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1 flex-wrap">
-            <span class="text-xs sm:text-sm font-black">${owned ? t.name : (t.rarity === "mythic" ? `${t.subject}神話寶物（未解鎖）` : "尚未獲得的寶物")}</span>
-            <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full border ${rm.cls}">${t.subject}・${rm.label}</span>
-            ${sk && owned ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-800">${sk.icon}${sk.name}</span>` : ""}
-          </div>
-          <div class="text-[11px] text-stone-600 mt-0.5">${owned ? `${descTxt}（攻擊+${t.atk} / 星星+${t.starPct}%）` : rm.src}</div>
-          ${mythicProgHtml}
-        </div>
-        ${actionBtn}
-      </div>
-    `;
-  }).join("") : `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-black text-amber-900">✨ 這個分類目前還沒有可裝備的稀有／傳說／神話寶物喔！切到「📚 全部圖鑑」可以欣賞完整收藏～</div>`;
-
-  const monsters = [
-    { name: "墨水史萊姆", img: ASSETS.slime, desc: "（國語專屬）喜歡把課本的字弄亂，菁英與英雄級會綻放櫻花粉墨光環。" },
-    { name: "時鐘機器人", img: ASSETS.robot, desc: "（數學專屬）肚子上有個時鐘，高階形態會展開星藍幾何魔法陣。" },
-    { name: "葉子小精靈", img: ASSETS.nature, desc: "（自然專屬）最愛觀察植物與自然奧秘，高階形態會圍繞翠綠森靈微粒。" },
-    { name: "星光貓頭鷹博士", img: ASSETS.owl, desc: "（社會專屬）熟悉地理歷史的智者，高階形態會散發金色星海羅盤光環。" },
-    { name: "魔法書小惡魔", img: ASSETS.english, desc: "（英文專屬）愛用英文單字變魔術，高階形態會啟動秘紫奧術符文陣。" },
-    { name: "彩虹水晶龍", img: ASSETS.dragon, desc: "（各科第 9 關最終魔王，720 體力雙階段水晶護罩）會依科目化身五大屬性魔王！" }
-  ];
-  const monsterHtml = monsters.map(m => {
-    const keyWord = m.name.slice(0, 2);
-    const count = Object.entries(state.defeatedMonsters || {}).reduce((acc, [k, v]) => k.includes(keyWord) ? acc + v : acc, 0);
-    return `
-      <div class="p-2.5 rounded-2xl border-2 border-pink-200 bg-pink-50/40 flex items-center gap-2.5">
-        <img referrerpolicy="no-referrer" src="${m.img}" alt="${m.name}" class="w-12 h-12 object-contain sprite-cutout shrink-0" />
-        <div>
-          <div class="text-xs sm:text-sm font-black">${m.name} <span class="text-[11px] text-pink-600 font-bold">（收服 ${count} 次）</span></div>
-          <div class="text-[11px] text-stone-600">${m.desc}</div>
-        </div>
-      </div>
-    `;
-  }).join("");
+  const allEquippableOwned = TREASURES.filter(t => ownedSet.has(t.id) && ((typeof isTreasureEquippableObj === "function") ? isTreasureEquippableObj(t) : !!t.skill));
+  const passiveSum = (typeof getPassiveTreasureSummary === "function")
+    ? getPassiveTreasureSummary()
+    : { count: 0, totalPassive: 80, atk: 0, starPct: 0, dmgBySubj: {} };
 
   const mythicUnlockBanner = newlyMythics.length > 0
-    ? `<div class="p-2.5 mt-2 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-rose-100 border-2 border-amber-400 text-xs font-black text-amber-950 text-center shadow-2xs">👑 恭喜解鎖神話寶物：${newlyMythics.map(m => m.name).join("、")}！已收進百寶圖鑑囉～</div>`
-    : "";
-  const cinnUltTag = (tb.ult4CinnBonus > 0)
-    ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-black text-sky-900 text-center">☁️ 大耳狗專屬強化：大絕招攻 +${tb.ult4CinnBonus}</div>`
+    ? `<div class="p-2.5 mt-2 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-rose-100 border-2 border-amber-400 text-xs font-black text-amber-950 text-center shadow-2xs">${wc(`👑 恭喜解鎖神話寶物：${newlyMythics.map(m => m.name).join("、")}！已收進百寶圖鑑囉～`)}</div>`
     : "";
 
-  showModal("📖 冒險手冊｜百寶圖鑑＆裝備槽", `
+  const mainTabsHtml = `
+    <div class="grid grid-cols-2 gap-1.5 mt-2">
+      <button id="btn-dex-maintab-equip" type="button" class="sanrio-btn py-2 rounded-2xl text-xs sm:text-sm font-black border-2 transition-colors ${dexMainTab === "equip" ? "bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-[#DF8EAA] shadow-2xs" : "bg-[#FFFDF9] text-stone-600 border-[#F0D2DC] hover:bg-pink-50/70"}">${wc(`⚔️ 出戰換裝 (${allEquippableOwned.length})`)}</button>
+      <button id="btn-dex-maintab-dex" type="button" class="sanrio-btn py-2 rounded-2xl text-xs sm:text-sm font-black border-2 transition-colors ${dexMainTab === "dex" ? "bg-gradient-to-r from-[#FFF0C8] to-[#FFE1A0] text-[#7A4A0A] border-[#E5B05A] shadow-2xs" : "bg-[#FFFDF9] text-stone-600 border-[#EEDAB8] hover:bg-amber-50/70"}">${wc(`📖 百寶圖鑑 (${ownedSet.size}/${TREASURES.length})`)}</button>
+    </div>`;
+
+  let tabBodyHtml = "";
+
+  if (dexMainTab === "equip") {
+    // ====== TAB 1: 三段式寶物換裝介面 (v6.31.0) ======
+    const curSubj = (typeof normalizeLoadoutSubject === "function") ? normalizeLoadoutSubject(eqLoadoutSubj) : "國語";
+    const eqIds = (typeof getEquippedIdsForSubject === "function") ? getEquippedIdsForSubject(curSubj, false) : [];
+    const tb = getTreasureBonuses(curSubj === "綜合" ? "" : curSubj);
+    const totalFirePct = Math.round(((tb.dmgMult || 1) - 1) * 100);
+    const hitInternalCap = (tb.rawInternalDmgPct || 0) >= 65;
+    const pendingObj = eqPendingReplaceTid ? TREASURES.find(x => x.id === eqPendingReplaceTid) : null;
+
+    // Layer 1: Compact 4-slot loadout bar
+    const slotCardsHtml = [1, 2, 3, 4].map(idx => {
+      const slotIndex = idx - 1;
+      if (idx <= maxSlots) {
+        const tid = eqIds[slotIndex];
+        const t = tid ? TREASURES.find(x => x.id === tid) : null;
+        if (t) {
+          const microTag = getTreasureMicroTag(t);
+          const isRepMode = !!pendingObj;
+          return `
+            <button type="button" data-slot-idx="${slotIndex}" data-slot-tid="${t.id}" class="btn-eq-slot sanrio-btn relative p-1.5 rounded-2xl border-2 text-center flex flex-col items-center justify-between gap-0.5 min-h-[84px] ${isRepMode ? "border-pink-500 bg-pink-50 ring-2 ring-pink-300 animate-pulse" : "border-[#E8B8CB] bg-white hover:bg-pink-50/60"} shadow-2xs">
+              ${isRepMode ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0 rounded-full bg-pink-500 text-white text-[9px] font-black whitespace-nowrap">點此替換</span>` : ""}
+              <div class="w-9 h-9 flex items-center justify-center shrink-0">${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-9 h-9") : `<span class="text-2xl">${t.icon}</span>`}</div>
+              <div class="text-[10.5px] font-black text-stone-800 leading-tight truncate w-full">${t.shortName || t.name}</div>
+              <span class="px-1.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-800 text-[9.5px] font-black leading-none whitespace-nowrap max-w-full truncate">${microTag}</span>
+            </button>`;
+        }
+        return `
+          <div class="p-1.5 rounded-2xl border-2 border-dashed border-pink-200 bg-pink-50/35 flex flex-col items-center justify-center text-center min-h-[84px] gap-0.5">
+            <span class="text-sm font-black text-pink-300">＋</span>
+            <span class="text-[10px] font-bold text-stone-400">第 ${idx} 格空位</span>
+          </div>`;
+      }
+      const cost = TREASURE_SLOT_COSTS[idx] || 3500;
+      const canUnlockNow = idx === maxSlots + 1;
+      return `
+        <div class="p-1.5 rounded-2xl border-2 border-stone-200 bg-stone-100/80 flex flex-col items-center justify-center text-center min-h-[84px] gap-1">
+          <div class="text-[10px] font-black text-stone-500">${wc(`🔒 第 ${idx} 格`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div>
+          ${idx === 2 ? `<div class="text-[9px] font-bold text-emerald-700 leading-none">25 寶物免費</div>` : ""}
+          <button data-unlock-slot="${idx}" ${canUnlockNow ? "" : "disabled"} class="btn-unlock-slot px-1.5 py-0.5 rounded-lg text-[9.5px] font-black whitespace-nowrap ${canUnlockNow ? "bg-amber-200 hover:bg-amber-300 border border-amber-400 text-amber-950" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">${wIc("⭐", "w-3 h-3 inline-block object-contain align-[-1px]")}${cost.toLocaleString()}</button>
+        </div>`;
+    }).join("");
+
+    // Layer 2: 6-Subject Loadout Switcher (each pill shows THAT subject's OWN loadout firepower!)
+    const subjMeta = [
+      { k: "國語", short: "國", icon: "🌸", act: "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F]", idle: "bg-white border-pink-200 text-pink-800" },
+      { k: "數學", short: "數", icon: "📐", act: "bg-[#D7EFFA] border-[#7DBBE0] text-[#1A5478]", idle: "bg-white border-sky-200 text-sky-800" },
+      { k: "自然", short: "自", icon: "🌿", act: "bg-[#D3F1E5] border-[#76C2A5] text-[#154F3B]", idle: "bg-white border-emerald-200 text-emerald-800" },
+      { k: "社會", short: "社", icon: "⛵", act: "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]", idle: "bg-white border-amber-200 text-amber-800" },
+      { k: "英文", short: "英", icon: "🪄", act: "bg-[#E8DCF8] border-[#A788D9] text-[#432373]", idle: "bg-white border-purple-200 text-purple-800" },
+      { k: "綜合", short: "綜", icon: "🌈", act: "bg-[#F3E5F5] border-[#C58FD9] text-[#5B1F70]", idle: "bg-white border-stone-200 text-stone-600" }
+    ];
+    const subjPillsHtml = subjMeta.map(sm => {
+      const stb = getTreasureBonuses(sm.k === "綜合" ? "" : sm.k);
+      const spct = Math.round(((stb.dmgMult || 1) - 1) * 100);
+      const isAct = curSubj === sm.k;
+      return `
+        <button type="button" data-loadout-subj="${sm.k}" class="btn-loadout-subj sanrio-btn py-1.5 px-1 rounded-xl border-2 text-center transition-all ${isAct ? `${sm.act} shadow-2xs` : `${sm.idle} ${spct === 0 ? "opacity-75" : ""}`}">
+          <div class="text-[11px] font-black leading-none flex items-center justify-center gap-0.5">${wIc(sm.icon, "w-3.5 h-3.5 inline-block object-contain")}${sm.short}</div>
+          <div class="text-[10px] font-black mt-0.5 leading-none ${spct > 0 ? "" : "text-stone-400"}">+${spct}%</div>
+        </button>`;
+    }).join("");
+
+    // Cap & active skill micro badges
+    const capBadges = [];
+    if (tb.resonance) capBadges.push(`<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 text-[10px] font-black">${wc("✨ 同科共鳴 +10%", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>`);
+    if (hitInternalCap) capBadges.push(`<span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-black">火力已達 +65% 上限</span>`);
+    if (tb.fiftyUses > 0) capBadges.push(`<span class="px-2 py-0.5 rounded-full ${tb.fiftyUses >= 5 ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-white border-stone-200 text-stone-700"} border text-[10px] font-black">${wc(`✂️ 剪刀 ${tb.fiftyUses}/5${tb.fiftyUses >= 5 ? " 已達上限" : ""}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>`);
+    if (tb.firstWrongShields > 0) capBadges.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-black">${wc("🛡️ 首錯護盾", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>`);
+    if (tb.eggBoostPct >= 50) capBadges.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">${wc("🥚 孵蛋 +50% 已達上限", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>`);
+    if (tb.lootBagPct >= 30) capBadges.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">${wc("🎒 掉寶 +30% 已達上限", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>`);
+    if (tb.ult4CinnBonus > 0) capBadges.push(`<span class="px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-black">${wc(`☁️ 大絕招攻 +${tb.ult4CinnBonus}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>`);
+
+    // Layer 3: Equippable-Only Candidate Pool
+    const poolSubjs = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"];
+    const poolRoles = [
+      { k: "all", label: "全部" },
+      { k: "atk", label: "推關火力" },
+      { k: "guard", label: "護盾容錯" },
+      { k: "farm", label: "星星孵蛋" },
+      { k: "study", label: "提示重溫" }
+    ];
+    let candList = allEquippableOwned.filter(t => {
+      if (eqPoolSubjFilter !== "全部" && t.subject !== eqPoolSubjFilter) return false;
+      if (eqPoolRoleFilter !== "all" && t.roleTag !== eqPoolRoleFilter) return false;
+      return true;
+    });
+    const rarRank = { mythic: 0, legendary: 1, rare: 2, common: 3 };
+    candList.sort((a, b) => {
+      const ea = eqIds.includes(a.id) ? 0 : 1;
+      const eb = eqIds.includes(b.id) ? 0 : 1;
+      if (ea !== eb) return ea - eb;
+      const sa = (a.subject === curSubj) ? 0 : (a.subject === "通用" ? 1 : 2);
+      const sb = (b.subject === curSubj) ? 0 : (b.subject === "通用" ? 1 : 2);
+      if (sa !== sb) return sa - sb;
+      return (rarRank[a.rarity] ?? 3) - (rarRank[b.rarity] ?? 3);
+    });
+
+    const candCardsHtml = candList.length ? candList.map(t => {
+      const isEq = eqIds.includes(t.id);
+      const isMythic = t.rarity === "mythic";
+      const isLeg = t.rarity === "legendary";
+      const microTag = getTreasureMicroTag(t);
+      const sk = TREASURE_SKILL_META[t.skill];
+      const secondTag = (t.subject === "通用" && sk) ? sk.name : (t.roleTag ? getTreasureRoleLabel(t.roleTag) : "");
+      const cardBorder = isEq ? "border-pink-400 bg-pink-50/55 ring-1 ring-pink-200" : (isMythic ? "border-amber-400 bg-gradient-to-br from-amber-50 to-rose-50" : (isLeg ? "border-amber-300 bg-amber-50/45" : "border-purple-200 bg-white"));
+      return `
+        <div data-open-tr-detail="${t.id}" class="relative p-2 rounded-2xl border-2 ${cardBorder} flex items-center gap-2 cursor-pointer hover:shadow-sm transition-all">
+          ${isEq ? `<span class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-pink-500 text-white text-[9.5px] font-black shadow-2xs">出戰中</span>` : ""}
+          <div class="w-11 h-11 rounded-xl bg-white/90 border border-amber-100 flex items-center justify-center shrink-0">
+            ${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl">${t.icon}</span>`}
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-xs font-black text-stone-800 truncate">${t.shortName || t.name}</div>
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="px-1.5 py-0.5 rounded-full ${t.subject === "通用" ? "bg-sky-100 text-sky-900 border-sky-200" : "bg-purple-100 text-purple-900 border-purple-200"} border text-[9.5px] font-black leading-none">${microTag}</span>
+              ${secondTag && secondTag !== microTag ? `<span class="px-1.5 py-0.5 rounded-full bg-white text-stone-600 border border-stone-200 text-[9.5px] font-bold leading-none">${secondTag}</span>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }).join("") : `
+      <div class="col-span-2 py-6 text-center rounded-2xl bg-amber-50/50 border border-dashed border-amber-200 space-y-1">
+        <div class="text-xs font-black text-amber-900">這個分類目前還沒有可出戰的寶物喔！</div>
+        <div class="text-[11px] font-bold text-stone-500">可以切換其他科目或「全部」，或到關卡與星光扭蛋收集稀有／傳說寶物～</div>
+      </div>`;
+
+    tabBodyHtml = `
+      <div class="space-y-2.5 mt-2">
+        ${eqToastMsg ? `<div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-black text-center">${wc(eqToastMsg)}</div>` : ""}
+        ${lastSlotMsg ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black text-center">${lastSlotMsg}</div>` : ""}
+
+        <!-- Layer 1: 4-Slot Loadout Bar + Quick Actions -->
+        <div class="p-2.5 rounded-2xl bg-gradient-to-br from-[#FFF8FC] to-[#FFFDF7] border-2 border-[#F0C8D8] space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="text-xs font-black text-[#6E1F3F]">${wc(`🧰 【${curSubj}】出戰槽（${eqIds.length}/${maxSlots} 格）`)}</div>
+            <div class="flex items-center gap-1">
+              <button id="btn-eq-smart-toggle" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] border border-[#DF8EAA] text-[#6E1F3F] text-[11px] font-black whitespace-nowrap">${wc("✨ 智慧出戰", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>
+              <button id="btn-eq-clear-all" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-rose-50 border border-stone-300 text-stone-600 text-[10.5px] font-black whitespace-nowrap">全部卸下</button>
+              <button id="btn-eq-copy-others" type="button" title="將通用寶物套用到其他科目" class="sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-sky-50 border border-sky-200 text-sky-800 text-[10.5px] font-black whitespace-nowrap">套用他科</button>
+            </div>
+          </div>
+
+          ${eqSmartOpen ? `
+            <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-xl bg-white border border-pink-200">
+              <button type="button" data-smart-mode="atk" class="btn-smart-apply sanrio-btn py-1.5 px-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-[11px] font-black text-center">${wc("🔥 推關火力", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</button>
+              <button type="button" data-smart-mode="guard" class="btn-smart-apply sanrio-btn py-1.5 px-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black text-center">${wc("🛡️ 穩穩過關", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</button>
+              <button type="button" data-smart-mode="farm" class="btn-smart-apply sanrio-btn py-1.5 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black text-center">${wc("🥚 星星孵蛋", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</button>
+            </div>` : ""}
+
+          ${pendingObj ? `
+            <div class="px-2.5 py-1.5 rounded-xl bg-pink-100 border border-pink-300 flex items-center justify-between gap-2 text-[11px] font-black text-pink-900">
+              <span class="truncate">請點下方 4 格其中一格，替換成「${pendingObj.shortName || pendingObj.name}」</span>
+              <button id="btn-cancel-replace" type="button" class="px-2 py-0.5 rounded-full bg-white border border-pink-300 text-pink-700 text-[10px] shrink-0">取消</button>
+            </div>` : ""}
+
+          <div class="grid grid-cols-4 gap-1.5">${slotCardsHtml}</div>
+        </div>
+
+        <!-- Layer 2: 6-Subject Loadout Switcher & Firepower Focus + Passive Entry -->
+        <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#EEDAB8] space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs sm:text-sm font-black text-stone-800">
+              ${wc(`🔥 ${curSubj}寶物火力：`, "w-4 h-4 inline-block object-contain align-[-2px]")}<span class="text-purple-700 text-sm sm:text-base">+${totalFirePct}%</span>
+            </div>
+            <button id="btn-toggle-passive-drawer" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10.5px] font-black whitespace-nowrap">${wc(`✨ 常駐收藏 (${passiveSum.count}/${passiveSum.totalPassive})`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")} ${eqPassiveOpen ? "▲" : "▼"}</button>
+          </div>
+          ${capBadges.length ? `<div class="flex flex-wrap gap-1">${capBadges.join("")}</div>` : ""}
+          ${eqPassiveOpen ? `
+            <div class="p-2 rounded-xl bg-emerald-50/75 border border-emerald-200 text-[11px] font-bold text-emerald-950 space-y-1">
+              <div class="font-black">收藏即生效（不佔出戰格）：攻擊 +${passiveSum.atk}｜過關星星 +${passiveSum.starPct}%</div>
+              <div class="text-stone-600">常駐微火力：國 +${passiveSum.dmgBySubj["國語"] || 0}%・數 +${passiveSum.dmgBySubj["數學"] || 0}%・自 +${passiveSum.dmgBySubj["自然"] || 0}%・社 +${passiveSum.dmgBySubj["社會"] || 0}%・英 +${passiveSum.dmgBySubj["英文"] || 0}%</div>
+            </div>` : ""}
+          <div class="grid grid-cols-6 gap-1">${subjPillsHtml}</div>
+        </div>
+
+        <!-- Layer 3: Equippable-Only Candidate Pool -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap gap-1">
+            ${poolSubjs.map(s => `<button type="button" data-pool-subj="${s}" class="btn-pool-subj px-2.5 py-1 rounded-full text-[11px] font-black border ${eqPoolSubjFilter === s ? "bg-[#FAD9E6] text-[#6E1F3F] border-[#DF8EAA]" : "bg-white text-stone-600 border-stone-200 hover:bg-pink-50"}">${s}</button>`).join("")}
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${poolRoles.map(r => `<button type="button" data-pool-role="${r.k}" class="btn-pool-role px-2.5 py-0.5 rounded-full text-[10.5px] font-black border ${eqPoolRoleFilter === r.k ? "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]" : "bg-white text-stone-600 border-stone-200 hover:bg-sky-50"}">${r.label}</button>`).join("")}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${candCardsHtml}</div>
+        </div>
+      </div>`;
+  } else {
+    // ====== TAB 2: 完整百寶圖鑑 (125 件＋常駐總覽＋神話里程碑＋怪物圖鑑) ======
+    const tbAll = getTreasureBonuses(dexFilter === "全部" ? "" : dexFilter);
+    const subjects = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"];
+    const rarityMeta = {
+      common: { label: "普通", cls: "bg-stone-100 text-stone-700 border-stone-300", card: "bg-amber-50/70 border-amber-200", src: "🟢 普通／菁英關掉落、或星光扭蛋" },
+      rare: { label: "稀有", cls: "bg-purple-100 text-purple-800 border-purple-300", card: "bg-purple-50/70 border-purple-300", src: "🔵 菁英／英雄關掉落、或星光扭蛋" },
+      legendary: { label: "傳說", cls: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400", card: "bg-gradient-to-br from-amber-50 to-pink-50 border-amber-400", src: "🟣 英雄關(7–8)與第 9 關大魔王限定" },
+      mythic: { label: "神話", cls: "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500 shadow-2xs", card: "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-amber-400 shadow-sm", src: "👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖" }
+    };
+    const subjMilestoneBar = (dexFilter !== "全部" && dexFilter !== "通用") ? (() => {
+      const ms = getSubjectMilestoneBonuses(dexFilter);
+      const steps = [
+        { n: 5, label: "經驗+5%" },
+        { n: 10, label: "攻擊+4" },
+        { n: 15, label: "掉寶+5%" },
+        { n: 20, label: "全對+15⭐" }
+      ];
+      return `
+        <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-black text-sky-900">
+            <span>${wc(`🏅 ${dexFilter}學科收藏里程碑（已收 ${ms.count} / 21 件）`)}</span>
+            <span class="text-[11px] text-purple-700">${wc("裝 2 顆同科即觸發 ✨共鳴", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            ${steps.map(st => {
+              const ok = ms.count >= st.n;
+              return `<div class="py-1 px-1 rounded-xl border text-[10px] font-black ${ok ? "bg-emerald-100 border-emerald-300 text-emerald-800" : "bg-white border-sky-100 text-stone-400"}">${wc(`${ok ? "✅" : "🔒"} ${st.n}顆 ${st.label}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div>`;
+            }).join("")}
+          </div>
+        </div>`;
+    })() : "";
+
+    let filtered = dexFilter === "全部" ? [...TREASURES] : TREASURES.filter(t => t.subject === dexFilter);
+    const rarRank = { mythic: 0, legendary: 1, rare: 2, common: 3 };
+    filtered.sort((a, b) => {
+      const oa = ownedSet.has(a.id) ? 0 : 1;
+      const ob = ownedSet.has(b.id) ? 0 : 1;
+      if (oa !== ob) return oa - ob;
+      return (rarRank[a.rarity] ?? 3) - (rarRank[b.rarity] ?? 3);
+    });
+
+    const filterBtns = subjects.map(s => {
+      const cnt = s === "全部" ? (state.treasures || []).length : TREASURES.filter(t => t.subject === s && ownedSet.has(t.id)).length;
+      const tot = s === "全部" ? TREASURES.length : TREASURES.filter(t => t.subject === s).length;
+      const active = dexFilter === s;
+      return `<button data-dex-subj="${s}" class="dex-filter-btn px-2.5 py-1 rounded-full text-xs font-black border ${active ? "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]" : "bg-white text-stone-600 border-stone-200 hover:bg-amber-50"}">${s} ${cnt}/${tot}</button>`;
+    }).join("");
+
+    const treasureHtml = filtered.map(t => {
+      const owned = ownedSet.has(t.id);
+      const rm = rarityMeta[t.rarity] || rarityMeta.common;
+      const isEqItem = (typeof isTreasureEquippableObj === "function") ? isTreasureEquippableObj(t) : !!t.skill;
+      const sk = isEqItem && t.skill ? TREASURE_SKILL_META[t.skill] : null;
+      const mProg = (!owned && t.rarity === "mythic" && typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
+      const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
+      return `
+        <div ${owned ? `data-open-tr-detail="${t.id}"` : ""} class="p-2.5 rounded-2xl border-2 flex items-start gap-2.5 ${owned ? `${rm.card} cursor-pointer hover:shadow-md transition-shadow` : "bg-stone-100 border-stone-200 opacity-75"}">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${owned ? "bg-white/85 border border-amber-200" : "bg-stone-200/70"}">
+            ${owned && typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl">${owned ? t.icon : "❔"}</span>`}
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="font-black text-xs text-stone-800 truncate">${owned ? (t.shortName || t.name) : `未發現的${t.subject}${rm.label}寶物`}</div>
+              <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black border shrink-0 ${rm.cls}">${rm.label}</span>
+            </div>
+            <div class="text-[11px] font-bold ${owned ? "text-stone-600" : "text-stone-400"} leading-snug">${owned ? descTxt : rm.src}</div>
+            ${owned ? `<div class="flex flex-wrap items-center gap-1">
+              ${isEqItem && sk ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-200 text-[9.5px] font-black">${wc(`${sk.icon} 可出戰・${sk.name}`, "w-3 h-3 inline-block object-contain align-[-1px]")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[9.5px] font-black">${wc("✨ 收藏即生效", "w-3 h-3 inline-block object-contain align-[-1px]")}</span>`}
+            </div>` : (mProg ? `<div class="pt-1 space-y-0.5">${mProg.steps.map(st => `<div class="text-[10px] font-bold ${st.ok ? "text-emerald-700" : "text-stone-500"}">${wc(`${st.ok ? "✅" : "🔒"} ${st.label}`, "w-3 h-3 inline-block object-contain align-[-1px]")}</div>`).join("")}</div>` : "")}
+          </div>
+        </div>`;
+    }).join("");
+
+    const monsterHtml = STAGES.map(st => {
+      const met = (state.defeatedMonsters || []).includes(st.id);
+      const isBoss = Number(st.stageNum) === 9 || st.isFinalBoss;
+      return `
+        <div class="p-2.5 rounded-2xl border-2 flex items-center gap-2.5 ${met ? (isBoss ? "bg-rose-50 border-rose-300" : "bg-sky-50/70 border-sky-200") : "bg-stone-100 border-stone-200 opacity-60"}">
+          <div class="w-11 h-11 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden shrink-0">
+            ${met ? `<img src="${st.monsterImg}" alt="${st.monsterName}" class="w-10 h-10 object-contain" />` : `<span class="text-xl">❓</span>`}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-black text-xs text-stone-800 truncate">${met ? st.monsterName : "未知的小怪獸"}</div>
+            <div class="text-[11px] font-bold text-stone-500 truncate">${st.subject}・${st.short}</div>
+          </div>
+        </div>`;
+    }).join("");
+
+    tabBodyHtml = `
+      <div class="space-y-3 mt-2">
+        <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 grid grid-cols-3 gap-2 text-center">
+          <div><div class="text-[10.5px] text-stone-500 font-bold">${wc("⚔️ 圖鑑總攻擊", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div><div class="text-base font-black text-rose-600">+${tbAll.atkBonus}</div></div>
+          <div><div class="text-[10.5px] text-stone-500 font-bold">${wc("⭐ 圖鑑星星加成", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div><div class="text-base font-black text-amber-600">+${tbAll.starPct}%</div></div>
+          <div><div class="text-[10.5px] text-stone-500 font-bold">${wc("✨ 常駐收藏", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div><div class="text-base font-black text-emerald-700">${passiveSum.count}/${passiveSum.totalPassive}</div></div>
+        </div>
+        ${subjMilestoneBar}
+        <div class="flex flex-wrap gap-1">${filterBtns}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${treasureHtml}</div>
+        <div>
+          <h4 class="text-sm font-black text-pink-700 mb-2">${wc("👾 可愛怪物圖鑑")}</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${monsterHtml}</div>
+        </div>
+      </div>`;
+  }
+
+  showModal("📖 冒險手冊｜寶物換裝＆百寶圖鑑", `
     ${getBookHubBar("dex")}
     ${mythicUnlockBanner}
-    <div class="p-3 mt-2 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-      <div><div class="text-[11px] text-stone-500 font-bold">⚔️ 圖鑑總攻擊</div><div class="text-base font-black text-rose-600">+${tb.atkBonus}${tb.critBonusPct ? ` / +${tb.critBonusPct}%` : ""}</div></div>
-      <div><div class="text-[11px] text-stone-500 font-bold">⭐ 圖鑑星星加成</div><div class="text-base font-black text-amber-600">+${tb.starPct}%</div></div>
-      <div><div class="text-[11px] text-stone-500 font-bold">✂️/💖 裝備主動技</div><div class="text-base font-black text-purple-600">${tb.fiftyUses}刪 / ${tb.healUses}盾</div></div>
-      <div><div class="text-[11px] text-stone-500 font-bold">⚡ 大絕招門檻</div><div class="text-base font-black text-pink-600">${tb.ultThreshold} 連對</div></div>
-    </div>
-    ${cinnUltTag}
-    <div class="p-3 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-1.5">
-        <div class="text-xs sm:text-sm font-black text-purple-900">💎 隨身魔導寶物槽（已開 ${maxSlots} / 4 格）</div>
-        <div class="flex items-center gap-1.5">
-          <button id="btn-auto-equip-atk" class="sanrio-btn px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-[11px] font-black">⚔️ 推關火力裝</button>
-          <button id="btn-auto-equip-farm" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">⭐ 尋寶孵蛋裝</button>
-        </div>
-      </div>
-      ${lastSlotMsg ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-black text-rose-700 text-center">${lastSlotMsg}</div>` : ""}
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${slotCardsHtml}</div>
-      <div class="p-2.5 rounded-2xl bg-white/90 border-2 border-amber-200 flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-full bg-amber-50 border-2 border-amber-300 overflow-hidden shrink-0"><img src="${capComment.cap.avatar}" alt="${capComment.cap.name}" class="w-full h-full object-cover" /></div>
-        <div class="text-xs font-black text-amber-950 leading-relaxed"><span class="text-pink-600">${capComment.cap.name}：</span>${capComment.text}</div>
-      </div>
-    </div>
-    ${subjMilestoneBar}
-    <div class="space-y-2">
-      <div class="grid grid-cols-2 gap-1.5">
-        <button id="btn-dex-mode-equip" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="equip" ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-600 border-purple-200"}">⚡ 只看可裝備 (${equipableCnt})</button>
-        <button id="btn-dex-mode-all" type="button" class="py-1.5 rounded-xl text-xs font-black border-2 ${dexViewMode==="all" ? "bg-amber-100 text-amber-950 border-amber-300 shadow-2xs" : "bg-white text-stone-600 border-amber-200"}">📚 全部圖鑑 (${(state.treasures||[]).length}/${TREASURES.length})</button>
-      </div>
-      <div class="flex flex-wrap gap-1">${filterBtns}</div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${treasureHtml}</div>
-    </div>
-    <div>
-      <h4 class="text-sm font-black text-pink-700 mb-2">👾 可愛怪物圖鑑</h4>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${monsterHtml}</div>
-    </div>
+    ${mainTabsHtml}
+    ${tabBodyHtml}
   `, false, { closeLabel: "🗺️ 返回地圖" });
 
+  // Clear one-shot toast after render
+  eqToastMsg = "";
   bindBookHubBar();
-  const btnModeEq = document.getElementById("btn-dex-mode-equip");
-  const btnModeAll = document.getElementById("btn-dex-mode-all");
-  if (btnModeEq) btnModeEq.onclick = () => { SFX.click(); dexViewMode = "equip"; openCollectionModal(); };
-  if (btnModeAll) btnModeAll.onclick = () => { SFX.click(); dexViewMode = "all"; openCollectionModal(); };
-  const autoAtkBtn = document.getElementById("btn-auto-equip-atk");
-  if (autoAtkBtn) autoAtkBtn.addEventListener("click", () => {
-    SFX.win();
-    autoEquipTreasuresByMode("atk", dexFilter === "全部" ? "" : dexFilter);
-    openCollectionModal();
-  });
-  const autoFarmBtn = document.getElementById("btn-auto-equip-farm");
-  if (autoFarmBtn) autoFarmBtn.addEventListener("click", () => {
-    SFX.win();
-    autoEquipTreasuresByMode("farm", dexFilter === "全部" ? "" : dexFilter);
-    openCollectionModal();
-  });
-  document.querySelectorAll(".btn-unequip-tr").forEach(btn => {
+
+  const btnMainEq = document.getElementById("btn-dex-maintab-equip");
+  const btnMainDex = document.getElementById("btn-dex-maintab-dex");
+  if (btnMainEq) btnMainEq.onclick = () => { SFX.click(); eqPendingReplaceTid = ""; dexMainTab = "equip"; openCollectionModal(); };
+  if (btnMainDex) btnMainDex.onclick = () => { SFX.click(); eqPendingReplaceTid = ""; dexMainTab = "dex"; openCollectionModal(); };
+
+  // Tab 1 bindings
+  const smartToggle = document.getElementById("btn-eq-smart-toggle");
+  if (smartToggle) smartToggle.onclick = () => { SFX.click(); eqSmartOpen = !eqSmartOpen; openCollectionModal(); };
+
+  document.querySelectorAll(".btn-smart-apply").forEach(btn => {
     btn.addEventListener("click", () => {
-      SFX.click();
-      const tid = btn.getAttribute("data-unequip-tid");
-      state.equippedTreasures = (state.equippedTreasures || []).filter(x => x !== tid);
-      saveState();
+      const mode = btn.getAttribute("data-smart-mode") || "atk";
+      const labelMap = { atk: "推關火力", guard: "穩穩過關", farm: "星星孵蛋" };
+      SFX.win();
+      if (typeof autoEquipSubjectLoadout === "function") autoEquipSubjectLoadout(eqLoadoutSubj, mode);
+      eqSmartOpen = false;
+      eqPendingReplaceTid = "";
+      eqToastMsg = `✨ 已套用【${eqLoadoutSubj}｜${labelMap[mode] || "智慧出戰"}】！`;
       openCollectionModal();
     });
   });
+
+  const clearAllBtn = document.getElementById("btn-eq-clear-all");
+  if (clearAllBtn) clearAllBtn.onclick = () => {
+    SFX.click();
+    if (typeof setEquippedIdsForSubject === "function") setEquippedIdsForSubject(eqLoadoutSubj, []);
+    saveState();
+    eqPendingReplaceTid = "";
+    eqToastMsg = `已清空【${eqLoadoutSubj}】出戰裝備槽`;
+    openCollectionModal();
+  };
+
+  const copyOthersBtn = document.getElementById("btn-eq-copy-others");
+  if (copyOthersBtn) copyOthersBtn.onclick = () => {
+    SFX.win();
+    const res = (typeof copyLoadoutToOtherSubjects === "function") ? copyLoadoutToOtherSubjects(eqLoadoutSubj) : { copiedGeneralCount: 0 };
+    eqPendingReplaceTid = "";
+    eqToastMsg = res.copiedGeneralCount > 0
+      ? `✨ 已將 ${res.copiedGeneralCount} 件通用寶物套用到其餘科目（自動保留各科專武）！`
+      : `提示：【${eqLoadoutSubj}】目前沒有通用寶物可跨科複製（各科專武已自動保護）`;
+    openCollectionModal();
+  };
+
+  const cancelRepBtn = document.getElementById("btn-cancel-replace");
+  if (cancelRepBtn) cancelRepBtn.onclick = () => { SFX.click(); eqPendingReplaceTid = ""; openCollectionModal(); };
+
+  document.querySelectorAll(".btn-eq-slot").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const slotIdx = Number(btn.getAttribute("data-slot-idx"));
+      const slotTid = btn.getAttribute("data-slot-tid");
+      if (eqPendingReplaceTid) {
+        const cur = (typeof getEquippedIdsForSubject === "function") ? [...getEquippedIdsForSubject(eqLoadoutSubj, false)] : [];
+        const newT = TREASURES.find(x => x.id === eqPendingReplaceTid);
+        if (slotIdx >= 0 && slotIdx < cur.length) {
+          cur[slotIdx] = eqPendingReplaceTid;
+          if (typeof setEquippedIdsForSubject === "function") setEquippedIdsForSubject(eqLoadoutSubj, cur);
+          saveState();
+          SFX.win();
+          eqToastMsg = `✨ 已替換為「${newT ? (newT.shortName || newT.name) : ""}」！`;
+        }
+        eqPendingReplaceTid = "";
+        openCollectionModal();
+      } else if (slotTid) {
+        SFX.click();
+        openTreasureDetailModal(slotTid, eqLoadoutSubj);
+      }
+    });
+  });
+
+  const passiveToggle = document.getElementById("btn-toggle-passive-drawer");
+  if (passiveToggle) passiveToggle.onclick = () => { SFX.click(); eqPassiveOpen = !eqPassiveOpen; openCollectionModal(); };
+
+  document.querySelectorAll(".btn-loadout-subj").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      eqLoadoutSubj = btn.getAttribute("data-loadout-subj") || "國語";
+      eqPoolSubjFilter = (eqLoadoutSubj === "綜合") ? "全部" : eqLoadoutSubj;
+      eqPendingReplaceTid = "";
+      openCollectionModal();
+    });
+  });
+
+  document.querySelectorAll(".btn-pool-subj").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      eqPoolSubjFilter = btn.getAttribute("data-pool-subj") || "全部";
+      openCollectionModal();
+    });
+  });
+
+  document.querySelectorAll(".btn-pool-role").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      eqPoolRoleFilter = btn.getAttribute("data-pool-role") || "all";
+      openCollectionModal();
+    });
+  });
+
   document.querySelectorAll(".btn-unlock-slot").forEach(btn => {
     btn.addEventListener("click", () => {
       const targetSlot = Number(btn.getAttribute("data-unlock-slot"));
@@ -683,41 +947,23 @@ function openCollectionModal() {
       lastSlotMsg = "";
       state.stars -= cost;
       state.treasureSlots = Math.max(getUnlockedTreasureSlots(), targetSlot);
-      syncEquippedTreasures(true);
       saveState();
       renderHUD();
       SFX.win();
+      eqToastMsg = `✨ 成功解鎖第 ${targetSlot} 格出戰裝備槽！`;
       openCollectionModal();
     });
   });
-  document.querySelectorAll(".btn-toggle-eq").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const tid = btn.getAttribute("data-toggle-eq");
-      const cur = syncEquippedTreasures(false);
-      if (cur.includes(tid)) {
-        state.equippedTreasures = cur.filter(x => x !== tid);
-        SFX.click();
-      } else {
-        if (cur.length >= maxSlots) {
-          state.equippedTreasures = [...cur.slice(1), tid];
-        } else {
-          state.equippedTreasures = [...cur, tid];
-        }
-        SFX.win();
-      }
-      saveState();
-      openCollectionModal();
-    });
-  });
+
   document.querySelectorAll("[data-open-tr-detail]").forEach(card => {
-    card.addEventListener("click", (e) => {
-      if (e.target && e.target.closest && e.target.closest(".btn-toggle-eq")) return;
+    card.addEventListener("click", () => {
       const tid = card.getAttribute("data-open-tr-detail");
       if (!tid) return;
       SFX.click();
-      openTreasureDetailModal(tid);
+      openTreasureDetailModal(tid, eqLoadoutSubj);
     });
   });
+
   document.querySelectorAll(".dex-filter-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
@@ -726,7 +972,6 @@ function openCollectionModal() {
     });
   });
 }
-
 let achCatFilter = "全部";
 let starHubTab = "gacha";
 

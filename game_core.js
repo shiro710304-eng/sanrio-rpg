@@ -598,6 +598,7 @@ function migrateSave(data) {
   }
   if (typeof merged.combo3Total !== "number") merged.combo3Total = 0;
   if (!Array.isArray(merged.equippedTreasures)) merged.equippedTreasures = [];
+  if (!merged.equippedBySubject || typeof merged.equippedBySubject !== "object") merged.equippedBySubject = {};
   if (!merged.dailyDouble || typeof merged.dailyDouble !== "object") merged.dailyDouble = { date: "", claimed: [] };
   if (!Array.isArray(merged.bossFirstClearSubjects)) merged.bossFirstClearSubjects = [];
   if (!Array.isArray(merged.mailbox)) merged.mailbox = [];
@@ -3395,10 +3396,16 @@ function openSubjectStagesModal(subj, activeTier = null) {
     `;
   }).join("");
 
+  const _loadoutHint = (typeof getPreBattleLoadoutHint === "function") ? getPreBattleLoadoutHint(subj) : "";
   showModal(`${stStyle.icon} ${subj}科關卡（9 關）`, `
     <div class="space-y-3">
       <div class="grid grid-cols-5 gap-1.5 pb-2.5 border-b border-pink-100">${swTabs}</div>
       <div class="grid grid-cols-3 gap-1.5">${tierTabsHtml}</div>
+      ${_loadoutHint ? `
+        <div class="px-3 py-1.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-[11px] font-bold text-amber-900 flex items-center justify-between gap-2">
+          <span class="min-w-0">${renderWatercolorTextHtml(`💡 ${_loadoutHint}`, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}</span>
+          <button id="btn-prebattle-quick-equip" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] border border-[#DF8EAA] text-[#6E1F3F] text-[11px] font-black whitespace-nowrap">${renderWatercolorTextHtml("✨ 智慧出戰", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>
+        </div>` : ""}
       ${(subj === "英文" && remDojoDaily > 0) ? `
         <div class="px-3 py-1.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-sky-50 to-amber-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between gap-2">
           <span>🌱 今天還有 <strong>${remDojoDaily} 次</strong> 練功房元氣小禮物可以領喔！（+15⭐・+1🥚）</span>
@@ -3421,6 +3428,12 @@ function openSubjectStagesModal(subj, activeTier = null) {
     });
   });
 
+  const _quickEqBtn = document.getElementById("btn-prebattle-quick-equip");
+  if (_quickEqBtn) _quickEqBtn.addEventListener("click", () => {
+    SFX.win();
+    if (typeof autoEquipSubjectLoadout === "function") autoEquipSubjectLoadout(subj, "atk");
+    openSubjectStagesModal(subj, selectedTier);
+  });
   document.querySelectorAll(".pick-tier-tab").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
@@ -3688,30 +3701,265 @@ function getUnlockedTreasureSlots() {
   return Math.max(base, free2);
 }
 
-function syncEquippedTreasures(autoFill = false) {
+const TREASURE_LOADOUT_SUBJECTS = ["國語", "數學", "自然", "社會", "英文", "綜合"];
+
+function normalizeLoadoutSubject(subj) {
+  return ["國語", "數學", "自然", "社會", "英文"].includes(subj) ? subj : "綜合";
+}
+
+function isTreasureEquippableObj(t) {
+  return !!(t && (t.equippable === true || (t.equippable !== false && t.skill)));
+}
+
+function ensureEquippedBySubject() {
+  if (!state) return {};
   if (!Array.isArray(state.equippedTreasures)) state.equippedTreasures = [];
   const ownedSet = new Set(state.treasures || []);
   const maxSlots = getUnlockedTreasureSlots();
-  state.equippedTreasures = state.equippedTreasures
-    .filter(id => {
-      if (!ownedSet.has(id)) return false;
+  const sanitize = (arr) => {
+    const seen = new Set();
+    return (Array.isArray(arr) ? arr : []).filter(id => {
+      if (!ownedSet.has(id) || seen.has(id)) return false;
       const t = TREASURES.find(x => x.id === id);
-      return !!(t && t.skill);
-    })
-    .slice(0, maxSlots);
+      if (!isTreasureEquippableObj(t)) return false;
+      seen.add(id);
+      return true;
+    }).slice(0, maxSlots);
+  };
+  const legacyClean = sanitize(state.equippedTreasures);
+  if (!state.equippedBySubject || typeof state.equippedBySubject !== "object") {
+    state.equippedBySubject = {};
+  }
+  const hasAnyMigrated = TREASURE_LOADOUT_SUBJECTS.some(s => Array.isArray(state.equippedBySubject[s]));
+  TREASURE_LOADOUT_SUBJECTS.forEach(s => {
+    if (!Array.isArray(state.equippedBySubject[s])) {
+      if (!hasAnyMigrated && legacyClean.length) {
+        if (s === "綜合") {
+          state.equippedBySubject[s] = [...legacyClean];
+        } else {
+          state.equippedBySubject[s] = legacyClean.filter(id => {
+            const t = TREASURES.find(x => x.id === id);
+            return t && (t.subject === s || t.subject === "通用");
+          });
+        }
+      } else {
+        state.equippedBySubject[s] = [];
+      }
+    } else {
+      state.equippedBySubject[s] = sanitize(state.equippedBySubject[s]);
+    }
+  });
+  return state.equippedBySubject;
+}
 
-  if (autoFill && state.equippedTreasures.length < maxSlots) {
+function getEquippedIdsForSubject(subject = "綜合", autoFill = false) {
+  const map = ensureEquippedBySubject();
+  const key = normalizeLoadoutSubject(subject);
+  const maxSlots = getUnlockedTreasureSlots();
+  let ids = map[key] || [];
+  if (autoFill && ids.length < maxSlots) {
     const rarRank = { mythic: 4, legendary: 3, rare: 2, common: 1 };
     const candidates = (state.treasures || [])
       .map(id => TREASURES.find(x => x.id === id))
-      .filter(t => t && t.skill && !state.equippedTreasures.includes(t.id))
-      .sort((a, b) => (rarRank[b.rarity] || 1) - (rarRank[a.rarity] || 1));
+      .filter(t => isTreasureEquippableObj(t) && !ids.includes(t.id) && (key === "綜合" || t.subject === key || t.subject === "通用"))
+      .sort((a, b) => ((b.subject === key ? 10 : 0) + (rarRank[b.rarity] || 1)) - ((a.subject === key ? 10 : 0) + (rarRank[a.rarity] || 1)));
     for (const c of candidates) {
-      if (state.equippedTreasures.length >= maxSlots) break;
-      state.equippedTreasures.push(c.id);
+      if (ids.length >= maxSlots) break;
+      ids.push(c.id);
     }
+    map[key] = ids;
   }
-  return state.equippedTreasures;
+  return ids;
+}
+
+function setEquippedIdsForSubject(subject, ids) {
+  const map = ensureEquippedBySubject();
+  const key = normalizeLoadoutSubject(subject);
+  const ownedSet = new Set(state.treasures || []);
+  const maxSlots = getUnlockedTreasureSlots();
+  const seen = new Set();
+  const clean = (Array.isArray(ids) ? ids : []).filter(id => {
+    if (!ownedSet.has(id) || seen.has(id)) return false;
+    const t = TREASURES.find(x => x.id === id);
+    if (!isTreasureEquippableObj(t)) return false;
+    seen.add(id);
+    return true;
+  }).slice(0, maxSlots);
+  map[key] = clean;
+  state.equippedTreasures = [...clean];
+  return clean;
+}
+
+function activateSubjectLoadout(subject) {
+  const key = normalizeLoadoutSubject(subject);
+  const ids = getEquippedIdsForSubject(key, false);
+  state.equippedTreasures = [...ids];
+  return ids;
+}
+
+function syncEquippedTreasures(autoFill = false, subject = "") {
+  if (subject) return getEquippedIdsForSubject(subject, autoFill);
+  return getEquippedIdsForSubject("綜合", autoFill);
+}
+
+function getPassiveTreasureSummary() {
+  const owned = (state.treasures || []).map(id => TREASURES.find(x => x.id === id)).filter(Boolean);
+  const passiveItems = owned.filter(t => !isTreasureEquippableObj(t));
+  let atk = 0, starPct = 0;
+  const dmgBySubj = { "國語": 0, "數學": 0, "自然": 0, "社會": 0, "英文": 0 };
+  passiveItems.forEach(t => {
+    atk += (t.atk || 0);
+    starPct += (t.starPct || 0);
+    if ((t.passiveDmgPct || 0) > 0 && dmgBySubj[t.subject] !== undefined) {
+      dmgBySubj[t.subject] += t.passiveDmgPct;
+    }
+  });
+  return {
+    count: passiveItems.length,
+    totalPassive: TREASURES.filter(t => !isTreasureEquippableObj(t)).length,
+    atk: Number(atk.toFixed(2)),
+    starPct: Number(starPct.toFixed(2)),
+    dmgBySubj
+  };
+}
+
+function autoEquipSubjectLoadout(subject, strategy = "atk") {
+  const key = normalizeLoadoutSubject(subject);
+  const maxSlots = getUnlockedTreasureSlots();
+  const isCinn = (state && state.hero === "cinnamon");
+  const ownedEq = (state.treasures || [])
+    .map(id => TREASURES.find(x => x.id === id))
+    .filter(t => isTreasureEquippableObj(t));
+  const pool = ownedEq.filter(t => key === "綜合" || t.subject === key || t.subject === "通用");
+  const basePassiveDmg = (key !== "綜合")
+    ? (state.treasures || []).map(id => TREASURES.find(x => x.id === id)).filter(t => t && (t.passiveDmgPct || 0) > 0 && t.subject === key).reduce((a, b) => a + b.passiveDmgPct, 0)
+    : 0;
+
+  const getItemDmg = (t) => {
+    if ((t.dmgPct || 0) > 0 && (key === "綜合" || t.subject === key || t.subject === "通用")) return t.dmgPct;
+    if (t.skill === "crit25" && (key === "綜合" || t.subject === key)) return t.rarity === "legendary" ? 25 : 14;
+    return 0;
+  };
+
+  const picked = [];
+  let curDmg = basePassiveDmg;
+  let curSameSubj = 0;
+  let curFifty = 0;
+  let curFirstWrong = 0;
+  let curHeal = 0;
+  let curFreeHint = 0;
+  let curEgg = 0;
+  let curLoot = 0;
+  let curBond = 0;
+
+  const scoreCandidate = (t) => {
+    const sk = String(t.skill || "");
+    const dmg = getItemDmg(t);
+    const effDmg = Math.max(0, Math.min(65, curDmg + dmg) - curDmg);
+    const isSame = (key !== "綜合" && t.subject === key);
+    const isGen = (t.subject === "通用");
+    const rarW = t.rarity === "mythic" ? 24 : (t.rarity === "legendary" ? 16 : 8);
+    const subjW = isSame ? 14 : (isGen ? 6 : 0);
+    const resBonus = (isSame && curSameSubj < 2) ? (strategy === "atk" ? 26 : 8) : 0;
+
+    if (sk === "firstWrong" && curFirstWrong >= 1) return -50;
+    if (sk === "eggBoost" && curEgg >= 50) return -40;
+    if (sk === "lootBag" && curLoot >= 30) return -40;
+    if (sk === "bondBoost" && curBond >= 4) return -40;
+    if (sk === "heal" && curHeal >= 3) return -40;
+    if (sk === "freeHint" && curFreeHint >= 2) return -40;
+    const fiftyAdd = sk === "fifty" ? ((t.rarity === "legendary" || t.rarity === "mythic") ? 3 : 2) : (sk === "both" ? 2 : 0);
+    const fiftyWaste = (fiftyAdd > 0 && curFifty >= 5) ? -45 : 0;
+    const cinnUltPenalty = (isCinn && sk === "ult4") ? -14 : 0;
+
+    if (strategy === "guard") {
+      let gW = 0;
+      if (sk === "firstWrong") gW = 70;
+      else if (sk === "both") gW = (curFifty < 5 ? 64 : 38) + (curHeal < 3 ? 16 : 0);
+      else if (sk === "heal") gW = 58;
+      else if (sk === "fifty") gW = curFifty < 5 ? (48 + Math.min(5 - curFifty, fiftyAdd) * 6) : -40;
+      else if (sk === "freeHint") gW = 46;
+      else gW = effDmg * 1.2;
+      return gW + subjW + rarW * 0.5 + resBonus + fiftyWaste;
+    }
+
+    if (strategy === "farm") {
+      let fW = 0;
+      if (sk === "eggBoost") fW = 68;
+      else if (sk === "lootBag") fW = 64;
+      else if (sk === "bondBoost") fW = 60;
+      else if (sk === "comboStar") fW = 58;
+      else if (sk === "perfectOrPurify") fW = 54;
+      else fW = (t.starPct || 0) * 15 + effDmg * 0.9;
+      return fW + subjW + rarW * 0.5 + resBonus + fiftyWaste;
+    }
+
+    const ultW = sk === "ultBoost" ? 28 : (sk === "ult4" ? (isCinn ? 8 : 22) : 0);
+    return effDmg * 2.6 + resBonus + ultW + subjW + rarW + (t.atk || 0) * 4 + fiftyWaste + cinnUltPenalty;
+  };
+
+  const remaining = [...pool];
+  while (picked.length < maxSlots && remaining.length > 0) {
+    remaining.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+    const best = remaining.shift();
+    if (!best) break;
+    picked.push(best.id);
+    curDmg = Math.min(65, curDmg + getItemDmg(best));
+    if (key !== "綜合" && best.subject === key) curSameSubj += 1;
+    if (best.skill === "fifty") curFifty += (best.rarity === "legendary" || best.rarity === "mythic") ? 3 : 2;
+    if (best.skill === "both") { curFifty += 2; curHeal += 1; }
+    if (best.skill === "firstWrong") curFirstWrong += 1;
+    if (best.skill === "heal") curHeal += 1;
+    if (best.skill === "freeHint") curFreeHint += 1;
+    if (best.skill === "eggBoost") curEgg += 25;
+    if (best.skill === "lootBag") curLoot += 15;
+    if (best.skill === "bondBoost") curBond += 2;
+  }
+
+  setEquippedIdsForSubject(key, picked);
+  saveState();
+  return picked;
+}
+
+function copyLoadoutToOtherSubjects(fromSubj) {
+  const srcKey = normalizeLoadoutSubject(fromSubj);
+  const srcIds = getEquippedIdsForSubject(srcKey, false);
+  const srcGeneralIds = srcIds.filter(id => {
+    const t = TREASURES.find(x => x.id === id);
+    return t && t.subject === "通用";
+  });
+  const maxSlots = getUnlockedTreasureSlots();
+  let updatedCount = 0;
+  TREASURE_LOADOUT_SUBJECTS.forEach(targetSubj => {
+    if (targetSubj === srcKey) return;
+    const curIds = getEquippedIdsForSubject(targetSubj, false);
+    const keepOwn = curIds.filter(id => {
+      const t = TREASURES.find(x => x.id === id);
+      return t && t.subject === targetSubj && !srcGeneralIds.includes(id);
+    });
+    const nextIds = [...srcGeneralIds, ...keepOwn].slice(0, maxSlots);
+    setEquippedIdsForSubject(targetSubj, nextIds);
+    updatedCount += 1;
+  });
+  activateSubjectLoadout(srcKey);
+  saveState();
+  return { copiedGeneralCount: srcGeneralIds.length, updatedCount };
+}
+
+function getPreBattleLoadoutHint(subject) {
+  const key = normalizeLoadoutSubject(subject);
+  if (key === "綜合") return "";
+  const ownedRelevant = (state.treasures || [])
+    .map(id => TREASURES.find(x => x.id === id))
+    .filter(t => isTreasureEquippableObj(t) && (t.subject === key || t.subject === "通用"));
+  if (!ownedRelevant.length) return "";
+  const curIds = getEquippedIdsForSubject(key, false);
+  const hasRelevant = curIds.some(id => {
+    const t = TREASURES.find(x => x.id === id);
+    return t && (t.subject === key || t.subject === "通用");
+  });
+  if (hasRelevant) return "";
+  return `目前未配${key}寶物，可點「智慧出戰」自動搭配`;
 }
 
 function autoRecommendTreasures(preferSubject = "") {
@@ -3771,7 +4019,7 @@ function getTreasureBonuses(subject = "") {
   const atkBonus = Math.floor(owned.reduce((acc, t) => acc + (t.atk || 0.20), 0));
   const starPct = Math.round(owned.reduce((acc, t) => acc + (t.starPct || 0.35), 0));
 
-  const eqIds = syncEquippedTreasures(state.equippedTreasures.length === 0);
+  const eqIds = getEquippedIdsForSubject(subject || "綜合", false);
   const equipped = eqIds.map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
 
   let passiveDmgPct = 0;
@@ -4127,6 +4375,7 @@ async function startStage(stageId) {
   const selectedQs = picked.map(prepareQuestion);
 
   applyAutoCaptainForContext(st.subject, "stage");
+  activateSubjectLoadout(st.subject);
   const maxHp = isFinalBoss ? 720 : (st.tier === "hero" ? 480 : (st.tier === "elite" ? 320 : 180));
   const tb = getTreasureBonuses(st.subject);
   const cb = getCollectionBonuses();
@@ -4185,6 +4434,7 @@ function startPurifyMode() {
     return;
   }
   applyAutoCaptainForContext("綜合", "purify");
+  activateSubjectLoadout("綜合");
   const qs = state.wrongBank.slice(0, 6).map(prepareQuestion);
   battle = {
     mode: "purify",

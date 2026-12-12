@@ -58,7 +58,8 @@ function openRadarAndBackupModal() {
   });
 
   // 1. 實戰戰力與各階怪物速殺試算
-  const tb = getTreasureBonuses("");
+  if (typeof activateSubjectLoadout === "function") activateSubjectLoadout("綜合");
+  const tb = getTreasureBonuses("綜合");
   const cb = getCollectionBonuses();
   const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
   const petR = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, starPct: 0 };
@@ -9902,7 +9903,8 @@ function openParentCenterModal(activeTab = "weekly", opts = null) {
       </div>
     `;
   } else {
-    const tb = getTreasureBonuses("");
+    if (typeof activateSubjectLoadout === "function") activateSubjectLoadout("綜合");
+  const tb = getTreasureBonuses("綜合");
     const cb = getCollectionBonuses();
     const tr = state.training || { ultLv: 0, atkLv: 0, shieldLv: 0 };
     const petR = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, starPct: 0 };
