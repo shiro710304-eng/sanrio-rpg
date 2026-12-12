@@ -910,7 +910,7 @@ async function openZhHelperModal(opts = {}) {
   try {
     db = await loadZhHelperBank();
   } catch (err) {
-    showModal(modalTitle, `<div class="p-5 text-center space-y-2"><div class="text-3xl">🌧️</div><div class="text-sm font-black text-rose-700">${escapeHtmlSafe(err.message || "暫時無法載入小字典")}</div></div>`, false, closeBack);
+    showModal(modalTitle, `<div class="p-5 text-center space-y-2"><img src="${ASSETS.iconModalRain}" alt="暫時無法載入" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" /><div class="text-sm font-black text-rose-700">${escapeHtmlSafe(err.message || "暫時無法載入小字典")}</div></div>`, false, closeBack);
     return;
   }
 
@@ -1205,14 +1205,14 @@ async function openZhHelperModal(opts = {}) {
     if (st.status === "filtered") {
       return `
         <div class="p-5 rounded-3xl bg-pink-50 border-2 border-pink-300 text-center space-y-2">
-          <div class="text-3xl">🛡️</div>
+          <img src="${ASSETS.iconModalShield}" alt="安全守護" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
           <div class="text-sm font-black text-pink-900 leading-relaxed">${escapeHtmlSafe(KID_SAFE_REFERRAL_MSG)}</div>
         </div>`;
     }
     if (st.status === "offline") {
       return `
         <div class="p-5 rounded-3xl bg-sky-50 border-2 border-sky-300 text-center space-y-2">
-          <div class="text-3xl">📡</div>
+          <img src="${ASSETS.iconModalSignal}" alt="離線訊號" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
           <div class="text-sm font-black text-sky-900 leading-relaxed">${escapeHtmlSafe(isWordContext ? ZH_OFFLINE_CHAR_MSG : ZH_OFFLINE_IDIOM_MSG)}</div>
         </div>`;
     }
@@ -4645,7 +4645,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
 
       const listHtml = isTwView ? (twFiltered.length === 0 ? `
         <div class="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-1.5">
-          <div class="text-3xl">🍢🔍</div>
+          <img src="${ASSETS.iconModalFoodSearch}" alt="美食搜尋" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
           <div class="text-sm font-black text-amber-900">這個分類還沒有美食喔！</div>
           <div class="text-xs font-bold text-stone-500">點點美食圖片就能蓋上「😋 我吃過」或「🤤 好想吃」印章！</div>
         </div>` : `
@@ -4668,7 +4668,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           }).join("")}
         </div>`) : (curShown.length === 0 ? `
         <div class="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center space-y-1.5">
-          <div class="text-3xl">🍮🔍</div>
+          <img src="${ASSETS.iconModalVocabSearch}" alt="單字搜尋" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
           <div class="text-sm font-black text-amber-900">沒有找到符合的單字喔！</div>
           <div class="text-xs font-bold text-stone-500">試試切換其他主題或清除搜尋關鍵字吧～</div>
         </div>` : `
@@ -4766,7 +4766,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
   } else if (isPocketTab) {
     if (!dj.pocket.length) {
       bodyHtml = `<div class="p-6 rounded-2xl bg-amber-50/80 border-2 border-amber-200 text-center space-y-2">
-        <div class="text-4xl">⭐📘</div>
+        <img src="${ASSETS.iconModalBook}" alt="生字小口袋" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
         <div class="text-sm font-black text-amber-900">生字小口袋目前是空的喔！</div>
         <div class="text-xs font-bold text-stone-600 leading-relaxed">在字卡右上角點一下「☆ 收進口袋」，覺得還不熟的單字就會收進來陪你複習！</div>
       </div>`;
@@ -6148,7 +6148,7 @@ function openTfLauncher() {
   const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
   showModal("⚡ 是非快打大作戰", `
     <div class="space-y-3.5 text-center">
-      <div class="text-4xl">⚡⭕❌</div>
+      <img src="${ASSETS.iconModalTfBlitz}" alt="是非快打大作戰" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
       <div class="text-sm font-black text-rose-800">選擇挑戰科目，60 秒內快速判斷答案對不對！</div>
       <p class="text-xs text-stone-600">已自動過濾雙重否定陷阱題！每 5 連對觸發 <b>🔥 熱力時間 +3 秒</b>，單場最高 +75 ⭐ / +120 經驗！</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
@@ -7296,7 +7296,7 @@ function startPhonicsFlashcards(theme = "all") {
       SFX.win();
       showModal("🎉 自然發音預習完成！", `
         <div class="text-center space-y-3 py-2">
-          <div class="text-5xl">🃏✨</div>
+          <img src="${ASSETS.iconModalPhonicsCards}" alt="自然發音預習完成" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <div class="text-base font-black text-violet-900">${bonusMsg}</div>
           <div class="space-y-2">
             <button id="fc-go-spell" class="sanrio-btn w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black text-sm shadow">🔤 馬上玩拼字（+5⭐/題）</button>
@@ -7372,7 +7372,7 @@ function startSpellingGame(mode, theme) {
         <div class="text-center space-y-3 py-1">
           ${state.cinnamonUnlocked
             ? `<div class="flex flex-col items-center gap-1"><img loading="lazy" decoding="async" src="${HEROES.cinnamon.img}" class="w-16 h-16 object-contain sprite-cutout" alt="大耳狗加油" />${cinnSpellBonus > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-800 text-[11px] font-black">☁️ 大耳狗隊長全對加碼 +${cinnSpellBonus} ⭐！</span>` : `<span class="text-[11px] font-black text-sky-700">☁️ 大耳狗：「英文唸得越來越棒囉！」</span>`}</div>`
-            : `<div class="text-5xl">🎧🌟</div>`
+            : `<img src="${ASSETS.iconModalHeadphones}" alt="英文挑戰通關" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />`
           }
           <div class="text-lg font-black text-violet-800">${perfect ? "零失誤完美通關！" : "完成 8 題英文訓練！"}</div>
           <div class="grid grid-cols-3 gap-2 text-xs font-black">
@@ -8536,7 +8536,7 @@ function openMemoryAlarmModal(subjFilter = null) {
 
   const listHtml = sorted.length === 0
     ? `<div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1.5">
-         <div class="text-3xl">🎉</div>
+         <img src="${ASSETS.badgePerfect}" alt="記憶小鬧鐘清空" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
          <div class="text-sm font-black text-emerald-900">${curSubj === "全科" ? "記憶小鬧鐘目前空空的，超厲害！" : `「${curSubj}」目前沒有待重溫的題目喔！`}</div>
          <div class="text-xs font-bold text-emerald-700">之後在闖關或星光自選挑戰遇到不熟的題目，都會自動收進來陪你慢慢練熟！</div>
        </div>`
@@ -14953,7 +14953,7 @@ function openSkyWeatherAnchorGame(onDone) {
       if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
       ov.innerHTML = `
         <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-sky-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-          <div class="text-5xl">🎙️🌦️</div>
+          <img src="${ASSETS.iconModalWeatherMic}" alt="小小氣象主播" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <div class="text-lg font-black text-sky-900">獲得「小小氣象主播」貼紙！</div>
           <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">太棒了！你成功幫小夥伴打包完 5 趟天氣裝備，還完成了超專業的氣象播報！</p>
           <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white font-black text-sm">🌌 回到星空圖鑑</button>

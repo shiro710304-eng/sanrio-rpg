@@ -258,7 +258,7 @@ function openDungeonHub(dgTab = "active", dgSubj = "全部", showAllGrades = fal
   const subjTabs = ["全部", "國語", "數學", "自然", "社會", "英文", "綜合"];
   const listHtml = list.length === 0
     ? `<div class="p-5 rounded-2xl bg-stone-50 border-2 border-dashed border-stone-200 text-center text-xs font-bold text-stone-500 space-y-1.5">
-         <div class="text-3xl">${dgTab === "archived" ? "📦" : "📸📝"}</div>
+         <img src="${dgTab === "archived" ? "./assets/images/icons/icon_cot_bag.webp" : ASSETS.iconModalBook}" alt="副本列表" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
          <div>${dgTab === "archived" ? "目前沒有已封存的副本喔！" : "這個分類還沒有專屬副本！點上方「📷 拍照建副本」或「☁️ 挑選雲端」吧！"}</div>
        </div>`
     : list.map(d => `
@@ -711,7 +711,7 @@ function applySpecialQuotaStars(rawStars) {
 function openHonorPreview(tierId) {
   const t = HONOR_PASS_TIERS.find(x => x.id === tierId);
   if (!t) return;
-  let visualHtml = `<div class="text-6xl py-4">🔍✨</div>`;
+  let visualHtml = `<div class="py-2 flex justify-center"><img src="${ASSETS.iconModalInspect}" alt="獎勵預覽" loading="lazy" decoding="async" class="w-20 h-20 object-contain drop-shadow-sm" /></div>`;
   if (t.type === "skin") {
     const showCinnPrev = !!(state && state.cinnamonUnlocked);
     visualHtml = `
@@ -1941,7 +1941,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (onlineRoom && !onlineRoom.finished && onlineRoom.code && onlineRoom.data) {
       showModal("⚠️ 確定要離開連線對戰嗎？", `
         <div class="text-center space-y-3 py-1">
-          <div class="text-4xl">🌐🚪</div>
+          <img src="${ASSETS.iconModalPortal}" alt="離開連線對戰" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <p class="text-sm font-black text-stone-800">目前正在連線房間 <b>#${escapeHtmlSafe(onlineRoom.code)}</b> 對戰中！</p>
           <p class="text-xs font-bold text-stone-500">直接離開會通知對手結束本局（若只是誤觸，請點「繼續對戰」）。</p>
           <div class="grid grid-cols-2 gap-2 pt-1">
@@ -2256,7 +2256,7 @@ function openVocabDojoHub(activeTab = "active") {
 
   const listHtml = showList.length === 0
     ? `<div class="text-center py-6 px-4 rounded-2xl bg-indigo-50/60 border-2 border-dashed border-indigo-200 space-y-3">
-         <div class="text-4xl">${activeTab === "archived" ? "📦" : "📷📘"}</div>
+         <img src="${activeTab === "archived" ? "./assets/images/icons/icon_cot_bag.webp" : ASSETS.iconModalBook}" alt="英文單字本" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
          <div class="text-sm font-black text-indigo-900">${activeTab === "archived" ? "目前沒有已封存的單字本" : "還沒有建立英文單字本喔！"}</div>
          <p class="text-xs font-bold text-stone-600">${activeTab === "archived" ? "練完的單字本封存後會收在這裡，需要時隨時還原！" : "拍下課本單字表，或直接一鍵載入本年級單字馬上開練！"}</p>
          ${activeTab === "active" ? `
@@ -3128,7 +3128,7 @@ function startVocabMemoryMatch(deckId) {
   if (list.length < 4) {
     showModal("🃏 翻牌記憶需要至少 4 個單字", `
       <div class="text-center space-y-3 py-2">
-        <div class="text-4xl">🃏📘</div>
+        <img src="${ASSETS.iconModalPhonicsCards}" alt="翻牌記憶" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
         <p class="text-sm font-bold text-stone-700">這本單字本目前只有 ${list.length} 個單字，追加到 4 個以上就能玩翻牌配對囉！</p>
         <button id="vm-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black text-sm">返回單字道場</button>
       </div>
@@ -4622,7 +4622,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
   if (!list.length) {
     showModal("🖼️ 收藏畫作畫廊", `
       <div class="space-y-3 text-center py-2">
-        <div class="text-4xl">🎨</div>
+        <img src="./assets/images/icons/icon_park_art.webp" alt="畫作畫廊" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
         <p class="text-sm font-bold text-stone-600">目前還沒有收藏插畫，去「🌟 星星樂園 → 插畫扭蛋」抽一張掛在小屋吧！</p>
         <button id="btn-gallery-go-gacha" class="sanrio-btn px-4 py-2 rounded-xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black">🎨 前往插畫扭蛋</button>
       </div>
@@ -5389,7 +5389,7 @@ function openTitleAndFrameStudio(tab = "title") {
   const isFirstNameFree = !!state.customTitleUnlocked && !curCustomText;
   const customPanel = !state.customTitleUnlocked ? `
     <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
-      <div class="text-3xl">✏️✨</div>
+      <img src="${ASSETS.iconModalPencil}" alt="自訂稱號" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
       <div class="text-sm font-black text-pink-900">解鎖專屬自訂稱號</div>
       <p class="text-xs font-bold text-stone-600 leading-relaxed">輸入 1～12 字專屬詞句＋自由挑選 16 款三麗鷗可愛圖示！解鎖贈送首次免費命名，之後每次改字酌收 ⭐ 100（切換圖示或切回拼裝稱號完全免費）。</p>
       <button id="btn-unlock-custom-title" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-900 text-xs sm:text-sm font-black shadow-2xs">✨ 立即解鎖（⭐ 1,000）</button>

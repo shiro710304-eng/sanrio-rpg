@@ -107,12 +107,15 @@ function showModal(title, html, showStarPill = false, opts = {}) {
       ? `<img src="${_esc(_finalIconImg)}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0 inline-block mr-1 -mt-0.5" />`
       : "";
     const _tAdapt = (typeof getAdaptiveFontClass === "function") ? getAdaptiveFontClass(title, "modalTitle") : "";
+    const _renderTitleText = (str, cls) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(str, cls) : _esc(str);
+    const _titleHtml = _renderTitleText(title, "w-4 h-4 sm:w-5 sm:h-5 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
     if (opts && opts.eyebrow) {
-      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="flex items-center font-black text-pink-700 leading-tight truncate mt-0.5 ${_tAdapt}">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
+      const _eyebrowHtml = _renderTitleText(opts.eyebrow, "w-3 h-3 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_eyebrowHtml}</span><span class="flex items-center font-black text-pink-700 leading-tight truncate mt-0.5 ${_tAdapt}">${_iconHtml}<span class="truncate">${_titleHtml}</span></span>`;
     } else if (_iconHtml) {
-      _mTitleEl.innerHTML = `<span class="inline-flex items-center truncate max-w-full ${_tAdapt}">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
+      _mTitleEl.innerHTML = `<span class="inline-flex items-center truncate max-w-full ${_tAdapt}">${_iconHtml}<span class="truncate">${_titleHtml}</span></span>`;
     } else {
-      _mTitleEl.innerHTML = `<span class="truncate block ${_tAdapt}">${_esc(title)}</span>`;
+      _mTitleEl.innerHTML = `<span class="truncate block ${_tAdapt}">${_titleHtml}</span>`;
     }
   }
   const sp = document.getElementById("modal-star-pill");
@@ -1339,7 +1342,7 @@ function openStarHubModal() {
         return `
           <div class="p-3 rounded-2xl border-2 border-dashed border-pink-200 bg-stone-50 text-center space-y-1.5 opacity-80">
             <div class="aspect-[4/3] rounded-xl bg-gradient-to-br from-pink-100/70 to-purple-100/70 flex flex-col items-center justify-center text-stone-400">
-              <span class="text-3xl">🔒</span>
+              <img src="${ASSETS.iconModalLock}" alt="未解鎖" loading="lazy" decoding="async" class="w-11 h-11 mx-auto object-contain drop-shadow-sm" />
               <span class="text-[11px] font-black mt-1">${aRar.label} 神秘插畫卡</span>
             </div>
             <div class="text-xs font-black text-stone-400">？？？</div>
@@ -1365,7 +1368,7 @@ function openStarHubModal() {
       <div class="space-y-3">
         ${unownedArts.length === 0 ? `
         <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-violet-50 border-2 border-amber-300 text-center space-y-2.5 shadow-sm">
-          <div class="text-3xl">👑🖼️✨</div>
+          <img src="${ASSETS.badgePerfect}" alt="全套鑑賞" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
           <div class="text-base font-black text-amber-900">三麗鷗夢幻畫廊｜全套鑑賞模式</div>
           <p class="text-xs font-bold text-pink-700 leading-snug">🎉 太厲害了！${ownedArts.length} / ${ART_CARDS.length} 張珍藏繪本插畫全收集完畢，已自動收起抽獎不浪費星星！</p>
           <div class="grid grid-cols-2 gap-2 pt-1">

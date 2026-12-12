@@ -550,7 +550,33 @@ const WATERCOLOR_ICON_MAP = {
   "🔗": "./assets/images/icons/icon_ui_compass.webp",
   "🧂": "./assets/images/icons/icon_mono_sparkle.webp",
   "🌤️": "./assets/images/icons/icon_cot_sun.webp",
-  "🆕": "./assets/images/icons/icon_mono_sparkle.webp"
+  "🆕": "./assets/images/icons/icon_mono_sparkle.webp",
+  "⚠️": "./assets/images/icon_modal_alert.webp",
+  "⚠": "./assets/images/icon_modal_alert.webp",
+  "⏸️": "./assets/images/icons/icon_mode_clock.webp",
+  "⏸": "./assets/images/icons/icon_mode_clock.webp",
+  "👩‍🏫": "./assets/images/icons/icon_mode_school.webp",
+  "👩": "./assets/images/icons/icon_mode_school.webp",
+  "🧱": "./assets/images/icons/icon_mode_territory.webp",
+  "🧺": "./assets/images/icons/icon_cot_bag.webp",
+  "💔": "./assets/images/icons/icon_ui_heart.webp",
+  "🎰": "./assets/images/icons/icon_park_gacha.webp",
+  "💪": "./assets/images/icons/icon_park_training.webp",
+  "👂": "./assets/images/icons/icon_mode_listening.webp",
+  "🗑️": "./assets/images/icons/icon_ui_close.webp",
+  "🗑": "./assets/images/icons/icon_ui_close.webp",
+  "📸": "./assets/images/icons/icon_mode_camera.webp",
+  "👁️": "./assets/images/icons/icon_ui_peek_hide.webp",
+  "👁": "./assets/images/icons/icon_ui_peek_hide.webp",
+  "👀": "./assets/images/icons/icon_ui_peek_hide.webp",
+  "➕": "./assets/images/icons/icon_mono_sparkle.webp",
+  "🧩": "./assets/images/icons/icon_mode_memory.webp",
+  "🎬": "./assets/images/icons/icon_ui_stage.webp",
+  "🖼️": "./assets/images/icons/icon_park_art.webp",
+  "🖼": "./assets/images/icons/icon_park_art.webp",
+  "✏": "./assets/images/icon_modal_pencil.webp",
+  "📡": "./assets/images/icon_modal_signal.webp",
+  "🎙": "./assets/images/icon_modal_weather_mic.webp"
 };
 
 function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain align-text-bottom shrink-0") {
@@ -596,9 +622,18 @@ function renderWatercolorHtmlSafe(htmlStr, iconCls = "w-[18px] h-[18px] inline-b
 function resolveModalTitleIcon(titleStr) {
   const raw = String(titleStr || "").trim();
   const m = raw.match(/^(pet_dog|pet_mint|pet_pink|\S+)\s+(.*)$/);
-  if (m && WATERCOLOR_ICON_MAP[m[1]]) {
-    // Avoid overriding 💗 unless explicitly used for pink hamster; still fine for sister modal!
-    return { iconImg: WATERCOLOR_ICON_MAP[m[1]], cleanTitle: m[2] };
+  if (m) {
+    const tok = m[1];
+    const hit = WATERCOLOR_ICON_MAP[tok] || WATERCOLOR_ICON_MAP[tok.replace(/\uFE0F/g, "")];
+    if (hit) return { iconImg: hit, cleanTitle: m[2] };
+  }
+  const re = getWatercolorEmojiRegex();
+  re.lastIndex = 0;
+  const fm = re.exec(raw);
+  if (fm && fm.index === 0) {
+    const tok = fm[1];
+    const hit = WATERCOLOR_ICON_MAP[tok];
+    if (hit) return { iconImg: hit, cleanTitle: raw.slice(tok.length).trim() };
   }
   return null;
 }
