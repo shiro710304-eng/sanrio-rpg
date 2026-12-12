@@ -813,9 +813,17 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
         </div>`;
     }).join("");
 
-    const metMonsterCount = STAGES.filter(st => (state.defeatedMonsters || []).includes(st.id)).length;
+    const isMonsterMet = (st) => {
+      const dm = state && state.defeatedMonsters;
+      if (Array.isArray(dm)) return dm.includes(st.id) || dm.includes(st.monsterName);
+      if (dm && typeof dm === "object") {
+        if ((dm[st.monsterName] || 0) > 0 || (dm[st.id] || 0) > 0) return true;
+      }
+      return Array.isArray(state && state.clearedStages) && state.clearedStages.includes(st.id);
+    };
+    const metMonsterCount = STAGES.filter(isMonsterMet).length;
     const monsterHtml = dexMonsterOpen ? STAGES.map(st => {
-      const met = (state.defeatedMonsters || []).includes(st.id);
+      const met = isMonsterMet(st);
       const isBoss = Number(st.stageNum) === 9 || st.isFinalBoss;
       return `
         <div class="p-2.5 rounded-2xl border-2 flex items-center gap-2.5 ${met ? (isBoss ? "bg-rose-50 border-rose-300" : "bg-sky-50/70 border-sky-200") : "bg-stone-100 border-stone-200 opacity-60"}">
@@ -6925,8 +6933,6 @@ function checkAndSendMythicClueLetters() {
     }
   };
   let sent = 0;
-  const cap = (typeof getActiveCaptainVisual === "function") ? getActiveCaptainVisual() : { id: "purin", name: "布丁狗" };
-  const senderStr = cap.id === "cinnamon" ? "☁️ {{CIN_ZH}}" : (cap.id === "pochacco" ? "🐾 帕恰狗" : "🍮 布丁狗");
   MYTHIC_UNLOCK_SPECS.forEach(spec => {
     if (state.mythicClueSentIds.includes(spec.id)) return;
     const mp = getMythicUnlockProgress(spec.id);
@@ -6935,7 +6941,7 @@ function checkAndSendMythicClueLetters() {
       const ok = pushMailboxItem({
         id: `mythic_clue_${spec.id}`,
         category: "mythic_clue",
-        sender: senderStr,
+        sender: getMythicSenderBySubject(spec.subject),
         title: copy.title,
         body: copy.body,
         mythicSubject: spec.subject,
@@ -6954,19 +6960,29 @@ function checkAndSendMythicClueLetters() {
   return sent;
 }
 
+// v6.32.1: 依三位隊長技對應學科決定神話信寄件小夥伴（國語／社會→布丁狗、數學／自然→帕恰狗、英文→大耳狗且防劇透退回）
+function getMythicSenderBySubject(subject) {
+  const s = String(subject || "");
+  if (s === "國語" || s === "社會") return "🍮 布丁狗";
+  if (s === "數學" || s === "自然") return "🐾 帕恰狗";
+  if (s === "英文") {
+    if (state && state.cinnamonUnlocked) return "☁️ {{CIN_ZH}}";
+    return (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
+  }
+  return "🍮 布丁狗";
+}
+
 // v6.32.0: 神話寶物甦醒「👑 紀念慶典信」（終身每件 1 封，0⭐/0EXP 零通膨，可⭐永久收藏＋🔊朗讀）
 function sendMythicUnlockCelebrationLetters(unlockedItems) {
   if (!state || !Array.isArray(unlockedItems) || unlockedItems.length === 0) return 0;
   ensureMailbox();
-  const cap = (typeof getActiveCaptainVisual === "function") ? getActiveCaptainVisual() : { id: "purin", name: "布丁狗" };
-  const senderStr = cap.id === "cinnamon" ? "☁️ {{CIN_ZH}}" : (cap.id === "pochacco" ? "🐾 帕恰狗" : "🍮 布丁狗");
   let sent = 0;
   unlockedItems.forEach(item => {
     if (!item || !item.id) return;
     const ok = pushMailboxItem({
       id: `mythic_unlock_${item.id}`,
       category: "mythic_clue",
-      sender: senderStr,
+      sender: getMythicSenderBySubject(item.subject),
       title: `👑 神話甦醒！獲得「${item.shortName || item.name}」`,
       body: `太棒啦！你一步一步完成了【${item.subject}】的三大神話試煉，成功喚醒傳說中的「${item.friendlyName || item.name}」！這封星光紀念信可以按右上角星星永久收藏起來喔～快去百寶箱裝備上陣吧！`,
       mythicSubject: item.subject,
@@ -7578,6 +7594,20 @@ function openMailboxModal(opts = {}) {
     if (s.includes("大耳狗") || s.includes("{{CIN_ZH}}")) return "☁️" + s.replace(/☁️/g, "").trim();
     return s;
   };
+  // v6.32.1: 既有神話信件依對應學科隊長技自動同步寄件小夥伴頭像
+  if (Array.isArray(state && state.mailbox) && typeof getMythicSenderBySubject === "function") {
+    let _syncedMythicSender = false;
+    state.mailbox.forEach(m => {
+      if (m && m.category === "mythic_clue" && m.mythicSubject) {
+        const expected = getMailboxSender(getMythicSenderBySubject(m.mythicSubject));
+        if (m.sender !== expected) {
+          m.sender = expected;
+          _syncedMythicSender = true;
+        }
+      }
+    });
+    if (_syncedMythicSender) saveState();
+  }
   const fmtSenderAvatarHtml = (rawSender) => {
     const s = String(rawSender || "").trim();
     const avCls = "w-5 h-5 rounded-full object-cover inline-block align-text-bottom mr-1 border border-amber-200/90 shrink-0";
