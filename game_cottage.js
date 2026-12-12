@@ -1329,26 +1329,23 @@ function openStarHubModal() {
   } else if (starHubTab === "art") {
     const ownedArts = state.ownedArts || [];
     const unownedArts = ART_CARDS.filter(a => !ownedArts.includes(a.id));
+    const gachaIds = new Set(ART_CARDS.map(a => a.id));
+    const allOwnedWallArts = (typeof getAllOwnedWallArts === "function")
+      ? getAllOwnedWallArts()
+      : ART_CARDS.filter(a => ownedArts.includes(a.id));
+    const specialOwnedArts = allOwnedWallArts.filter(a => !gachaIds.has(a.id));
+    const curWallObj = (typeof resolveWallArtObj === "function") ? resolveWallArtObj(state.wallArt) : null;
+    const curWallId = curWallObj ? curWallObj.id : (state.wallArt || "");
     const rarityStyle = {
       R: "bg-sky-100 text-sky-700 border-sky-300",
       SR: "bg-purple-100 text-purple-700 border-purple-300",
       SSR: "bg-gradient-to-r from-amber-200 to-pink-200 text-rose-700 border-amber-400"
     };
-    const albumCards = ART_CARDS.map(a => {
-      const has = ownedArts.includes(a.id);
-      const isWall = state.wallArt === a.id;
-      const aRar = (typeof getPetRarityMeta === "function") ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" }) : { label: a.rarity, badgeCls: rarityStyle[a.rarity] || "" };
-      if (!has) {
-        return `
-          <div class="p-3 rounded-2xl border-2 border-dashed border-pink-200 bg-stone-50 text-center space-y-1.5 opacity-80">
-            <div class="aspect-[4/3] rounded-xl bg-gradient-to-br from-pink-100/70 to-purple-100/70 flex flex-col items-center justify-center text-stone-400">
-              <img src="${ASSETS.iconModalLock}" alt="未解鎖" loading="lazy" decoding="async" class="w-11 h-11 mx-auto object-contain drop-shadow-sm" />
-              <span class="text-[11px] font-black mt-1">${aRar.label} 神秘插畫卡</span>
-            </div>
-            <div class="text-xs font-black text-stone-400">？？？</div>
-          </div>
-        `;
-      }
+    const renderOwnedArtCard = (a) => {
+      const isWall = curWallId === a.id;
+      const aRar = (typeof getPetRarityMeta === "function")
+        ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" })
+        : { label: a.rarity, badgeCls: rarityStyle[a.rarity] || "" };
       return `
         <div class="p-2.5 rounded-2xl border-2 ${isWall ? "border-[#E59BB5] bg-[#FFF5F9]" : "border-pink-200 bg-white"} space-y-1.5">
           <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-pink-100 cursor-pointer art-zoom-btn" data-art-id="${a.id}">
@@ -1362,31 +1359,37 @@ function openStarHubModal() {
           </div>
         </div>
       `;
+    };
+    const albumCards = ART_CARDS.map(a => {
+      const has = ownedArts.includes(a.id);
+      if (!has) {
+        const aRar = (typeof getPetRarityMeta === "function")
+          ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" })
+          : { label: a.rarity, badgeCls: rarityStyle[a.rarity] || "" };
+        return `
+          <div class="p-3 rounded-2xl border-2 border-dashed border-pink-200 bg-stone-50 text-center space-y-1.5 opacity-80">
+            <div class="aspect-[4/3] rounded-xl bg-gradient-to-br from-pink-100/70 to-purple-100/70 flex flex-col items-center justify-center text-stone-400">
+              <img src="${ASSETS.iconModalLock}" alt="未解鎖" loading="lazy" decoding="async" class="w-11 h-11 mx-auto object-contain drop-shadow-sm" />
+              <span class="text-[11px] font-black mt-1">${aRar.label} 神秘插畫卡</span>
+            </div>
+            <div class="text-xs font-black text-stone-400">？？？</div>
+          </div>
+        `;
+      }
+      return renderOwnedArtCard(a);
     }).join("");
-
-    contentHtml = `
-      <div class="space-y-3">
-        ${unownedArts.length === 0 ? `
-        <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-violet-50 border-2 border-amber-300 text-center space-y-2.5 shadow-sm">
-          <img src="${ASSETS.badgePerfect}" alt="全套鑑賞" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
-          <div class="text-base font-black text-amber-900">三麗鷗夢幻畫廊｜全套鑑賞模式</div>
-          <p class="text-xs font-bold text-pink-700 leading-snug">🎉 太厲害了！${ownedArts.length} / ${ART_CARDS.length} 張珍藏繪本插畫全收集完畢，已自動收起抽獎不浪費星星！</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-art-slideshow" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border-2 border-[#CBA0DE] text-[#5B2D7A] font-black text-xs shadow-2xs">🎬 幻燈片聽故事</button>
-            <button id="btn-art-random-hang" class="sanrio-btn p-2.5 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs">🎲 隨機換小屋掛畫</button>
-          </div>
-        </div>` : `
-        <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
-          <img src="./assets/images/art_gacha_machine.webp" alt="夢幻插畫扭蛋機" class="w-36 h-36 sm:w-44 sm:h-44 mx-auto object-contain" style="filter:drop-shadow(0 3px 6px rgba(95,60,85,0.14));" />
-          <div class="text-base font-black text-pink-900">夢幻插畫扭蛋機（已收集 ${ownedArts.length} / ${ART_CARDS.length} 張）</div>
-          <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 星光友誼。</p>
-          ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#F9D3E2] hover:from-[#F9D2E1] hover:to-[#F6C3D7] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-xs shadow-2xs">🎲 隨機 500⭐</button>
-            <button id="btn-art-gacha-2500" class="sanrio-btn p-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] hover:from-[#FBE2B0] hover:to-[#FAD2C7] border-2 border-[#E4AE72] text-[#7A4212] shadow-2xs">🌟 必中新 2,500⭐</button>
-          </div>
-        </div>` }
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    const specialCardsHtml = specialOwnedArts.length > 0 ? `
+      <div class="pt-1 space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <div class="text-xs font-black text-amber-900">👑 榮譽＆紀念珍藏（${specialOwnedArts.length} 張）</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">${specialOwnedArts.map(renderOwnedArtCard).join("")}</div>
+      </div>
+    ` : "";
+    const allArtMsClaimed = [4, 8].every(n => (state.artMilestonesClaimed || []).includes(n));
+    const milestoneHtml = allArtMsClaimed
+      ? `<div class="px-3 py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-[11px] font-black text-emerald-800 text-center">✅ 相簿里程碑大獎已全領（4張 +500⭐・8張 +1,500⭐）</div>`
+      : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${[
             { n: 4, reward: 500, icon: "🎁", title: "收集 4 張插畫大獎" },
             { n: 8, reward: 1500, icon: "👑", title: "集滿 8 張全套相簿大獎" }
@@ -1402,8 +1405,44 @@ function openStarHubModal() {
               </div>
             `;
           }).join("")}
+        </div>`;
+
+    contentHtml = `
+      <div class="space-y-3">
+        ${unownedArts.length === 0 ? `
+        <div class="p-3 rounded-2xl bg-gradient-to-r from-[#FFF7E6] via-[#FFF1F6] to-[#F5EEFF] border-2 border-[#ECC98B] space-y-2 shadow-2xs">
+          <div class="flex items-center justify-center gap-1.5 text-sm font-black text-[#6E3B09]">
+            <img src="${ASSETS.badgePerfect}" alt="全套鑑賞" loading="lazy" decoding="async" class="w-6 h-6 object-contain shrink-0" />
+            <span>三麗鷗夢幻畫廊（共 ${allOwnedWallArts.length} 張珍藏）</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-art-slideshow" class="sanrio-btn p-2 rounded-2xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border-2 border-[#CBA0DE] text-[#5B2D7A] font-black text-xs shadow-2xs">🎬 幻燈片聽故事</button>
+            <button id="btn-art-random-hang" class="sanrio-btn p-2 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs">🎲 隨機換小屋掛畫</button>
+          </div>
+        </div>` : `
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
+          <img src="./assets/images/art_gacha_machine.webp" alt="夢幻插畫扭蛋機" class="w-36 h-36 sm:w-44 sm:h-44 mx-auto object-contain" style="filter:drop-shadow(0 3px 6px rgba(95,60,85,0.14));" />
+          <div class="text-base font-black text-pink-900">夢幻插畫扭蛋機（已收集 ${ownedArts.length} / ${ART_CARDS.length} 張）</div>
+          <p class="text-xs text-stone-600 leading-snug">抽專屬繪本插畫掛在小屋牆上！重複自動返還 +150⭐ 與 +5 星光友誼。</p>
+          ${lastArtGachaMsg ? `<div class="p-2.5 rounded-xl bg-white border-2 border-pink-300 text-xs sm:text-sm font-black text-pink-800">${lastArtGachaMsg}</div>` : ""}
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-art-gacha-500" class="sanrio-btn p-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#F9D3E2] hover:from-[#F9D2E1] hover:to-[#F6C3D7] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-xs shadow-2xs">🎲 隨機 500⭐</button>
+            <button id="btn-art-gacha-2500" class="sanrio-btn p-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] hover:from-[#FBE2B0] hover:to-[#FAD2C7] border-2 border-[#E4AE72] text-[#7A4212] shadow-2xs">🌟 必中新 2,500⭐</button>
+          </div>
+          ${allOwnedWallArts.length >= 2 ? `
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button id="btn-art-slideshow" class="sanrio-btn py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border border-[#CBA0DE] text-[#5B2D7A] font-black text-[11px]">🎬 幻燈片聽故事</button>
+            <button id="btn-art-random-hang" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E3BE74] text-[#734A0E] font-black text-[11px]">🎲 隨機換小屋掛畫</button>
+          </div>` : ""}
+        </div>` }
+        ${milestoneHtml}
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <div class="text-xs font-black text-pink-900">📚 繪本扭蛋收藏（${ownedArts.length} / ${ART_CARDS.length}）</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">${albumCards}</div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">${albumCards}</div>
+        ${specialCardsHtml}
       </div>
     `;
   } else if (starHubTab === "voucher") {
@@ -1631,12 +1670,19 @@ function openStarHubModal() {
   if (artSlideBtn) artSlideBtn.addEventListener("click", () => { SFX.click(); openArtSlideshowModal(0); });
   const artRandHangBtn = document.getElementById("btn-art-random-hang");
   if (artRandHangBtn) artRandHangBtn.addEventListener("click", () => {
-    SFX.win();
-    const pool = ART_CARDS.filter(a => a.id !== (state.wallArt || ""));
-    const pick = (pool.length ? pool : ART_CARDS)[Math.floor(Math.random() * (pool.length || ART_CARDS.length))];
-    if (typeof setActiveRoomWallArt === "function") setActiveRoomWallArt(pick.id);
-    else { state.wallArt = pick.id; saveState(); }
-    openStarHubModal();
+    if (typeof openRandomWallArtModal === "function") {
+      openRandomWallArtModal();
+    } else {
+      SFX.win();
+      const all = (typeof getAllOwnedWallArts === "function") ? getAllOwnedWallArts() : ART_CARDS;
+      const pool = all.filter(a => a.id !== (state.wallArt || ""));
+      const pick = (pool.length ? pool : all)[Math.floor(Math.random() * (pool.length || all.length))];
+      if (pick) {
+        if (typeof setActiveRoomWallArt === "function") setActiveRoomWallArt(pick.id);
+        else { state.wallArt = pick.id; saveState(); }
+      }
+      openStarHubModal();
+    }
   });
   const a500 = document.getElementById("btn-art-gacha-500");
   if (a500) a500.addEventListener("click", () => doArtGacha(500, false));

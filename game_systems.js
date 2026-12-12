@@ -4562,56 +4562,236 @@ function setActiveRoomWallArtPos(patch) {
   saveState();
 }
 
-    let _artSlideTimer = null;
+function openRandomWallArtModal() {
+  const list = getAllOwnedWallArts();
+  if (!list.length) return;
+  const curObj = resolveWallArtObj(state.wallArt);
+  const curId = curObj ? curObj.id : (state.wallArt || "");
+  const pool = list.filter(a => a.id !== curId);
+  const pick = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length ? pool.length : list.length))];
+  if (!pick) return;
+  SFX.win();
+  setActiveRoomWallArt(pick.id);
+  const aRar = (typeof getPetRarityMeta === "function")
+    ? getPetRarityMeta(pick.rarity, { isMemorial: pick.rarity === "紀念" })
+    : { label: pick.rarity, badgeCls: "bg-amber-100 text-amber-900 border border-amber-300" };
+  const buddyNotes = [
+    "布丁狗已經把這張新畫掛在小屋牆上囉！",
+    "帕恰狗說這張掛在小屋裡超有氣氛的！",
+    "小屋牆面煥然一新，快回小屋看看吧！"
+  ];
+  const note = buddyNotes[Math.floor(Math.random() * buddyNotes.length)];
+  showModal("🖼️ 小屋新掛畫換好囉！", `
+    <div class="space-y-3 text-center">
+      <div class="relative rounded-2xl overflow-hidden border-4 border-[#F0CFA0] bg-[#FFFDF9] shadow-md">
+        <img src="${pick.img}" class="w-full aspect-[4/3] object-cover" alt="${pick.title}" />
+        <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black shadow-2xs ${aRar.badgeCls}">${aRar.label}</span>
+      </div>
+      <div class="space-y-1">
+        <div class="text-base font-black text-[#7D2B4C]">${pick.title}</div>
+        <p class="text-xs font-bold text-[#6E5648] leading-relaxed px-2">${note}</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-rand-art-again" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs">🎲 再換一張</button>
+        <button id="btn-rand-art-cottage" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E1] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-xs shadow-2xs">🏠 去小屋欣賞</button>
+      </div>
+    </div>
+  `, false, {
+    closeLabel: "🎨 回畫廊",
+    onClose: () => {
+      if (typeof starHubTab !== "undefined") starHubTab = "art";
+      openStarHubModal();
+    }
+  });
+  const againBtn = document.getElementById("btn-rand-art-again");
+  if (againBtn) againBtn.addEventListener("click", () => { openRandomWallArtModal(); });
+  const goBtn = document.getElementById("btn-rand-art-cottage");
+  if (goBtn) goBtn.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+}
+
+let _artSlideTimer = null;
 function openArtSlideshowModal(startIdx = 0) {
-  if (_artSlideTimer) { clearInterval(_artSlideTimer); _artSlideTimer = null; }
-  const list = ART_CARDS.filter(a => (state.ownedArts || []).includes(a.id));
+  if (_artSlideTimer) { clearTimeout(_artSlideTimer); _artSlideTimer = null; }
+  if (typeof stopAllSpeechAndAudio === "function") stopAllSpeechAndAudio();
+  const list = getAllOwnedWallArts();
   if (list.length === 0) return;
   let idx = Math.max(0, startIdx % list.length);
   let autoPlay = true;
+  let storyMode = false;
+  let slideRunId = 0;
 
-  const renderSlide = () => {
+  const clearSlideTimer = () => {
+    if (_artSlideTimer) { clearTimeout(_artSlideTimer); _artSlideTimer = null; }
+  };
+
+  const isModalClosed = () => {
+    const ov = document.getElementById("modal-overlay");
+    return !ov || ov.classList.contains("hidden");
+  };
+
+  const scheduleSilentNext = (runToken) => {
+    clearSlideTimer();
+    if (!autoPlay || storyMode || list.length <= 1) return;
+    _artSlideTimer = setTimeout(() => {
+      _artSlideTimer = null;
+      if (runToken !== slideRunId || !autoPlay || storyMode || isModalClosed()) return;
+      idx = (idx + 1) % list.length;
+      renderSlide();
+    }, 5000);
+  };
+
+  const speakCurrentStory = (runToken) => {
+    clearSlideTimer();
     const a = list[idx];
+    const rawText = `${a.title}。${a.story || ""}`;
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      storyMode = false;
+      renderSlide();
+      return;
+    }
+    let clean = String(rawText)
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+      .replace(/[【】〈〉《》「」『』]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (window.SANRIO_TTS_FIX && typeof window.SANRIO_TTS_FIX.sanitizeForTTS === "function") {
+      clean = window.SANRIO_TTS_FIX.sanitizeForTTS(clean, "");
+    }
+    if (!clean) {
+      storyMode = false;
+      renderSlide();
+      return;
+    }
+    try {
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = "zh-TW";
+      u.rate = 0.93;
+      u.volume = 1.0;
+      const isAndroid = /Android/i.test(navigator.userAgent || "");
+      if (!isAndroid && typeof pickBestTtsVoice === "function") {
+        const v = pickBestTtsVoice("zh-TW", false);
+        if (v) u.voice = v;
+      }
+      const onFinish = () => {
+        if (typeof activeUtterance !== "undefined") activeUtterance = null;
+        if (runToken !== slideRunId || !storyMode || isModalClosed()) return;
+        if (autoPlay && list.length > 1) {
+          _artSlideTimer = setTimeout(() => {
+            _artSlideTimer = null;
+            if (runToken !== slideRunId || !storyMode || !autoPlay || isModalClosed()) return;
+            idx = (idx + 1) % list.length;
+            renderSlide(true);
+          }, 1200);
+        } else {
+          storyMode = false;
+          renderSlide(false);
+        }
+      };
+      if (typeof _dispatchSafeTts === "function") {
+        _dispatchSafeTts(u);
+      } else {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      }
+      // Bind after _dispatchSafeTts so our onend/onerror callbacks aren't overwritten
+      u.onend = onFinish;
+      u.onerror = () => {
+        if (typeof activeUtterance !== "undefined") activeUtterance = null;
+        if (runToken !== slideRunId) return;
+        storyMode = false;
+        if (!isModalClosed()) renderSlide(false);
+      };
+      state.ttsUses = (state.ttsUses || 0) + 1;
+      if (typeof markDailyAction === "function") markDailyAction("tts", 1);
+      saveState();
+    } catch (e) {
+      storyMode = false;
+      if (!isModalClosed()) renderSlide(false);
+    }
+  };
+
+  const renderSlide = (autoSpeakNow = false) => {
+    slideRunId += 1;
+    const myRun = slideRunId;
+    clearSlideTimer();
+    const a = list[idx];
+    const aRar = (typeof getPetRarityMeta === "function")
+      ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" })
+      : { label: a.rarity, badgeCls: "bg-amber-100 text-amber-900 border border-amber-300" };
     showModal(`🎬 繪本畫廊鑑賞（${idx + 1} / ${list.length}）`, `
       <div class="space-y-3 text-center">
         <div class="relative rounded-2xl overflow-hidden border-4 border-amber-200 bg-white shadow-md">
           <img src="${a.img}" class="w-full aspect-[4/3] object-cover" alt="${a.title}" />
-          <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black shadow-2xs ${(typeof getPetRarityMeta === "function" ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" }).badgeCls : "bg-amber-100 text-amber-900 border border-amber-300")}">${(typeof getPetRarityMeta === "function" ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" }).label : a.rarity)}</span>
+          <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black shadow-2xs ${aRar.badgeCls}">${aRar.label}</span>
+          ${storyMode ? `<span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-[#FFF8E8]/95 border border-[#E5B869] text-[#7A4212] shadow-2xs">🔊 故事朗讀中…</span>` : ""}
         </div>
         <div class="text-base font-black text-pink-800">${a.title}</div>
         <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed px-2">${a.story || ""}</p>
         <div class="flex items-center justify-center gap-2 flex-wrap">
           <button id="btn-sl-prev" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black">⬅️ 上一張</button>
-          <button id="btn-sl-speak" class="sanrio-btn px-3 py-1.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black">🔊 聽故事</button>
-          <button id="btn-sl-auto" class="sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600"} text-xs font-black">${autoPlay ? "⏸️ 輪播中" : "▶️ 自動輪播"}</button>
+          <button id="btn-sl-speak" class="sanrio-btn px-3 py-1.5 rounded-xl ${storyMode ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-[#E8F4FA] border border-[#B5D6E8] text-[#1A5276]"} text-xs font-black">${storyMode ? "⏹️ 停止朗讀" : "🔊 聽故事"}</button>
+          <button id="btn-sl-auto" class="sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600 border border-stone-200"} text-xs font-black">${autoPlay ? (storyMode ? "⏸️ 唸完自動換頁" : "⏸️ 輪播中") : "▶️ 自動輪播"}</button>
           <button id="btn-sl-next" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black">下一張 ➡️</button>
         </div>
       </div>
-    `, false, { closeLabel: "🎨 回畫廊", onClose: () => { if (_artSlideTimer) { clearInterval(_artSlideTimer); _artSlideTimer = null; } openStarHubModal(); } });
+    `, false, {
+      closeLabel: "🎨 回畫廊",
+      onClose: () => {
+        slideRunId += 1;
+        storyMode = false;
+        clearSlideTimer();
+        if (typeof stopAllSpeechAndAudio === "function") stopAllSpeechAndAudio();
+        if (typeof starHubTab !== "undefined") starHubTab = "art";
+        openStarHubModal();
+      }
+    });
 
-    document.getElementById("btn-sl-prev").addEventListener("click", () => { SFX.click(); idx = (idx - 1 + list.length) % list.length; renderSlide(); });
-    document.getElementById("btn-sl-next").addEventListener("click", () => { SFX.click(); idx = (idx + 1) % list.length; renderSlide(); });
-    document.getElementById("btn-sl-speak").addEventListener("click", () => { speakText(`${a.title}。${a.story || ""}`); });
+    document.getElementById("btn-sl-prev").addEventListener("click", () => {
+      SFX.click();
+      if (typeof stopAllSpeechAndAudio === "function") stopAllSpeechAndAudio();
+      idx = (idx - 1 + list.length) % list.length;
+      renderSlide(storyMode);
+    });
+    document.getElementById("btn-sl-next").addEventListener("click", () => {
+      SFX.click();
+      if (typeof stopAllSpeechAndAudio === "function") stopAllSpeechAndAudio();
+      idx = (idx + 1) % list.length;
+      renderSlide(storyMode);
+    });
+    document.getElementById("btn-sl-speak").addEventListener("click", () => {
+      if (storyMode) {
+        SFX.click();
+        storyMode = false;
+        if (typeof stopAllSpeechAndAudio === "function") stopAllSpeechAndAudio();
+        renderSlide(false);
+      } else {
+        storyMode = true;
+        renderSlide(true);
+      }
+    });
     document.getElementById("btn-sl-auto").addEventListener("click", () => {
       SFX.click();
       autoPlay = !autoPlay;
-      if (!autoPlay && _artSlideTimer) { clearInterval(_artSlideTimer); _artSlideTimer = null; }
-      else if (autoPlay) startTimer();
-      renderSlide();
-    });
-  };
-  const startTimer = () => {
-    if (_artSlideTimer) clearInterval(_artSlideTimer);
-    _artSlideTimer = setInterval(() => {
-      if (!autoPlay || document.getElementById("modal-overlay")?.classList.contains("hidden")) {
-        clearInterval(_artSlideTimer); _artSlideTimer = null; return;
+      if (storyMode) {
+        // Keep current narration running without restarting speech; just update button label
+        const btn = document.getElementById("btn-sl-auto");
+        if (btn) {
+          btn.className = `sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600 border border-stone-200"} text-xs font-black`;
+          btn.textContent = autoPlay ? "⏸️ 唸完自動換頁" : "▶️ 自動輪播";
+        }
+      } else {
+        renderSlide(false);
       }
-      idx = (idx + 1) % list.length;
-      renderSlide();
-    }, 5000);
+    });
+
+    if (autoSpeakNow && storyMode) {
+      speakCurrentStory(myRun);
+    } else if (!storyMode && autoPlay) {
+      scheduleSilentNext(myRun);
+    }
   };
-  renderSlide();
-  startTimer();
+
+  renderSlide(false);
 }
 
 function openArtGalleryModal(startKey = "", fromCottage = true) {

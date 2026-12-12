@@ -4,7 +4,7 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.38.2"
+  app_version: "v6.38.3"
   generated_at: "2026-12-12 10:42"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
@@ -408,3 +408,16 @@ en_audio_index_policy:
   rules:
     - "新增或補錄英文 MP3（含各圖鑑與新單元）時，必須先讀取既有 index.json 再增量合併，嚴禁只輸出本次新增詞條覆蓋舊檔。"
     - "打包發布 ZIP 前必須檢查 index.json 筆數不得異常縮水；若工作副本缺少 GitHub 既有 MP3，嚴禁以殘缺的 index.json 覆蓋遠端。"
+
+# 發布打包預設規則（v6.38.2+）
+release_packaging_policy:
+  default_mode: "incremental_patch_zip"
+  rules:
+    - "日常改版、修 Bug、調介面或新增少量素材，預設只打包本次異動檔案與新增素材（輕量增量包，含相對路徑），搭配使用者的一鍵解壓並推送 BAT 安全覆蓋，避免誤蓋 GitHub 既有音檔、索引或遠端獨有圖檔。"
+    - "僅在換新電腦部署、階段性整站備份或大規模目錄重構時，才另行打包完整版（Full ZIP）。"
+
+# 畫廊整合、聽故事幻燈片與隨機掛畫預覽（v6.38.3+）
+art_gallery_v6383:
+  unified_album: "game_cottage.js（starHubTab === 'art'）整合繪本扭蛋收藏（ART_CARDS）與榮譽＆紀念珍藏（getAllOwnedWallArts），滿圖鑑時收合為精簡鑑賞條；未來新增 ART_CARDS 時因 unownedArts.length > 0 會自動重新顯示扭蛋機。"
+  story_slideshow: "game_systems.js openArtSlideshowModal() 改讀 getAllOwnedWallArts()，初始 5 秒靜音輪播（遵守點擊播音鐵律）；點擊「🔊 聽故事」進入故事朗讀模式，暫停 5 秒計時、等完整唸完（onend）停頓 1.2 秒自動換下一張續唸。"
+  random_wall_art_preview: "game_systems.js openRandomWallArtModal()（方案A）：隨機換上不同掛畫後跳出暖奶油預覽彈窗（大圖＋夥伴小語＋再換一張／去小屋欣賞／回畫廊）。"
