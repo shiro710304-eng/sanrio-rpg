@@ -3362,7 +3362,7 @@ window.SANRIO_SUBJECT_BANKS["G1"]["英文"] = {
           "windy"
         ],
         "ans": 0,
-        "hint": "hungry 是肚子餓，想喝水是 thirsty 喔！",
+        "hint": "hungry 是肚子餓，那想喝水、口渴時是哪個 t 開頭的字呢？",
         "explain": "thirsty 是「口渴的」（🥤），I'm thirsty. 就是「我口渴了」。"
       },
       {

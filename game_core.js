@@ -306,24 +306,46 @@ function getActiveHomeStageObj() {
 function openHomeStagePickerModal() {
   const lv = (state && state.level) ? state.level : 1;
   const cur = getActiveHomeStageObj();
+  const nextLocked = HOME_STAGES.find(s => lv < s.reqLv) || null;
+  const cleanStageDesc = (desc) => String(desc || "")
+    .replace(/Lv\.?\s*(\d+)/gi, "$1 級")
+    .replace(/^\d+\s*級解鎖[！!：:\s]*/g, "")
+    .trim();
   const cardsHtml = HOME_STAGES.map(st => {
     const unlocked = lv >= st.reqLv;
     const active = cur.id === st.id;
+    const isNextLocked = !unlocked && nextLocked && nextLocked.id === st.id;
+    const needLv = Math.max(1, st.reqLv - lv);
+    const cleanedDesc = cleanStageDesc(st.desc);
+    const cardCls = active
+      ? "border-[#E59BB5] bg-[#FFF7FA] ring-2 ring-[#F4D3E1] shadow-sm"
+      : (unlocked ? "border-[#E8DCC8] bg-[#FFFDF9] hover:bg-[#FFF9F0] shadow-2xs" : "border-[#EAE2D6] bg-[#FAF7F2]");
+    const imgStyle = unlocked ? "" : 'style="filter:saturate(0.4) opacity(0.68) brightness(1.03);"';
+    const badgeHtml = active
+      ? `<span class="px-3 py-1 rounded-full text-xs font-black whitespace-nowrap shrink-0 bg-[#DCF2E5] border-2 border-[#9AD0B3] text-[#1E563B]">✓ 使用中</span>`
+      : (unlocked
+        ? `<span class="px-3 py-1 rounded-full text-xs font-black whitespace-nowrap shrink-0 bg-[#FCE1EC] border-2 border-[#E5A7BE] text-[#7D2B4C]">套用舞台</span>`
+        : `<span class="px-3 py-1 rounded-full text-xs font-black whitespace-nowrap shrink-0 bg-[#F3EFE9] border border-[#DDD4C6] text-stone-500">${renderWatercolorTextHtml(`🔒 ${st.reqLv} 級解鎖`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>`);
     return `
-      <button type="button" data-home-stage="${st.id}" ${unlocked ? "" : "disabled"} class="home-stage-pick-btn sanrio-btn w-full p-2 rounded-2xl border-2 text-left flex items-center gap-2.5 ${active ? "border-pink-500 bg-pink-50 ring-2 ring-pink-200" : (unlocked ? "border-amber-200 bg-white hover:bg-amber-50" : "border-stone-200 bg-stone-100/80 opacity-65")}">
-        <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${st.img}" class="w-20 h-14 object-cover rounded-xl border border-pink-200 shrink-0 ${unlocked ? "" : "grayscale contrast-50"}" alt="${st.name}" />
-        <div class="min-w-0 flex-1">
-          <div class="text-xs font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${renderWatercolorTextHtml(`${st.icon} ${st.name}`, "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-1 shrink-0")}</div>
-          <div class="text-[10px] font-bold text-stone-500 leading-snug mt-0.5">${st.desc}</div>
+      <button type="button" data-home-stage="${st.id}" ${unlocked ? "" : "disabled"} class="home-stage-pick-btn sanrio-btn w-full p-2.5 rounded-2xl border-2 text-left flex flex-col gap-2 ${cardCls}">
+        <div class="relative w-full aspect-[2/1] rounded-xl overflow-hidden border border-[#E8DCC8] bg-[#FAF5EC]">
+          <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${st.img}" class="w-full h-full object-cover" ${imgStyle} alt="${st.name}" />
+          ${isNextLocked ? `<span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-[#FFFDF9]/95 border border-[#E3B77E] text-[#6E3B09] text-[11px] font-black shadow-2xs">✨ 再 ${needLv} 級解鎖</span>` : ""}
         </div>
-        <span class="px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap shrink-0 border ${active ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (unlocked ? "bg-pink-100 border-pink-300 text-pink-800" : "bg-stone-100 border-stone-200 text-stone-500")}">${active ? "✓ 使用中" : (unlocked ? "套用" : renderWatercolorTextHtml(`🔒 ${st.reqLv} 級`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0"))}</span>
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-black ${unlocked ? "text-stone-800" : "text-stone-500"} truncate">${renderWatercolorTextHtml(`${st.icon} ${st.name}`, "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-1 shrink-0")}</div>
+            ${cleanedDesc ? `<div class="text-xs font-bold ${unlocked ? "text-stone-600" : "text-stone-400"} leading-snug mt-0.5">${cleanedDesc}</div>` : ""}
+          </div>
+          ${badgeHtml}
+        </div>
       </button>
     `;
   }).join("");
   showModal("🎭 登場大舞台（每 10 級解鎖）", `
-    <div class="space-y-2">
-      <div class="text-xs font-bold text-pink-700 bg-pink-50 border border-pink-200 rounded-xl px-3 py-1.5">目前等級：<strong>${lv} 級</strong>（已解鎖 ${HOME_STAGES.filter(s => lv >= s.reqLv).length} / ${HOME_STAGES.length} 座舞台）</div>
-      <div class="space-y-2">${cardsHtml}</div>
+    <div class="space-y-2.5 pb-2">
+      <div class="text-xs font-bold text-[#7D2B4C] bg-[#FFF5F9] border border-[#F0D6DF] rounded-xl px-3 py-2">目前等級：<strong>${lv} 級</strong>（已解鎖 ${HOME_STAGES.filter(s => lv >= s.reqLv).length} / ${HOME_STAGES.length} 座舞台）</div>
+      <div class="space-y-2.5">${cardsHtml}</div>
     </div>
   `);
   document.querySelectorAll(".home-stage-pick-btn").forEach(btn => {
@@ -3920,15 +3942,12 @@ function autoEquipSubjectLoadout(subject, strategy = "atk") {
     .map(id => TREASURES.find(x => x.id === id))
     .filter(t => isTreasureEquippableObj(t));
   const pool = ownedEq.filter(t => key === "綜合" || t.subject === key || t.subject === "通用");
-  const basePassiveDmg = (key !== "綜合")
-    ? (state.treasures || []).map(id => TREASURES.find(x => x.id === id)).filter(t => t && (t.passiveDmgPct || 0) > 0 && t.subject === key).reduce((a, b) => a + b.passiveDmgPct, 0)
-    : 0;
+  const basePassiveDmg = (state.treasures || [])
+    .map(id => TREASURES.find(x => x.id === id))
+    .filter(t => t && (t.passiveDmgPct || 0) > 0 && (key === "綜合" || t.subject === key || t.subject === "通用"))
+    .reduce((a, b) => a + b.passiveDmgPct, 0);
 
-  const getItemDmg = (t) => {
-    if ((t.dmgPct || 0) > 0 && (key === "綜合" || t.subject === key || t.subject === "通用")) return t.dmgPct;
-    if (t.skill === "crit25" && (key === "綜合" || t.subject === key)) return t.rarity === "legendary" ? 25 : 14;
-    return 0;
-  };
+  const getItemDmg = (t) => (typeof getTreasureEffectiveDmgPct === "function") ? getTreasureEffectiveDmgPct(t, key) : 0;
 
   const picked = [];
   let curDmg = basePassiveDmg;
@@ -4103,6 +4122,99 @@ function getSubjectMilestoneBonuses(subject) {
   };
 }
 
+// ====== v6.34.0 Shared UI Helpers: Adaptive Font, Soft Location Pin, Pet/Gallery Rarity & Scroll-To-Top ======
+function getVisualCharLen(str) {
+  let w = 0;
+  for (const ch of String(str || "")) {
+    w += /[\x00-\x7f]/.test(ch) ? 0.55 : 1;
+  }
+  return w;
+}
+
+function getAdaptiveFontClass(text, preset = "dexCard") {
+  const len = getVisualCharLen(text);
+  if (preset === "roomTab") {
+    if (len <= 4.2) return "adapt-room-lg";
+    if (len <= 5.2) return "adapt-room-md";
+    return "adapt-room-sm";
+  }
+  if (preset === "dexCard") {
+    if (len <= 4.2) return "adapt-dex-lg";
+    if (len <= 6.2) return "adapt-dex-md";
+    return "adapt-dex-sm";
+  }
+  if (preset === "modalTitle") {
+    if (len <= 8.5) return "adapt-title-lg";
+    if (len <= 12.2) return "adapt-title-md";
+    return "adapt-title-sm";
+  }
+  if (preset === "treasureCard") {
+    if (len <= 5.2) return "adapt-card-lg";
+    if (len <= 7.2) return "adapt-card-md";
+    return "adapt-card-sm";
+  }
+  if (preset === "boardTile") {
+    if (len <= 4.2) return "adapt-tile-lg";
+    if (len <= 5.8) return "adapt-tile-md";
+    return "adapt-tile-sm";
+  }
+  return "";
+}
+
+function renderSoftLocationPinSvg(sizeCls = "w-3.5 h-3.5") {
+  return `<svg class="${sizeCls} inline-block shrink-0 align-[-2px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5C7.86 2.5 4.5 5.76 4.5 9.8C4.5 15.1 12 21.5 12 21.5C12 21.5 19.5 15.1 19.5 9.8C19.5 5.76 16.14 2.5 12 2.5Z" fill="#E88AA4" stroke="#B85673" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="9.6" r="2.9" fill="#FFFDF9"/></svg>`;
+}
+
+function getPetRarityMeta(rarity, opts = {}) {
+  if (opts && opts.isSpecial) {
+    return { label: "特別", badgeCls: "bg-[#FCE1EC] text-[#7D2B4C] border border-[#E5A7BE]" };
+  }
+  if (opts && opts.isMemorial) {
+    return { label: "紀念", badgeCls: "bg-[#FCE1EC] text-[#7D2B4C] border border-[#E5A7BE]" };
+  }
+  const r = String(rarity || "R").toUpperCase();
+  if (r === "SSR") {
+    return { label: "夢幻", badgeCls: "bg-[#FDECC8] text-[#6E3B09] border border-[#E3B77E]" };
+  }
+  if (r === "SR") {
+    return { label: "閃耀", badgeCls: "bg-[#EFE3FA] text-[#5B2C82] border border-[#C9A8E6]" };
+  }
+  return { label: "暖心", badgeCls: "bg-[#E2F2FA] text-[#1A5276] border border-[#9CCBE6]" };
+}
+
+function attachModalScrollTopBtn(scrollEl) {
+  const el = scrollEl || document.getElementById("modal-body");
+  if (!el) return;
+  const old = el.querySelector(".modal-scroll-top-btn");
+  if (old) old.remove();
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "modal-scroll-top-btn sanrio-btn";
+  btn.setAttribute("aria-label", "回到頂端");
+  btn.title = "回到頂端";
+  btn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>`;
+  btn.addEventListener("click", () => {
+    if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+    el.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  el.appendChild(btn);
+  const syncVis = () => {
+    btn.classList.toggle("is-visible", el.scrollTop > 220);
+  };
+  el.addEventListener("scroll", syncVis, { passive: true });
+  syncVis();
+}
+
+function getTreasureEffectiveDmgPct(t, subject = "") {
+  if (!t) return 0;
+  const raw = (t.dmgPct || 0) > 0 ? t.dmgPct : (t.skill === "crit25" ? (t.rarity === "legendary" ? 25 : 14) : 0);
+  if (raw <= 0) return 0;
+  const isMixedCtx = (!subject || subject === "綜合" || subject === "複習" || subject === "通用");
+  if (t.subject === "通用") return raw;
+  if (isMixedCtx) return Math.round(raw / 3);
+  return t.subject === subject ? raw : 0;
+}
+
 function getTreasureBonuses(subject = "") {
   const owned = (state.treasures || []).map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
   const atkBonus = Math.floor(owned.reduce((acc, t) => acc + (t.atk || 0.20), 0));
@@ -4111,9 +4223,10 @@ function getTreasureBonuses(subject = "") {
   const eqIds = getEquippedIdsForSubject(subject || "綜合", false);
   const equipped = eqIds.map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
 
+  const isMixedCtx = (!subject || subject === "綜合" || subject === "複習" || subject === "通用");
   let passiveDmgPct = 0;
   owned.forEach(t => {
-    if ((t.passiveDmgPct || 0) > 0 && (!subject || t.subject === subject || t.subject === "通用")) {
+    if ((t.passiveDmgPct || 0) > 0 && (isMixedCtx || t.subject === subject || t.subject === "通用")) {
       passiveDmgPct += t.passiveDmgPct;
     }
   });
@@ -4144,11 +4257,8 @@ function getTreasureBonuses(subject = "") {
     if (t.skill === "comboStar") comboStarBonus += 3;
     if (t.skill === "bondBoost") bondBoostBonus += 2;
     if (t.skill === "perfectOrPurify") perfectOrPurifyBonus = true;
-    if ((t.dmgPct || 0) > 0 && (!subject || t.subject === subject || t.subject === "通用")) {
-      equippedDmgPct += t.dmgPct;
-    } else if (t.skill === "crit25" && (!subject || t.subject === subject)) {
-      equippedDmgPct += (t.rarity === "legendary" ? 25 : 14);
-    }
+    const effDmg = getTreasureEffectiveDmgPct(t, subject);
+    if (effDmg > 0) equippedDmgPct += effDmg;
     if (t.skill === "eggBoost") eggBoostPct += 25;
     if (t.skill === "lootBag") lootBagPct += 15;
     if (subject && subject !== "通用" && t.subject === subject) sameSubjCount += 1;
@@ -4524,9 +4634,11 @@ function startPurifyMode() {
   }
   applyAutoCaptainForContext("綜合", "purify");
   activateSubjectLoadout("綜合");
+  const tbPurify = getTreasureBonuses("綜合");
   const qs = state.wrongBank.slice(0, 6).map(prepareQuestion);
   battle = {
     mode: "purify",
+    subjectDmgMult: tbPurify.dmgMult || 1,
     purifiedInBattle: 0,
     stage: {
       id: "PURIFY", subject: "複習", name: "重溫道場",

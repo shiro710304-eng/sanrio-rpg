@@ -3312,7 +3312,7 @@ window.SANRIO_SUBJECT_BANKS["G2"]["英文"] = {
           "next to"
         ],
         "ans": 0,
-        "hint": "behind 是在後面，in front of 是在前面喔！",
+        "hint": "behind 是在後面，front 有「前面」的意思，想想怎麼組成片語喔！",
         "explain": "in front of 表示「在……前面」（⬆️）。"
       },
       {
@@ -3978,7 +3978,7 @@ window.SANRIO_SUBJECT_BANKS["G2"]["英文"] = {
           "get up"
         ],
         "ans": 0,
-        "hint": "bed 就是床，go to bed 就是去睡覺喔！",
+        "hint": "bed 就是床，「去到床上睡覺」會用哪個動詞搭配 bed 呢？",
         "explain": "go to bed 是「上床睡覺」（🛏️）。"
       },
       {

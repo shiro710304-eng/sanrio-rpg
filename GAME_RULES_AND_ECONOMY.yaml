@@ -1,11 +1,11 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 7 支核心 JS 檔（共 44,045 行）稽核並同步校驗至 v6.30.0 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經全 7 支核心 JS 檔（共 44,045 行）稽核並同步校驗至 v6.34.0 實碼之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.32.0"
-  audited_at: "2026-12-11"
+  version: "v6.34.0"
+  audited_at: "2026-12-12"
   coverage:
     game_data.js: "L1-L2267 (100%)"
     game_core.js: "L1-L5777 (100%)"
@@ -15,6 +15,7 @@ meta:
     game_systems.js: "L1-L6091 (100%)"
     english_arcade.js: "L1-L1177 (100%)"
   global_rate_modifiers:
+    mixed_treasure_dmg_rule: "綜合戰（綜合／複習／通用）中，單科可裝備寶物之 dmgPct 折算為 Math.round(raw/3)（例：+35%→+12%、+25%→+8%），通用寶物、裝備技能與被動收藏維持 100%，且無限塔／副本／錯題淨化皆正確套用 subjectDmgMult（v6.34.0）"
     review_mode_rate: "isReviewMode()（目前年級 < 主修年級）時 applyReviewStarRate(base) = Math.max(1, Math.round(base * 0.3))（game_systems.js:L916-L925）"
     special_daily_quota: "applySpecialQuotaStars(raw)：每日滿星額度 3 次；超出後折算 Math.max(2, Math.round(raw * 0.2))（game_systems.js:L691-L704，已於 v6.19.0 統一改用本地日期 getTodayStr()）"
     coop_daily_quota: "consumeCoopDailyReward(raw)：同機＋連線共用每日 5 場滿星額度；先套用 applyReviewStarRate，超出額度折算 Math.max(3, Math.round(reviewAdj * 0.2))（game_party.js:L6, L116-L131，已於 v6.19.0 統一改用本地日期 getTodayStr()）"
@@ -311,3 +312,20 @@ v6_32_0_updates:
     t121_zh: "(zhOk >= 200 AND perfectClears >= 22) OR zhOk >= 240"
   mythic_clue_state_key: "state.mythicClueSentIds (max 5 IDs, lifetime once, 0 stars/0 exp)"
   pokedex_perf: "24-item pagination, collapsible monster dex, lazy/async images, closeModal resets dexMainTab=equip"
+
+ui_color_policy:
+  rule_name: "UI 暖奶油粉彩色調鐵律"
+  base_surface: "#FFFDF9 (暖奶油白卡片/彈窗) + 柔框線 (#F0D2DC / #EEDAB8 / #C5DFEE) + 深墨/深可可文字"
+  approved_pastel_tokens:
+    pink: "bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-[#DF8EAA]"
+    cream_amber: "bg-gradient-to-r from-[#FFF0C8] to-[#FFE1A0] text-[#7A4A0A] border-[#E5B05A]"
+    mint: "bg-[#D6F0E4] text-[#1E5D46] border-[#7BC2A4]"
+    sky: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]"
+    lavender: "bg-[#E2E4FA] text-[#373982] border-[#9AA0DF]"
+  prohibited: "嚴禁於按鈕、分頁、狀態徽章與橫幅使用高飽和 Tailwind bg-*-500/600/700 配 text-white（僅極小未讀紅點、細進度條、危急倒數或不可逆危險確認按鈕除外）"
+
+  v6.33.0:
+    date: "2026-12-12"
+    question_bank_total: 9899
+    g3_g4_added: 900
+    ui_updates: "百寶圖鑑物件型別修復、神話信依隊長技分科寄件、四階零撞色色譜（燕麥灰→薄荷綠→暖金粉→雙子星極光三色）＋神話大圖文案去工程化、第一波高頻畫面粉彩柔化；經濟與戰鬥數值零變動"

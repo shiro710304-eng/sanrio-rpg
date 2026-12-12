@@ -474,25 +474,76 @@ body[data-font-scale="xl"] #modal-body .text-sm {
   font-size: calc(0.9rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
   line-height: 1.48 !important;
 }
-/* UI Control Layer Cap: Filter pills & 3-col gallery cards never explode on mobile */
-#modal-body .dex-filter-pill {
-  font-size: 11.5px !important;
+/* v6.34.0 UI Control Layer: Enlarged Filter Pills (Capped A+), 6-Book Play Buttons & Adaptive Card Typography */
+#modal-body .dex-filter-pill,
+.dex-detail-card .dex-filter-pill {
+  font-size: 13px !important;
+  line-height: 1.28 !important;
+}
+#modal-card[data-local-font="lg"] #modal-body .dex-filter-pill,
+body[data-font-scale="lg"] #modal-body .dex-filter-pill,
+.dex-detail-card[data-local-font="lg"] .dex-filter-pill {
+  font-size: 14px !important;
+}
+#modal-card[data-local-font="xl"] #modal-body .dex-filter-pill,
+body[data-font-scale="xl"] #modal-body .dex-filter-pill,
+.dex-detail-card[data-local-font="xl"] .dex-filter-pill {
+  font-size: 15px !important;
+}
+#modal-body .dex-hub-play-btn {
+  font-size: 13px !important;
   line-height: 1.25 !important;
 }
-@media (min-width: 640px) {
-  #modal-body .dex-filter-pill { font-size: 12.5px !important; }
+#modal-card[data-local-font="lg"] #modal-body .dex-hub-play-btn,
+body[data-font-scale="lg"] #modal-body .dex-hub-play-btn {
+  font-size: 14px !important;
+}
+#modal-card[data-local-font="xl"] #modal-body .dex-hub-play-btn,
+body[data-font-scale="xl"] #modal-body .dex-hub-play-btn {
+  font-size: 14.5px !important;
 }
 #modal-body .dex-card-title {
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   line-height: 1.25 !important;
 }
+#modal-body .dex-card-title.adapt-dex-lg { font-size: 13.8px !important; }
+#modal-body .dex-card-title.adapt-dex-md { font-size: 13px !important; }
+#modal-body .dex-card-title.adapt-dex-sm { font-size: 12px !important; }
 #modal-body .dex-card-sub {
-  font-size: 11px !important;
+  font-size: 11.5px !important;
   line-height: 1.2 !important;
 }
 @media (min-width: 640px) {
-  #modal-body .dex-card-title { font-size: 13.5px !important; }
-  #modal-body .dex-card-sub { font-size: 11.5px !important; }
+  #modal-body .dex-card-title { font-size: 13.8px !important; }
+  #modal-body .dex-card-title.adapt-dex-lg { font-size: 14.5px !important; }
+  #modal-body .dex-card-title.adapt-dex-md { font-size: 13.8px !important; }
+  #modal-body .dex-card-title.adapt-dex-sm { font-size: 12.8px !important; }
+  #modal-body .dex-card-sub { font-size: 12px !important; }
+}
+/* v6.34.0 Shared Length-Adaptive Typography Utilities (Room Tabs, Modal Titles, Treasure Cards, Board Tiles) */
+.adapt-room-lg { font-size: 12.5px !important; line-height: 1.2 !important; }
+.adapt-room-md { font-size: 12px !important; line-height: 1.2 !important; }
+.adapt-room-sm { font-size: 10.8px !important; line-height: 1.18 !important; }
+.adapt-title-lg { font-size: 16px !important; line-height: 1.22 !important; }
+.adapt-title-md { font-size: 14.5px !important; line-height: 1.22 !important; }
+.adapt-title-sm { font-size: 13px !important; line-height: 1.2 !important; }
+.adapt-card-lg { font-size: 13.5px !important; line-height: 1.25 !important; }
+.adapt-card-md { font-size: 12.5px !important; line-height: 1.22 !important; }
+.adapt-card-sm { font-size: 11.5px !important; line-height: 1.2 !important; }
+.adapt-tile-lg { font-size: 11.5px !important; line-height: 1.15 !important; }
+.adapt-tile-md { font-size: 10.5px !important; line-height: 1.15 !important; }
+.adapt-tile-sm { font-size: 9.5px !important; line-height: 1.12 !important; }
+/* v6.34.0 Cottage Standard Font Elevation */
+#sw-home-shop, #sw-home-hub {
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+}
+@media (min-width: 640px) {
+  #sw-home-shop, #sw-home-hub { font-size: 14px !important; }
+}
+#modal-body .cottage-subtab-btn {
+  font-size: 13px !important;
+  line-height: 1.25 !important;
 }
 /* STRICT ANTI-OVERFLOW LOCKED ZONES (Cottage Stage + 3/4/5-Col Narrow Grids + Quick-Skin Strip + Stamp Circles) */
 #cottage-stage,
@@ -503,9 +554,8 @@ body[data-font-scale="xl"] #modal-body .text-sm {
   line-height: 1.2 !important;
 }
 #modal-body .grid-cols-5 div,
-#modal-body .grid-cols-3 button,
+#modal-body .grid-cols-3 button:not(.dex-hub-play-btn):not(.dex-filter-pill):not(.cottage-subtab-btn),
 #modal-body .guide-tab-btn,
-#sw-home-shop, #sw-home-hub,
 #tab-coop-local, #tab-coop-online,
 #btn-cottage-to-egg, #btn-cottage-to-wardrobe,
 .cottage-quick-skin,
@@ -1274,6 +1324,58 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 /* ====== v6.18.3: Detail Card Local A+ Scaling, Speaking Pulse & Food Truck Stage FX ====== */
 .dex-detail-card[data-local-font="lg"] { --local-scale: 1.14; }
 .dex-detail-card[data-local-font="xl"] { --local-scale: 1.28; }
+.dex-detail-card[data-local-font="lg"] .text-xs,
+.dex-detail-card[data-local-font="xl"] .text-xs {
+  font-size: calc(0.78rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.5 !important;
+}
+.dex-detail-card[data-local-font="lg"] .text-sm,
+.dex-detail-card[data-local-font="xl"] .text-sm {
+  font-size: calc(0.9rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.48 !important;
+}
+.dex-detail-card[data-local-font="lg"] .text-base,
+.dex-detail-card[data-local-font="xl"] .text-base {
+  font-size: calc(1rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.45 !important;
+}
+.dex-detail-card[data-local-font="lg"] .text-\[11px\],
+.dex-detail-card[data-local-font="xl"] .text-\[11px\],
+.dex-detail-card[data-local-font="lg"] .text-\[12px\],
+.dex-detail-card[data-local-font="xl"] .text-\[12px\],
+.dex-detail-card[data-local-font="lg"] .text-\[13px\],
+.dex-detail-card[data-local-font="xl"] .text-\[13px\] {
+  font-size: calc(0.78rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
+  line-height: 1.45 !important;
+}
+/* v6.34.0 Smooth Scroll-To-Top Pastel Floating Button Inside Modals */
+.modal-scroll-top-btn {
+  position: sticky;
+  bottom: 12px;
+  float: right;
+  z-index: 40;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: rgba(255, 250, 245, 0.96);
+  border: 2px solid #E5A7BE;
+  color: #7D2B4C;
+  box-shadow: 0 4px 14px rgba(125, 43, 76, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.modal-scroll-top-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
 .dex-detail-card .dex-detail-prose {
   font-size: calc(0.86rem * var(--device-scale) * var(--read-scale) * var(--local-scale)) !important;
   line-height: 1.62 !important;

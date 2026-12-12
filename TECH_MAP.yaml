@@ -4,29 +4,29 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.32.0"
-  generated_at: "2026-12-12 03:05"
+  app_version: "v6.34.0"
+  generated_at: "2026-12-12 09:59"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-32-0"
+  app_cache: "sanrio-rpg-app-v6-34-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.18.4"
+    - "./styles.css?v=6.34.0"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.32.0"
-    - "./game_core.js?v=6.32.0"
-    - "./game_cottage.js?v=6.32.0"
-    - "./game_party.js?v=6.32.0"
-    - "./game_study.js?v=6.32.0"
-    - "./game_systems.js?v=6.32.0"
-    - "./english_arcade.js?v=6.32.0"
+    - "./game_data.js?v=6.34.0"
+    - "./game_core.js?v=6.34.0"
+    - "./game_cottage.js?v=6.34.0"
+    - "./game_party.js?v=6.34.0"
+    - "./game_study.js?v=6.34.0"
+    - "./game_systems.js?v=6.34.0"
+    - "./english_arcade.js?v=6.34.0"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -86,9 +86,9 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L286)"
   - order: 3
     file: "game_core.js"
-    lines: 6412
-    size_kb: 343.8
-    top_level_function_count: 151
+    lines: 6524
+    size_kb: 348.9
+    top_level_function_count: 157
     key_functions:
       - "playTone (L8)"
       - "spawnPartyConfetti (L53)"
@@ -104,60 +104,60 @@ script_load_order_and_inventory:
       - "renderHeroLayersHtml (L224)"
       - "getActiveHomeStageObj (L300)"
       - "openHomeStagePickerModal (L306)"
-      - "getThemeMetaForBg (L341)"
-      - "getRoomActiveBgId (L353)"
-      - "getRoomTabDisplay (L360)"
-      - "renderStickerIconHtml (L534)"
-      - "getWatercolorEmojiRegex (L546)"
-      - "renderWatercolorTextHtml (L554)"
-      - "renderWatercolorHtmlSafe (L565)"
-      - "resolveModalTitleIcon (L574)"
-      - "getAvatarInnerHtml (L584)"
-      - "cloneDefaultState (L607)"
-      - "migrateSave (L610)"
-      - "loadState (L667)"
-      - "qHash (L684)"
-      - "compactStageMasteryMap (L694)"
-      - "compactSaveData (L712)"
-      - "mergeCloudQuestions (L793)"
-      - "... +121 more functions"
+      - "getThemeMetaForBg (L363)"
+      - "getRoomActiveBgId (L375)"
+      - "getRoomTabDisplay (L382)"
+      - "renderStickerIconHtml (L556)"
+      - "getWatercolorEmojiRegex (L568)"
+      - "renderWatercolorTextHtml (L576)"
+      - "renderWatercolorHtmlSafe (L587)"
+      - "resolveModalTitleIcon (L596)"
+      - "getAvatarInnerHtml (L606)"
+      - "cloneDefaultState (L629)"
+      - "migrateSave (L632)"
+      - "loadState (L689)"
+      - "qHash (L706)"
+      - "compactStageMasteryMap (L716)"
+      - "compactSaveData (L734)"
+      - "mergeCloudQuestions (L815)"
+      - "... +127 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 9335
-    size_kb: 548.1
-    top_level_function_count: 121
+    lines: 9411
+    size_kb: 552.9
+    top_level_function_count: 122
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
       - "showModal (L90)"
-      - "addCottageTimer (L191)"
-      - "stopCottageWalk (L200)"
-      - "stopTfTimer (L208)"
-      - "stopMathTimer (L215)"
-      - "stopMonopolyTimers (L219)"
-      - "closeModal (L224)"
-      - "getActiveCaptainVisual (L263)"
-      - "getCaptainEquipComment (L275)"
-      - "autoEquipTreasuresByMode (L337)"
-      - "openMythicZoomLightbox (L359)"
-      - "getTreasureMicroTag (L396)"
-      - "getTreasureRoleLabel (L416)"
-      - "openTreasureDetailModal (L421)"
-      - "openCollectionModal (L507)"
-      - "syncAchievements (L1024)"
-      - "getUnclaimedAchievements (L1037)"
-      - "openAchievementsModal (L1042)"
-      - "ensureParentVouchers (L1168)"
-      - "openStarHubModal (L1207)"
-      - "getTodayStr (L1975)"
-      - "getWeekKey (L1980)"
-      - "ensureDaily (L1988)"
-      - "_getPastLocalDateStrs (L2060)"
-      - "recordRecentSubjectPlay (L2070)"
-      - "getLeastPlayedSubjects7d (L2085)"
-      - "claimGentleSubjectInviteBonus (L2114)"
-      - "markDailyAction (L2131)"
-      - "... +91 more functions"
+      - "addCottageTimer (L192)"
+      - "stopCottageWalk (L201)"
+      - "stopTfTimer (L209)"
+      - "stopMathTimer (L216)"
+      - "stopMonopolyTimers (L220)"
+      - "closeModal (L225)"
+      - "getActiveCaptainVisual (L264)"
+      - "getCaptainEquipComment (L276)"
+      - "autoEquipTreasuresByMode (L338)"
+      - "openMythicZoomLightbox (L360)"
+      - "getTreasureMicroTag (L400)"
+      - "getTreasureRoleLabel (L420)"
+      - "openTreasureDetailModal (L425)"
+      - "openCollectionModal (L525)"
+      - "syncAchievements (L1083)"
+      - "getUnclaimedAchievements (L1096)"
+      - "openAchievementsModal (L1101)"
+      - "ensureParentVouchers (L1227)"
+      - "openStarHubModal (L1266)"
+      - "getTodayStr (L2035)"
+      - "getWeekKey (L2040)"
+      - "ensureDaily (L2048)"
+      - "_getPastLocalDateStrs (L2120)"
+      - "recordRecentSubjectPlay (L2130)"
+      - "getLeastPlayedSubjects7d (L2145)"
+      - "claimGentleSubjectInviteBonus (L2174)"
+      - "markDailyAction (L2191)"
+      - "... +92 more functions"
   - order: 5
     file: "game_party.js"
     lines: 3599
@@ -197,8 +197,8 @@ script_load_order_and_inventory:
       - "... +34 more functions"
   - order: 6
     file: "game_study.js"
-    lines: 16961
-    size_kb: 1054.5
+    lines: 17126
+    size_kb: 1071.4
     top_level_function_count: 155
     key_functions:
       - "getHomeHubBar (L7)"
@@ -234,8 +234,8 @@ script_load_order_and_inventory:
       - "... +125 more functions"
   - order: 7
     file: "game_systems.js"
-    lines: 6103
-    size_kb: 348.3
+    lines: 6123
+    size_kb: 351.8
     top_level_function_count: 109
     key_functions:
       - "compressImageToBase64 (L16)"
@@ -248,31 +248,31 @@ script_load_order_and_inventory:
       - "openDungeonCreator (L356)"
       - "openDungeonPreview (L466)"
       - "startDungeonBattle (L547)"
-      - "getHeroSkinImg (L628)"
-      - "computeEffectiveHonorStars (L634)"
-      - "syncHonorUnlocks (L662)"
-      - "getSpecialFullQuotaLeft (L695)"
-      - "applySpecialQuotaStars (L703)"
-      - "openHonorPreview (L710)"
-      - "openHonorPassModal (L739)"
-      - "getGradeMeta (L916)"
-      - "isReviewMode (L920)"
-      - "applyReviewStarRate (L926)"
-      - "ensureGradeBucket (L931)"
-      - "syncActiveGradeIntoBucket (L939)"
-      - "bindBucketToActiveGrade (L951)"
-      - "migrateLegacyGradesIfNeeded (L960)"
-      - "hydrateModularSubjectIntoStages (L1003)"
-      - "ensureSubjectBankLoaded (L1022)"
-      - "ensureAllSubjectBanksLoaded (L1060)"
-      - "loadZhHelperBank (L1065)"
-      - "loadZhIdiomsExtBank (L1094)"
-      - "loadEnVocab1000Bank (L1119)"
+      - "getHeroSkinImg (L629)"
+      - "computeEffectiveHonorStars (L635)"
+      - "syncHonorUnlocks (L663)"
+      - "getSpecialFullQuotaLeft (L696)"
+      - "applySpecialQuotaStars (L704)"
+      - "openHonorPreview (L711)"
+      - "openHonorPassModal (L740)"
+      - "getGradeMeta (L917)"
+      - "isReviewMode (L921)"
+      - "applyReviewStarRate (L927)"
+      - "ensureGradeBucket (L932)"
+      - "syncActiveGradeIntoBucket (L940)"
+      - "bindBucketToActiveGrade (L952)"
+      - "migrateLegacyGradesIfNeeded (L961)"
+      - "hydrateModularSubjectIntoStages (L1004)"
+      - "ensureSubjectBankLoaded (L1023)"
+      - "ensureAllSubjectBanksLoaded (L1061)"
+      - "loadZhHelperBank (L1066)"
+      - "loadZhIdiomsExtBank (L1095)"
+      - "loadEnVocab1000Bank (L1120)"
       - "... +79 more functions"
   - order: 8
     file: "english_arcade.js"
     lines: 1177
-    size_kb: 72.0
+    size_kb: 72.1
     top_level_function_count: 0
 
 cross_file_call_graph:
@@ -284,7 +284,7 @@ cross_file_call_graph:
     calls_game_study_js: [addOrUpdateWrongBankEntry, ensureEnglishDojoState, findEnglishPocketCandidate, openEnglishDojoModal, resolveAllStageCinPlaceholders, resolveHeroStoryText]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getHeroSkinImg, getMiniPetDisplayName, isReviewMode, maybeTriggerPendingEyeRest, openDungeonHub, renderTitleAndFrameHUD, spawnFrameBattleCelebration, startDungeonBattle, switchActiveGrade, syncActiveGradeIntoBucket, syncHonorUnlocks]
   "game_cottage.js":
-    calls_game_core_js: [applyAutoCaptainForContext, autoEquipSubjectLoadout, backToMap, checkAndUnlockMythicTreasures, clearBattleReadLock, copyLoadoutToOtherSubjects, formatSquadText, formatTreasureText, getBattleVitalMeta, getBondInfo, getCollectionBonuses, getCottageHeroWidthPct, getEquippedIdsForSubject, getHeroEquipObj, getHeroWeaponMode, getMythicUnlockProgress, getPassiveTreasureSummary, getRoomTabDisplay, getSafeBattleHint, getSubjectMilestoneBonuses, getTreasureBonuses, getUnlockedTreasureSlots, grantExp, grantRandomBattleItem, isSlotAvoidedBySkin, isStageUnlocked, isTreasureEquippableObj, normalizeLoadoutSubject, openBattleView, openCloudModal, openSubjectStagesModal, prepareQuestion, pushToCloud, renderBattleStatus, renderCurrentQuestion, renderHUD, renderHeroLayersHtml, renderMap, renderStickerIconHtml, renderTreasureIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, resolveModalTitleIcon, saveState, setBattleMonsterImage, setEquippedIdsForSubject, shuffle, startPurifyMode, startStage, switchWorld, syncEquippedTreasures]
+    calls_game_core_js: [applyAutoCaptainForContext, autoEquipSubjectLoadout, backToMap, checkAndUnlockMythicTreasures, clearBattleReadLock, copyLoadoutToOtherSubjects, formatSquadText, formatTreasureText, getAdaptiveFontClass, getBattleVitalMeta, getBondInfo, getCollectionBonuses, getCottageHeroWidthPct, getEquippedIdsForSubject, getHeroEquipObj, getHeroWeaponMode, getMythicUnlockProgress, getPassiveTreasureSummary, getPetRarityMeta, getRoomTabDisplay, getSafeBattleHint, getSubjectMilestoneBonuses, getTreasureBonuses, getUnlockedTreasureSlots, grantExp, grantRandomBattleItem, isSlotAvoidedBySkin, isStageUnlocked, isTreasureEquippableObj, normalizeLoadoutSubject, openBattleView, openCloudModal, openSubjectStagesModal, prepareQuestion, pushToCloud, renderBattleStatus, renderCurrentQuestion, renderHUD, renderHeroLayersHtml, renderMap, renderStickerIconHtml, renderTreasureIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, resolveModalTitleIcon, saveState, setBattleMonsterImage, setEquippedIdsForSubject, shuffle, startPurifyMode, startStage, switchWorld, syncEquippedTreasures]
     calls_game_party_js: [escapeHtmlSafe, fbReq]
     calls_game_study_js: [bindBookHubBar, bindHomeHubBar, ensureAnimalPassport, ensureCostumePassport, ensureLandmarksPassport, ensurePlantPassport, ensureSkyPassport, ensureTwFoodPassport, getBookHubBar, getDueWrongEntries, getEnNormRate, getEnSlowRate, getHomeHubBar, openMagicPocketModal, openMemoryAlarmModal, openSpecialHubModal, openStarlightExamModal, openTaiwanFoodFromCottage, openThemePokedexHubModal, openZhHelperModal, resolveHeroStoryText, showCottageHandoverToast, syncCottageHoppingPartner]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, bindCottageRoomAndExtrasEvents, buildCottageRoomExtrasHtml, buildCottageRoomTabsHtml, buildCottageWeatherOverlayHtml, claimPetWalkGift, ensureAllSubjectBanksLoaded, ensureCottageRooms, getActivePetBonuses, getActiveRoomWallArtPos, getComposedTitleText, getGradeMeta, getHeroSkinImg, getMaxActiveMiniPets, getMiniPetDisplayName, loadActiveRoomIntoLegacyState, openArtGalleryModal, openArtSlideshowModal, openHonorPassModal, openPetEggModal, resolveWallArtObj, saveLegacyStateIntoActiveRoom, setActiveRoomWallArt, setActiveRoomWallArtPos, stopVocabRadio, switchActiveGrade, syncPinkHamsterSister]
@@ -294,12 +294,12 @@ cross_file_call_graph:
     calls_game_study_js: [addOrUpdateWrongBankEntry, buildCleanMatchPairs, cleanMiniPrompt, getPhonicsInfo, resolveHeroStoryText, speakSlow]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureAllSubjectBanksLoaded, getComposedTitleText, getGradeMeta, maybeTriggerPendingEyeRest, toggleGlobalFontScale]
   "game_study.js":
-    calls_game_core_js: [activateSubjectLoadout, cloneDefaultState, getCollectionBonuses, getLevelAtkBonus, getStageMasteryInfo, getTreasureBonuses, grantExp, isStageUnlocked, openCloudModal, pushToCloud, randInt, renderHUD, renderHeroLayersHtml, renderMap, renderStickerIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, saveState, shuffle, startPurifyMode, startStage]
+    calls_game_core_js: [activateSubjectLoadout, attachModalScrollTopBtn, cloneDefaultState, getAdaptiveFontClass, getCollectionBonuses, getLevelAtkBonus, getStageMasteryInfo, getTreasureBonuses, grantExp, isStageUnlocked, openCloudModal, pushToCloud, randInt, renderHUD, renderHeroLayersHtml, renderMap, renderSoftLocationPinSvg, renderStickerIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, saveState, shuffle, startPurifyMode, startStage]
     calls_game_cottage_js: [_dispatchSafeTts, _tryPlayEnMp3, applyModalLocalFont, claimGentleSubjectInviteBonus, closeModal, dispatchCompanionStudyQuest, ensureDaily, ensureParentVouchers, ensurePetWishState, ensureTowerWeekly, flashSpeakBtn, getActiveCaptainVisual, getTodayStr, getUnclaimedAchievements, getWeekKey, markCompanionQuestDone, markDailyAction, openAchievementsModal, openCollectionModal, openDailyModal, openShopAndCottageModal, openStarHubModal, pickBestTtsVoice, pushMailboxItem, recordRecentSubjectPlay, recordSpecialPlayProgress, showModal, spawnFloatingCottageFx, speakText, startTowerMode, stopAllSpeechAndAudio, stopMathTimer, stopMonopolyTimers, stopTfTimer, syncDailyProgress, syncOverlayScrollLock]
     calls_game_party_js: [escapeHtmlSafe, formatTfPromptHtml, getCoopFontClasses, getCoopFontLevel, isDoubleNegativeQuestion, openCoopLauncher, seededShuffle]
     calls_game_systems_js: [addPetEggProgress, applyFontScale, applyReviewStarRate, applySpecialQuotaStars, checkForAppUpdate, ensureAllSubjectBanksLoaded, ensureSubjectBankLoaded, forceReloadLatestApp, getActivePetBonuses, getGradeMeta, getHeroSkinImg, getMiniPetDisplayName, getSpecialFullQuotaLeft, hydrateModularSubjectIntoStages, isParentLocked, isReviewMode, loadAnimalPokedexBank, loadCostumePokedexBank, loadEnVocab1000Bank, loadGradeScript, loadLandmarksPokedexBank, loadPlantPokedexBank, loadSkyPokedexBank, loadTaiwanFoodPokedexBank, loadZhHelperBank, loadZhIdiomsExtBank, lockParentSession, maybeTriggerPendingEyeRest, openDungeonHub, openGradeSwitcherModal, openParentPinPrompt, openPetEggModal, openVocabDojoHub, playEyeRestCompleteChime, setParentTempUnlock, unlockEyeChimeAudio]
   "game_systems.js":
-    calls_game_core_js: [addBagItemWithCap, backToMap, canUseConfidentBet, checkCinnamonUnlockEvent, checkCloudNewerOnStartup, cloudRequest, ensureDailyDoubleState, finishBattle, finishHeroDefeat, finishStageNotPassed, formatSquadText, getActiveCloudUrl, getAvatarInnerHtml, getBattleVitalMeta, getBondInfo, getCinnamonUnlockProgress, getCollectionBonuses, getRoomTabDisplay, getSafeBattleHint, getThemeMetaForBg, getTreasureBonuses, grantExp, grantRandomBattleItem, handleAnswer, loadCachedCloudQuestions, openBattleView, openCinnamonAwakenModal, openCinnamonCutsceneModal, openCloudModal, openHomeStagePickerModal, openMysteryHeroClueModal, pushToCloud, renderBattleSkills, renderBattleStatus, renderConfidentBetUI, renderCurrentQuestion, renderHUD, renderHintButton, renderMap, renderStickerIconHtml, renderWatercolorTextHtml, saveState, showBattleDrama, shuffle, startPurifyMode, startStage, switchWorld, syncCloudQuestions]
+    calls_game_core_js: [addBagItemWithCap, backToMap, canUseConfidentBet, checkCinnamonUnlockEvent, checkCloudNewerOnStartup, cloudRequest, ensureDailyDoubleState, finishBattle, finishHeroDefeat, finishStageNotPassed, formatSquadText, getActiveCloudUrl, getAdaptiveFontClass, getAvatarInnerHtml, getBattleVitalMeta, getBondInfo, getCinnamonUnlockProgress, getCollectionBonuses, getPetRarityMeta, getRoomTabDisplay, getSafeBattleHint, getThemeMetaForBg, getTreasureBonuses, grantExp, grantRandomBattleItem, handleAnswer, loadCachedCloudQuestions, openBattleView, openCinnamonAwakenModal, openCinnamonCutsceneModal, openCloudModal, openHomeStagePickerModal, openMysteryHeroClueModal, pushToCloud, renderBattleSkills, renderBattleStatus, renderConfidentBetUI, renderCurrentQuestion, renderHUD, renderHintButton, renderMap, renderSoftLocationPinSvg, renderStickerIconHtml, renderWatercolorTextHtml, saveState, showBattleDrama, shuffle, startPurifyMode, startStage, switchWorld, syncCloudQuestions]
     calls_game_cottage_js: [_dispatchSafeTts, _tryPlayEnMp3, advanceTowerToNextFloor, closeModal, ensureDaily, ensurePetWishState, finishTowerBattle, getFurnCoords, getSelectedCityObj, getSouvenirWishPetName, getTodayFoodWord, getTodayPetEnglish, getTodayStr, getUnclaimedAchievements, markDailyAction, openAchievementsModal, openCollectionModal, openDailyModal, openShopAndCottageModal, openStarHubModal, openTowerBlessingModal, openTowerLeaveConfirm, pauseTowerRun, pickBestTtsVoice, recordSpecialPlayProgress, runCottageBubbleRelay, showCottageBubble, showModal, spawnFloatingCottageFx, speakText, stopMathTimer, stopMonopolyTimers, stopTfTimer]
     calls_game_party_js: [cleanupCoopAndOnline, escapeHtmlSafe, fbReq, openCoopLauncher, renderBombLocal, renderCoopState, renderFaceToFaceSplit, renderOnlineArena, renderTerritoryLocal]
     calls_game_study_js: [getDueWrongEntries, getEnNormRate, getEnSlowRate, getPhonicsInfo, openGuideModal, openMatchLauncher, openMathKeypadLauncher, openMemoryAlarmModal, openParentCenterEntry, openParentCenterModal, openSpecialHubModal, openSpellingLauncher, openTfLauncher, resolveAllStageCinPlaceholders, resolveHeroStoryInStages, speakSlow, stopStarlightExamTimer]
@@ -324,7 +324,7 @@ shared_globals_map:
   _battleLocalFontStep: [game_systems.js]
 
 css_tokens:
-  file: "styles.css" # 1337 lines
+  file: "styles.css" # 1439 lines
   custom_properties: [--brown-ink, --device-scale, --local-scale, --read-scale]
 
 high_coupling_dom_anchors:
@@ -360,7 +360,7 @@ high_coupling_dom_anchors:
   main-header: { html_line: 55, js_files: [game_core.js, game_party.js, game_systems.js] }
   map-nodes-layer: { html_line: 255, js_files: [game_core.js, game_systems.js] }
   modal-back-special: { html_line: 516, js_files: [game_cottage.js, game_systems.js] }
-  modal-body: { html_line: 522, js_files: [game_cottage.js, game_study.js] }
+  modal-body: { html_line: 522, js_files: [game_core.js, game_cottage.js, game_study.js] }
   modal-card-header: { html_line: 510, js_files: [game_cottage.js, game_study.js] }
   modal-close: { html_line: 518, js_files: [game_cottage.js, game_systems.js] }
   modal-overlay: { html_line: 508, js_files: [game_cottage.js, game_systems.js] }

@@ -108,7 +108,7 @@
         ${_eaGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_eaGentleRes.text}</div>` : ""}
         ${deckBadgeMsg ? `<div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-900">${deckBadgeMsg}</div>` : ""}
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="ea-fin-replay" class="sanrio-btn py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-sm">🔄 再玩一局</button>
+          <button id="ea-fin-replay" class="sanrio-btn py-3 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🔄 再玩一局</button>
           <button id="ea-fin-back" class="sanrio-btn py-3 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-black text-sm">🎪 返回遊樂場</button>
         </div>
       </div>
@@ -438,7 +438,7 @@
             <div class="grid grid-cols-3 gap-2">
               <button id="tr-reset" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-black">↩️ 重排</button>
               <button id="tr-hint" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black">💡 提示下1節</button>
-              <button id="tr-check" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black">🚂 發車檢查</button>
+              <button id="tr-check" ${solved ? "disabled" : ""} class="sanrio-btn py-2.5 rounded-xl bg-[#DCF2E5] hover:bg-[#C9EAD7] border-2 border-[#8CC7A7] text-[#1E563B] text-xs font-black">🚂 發車檢查</button>
             </div>
           </div>
         `, false, { backTo: deckId ? "vocab" : "arcade", gameMode: true });
@@ -582,7 +582,7 @@
                 <button id="gd-say-norm" class="sanrio-btn py-2 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 font-black text-xs">🔊 常速重聽正確句</button>
                 <button id="gd-say-slow" class="sanrio-btn py-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-black text-xs">🐢 慢速重聽正確句</button>
               </div>
-              <button id="gd-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">下一案件 ➜</button>
+              <button id="gd-next" class="sanrio-btn w-full py-3 rounded-2xl bg-[#DCF2E5] hover:bg-[#C9EAD7] border-2 border-[#8CC7A7] text-[#1E563B] font-black text-sm">下一案件 ➜</button>
             ` : ""}
           </div>
         `, false, { backTo: "arcade", gameMode: true });
@@ -799,7 +799,7 @@
 
             ${keysHtml}
 
-            <button id="dc-check" ${solved ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">✅ 送出檢查</button>
+            <button id="dc-check" ${solved ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-xl bg-[#DCF2E5] hover:bg-[#C9EAD7] border-2 border-[#8CC7A7] text-[#1E563B] font-black text-sm">✅ 送出檢查</button>
           </div>
         `, false, { backTo: deckId ? "vocab" : "arcade", gameMode: true });
 

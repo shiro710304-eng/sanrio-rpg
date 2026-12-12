@@ -7581,13 +7581,13 @@ function renderMonopolyBoard(activeQuizHtml) {
     const isStamped = !!monoState.stamped[t.idx];
     return `
       <div style="grid-row:${t.r}; grid-column:${t.c};"
-           class="relative rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/45 scale-[1.04] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none">
+           class="relative min-w-0 min-h-0 overflow-hidden rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/55 scale-[1.03] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none">
         ${isStamped ? `<span class="absolute top-0.5 right-0.5 leading-none drop-shadow">${starStampHtml}</span>` : ""}
         ${isHere
-          ? `<img loading="lazy" decoding="async" src="${heroImg}" alt="hero" class="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow animate-bounce" />
-             <span class="text-[9px] sm:text-[10px] font-black leading-none -mt-1 bg-white/90 text-pink-700 px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">${t.label}</span>`
-          : `${t.img ? `<img loading="lazy" decoding="async" src="${t.img}" alt="${t.label}" class="w-9 h-9 sm:w-11 sm:h-11 object-contain drop-shadow-xs" />` : `<span class="text-2xl sm:text-3xl leading-none drop-shadow-sm">${t.icon}</span>`}
-             <span class="text-[9.5px] sm:text-[10.5px] font-black text-stone-800 leading-none -mt-0.5 whitespace-nowrap px-1.5 py-0.5 rounded-full bg-white/85 shadow-2xs">${t.label}</span>`
+          ? `<img loading="lazy" decoding="async" src="${heroImg}" alt="hero" class="w-[62%] max-w-[44px] h-[62%] max-h-[44px] object-contain drop-shadow animate-bounce shrink-0" />
+             <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9px]"} font-black leading-none -mt-0.5 bg-white/92 text-pink-700 px-1 py-0.5 rounded-full shadow-sm whitespace-nowrap max-w-full truncate">${t.label}</span>`
+          : `${t.img ? `<img loading="lazy" decoding="async" src="${t.img}" alt="${t.label}" class="w-[58%] max-w-[40px] h-[58%] max-h-[40px] object-contain drop-shadow-xs shrink-0" />` : `<span class="text-xl sm:text-2xl leading-none drop-shadow-sm">${t.icon}</span>`}
+             <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9.5px]"} font-black text-stone-800 leading-none mt-0.5 whitespace-nowrap px-1 py-0.5 rounded-full bg-white/88 shadow-2xs max-w-full truncate">${t.label}</span>`
         }
       </div>
     `;
@@ -7602,8 +7602,8 @@ function renderMonopolyBoard(activeQuizHtml) {
       </div>
 
       <div class="relative mx-auto w-full max-w-[390px] aspect-square rounded-3xl overflow-hidden border-2 border-pink-300 shadow-md bg-[#fffaf2]"
-           style="padding:3%; background-image:url('${ASSETS.monopolyBoard}'); background-size:100% 100%; background-position:center;">
-        <div class="grid grid-cols-5 grid-rows-5 w-full h-full" style="gap:2.2%;">
+           style="background-image:url('${ASSETS.monopolyBoard}'); background-size:100% 100%; background-position:center;">
+        <div class="grid grid-cols-5 grid-rows-5" style="position:absolute; inset:3%; gap:2.2%;">
           ${tilesHtml}
           <div style="grid-row:2 / 5; grid-column:2 / 5;" class="pointer-events-none flex items-start justify-center pt-1">
             ${monoState.busy ? `<div class="px-3 py-1 rounded-full bg-white/90 border-2 border-pink-300 text-pink-700 font-black text-sm shadow-md animate-bounce">${wcMono(`🎲 骰出 ${monoState.lastDice} 點！`)}</div>` : ""}
@@ -10427,7 +10427,16 @@ let _landmarkNatureCat = "all";
 const _themeDexStatusFilter = { food: "all", costumes: "all", plants: "all", animals: "all", sky: "all", landmarks: "all" };
 
 function dexCheckStickerSvg(bgHex = "#f59e0b", ringHex = "#ffffff") {
-  return `<svg viewBox="0 0 24 24" class="w-5 h-5 drop-shadow-sm" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="${bgHex}" stroke="${ringHex}" stroke-width="2.2"/><path d="M7.6 12.4l3 3.1 6-6.4" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const pastelMap = {
+    "#f59e0b": { fill: "#FDECC8", border: "#DFB062", ink: "#6E3B09" },
+    "#a855f7": { fill: "#EFE0F8", border: "#C498DC", ink: "#5B2A73" },
+    "#10b981": { fill: "#DCF2E5", border: "#8CC7A7", ink: "#1E563B" },
+    "#14b8a6": { fill: "#DAF0F3", border: "#8AC2CD", ink: "#1A5563" },
+    "#6366f1": { fill: "#E6E3FA", border: "#ABA3DF", ink: "#3B3078" },
+    "#f43f5e": { fill: "#FCE1EC", border: "#E09BB5", ink: "#7D2B4C" }
+  };
+  const pal = pastelMap[String(bgHex || "").toLowerCase()] || { fill: "#E6E3FA", border: "#ABA3DF", ink: "#3B3078" };
+  return `<svg viewBox="0 0 24 24" class="w-5 h-5 drop-shadow-xs" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="${pal.fill}" stroke="${pal.border}" stroke-width="1.8"/><path d="M7.8 12.4l2.9 3 5.8-6.2" fill="none" stroke="${pal.ink}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 function dexStarStickerSvg() {
@@ -10633,21 +10642,55 @@ async function openThemePokedexHubModal(opts = {}) {
     tw_plt_01: 1.32,  // 櫻花
     tw_plt_16: 1.24,  // 桂花
     tw_plt_04: 1.20,  // 波斯菊
-    sky_15: 1.34,     // 氣象百葉箱與雨量計
+    sky_01: 1.16,     // 積雲
+    sky_04: 1.18,     // 彩虹
+    sky_05: 1.20,     // 朝霞與晚霞
+    sky_12: 1.18,     // 霧凇
+    sky_13: 1.26,     // 露水與濃霧
+    sky_15: 1.42,     // 氣象百葉箱與雨量計
     sky_16: 1.24,     // 太陽
     sky_17: 1.24,     // 地球
+    sky_19: 1.22,     // 上弦月與下弦月
     sky_20: 1.26,     // 日食
-    sky_22: 1.24,     // 水星
-    sky_23: 1.24,     // 金星
-    sky_24: 1.24,     // 火星
-    sky_25: 1.22,     // 木星
-    sky_26: 1.20,     // 土星
-    sky_27: 1.22      // 冰巨星
+    sky_21: 1.20,     // 月食
+    sky_22: 1.26,     // 水星
+    sky_23: 1.26,     // 金星
+    sky_24: 1.26,     // 火星
+    sky_25: 1.24,     // 木星
+    sky_26: 1.22,     // 土星
+    sky_27: 1.24,     // 冰巨星
+    sky_28: 1.30,     // 極光
+    sky_29: 1.34      // 流星與彗星
+  };
+  const DEX_CARD_SHORT_TITLES = {
+    "滷肉飯 / 肉燥飯": "滷肉飯",
+    "蔥抓餅 / 蔥油餅": "蔥抓餅",
+    "梅雨季小雨衣與雨靴": "梅雨小雨衣",
+    "寒流毛線帽與圍巾": "毛線帽與圍巾",
+    "夏日草帽與太陽眼鏡": "草帽與墨鏡",
+    "夏威夷草裙與花環": "夏威夷草裙",
+    "法國貝雷帽與條紋衫": "法國貝雷帽",
+    "幸運草（酢漿草）": "幸運草",
+    "氣象百葉箱與雨量計": "氣象百葉箱",
+    "冰巨星（天王星與海王星）": "冰巨星雙星",
+    "北極星與北斗七星": "北極星與北斗",
+    "金門風獅爺與莒光樓": "金門風獅爺",
+    "環島之星觀光列車": "環島之星列車",
+    "阿里山森林小火車": "阿里山小火車"
+  };
+  const getDexCardTitleInfo = (zh) => {
+    const disp = DEX_CARD_SHORT_TITLES[zh] || String(zh || "");
+    const cls = (typeof getAdaptiveFontClass === "function") ? getAdaptiveFontClass(disp, "dexCard") : "";
+    return { disp, cls };
   };
   const getDexScaleStyle = (id) => POKEDEX_IMG_SCALE_MAP[id] ? `style="transform:scale(${POKEDEX_IMG_SCALE_MAP[id]});"` : "";
   const getDexBlendStyle = (id) => {
     const sc = POKEDEX_IMG_SCALE_MAP[id] ? `transform:scale(${POKEDEX_IMG_SCALE_MAP[id]});` : "";
     return `style="${sc}mix-blend-mode:multiply;filter:brightness(1.03) contrast(1.02);"`;
+  };
+  const getSkyDayStyle = (id) => {
+    const sc = POKEDEX_IMG_SCALE_MAP[id] ? `transform:scale(${POKEDEX_IMG_SCALE_MAP[id]});` : "";
+    return `style="${sc}mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, #000 70%, transparent 100%);mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, #000 70%, transparent 100%);"`;
   };
 
   const bookHeaders = {
@@ -10694,15 +10737,18 @@ async function openThemePokedexHubModal(opts = {}) {
       <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-pink-50 border-2 border-amber-300 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="text-xs sm:text-sm font-black text-amber-950">${fTitle}・${fPass.eaten.length}/${foods.length}</div>
-          <button id="btn-hub-nm-game" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-[#FFF1E0] hover:bg-[#FDE2C4] border-2 border-[#E3B27A] text-[#6E3B09] text-xs font-black shadow-2xs whitespace-nowrap">🛎️ 台灣美食小店長</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${renderStatusPillHtml("done", "✓ 吃過", fPass.eaten.length, "bg-[#FDECC8] text-[#6E3B09] border-[#E0B06A]", "bg-white/95 text-amber-900 border-amber-300", statusFilter === "done")}
+            ${renderStatusPillHtml("wish", "★ 想吃", fPass.want.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          ${renderStatusPillHtml("done", "✓ 吃過", fPass.eaten.length, "bg-[#FDECC8] text-[#6E3B09] border-[#E0B06A]", "bg-white/95 text-amber-900 border-amber-300", statusFilter === "done")}
-          ${renderStatusPillHtml("wish", "★ 想吃", fPass.want.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
-        </div>
+        <button id="btn-hub-nm-game" type="button" class="sanrio-btn dex-hub-play-btn w-full py-2.5 px-3.5 rounded-xl bg-[#FFF1E0] hover:bg-[#FDE2C4] border-2 border-[#E3B27A] text-[#6E3B09] font-black shadow-2xs flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5">🛎️ 台灣美食小店長</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#E6C49A] text-[#7A4412] text-[11px] font-black whitespace-nowrap">點餐出餐小遊戲 →</span>
+        </button>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        ${fCats.map(c => `<button type="button" data-hub-fcat="${c.id}" class="hub-fcat-btn dex-filter-pill px-2.5 py-1 rounded-full font-black border ${_twFoodSubCat === c.id ? "bg-[#FDECC8] text-[#6E3B09] border-[#E0B06A]" : "bg-white text-amber-900 border-amber-200"}">${c.lbl}</button>`).join("")}
+        ${fCats.map(c => `<button type="button" data-hub-fcat="${c.id}" class="hub-fcat-btn dex-filter-pill px-3 py-1.5 rounded-full font-black border ${_twFoodSubCat === c.id ? "bg-[#FDECC8] text-[#6E3B09] border-[#E0B06A]" : "bg-white text-amber-900 border-amber-200"}">${c.lbl}</button>`).join("")}
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1.5">
         ${shownFoods.length ? shownFoods.map(item => {
@@ -10715,7 +10761,7 @@ async function openThemePokedexHubModal(opts = {}) {
                 <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${getDexScaleStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "🍢"}</div>
               </div>
-              <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
+              ${(() => { const ti = getDexCardTitleInfo(item.zh); return `<div class="dex-card-title ${ti.cls} font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(ti.disp)}</div>`; })()}
               <div class="dex-card-sub font-bold text-stone-500 line-clamp-1 w-full">${escapeHtmlSafe(item.en)}</div>
             </button>`;
         }).join("") : emptyStateHtml("這個條件目前還沒有符合的美食喔！")}
@@ -10740,15 +10786,18 @@ async function openThemePokedexHubModal(opts = {}) {
       <div class="p-2.5 rounded-2xl bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border-2 border-purple-300 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="text-xs sm:text-sm font-black text-purple-950">${escapeHtmlSafe(ms.title)}・${cPass.worn.length}/${costumes.length}</div>
-          <button id="btn-hub-stylist-game" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-[#F5EAFA] hover:bg-[#EBD8F6] border-2 border-[#CFA4E2] text-[#5B2A73] text-xs font-black shadow-2xs whitespace-nowrap">🎭 文化穿搭小店長</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${renderStatusPillHtml("done", "✓ 認識", cPass.worn.length, "bg-[#EFE0F8] text-[#5B2A73] border-[#C498DC]", "bg-white/95 text-purple-900 border-purple-300", statusFilter === "done")}
+            ${renderStatusPillHtml("wish", "★ 想穿", cPass.wish.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          ${renderStatusPillHtml("done", "✓ 認識", cPass.worn.length, "bg-[#EFE0F8] text-[#5B2A73] border-[#C498DC]", "bg-white/95 text-purple-900 border-purple-300", statusFilter === "done")}
-          ${renderStatusPillHtml("wish", "★ 想穿", cPass.wish.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
-        </div>
+        <button id="btn-hub-stylist-game" type="button" class="sanrio-btn dex-hub-play-btn w-full py-2.5 px-3.5 rounded-xl bg-[#F5EAFA] hover:bg-[#EBD8F6] border-2 border-[#CFA4E2] text-[#5B2A73] font-black shadow-2xs flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5">🎭 文化穿搭小店長</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#D8B8E8] text-[#5B2A73] text-[11px] font-black whitespace-nowrap">挑衣搭配小遊戲 →</span>
+        </button>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        ${cCats.map(c => `<button type="button" data-hub-ccat="${c.id}" class="hub-ccat-btn dex-filter-pill px-2.5 py-1 rounded-full font-black border ${_costumeSubCat === c.id ? "bg-[#EFE0F8] text-[#5B2A73] border-[#C498DC]" : "bg-white text-purple-900 border-purple-200"}">${c.lbl}</button>`).join("")}
+        ${cCats.map(c => `<button type="button" data-hub-ccat="${c.id}" class="hub-ccat-btn dex-filter-pill px-3 py-1.5 rounded-full font-black border ${_costumeSubCat === c.id ? "bg-[#EFE0F8] text-[#5B2A73] border-[#C498DC]" : "bg-white text-purple-900 border-purple-200"}">${c.lbl}</button>`).join("")}
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1.5">
         ${shownCos.length ? shownCos.map(item => {
@@ -10761,7 +10810,7 @@ async function openThemePokedexHubModal(opts = {}) {
                 <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "👒"}</div>
               </div>
-              <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
+              ${(() => { const ti = getDexCardTitleInfo(item.zh); return `<div class="dex-card-title ${ti.cls} font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(ti.disp)}</div>`; })()}
               <div class="dex-card-sub font-bold text-stone-500 line-clamp-1 w-full">${escapeHtmlSafe(item.en)}</div>
             </button>`;
         }).join("") : emptyStateHtml("這個條件目前還沒有符合的服飾喔！")}
@@ -10792,18 +10841,18 @@ async function openThemePokedexHubModal(opts = {}) {
           </div>
         </div>
         <div class="space-y-1.5">
-          <button id="btn-hub-florist-game" type="button" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-[#E8F6EE] hover:bg-[#D5EEE0] border-2 border-[#9AD0B3] text-[#1E563B] shadow-2xs flex items-center justify-between gap-2">
-            <span class="text-xs sm:text-[13px] font-black">🌸 陽光溫室小花坊</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/85 border border-[#B2DEC6] text-[#286848] text-[10px] font-black whitespace-nowrap">點單・雙胞胎・5盆花架 →</span>
+          <button id="btn-hub-florist-game" type="button" class="sanrio-btn dex-hub-play-btn w-full py-2.5 px-3.5 rounded-xl bg-[#E8F6EE] hover:bg-[#D5EEE0] border-2 border-[#9AD0B3] text-[#1E563B] shadow-2xs flex items-center justify-between gap-2">
+            <span class="font-black">🌸 陽光溫室小花坊</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/85 border border-[#B2DEC6] text-[#286848] text-[11px] font-black whitespace-nowrap">點單・雙胞胎・5盆花架 →</span>
           </button>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="btn-hub-bouquet-game" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] text-[11px] font-black shadow-2xs whitespace-nowrap">🎁 手作花草木禮盒</button>
-            <button id="btn-hub-press-game" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] text-[11px] font-black shadow-2xs whitespace-nowrap">✉️ 押花標本配對室</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-hub-bouquet-game" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-2.5 rounded-xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black shadow-2xs whitespace-nowrap">🎁 手作花草木禮盒</button>
+            <button id="btn-hub-press-game" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-2.5 rounded-xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] font-black shadow-2xs whitespace-nowrap">✉️ 押花標本配對室</button>
           </div>
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        ${pCats.map(c => `<button type="button" data-hub-pcat="${c.id}" class="hub-pcat-btn dex-filter-pill px-2.5 py-1 rounded-full font-black border ${_plantSubCat === c.id ? "bg-[#DCF2E5] text-[#1E563B] border-[#8CC7A7]" : "bg-white text-emerald-900 border-emerald-200"}">${c.lbl}</button>`).join("")}
+        ${pCats.map(c => `<button type="button" data-hub-pcat="${c.id}" class="hub-pcat-btn dex-filter-pill px-3 py-1.5 rounded-full font-black border ${_plantSubCat === c.id ? "bg-[#DCF2E5] text-[#1E563B] border-[#8CC7A7]" : "bg-white text-emerald-900 border-emerald-200"}">${c.lbl}</button>`).join("")}
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1.5">
         ${shownPlants.length ? shownPlants.map(item => {
@@ -10816,7 +10865,7 @@ async function openThemePokedexHubModal(opts = {}) {
                 <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${getDexBlendStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "🌸"}</div>
               </div>
-              <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
+              ${(() => { const ti = getDexCardTitleInfo(item.zh); return `<div class="dex-card-title ${ti.cls} font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(ti.disp)}</div>`; })()}
               <div class="dex-card-sub font-bold text-stone-500 line-clamp-1 w-full">${escapeHtmlSafe(item.en)}</div>
             </button>`;
         }).join("") : emptyStateHtml("這個條件目前還沒有符合的花草喔！")}
@@ -10853,13 +10902,13 @@ async function openThemePokedexHubModal(opts = {}) {
           ${renderStatusPillHtml("done", "✓ 認識", aPass.seen.length, "bg-[#DAF0F3] text-[#1A5563] border-[#8AC2CD]", "bg-white/95 text-teal-900 border-teal-300", statusFilter === "done")}
           ${renderStatusPillHtml("wish", "★ 想看", aPass.wish.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
         </div>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button id="btn-hub-ani-habitat" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] text-[11px] font-black shadow-2xs whitespace-nowrap">🔭 送迷路動物回家</button>
-          <button id="btn-hub-ani-detective" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] text-[11px] font-black shadow-2xs whitespace-nowrap">🔍 保育小偵探</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-hub-ani-habitat" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-2.5 rounded-xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] font-black shadow-2xs whitespace-nowrap">🔭 送迷路動物回家</button>
+          <button id="btn-hub-ani-detective" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-2.5 rounded-xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] font-black shadow-2xs whitespace-nowrap">🔍 保育小偵探</button>
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        ${aCats.map(c => `<button type="button" data-hub-acat="${c.id}" class="hub-acat-btn dex-filter-pill px-2.5 py-1 rounded-full font-black border ${_animalSubCat === c.id ? "bg-[#DAF0F3] text-[#1A5563] border-[#8AC2CD]" : "bg-white text-teal-900 border-teal-200"}">${c.lbl}</button>`).join("")}
+        ${aCats.map(c => `<button type="button" data-hub-acat="${c.id}" class="hub-acat-btn dex-filter-pill px-3 py-1.5 rounded-full font-black border ${_animalSubCat === c.id ? "bg-[#DAF0F3] text-[#1A5563] border-[#8AC2CD]" : "bg-white text-teal-900 border-teal-200"}">${c.lbl}</button>`).join("")}
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1.5 ${isNight ? "ani-night-panel border p-2 rounded-2xl" : ""}">
         ${shownAnimals.length ? shownAnimals.map(item => {
@@ -10877,7 +10926,7 @@ async function openThemePokedexHubModal(opts = {}) {
               <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center bg-[#FFFDF7] p-1">
                 <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" />
               </div>
-              <div class="dex-card-title font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
+              ${(() => { const ti = getDexCardTitleInfo(item.zh); return `<div class="dex-card-title ${ti.cls} font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} line-clamp-1 w-full">${escapeHtmlSafe(ti.disp)}</div>`; })()}
               <div class="dex-card-sub font-bold ${isNight ? "text-indigo-200/80" : "text-stone-500"} line-clamp-1 w-full">${escapeHtmlSafe(habSub)}</div>
             </button>`;
         }).join("") : emptyStateHtml("這個條件目前還沒有符合的動物喔！", isNight)}
@@ -10912,14 +10961,14 @@ async function openThemePokedexHubModal(opts = {}) {
           ${renderStatusPillHtml("wish", "★ 想看", sPass.wish.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
           ${renderStatusPillHtml("co", "💗 親子", sPass.coLearned.length, "bg-[#FCE1EC] text-[#7D2B4C] border-[#E09BB5]", "bg-white/95 text-pink-800 border-pink-200", statusFilter === "co")}
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
-          <button id="btn-hub-sky-weather" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] text-[11px] font-black shadow-2xs whitespace-nowrap">🎙️ 氣象主播</button>
-          <button id="btn-hub-sky-telescope" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-[#F1ECFA] hover:bg-[#E4DAF6] border-2 border-[#BFAEE5] text-[#453175] text-[11px] font-black shadow-2xs whitespace-nowrap">🔭 望遠鏡</button>
-          <button id="btn-hub-sky-altitude" type="button" class="sanrio-btn py-1.5 px-1 rounded-xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] text-[11px] font-black shadow-2xs whitespace-nowrap">🚀 宅急便</button>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-hub-sky-weather" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1.5 rounded-2xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] font-black shadow-2xs flex flex-col items-center justify-center gap-1 whitespace-nowrap"><span class="text-xl leading-none">🎙️</span><span>氣象主播</span></button>
+          <button id="btn-hub-sky-telescope" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1.5 rounded-2xl bg-[#F1ECFA] hover:bg-[#E4DAF6] border-2 border-[#BFAEE5] text-[#453175] font-black shadow-2xs flex flex-col items-center justify-center gap-1 whitespace-nowrap"><span class="text-xl leading-none">🔭</span><span>望遠鏡</span></button>
+          <button id="btn-hub-sky-altitude" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1.5 rounded-2xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black shadow-2xs flex flex-col items-center justify-center gap-1 whitespace-nowrap"><span class="text-xl leading-none">🚀</span><span>宅急便</span></button>
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
-        ${sCats.map(c => `<button type="button" data-hub-scat="${c.id}" class="hub-scat-btn dex-filter-pill px-2.5 py-1 rounded-full font-black border ${_skySubCat === c.id ? "bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]" : "bg-white text-indigo-900 border-indigo-200"}">${c.lbl}</button>`).join("")}
+        ${sCats.map(c => `<button type="button" data-hub-scat="${c.id}" class="hub-scat-btn dex-filter-pill px-3 py-1.5 rounded-full font-black border ${_skySubCat === c.id ? "bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]" : "bg-white text-indigo-900 border-indigo-200"}">${c.lbl}</button>`).join("")}
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1.5 ${isNight ? "sky-night-panel border p-2 rounded-2xl" : ""}">
         ${shownSkies.length ? shownSkies.map(item => {
@@ -10934,11 +10983,11 @@ async function openThemePokedexHubModal(opts = {}) {
             <button type="button" data-hub-open-sky="${escapeHtmlSafe(item.id)}" class="hub-sky-card sanrio-btn relative overflow-visible p-1.5 rounded-2xl border-2 ${cardCls} flex flex-col items-center text-center gap-1 shadow-2xs">
               ${isStar ? `<div class="absolute -top-2 -left-1.5 z-10 pointer-events-none">${dexMoonStickerSvg()}</div>` : ""}
               ${(isSeen || isWish) ? `<div class="absolute -top-2 -right-1.5 z-10 flex items-center gap-0.5 pointer-events-none">${isSeen ? dexCheckStickerSvg("#6366f1") : ""}${isWish ? dexStarStickerSvg() : ""}</div>` : ""}
-              <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center ${isNight ? `bg-gradient-to-br ${item.cardGrad || "from-sky-50 to-indigo-50"}` : "bg-[#FFFDF7]"} p-1">
-                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${isNight ? getDexScaleStyle(item.id) : `style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);"`} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center ${isNight ? `bg-gradient-to-br ${item.cardGrad || "from-sky-50 to-indigo-50"}` : "bg-[#FFFDF7]"} p-0.5">
+                <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" ${isNight ? getDexScaleStyle(item.id) : getSkyDayStyle(item.id)} onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "✨"}</div>
               </div>
-              <div class="dex-card-title font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
+              ${(() => { const ti = getDexCardTitleInfo(item.zh); return `<div class="dex-card-title ${ti.cls} font-black ${isNight ? (isStar ? "text-amber-200" : "text-slate-200") : "text-stone-800"} line-clamp-1 w-full">${escapeHtmlSafe(ti.disp)}</div>`; })()}
               <div class="dex-card-sub font-bold ${isNight ? "text-indigo-200/80" : "text-stone-500"} line-clamp-1 w-full">${escapeHtmlSafe(tObj ? tObj.name : "")}</div>
             </button>`;
         }).join("") : emptyStateHtml("這個條件目前還沒有符合的天象卡片喔！", isNight)}
@@ -10979,15 +11028,15 @@ async function openThemePokedexHubModal(opts = {}) {
             ${renderStatusPillHtml("wish", "★ 想去", lPass.wish.length, "bg-[#FEF0B8] text-[#6E450A] border-[#DFB95E]", "bg-white/95 text-amber-800 border-amber-200", statusFilter === "wish")}
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
-          <button id="btn-hub-lm-monopoly" type="button" class="sanrio-btn py-2 px-1 rounded-xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>環島小富翁</span></button>
-          <button id="btn-hub-lm-guide" type="button" class="sanrio-btn py-2 px-1 rounded-xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_map.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>環島小導遊</span></button>
-          <button id="btn-hub-lm-postcard" type="button" class="sanrio-btn py-2 px-1 rounded-xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_postcard.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>環島明信片</span></button>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-hub-lm-monopoly" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島小富翁</span></button>
+          <button id="btn-hub-lm-guide" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_map.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島小導遊</span></button>
+          <button id="btn-hub-lm-postcard" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_postcard.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島明信片</span></button>
         </div>
       </div>
       <div class="space-y-1.5">
         <div class="grid grid-cols-3 gap-1.5">
-          ${lRegions.map(c => `<button type="button" data-hub-lcat="${c.id}" class="hub-lcat-btn dex-filter-pill px-1.5 py-1.5 rounded-full font-black border text-center whitespace-nowrap ${_landmarkSubCat === c.id ? "bg-[#FCE1EC] text-[#7D2B4C] border-[#E09BB5]" : "bg-white text-rose-900 border-rose-200"}">${c.lbl}</button>`).join("")}
+          ${lRegions.map(c => `<button type="button" data-hub-lcat="${c.id}" class="hub-lcat-btn dex-filter-pill px-1.5 py-2 rounded-full font-black border text-center whitespace-nowrap ${_landmarkSubCat === c.id ? "bg-[#FCE1EC] text-[#7D2B4C] border-[#E09BB5]" : "bg-white text-rose-900 border-rose-200"}">${c.lbl}</button>`).join("")}
         </div>
         <div class="grid grid-cols-3 gap-1.5">
           ${lNatures.map(n => `<button type="button" data-hub-lnat="${n.id}" class="hub-lnat-btn dex-filter-pill px-1.5 py-1 rounded-full font-black border text-center whitespace-nowrap ${_landmarkNatureCat === n.id ? "bg-[#FDECC8] text-[#6E3B09] border-[#E0B06A]" : "bg-amber-50/80 text-amber-900 border-amber-200"}">${n.lbl}</button>`).join("")}
@@ -11004,7 +11053,7 @@ async function openThemePokedexHubModal(opts = {}) {
                 <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${item.fallbackEmoji || "🗺️"}</div>
               </div>
-              <div class="dex-card-title font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(item.zh)}</div>
+              ${(() => { const ti = getDexCardTitleInfo(item.zh); return `<div class="dex-card-title ${ti.cls} font-black text-stone-800 line-clamp-1 w-full">${escapeHtmlSafe(ti.disp)}</div>`; })()}
               <div class="dex-card-sub font-bold text-rose-700/90 line-clamp-1 w-full">${escapeHtmlSafe(item.locationShort)}</div>
             </button>`;
         }).join("") : emptyStateHtml("這個條件下目前還沒有符合的地標卡片喔！")}
@@ -11031,6 +11080,7 @@ async function openThemePokedexHubModal(opts = {}) {
     }
   });
 
+  if (typeof attachModalScrollTopBtn === "function") attachModalScrollTopBtn();
   document.querySelectorAll(".hub-status-btn").forEach(b => b.addEventListener("click", () => {
     SFX.click();
     const k = b.getAttribute("data-hub-status") || "all";
@@ -12301,7 +12351,7 @@ function openPlantFloristGame(onDone = null) {
             ${shelfItems.map(it => `<div class="w-11 h-11 rounded-xl bg-[#FFFDF7] border border-emerald-300 p-1 flex items-center justify-center"><img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" /></div>`).join("")}
           </div>` : ""}
         <div class="space-y-2 pt-1">
-          <button id="btn-flr-goto-box" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 text-white font-black text-sm shadow">🎁 帶著靈感去手作花草木禮盒 →</button>
+          <button id="btn-flr-goto-box" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm shadow-xs">🎁 帶著靈感去手作花草木禮盒 →</button>
           <button id="btn-flr-finish" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 font-black text-xs">📚 回到四季花草植物</button>
         </div>
       </div>`;
@@ -12355,10 +12405,10 @@ function openPlantFloristGame(onDone = null) {
         </div>
 
         <!-- Body -->
-        <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
+        <div class="p-2.5 overflow-y-auto overscroll-contain space-y-2 flex-1" style="touch-action:pan-y;">
           <!-- 3-Layer Sunlit Greenhouse Stage + Attached Wooden 5-Pot Shelf -->
           <div class="rounded-2xl overflow-hidden shadow-sm">
-            <div class="relative w-full aspect-[16/8.1] overflow-hidden border-2 border-emerald-200/90 rounded-t-2xl bg-[#F5F9F0] select-none">
+            <div class="relative w-full aspect-[16/7.2] overflow-hidden border-2 border-emerald-200/90 rounded-t-2xl bg-[#F5F9F0] select-none">
               <!-- Layer 1: Sunlit Greenhouse Background + Seasonal Tint -->
               <img loading="lazy" decoding="async" src="./assets/images/pokedex3/plant_greenhouse_bg.webp" alt="陽光玻璃溫室花坊" class="absolute inset-0 w-full h-full object-cover object-center" />
               <div class="absolute inset-0 pointer-events-none" style="background:${atm.tint};"></div>
@@ -12407,7 +12457,7 @@ function openPlantFloristGame(onDone = null) {
                 <span class="text-xs font-black text-emerald-900">💐 ${escapeHtmlSafe(guest.name)} 逛花坊中</span>
                 ${modeBadgeHtml}
               </div>
-              <button id="btn-flr-listen-toggle" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black ${listeningMode ? "bg-indigo-500 text-white border-indigo-600" : "bg-stone-100 text-stone-600 border-stone-300"}">🎧 聽力挑戰</button>
+              <button id="btn-flr-listen-toggle" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-[11px] font-black ${listeningMode ? "bg-[#E4E7FB] text-[#35308E] border-[#A3ADE8]" : "bg-stone-100 text-stone-700 border-stone-300"}">🎧 聽力挑戰</button>
             </div>
 
             <div class="dex-detail-note text-xs sm:text-sm font-black text-stone-800 leading-relaxed">
@@ -12421,8 +12471,8 @@ function openPlantFloristGame(onDone = null) {
             </div>
 
             <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
-              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">🔊 唸題目</button>
-              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-xs font-black">🔊 聽英文</button>
+              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>唸題目</span></button>
+              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>聽英文</span></button>
               <button id="btn-flr-say-slow" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black">🐢 慢速聽</button>
               ${listeningMode && !peekRevealed && !solved ? `<button id="btn-flr-peek" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">👀 偷看英文</button>` : ""}
             </div>
@@ -12440,22 +12490,22 @@ function openPlantFloristGame(onDone = null) {
                   <div class="text-xs font-bold text-emerald-800 flex-1 min-w-0">
                     ${sensoryTriggered ? `✨ ${escapeHtmlSafe(target.sensoryAction.effectText)}` : "答對小彩蛋：點一下試試看這株植物的特色！"}
                   </div>
-                  <button id="btn-flr-sensory" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-black shrink-0">${escapeHtmlSafe(target.sensoryAction.btnLabel || "👆 試試互動")}</button>
+                  <button id="btn-flr-sensory" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#DCF3E7] hover:bg-[#CBEBD9] border border-[#84C9A8] text-[#17553E] text-[11px] font-black shrink-0">${escapeHtmlSafe(target.sensoryAction.btnLabel || "👆 試試互動")}</button>
                 </div>` : ""}
-              <button id="btn-flr-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm shadow">下一位客人 →</button>
+              <button id="btn-flr-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D9F3E7] to-[#D6F1EE] hover:from-[#C7ECDB] hover:to-[#C2E9E5] border-2 border-[#82C9AC] text-[#17553E] font-black text-sm shadow-xs">下一位客人 →</button>
             </div>` : (hintFeedback ? `
             <div class="px-3 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900 text-center">
               ${escapeHtmlSafe(hintFeedback)}
             </div>` : "")}
 
-          <!-- 2x2 Large Choice Cards (v6.28.1 Plan A enlarged art & crisp big Chinese label) -->
-          <div class="grid grid-cols-2 gap-2.5">
+          <!-- 2x2 Large Choice Cards (v6.34.0 compact vertical rhythm so all 4 show cleanly) -->
+          <div class="grid grid-cols-2 gap-2">
             ${currentChoices.map(c => {
               const isTarget = c.id === target.id;
-              const ring = solved && isTarget ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300" : "border-emerald-200 bg-[#FFFDF7] hover:border-emerald-400";
+              const ring = solved && isTarget ? "border-[#6EC29C] bg-[#ECF9F2] ring-2 ring-[#BEE7D3]" : "border-emerald-200 bg-[#FFFDF7] hover:border-emerald-400";
               return `
-                <button type="button" data-flr-choice="${escapeHtmlSafe(c.id)}" ${solved ? "disabled" : ""} class="flr-choice-btn sanrio-btn p-2 rounded-2xl border-2 ${ring} flex flex-col items-center gap-1 shadow-2xs transition">
-                  <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-xl bg-[#FFFDF7] flex items-center justify-center overflow-hidden">
+                <button type="button" data-flr-choice="${escapeHtmlSafe(c.id)}" ${solved ? "disabled" : ""} class="flr-choice-btn sanrio-btn p-1.5 rounded-2xl border-2 ${ring} flex flex-col items-center gap-0.5 shadow-2xs transition">
+                  <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-[#FFFDF7] flex items-center justify-center overflow-hidden">
                     <img loading="lazy" decoding="async" src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.03) contrast(1.02);" />
                   </div>
                   <div class="text-[15px] sm:text-base font-black text-[#4E3119] leading-tight pb-0.5">${escapeHtmlSafe(c.zh)}</div>
@@ -12665,7 +12715,7 @@ function openPlantBouquetStudio(onDone = null) {
             <!-- Liner Theme Switcher -->
             <div class="flex items-center justify-center gap-1.5 flex-wrap">
               ${Object.entries(LINER_THEMES).map(([k, v]) => `
-                <button type="button" data-box-liner="${k}" class="box-liner-btn sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${linerStyle === k ? "bg-[#6B4220] text-white border-[#6B4220]" : "bg-white text-stone-700 border-stone-300"}">${v.label}</button>`).join("")}
+                <button type="button" data-box-liner="${k}" class="box-liner-btn sanrio-btn px-2.5 py-1 rounded-full text-xs font-black border-2 ${linerStyle === k ? "bg-[#F5E3C8] text-[#5C3A1E] border-[#C89D6C] shadow-2xs" : "bg-white text-stone-700 border-[#E5D3B8]"}">${v.label}</button>`).join("")}
             </div>
 
             <div class="p-2.5 rounded-2xl bg-white border-2 border-[#EED3B1] text-xs font-bold text-stone-700 leading-relaxed text-center">
@@ -12730,6 +12780,9 @@ function openPlantBouquetStudio(onDone = null) {
     }
 
     const wish = wishes[wishIdx];
+    const wishPartner = recipients[wishIdx % recipients.length] || recipients[0];
+    const selectedObjs = selectedIds.map(id => allPlt.find(x => x.id === id)).filter(Boolean);
+    const hasWishMatch = selectedObjs.some(it => Array.isArray(it.bouquetTags) && it.bouquetTags.includes(wish.matchTag));
     const shown = filterCat === "all" ? allPlt : allPlt.filter(x => x.category === filterCat);
     const cats = [
       { id: "all", lbl: `全部 (${allPlt.length})` },
@@ -12737,76 +12790,94 @@ function openPlantBouquetStudio(onDone = null) {
       { id: "aromatic_herbs", lbl: "🌿 香氛草本" },
       { id: "campus_wonders", lbl: "🍀 校園奧秘" }
     ];
+    const getShortBotanicalCue = (it) => {
+      if (it.id === "tw_plt_28") return "🖼️ 安全畫卡";
+      if (it.id === "tw_plt_25") return "🪴 迷你盆栽";
+      const sTag = String(it.seasonTag || "").replace(/常見|開花|盛開/g, "").trim();
+      const cTag = String(it.colorTag || "").split(/[・、／/]/)[0].trim();
+      const scTag = String(it.scentTag || "").split(/[・、／/]/)[0].trim();
+      if (sTag && cTag) return `${sTag}・${cTag}`.slice(0, 9);
+      return (cTag || scTag || sTag || "自然花草").slice(0, 9);
+    };
 
     ov.innerHTML = `
       <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
         <!-- Warm Storybook Header -->
         <div class="px-3 py-2 bg-gradient-to-r from-[#F9E4C8] via-[#FCE7F3] to-[#F9E4C8] border-b-2 border-dashed border-[#D8AC7A] flex items-center justify-between gap-1.5 shrink-0">
-          <span class="text-sm font-black text-[#6B4220] truncate">🎁 手作花草木禮盒</span>
+          <span class="text-sm sm:text-base font-black text-[#6B4220] truncate">🎁 手作花草木禮盒</span>
           <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-box-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-[#D8AC7A] text-[11px] font-black text-[#6B4220]">${fontLbl}</button>
+            <button id="btn-box-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white border border-[#D8AC7A] text-xs font-black text-[#6B4220]">${fontLbl}</button>
             <button id="btn-box-close" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border-2 border-[#D8AC7A] text-xs font-black text-[#6B4220]">關閉 ×</button>
           </div>
         </div>
 
         <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
-          <!-- Inspiration Wish -->
-          <div class="p-2.5 rounded-2xl bg-pink-50/90 border-2 border-pink-200 flex items-center justify-between gap-2">
-            <div class="text-xs font-bold text-pink-950 leading-snug">
-              <span class="font-black text-pink-700">${wish.icon} 靈感許願：</span>${escapeHtmlSafe(wish.text)}
+          <!-- Compact Partner Wish Note -->
+          <div class="px-2.5 py-2 rounded-2xl bg-[#FFF4F8] border-2 border-[#F3C9D8] flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-white border border-[#EAB0C6] overflow-hidden shrink-0">
+              <img loading="lazy" decoding="async" src="${wishPartner.img}" alt="${escapeHtmlSafe(wishPartner.name)}" class="w-full h-full object-cover" />
             </div>
-            <button id="btn-box-wish" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-pink-300 text-[11px] font-black text-pink-800 shrink-0">換靈感</button>
+            <div class="min-w-0 flex-1 text-xs font-bold text-[#6E2D45] leading-snug">
+              <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                <span class="font-black text-[#A3365D]">${wish.icon} ${escapeHtmlSafe(wishPartner.name)}的小心願</span>
+                ${hasWishMatch ? `<span class="px-1.5 py-0.5 rounded-full bg-[#E3F6EC] border border-[#96D5B6] text-[#1D6046] text-[10px] font-black">✨ 好搭！</span>` : ""}
+              </div>
+              <div class="text-xs font-bold text-[#5C3A1E]">${escapeHtmlSafe(wish.text)}</div>
+            </div>
+            <button id="btn-box-wish" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#FFF9FB] border border-[#EAB0C6] text-xs font-black text-[#8E3556] shrink-0 whitespace-nowrap">↻ 換靈感</button>
           </div>
 
           <!-- Safety Guard Instant Bubble (姑婆芋 / 仙人掌) -->
           ${safetyAlert ? `
-            <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-400 flex items-center gap-2 shadow-2xs">
+            <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-center gap-2 shadow-2xs">
               <div class="w-9 h-9 rounded-full bg-white border border-amber-300 overflow-hidden shrink-0">
                 <img loading="lazy" decoding="async" src="${ASSETS.avatarPochacco}" alt="安全小警衛" class="w-full h-full object-cover" />
               </div>
               <div class="text-xs font-black text-amber-950 leading-snug flex-1">${escapeHtmlSafe(safetyAlert)}</div>
             </div>` : ""}
 
-          <!-- 3 Selected Slots + Pack CTA -->
-          <div class="p-2.5 rounded-2xl bg-[#F8ECDC] border-2 border-[#DFB98C] flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              ${[0, 1, 2].map(i => {
-                const pid = selectedIds[i];
-                const it = pid ? allPlt.find(x => x.id === pid) : null;
-                if (it) {
-                  return `
-                    <button type="button" data-box-rm="${escapeHtmlSafe(it.id)}" class="box-rm-btn relative w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-pink-400 p-1 flex items-center justify-center shadow-2xs" title="點擊取消 ${escapeHtmlSafe(it.zh)}">
-                      <img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
-                      <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">×</span>
-                    </button>`;
-                }
-                return `<div class="w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-dashed border-[#C79B6B] flex items-center justify-center text-sm text-[#B68452]">🌱</div>`;
-              }).join("")}
-            </div>
-            <button id="btn-box-pack" type="button" ${selectedIds.length < 3 ? "disabled" : ""} class="sanrio-btn px-3.5 py-2 rounded-2xl font-black text-xs shadow ${selectedIds.length === 3 ? "bg-gradient-to-r from-pink-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-pink-300 text-pink-900" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">🎁 裝進木禮盒 (${selectedIds.length}/3)</button>
-          </div>
-
-          <!-- Category Filter -->
+          <!-- Category Filter (enlarged .dex-filter-pill) -->
           <div class="flex flex-wrap gap-1.5">
-            ${cats.map(c => `<button type="button" data-box-cat="${c.id}" class="box-cat-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${filterCat === c.id ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
+            ${cats.map(c => `<button type="button" data-box-cat="${c.id}" class="box-cat-btn dex-filter-pill px-3 py-1 rounded-full font-black border ${filterCat === c.id ? "bg-[#FDE4ED] text-[#8E2A4A] border-[#E89EB8] shadow-2xs" : "bg-white text-[#5C3A1E] border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
           </div>
 
           <!-- Seamless #FFFDF7 Plant Grid -->
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-3 gap-2 pb-1">
             ${shown.map(it => {
-              const picked = selectedIds.includes(it.id);
-              const cf = getCraftForm(it);
+              const pickIdx = selectedIds.indexOf(it.id);
+              const picked = pickIdx >= 0;
+              const dimmed = !picked && selectedIds.length >= 3;
+              const cue = getShortBotanicalCue(it);
               return `
-                <button type="button" data-box-pick="${escapeHtmlSafe(it.id)}" class="box-pick-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${picked ? "border-pink-500 ring-2 ring-pink-200" : "border-[#E9D5B5] hover:border-pink-300"} flex flex-col items-center gap-1 shadow-2xs">
-                  ${picked ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-md bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center shadow-2xs">✓</span>` : ""}
-                  <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
+                <button type="button" data-box-pick="${escapeHtmlSafe(it.id)}" class="box-pick-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${picked ? "border-[#E385A4] ring-2 ring-[#F9D2DF]" : "border-[#E9D5B5] hover:border-[#E8A7BE]"} ${dimmed ? "opacity-50" : ""} flex flex-col items-center gap-1 shadow-2xs transition">
+                  ${picked ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#E1F5EB] border border-[#7CC9A7] text-[#1D6B4B] text-[11px] font-black flex items-center justify-center shadow-2xs">${pickIdx + 1}</span>` : ""}
+                  <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-0.5 overflow-hidden">
                     <img src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" loading="lazy" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);" />
                   </div>
-                  <div class="text-[11px] font-black text-stone-800 leading-tight truncate w-full text-center">${escapeHtmlSafe(it.zh)}</div>
-                  <div class="text-[9px] font-bold text-stone-500 leading-none">${cf.icon} ${cf.label}</div>
+                  <div class="text-xs font-black text-stone-800 leading-tight truncate w-full text-center">${escapeHtmlSafe(it.zh)}</div>
+                  <div class="text-[10.5px] font-bold text-[#8A623C] leading-tight truncate w-full text-center">${escapeHtmlSafe(cue)}</div>
                 </button>`;
             }).join("")}
           </div>
+        </div>
+
+        <!-- Sticky Bottom Warm-Wood 3-Slot Tray + Pack CTA -->
+        <div class="px-3 py-2.5 bg-[#F7ECDC] border-t-2 border-[#DFB98C] flex items-center justify-between gap-2 shrink-0 shadow-[0_-4px_12px_rgba(120,78,38,0.08)]">
+          <div class="flex items-center gap-1.5">
+            ${[0, 1, 2].map(i => {
+              const pid = selectedIds[i];
+              const it = pid ? allPlt.find(x => x.id === pid) : null;
+              if (it) {
+                return `
+                  <button type="button" data-box-rm="${escapeHtmlSafe(it.id)}" class="box-rm-btn relative w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-[#E385A4] p-1 flex items-center justify-center shadow-2xs" title="點擊取消 ${escapeHtmlSafe(it.zh)}">
+                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                    <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#FCE1E6] border border-[#E593A5] text-[#9B2C42] text-[10px] font-black flex items-center justify-center leading-none">×</span>
+                  </button>`;
+              }
+              return `<div class="w-12 h-12 rounded-xl bg-[#FFFDF7]/90 border-2 border-dashed border-[#C79B6B] flex flex-col items-center justify-center text-[10px] font-black text-[#A77747]"><span>${i + 1}</span></div>`;
+            }).join("")}
+          </div>
+          <button id="btn-box-pack" type="button" ${selectedIds.length < 3 ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-3 rounded-2xl font-black text-xs sm:text-sm transition ${selectedIds.length === 3 ? "bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] shadow-xs" : "bg-[#EFE6D8] border border-[#D8C3A6] text-[#9B8163] cursor-not-allowed"}">${selectedIds.length === 3 ? "✨ 綁緞帶裝盒！" : `還差 ${3 - selectedIds.length} 朵 (${selectedIds.length}/3)`}</button>
         </div>
       </div>`;
 
@@ -12922,6 +12993,8 @@ function openPlantPressGame(onDone = null) {
   let matched = {}; // plantId -> slipObj
   let selectedSlipId = null;
   let selectedPlantId = null;
+  let justMatchedPlantId = null;
+  let roundToken = 0;
   let gentleHint = "";
   let phase = "match"; // "match" | "pressing" | "postcard"
   let paperKey = "ivory";
@@ -12945,9 +13018,11 @@ function openPlantPressGame(onDone = null) {
     }
     roundPlants = chosen;
     slips = chosen.map(p => ({ id: p.id, text: buildTraitText(p), plant: p })).sort(() => Math.random() - 0.5);
+    roundToken += 1;
     matched = {};
     selectedSlipId = null;
     selectedPlantId = chosen[0] ? chosen[0].id : null;
+    justMatchedPlantId = null;
     gentleHint = "";
     phase = "match";
     mailedTarget = null;
@@ -12972,10 +13047,23 @@ function openPlantPressGame(onDone = null) {
       SFX.win();
       matched[plantId] = slip;
       selectedSlipId = null;
-      const nextPlant = roundPlants.find(p => !matched[p.id]);
-      selectedPlantId = nextPlant ? nextPlant.id : null;
+      justMatchedPlantId = plantId;
+      selectedPlantId = plantId;
       gentleHint = "";
       render();
+      const myTok = roundToken;
+      const nextPlant = roundPlants.find(p => !matched[p.id]);
+      if (nextPlant) {
+        setTimeout(() => {
+          if (roundToken !== myTok || phase !== "match") return;
+          if (justMatchedPlantId === plantId) justMatchedPlantId = null;
+          if (!selectedPlantId || matched[selectedPlantId]) {
+            const stillNext = roundPlants.find(p => !matched[p.id]);
+            selectedPlantId = stillNext ? stillNext.id : plantId;
+          }
+          render();
+        }, 650);
+      }
     } else {
       SFX.wrong();
       gentleHint = `🐾 帕恰狗提醒：這張紙條寫著「${slip.text}」，再看看現在亮著的那株符不符合喔！`;
@@ -13059,7 +13147,7 @@ function openPlantPressGame(onDone = null) {
 
               <!-- 1-Tap Paper Switcher + English Audio -->
               <div class="flex items-center justify-between gap-2">
-                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-[13px] font-black shrink-0">🔊 聽三株英文</button>
+                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-[13px] font-black shrink-0 inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>聽三株英文</span></button>
                 <span class="text-xs font-bold text-[#7A512A]">目前紙質：${pt.label}</span>
               </div>
               <div class="grid grid-cols-3 gap-2">
@@ -13129,11 +13217,15 @@ function openPlantPressGame(onDone = null) {
     const matchedCnt = Object.keys(matched).length;
     const allMatched = matchedCnt >= roundPlants.length;
     const themeCats = [
-      { id: "all", lbl: "🎲 隨機" },
+      { id: "all", lbl: `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain inline-block align-middle mr-0.5" />隨機` },
       { id: "seasonal_flowers", lbl: "🌸 花朵" },
       { id: "aromatic_herbs", lbl: "🌿 草本" },
       { id: "campus_wonders", lbl: "🍀 校園" }
     ];
+    const heroPlant = roundPlants.find(p => p.id === selectedPlantId) || roundPlants.find(p => !matched[p.id]) || roundPlants[0];
+    const heroIdx = heroPlant ? roundPlants.findIndex(p => p.id === heroPlant.id) : 0;
+    const heroMatched = heroPlant ? !!matched[heroPlant.id] : false;
+    const heroJustMatched = heroPlant && justMatchedPlantId === heroPlant.id;
 
     ov.innerHTML = `
       <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[430px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-[#D9B181] shadow-2xl overflow-hidden" style="background:#FFFBF3;">
@@ -13146,31 +13238,45 @@ function openPlantPressGame(onDone = null) {
         </div>
 
         <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
-          <div class="flex items-center justify-between gap-1">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <div class="flex items-center gap-1 flex-wrap">
-              ${themeCats.map(c => `<button type="button" data-prs-cat="${c.id}" class="prs-cat-btn px-2 py-1 rounded-full text-xs font-black border ${catFilter === c.id ? "bg-[#FDECC8] text-[#7A4B0E] border-[#DFAC5B]" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
+              ${themeCats.map(c => `<button type="button" data-prs-cat="${c.id}" class="prs-cat-btn dex-filter-pill px-2.5 py-1 rounded-full font-black border inline-flex items-center ${catFilter === c.id ? "bg-[#FDECC8] text-[#7A4B0E] border-[#DFAC5B] shadow-2xs" : "bg-white text-stone-700 border-[#DFB98C]"}">${c.lbl}</button>`).join("")}
             </div>
-            <button id="btn-prs-reroll" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border border-[#DFB98C] text-xs font-black text-[#6B4220]">🔄 換三株</button>
+            <button id="btn-prs-reroll" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 border border-[#DFB98C] text-xs font-black text-[#6B4220]">↻ 換三株</button>
           </div>
 
-          <div class="px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#ECD6B5] text-xs sm:text-[13px] font-black text-[#6B4220] text-center">
-            ${allMatched ? "✨ 三張特徵全部配對成功！快按下「製作押花」吧！" : "👆 看上方亮起來的植物，直接點下方對應的「特徵紙條」就貼上！"}
+          <div class="px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] border border-[#ECD6B5] text-xs sm:text-sm font-black text-[#6B4220] text-center">
+            ${allMatched ? "✨ 全部貼好囉！按下面製作押花明信片！" : "👇 幫大圖選下面對的紙條貼上！"}
           </div>
 
-          <!-- Top 3 Plant Specimen Cards -->
-          <div class="grid grid-cols-3 gap-2">
-            ${roundPlants.map(p => {
+          <!-- Hero Spotlight Stage (~190px) -->
+          ${heroPlant ? `
+            <div class="relative rounded-2xl bg-[#FFFDF7] border-2 ${heroMatched ? "border-[#84C9A8] bg-[#F2FBF6]" : "border-[#E398B4] ring-2 ring-[#FCE2EC]"} px-3 py-2 flex flex-col items-center justify-center shadow-2xs transition" style="min-height:186px;">
+              <div class="w-full flex items-center justify-between gap-1.5 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-xs font-black border ${heroMatched ? "bg-[#E4F7ED] border-[#9FD7BA] text-[#1E5D46]" : "bg-[#FFF0F4] border-[#F2B5C7] text-[#9E3554]"}">
+                  ${heroJustMatched ? "✨ 貼對囉！" : (heroMatched ? `✓ 第 ${heroIdx + 1} 株已完成` : `第 ${heroIdx + 1}/3 株・等待貼紙條`)}
+                </span>
+                ${heroMatched ? `<span class="text-sm font-black text-[#1E5D46]">${escapeHtmlSafe(heroPlant.zh)}</span>` : `<span class="text-xs font-bold text-[#8E6236]">仔細觀察葉片與花型</span>`}
+              </div>
+              <div class="w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] flex items-center justify-center overflow-hidden">
+                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(heroPlant.image)}" alt="植物標本大圖" class="w-full h-full object-contain ${heroJustMatched ? "animate-bounce" : ""}" style="mix-blend-mode:multiply;" />
+              </div>
+            </div>` : ""}
+
+          <!-- Compact 3-Plant Mini Thumbnail Strip -->
+          <div class="grid grid-cols-3 gap-1.5">
+            ${roundPlants.map((p, idx) => {
               const mSlip = matched[p.id];
-              const isSel = selectedPlantId === p.id;
+              const isSel = heroPlant && heroPlant.id === p.id;
               return `
-                <button type="button" data-prs-plant="${escapeHtmlSafe(p.id)}" ${mSlip ? "disabled" : ""} class="prs-plant-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${mSlip ? "border-[#84C9A8] bg-emerald-50/40" : (isSel ? "border-[#E37A96] ring-2 ring-[#F9C6D4]" : "border-[#DFB98C] hover:border-amber-500 opacity-85")} flex flex-col items-center gap-1 shadow-2xs">
-                  ${mSlip ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#34A877] text-white text-[11px] font-black flex items-center justify-center shadow-2xs">✓</span>` : ""}
-                  <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(p.image)}" alt="植物標本" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                <button type="button" data-prs-plant="${escapeHtmlSafe(p.id)}" class="prs-plant-btn sanrio-btn px-2 py-1.5 rounded-xl bg-[#FFFDF7] border-2 ${mSlip ? "border-[#84C9A8] bg-[#EFFAF4]" : (isSel ? "border-[#E37A96] bg-[#FFF4F7] ring-1 ring-[#F9C6D4]" : "border-[#DFB98C] hover:border-amber-500")} flex items-center gap-1.5 shadow-2xs transition min-w-0">
+                  <div class="w-9 h-9 rounded-lg bg-[#FFFDF7] shrink-0 flex items-center justify-center overflow-hidden">
+                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(p.image)}" alt="植物縮圖" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                   </div>
-                  ${mSlip
-                    ? `<div class="w-full px-1 py-1 rounded-lg bg-[#E4F7ED] border border-[#9FD7BA] text-xs sm:text-[13px] font-black text-[#1E5D46] leading-tight truncate">${escapeHtmlSafe(p.zh)}</div>`
-                    : `<div class="w-full px-1 py-1 rounded-lg border border-dashed ${isSel ? "border-[#E37A96] bg-[#FFF0F4] text-[#9E3554]" : "border-[#C79B6B] bg-[#FAF1E4] text-[#8E6236]"} text-xs font-black leading-tight">${isSel ? "👇 選紙條" : "點我切換"}</div>`}
+                  <div class="min-w-0 flex-1 text-left leading-tight">
+                    <div class="text-xs font-black truncate ${mSlip ? "text-[#1E5D46]" : (isSel ? "text-[#9E3554]" : "text-[#6B4220]")}">${mSlip ? escapeHtmlSafe(p.zh) : `標本 #${idx + 1}`}</div>
+                    <div class="text-[10.5px] font-bold ${mSlip ? "text-[#2E7D5C]" : "text-[#9A6F43]"}">${mSlip ? "✓ 已貼好" : (isSel ? "目前大圖" : "點我切換")}</div>
+                  </div>
                 </button>`;
             }).join("")}
           </div>
@@ -13189,18 +13295,18 @@ function openPlantPressGame(onDone = null) {
               const isSel = selectedSlipId === s.id;
               const parts = splitTraitParts(s.text);
               return `
-                <button type="button" data-prs-slip="${escapeHtmlSafe(s.id)}" ${used ? "disabled" : ""} class="prs-slip-btn sanrio-btn w-full px-3 py-2 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition ${used ? "bg-emerald-50/70 border-[#A6D8BE] text-[#266047] opacity-65" : (isSel ? "bg-[#FFF0F4] border-[#E37A96] text-[#8E2A4A] ring-2 ring-[#F9C6D4]" : "bg-[#FAF0DF] border-[#D8B282] text-[#5C3A1E] hover:border-amber-500")}">
+                <button type="button" data-prs-slip="${escapeHtmlSafe(s.id)}" ${used ? "disabled" : ""} class="prs-slip-btn sanrio-btn w-full px-3 py-2.5 rounded-2xl border-2 text-left flex items-center justify-between gap-2 transition ${used ? "bg-[#EFFAF4] border-[#A6D8BE] text-[#266047] opacity-70" : (isSel ? "bg-[#FFF0F4] border-[#E37A96] text-[#8E2A4A] ring-2 ring-[#F9C6D4]" : "bg-[#FAF0DF] border-[#D8B282] text-[#5C3A1E] hover:border-amber-500")}">
                   <div class="min-w-0 flex-1">
-                    <div class="text-[13.5px] sm:text-sm font-black leading-snug">${escapeHtmlSafe(parts.main)}</div>
+                    <div class="text-sm font-black leading-snug">${escapeHtmlSafe(parts.main)}</div>
                     ${parts.sub ? `<div class="text-xs font-bold ${used ? "text-[#3B7D60]" : "text-[#8A623C]"} mt-0.5">${escapeHtmlSafe(parts.sub)}</div>` : ""}
                   </div>
-                  <span class="text-xs font-black shrink-0">${used ? "✅ 已貼" : (isSel ? "📌 已選" : "貼上")}</span>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-black shrink-0 border ${used ? "bg-[#E4F7ED] border-[#9FD7BA] text-[#1E5D46]" : (isSel ? "bg-[#FDE2EA] border-[#E37A96] text-[#8E2A4A]" : "bg-[#FFF6DC] border-[#E0B96B] text-[#6B4220]")}">${used ? "✓ 已貼" : (isSel ? "📌 已選" : "貼上")}</span>
                 </button>`;
             }).join("")}
           </div>
 
           <!-- Press Action CTA -->
-          <button id="btn-prs-make" type="button" ${allMatched ? "" : "disabled"} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-xs transition ${allMatched ? "bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C]" : "bg-stone-200 text-stone-400 cursor-not-allowed"}">
+          <button id="btn-prs-make" type="button" ${allMatched ? "" : "disabled"} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-xs transition ${allMatched ? "bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C]" : "bg-[#EFE6D8] border border-[#D8C3A6] text-[#9B8163] cursor-not-allowed"}">
             ${allMatched ? "🌸 製作押花明信片！" : `🌸 配對完成即可製作押花 (${matchedCnt}/3)`}
           </button>
         </div>
@@ -13234,12 +13340,12 @@ function openPlantPressGame(onDone = null) {
     ov.querySelectorAll(".prs-plant-btn").forEach(b => {
       b.onclick = () => {
         const pid = b.getAttribute("data-prs-plant");
-        if (matched[pid]) return;
         SFX.click();
-        if (selectedSlipId) {
+        justMatchedPlantId = null;
+        if (!matched[pid] && selectedSlipId) {
           tryMatch(pid, selectedSlipId);
         } else {
-          selectedPlantId = (selectedPlantId === pid) ? null : pid;
+          selectedPlantId = pid;
           render();
         }
       };
@@ -14511,52 +14617,59 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
         </div>`;
     }).join("");
 
+    const curStepQuiz = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+    const quizFontLbl = curStepQuiz === 2 ? "A++" : (curStepQuiz === 1 ? "A+ 大" : "A+");
+    const quizFontBtnCls = curStepQuiz > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#7D2B4C] border-[#EAB0C6]";
+    const quizSpk = `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain shrink-0" />`;
     const quizOverlayHtml = quizPanelOpen ? `
-      <div class="absolute inset-0 z-20 flex flex-col ${nightGlow ? "bg-slate-900 text-slate-100" : "bg-gradient-to-b from-pink-50 via-[#FFFDF7] to-amber-50 text-stone-800"} overflow-hidden">
-        <div class="px-4 py-3 ${nightGlow ? "bg-indigo-950 border-indigo-700" : "bg-white/95 border-pink-200"} border-b-2 flex items-center justify-between gap-2 shrink-0">
-          <span class="text-sm font-black ${nightGlow ? "text-amber-300" : "text-pink-800"}">🎤 小老師出題卡（遮住解答模式）</span>
-          <button id="btn-sky-toggle-quiz" type="button" class="sanrio-btn px-3 h-8 rounded-full bg-white border border-pink-300 text-pink-700 text-xs font-black shrink-0">← 回圖鑑</button>
+      <div class="absolute inset-0 z-20 flex flex-col ${nightGlow ? "bg-slate-900 text-slate-100" : "bg-gradient-to-b from-[#FFF5F8] via-[#FFFDF9] to-[#FFF9EE] text-stone-800"} overflow-hidden">
+        <div class="px-3.5 py-2.5 ${nightGlow ? "bg-indigo-950 border-indigo-700" : "bg-white/95 border-[#F2C6D6]"} border-b-2 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-sm font-black ${nightGlow ? "text-amber-300" : "text-[#8E2A4A]"} truncate">🎤 小老師出題卡</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-sky-quiz-font" type="button" class="btn-detail-local-font sanrio-btn px-2.5 h-8 rounded-full border text-xs font-black ${quizFontBtnCls}">${quizFontLbl}</button>
+            <button id="btn-sky-toggle-quiz" type="button" class="sanrio-btn px-3 h-8 rounded-full bg-white border border-[#EAB0C6] text-[#8E2A4A] text-xs font-black shrink-0">← 回圖鑑</button>
+          </div>
         </div>
 
-        <div class="p-5 overflow-y-auto overscroll-contain flex-1 flex flex-col items-center justify-center gap-4" style="touch-action:pan-y;">
-          <div class="w-36 h-36 rounded-2xl border-2 ${nightGlow ? "border-amber-300/70 bg-slate-800" : "border-pink-200 bg-[#FFFDF7]"} shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+        <div class="${quizRevealed ? "p-3.5 gap-2.5" : "p-4 gap-3.5"} overflow-y-auto overscroll-contain flex-1 flex flex-col items-center justify-start" style="touch-action:pan-y;">
+          <div class="${quizRevealed ? "w-[162px] h-[162px] sm:w-[172px] sm:h-[172px]" : "w-[208px] h-[208px] sm:w-[224px] sm:h-[224px]"} rounded-2xl border-2 ${nightGlow ? "border-amber-300/70 bg-slate-800" : "border-[#F2C6D6] bg-[#FFFDF7]"} shadow-sm overflow-hidden flex items-center justify-center shrink-0 transition-all duration-200 p-1">
             <img loading="lazy" decoding="async" src="${escapeHtmlSafe(item.image)}" alt="題目插畫" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
             <div style="display:none;" class="w-full h-full items-center justify-center text-6xl">${item.fallbackEmoji || "✨"}</div>
           </div>
 
-          <div class="w-full p-4 rounded-2xl bg-white border-2 border-pink-200 shadow-xs space-y-2.5 text-stone-800">
+          <div class="w-full ${quizRevealed ? "p-3 space-y-1.5" : "p-4 space-y-2.5"} rounded-2xl bg-white border-2 border-[#F2C6D6] shadow-xs text-stone-800">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-black text-pink-600">📋 遞給爸媽看（背後故事已遮住！）</span>
-              <button id="btn-sky-say-paq" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black shrink-0">🔊 唸題目</button>
+              <span class="text-xs font-black text-[#A3365D]">📋 遞給爸媽看（背後故事已遮住！）</span>
+              <button id="btn-sky-say-paq" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E6C37A] text-[#6E450A] text-xs font-black shrink-0 inline-flex items-center gap-1">${quizSpk}<span>唸題目</span></button>
             </div>
-            <div class="text-base sm:text-lg font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskQ)}</div>
+            <div class="${quizRevealed ? "text-base" : "text-lg sm:text-xl"} font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskQ)}</div>
           </div>
 
           ${!quizRevealed ? `
-            <button id="btn-sky-reveal-ans" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-500 text-white text-sm sm:text-base font-black shadow-md">✨ 揭曉小老師解答！</button>
+            <button id="btn-sky-reveal-ans" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-base font-black shadow-xs">✨ 揭曉小老師解答！</button>
           ` : `
-            <div class="w-full p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-2 text-stone-800">
+            <div class="w-full p-3 rounded-2xl bg-[#FFF8E8] border-2 border-[#E6C584] space-y-1.5 text-stone-800">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-black text-amber-900">💡 小老師解答揭曉</span>
-                <button id="btn-sky-say-paa" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-black shrink-0">🔊 點我唸</button>
+                <span class="text-xs font-black text-[#6E450A]">💡 小老師解答揭曉</span>
+                <button id="btn-sky-say-paa" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-[#E6C584] text-[#6E450A] text-xs font-black shrink-0 inline-flex items-center gap-1">${quizSpk}<span>點我唸</span></button>
               </div>
               <div class="text-sm sm:text-[15px] font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskA)}</div>
             </div>
 
             <div class="w-full grid grid-cols-2 gap-2">
-              <button id="btn-sky-parent-stumped" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-black shadow-xs">😆 爸媽被我難倒了！</button>
-              <button id="btn-sky-parent-right" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-black shadow-xs">👏 爸媽答對了！</button>
+              <button id="btn-sky-parent-stumped" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-[#FCE4EC] hover:bg-[#F9D2DF] border-2 border-[#E49BB2] text-[#8E2A4A] text-xs sm:text-sm font-black shadow-2xs">😆 爸媽被我難倒了！</button>
+              <button id="btn-sky-parent-right" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl bg-[#E2F6EC] hover:bg-[#D1EFE0] border-2 border-[#86C9A8] text-[#1D5E44] text-xs sm:text-sm font-black shadow-2xs">👏 爸媽答對了！</button>
             </div>
 
-            ${parentOutcomeMsg ? `<div class="w-full p-2.5 rounded-xl bg-white border border-pink-200 text-xs sm:text-sm font-black text-pink-700 text-center">${escapeHtmlSafe(parentOutcomeMsg)}</div>` : ""}
+            ${parentOutcomeMsg ? `<div class="w-full p-2.5 rounded-xl bg-white border border-[#F2C6D6] text-xs sm:text-sm font-black text-[#8E2A4A] text-center">${escapeHtmlSafe(parentOutcomeMsg)}</div>` : ""}
 
-            <div class="w-full p-3.5 rounded-2xl bg-white/95 border border-sky-200 space-y-2 text-stone-800">
+            <div class="w-full p-3 rounded-2xl bg-white/95 border border-[#C2DFEE] space-y-2 text-stone-800">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-black text-sky-800">🐾 10 秒親子小約定</span>
-                <button id="btn-sky-say-task" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-black shrink-0">🔊 點我唸</button>
+                <span class="text-xs font-black text-[#1F5373]">🐾 10 秒親子小約定</span>
+                <button id="btn-sky-say-task" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] border border-[#BBD9EC] text-[#1F5373] text-xs font-black shrink-0 inline-flex items-center gap-1">${quizSpk}<span>點我唸</span></button>
               </div>
               <div class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(resolveHeroStoryText(item.togetherTask))}</div>
-              <button id="btn-sky-colearn-stamp" type="button" class="sanrio-btn w-full py-2 rounded-xl border-2 text-sm font-black ${isCo ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">${isCo ? "💗 已蓋下親子共學章 ✓" : "💗 蓋下親子共學章"}</button>
+              <button id="btn-sky-colearn-stamp" type="button" class="sanrio-btn w-full py-2 rounded-xl border-2 text-sm font-black ${isCo ? "bg-[#FCE4EC] text-[#8E2A4A] border-[#E49BB2]" : "bg-white text-[#8E2A4A] border-[#F2C6D6] hover:bg-[#FFF5F8]"}">${isCo ? "💗 已蓋下親子共學章 ✓" : "💗 蓋下親子共學章"}</button>
             </div>
           `}
         </div>
@@ -14572,7 +14685,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
 
         <div class="px-4 py-2.5 ${nightGlow ? "bg-indigo-950/90 border-indigo-700" : "bg-gradient-to-r from-indigo-50 via-sky-50 to-purple-50 border-indigo-100"} border-b-2 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-black shrink-0">${escapeHtmlSafe(item.gradeTag || "天文氣象")}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#E5E7FB] border border-[#B2B9F2] text-[#322E85] text-xs font-black shrink-0">${escapeHtmlSafe(item.gradeTag || "天文氣象")}</span>
             <span class="text-xs sm:text-sm font-black truncate ${nightGlow ? "text-amber-200" : "text-indigo-950"}">${escapeHtmlSafe(tObj.vehicle)}・${escapeHtmlSafe(tObj.name)}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -14600,8 +14713,8 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
               <div class="dex-detail-zh font-bold ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${escapeHtmlSafe(item.en)}</div>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-black shadow-xs whitespace-nowrap">🔊 唸故事（中文）</button>
-              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-black shadow-xs whitespace-nowrap">🔊 聽英文名稱</button>
+              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#EAEBFB] hover:bg-[#DCE0FA] border border-[#B7BDF0] text-[#322E85] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>唸故事（中文）</span></button>
+              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>聽英文名稱</span></button>
             </div>
           </div>
 
@@ -14660,6 +14773,13 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
 
     ov.onclick = (ev) => { if (ev.target === ov) closeModalFn(false); };
     ov.querySelector("#btn-sky-close").onclick = () => { SFX.click(); closeModalFn(false); };
+    const skyQuizFontBtn = ov.querySelector("#btn-sky-quiz-font");
+    if (skyQuizFontBtn) skyQuizFontBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+      render();
+    };
     const skyLfBtn = ov.querySelector("#btn-sky-local-font");
     if (skyLfBtn) skyLfBtn.onclick = () => {
       SFX.click();
@@ -15674,10 +15794,13 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
         <!-- 雙尺度地點與性質雙標 -->
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-900 text-[11px] font-black">📍 ${escapeHtmlSafe(item.locationFull)}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black">${escapeHtmlSafe(item.natureBadge)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#FCEBF0] border border-[#EAB6C5] text-[#8A3049] text-xs font-black inline-flex items-center gap-1">${typeof renderSoftLocationPinSvg === "function" ? renderSoftLocationPinSvg("w-3.5 h-3.5") : "📍"}<span>${escapeHtmlSafe(item.locationFull)}</span></span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black">${escapeHtmlSafe(item.natureBadge)}</span>
           </div>
-          <span class="text-[11px] font-black text-stone-400">${curIdx + 1} / ${filtered.length}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-lm-local-font" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-xs font-black ${fontBtnCls}">${fontLbl}</button>
+            <span class="text-xs font-black text-stone-400">${curIdx + 1} / ${filtered.length}</span>
+          </div>
         </div>
 
         <!-- 手繪插畫主舞台（輕點放大滿版賞圖＋彩蛋） -->
@@ -15695,15 +15818,15 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
             <div class="dex-detail-zh font-black text-rose-700 mt-0.5">${escapeHtmlSafe(item.en)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-black shadow-xs">🔊 英文</button>
-            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-black shadow-xs">🔊 唸故事</button>
+            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>英文</span></button>
+            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>唸故事</span></button>
           </div>
         </div>
 
         <!-- 護照蓋章列 -->
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-lm-stamp-seen" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black border-2 ${isSeen ? "bg-rose-500 text-white border-rose-600 shadow-xs" : "bg-white text-rose-900 border-rose-200"}">${isSeen ? "📌 已認識／去過 ✓" : "📌 蓋上認識章"}</button>
-          <button id="btn-lm-stamp-wish" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black border-2 ${isWish ? "bg-amber-400 text-amber-950 border-amber-500 shadow-xs" : "bg-white text-amber-900 border-amber-200"}">${isWish ? "⭐ 已加入想去清單 ✓" : "⭐ 我想去看看"}</button>
+          <button id="btn-lm-stamp-seen" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black border-2 ${isSeen ? "bg-[#FCE2EA] text-[#8A2948] border-[#E393AE] shadow-2xs" : "bg-white text-rose-900 border-rose-200"}">${isSeen ? "✓ 已認識／去過" : "📌 蓋上認識章"}</button>
+          <button id="btn-lm-stamp-wish" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black border-2 ${isWish ? "bg-[#FFF0C4] text-[#6E450A] border-[#E2B762] shadow-2xs" : "bg-white text-amber-900 border-amber-200"}">${isWish ? "⭐ 已加入想去清單 ✓" : "⭐ 我想去看看"}</button>
         </div>
 
         <!-- 故事與自然/人文拆解 -->
@@ -15724,8 +15847,8 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
             <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(item.phraseZh)}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black shadow-xs" title="正常唸例句">🔊</button>
-            <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs" title="慢速唸例句">🐢</button>
+            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center justify-center" title="正常唸例句"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="唸例句" class="w-4 h-4 object-contain" /></button>
+            <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs" title="慢速唸例句">🐢</button>
           </div>
         </div>
 
@@ -15739,7 +15862,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
                 <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(nearbyFood.zh)} <span class="text-stone-500 font-bold">(${escapeHtmlSafe(nearbyFood.en)})</span></div>
               </div>
             </div>
-            <span class="shrink-0 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[11px] font-black">去看看 →</span>
+            <span class="shrink-0 px-2.5 py-1 rounded-full bg-[#FFE9B8] border border-[#E0B566] text-[#6E450A] text-xs font-black">去看看 →</span>
           </button>
         ` : ""}
 
@@ -15754,6 +15877,13 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
       onClose: () => { if (typeof onUpdated === "function") onUpdated(); else closeModal(true); }
     });
 
+    const lmFontBtn = document.getElementById("btn-lm-local-font");
+    if (lmFontBtn) lmFontBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+      renderCard();
+    };
     const tapBtn = document.getElementById("btn-lm-tap-art");
     if (tapBtn) tapBtn.onclick = () => {
       SFX.click();
@@ -15978,8 +16108,8 @@ function openLandmarksMonopolyGame(onDone) {
     if (slot.special !== "bento" && Math.random() < 0.42) {
       choiceEvent = {
         prompt: `${buddy.name}問：在「${card.zh}」你想先做哪一件好玩的事？`,
-        optA: { label: "📸 拍一張環島紀念照", reply: `咔嚓！${buddy.name}比出大大的 YA，把${card.zh}收進旅行相簿，額外獲得 +1 枚幸運印章！`, bonusStamp: 1 },
-        optB: { label: "💡 聽一個隱藏冷知識", reply: `💡 ${card.funFact || card.natureExplain}`, bonusStamp: 1 }
+        optA: { iconImg: "./assets/images/icons/icon_mode_camera.webp", label: "拍一張環島紀念照", reply: `咔嚓！${buddy.name}比出大大的 YA，把${card.zh}收進旅行相簿，額外獲得 +1 枚幸運印章！`, bonusStamp: 1 },
+        optB: { iconImg: "./assets/images/icons/icon_train_hint.webp", label: "聽一個隱藏冷知識", reply: `💡 ${card.funFact || card.natureExplain}`, bonusStamp: 1 }
       };
     }
 
@@ -16061,10 +16191,10 @@ function openLandmarksMonopolyGame(onDone) {
             <img loading="lazy" decoding="async" id="mono-tr-img" src="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.image : previewTr.image)}" alt="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.zh : previewTr.zh)}" class="w-full h-full object-contain" />
           </div>
           <div class="min-w-0 flex-1 space-y-0.5">
-            <div id="mono-tr-title" class="text-[12.5px] sm:text-[13px] font-black text-[#9C5A34] truncate">
+            <div id="mono-tr-title" class="text-[12.5px] sm:text-[13px] font-black text-[#9C5A34] truncate flex items-center gap-1">
               ${phase === "moving" && activeTransport
-                ? `${activeTransport.icon} ${escapeHtmlSafe(activeTransport.displayName)}`
-                : `📍 目前在第 ${slot.slot} 站・${escapeHtmlSafe(card.locationShort || card.locationFull)}`}
+                ? `<span>${activeTransport.icon} ${escapeHtmlSafe(activeTransport.displayName)}</span>`
+                : `${typeof renderSoftLocationPinSvg === "function" ? renderSoftLocationPinSvg("w-3.5 h-3.5") : "📍"}<span class="truncate">目前在第 ${slot.slot} 站・${escapeHtmlSafe(card.locationShort || card.locationFull)}</span>`}
             </div>
             <div id="mono-tr-desc" class="text-[13.5px] sm:text-sm font-black text-[#4E3119] leading-snug truncate">
               ${phase === "moving" && moveBanner
@@ -16106,9 +16236,9 @@ function openLandmarksMonopolyGame(onDone) {
 
             <!-- 小夥伴平滑慢速滑行棋子（v6.31.1 附智慧避邊水彩骰子＋即時步數倒數氣泡） -->
             <div id="mono-pawn" style="left:${posX}%;top:${posY}%;transform:translate(-50%,-126%);transition:left 2600ms cubic-bezier(.35,.05,.35,1), top 2600ms cubic-bezier(.35,.05,.35,1);" class="absolute z-30 pointer-events-none flex flex-col items-center">
-              <div id="mono-dice-bubble" style="display:none; left:50%; transform:translateX(-50%); top:-34px;" class="absolute z-40 whitespace-nowrap px-2 py-0.5 rounded-full bg-[#FFFDF7] border-2 border-[#E39BB8] text-[#7D2B4C] text-[11px] font-black shadow-md flex items-center gap-1">
-                <img loading="lazy" decoding="async" id="mono-dice-icon" src="./assets/images/icons/icon_mono_dice.webp" alt="" class="w-4 h-4 object-contain" />
-                <span id="mono-dice-txt">1 步</span>
+              <div id="mono-dice-bubble" style="display:none; left:50%; transform:translateX(-50%); top:-36px;" class="absolute z-40 whitespace-nowrap min-w-max px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border-2 border-[#E39BB8] text-[#7D2B4C] text-[11.5px] font-black shadow-md flex items-center gap-1 leading-tight">
+                <img loading="lazy" decoding="async" id="mono-dice-icon" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
+                <span id="mono-dice-txt" class="shrink-0">1 步</span>
               </div>
               <div class="relative w-11 h-11 rounded-full border-2 ${buddy.ring || "border-amber-400"} bg-white shadow-lg ring-2 ring-white">
                 <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover rounded-full" />
@@ -16149,40 +16279,61 @@ function openLandmarksMonopolyGame(onDone) {
             <div class="px-3 py-2 rounded-2xl bg-[#FFF6E5] border-2 border-[#E6C584] text-[#5C3A1E] text-xs font-black whitespace-nowrap">
               🎟️ 印章 ${stampsEarned}
             </div>
-            <button id="btn-mono-roll" type="button" ${isBusy ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-sm sm:text-[15px] font-black shadow-xs ${isBusy ? "opacity-65 cursor-not-allowed" : ""}">
-              ${phase === "rolling" ? `🎲 擲骰中…（${rollingFace || 1}）` : (phase === "moving" ? `${activeTransport ? activeTransport.icon : "🚂"} 慢慢出發中…` : (phase === "arriving" ? "📍 抵達本站！正在打開風景卡…" : (lastRoll ? `🎲 再擲一次（上次 ${lastRoll} 步）` : "🎲 擲骰子環島出發！")))}
+            <button id="btn-mono-roll" type="button" ${isBusy ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-sm sm:text-[15px] font-black shadow-xs inline-flex items-center justify-center gap-1.5 ${isBusy ? "opacity-65 cursor-not-allowed" : ""}">
+              ${phase === "rolling"
+                ? `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>擲骰中…（${rollingFace || 1}）</span>`
+                : (phase === "moving"
+                  ? `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_train.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>慢慢出發中…</span>`
+                  : (phase === "arriving"
+                    ? `${typeof renderSoftLocationPinSvg === "function" ? renderSoftLocationPinSvg("w-4 h-4") : "📍"}<span>抵達本站！正在打開風景卡…</span>`
+                    : `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>${lastRoll ? `再擲一次（上次 ${lastRoll} 步）` : "擲骰子環島出發！"}</span>`))}
             </button>
           </div>
         `}
       </div>
 
       <!-- 第二階段：到站繪本大圖卡（自動展開，空間完全釋放！） -->
-      ${phase === "arrival" && arrivalData ? `
+      ${phase === "arrival" && arrivalData ? (() => {
+        const arrFontStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
+        const arrFontAttr = arrFontStep === 2 ? 'data-local-font="xl"' : (arrFontStep === 1 ? 'data-local-font="lg"' : "");
+        const arrFontLbl = arrFontStep === 2 ? "A++" : (arrFontStep === 1 ? "A+ 大" : "A+");
+        const arrFontBtnCls = arrFontStep > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#6B4220] border-[#DFB98C]";
+        const curGradeNum = Number((state && state.grade) || 1);
+        const whisperBtnHtml = curGradeNum <= 2
+          ? `<button id="btn-mono-arr-say-chat" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] text-[#6B4220] text-[11px] font-black inline-flex items-center gap-1 shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸給我聽</span></button>`
+          : `<button id="btn-mono-arr-say-chat" type="button" title="朗讀悄悄話" class="sanrio-btn shrink-0 w-7 h-7 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] flex items-center justify-center shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="朗讀" class="w-4 h-4 object-contain" /></button>`;
+        return `
         <div id="mono-arrival-ov" class="fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" style="animation: fadeIn 0.18s ease-out;">
-          <div class="w-[95vw] max-w-[440px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] shadow-2xl overflow-hidden" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
-            <div class="px-3.5 py-2 bg-gradient-to-r from-[#FBF0DE] via-[#FFF6E5] to-[#FCEBF2] border-b border-[#EED3B1] flex items-center justify-between gap-2 shrink-0">
+          <div ${arrFontAttr} class="dex-detail-card w-[95vw] max-w-[440px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] shadow-2xl overflow-hidden" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
+            <div class="px-3.5 py-2 bg-gradient-to-r from-[#FBF0DE] via-[#FFF6E5] to-[#FCEBF2] border-b border-[#EED3B1] flex items-center justify-between gap-1.5 shrink-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="px-2 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#6B4220] text-[11px] font-black shrink-0">第 ${arrivalData.slot.slot} 站</span>
                 <span class="text-sm font-black text-[#4E3119] truncate">${escapeHtmlSafe(arrivalData.card.zh)}</span>
               </div>
-              <span class="text-[11px] font-black text-[#8A623C] shrink-0">${(typeof renderWatercolorTextHtml==="function")?renderWatercolorTextHtml(arrivalData.mood.tag,"w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5"):escapeHtmlSafe(arrivalData.mood.tag)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-mono-arr-font" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-[11px] font-black ${arrFontBtnCls}">${arrFontLbl}</button>
+                <span class="text-[11px] font-black text-[#8A623C] hidden sm:inline">${(typeof renderWatercolorTextHtml==="function")?renderWatercolorTextHtml(arrivalData.mood.tag,"w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5"):escapeHtmlSafe(arrivalData.mood.tag)}</span>
+              </div>
             </div>
 
             <div class="p-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
-              <!-- 滿版風景大圖 -->
-              <div class="relative w-full rounded-2xl border-2 border-[#EED3B1] bg-[#FFFDF7] overflow-hidden shadow-2xs">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(arrivalData.card.image)}" alt="${escapeHtmlSafe(arrivalData.card.zh)}" class="w-full max-h-[295px] object-contain mx-auto bg-[#FFFDF7]" style="mix-blend-mode:multiply;" />
-                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border border-[#DFB98C] text-[#6B4220] text-[10.5px] font-black" style="background:rgba(255,253,249,0.95);">${escapeHtmlSafe(arrivalData.card.locationFull)}</span>
-                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full border border-[#84C9A8] text-[#1E5D46] text-[10.5px] font-black" style="background:rgba(228,247,237,0.96);">${arrivalData.visitCount <= 1 ? "NEW 首次造訪" : `✓ 第 ${arrivalData.visitCount} 次來訪`}</span>
+              <!-- 置中暖奶油明信片外框風景大圖 -->
+              <div class="relative w-full rounded-2xl border-2 border-[#EED3B1] bg-[#FFFDF7] p-2 shadow-2xs flex items-center justify-center overflow-hidden">
+                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(arrivalData.card.image)}" alt="${escapeHtmlSafe(arrivalData.card.zh)}" class="w-full max-h-[268px] object-contain mx-auto rounded-xl bg-[#FFFDF7]" style="mix-blend-mode:multiply;" />
+                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full border border-[#DFB98C] text-[#6B4220] text-[10.5px] font-black inline-flex items-center gap-0.5" style="background:rgba(255,253,249,0.96);">${typeof renderSoftLocationPinSvg === "function" ? renderSoftLocationPinSvg("w-3 h-3") : "📍"}<span>${escapeHtmlSafe(arrivalData.card.locationFull)}</span></span>
+                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full border border-[#84C9A8] text-[#1E5D46] text-[10.5px] font-black" style="background:rgba(228,247,237,0.96);">${arrivalData.visitCount <= 1 ? "NEW 首次造訪" : `✓ 第 ${arrivalData.visitCount} 次來訪`}</span>
               </div>
 
-              <!-- 小夥伴聊天室（有變化性！） -->
+              <!-- 小夥伴聊天室（全年級點選式語音朗讀！） -->
               <div class="p-2.5 rounded-2xl bg-[#FFF9EE] border-2 border-[#EED3B1] flex items-start gap-2.5">
                 <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-10 h-10 rounded-full object-cover border-2 ${buddy.ring || "border-amber-400"} bg-white shrink-0 mt-0.5" />
                 <div class="min-w-0 flex-1 space-y-1">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-xs font-black text-[#6B4220]">${escapeHtmlSafe(buddy.name)} 的旅途悄悄話</span>
-                    <span class="text-[10.5px] font-bold text-[#9C6E3E]">${arrivalData.transport.icon} ${escapeHtmlSafe(arrivalData.transport.zh)}</span>
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="min-w-0">
+                      <span class="text-xs font-black text-[#6B4220]">${escapeHtmlSafe(buddy.name)} 的旅途悄悄話</span>
+                      <span class="ml-1 text-[10.5px] font-bold text-[#9C6E3E] whitespace-nowrap">${arrivalData.transport.icon} ${escapeHtmlSafe(arrivalData.transport.zh)}</span>
+                    </div>
+                    ${whisperBtnHtml}
                   </div>
                   <p class="text-[13px] font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(arrivalData.chatLine)}</p>
                 </div>
@@ -16206,8 +16357,8 @@ function openLandmarksMonopolyGame(onDone) {
                     <div class="p-2 rounded-xl bg-white border border-[#EAB5C9] text-xs font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(arrivalData.pickedChoice)}</div>
                   ` : `
                     <div class="grid grid-cols-2 gap-1.5">
-                      <button id="btn-mono-opt-a" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF5F8] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black leading-tight">${escapeHtmlSafe(arrivalData.choiceEvent.optA.label)}</button>
-                      <button id="btn-mono-opt-b" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF8EC] border-2 border-[#E3BC86] text-[#6E450A] text-xs font-black leading-tight">${escapeHtmlSafe(arrivalData.choiceEvent.optB.label)}</button>
+                      <button id="btn-mono-opt-a" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF5F8] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black leading-tight inline-flex items-center justify-center gap-1">${arrivalData.choiceEvent.optA.iconImg ? `<img loading="lazy" decoding="async" src="${arrivalData.choiceEvent.optA.iconImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : ""}<span>${escapeHtmlSafe(arrivalData.choiceEvent.optA.label)}</span></button>
+                      <button id="btn-mono-opt-b" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF8EC] border-2 border-[#E3BC86] text-[#6E450A] text-xs font-black leading-tight inline-flex items-center justify-center gap-1">${arrivalData.choiceEvent.optB.iconImg ? `<img loading="lazy" decoding="async" src="${arrivalData.choiceEvent.optB.iconImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : ""}<span>${escapeHtmlSafe(arrivalData.choiceEvent.optB.label)}</span></button>
                     </div>
                   `}
                 </div>` : ""}
@@ -16216,7 +16367,7 @@ function openLandmarksMonopolyGame(onDone) {
               <div class="p-2.5 rounded-2xl bg-[#EFF9F3] border border-[#BDE2CE] space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-black text-[#1D563E]">${(typeof renderWatercolorTextHtml==="function")?renderWatercolorTextHtml("🧭 自然與人文小筆記","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🧭 自然與人文小筆記"}</span>
-                  <button id="btn-mono-arr-say-zh" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#A7D9BE] text-[#1D563E] text-[11px] font-black shadow-2xs">🔊 唸中文</button>
+                  <button id="btn-mono-arr-say-zh" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#A7D9BE] text-[#1D563E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸中文</span></button>
                 </div>
                 <div class="text-xs font-bold text-[#1D563E] leading-relaxed">${escapeHtmlSafe(arrivalData.card.natureExplain)}</div>
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#CBEAD9]">
@@ -16241,7 +16392,7 @@ function openLandmarksMonopolyGame(onDone) {
               `}
             </div>
           </div>
-        </div>` : ""}
+        </div>`; })() : ""}
 
       <!-- 第三階段：每圈結束自由選擇（不限圈數，可繼續或重新規劃旅途！） -->
       ${phase === "lap_choice" ? `
@@ -16301,6 +16452,18 @@ function openLandmarksMonopolyGame(onDone) {
     });
 
     // Arrival card bindings
+    const arrFontBtn = ov.querySelector("#btn-mono-arr-font");
+    if (arrFontBtn) arrFontBtn.onclick = () => {
+      SFX.click();
+      const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
+      if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
+      render();
+    };
+    const arrSayChat = ov.querySelector("#btn-mono-arr-say-chat");
+    if (arrSayChat && arrivalData) arrSayChat.onclick = () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(arrivalData.chatLine || "", "zh-TW", 0.92);
+    };
     const arrSay = ov.querySelector("#btn-mono-arr-say");
     if (arrSay && arrivalData) arrSay.onclick = () => {
       SFX.click();
@@ -16644,7 +16807,7 @@ function openLandmarksGuideGame(onDone) {
           <div class="text-5xl">🗺️🎉</div>
           <div class="text-lg font-black text-teal-900">環島小導遊任務大成功！</div>
           <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(buddy.name)} 幫你頒發「台灣環島導遊金牌」囉！</div>
-          <button id="btn-guide-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white text-sm font-black">回到台灣地標圖鑑</button>
+          <button id="btn-guide-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E2F4FA] to-[#E2F7EE] border-2 border-[#8EC8D8] text-[#185263] text-sm font-black">回到台灣地標圖鑑</button>
         </div>
       `;
       ov.querySelector("#btn-guide-finish").onclick = () => { SFX.click(); closeGame(); };
@@ -16691,7 +16854,7 @@ function openLandmarksGuideGame(onDone) {
                   return `<button type="button" data-guide-clue="${n}" ${locked ? "disabled" : ""} class="guide-clue-btn px-2.5 py-0.5 rounded-full text-[11px] font-black border ${isAct ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : (locked ? "bg-stone-100 text-stone-400 border-stone-200" : "bg-white text-[#6B4220] border-[#DFB98C]")}">${locked ? `🔒 ${n}` : `線索 ${n}`}</button>`;
                 }).join("")}
               </div>
-              <button id="btn-guide-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black shadow-2xs">🔊 唸線索</button>
+              <button id="btn-guide-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸線索</span></button>
             </div>
             <div class="p-2.5 rounded-xl bg-white border-l-4 border-[#DFB98C] dex-detail-note text-sm font-black text-[#4E3119] leading-relaxed">${escapeHtmlSafe(clueText)}</div>
             ${maxClue < 3 && !solved ? `<button id="btn-guide-more" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-[#FFF0D6] hover:bg-[#FDE4BE] border border-[#E3B77E] text-[#6E3B09] text-xs font-black">🐾 往前走！看第 ${maxClue + 1} 條線索</button>` : ""}
@@ -16819,7 +16982,9 @@ function openLandmarksPostcardGame(onDone) {
     { id: "light", img: "./assets/images/stamp_lighthouse.webp?v=6.28.0", label: "台灣燈塔章", border: "border-[#9CC8DF] bg-[#FFFDF9]" },
     { id: "food",  img: "./assets/images/stamp_food.webp?v=6.28.0", label: "美食旅行章", border: "border-[#E3BC86] bg-[#FFFDF9]" }
   ];
-  const PIN_SVG = `<svg viewBox="0 0 24 24" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 inline-block" aria-hidden="true"><path d="M12 2.5C8.1 2.5 5 5.5 5 9.4c0 4.9 5.9 10.6 6.4 11.1.3.3.9.3 1.2 0 .5-.5 6.4-6.2 6.4-11.1 0-3.9-3.1-6.9-7-6.9z" fill="#C86458" stroke="#8F3F36" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.6" fill="#FFF7EE"/></svg>`;
+  const PIN_SVG = (typeof renderSoftLocationPinSvg === "function")
+    ? renderSoftLocationPinSvg("w-3 h-3 sm:w-3.5 sm:h-3.5")
+    : `<svg viewBox="0 0 24 24" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 inline-block" aria-hidden="true"><path d="M12 2.5C8.1 2.5 5 5.5 5 9.4c0 4.9 5.9 10.6 6.4 11.1.3.3.9.3 1.2 0 .5-.5 6.4-6.2 6.4-11.1 0-3.9-3.1-6.9-7-6.9z" fill="#E88D84" stroke="#B85C54" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.6" fill="#FFF9F4"/></svg>`;
   let stampIdx = 0;
   let foodStickerOn = false;
   let mailedMsg = "";
@@ -16877,9 +17042,9 @@ function openLandmarksPostcardGame(onDone) {
               <img loading="lazy" decoding="async" src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-full h-full object-contain rounded-lg" />
             </div>` : ""}
 
-          <!-- Top-Right Watercolor Stamp Box (v6.31.1: pixel-aligned to inner perforated frame + multiply paper blend) -->
-          <div class="absolute z-20 flex items-center justify-center overflow-hidden rounded-[3px]" style="left:81.85%; top:11.55%; width:9.75%; height:17.7%;">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(st.img)}" alt="${escapeHtmlSafe(st.label)}" class="w-full h-full object-cover" style="mix-blend-mode:multiply;filter:brightness(1.03) contrast(1.03);-webkit-mask-image:radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);mask-image:radial-gradient(ellipse 92% 92% at 50% 50%, #000 78%, transparent 100%);" />
+          <!-- Top-Right Watercolor Stamp Box (v6.34.0: object-contain + subtle cream inner padding so food/train/lighthouse art is never cropped) -->
+          <div class="absolute z-20 flex items-center justify-center overflow-hidden rounded-[3px] p-[2px]" style="left:81.6%; top:11.3%; width:10.3%; height:18.2%; background:rgba(255,253,247,0.88);">
+            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(st.img)}" alt="${escapeHtmlSafe(st.label)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.02) contrast(1.03);" />
           </div>
 
           ${mailedMsg ? `
@@ -16887,15 +17052,15 @@ function openLandmarksPostcardGame(onDone) {
               ✦ 已寄出
             </div>` : ""}
 
-          <!-- Middle-Right Clean 3-Line Writing Area (v6.31.1: locked to exact dotted baselines at 40.14% / 47.43% / 54.79%) -->
-          <div class="absolute z-20 text-left truncate text-[11px] sm:text-[12.5px] font-black text-[#4E3119] leading-none" style="left:65.0%; right:7.0%; bottom:60.4%;">${escapeHtmlSafe(card.zh)}</div>
-          <div class="absolute z-20 flex items-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-bold text-[#9C443A] leading-none min-w-0" style="left:65.0%; right:7.0%; bottom:53.0%;">
+          <!-- Middle-Right Clean 3-Line Writing Area (v6.34.0: left:68.2% clears paper plane, generous line-height prevents descender clipping) -->
+          <div class="absolute z-20 text-left truncate text-[10.5px] sm:text-[12px] font-black text-[#4E3119] leading-[1.28] pb-[1px]" style="left:68.2%; right:7.2%; bottom:60.4%;">${escapeHtmlSafe(card.zh)}</div>
+          <div class="absolute z-20 flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-[#9C443A] leading-[1.28] pb-[1px] min-w-0" style="left:68.2%; right:7.2%; bottom:53.0%;">
             ${PIN_SVG}
             <span class="truncate">${escapeHtmlSafe(card.locationFull)}</span>
           </div>
-          <div class="absolute z-20 flex items-center gap-1 min-w-0" style="left:65.0%; right:7.0%; bottom:45.6%;">
+          <div class="absolute z-20 flex items-center gap-1 leading-[1.28] pb-[1px] min-w-0" style="left:68.2%; right:7.2%; bottom:45.6%;">
             <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full object-cover border border-[#DFB98C] shrink-0" />
-            <span class="text-[9.5px] sm:text-[10px] font-black text-[#6E4A28] leading-none truncate">From ${escapeHtmlSafe(buddy.name)}</span>
+            <span class="text-[9px] sm:text-[10px] font-black text-[#6E4A28] truncate">From ${escapeHtmlSafe(buddy.name)}</span>
           </div>
         </div>
 

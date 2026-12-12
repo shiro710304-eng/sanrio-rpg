@@ -345,7 +345,7 @@ const ACHIEVEMENTS = [
   { id: "a39", cat: "收集養成", tier: "silver", reward: 250, icon: "🏠", title: "溫馨設計師", desc: "在星星商店購買 5 件以上商品", check: s => ((s.ownedItems || []).length >= 5) },
   { id: "a40", cat: "收集養成", tier: "gold", reward: 500, icon: "🏡", title: "夢幻小屋大師", desc: "買齊星星商店全部 10 件商品", check: s => ((s.ownedItems || []).length >= 10) },
   { id: "a41", cat: "收集養成", tier: "bronze", reward: 100, icon: "💞", title: "星光拍檔", desc: "星光友誼累積達 20 點", check: s => ((s.bondExp || 0) >= 20) },
-  { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "星光友誼累積達 60 點（Lv.5 滿級）", check: s => ((s.bondExp || 0) >= 60) },
+  { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "星光友誼累積達 60 點（5 級 滿級）", check: s => ((s.bondExp || 0) >= 60) },
   { id: "a43", cat: "習慣複習", tier: "bronze", reward: 100, icon: "🔮", title: "重溫初體驗", desc: "在重溫道場成功重溫 1 題", check: s => (s.purifiedCount >= 1) },
   { id: "a44", cat: "習慣複習", tier: "silver", reward: 250, icon: "✨", title: "迷霧清道夫", desc: "累計在重溫道場重溫 10 題", check: s => (s.purifiedCount >= 10) },
   { id: "a45", cat: "習慣複習", tier: "gold", reward: 500, icon: "🌟", title: "重溫達人", desc: "累計在重溫道場重溫 30 題", check: s => (s.purifiedCount >= 30) },
@@ -368,9 +368,9 @@ const ACHIEVEMENTS = [
   { id: "a62", cat: "戰鬥技巧", tier: "diamond", reward: 1200, icon: "👑", title: "千五題傳說賢者", desc: "累計答對 1,500 題題目", check: s => ((s.totalCorrect || 0) >= 1500) },
   // 註：a63 為早期保留空號（連同 a35b 全站維持 120 項成就）
   // === v3.7 擴充：冒險通關 (+6 -> 24) ===
-  { id: "a64", cat: "冒險通關", tier: "gold", reward: 400, icon: "🌌", title: "星穹魔導王", desc: "勇者等級達到 Lv.60", check: s => (s.level || 1) >= 60 },
-  { id: "a65", cat: "冒險通關", tier: "gold", reward: 500, icon: "🌈", title: "彩虹創世賢者", desc: "勇者等級達到 Lv.80", check: s => (s.level || 1) >= 80 },
-  { id: "a66", cat: "冒險通關", tier: "diamond", reward: 800, icon: "👑", title: "三麗鷗宇宙大宗師", desc: "勇者等級達到滿百 Lv.100", check: s => (s.level || 1) >= 100 },
+  { id: "a64", cat: "冒險通關", tier: "gold", reward: 400, icon: "🌌", title: "星穹魔導王", desc: "勇者等級達到 60 級", check: s => (s.level || 1) >= 60 },
+  { id: "a65", cat: "冒險通關", tier: "gold", reward: 500, icon: "🌈", title: "彩虹創世賢者", desc: "勇者等級達到 80 級", check: s => (s.level || 1) >= 80 },
+  { id: "a66", cat: "冒險通關", tier: "diamond", reward: 800, icon: "👑", title: "三麗鷗宇宙大宗師", desc: "勇者等級達到滿百 100 級", check: s => (s.level || 1) >= 100 },
   { id: "a67", cat: "冒險通關", tier: "gold", reward: 400, icon: "✨", title: "初登巔峰星階", desc: "滿百後晉升巔峰星階 ★1", check: s => (s.paragonStars || 0) >= 1 },
   { id: "a68", cat: "冒險通關", tier: "diamond", reward: 800, icon: "🌠", title: "五星巔峰傳奇", desc: "巔峰星階達到 ★5 以上", check: s => (s.paragonStars || 0) >= 5 },
   { id: "a69", cat: "冒險通關", tier: "diamond", reward: 800, icon: "🐉", title: "五科魔王全制霸", desc: "五個學科皆成功擊敗過第 9 關大魔王", check: s => (s.bossFirstClearSubjects || []).length >= 5 },
@@ -403,9 +403,9 @@ const ACHIEVEMENTS = [
   { id: "a90", cat: "寵物小屋", tier: "silver", reward: 200, icon: "🐾", title: "萌寵三人行", desc: "收集 3 隻以上不同的迷你小跟班", check: s => Object.keys(s.ownedMiniPets || {}).length >= 3 },
   { id: "a91", cat: "寵物小屋", tier: "diamond", reward: 800, icon: "🦄", title: "六萌寵全圖鑑", desc: "集齊全部 6 隻小屋迷你小跟班", check: s => MINI_PETS.filter(p => !p.special && (s.ownedMiniPets || {})[p.id] > 0).length >= 6 },
   { id: "a92", cat: "寵物小屋", tier: "bronze", reward: 100, icon: "✏️", title: "專屬愛的暱稱", desc: "幫任意一隻小跟班取一個專屬名字", check: s => Object.keys(s.miniPetNames || {}).length >= 1 },
-  { id: "a93", cat: "寵物小屋", tier: "silver", reward: 200, icon: "⭐", title: "戰鬥應援夥伴", desc: "任意一隻小跟班升到 Lv.3 解鎖戰鬥追擊", check: s => Object.values(s.ownedMiniPets || {}).some(lv => lv >= 3) },
-  { id: "a94", cat: "寵物小屋", tier: "gold", reward: 400, icon: "👑", title: "皇冠滿等萌寵", desc: "將任意一隻小跟班培養至 Lv.5 戴皇冠", check: s => Object.values(s.ownedMiniPets || {}).some(lv => lv >= 5) },
-  { id: "a95", cat: "寵物小屋", tier: "diamond", reward: 800, icon: "🌟", title: "三皇冠寵物戰隊", desc: "擁有 3 隻以上 Lv.5 滿等戴皇冠小跟班", check: s => Object.values(s.ownedMiniPets || {}).filter(lv => lv >= 5).length >= 3 },
+  { id: "a93", cat: "寵物小屋", tier: "silver", reward: 200, icon: "⭐", title: "戰鬥應援夥伴", desc: "任意一隻小跟班升到 3 級 解鎖戰鬥追擊", check: s => Object.values(s.ownedMiniPets || {}).some(lv => lv >= 3) },
+  { id: "a94", cat: "寵物小屋", tier: "gold", reward: 400, icon: "👑", title: "皇冠滿等萌寵", desc: "將任意一隻小跟班培養至 5 級 戴皇冠", check: s => Object.values(s.ownedMiniPets || {}).some(lv => lv >= 5) },
+  { id: "a95", cat: "寵物小屋", tier: "diamond", reward: 800, icon: "🌟", title: "三皇冠寵物戰隊", desc: "擁有 3 隻以上 5 級 滿等戴皇冠小跟班", check: s => Object.values(s.ownedMiniPets || {}).filter(lv => lv >= 5).length >= 3 },
   { id: "a96", cat: "寵物小屋", tier: "silver", reward: 200, icon: "🏠", title: "三寵同堂小屋", desc: "解鎖第 3 個小屋寵物陪伴位", check: s => !!(s.petSlot3Unlocked || (s.unlockedRooms || []).includes("room2")) },
   { id: "a97", cat: "寵物小屋", tier: "bronze", reward: 100, icon: "🍓", title: "點心餵食達人", desc: "累計餵食小跟班 3 顆以上星光點心", check: s => (s.petFeedCount || 0) >= 3 },
   { id: "a98", cat: "寵物小屋", tier: "silver", reward: 200, icon: "💞", title: "黃金拍檔連攜", desc: "在小屋同時陪伴出任一組雙寵或三寵連攜", check: s => (typeof getActivePetBonuses === "function") ? !!getActivePetBonuses().synergy : false },
@@ -447,7 +447,7 @@ const ACHIEVEMENTS = [
   { id: "a129", cat: "寵物小屋", tier: "bronze", reward: 50, icon: "🫖", title: "午茶故事初聽", desc: "解鎖特別下午茶館第 1 篇角色故事", check: s => Array.isArray(s.afternoonTeaCollected) && s.afternoonTeaCollected.length >= 1 },
   { id: "a130", cat: "寵物小屋", tier: "silver", reward: 100, icon: "🍰", title: "午茶常客", desc: "解鎖特別下午茶館累計 6 篇故事", check: s => Array.isArray(s.afternoonTeaCollected) && s.afternoonTeaCollected.length >= 6 },
   { id: "a131", cat: "寵物小屋", tier: "gold", reward: 250, icon: "✨", title: "午茶典藏全集", desc: "解鎖特別下午茶館全部 18 篇故事", check: s => Array.isArray(s.afternoonTeaCollected) && s.afternoonTeaCollected.length >= 18 },
-  { id: "a132", cat: "收集養成", tier: "silver", reward: 150, icon: "🌈", title: "秘密基地好夥伴", desc: "星光友誼達到 Lv.10 滿級", check: s => (s.bondExp || 0) >= 1500 }
+  { id: "a132", cat: "收集養成", tier: "silver", reward: 150, icon: "🌈", title: "秘密基地好夥伴", desc: "星光友誼達到 10 級 滿級", check: s => (s.bondExp || 0) >= 1500 }
 ];
 
 // --- HERO_EQUIP_ANCHORS ---
@@ -581,7 +581,7 @@ const PET_QUOTES = [
   "算數學難不倒我們！✨",
   "最喜歡跟主人一起冒險了！🐾",
   "多看一次解析就會記起來喔！📖",
-  "再接再厲，朝向 Lv.50 出發！🌟"
+  "再接再厲，朝向 50 級 出發！🌟"
 ];
 
 // --- ART_CARDS ---
@@ -610,16 +610,16 @@ const COTTAGE_THEMES = [
 // --- HOME_STAGES ---
 const HOME_STAGES = [
   { id: "stage_default", reqLv: 1,   leadBottom: 25, partnerBottom: 31, icon: "🎀", name: "粉紅星光布幕舞台", img: "./assets/stage_default.webp?v=3", desc: "經典粉紅蕾絲窗簾與夢幻星空大舞台" },
-  { id: "stage_lv10",    reqLv: 10,  leadBottom: 26, partnerBottom: 34, icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp?v=3",  desc: "Lv.10 解鎖！陽光藍天與金黃花海露天舞台" },
-  { id: "stage_lv20",    reqLv: 20,  leadBottom: 26, partnerBottom: 33, icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp?v=3",  desc: "Lv.20 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
-  { id: "stage_lv30",    reqLv: 30,  leadBottom: 36, partnerBottom: 40, icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp?v=4",  desc: "Lv.30 解鎖！彩虹拱門與奶油花車大遊行" },
-  { id: "stage_lv40",    reqLv: 40,  leadBottom: 26, partnerBottom: 33, icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp?v=3",  desc: "Lv.40 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
-  { id: "stage_lv50",    reqLv: 50,  leadBottom: 27, partnerBottom: 34, icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp?v=3",  desc: "Lv.50 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
-  { id: "stage_lv60",    reqLv: 60,  leadBottom: 26, partnerBottom: 32, icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp?v=3",  desc: "Lv.60 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
-  { id: "stage_lv70",    reqLv: 70,  leadBottom: 26, partnerBottom: 32, icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp?v=3",  desc: "Lv.70 解鎖！夢幻北極光與冰晶雪花圓台" },
-  { id: "stage_lv80",    reqLv: 80,  leadBottom: 25, partnerBottom: 31, icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp?v=3",  desc: "Lv.80 解鎖！行駛在銀河雲海的星空月台" },
-  { id: "stage_lv90",    reqLv: 90,  leadBottom: 27, partnerBottom: 34, icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp?v=3",  desc: "Lv.90 解鎖！雲海之上的彩虹極光水晶圓環" },
-  { id: "stage_lv100",   reqLv: 100, leadBottom: 26, partnerBottom: 32, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp?v=3", desc: "Lv.100 滿等終極榮耀！金色星座與流星雨" }
+  { id: "stage_lv10",    reqLv: 10,  leadBottom: 26, partnerBottom: 34, icon: "🌼", name: "向日葵花田音樂台", img: "./assets/stage_lv10.webp?v=3",  desc: "10 級 解鎖！陽光藍天與金黃花海露天舞台" },
+  { id: "stage_lv20",    reqLv: 20,  leadBottom: 26, partnerBottom: 33, icon: "🎪", name: "夢幻馬戲團歡樂棚", img: "./assets/stage_lv20.webp?v=3",  desc: "20 級 解鎖！粉彩條紋帳篷與氣球彩旗舞台" },
+  { id: "stage_lv30",    reqLv: 30,  leadBottom: 36, partnerBottom: 40, icon: "🍭", name: "彩虹糖果巡遊花車", img: "./assets/stage_lv30.webp?v=4",  desc: "30 級 解鎖！彩虹拱門與奶油花車大遊行" },
+  { id: "stage_lv40",    reqLv: 40,  leadBottom: 26, partnerBottom: 33, icon: "🐚", name: "珍珠貝殼海洋舞台", img: "./assets/stage_lv40.webp?v=3",  desc: "40 級 解鎖！夢幻珊瑚泡泡與發光大珍珠台" },
+  { id: "stage_lv50",    reqLv: 50,  leadBottom: 27, partnerBottom: 34, icon: "🏰", name: "星光城堡紅毯殿堂", img: "./assets/stage_lv50.webp?v=3",  desc: "50 級 解鎖！水晶吊燈與皇家星光紅毯殿堂" },
+  { id: "stage_lv60",    reqLv: 60,  leadBottom: 26, partnerBottom: 32, icon: "🌙", name: "月亮秋千夜空劇場", img: "./assets/stage_lv60.webp?v=3",  desc: "60 級 解鎖！彎月舞台、暖黃天燈與螢火蟲" },
+  { id: "stage_lv70",    reqLv: 70,  leadBottom: 26, partnerBottom: 32, icon: "❄️", name: "水晶極光冰晶殿",   img: "./assets/stage_lv70.webp?v=3",  desc: "70 級 解鎖！夢幻北極光與冰晶雪花圓台" },
+  { id: "stage_lv80",    reqLv: 80,  leadBottom: 25, partnerBottom: 31, icon: "🚂", name: "銀河星光特快車站", img: "./assets/stage_lv80.webp?v=3",  desc: "80 級 解鎖！行駛在銀河雲海的星空月台" },
+  { id: "stage_lv90",    reqLv: 90,  leadBottom: 27, partnerBottom: 34, icon: "🌈", name: "雲端彩虹奇蹟神殿", img: "./assets/stage_lv90.webp?v=3",  desc: "90 級 解鎖！雲海之上的彩虹極光水晶圓環" },
+  { id: "stage_lv100",   reqLv: 100, leadBottom: 26, partnerBottom: 32, icon: "👑", name: "三麗鷗宇宙星穹殿", img: "./assets/stage_lv100.webp?v=3", desc: "100 級 滿等終極榮耀！金色星座與流星雨" }
 ];
 
 // --- ROOM_SIGN_ICONS ---

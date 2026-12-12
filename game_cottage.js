@@ -106,12 +106,13 @@ function showModal(title, html, showStarPill = false, opts = {}) {
     const _iconHtml = _finalIconImg
       ? `<img src="${_esc(_finalIconImg)}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0 inline-block mr-1 -mt-0.5" />`
       : "";
+    const _tAdapt = (typeof getAdaptiveFontClass === "function") ? getAdaptiveFontClass(title, "modalTitle") : "";
     if (opts && opts.eyebrow) {
-      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="flex items-center text-sm sm:text-base font-black text-pink-700 leading-tight truncate mt-0.5">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
+      _mTitleEl.innerHTML = `<span class="block text-[10px] font-extrabold text-pink-500/90 leading-none truncate">${_esc(opts.eyebrow)}</span><span class="flex items-center font-black text-pink-700 leading-tight truncate mt-0.5 ${_tAdapt}">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
     } else if (_iconHtml) {
-      _mTitleEl.innerHTML = `<span class="inline-flex items-center truncate">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
+      _mTitleEl.innerHTML = `<span class="inline-flex items-center truncate max-w-full ${_tAdapt}">${_iconHtml}<span class="truncate">${_esc(title)}</span></span>`;
     } else {
-      _mTitleEl.textContent = title;
+      _mTitleEl.innerHTML = `<span class="truncate block ${_tAdapt}">${_esc(title)}</span>`;
     }
   }
   const sp = document.getElementById("modal-star-pill");
@@ -577,14 +578,27 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
         const tid = eqIds[slotIndex];
         const t = tid ? TREASURES.find(x => x.id === tid) : null;
         if (t) {
-          const microTag = getTreasureMicroTag(t);
+          const rawSubjDmg = (t.dmgPct || 0) > 0 ? t.dmgPct : (t.skill === "crit25" ? (t.rarity === "legendary" ? 25 : 14) : 0);
+          const effMixedDmg = (curSubj === "綜合" && rawSubjDmg > 0 && t.subject !== "通用") ? Math.round(rawSubjDmg / 3) : 0;
+          const microTag = effMixedDmg > 0 ? `綜+${effMixedDmg}%` : getTreasureMicroTag(t);
           const isRepMode = !!pendingObj;
+          const slotRarCard = t.rarity === "mythic"
+            ? "border-[#A996EA] bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8]"
+            : (t.rarity === "legendary"
+              ? "border-[#F0BC74] bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7]"
+              : (t.rarity === "rare" ? "border-[#A4DFC4] bg-[#F2FCF7]" : "border-[#E3DFD7] bg-[#FAF9F6]"));
+          const slotRarPill = t.rarity === "mythic"
+            ? "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8]"
+            : (t.rarity === "legendary"
+              ? "bg-gradient-to-r from-[#FFE29E] to-[#FFC4DC] text-[#5C2A0E] border-[#E5A252]"
+              : (t.rarity === "rare" ? "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]" : "bg-[#F1EFEA] text-[#57534E] border-[#D6D1C7]"));
+          const slotRarDot = t.rarity === "mythic" ? "神話" : (t.rarity === "legendary" ? "傳說" : (t.rarity === "rare" ? "稀有" : "普通"));
           return `
-            <button type="button" data-slot-idx="${slotIndex}" data-slot-tid="${t.id}" class="btn-eq-slot sanrio-btn relative p-1.5 rounded-2xl border-2 text-center flex flex-col items-center justify-between gap-0.5 min-h-[84px] ${isRepMode ? "border-pink-500 bg-pink-50 ring-2 ring-pink-300 animate-pulse" : "border-[#E8B8CB] bg-white hover:bg-pink-50/60"} shadow-2xs">
-              ${isRepMode ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0 rounded-full bg-pink-500 text-white text-[9px] font-black whitespace-nowrap">點此替換</span>` : ""}
-              <div class="w-9 h-9 flex items-center justify-center shrink-0">${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-9 h-9") : `<span class="text-2xl">${t.icon}</span>`}</div>
+            <button type="button" data-slot-idx="${slotIndex}" data-slot-tid="${t.id}" class="btn-eq-slot sanrio-btn relative p-1.5 rounded-2xl border-2 text-center flex flex-col items-center justify-between gap-0.5 min-h-[88px] ${isRepMode ? "border-[#DF8EAA] bg-[#FFF5F9] ring-2 ring-[#F4C4D7] animate-pulse" : slotRarCard} shadow-2xs">
+              ${isRepMode ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0 rounded-full bg-[#FCE1EC] border border-[#E5A7BE] text-[#7D2B4C] text-[9px] font-black whitespace-nowrap">點此替換</span>` : `<span class="absolute -top-1.5 right-1 px-1.5 py-0 rounded-full border text-[8.5px] font-black leading-tight ${slotRarPill}">${slotRarDot}</span>`}
+              <div class="w-9 h-9 flex items-center justify-center shrink-0 mt-0.5">${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-9 h-9") : `<span class="text-2xl">${t.icon}</span>`}</div>
               <div class="text-[10.5px] font-black text-stone-800 leading-tight truncate w-full">${t.shortName || t.name}</div>
-              <span class="px-1.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-800 text-[9.5px] font-black leading-none whitespace-nowrap max-w-full truncate">${microTag}</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-white/90 border border-purple-200 text-purple-800 text-[9.5px] font-black leading-none whitespace-nowrap max-w-full truncate">${microTag}</span>
             </button>`;
         }
         return `
@@ -662,18 +676,35 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       const isEq = eqIds.includes(t.id);
       const isMythic = t.rarity === "mythic";
       const isLeg = t.rarity === "legendary";
-      const microTag = getTreasureMicroTag(t);
+      const rawSubjDmg = (t.dmgPct || 0) > 0 ? t.dmgPct : (t.skill === "crit25" ? (t.rarity === "legendary" ? 25 : 14) : 0);
+      const effMixedDmg = (curSubj === "綜合" && rawSubjDmg > 0 && t.subject !== "通用") ? Math.round(rawSubjDmg / 3) : 0;
+      const microTag = effMixedDmg > 0 ? `${String(t.subject || "").slice(0, 1)} +${rawSubjDmg}% → 綜+${effMixedDmg}%` : getTreasureMicroTag(t);
       const sk = TREASURE_SKILL_META[t.skill];
       const secondTag = (t.subject === "通用" && sk) ? sk.name : (t.roleTag ? getTreasureRoleLabel(t.roleTag) : "");
-      const cardBorder = isEq ? "border-[#DF8EAA] bg-[#FFF5F9] ring-1 ring-[#F4C4D7]" : (isMythic ? "border-[#A996EA] bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8]" : (isLeg ? "border-[#F0BC74] bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7]" : "border-[#A4DFC4] bg-[#F2FCF7]"));
+      const rarBadge = isMythic
+        ? { lbl: "👑 神話", cls: "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8]" }
+        : (isLeg
+          ? { lbl: "傳說", cls: "bg-gradient-to-r from-[#FFE29E] to-[#FFC4DC] text-[#5C2A0E] border-[#E5A252]" }
+          : (t.rarity === "rare"
+            ? { lbl: "稀有", cls: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]" }
+            : { lbl: "普通", cls: "bg-[#F1EFEA] text-[#57534E] border-[#D6D1C7]" }));
+      const baseRarBg = isMythic
+        ? "border-[#A996EA] bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8]"
+        : (isLeg ? "border-[#F0BC74] bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7]" : (t.rarity === "rare" ? "border-[#A4DFC4] bg-[#F2FCF7]" : "border-[#E3DFD7] bg-[#FAF9F6]"));
+      const cardBorder = isEq ? `${baseRarBg} ring-2 ring-[#E59BB5]` : baseRarBg;
+      const tNameDisp = t.shortName || t.name;
+      const tAdapt = (typeof getAdaptiveFontClass === "function") ? getAdaptiveFontClass(tNameDisp, "treasureCard") : "text-xs";
       return `
         <div data-open-tr-detail="${t.id}" class="relative p-2 rounded-2xl border-2 ${cardBorder} flex items-center gap-2 cursor-pointer hover:shadow-sm transition-all">
-          ${isEq ? `<span class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-[#FAD9E6] text-[#6E1F3F] border border-[#DF8EAA] text-[9.5px] font-black shadow-2xs">出戰中</span>` : ""}
+          ${isEq ? `<span class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-[#FAD9E6] text-[#6E1F3F] border border-[#DF8EAA] text-[9.5px] font-black shadow-2xs">✓ 出戰中</span>` : ""}
           <div class="w-11 h-11 rounded-xl bg-white/90 border border-amber-100 flex items-center justify-center shrink-0">
             ${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl">${t.icon}</span>`}
           </div>
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="text-xs font-black text-stone-800 truncate">${t.shortName || t.name}</div>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="font-black text-stone-800 truncate ${tAdapt}">${tNameDisp}</span>
+              <span class="px-1.5 py-0 rounded-full border text-[9px] font-black shrink-0 ${rarBadge.cls}">${rarBadge.lbl}</span>
+            </div>
             <div class="flex flex-wrap items-center gap-1">
               <span class="px-1.5 py-0.5 rounded-full ${t.subject === "通用" ? "bg-sky-100 text-sky-900 border-sky-200" : "bg-purple-100 text-purple-900 border-purple-200"} border text-[9.5px] font-black leading-none">${microTag}</span>
               ${secondTag && secondTag !== microTag ? `<span class="px-1.5 py-0.5 rounded-full bg-white text-stone-600 border border-stone-200 text-[9.5px] font-bold leading-none">${secondTag}</span>` : ""}
@@ -693,12 +724,15 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
 
         <!-- Layer 1: 4-Slot Loadout Bar + Quick Actions -->
         <div class="p-2.5 rounded-2xl bg-gradient-to-br from-[#FFF8FC] to-[#FFFDF7] border-2 border-[#F0C8D8] space-y-2 shadow-2xs">
-          <div class="flex items-center justify-between gap-1.5">
-            <div class="text-xs font-black text-[#6E1F3F]">${wc(`🧰 【${curSubj}】出戰槽（${eqIds.length}/${maxSlots} 格）`)}</div>
-            <div class="flex items-center gap-1">
-              <button id="btn-eq-smart-toggle" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] border border-[#DF8EAA] text-[#6E1F3F] text-[11px] font-black whitespace-nowrap">${wc("✨ 智慧出戰", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>
-              <button id="btn-eq-clear-all" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-rose-50 border border-stone-300 text-stone-600 text-[10.5px] font-black whitespace-nowrap">全部卸下</button>
-              <button id="btn-eq-copy-others" type="button" title="將通用寶物套用到其他科目" class="sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-sky-50 border border-sky-200 text-sky-800 text-[10.5px] font-black whitespace-nowrap">套用他科</button>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-black text-[#6E1F3F] whitespace-nowrap">${wc(`🧰 【${curSubj}】出戰槽（${eqIds.length}/${maxSlots} 格）`)}</div>
+              ${curSubj === "綜合" ? `<span class="text-[10.5px] font-bold text-stone-500 whitespace-nowrap">單科寶物 1/3 生效・通用 100%</span>` : ""}
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="btn-eq-smart-toggle" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] border border-[#DF8EAA] text-[#6E1F3F] text-xs font-black whitespace-nowrap">${wc("✨ 智慧出戰", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>
+              <button id="btn-eq-clear-all" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-rose-50 border border-stone-300 text-stone-600 text-xs font-black whitespace-nowrap">全部卸下</button>
+              <button id="btn-eq-copy-others" type="button" title="將通用寶物套用到其他科目" class="sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 border border-sky-200 text-sky-800 text-xs font-black whitespace-nowrap">套用他科</button>
             </div>
           </div>
 
@@ -1300,27 +1334,28 @@ function openStarHubModal() {
     const albumCards = ART_CARDS.map(a => {
       const has = ownedArts.includes(a.id);
       const isWall = state.wallArt === a.id;
+      const aRar = (typeof getPetRarityMeta === "function") ? getPetRarityMeta(a.rarity, { isMemorial: a.rarity === "紀念" }) : { label: a.rarity, badgeCls: rarityStyle[a.rarity] || "" };
       if (!has) {
         return `
           <div class="p-3 rounded-2xl border-2 border-dashed border-pink-200 bg-stone-50 text-center space-y-1.5 opacity-80">
             <div class="aspect-[4/3] rounded-xl bg-gradient-to-br from-pink-100/70 to-purple-100/70 flex flex-col items-center justify-center text-stone-400">
               <span class="text-3xl">🔒</span>
-              <span class="text-[11px] font-black mt-1">${a.rarity} 神秘插畫卡</span>
+              <span class="text-[11px] font-black mt-1">${aRar.label} 神秘插畫卡</span>
             </div>
             <div class="text-xs font-black text-stone-400">？？？</div>
           </div>
         `;
       }
       return `
-        <div class="p-2.5 rounded-2xl border-2 ${isWall ? "border-pink-400 bg-pink-50/70" : "border-pink-200 bg-white"} space-y-1.5">
+        <div class="p-2.5 rounded-2xl border-2 ${isWall ? "border-[#E59BB5] bg-[#FFF5F9]" : "border-pink-200 bg-white"} space-y-1.5">
           <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-pink-100 cursor-pointer art-zoom-btn" data-art-id="${a.id}">
             <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${a.img}" alt="${a.title}" class="w-full h-full object-cover" />
-            <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-black border ${rarityStyle[a.rarity] || ""}">${a.rarity}</span>
+            <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-black ${aRar.badgeCls}">${aRar.label}</span>
           </div>
           <div class="text-xs font-black text-stone-800 truncate">${a.title}</div>
           <div class="flex gap-1">
-            <button data-art-id="${a.id}" class="art-zoom-btn sanrio-btn flex-1 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-black">🔍 欣賞</button>
-            <button data-wall-art="${a.id}" class="art-wall-btn sanrio-btn flex-1 py-1 rounded-lg text-[11px] font-black ${isWall ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-amber-100 hover:bg-amber-200 text-amber-900"}">${isWall ? "🖼️ 展示中" : "🖼️ 掛小屋"}</button>
+            <button data-art-id="${a.id}" class="art-zoom-btn sanrio-btn flex-1 py-1 rounded-lg bg-[#E8F4FA] hover:bg-[#D5EAF5] border border-[#B5D6E8] text-[#1A5276] text-[11px] font-black">🔍 欣賞</button>
+            <button data-wall-art="${a.id}" class="art-wall-btn sanrio-btn flex-1 py-1 rounded-lg text-[11px] font-black inline-flex items-center justify-center gap-1 ${isWall ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-[#FFF4D6] hover:bg-[#FDE8B4] border border-[#E3C17A] text-[#6E3B09]"}"><img src="./assets/images/icons/icon_park_art.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>${isWall ? "展示中" : "掛小屋"}</span></button>
           </div>
         </div>
       `;
@@ -4651,7 +4686,7 @@ window.openCottageWelcomeInvite = function(isReplay = false) {
         </button>
       </div>
       <div class="space-y-2 pt-0.5">
-        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] hover:from-pink-600 hover:to-rose-500 text-white font-black text-sm sm:text-base shadow-md">
+        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] hover:from-pink-600 hover:to-rose-500 text-[#7A2346] font-black text-sm sm:text-base shadow-md">
           🏠 推開門看看小天地
         </button>
         <button id="btn-onboard-go-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-700 font-black text-xs sm:text-sm">
@@ -4988,16 +5023,7 @@ function openShopAndCottageModal() {
   }).join("");
   const bagHtml = (shopTab === "bag" ? `
     <div class="space-y-2.5">
-      <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-200 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="text-sm font-black text-amber-900">🍮 餵食小屋小點心（立即 +3 星光友誼＆+20 經驗）</div>
-          <div class="text-xs text-stone-600">布丁狗與帕恰狗最愛吃甜甜的焦糖布丁與草莓蛋糕！</div>
-        </div>
-        <div class="flex gap-1.5">
-          <button data-snack-cost="80" data-snack-name="🍮 焦糖布丁" class="feed-snack-btn sanrio-btn px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black inline-flex items-center gap-1"><img src="./assets/images/tea/tea_purin_01.webp" alt="" class="w-5 h-5 object-contain" /><span>80⭐</span></button>
-          <button data-snack-cost="120" data-snack-name="🍓 草莓蛋糕" class="feed-snack-btn sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black inline-flex items-center gap-1"><img src="./assets/images/tea/tea_purin_02.webp" alt="" class="w-5 h-5 object-contain" /><span>120⭐</span></button>
-        </div>
-      </div>
+
       ${BAG_ITEMS.map(b => {
         const cnt = (state.bag && state.bag[b.id]) ? state.bag[b.id] : 0;
         const cap = (typeof BAG_ITEM_CAPS !== "undefined" && BAG_ITEM_CAPS[b.id]) ? BAG_ITEM_CAPS[b.id] : 10;
@@ -5039,7 +5065,7 @@ function openShopAndCottageModal() {
     ["bag", "道具", "./assets/images/icons/icon_cot_bag.webp", false]
   ];
   const shopTabsHtml = shopTabList.map(([k, lbl, imgSrc, isRound]) => `
-    <button data-shop-tab="${k}" class="shop-tab-btn py-1.5 px-1.5 rounded-full text-xs font-black border-2 text-center whitespace-nowrap inline-flex items-center justify-center gap-1 ${shopTab === k ? "bg-pink-100 text-pink-950 border-pink-400 shadow-2xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}"><img src="${imgSrc}" alt="" class="${isRound ? "w-5 h-5 rounded-full object-cover border border-white shadow-2xs" : "w-5 h-5 object-contain"} shrink-0" /><span>${lbl}</span></button>
+    <button data-shop-tab="${k}" class="shop-tab-btn cottage-subtab-btn py-2 px-1.5 rounded-full font-black border-2 text-center whitespace-nowrap inline-flex items-center justify-center gap-1 ${shopTab === k ? "bg-pink-100 text-pink-950 border-pink-400 shadow-2xs" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}"><img src="${imgSrc}" alt="" class="${isRound ? "w-5 h-5 rounded-full object-cover border border-white shadow-2xs" : "w-5 h-5 object-contain"} shrink-0" /><span>${lbl}</span></button>
   `).join("");
 
   const isHeroTab = (shopTab === "purin" || shopTab === "pochacco" || shopTab === "cinnamon");
@@ -5127,7 +5153,7 @@ function openShopAndCottageModal() {
       return `<button type="button" data-wpn-mode="${mKey}" data-wpn-hero="${shopTab}" ${isDisabled ? 'title="僅原始造型可手拿喔！"' : ""} class="sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${cls}">${label}</button>`;
     };
     itemsHtml = `
-      <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
+      <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[12.5px] sm:text-[13px] font-black">
         <button id="btn-toggle-smart-avoid" class="sanrio-btn px-2.5 py-1 rounded-full border ${smartOn ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-white text-stone-600 border-stone-300"}">🛡️ 造型防撞：${smartOn ? "開" : "關"}</button>
         <button id="btn-toggle-pure-mode" data-pure-hero="${shopTab}" class="sanrio-btn px-2.5 py-1 rounded-full border ${pureOn ? "bg-purple-100 text-purple-900 border-purple-300" : "bg-white text-stone-600 border-stone-300"}">👁️ 純淨立繪：${pureOn ? "開（隱藏疊圖）" : "關"}</button>
       </div>
@@ -5149,7 +5175,7 @@ function openShopAndCottageModal() {
     const ownedList = filteredShop.filter(it => (state.ownedItems || []).includes(it.id));
     const unownedList = filteredShop.filter(it => !(state.ownedItems || []).includes(it.id));
     const furnCtrlBar = (shopTab === "room") ? `
-      <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] font-black">
+      <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[12.5px] sm:text-[13px] font-black">
         <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border ${furnLocked ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-sky-100 border-sky-300 text-sky-900"}">${furnLocked ? "🔒 鎖定中" : "🔓 佈置中"}</button>
         ${!furnLocked ? `<button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1">↺ 重設位置</button>` : ""}
         <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 ml-auto">${wallArtObj ? "🖼️ 更換掛畫" : "🖼️ 掛上畫作"}</button>
@@ -5178,7 +5204,7 @@ function openShopAndCottageModal() {
         `).join("")}
       </div>
       <div class="flex items-center gap-1.5">
-        <input id="input-room-sign-name" type="text" maxlength="5" value="${(curSignObj.text || "").replace(/"/g, "&quot;")}" placeholder="輸入 1~5 字基地名（留空跟隨場景）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
+        <input id="input-room-sign-name" type="text" maxlength="7" value="${(curSignObj.text || "").replace(/"/g, "&quot;")}" placeholder="輸入 1~7 字基地名（留空跟隨場景）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
         <button id="btn-save-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black shrink-0">💾 套用</button>
         ${curRoomDisp.isCustom ? `<button id="btn-reset-room-sign" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原跟隨場景名">🔄</button>` : ""}
       </div>
@@ -5359,7 +5385,7 @@ function openShopAndCottageModal() {
           <button id="btn-onboard-cottage-speak" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">🔊 聽布丁狗唸給我聽</button>
           <span class="text-[11px] font-bold text-pink-700">👆 試著點點「🍮 免費布丁」或摸摸小狗吧！</span>
         </div>
-        <button id="btn-onboard-back-map" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white text-xs sm:text-sm font-black shadow-xs">
+        <button id="btn-onboard-back-map" type="button" class="sanrio-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FCE1EC] via-[#FFE9D6] to-[#FDECC8] hover:from-[#F8D0E0] hover:to-[#FBE0AD] border-2 border-[#E5A7BE] text-[#7A2346] text-xs sm:text-sm font-black shadow-xs">
           🗺️ 跟小夥伴出發去冒險！
         </button>
       </div>
@@ -5372,9 +5398,9 @@ function openShopAndCottageModal() {
           return `<button id="btn-claim-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-white text-xs font-black shadow flex items-center justify-between gap-2 animate-pulse"><span>🎒 帶回 ${wish.itemIcon} ${wish.itemEn} 給${escapeHtmlSafe(dogNm)}！</span><span class="px-2 py-0.5 rounded-full bg-white text-rose-600 text-[10px]">領 +3⭐</span></button>`;
         }
         if (wish.accepted) {
-          return `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2.5"><div class="min-w-0 flex-1 text-left"><div class="text-[11px] font-black text-amber-900">🎒 ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">過 1 關帶回 ${wish.itemIcon} ${wish.itemEn}</div></div><button id="btn-wish-go-map" class="sanrio-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-black shadow-xs">⚔️ 出發</button></div>`;
+          return `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2.5"><div class="min-w-0 flex-1 text-left"><div class="text-[11px] font-black text-amber-900">🎒 ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">過 1 關帶回 ${wish.itemIcon} ${wish.itemEn}</div></div><button id="btn-wish-go-map" class="sanrio-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7A2346] text-xs font-black shadow-xs">⚔️ 出發</button></div>`;
         }
-        return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 flex items-center justify-between gap-2.5 text-left"><div class="min-w-0 flex-1"><div class="text-[11px] font-black text-amber-900">${getSouvenirWishPetIcon(wish.petId)} ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？</div></div><span class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-amber-400 text-white text-xs font-black">好呀!</span></button>`;
+        return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 flex items-center justify-between gap-2.5 text-left"><div class="min-w-0 flex-1"><div class="text-[11px] font-black text-amber-900">${getSouvenirWishPetIcon(wish.petId)} ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？</div></div><span class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-[#FFF0C2] border-2 border-[#E0B562] text-[#6E3B09] text-xs font-black shadow-2xs">好呀！</span></button>`;
       })()}
 
       <div class="grid grid-cols-5 gap-1.5 py-0.5">
@@ -5409,11 +5435,11 @@ function openShopAndCottageModal() {
       ${cottageRoomExtrasHtml}
 
       <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-2xl bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] flex items-center justify-between gap-2 shadow-2xs">
-        <span class="inline-flex items-center gap-1.5 text-xs font-black text-[#7C3E4F]"><img src="./assets/images/icon_cot_tea.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>特別下午茶館</span></span>
-        <span class="text-xs font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
+        <span class="inline-flex items-center gap-1.5 text-sm font-black text-[#7C3E4F]"><img src="./assets/images/icon_cot_tea.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>特別下午茶館</span></span>
+        <span class="text-sm font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
       </button>
 
-      <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[11px] font-bold text-stone-700 cursor-pointer select-none">
+      <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[13.5px] sm:text-sm font-bold text-stone-700 cursor-pointer select-none">
         <div class="flex items-center justify-between gap-2">
           <div id="cottage-bonus-summary-txt" class="font-black text-pink-700 truncate">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`💗 星光友誼 ${bInfoNow.lv} 級・${bInfoNow.title}`) : `💗 星光友誼 ${bInfoNow.lv} 級・${bInfoNow.title}`}</div>
           <span id="cottage-bonus-arrow" class="text-pink-500 font-black shrink-0">${cottageBonusOpen ? "▴" : "▾"}</span>
@@ -5464,8 +5490,8 @@ function openShopAndCottageModal() {
       </div>
       <div class="rounded-2xl border-2 border-pink-200/90 bg-white/90 overflow-hidden">
         <button id="btn-toggle-cottage-decor" type="button" class="w-full px-3 py-2.5 bg-gradient-to-r from-pink-50/90 via-white to-amber-50/90 flex items-center justify-between gap-2 text-left">
-          <span class="text-xs font-black text-pink-800 inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_cot_sofa.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>佈置小屋・換角色與家具</span></span>
-          <span id="cottage-decor-arrow" class="text-xs font-black text-pink-500 shrink-0">${cottageDecorOpen ? "收合 ▴" : "展開 ▾"}</span>
+          <span class="text-sm font-black text-pink-800 inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_cot_sofa.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>佈置小屋・換角色與家具</span></span>
+          <span id="cottage-decor-arrow" class="text-sm font-black text-pink-500 shrink-0">${cottageDecorOpen ? "收合 ▴" : "展開 ▾"}</span>
         </button>
         <div id="cottage-decor-panel" class="${cottageDecorOpen ? "" : "hidden"} p-2.5 pt-2 border-t border-pink-100 space-y-2.5">
           <div class="grid grid-cols-3 gap-1.5">${shopTabsHtml}</div>
@@ -6486,7 +6512,7 @@ function openShopAndCottageModal() {
       SFX.win();
       const ridNow = state.activeRoomId || "room1";
       const inp = document.getElementById("input-room-sign-name");
-      const txt = inp ? inp.value.trim().slice(0, 5) : "";
+      const txt = inp ? inp.value.trim().slice(0, 7) : "";
       if (!state.cottageRoomNames || typeof state.cottageRoomNames !== "object") state.cottageRoomNames = {};
       if (!txt) {
         delete state.cottageRoomNames[ridNow];
@@ -8430,6 +8456,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
 
   battle = {
     mode: "tower",
+    subjectDmgMult: tb.dmgMult || 1,
     towerFloor: safeStart,
     towerStartFloor: safeStart,
     towerSubj: subjFilter,
@@ -8593,8 +8620,10 @@ function resumeTowerRun() {
   const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod)) : getTowerFloorHp(curF, sr.towerZoneMod);
   const curHp = keepHp ? Math.max(1, sr.monsterHp || maxHp) : maxHp;
 
+  const tbResume = getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter);
   battle = {
     mode: "tower",
+    subjectDmgMult: tbResume.dmgMult || 1,
     towerFloor: curF,
     towerStartFloor: sr.towerStartFloor || 1,
     towerSubj: subjFilter,
