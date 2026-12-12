@@ -1704,7 +1704,7 @@ async function checkCloudNewerOnStartup() {
             </div>
           </div>
           <div class="space-y-2 pt-1">
-            <button id="btn-sync-use-cloud" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm shadow">✨ 載入雲端最新進度（推薦）</button>
+            <button id="btn-sync-use-cloud" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D6F0E4] to-[#C6ECDC] text-[#1E5D46] border-2 border-[#7BC2A4] font-black text-sm shadow-2xs">✨ 載入雲端最新進度（推薦）</button>
             <button id="btn-sync-keep-local" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">📱 保留這台裝置進度並覆蓋雲端</button>
           </div>
         </div>
@@ -1760,8 +1760,8 @@ function openCloudModal() {
           </div>
           <p class="text-xs text-stone-600">每次通關、買家具或領成就都會自動同步，跨手機／平板登入會自動偵測較新進度防覆蓋！</p>
           <div class="flex flex-wrap justify-center gap-2 pt-1">
-            <button id="btn-cloud-sync-now" class="sanrio-btn px-3.5 py-2 rounded-xl bg-sky-500 text-white text-xs font-black">☁️ 上傳進度</button>
-            <button id="btn-cloud-pull-now" class="sanrio-btn px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-black">📥 下載還原</button>
+            <button id="btn-cloud-sync-now" class="sanrio-btn px-3.5 py-2 rounded-xl bg-[#D7EFFA] hover:bg-[#C4E6F7] text-[#1A5478] border border-[#7DBBE0] text-xs font-black">☁️ 上傳進度</button>
+            <button id="btn-cloud-pull-now" class="sanrio-btn px-3.5 py-2 rounded-xl bg-[#D6F0E4] hover:bg-[#C2E8D8] text-[#1E5D46] border border-[#7BC2A4] text-xs font-black">📥 下載還原</button>
             <button id="btn-cloud-logout" class="sanrio-btn px-3.5 py-2 rounded-xl bg-stone-200 text-stone-700 text-xs font-black">🚪 登出</button>
           </div>
           ${(() => {
@@ -1792,8 +1792,8 @@ function openCloudModal() {
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="btn-cloud-submit" class="sanrio-btn py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🔑 登入載入雲端</button>
-            <button id="btn-cloud-register" class="sanrio-btn py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs sm:text-sm">✨ 註冊新帳號</button>
+            <button id="btn-cloud-submit" class="sanrio-btn py-2.5 rounded-2xl bg-[#D7EFFA] hover:bg-[#C4E6F7] text-[#1A5478] border-2 border-[#7DBBE0] font-black text-xs sm:text-sm">🔑 登入載入雲端</button>
+            <button id="btn-cloud-register" class="sanrio-btn py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] font-black text-xs sm:text-sm">✨ 註冊新帳號</button>
           </div>
           <div id="cloud-status-msg" class="text-xs font-bold text-rose-600 min-h-[16px]"></div>
         </div>
@@ -1804,7 +1804,7 @@ function openCloudModal() {
           <div class="text-xs font-black text-purple-900">📚 雲端外掛題庫（${cloudExtraStatus}）</div>
           <div class="text-[11px] text-stone-600">在試算表「題庫擴充」分頁新增題目並設為「啟用」，即可免改網頁直接擴充題庫！</div>
         </div>
-        <button id="btn-sync-cloud-q" class="sanrio-btn px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">🔄 同步雲端題庫</button>
+        <button id="btn-sync-cloud-q" class="sanrio-btn px-3 py-1.5 rounded-xl bg-[#E2E4FA] hover:bg-[#D4D7F8] text-[#373982] border border-[#9AA0DF] text-xs font-black">🔄 同步雲端題庫</button>
         <div id="cloud-q-status-msg" class="w-full text-[11px] font-bold text-purple-700 hidden"></div>
       </div>
       <details class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs" ${!curUrl ? "open" : ""}>
@@ -2062,7 +2062,7 @@ function openCloudModal() {
           </div>
           ${warnOlder ? `<div class="text-[11px] font-black text-rose-600">⚠️ 注意：本機目前進度比雲端高，確定要用雲端覆蓋嗎？</div>` : ""}
           <div class="flex gap-2">
-            <button id="btn-confirm-pull" type="button" class="sanrio-btn flex-1 py-1.5 rounded-xl bg-emerald-500 text-white font-black text-xs">✅ 確認下載覆蓋</button>
+            <button id="btn-confirm-pull" type="button" class="sanrio-btn flex-1 py-1.5 rounded-xl bg-[#D6F0E4] text-[#1E5D46] border border-[#7BC2A4] font-black text-xs">✅ 確認下載覆蓋</button>
             <button id="btn-cancel-pull" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-stone-200 text-stone-700 font-black text-xs">取消</button>
           </div>
         `;
@@ -2552,7 +2552,7 @@ function renderHUD() {
     }
     if (dqCta) {
       dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "任務 ➜";
-      dqCta.className = dqReady > 0 ? "px-2 py-0.5 rounded-full bg-pink-500 text-white text-[11px] font-black whitespace-nowrap" : "text-[11px] font-black text-emerald-700 whitespace-nowrap";
+      dqCta.className = dqReady > 0 ? "px-2 py-0.5 rounded-full bg-[#FAD9E6] text-[#6E1F3F] border border-[#DF8EAA] text-[11px] font-black whitespace-nowrap" : "text-[11px] font-black text-emerald-700 whitespace-nowrap";
     }
   }
 }
@@ -2593,7 +2593,7 @@ function openMysteryHeroClueModal() {
           <span class="shrink-0 ml-2">${prog.bestTower} / 25</span>
         </div>
       </div>
-      ${prog.qualified ? `<button id="btn-trigger-cinn-now" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-black text-sm shadow">✨ 條件已達成！立刻召喚雲端夥伴！</button>` : ""}
+      ${prog.qualified ? `<button id="btn-trigger-cinn-now" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D7EFFA] via-[#E5D4FF] to-[#FAD9E6] text-[#3B2667] border-2 border-[#9E8CE8] font-black text-sm shadow-2xs">✨ 條件已達成！立刻召喚雲端夥伴！</button>` : ""}
     </div>
   `);
   const trig = document.getElementById("btn-trigger-cinn-now");
@@ -2617,7 +2617,7 @@ function openCinnamonCutsceneModal(isReplay = false) {
         <div><strong class="text-sky-800">🐾 帕恰狗：</strong>「是傳說中守護星光雲海的新夥伴！」</div>
         <div><strong class="text-cyan-700">☁️ 大耳狗：</strong>「嗨～謝謝你們這麼努力冒險！我是<b>大耳狗</b>，以後<b>英文（傷害+20%）</b>、<b>無限塔＆重溫（傷害+10%）</b>還有<b>4連擊大招</b>就交給我吧！」</div>
       </div>
-      <button id="btn-welcome-cinnamon" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-500 to-pink-500 text-white font-black text-sm sm:text-base shadow-lg">
+      <button id="btn-welcome-cinnamon" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-2 border-[#9E8CE8] font-black text-sm sm:text-base shadow-sm">
         ${isReplay ? "☁️ 太可愛了！返回地圖" : "🤝 歡迎大耳狗加入三星冒險小隊！"}
       </button>
     </div>

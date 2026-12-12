@@ -366,15 +366,18 @@ function openMythicZoomLightbox(t) {
   box.id = "mythic-zoom-lightbox";
   box.className = "fixed inset-0 z-[120] bg-stone-950/85 flex items-center justify-center p-4";
   box.innerHTML = `
-    <div class="relative w-full max-w-md rounded-3xl border-4 border-amber-300 bg-gradient-to-b from-[#FFFDF7] via-amber-50 to-rose-50 p-5 text-center shadow-2xl space-y-3">
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 border border-amber-500 text-amber-950 text-xs font-black shadow-2xs">👑 神話典藏大圖燈箱・${t.subject}</div>
-      <div class="mx-auto w-64 h-64 sm:w-72 sm:h-72 rounded-3xl bg-white/90 border-2 border-amber-200 flex items-center justify-center p-3 shadow-inner" style="box-shadow: 0 0 28px rgba(251,191,36,0.28) inset;">
+    <div class="relative w-full max-w-md rounded-3xl border-4 border-[#A996EA] bg-gradient-to-b from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8] p-5 text-center shadow-2xl space-y-3">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] border border-[#9E8CE8] text-[#3B2667] text-xs font-black shadow-2xs ring-1 ring-[#D9CCFF]">👑 ${t.subject}神話典藏</div>
+      <div class="mx-auto w-64 h-64 sm:w-72 sm:h-72 rounded-3xl bg-white/95 border-2 border-[#C4B5FD] flex items-center justify-center p-3 shadow-inner" style="box-shadow: 0 0 28px rgba(169,150,234,0.26) inset;">
         <img src="${t.img}" alt="${t.name}" class="w-full h-full object-contain drop-shadow-md" />
       </div>
-      <div class="text-xl font-black text-amber-950">${t.name}</div>
+      <div class="text-xl font-black text-[#3B2667]">${t.friendlyName || t.name}</div>
       <div class="text-xs font-bold text-stone-700 leading-relaxed">${descTxt}</div>
-      ${prog ? `<div class="p-2 rounded-2xl bg-amber-100/70 border border-amber-300 text-[11px] font-black text-amber-900">🏅 ${prog.spec.title}｜${prog.steps.map(s => `${s.ok ? "✅" : "🔒"} ${s.label}`).join("・")}</div>` : ""}
-      <button id="btn-close-mythic-lightbox" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-400 text-amber-950 font-black text-sm border-2 border-amber-500 shadow-sm">✨ 收起典藏大圖</button>
+      ${prog ? `<div class="p-2.5 rounded-2xl bg-white/80 border border-[#C4B5FD] text-left space-y-1">
+        <div class="text-[11px] font-black text-[#3B2667]">🏅 ${prog.spec.title}</div>
+        ${prog.steps.map(s => `<div class="text-[11px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? "✅" : "🔒"} ${s.label}</div>`).join("")}
+      </div>` : ""}
+      <button id="btn-close-mythic-lightbox" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] font-black text-sm border-2 border-[#9E8CE8] shadow-sm">✨ 返回寶物詳情</button>
     </div>
   `;
   document.body.appendChild(box);
@@ -437,30 +440,44 @@ function openTreasureDetailModal(tid, targetSubj = "") {
   const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
   const prog = isMythic && (typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
   const wIc = (tok) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : tok;
-  const rarLabel = isMythic ? `${wIc("👑")}神話寶物` : (t.rarity === "legendary" ? `${wIc("🌟")}傳說寶物` : (t.rarity === "rare" ? `${wIc("✨")}稀有寶物` : "🟢 普通寶物"));
+  const rarLabel = isMythic ? `${wIc("👑")}神話寶物` : (t.rarity === "legendary" ? `${wIc("🌟")}傳說寶物` : (t.rarity === "rare" ? `${wIc("✨")}稀有寶物` : "⚪ 普通寶物"));
+  const detPillCls = isMythic
+    ? "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8] ring-1 ring-[#D9CCFF]"
+    : (t.rarity === "legendary"
+      ? "bg-gradient-to-r from-[#FFE29E] to-[#FFC4DC] text-[#5C2A0E] border-[#E5A252]"
+      : (t.rarity === "rare"
+        ? "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]"
+        : "bg-[#F1EFEA] text-[#57534E] border-[#D6D1C7]"));
+  const detFrameCls = isMythic
+    ? "bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8] border-2 border-[#A996EA] cursor-pointer"
+    : (t.rarity === "legendary"
+      ? "bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7] border-2 border-[#F0BC74]"
+      : (t.rarity === "rare"
+        ? "bg-[#F2FCF7] border-2 border-[#A4DFC4]"
+        : "bg-[#FAF9F6] border-2 border-[#E3DFD7]"));
   const displayName = t.friendlyName || t.name;
   const dmgShow = (t.dmgPct || 0) > 0 ? t.dmgPct : (t.skill === "crit25" ? (t.rarity === "legendary" ? 25 : 14) : (t.passiveDmgPct || 0));
 
   showModal(`🔍 寶物典藏詳情｜${t.shortName || t.name}`, `
     <div class="space-y-3 text-center">
       <div class="flex flex-wrap items-center justify-center gap-1.5">
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-black border inline-flex items-center ${isMythic ? "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500" : "bg-amber-100 text-amber-950 border-amber-300"}">${t.subject}・${rarLabel}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-black border inline-flex items-center ${detPillCls}">${t.subject}・${rarLabel}</span>
         ${isEquippable && sk ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-900 border border-purple-300 inline-flex items-center">${wIc(sk.icon)}${sk.name}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 inline-flex items-center">${wIc("✨")}收藏即生效</span>`}
         ${isEquippable && t.subject === "通用" && (t.dmgPct || 0) > 0 ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-100 text-sky-900 border border-sky-300">全科 +${t.dmgPct}%</span>` : ""}
       </div>
       <div class="text-base font-black text-stone-800">${displayName}</div>
-      <div class="mx-auto w-52 h-52 rounded-3xl ${isMythic ? "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-400 cursor-pointer" : "bg-[#FFFDF9] border-2 border-amber-200"} flex items-center justify-center p-3 shadow-sm" ${isMythic && t.img ? `id="btn-open-mythic-zoom"` : ""}>
+      <div class="mx-auto w-52 h-52 rounded-3xl ${detFrameCls} flex items-center justify-center p-3 shadow-sm" ${isMythic && t.img ? `id="btn-open-mythic-zoom"` : ""}>
         ${t.img ? `<img src="${t.img}" alt="${displayName}" class="w-44 h-44 object-contain drop-shadow-sm" />` : `<span class="text-6xl">${t.icon}</span>`}
       </div>
-      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-200 to-rose-200 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs">${wIc("✨")}放大鑑賞 1:1 神話典藏大圖</button>` : ""}
+      ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] border-2 border-[#9E8CE8] text-[#3B2667] text-xs font-black shadow-2xs ring-1 ring-[#D9CCFF]">${wIc("✨")}放大欣賞神話典藏圖</button>` : ""}
       <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">${descTxt}</div>
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="p-2 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⚔️")}攻擊加成</div><div class="text-sm font-black text-rose-700">+${t.atk}</div></div>
         <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⭐")}星星加成</div><div class="text-sm font-black text-amber-700">+${t.starPct}%</div></div>
         <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">${wIc("🔥")}學科火力</div><div class="text-sm font-black text-purple-700">+${dmgShow}%</div></div>
       </div>
-      ${prog ? `<div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-left space-y-1">
-        <div class="text-xs font-black text-amber-950">${wIc("🏅")}${prog.spec.title}里程碑</div>
+      ${prog ? `<div class="p-2.5 rounded-2xl bg-[#F7F2FF] border border-[#C4B5FD] text-left space-y-1">
+        <div class="text-xs font-black text-[#3B2667]">${wIc("🏅")}${prog.spec.title}里程碑</div>
         ${prog.steps.map(s => `<div class="text-[11px] font-bold ${s.ok ? "text-emerald-700" : "text-stone-500"}">${s.ok ? wIc("✅") : wIc("🔒")}${s.label}</div>`).join("")}
       </div>` : ""}
       <div class="flex gap-2">
@@ -533,7 +550,7 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
     : { count: 0, totalPassive: 80, atk: 0, starPct: 0, dmgBySubj: {} };
 
   const mythicUnlockBanner = newlyMythics.length > 0
-    ? `<div class="p-2.5 mt-2 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-rose-100 border-2 border-amber-400 text-xs font-black text-amber-950 text-center shadow-2xs">${wc(`👑 恭喜解鎖神話寶物：${newlyMythics.map(m => m.name).join("、")}！已收進百寶圖鑑囉～`)}</div>`
+    ? `<div class="p-2.5 mt-2 rounded-2xl bg-gradient-to-r from-[#E2F6FF] via-[#EFE5FF] to-[#FFE4F2] border-2 border-[#A996EA] text-xs font-black text-[#3B2667] text-center shadow-2xs">${wc(`👑 恭喜解鎖神話寶物：${newlyMythics.map(m => m.name).join("、")}！已收進百寶圖鑑囉～`)}</div>`
     : "";
 
   const mainTabsHtml = `
@@ -648,10 +665,10 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       const microTag = getTreasureMicroTag(t);
       const sk = TREASURE_SKILL_META[t.skill];
       const secondTag = (t.subject === "通用" && sk) ? sk.name : (t.roleTag ? getTreasureRoleLabel(t.roleTag) : "");
-      const cardBorder = isEq ? "border-pink-400 bg-pink-50/55 ring-1 ring-pink-200" : (isMythic ? "border-amber-400 bg-gradient-to-br from-amber-50 to-rose-50" : (isLeg ? "border-amber-300 bg-amber-50/45" : "border-purple-200 bg-white"));
+      const cardBorder = isEq ? "border-[#DF8EAA] bg-[#FFF5F9] ring-1 ring-[#F4C4D7]" : (isMythic ? "border-[#A996EA] bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8]" : (isLeg ? "border-[#F0BC74] bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7]" : "border-[#A4DFC4] bg-[#F2FCF7]"));
       return `
         <div data-open-tr-detail="${t.id}" class="relative p-2 rounded-2xl border-2 ${cardBorder} flex items-center gap-2 cursor-pointer hover:shadow-sm transition-all">
-          ${isEq ? `<span class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-pink-500 text-white text-[9.5px] font-black shadow-2xs">出戰中</span>` : ""}
+          ${isEq ? `<span class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-[#FAD9E6] text-[#6E1F3F] border border-[#DF8EAA] text-[9.5px] font-black shadow-2xs">出戰中</span>` : ""}
           <div class="w-11 h-11 rounded-xl bg-white/90 border border-amber-100 flex items-center justify-center shrink-0">
             ${typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl">${t.icon}</span>`}
           </div>
@@ -734,10 +751,10 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
     const tbAll = getTreasureBonuses(dexFilter === "全部" ? "" : dexFilter);
     const subjects = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"];
     const rarityMeta = {
-      common: { label: "普通", cls: "bg-stone-100 text-stone-700 border-stone-300", card: "bg-amber-50/70 border-amber-200", src: "🟢 普通／菁英關掉落、或星光扭蛋" },
-      rare: { label: "稀有", cls: "bg-purple-100 text-purple-800 border-purple-300", card: "bg-purple-50/70 border-purple-300", src: "🔵 菁英／英雄關掉落、或星光扭蛋" },
-      legendary: { label: "傳說", cls: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400", card: "bg-gradient-to-br from-amber-50 to-pink-50 border-amber-400", src: "🟣 英雄關(7–8)與第 9 關大魔王限定" },
-      mythic: { label: "神話", cls: "bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 text-amber-950 border-amber-500 shadow-2xs", card: "bg-gradient-to-br from-amber-50 via-yellow-50 to-rose-50 border-amber-400 shadow-sm", src: "👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖" }
+      common: { label: "普通", cls: "bg-[#F1EFEA] text-[#57534E] border-[#D6D1C7]", card: "bg-[#FAF9F6] border-[#E3DFD7]", src: "⚪ 普通／菁英關掉落、或星光扭蛋" },
+      rare: { label: "稀有", cls: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]", card: "bg-[#F2FCF7] border-[#A4DFC4]", src: "🟢 菁英／英雄關掉落、或星光扭蛋" },
+      legendary: { label: "傳說", cls: "bg-gradient-to-r from-[#FFE29E] to-[#FFC4DC] text-[#5C2A0E] border-[#E5A252]", card: "bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7] border-[#F0BC74]", src: "🌟 英雄關(7–8)與第 9 關大魔王限定" },
+      mythic: { label: "神話", pillLabel: "👑 神話", cls: "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8] shadow-2xs ring-1 ring-[#D9CCFF]", card: "bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8] border-[#A996EA] shadow-sm", src: "👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖" }
     };
     const subjMilestoneBar = (dexFilter !== "全部" && dexFilter !== "通用") ? (() => {
       const ms = getSubjectMilestoneBonuses(dexFilter);
@@ -795,7 +812,7 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center justify-between gap-1">
               <div class="font-black text-xs text-stone-800 truncate">${owned ? (t.shortName || t.name) : `未發現的${t.subject}${rm.label}寶物`}</div>
-              <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black border shrink-0 ${rm.cls}">${rm.label}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black border shrink-0 ${rm.cls}">${rm.pillLabel || rm.label}</span>
             </div>
             <div class="text-[11px] font-bold ${owned ? "text-stone-600" : "text-stone-400"} leading-snug">${owned ? descTxt : rm.src}</div>
             ${owned ? `<div class="flex flex-wrap items-center gap-1">
@@ -1769,7 +1786,7 @@ function openStarHubModal() {
           <div class="text-5xl">${rarity === "dup" ? "♻️✨" : "🎁🌟"}</div>
           <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm font-black text-amber-950 leading-relaxed">${resultMsg}</div>
           <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900 text-left">${tipLine}</div>
-          <button id="btn-gacha-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm">✨ 收下並回到扭蛋機</button>
+          <button id="btn-gacha-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] font-black text-sm">✨ 收下並回到扭蛋機</button>
         </div>
       `);
       const okB = document.getElementById("btn-gacha-ok");
@@ -1919,7 +1936,7 @@ function openStarHubModal() {
               <div class="text-center space-y-3 py-2">
                 <div class="text-5xl">🎉✨</div>
                 <div class="text-base font-black text-emerald-800">答對 ${correct}/3 題！成功以 8 折（${examCost} ⭐）升級「${tName}」！</div>
-                <button id="ex-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">✨ 回到特訓室</button>
+                <button id="ex-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F0E4] text-[#1E5D46] border-2 border-[#7BC2A4] font-black text-sm">✨ 回到特訓室</button>
               </div>
             `);
             document.getElementById("ex-ok").addEventListener("click", () => { SFX.click(); openStarHubModal(); });
@@ -1929,7 +1946,7 @@ function openStarHubModal() {
               <div class="text-center space-y-3 py-2">
                 <div class="text-4xl">🍮🐾</div>
                 <div class="text-sm font-black text-amber-900">本輪答對 ${correct}/3 題（需答對 2 題以上），<strong>完全不扣星星</strong>！複習一下隨時再來考！</div>
-                <button id="ex-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">回到特訓室</button>
+                <button id="ex-back" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] font-black text-sm">回到特訓室</button>
               </div>
             `);
             document.getElementById("ex-back").addEventListener("click", () => { SFX.click(); openStarHubModal(); });
@@ -2516,14 +2533,14 @@ function openDailyModal(forcedTab = null) {
               <img src="${getAvatarUrl(t.hero)}" class="w-6 h-6 object-contain shrink-0 opacity-85" alt="hero" />
               <span class="text-xs font-black text-emerald-900 truncate">✅ ${t.name}</span>
             </div>
-            <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black shrink-0">已領</span>
+            <span class="px-2 py-0.5 rounded-lg bg-[#D6F0E4] text-[#1E5D46] border border-[#7BC2A4] text-[10px] font-black shrink-0">已領</span>
           </div>`;
       }
       const pct = t.progRatio !== undefined ? Math.round(t.progRatio * 100) : Math.min(100, Math.round((t.cur / Math.max(1, t.goal)) * 100));
       const progTxt = t.progLabel || `${t.cur} / ${t.goal}`;
       const rwDesc = `+${t.rewardStars}⭐${t.rewardEgg ? ` +🥚${t.rewardEgg}` : ""}${t.rewardExp ? ` +${t.rewardExp} 經驗` : ""}`;
       const rightHtml = done
-        ? `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-black whitespace-nowrap shadow animate-pulse">🎁 領取</button>`
+        ? `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border border-[#DF8EAA] text-xs font-black whitespace-nowrap shadow animate-pulse">🎁 領取</button>`
         : `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-2 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">前往 ➜</button>`;
       return `
         <div class="relative pt-4 pb-2.5 pr-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-amber-50 border-amber-400 shadow-sm" : "bg-white border-amber-200/80 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
@@ -2606,7 +2623,7 @@ function openDailyModal(forcedTab = null) {
         return `
           <div class="px-3 py-2 rounded-xl bg-emerald-50/90 border-2 border-emerald-200 flex items-center justify-between gap-2">
             <span class="text-xs font-black text-emerald-900 truncate">✅ ${wq.name}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black shrink-0">已領</span>
+            <span class="px-2 py-0.5 rounded-lg bg-[#D6F0E4] text-[#1E5D46] border border-[#7BC2A4] text-[10px] font-black shrink-0">已領</span>
           </div>`;
       }
       const pct = Math.min(100, Math.round((wq.progRatio || 0) * 100));
@@ -2631,7 +2648,7 @@ function openDailyModal(forcedTab = null) {
             </div>
           </div>
           ${done
-            ? `<button data-wq-claim="${wq.id}" class="wq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-black shrink-0 shadow animate-pulse">🎁 領大獎</button>`
+            ? `<button data-wq-claim="${wq.id}" class="wq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-[#E2E4FA] hover:bg-[#D4D7F8] text-[#373982] border border-[#9AA0DF] text-xs font-black shrink-0 shadow animate-pulse">🎁 領大獎</button>`
             : `<span class="px-2 py-1 rounded-xl bg-stone-100 text-stone-500 text-[10px] font-black shrink-0">進行中</span>`}
         </div>`;
     }).join("");
@@ -4634,7 +4651,7 @@ window.openCottageWelcomeInvite = function(isReplay = false) {
         </button>
       </div>
       <div class="space-y-2 pt-0.5">
-        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white font-black text-sm sm:text-base shadow-md">
+        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] hover:from-pink-600 hover:to-rose-500 text-white font-black text-sm sm:text-base shadow-md">
           🏠 推開門看看小天地
         </button>
         <button id="btn-onboard-go-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-700 font-black text-xs sm:text-sm">
@@ -5070,11 +5087,11 @@ function openShopAndCottageModal() {
             const isHeldThis = (wModeNow === "held" && isEquipped && targetEq && targetEq.wands[0] === item.id);
             const holdLbl = isHeldThis ? "✋ 手持中" : (isEquipped ? "✋ 換手持" : "✋ 拿手上");
             const holdCls = isHeldThis
-              ? "bg-amber-500 text-white border border-amber-600 shadow-sm"
+              ? "bg-[#FFF0C8] text-[#7A4A0A] border border-[#E5B05A] shadow-2xs"
               : "bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100";
             const floatLbl = isHeldThis ? "✨ 改浮游" : (isEquipped ? (wModeNow === "hidden" ? "🙈 已隱藏" : "✨ 浮游中") : "✨ 開浮游");
             const floatCls = (!isHeldThis && isEquipped)
-              ? "bg-indigo-500 text-white border border-indigo-600 shadow-sm"
+              ? "bg-[#E2E4FA] text-[#373982] border border-[#9AA0DF] shadow-2xs"
               : "bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-50";
             return `
               <button type="button" data-wand-act="hold" data-shop-id="${item.id}" data-target-hero="${targetHero}" class="shop-wand-dual-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${holdCls}">${holdLbl}</button>
@@ -5106,7 +5123,7 @@ function openShopAndCottageModal() {
       const isAct = (curWpnMode === mKey);
       const cls = isDisabled
         ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed opacity-75"
-        : (isAct ? "bg-indigo-500 text-white border-indigo-600 shadow-sm" : "bg-white text-stone-600 border-stone-300");
+        : (isAct ? "bg-[#E2E4FA] text-[#373982] border border-[#9AA0DF] shadow-2xs" : "bg-white text-stone-600 border-stone-300");
       return `<button type="button" data-wpn-mode="${mKey}" data-wpn-hero="${shopTab}" ${isDisabled ? 'title="僅原始造型可手拿喔！"' : ""} class="sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${cls}">${label}</button>`;
     };
     itemsHtml = `
@@ -7676,7 +7693,7 @@ function openMailboxModal(opts = {}) {
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">${renderRewardPills(m) || `<span class="text-stone-400 font-bold">💌 溫馨紀念信</span>`}</div>
           <div class="flex items-center gap-1.5">
             ${m.category === "mythic_clue" && m.mythicSubject ? `
-              <button type="button" data-mail-mythic-go="${escapeHtmlSafe(m.id)}" data-mythic-subj="${escapeHtmlSafe(m.mythicSubject)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-200 to-yellow-100 hover:from-amber-300 hover:to-yellow-200 border border-amber-400 text-amber-950 text-xs font-black shadow-2xs">✨ 去百寶看看還差幾步</button>
+              <button type="button" data-mail-mythic-go="${escapeHtmlSafe(m.id)}" data-mythic-subj="${escapeHtmlSafe(m.mythicSubject)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] border border-[#9E8CE8] text-[#3B2667] text-xs font-black shadow-2xs">✨ 去百寶看看還差幾步</button>
             ` : ""}
             ${m.category === "friend" && m.fromAddr ? `
               <button type="button" data-mail-reply="${escapeHtmlSafe(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>

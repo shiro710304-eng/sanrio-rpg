@@ -157,7 +157,7 @@ function openRadarAndBackupModal() {
           <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-rose-50 border border-rose-200">
             <div class="text-xs font-black text-rose-800 truncate">⚠️ ${tag} <span class="text-[11px] font-bold text-rose-600">（錯 ${c} 次）</span></div>
             ${targetId
-              ? `<button data-drill-stage="${targetId}" class="btn-radar-drill sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black">${targetId === "__PURIFY__" ? "🔮 淨化錯題" : "🎯 立刻特訓"}</button>`
+              ? `<button data-drill-stage="${targetId}" class="btn-radar-drill sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-[#FAD9E6] hover:bg-[#F5C6D9] text-[#6E1F3F] border border-[#DF8EAA] text-[11px] font-black">${targetId === "__PURIFY__" ? "🔮 淨化錯題" : "🎯 立刻特訓"}</button>`
               : `<span class="text-[10px] font-bold text-stone-400 shrink-0">🔒 尚未解鎖</span>`}
           </div>`;
       }).join("")
@@ -330,8 +330,8 @@ function openRadarAndBackupModal() {
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <div class="text-xs sm:text-sm font-black text-amber-900">🎯 下次可以再熟練的主題</div>
           <div class="flex flex-wrap items-center gap-1.5">
-            ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">⏰ 記憶小鬧鐘 (${typeof getDueWrongEntries === "function" ? getDueWrongEntries().length : wrongCnt}/${wrongCnt})</button>` : ""}
-            <button id="btn-radar-exam" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black whitespace-nowrap">🎯 去練【${studentWeakSubj}】主題</button>
+            ${wrongCnt > 0 ? `<button id="btn-radar-purify" class="sanrio-btn px-2.5 py-1 rounded-xl bg-[#E2E4FA] hover:bg-[#D4D7F8] text-[#373982] border border-[#9AA0DF] text-[11px] font-black whitespace-nowrap">⏰ 記憶小鬧鐘 (${typeof getDueWrongEntries === "function" ? getDueWrongEntries().length : wrongCnt}/${wrongCnt})</button>` : ""}
+            <button id="btn-radar-exam" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-[#FFF0C8] hover:bg-[#FFE4A8] text-[#7A4A0A] border border-[#E5B05A] text-[11px] font-black whitespace-nowrap">🎯 去練【${studentWeakSubj}】主題</button>
           </div>
         </div>
         <div class="space-y-1.5">${weakHtml}</div>
@@ -345,7 +345,7 @@ function openRadarAndBackupModal() {
           </div>
           <div class="text-[11px] font-bold text-stone-600 mt-0.5">每週學習週報・爸媽鼓勵信・主修與護眼・好友信箱・存檔備份</div>
         </div>
-        <span class="shrink-0 px-3 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-black">進入 ➜</span>
+        <span class="shrink-0 px-3 py-1.5 rounded-full bg-[#E2E4FA] text-[#373982] border border-[#9AA0DF] text-xs font-black">進入 ➜</span>
       </button>
     </div>
   `), false, { closeLabel: "🗺️ 返回地圖" });
