@@ -4,29 +4,29 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.34.0"
-  generated_at: "2026-12-12 09:59"
+  app_version: "v6.35.0"
+  generated_at: "2026-12-12 10:42"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-34-0"
+  app_cache: "sanrio-rpg-app-v6-35-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.34.0"
+    - "./styles.css?v=6.35.0"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.34.0"
-    - "./game_core.js?v=6.34.0"
-    - "./game_cottage.js?v=6.34.0"
-    - "./game_party.js?v=6.34.0"
-    - "./game_study.js?v=6.34.0"
-    - "./game_systems.js?v=6.34.0"
-    - "./english_arcade.js?v=6.34.0"
+    - "./game_data.js?v=6.35.0"
+    - "./game_core.js?v=6.35.0"
+    - "./game_cottage.js?v=6.35.0"
+    - "./game_party.js?v=6.35.0"
+    - "./game_study.js?v=6.35.0"
+    - "./game_systems.js?v=6.35.0"
+    - "./english_arcade.js?v=6.35.0"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
