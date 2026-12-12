@@ -498,7 +498,37 @@ const WATERCOLOR_ICON_MAP = {
   "🐢": "./assets/images/icons/icon_ui_turtle.webp",
   "🔇": "./assets/images/icons/icon_ui_mute.webp",
   "🐇": "./assets/images/icons/icon_ui_rabbit.webp",
-  "🧭": "./assets/images/icons/icon_ui_compass.webp"
+  "🧭": "./assets/images/icons/icon_ui_compass.webp",
+  // v6.31.1 補齊 19 張手繪水彩圖示＋常用別名
+  "🎓": "./assets/images/icons/icon_ui_grad_cap.webp",
+  "🧠": "./assets/images/icons/icon_ui_brain_spark.webp",
+  "📫": "./assets/images/icons/icon_ui_mailbox.webp",
+  "📬": "./assets/images/icons/icon_ui_mailbox.webp",
+  "🛟": "./assets/images/icons/icon_ui_lifebuoy.webp",
+  "📅": "./assets/images/icons/icon_ui_calendar.webp",
+  "📊": "./assets/images/icons/icon_ui_chart.webp",
+  "🎙️": "./assets/images/icons/icon_ui_mic.webp",
+  "💬": "./assets/images/icons/icon_ui_chat_bubble.webp",
+  "🗣️": "./assets/images/icons/icon_ui_chat_bubble.webp",
+  "⬅️": "./assets/images/icons/icon_ui_arrow_left.webp",
+  "➡️": "./assets/images/icons/icon_ui_arrow_right.webp",
+  "🌧️": "./assets/images/icons/icon_sky_raincloud.webp",
+  "🪐": "./assets/images/icons/icon_sky_planet.webp",
+  "🚀": "./assets/images/icons/icon_sky_rocket.webp",
+  "🍚": "./assets/images/icons/icon_food_ricebowl.webp",
+  "🍢": "./assets/images/icons/icon_food_skewer.webp",
+  "🧋": "./assets/images/icons/icon_food_boba.webp",
+  "🍽️": "./assets/images/icons/icon_food_cutlery.webp",
+  "🛎️": "./assets/images/icons/icon_food_bell.webp",
+  "🐥": "./assets/images/icons/icon_pet_chick.webp",
+  "✍️": "./assets/images/icons/icon_park_art.webp",
+  "💜": "./assets/images/icons/icon_ui_heart.webp",
+  "👆": "./assets/images/icons/icon_mono_sparkle.webp",
+  "☝️": "./assets/images/icons/icon_mono_sparkle.webp",
+  "🔗": "./assets/images/icons/icon_ui_compass.webp",
+  "🧂": "./assets/images/icons/icon_mono_sparkle.webp",
+  "🌤️": "./assets/images/icons/icon_cot_sun.webp",
+  "🆕": "./assets/images/icons/icon_mono_sparkle.webp"
 };
 
 function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain align-text-bottom shrink-0") {

@@ -4,7 +4,7 @@
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.31.0"
+  version: "v6.31.1"
   audited_at: "2026-12-11"
   coverage:
     game_data.js: "L1-L2267 (100%)"
@@ -290,3 +290,12 @@ treasure_system_v630:
   scheme_2_ult4: "全模式大絕招門檻底線鎖定 4 連對；大耳狗當隊長裝備 ult4 時轉為大絕招攻 +15"
   mythic_unlocks: "t121–t125 不進掉寶與扭蛋池，需達成該科 1–9 關全通 + 傳說數量 + 3 階段試煉里程碑自動解鎖"
   art_assets: "30 張透明 WebP（25 傳說 512x512 + 5 神話 768x768），神話支援典藏大圖燈箱"
+
+# v6.31.1 Additive Update (2026-12-12)
+v6_31_1_polish:
+  watercolor_icon_map_entries: 149
+  mini_pets_ssot_cleaned: true
+  lightbox_z_index: 9999
+  landmarks_monopoly_plan_b_transfers: true
+  landmarks_alishan_id_fix: "tw_lm_13"
+  sky_category_renamed: "日月運行"

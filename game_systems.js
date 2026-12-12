@@ -1358,7 +1358,7 @@ async function switchActiveGrade(code, silent = false, skipSyncPrev = false) {
     if (!state.majorGrade) state.majorGrade = code;
     const meta = getGradeMeta(code);
     const btn = document.getElementById("btn-grade-switch");
-    if (btn) btn.textContent = `🎓 ${meta.short} ▾`;
+    if (btn) btn.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`🎓 ${meta.short} ▾`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : `🎓 ${meta.short} ▾`;
     const sub = document.getElementById("header-grade-subtitle");
     if (sub) {
       sub.textContent = isReviewMode()
@@ -4092,11 +4092,11 @@ function openPetEggModal() {
   const getMiniPetShortBuff = (p, lv) => {
     if (p.id === "pet_hood_dog") return `戰鬥經驗 +${lv * 2}%${lv >= 5 ? "・友誼 +2" : ""}`;
     if (p.id === "pet_mint_hamster") return `戰鬥星星 +${lv * 2}%${lv >= 5 ? "・叼寶 +15⭐" : ""}`;
-    if (p.id === "pet_pink_hamster") return `經驗 +${lv * 1}%・友誼 +${lv * 1}${lv >= 5 ? "・免費提示 +1" : ""}`;
-    if (p.id === "pet_chinchilla") return `全科傷害 +${lv + (lv >= 5 ? 3 : 0)}%・孵蛋 +${lv * 5}%`;
+    if (p.id === "pet_pink_hamster") return `戰鬥經驗 +${lv * 1}%・通關友誼 +${lv * 1}${lv >= 5 ? "・小提示 +1" : ""}`;
+    if (p.id === "pet_chinchilla") return `全科攻擊 +${lv + (lv >= 5 ? 3 : 0)}%・孵蛋 +${lv * 5}%`;
     if (p.id === "pet_berry_cat") return `關卡掉寶率 +${lv + (lv >= 5 ? 3 : 0)}%`;
     if (p.id === "pet_cloud_duck") return `通關友誼 +${lv}${lv >= 5 ? "・星星 +2%" : ""}`;
-    if (p.id === "pet_star_unicorn") return `ATK +${lv * 2}・星星 +${lv}%${lv >= 5 ? "・開場護盾 +1" : ""}`;
+    if (p.id === "pet_star_unicorn") return `攻擊 +${lv * 2}・星星 +${lv}%${lv >= 5 ? "・開局愛心護盾 +1" : ""}`;
     return p.skillDesc || "";
   };
 
@@ -4125,14 +4125,14 @@ function openPetEggModal() {
           ${owned ? `<div class="text-[11px] font-bold text-stone-400 mt-0.5">點頭像看大圖、命名、餵點心與技能 ▸</div>` : ""}
         </div>
         ${owned ? `
-          <button type="button" data-toggle-minipet="${p.id}" class="toggle-minipet-btn sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${isActive ? "bg-pink-500 text-white shadow-2xs" : "bg-stone-100 hover:bg-pink-100 text-stone-700 border border-stone-300"}">${isActive ? "🏠 陪伴中" : "放進小屋"}</button>
+          <button type="button" data-toggle-minipet="${p.id}" class="toggle-minipet-btn sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${isActive ? "bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] shadow-2xs" : "bg-stone-100 hover:bg-pink-100 text-stone-700 border border-stone-300"}">${isActive ? "🏠 陪伴中" : "放進小屋"}</button>
         ` : ""}
       </div>
     `;
   }).join("");
 
   const baseOwnedCnt = MINI_PETS.filter(p => !p.special && (state.ownedMiniPets || {})[p.id] > 0).length; const hasSpecialPink = !!(state.ownedMiniPets && state.ownedMiniPets.pet_pink_hamster > 0);
-  showModal(baseOwnedCnt >= 6 && !state.petEgg ? "🐾 星光寵物屋" : "🥚 星光寵物蛋屋", `
+  showModal(baseOwnedCnt >= 6 && !state.petEgg ? "🐾 星光寵物屋" : "🥚 星光寵物蛋屋", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-full">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
@@ -4165,7 +4165,7 @@ function openPetEggModal() {
         <div class="space-y-2">${dexHtml}</div>
       </div>
     </div>
-  `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { closeLabel: "🗺️ 返回地圖" });
+  `), false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { closeLabel: "🗺️ 返回地圖" });
 
   const eggBackEl = document.getElementById("btn-egg-back-cottage"); if (eggBackEl) eggBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
@@ -4313,7 +4313,7 @@ function openMiniPetDetailModal(petId) {
     SSR: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400"
   };
 
-  showModal(`${p.icon} 寵物護照檔案`, `
+  showModal(`${p.icon} 寵物護照檔案`, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3">
       <div class="flex flex-col items-center p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-pink-50/60 to-white border-2 border-pink-200 relative">
         <span class="absolute top-2.5 left-3 text-xs font-black px-2 py-0.5 rounded-full border ${rarityBadge[p.rarity]}">${p.rarity}</span>
@@ -4331,7 +4331,7 @@ function openMiniPetDetailModal(petId) {
 
       <div id="pet-detail-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
       <div class="grid grid-cols-2 gap-2">
-        <button id="btn-pd-toggle" type="button" class="sanrio-btn py-2 px-3 rounded-2xl text-xs font-black ${isActive ? "bg-pink-500 text-white shadow-xs" : "bg-stone-100 hover:bg-pink-100 text-stone-700 border border-stone-300"}">${isActive ? "🏠 小屋陪伴中" : "🏠 放進小屋陪伴"}</button>
+        <button id="btn-pd-toggle" type="button" class="sanrio-btn py-2 px-3 rounded-2xl text-xs font-black ${isActive ? "bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] shadow-2xs" : "bg-stone-100 hover:bg-pink-100 text-stone-700 border border-stone-300"}">${isActive ? "🏠 小屋陪伴中" : "🏠 放進小屋陪伴"}</button>
         <button id="btn-pd-rename" type="button" class="sanrio-btn py-2 px-3 rounded-2xl text-xs font-black ${isFreeRename ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300" : "bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300"}">${isFreeRename ? "✏️ 免費命名" : `✏️ 改名 ${PET_RENAME_COST}⭐`}</button>
       </div>
       ${p.special ? `
@@ -4363,7 +4363,7 @@ function openMiniPetDetailModal(petId) {
           </div>
           <div class="p-2 rounded-xl ${lv >= 3 ? "bg-white border border-emerald-200" : "bg-stone-50/80 border border-stone-200 opacity-75"} flex items-start gap-2">
             <span class="px-1.5 py-0.5 rounded-md ${lv >= 3 ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 3 ? "3 級 ✓" : "3 級 🔒"}</span>
-            <span class="font-bold ${lv >= 3 ? "text-stone-700" : "text-stone-500"}">${escapeHtmlSafe(p.lv3Skill || "3 連擊助陣技能")}</span>
+            <span class="font-bold ${lv >= 3 ? "text-stone-700" : "text-stone-500"}">${escapeHtmlSafe(p.lv3Skill || "3 連對助陣技能")}</span>
           </div>
           <div class="p-2 rounded-xl ${lv >= 5 ? "bg-amber-50 border border-amber-300" : "bg-stone-50/80 border border-stone-200 opacity-75"} flex items-start gap-2">
             <span class="px-1.5 py-0.5 rounded-md ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 5 ? "5 級 ✓" : "5 級 🔒"}</span>
@@ -4381,7 +4381,7 @@ function openMiniPetDetailModal(petId) {
         </div>` : "";
       })()}
     </div>
-  `, false, { closeLabel: "← 回寵物屋", onClose: () => openPetEggModal() });
+  `), false, { closeLabel: "← 回寵物屋", onClose: () => openPetEggModal() });
 
   const boopBtn = document.getElementById("btn-pet-detail-boop");
   if (boopBtn) {
@@ -5853,9 +5853,10 @@ function applyFontScale(scale) {
   const btnBattle = document.getElementById("btn-font-scale");
   const btnHome = document.getElementById("btn-home-font");
   const btnCoop = document.getElementById("btn-coop-font");
-  if (btnBattle) btnBattle.textContent = lbl;
-  if (btnHome) btnHome.textContent = lbl;
-  if (btnCoop) btnCoop.textContent = lbl;
+  const lblHtml = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(lbl, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : lbl;
+  if (btnBattle) btnBattle.innerHTML = lblHtml;
+  if (btnHome) btnHome.innerHTML = lblHtml;
+  if (btnCoop) btnCoop.innerHTML = lblHtml;
   if (state) {
     state.fontScale = s;
     state.coopFontScale = s === "xl" ? 2 : (s === "lg" ? 1 : 0);
@@ -5939,7 +5940,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.31.0";
+const APP_VERSION = "v6.31.1";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

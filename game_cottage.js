@@ -1165,7 +1165,7 @@ function openStarHubModal() {
   const { rewards, vouchers } = ensureParentVouchers();
 
   const tabBtn = (id, label, iconImg = "") => `
-    <button data-hub-tab="${id}" class="hub-tab-btn sanrio-btn flex-1 py-2 px-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${starHubTab === id ? "bg-amber-100 border-amber-300 text-amber-950 shadow-2xs" : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}">${iconImg ? `<img src="${iconImg}" alt="" class="w-5 h-5 object-contain shrink-0" />` : ""}<span class="truncate">${label}</span></button>
+    <button data-hub-tab="${id}" class="hub-tab-btn sanrio-btn flex-1 py-2 px-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${starHubTab === id ? "bg-amber-100 border-amber-300 text-amber-950 shadow-2xs" : "bg-white border-pink-200 text-stone-700 hover:bg-pink-50"}">${iconImg ? `<img src="${iconImg}" alt="" class="w-5 h-5 object-contain shrink-0" />` : ""}<span class="truncate">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(label, "w-4 h-4 inline-block object-contain align-[-3px] mx-0.5") : label}</span></button>
   `;
 
   let contentHtml = "";
@@ -1249,7 +1249,7 @@ function openStarHubModal() {
           <div class="text-xs font-black text-stone-800 truncate">${a.title}</div>
           <div class="flex gap-1">
             <button data-art-id="${a.id}" class="art-zoom-btn sanrio-btn flex-1 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-black">🔍 欣賞</button>
-            <button data-wall-art="${a.id}" class="art-wall-btn sanrio-btn flex-1 py-1 rounded-lg text-[11px] font-black ${isWall ? "bg-pink-500 text-white" : "bg-amber-100 hover:bg-amber-200 text-amber-900"}">${isWall ? "🖼️ 展示中" : "🖼️ 掛小屋"}</button>
+            <button data-wall-art="${a.id}" class="art-wall-btn sanrio-btn flex-1 py-1 rounded-lg text-[11px] font-black ${isWall ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-amber-100 hover:bg-amber-200 text-amber-900"}">${isWall ? "🖼️ 展示中" : "🖼️ 掛小屋"}</button>
           </div>
         </div>
       `;
@@ -1463,10 +1463,10 @@ function openStarHubModal() {
           const hPts = (state.hintCorrectTotal || 0);
           const hasFree = (pLv < 5 && pPts >= pT[pLv]) || (hLv < 5 && hPts >= hT[hLv]);
           const lbl = (state.cinnamonUnlocked ? "三星特訓室" : "雙星特訓室") + (hasFree ? " 🎁" : "");
-          return tabBtn("train", lbl, "./assets/images/icons/icon_park_training.webp");
+          return tabBtn("train", lbl, "./assets/images/icons/icon_ui_grad_cap.webp");
         })()}
       </div>
-      ${contentHtml}
+      ${(typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(contentHtml) : contentHtml}
     </div>
   `, true, { closeLabel: "🗺️ 返回地圖" });
 
