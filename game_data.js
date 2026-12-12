@@ -970,6 +970,7 @@ const defaultState = {
   // v6.13.7: 補齊 v6.10～v6.13 新增存檔欄位（與 migrateSave 保持單一真相來源同步）
   mailbox: [],
   mailboxSeenIds: [],
+  mythicClueSentIds: [],
   weeklyHistory: [],
   mailAddr: "",
   mailContacts: [],

@@ -4,13 +4,13 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.31.1"
-  generated_at: "2026-12-11 23:49"
+  app_version: "v6.32.0"
+  generated_at: "2026-12-12 03:05"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-31-1"
+  app_cache: "sanrio-rpg-app-v6-32-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
@@ -20,13 +20,13 @@ cache_and_sync_points:
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.31.1"
-    - "./game_core.js?v=6.31.1"
-    - "./game_cottage.js?v=6.31.1"
-    - "./game_party.js?v=6.31.1"
-    - "./game_study.js?v=6.31.1"
-    - "./game_systems.js?v=6.31.1"
-    - "./english_arcade.js?v=6.31.1"
+    - "./game_data.js?v=6.32.0"
+    - "./game_core.js?v=6.32.0"
+    - "./game_cottage.js?v=6.32.0"
+    - "./game_party.js?v=6.32.0"
+    - "./game_study.js?v=6.32.0"
+    - "./game_systems.js?v=6.32.0"
+    - "./english_arcade.js?v=6.32.0"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -79,15 +79,15 @@ script_load_order_and_inventory:
     top_level_function_count: 0
   - order: 2
     file: "game_data.js"
-    lines: 1293
+    lines: 1294
     size_kb: 163.0
     top_level_function_count: 1
     key_functions:
       - "getLibraryAchStats (L286)"
   - order: 3
     file: "game_core.js"
-    lines: 6352
-    size_kb: 340.1
+    lines: 6412
+    size_kb: 343.8
     top_level_function_count: 151
     key_functions:
       - "playTone (L8)"
@@ -115,17 +115,17 @@ script_load_order_and_inventory:
       - "getAvatarInnerHtml (L584)"
       - "cloneDefaultState (L607)"
       - "migrateSave (L610)"
-      - "loadState (L666)"
-      - "qHash (L683)"
-      - "compactStageMasteryMap (L693)"
-      - "compactSaveData (L711)"
-      - "mergeCloudQuestions (L792)"
+      - "loadState (L667)"
+      - "qHash (L684)"
+      - "compactStageMasteryMap (L694)"
+      - "compactSaveData (L712)"
+      - "mergeCloudQuestions (L793)"
       - "... +121 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 9101
-    size_kb: 534.3
-    top_level_function_count: 119
+    lines: 9335
+    size_kb: 548.1
+    top_level_function_count: 121
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
@@ -136,28 +136,28 @@ script_load_order_and_inventory:
       - "stopMathTimer (L215)"
       - "stopMonopolyTimers (L219)"
       - "closeModal (L224)"
-      - "getActiveCaptainVisual (L258)"
-      - "getCaptainEquipComment (L270)"
-      - "autoEquipTreasuresByMode (L332)"
-      - "openMythicZoomLightbox (L354)"
-      - "getTreasureMicroTag (L391)"
-      - "getTreasureRoleLabel (L411)"
-      - "openTreasureDetailModal (L416)"
-      - "openCollectionModal (L502)"
-      - "syncAchievements (L978)"
-      - "getUnclaimedAchievements (L991)"
-      - "openAchievementsModal (L996)"
-      - "ensureParentVouchers (L1122)"
-      - "openStarHubModal (L1161)"
-      - "getTodayStr (L1929)"
-      - "getWeekKey (L1934)"
-      - "ensureDaily (L1942)"
-      - "_getPastLocalDateStrs (L2014)"
-      - "recordRecentSubjectPlay (L2024)"
-      - "getLeastPlayedSubjects7d (L2039)"
-      - "claimGentleSubjectInviteBonus (L2068)"
-      - "markDailyAction (L2085)"
-      - "... +89 more functions"
+      - "getActiveCaptainVisual (L263)"
+      - "getCaptainEquipComment (L275)"
+      - "autoEquipTreasuresByMode (L337)"
+      - "openMythicZoomLightbox (L359)"
+      - "getTreasureMicroTag (L396)"
+      - "getTreasureRoleLabel (L416)"
+      - "openTreasureDetailModal (L421)"
+      - "openCollectionModal (L507)"
+      - "syncAchievements (L1024)"
+      - "getUnclaimedAchievements (L1037)"
+      - "openAchievementsModal (L1042)"
+      - "ensureParentVouchers (L1168)"
+      - "openStarHubModal (L1207)"
+      - "getTodayStr (L1975)"
+      - "getWeekKey (L1980)"
+      - "ensureDaily (L1988)"
+      - "_getPastLocalDateStrs (L2060)"
+      - "recordRecentSubjectPlay (L2070)"
+      - "getLeastPlayedSubjects7d (L2085)"
+      - "claimGentleSubjectInviteBonus (L2114)"
+      - "markDailyAction (L2131)"
+      - "... +91 more functions"
   - order: 5
     file: "game_party.js"
     lines: 3599
@@ -197,8 +197,8 @@ script_load_order_and_inventory:
       - "... +34 more functions"
   - order: 6
     file: "game_study.js"
-    lines: 16918
-    size_kb: 1045.6
+    lines: 16961
+    size_kb: 1054.5
     top_level_function_count: 155
     key_functions:
       - "getHomeHubBar (L7)"
@@ -279,7 +279,7 @@ cross_file_call_graph:
   "game_data.js":
     calls_game_systems_js: [getActivePetBonuses]
   "game_core.js":
-    calls_game_cottage_js: [buildTodayDailyQuests, buildWeeklyQuests, claimGentleSubjectInviteBonus, closeModal, ensureDaily, fulfillSouvenirWishIfPending, getLeastPlayedSubjects7d, getSouvenirWishPetName, getTodayStr, getUnclaimedAchievements, getUnreadMailboxCount, markCompanionQuestDone, markDailyAction, openShopAndCottageModal, showModal, speakText, syncAchievements, syncDailyProgress]
+    calls_game_cottage_js: [buildTodayDailyQuests, buildWeeklyQuests, checkAndSendMythicClueLetters, claimGentleSubjectInviteBonus, closeModal, ensureDaily, fulfillSouvenirWishIfPending, getLeastPlayedSubjects7d, getSouvenirWishPetName, getTodayStr, getUnclaimedAchievements, getUnreadMailboxCount, markCompanionQuestDone, markDailyAction, openShopAndCottageModal, sendMythicUnlockCelebrationLetters, showModal, speakText, syncAchievements, syncDailyProgress]
     calls_game_party_js: [cleanupCoopAndOnline, escapeHtmlSafe]
     calls_game_study_js: [addOrUpdateWrongBankEntry, ensureEnglishDojoState, findEnglishPocketCandidate, openEnglishDojoModal, resolveAllStageCinPlaceholders, resolveHeroStoryText]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getHeroSkinImg, getMiniPetDisplayName, isReviewMode, maybeTriggerPendingEyeRest, openDungeonHub, renderTitleAndFrameHUD, spawnFrameBattleCelebration, startDungeonBattle, switchActiveGrade, syncActiveGradeIntoBucket, syncHonorUnlocks]

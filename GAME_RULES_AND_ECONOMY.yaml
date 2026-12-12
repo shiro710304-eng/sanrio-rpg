@@ -4,7 +4,7 @@
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.31.1"
+  version: "v6.32.0"
   audited_at: "2026-12-11"
   coverage:
     game_data.js: "L1-L2267 (100%)"
@@ -291,7 +291,7 @@ treasure_system_v630:
   mythic_unlocks: "t121–t125 不進掉寶與扭蛋池，需達成該科 1–9 關全通 + 傳說數量 + 3 階段試煉里程碑自動解鎖"
   art_assets: "30 張透明 WebP（25 傳說 512x512 + 5 神話 768x768），神話支援典藏大圖燈箱"
 
-# v6.31.1 Additive Update (2026-12-12)
+# v6.32.0 Additive Update (2026-12-12)
 v6_31_1_polish:
   watercolor_icon_map_entries: 149
   mini_pets_ssot_cleaned: true
@@ -299,3 +299,15 @@ v6_31_1_polish:
   landmarks_monopoly_plan_b_transfers: true
   landmarks_alishan_id_fix: "tw_lm_13"
   sky_category_renamed: "日月運行"
+
+v6_32_0_updates:
+  question_bank_total: 8999
+  g1_g2_added: 930
+  mythic_stage3_dual_track:
+    t125_en: "(hintCorrect >= 10 AND enOk >= 90) OR enOk >= 140"
+    t123_sci: "((petWalkGift >= 14 OR petFeed >= 16) AND sciOk >= 120) OR sciOk >= 160"
+    t124_soc: "((perfectClears >= 18 OR purified >= 40) AND socOk >= 120) OR socOk >= 160"
+    t122_math: "(combo3 >= 30 AND mathOk >= 130) OR mathOk >= 170"
+    t121_zh: "(zhOk >= 200 AND perfectClears >= 22) OR zhOk >= 240"
+  mythic_clue_state_key: "state.mythicClueSentIds (max 5 IDs, lifetime once, 0 stars/0 exp)"
+  pokedex_perf: "24-item pagination, collapsible monster dex, lazy/async images, closeModal resets dexMainTab=equip"

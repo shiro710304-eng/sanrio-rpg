@@ -537,7 +537,7 @@ function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain
   const src = WATERCOLOR_ICON_MAP[key];
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
   if (src) {
-    return `<img src="${src}" alt="" class="${cls} pointer-events-none select-none" />`;
+    return `<img src="${src}" alt="" loading="lazy" decoding="async" class="${cls} pointer-events-none select-none" />`;
   }
   return `<span>${esc(key)}</span>`;
 }
@@ -634,6 +634,7 @@ function migrateSave(data) {
   if (!Array.isArray(merged.mailbox)) merged.mailbox = [];
   if (!Array.isArray(merged.showcasePhotos)) merged.showcasePhotos = [];
   if (!Array.isArray(merged.mailboxSeenIds)) merged.mailboxSeenIds = [];
+  if (!Array.isArray(merged.mythicClueSentIds)) merged.mythicClueSentIds = [];
   if (!Array.isArray(merged.weeklyHistory)) merged.weeklyHistory = [];
   if (typeof merged.mailAddr !== "string") merged.mailAddr = "";
   if (!Array.isArray(merged.mailContacts)) merged.mailContacts = [];
@@ -2940,6 +2941,49 @@ function renderMap() {
   nodesLayer.innerHTML = "";
   cardsGrid.innerHTML = "";
 
+  // v6.32.0: 小夥伴今日想去探險柔光建議氣泡（優先挑選近 7 天較少玩且未滿 3★ 的已解鎖關卡，0 強制、不扣分）
+  try {
+    const unlockedHere = worldStages.filter(s => isStageUnlocked(s));
+    if (unlockedHere.length > 0) {
+      const recentLog = (state && state.recentSubjLog && typeof state.recentSubjLog === "object") ? state.recentSubjLog : {};
+      const todayMs = Date.now();
+      const subjRecentCnt = (subj) => {
+        const arr = Array.isArray(recentLog[subj]) ? recentLog[subj] : [];
+        return arr.filter(ts => (todayMs - Number(ts || 0)) <= 7 * 86400000).length;
+      };
+      const sortedRec = [...unlockedHere].sort((a, b) => {
+        const ma = (getStageMasteryInfo(a.id).stars || 0) >= 3 ? 1 : 0;
+        const mb = (getStageMasteryInfo(b.id).stars || 0) >= 3 ? 1 : 0;
+        if (ma !== mb) return ma - mb;
+        const ra = subjRecentCnt(a.subject);
+        const rb = subjRecentCnt(b.subject);
+        if (ra !== rb) return ra - rb;
+        return (a.stageNum || 0) - (b.stageNum || 0);
+      });
+      const recSt = sortedRec[0];
+      if (recSt) {
+        const hId = (state && state.hero) || "purin";
+        const capName = (hId === "cinnamon" && state && state.cinnamonUnlocked) ? "大耳狗" : (hId === "pochacco" ? "帕恰狗" : "布丁狗");
+        const capImg = (hId === "cinnamon" && state && state.cinnamonUnlocked) ? ASSETS.avatarCinnamon : (hId === "pochacco" ? ASSETS.avatarPochacco : ASSETS.avatarPurin);
+        const recBar = document.createElement("button");
+        recBar.type = "button";
+        recBar.id = "map-buddy-rec-bar";
+        recBar.className = "col-span-full sanrio-btn w-full px-3 py-2 rounded-2xl bg-gradient-to-r from-[#FFF8EC] via-[#FFFDF9] to-[#FDF2F8] hover:from-[#FFF0D6] hover:to-[#FAD9E6] border-2 border-[#EEDAB8] flex items-center justify-between gap-2 text-left shadow-2xs";
+        recBar.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="${capImg}" alt="${capName}" loading="lazy" decoding="async" class="w-7 h-7 rounded-full bg-white border border-amber-200 object-contain p-0.5 shrink-0" />
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-[#7A4A0A] truncate">✨ ${capName}今天想去探險：【${recSt.subject}・${recSt.short}】</div>
+            </div>
+          </div>
+          <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-[#FAD9E6] border border-[#DF8EAA] text-[#6E1F3F] text-[10.5px] font-black whitespace-nowrap">出發去看看</span>
+        `;
+        recBar.addEventListener("click", () => { SFX.click(); startStage(recSt.id); });
+        cardsGrid.appendChild(recBar);
+      }
+    }
+  } catch (_) {}
+
   // Clean non-overlapping display coordinates for World 1 (6 nodes) & World 3 (6 nodes per subject)
   const w1Coords = {
     M1: [16, 76], M2: [31, 48], M3: [35, 22],
@@ -3641,18 +3685,18 @@ function formatTreasureText(str) {
 function renderTreasureIconHtml(t, sizeCls = "w-8 h-8") {
   if (!t) return `<span class="inline-flex items-center justify-center ${sizeCls} text-2xl leading-none">❔</span>`;
   if (t.img) {
-    return `<img src="${t.img}" alt="${t.shortName || t.name}" class="${sizeCls} object-contain shrink-0 pointer-events-none" />`;
+    return `<img src="${t.img}" alt="${t.shortName || t.name}" loading="lazy" decoding="async" class="${sizeCls} object-contain shrink-0 pointer-events-none" />`;
   }
   return `<span class="inline-flex items-center justify-center ${sizeCls} text-2xl sm:text-3xl leading-none shrink-0">${t.icon || "✨"}</span>`;
 }
 
 const MYTHIC_STAGE_PREFIX = { "國語": "M", "數學": "S", "自然": "N", "社會": "H", "英文": "E" };
 const MYTHIC_UNLOCK_SPECS = [
-  { id: "t125", subject: "英文", legNeed: 1, title: "英文破冰神話", condText: "小精靈提示答對 ≥10 次 或 英文累計答對 ≥110 題" },
-  { id: "t123", subject: "自然", legNeed: 2, title: "自然陪伴神話", condText: "小跟班散步領禮 ≥14 次 或 餵點心 ≥16 次" },
-  { id: "t124", subject: "社會", legNeed: 2, title: "社會自律神話", condText: "零失誤完美通關 ≥18 次 或 重溫道場淨化 ≥40 題" },
-  { id: "t122", subject: "數學", legNeed: 2, title: "數學連對神話", condText: "達成 3 連對 ≥30 次 或 數學累計答對 ≥170 題" },
-  { id: "t121", subject: "國語", legNeed: 2, title: "國語壓軸神話", condText: "（國語答對 ≥200 題 且 完美通關 ≥22 次）或 國語累計答對 ≥240 題" }
+  { id: "t125", subject: "英文", legNeed: 1, title: "英文破冰神話", condText: "（小精靈提示答對 ≥10 次 且 英文答對 ≥90 題）或 英文累計答對 ≥140 題" },
+  { id: "t123", subject: "自然", legNeed: 2, title: "自然陪伴神話", condText: "（散步領禮 ≥14 次 或 餵點心 ≥16 次，且 自然答對 ≥120 題）或 自然累計答對 ≥160 題" },
+  { id: "t124", subject: "社會", legNeed: 2, title: "社會自律神話", condText: "（零失誤 ≥18 次 或 重溫淨化 ≥40 題，且 社會答對 ≥120 題）或 社會累計答對 ≥160 題" },
+  { id: "t122", subject: "數學", legNeed: 2, title: "數學連對神話", condText: "（達成 3 連對 ≥30 次 且 數學答對 ≥130 題）或 數學累計答對 ≥170 題" },
+  { id: "t121", subject: "國語", legNeed: 2, title: "國語壓軸神話", condText: "（國語答對 ≥200 題 且 零失誤 ≥22 次）或 國語累計答對 ≥240 題" }
 ];
 
 function getMythicUnlockProgress(tid) {
@@ -3675,30 +3719,40 @@ function getMythicUnlockProgress(tid) {
   let s3Prog = "";
   if (tid === "t125") {
     const hc = s.hintCorrectTotal || 0;
-    s3Done = hc >= 10 || subOk >= 110;
-    s3Prog = `提示答對 ${hc}/10 或 英文答對 ${subOk}/110`;
+    s3Done = (hc >= 10 && subOk >= 90) || subOk >= 140;
+    s3Prog = `提示答對 ${hc}/10 且 英文 ${subOk}/90（或英文 ${subOk}/140）`;
   } else if (tid === "t123") {
     const wg = s.petWalkGiftCount || 0;
     const fc = s.petFeedCount || 0;
-    s3Done = wg >= 14 || fc >= 16;
-    s3Prog = `散步禮 ${wg}/14 或 餵點心 ${fc}/16`;
+    s3Done = ((wg >= 14 || fc >= 16) && subOk >= 120) || subOk >= 160;
+    s3Prog = `(散步禮 ${wg}/14 或 餵點心 ${fc}/16) 且 自然 ${subOk}/120（或自然 ${subOk}/160）`;
   } else if (tid === "t124") {
     const pc = s.perfectClears || 0;
     const pf = s.purifiedCount || 0;
-    s3Done = pc >= 18 || pf >= 40;
-    s3Prog = `零失誤 ${pc}/18 或 重溫 ${pf}/40`;
+    s3Done = ((pc >= 18 || pf >= 40) && subOk >= 120) || subOk >= 160;
+    s3Prog = `(零失誤 ${pc}/18 或 重溫 ${pf}/40) 且 社會 ${subOk}/120（或社會 ${subOk}/160）`;
   } else if (tid === "t122") {
     const c3 = s.combo3Total || 0;
-    s3Done = c3 >= 30 || subOk >= 170;
-    s3Prog = `3連對 ${c3}/30 或 數學答對 ${subOk}/170`;
+    s3Done = (c3 >= 30 && subOk >= 130) || subOk >= 170;
+    s3Prog = `3連對 ${c3}/30 且 數學 ${subOk}/130（或數學 ${subOk}/170）`;
   } else if (tid === "t121") {
     const pc = s.perfectClears || 0;
     s3Done = (subOk >= 200 && pc >= 22) || subOk >= 240;
     s3Prog = `國語 ${subOk}/200 且 零失誤 ${pc}/22（或國語 ${subOk}/240）`;
   }
+  const owned = ownedSet.has(tid);
+  const doneCount = (s1Done ? 1 : 0) + (s2Done ? 1 : 0) + (s3Done ? 1 : 0);
   return {
     spec,
-    owned: ownedSet.has(tid),
+    owned,
+    clearedCnt,
+    legOwned,
+    s1Done,
+    s2Done,
+    s3Done,
+    doneCount,
+    whisperReady: !owned && (clearedCnt >= 3 || legOwned >= 1),
+    clueReady: !owned && (s1Done || s2Done),
     ready: s1Done && s2Done && s3Done,
     steps: [
       { ok: s1Done, label: `${spec.subject} 1–9 關全通 (${clearedCnt}/9)` },
@@ -3721,7 +3775,12 @@ function checkAndUnlockMythicTreasures() {
       }
     }
   });
-  if (unlocked.length > 0) syncEquippedTreasures(true);
+  if (unlocked.length > 0) {
+    syncEquippedTreasures(true);
+    if (typeof sendMythicUnlockCelebrationLetters === "function") {
+      sendMythicUnlockCelebrationLetters(unlocked);
+    }
+  }
   return unlocked;
 }
 
@@ -6088,6 +6147,7 @@ function finishBattle() {
   // Roll 30% random treasure drop (with 50% BOSS / 45% Hero / 3-streak pity & +50 duplicate star)
   const dropRes = battle.mode === "purify" ? { dropped: false, skippedPurify: true } : rollTreasureDrop(battle.stage);
   const newlyMythics = checkAndUnlockMythicTreasures();
+  if (typeof checkAndSendMythicClueLetters === "function") checkAndSendMythicClueLetters();
   const rarityLabel = { common: "普通", rare: "稀有", legendary: "傳說", mythic: "神話" };
 
   const newlyUnlocked = [];

@@ -246,6 +246,9 @@ function closeModal(force = false) {
   previewItemId = null;
   previewBgId = null;
   selectedFurnId = null;
+  dexMainTab = "equip";
+  dexShowLimit = 24;
+  dexMonsterOpen = false;
   if (typeof applyModalLocalFont === "function") applyModalLocalFont(0);
   document.getElementById("modal-overlay").classList.add("hidden");
   syncOverlayScrollLock();
@@ -253,6 +256,8 @@ function closeModal(force = false) {
 
 let dexFilter = "全部";
 let dexViewMode = "equip"; // "equip" (default: owned equipable first!) | "all"
+let dexShowLimit = 24;
+let dexMonsterOpen = false;
 let lastSlotMsg = "";
 
 function getActiveCaptainVisual() {
@@ -499,13 +504,18 @@ function openTreasureDetailModal(tid, targetSubj = "") {
   if (backBtn) backBtn.addEventListener("click", () => { SFX.click(); openCollectionModal(); });
 }
 
-function openCollectionModal(initialTab = "", initialSubj = "") {
+function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter = "") {
   if (initialTab === "equip" || initialTab === "dex") dexMainTab = initialTab;
   if (initialSubj && typeof normalizeLoadoutSubject === "function") {
     eqLoadoutSubj = normalizeLoadoutSubject(initialSubj);
     eqPoolSubjFilter = (eqLoadoutSubj === "綜合") ? "全部" : eqLoadoutSubj;
   }
+  if (initialDexFilter) {
+    dexFilter = initialDexFilter;
+    dexShowLimit = 24;
+  }
   const newlyMythics = (typeof checkAndUnlockMythicTreasures === "function") ? checkAndUnlockMythicTreasures() : [];
+  if (typeof checkAndSendMythicClueLetters === "function") checkAndSendMythicClueLetters();
   if (newlyMythics.length > 0) {
     saveState();
     if (typeof renderHUD === "function") renderHUD();
@@ -768,7 +778,9 @@ function openCollectionModal(initialTab = "", initialSubj = "") {
       return `<button data-dex-subj="${s}" class="dex-filter-btn px-2.5 py-1 rounded-full text-xs font-black border ${active ? "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]" : "bg-white text-stone-600 border-stone-200 hover:bg-amber-50"}">${s} ${cnt}/${tot}</button>`;
     }).join("");
 
-    const treasureHtml = filtered.map(t => {
+    const visibleTreasures = filtered.slice(0, dexShowLimit);
+    const remainTreasures = Math.max(0, filtered.length - visibleTreasures.length);
+    const treasureHtml = visibleTreasures.map(t => {
       const owned = ownedSet.has(t.id);
       const rm = rarityMeta[t.rarity] || rarityMeta.common;
       const isEqItem = (typeof isTreasureEquippableObj === "function") ? isTreasureEquippableObj(t) : !!t.skill;
@@ -788,25 +800,40 @@ function openCollectionModal(initialTab = "", initialSubj = "") {
             <div class="text-[11px] font-bold ${owned ? "text-stone-600" : "text-stone-400"} leading-snug">${owned ? descTxt : rm.src}</div>
             ${owned ? `<div class="flex flex-wrap items-center gap-1">
               ${isEqItem && sk ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-200 text-[9.5px] font-black">${wc(`${sk.icon} 可出戰・${sk.name}`, "w-3 h-3 inline-block object-contain align-[-1px]")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[9.5px] font-black">${wc("✨ 收藏即生效", "w-3 h-3 inline-block object-contain align-[-1px]")}</span>`}
-            </div>` : (mProg ? `<div class="pt-1 space-y-0.5">${mProg.steps.map(st => `<div class="text-[10px] font-bold ${st.ok ? "text-emerald-700" : "text-stone-500"}">${wc(`${st.ok ? "✅" : "🔒"} ${st.label}`, "w-3 h-3 inline-block object-contain align-[-1px]")}</div>`).join("")}</div>` : "")}
+            </div>` : (mProg ? `<div class="pt-1.5 space-y-1">
+              <div class="flex items-center gap-1.5">
+                <div class="grid grid-cols-3 gap-1 flex-1">
+                  ${mProg.steps.map(st => `<div class="h-1.5 rounded-full ${st.ok ? "bg-emerald-400" : "bg-stone-300"}"></div>`).join("")}
+                </div>
+                <span class="text-[9.5px] font-black ${mProg.doneCount >= 2 ? "text-amber-700" : "text-stone-500"} shrink-0">進度 ${mProg.doneCount}/3</span>
+              </div>
+              <div class="space-y-0.5">${mProg.steps.map(st => `<div class="text-[10px] font-bold ${st.ok ? "text-emerald-700" : "text-stone-500"}">${wc(`${st.ok ? "✅" : "🔒"} ${st.label}`, "w-3 h-3 inline-block object-contain align-[-1px]")}</div>`).join("")}</div>
+            </div>` : "")}
           </div>
         </div>`;
     }).join("");
 
-    const monsterHtml = STAGES.map(st => {
+    const metMonsterCount = STAGES.filter(st => (state.defeatedMonsters || []).includes(st.id)).length;
+    const monsterHtml = dexMonsterOpen ? STAGES.map(st => {
       const met = (state.defeatedMonsters || []).includes(st.id);
       const isBoss = Number(st.stageNum) === 9 || st.isFinalBoss;
       return `
         <div class="p-2.5 rounded-2xl border-2 flex items-center gap-2.5 ${met ? (isBoss ? "bg-rose-50 border-rose-300" : "bg-sky-50/70 border-sky-200") : "bg-stone-100 border-stone-200 opacity-60"}">
           <div class="w-11 h-11 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden shrink-0">
-            ${met ? `<img src="${st.monsterImg}" alt="${st.monsterName}" class="w-10 h-10 object-contain" />` : `<span class="text-xl">❓</span>`}
+            ${met ? `<img src="${st.monsterImg}" alt="${st.monsterName}" loading="lazy" decoding="async" class="w-10 h-10 object-contain" />` : `<span class="text-xl">❓</span>`}
           </div>
           <div class="min-w-0 flex-1">
             <div class="font-black text-xs text-stone-800 truncate">${met ? st.monsterName : "未知的小怪獸"}</div>
             <div class="text-[11px] font-bold text-stone-500 truncate">${st.subject}・${st.short}</div>
           </div>
         </div>`;
-    }).join("");
+    }).join("") : "";
+
+    const loadMoreBtnHtml = remainTreasures > 0
+      ? `<div class="pt-1 flex justify-center">
+           <button id="btn-dex-load-more" type="button" class="sanrio-btn px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xs font-black shadow-2xs">⬇️ 顯示更多寶物（已顯示 ${visibleTreasures.length}/${filtered.length}，還有 ${remainTreasures} 件）</button>
+         </div>`
+      : "";
 
     tabBodyHtml = `
       <div class="space-y-3 mt-2">
@@ -818,9 +845,13 @@ function openCollectionModal(initialTab = "", initialSubj = "") {
         ${subjMilestoneBar}
         <div class="flex flex-wrap gap-1">${filterBtns}</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${treasureHtml}</div>
-        <div>
-          <h4 class="text-sm font-black text-pink-700 mb-2">${wc("👾 可愛怪物圖鑑")}</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${monsterHtml}</div>
+        ${loadMoreBtnHtml}
+        <div class="pt-1">
+          <button id="btn-dex-toggle-monsters" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 text-pink-800 text-xs sm:text-sm font-black flex items-center justify-between">
+            <span>${wc(`👾 可愛怪物圖鑑（已遇見 ${metMonsterCount}/${STAGES.length}）`)}</span>
+            <span>${dexMonsterOpen ? "▲ 收合" : "▼ 展開"}</span>
+          </button>
+          ${dexMonsterOpen ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">${monsterHtml}</div>` : ""}
         </div>
       </div>`;
   }
@@ -839,7 +870,7 @@ function openCollectionModal(initialTab = "", initialSubj = "") {
   const btnMainEq = document.getElementById("btn-dex-maintab-equip");
   const btnMainDex = document.getElementById("btn-dex-maintab-dex");
   if (btnMainEq) btnMainEq.onclick = () => { SFX.click(); eqPendingReplaceTid = ""; dexMainTab = "equip"; openCollectionModal(); };
-  if (btnMainDex) btnMainDex.onclick = () => { SFX.click(); eqPendingReplaceTid = ""; dexMainTab = "dex"; openCollectionModal(); };
+  if (btnMainDex) btnMainDex.onclick = () => { SFX.click(); eqPendingReplaceTid = ""; dexMainTab = "dex"; dexShowLimit = 24; dexMonsterOpen = false; openCollectionModal(); };
 
   // Tab 1 bindings
   const smartToggle = document.getElementById("btn-eq-smart-toggle");
@@ -968,9 +999,24 @@ function openCollectionModal(initialTab = "", initialSubj = "") {
     btn.addEventListener("click", () => {
       SFX.click();
       dexFilter = btn.getAttribute("data-dex-subj");
+      dexShowLimit = 24;
       openCollectionModal();
     });
   });
+
+  const loadMoreBtn = document.getElementById("btn-dex-load-more");
+  if (loadMoreBtn) loadMoreBtn.onclick = () => {
+    SFX.click();
+    dexShowLimit += 24;
+    openCollectionModal();
+  };
+
+  const toggleMonstersBtn = document.getElementById("btn-dex-toggle-monsters");
+  if (toggleMonstersBtn) toggleMonstersBtn.onclick = () => {
+    SFX.click();
+    dexMonsterOpen = !dexMonsterOpen;
+    openCollectionModal();
+  };
 }
 let achCatFilter = "全部";
 let starHubTab = "gacha";
@@ -4125,6 +4171,39 @@ function build260CottageSkits(ctx, petById, fw, rf1, rf2) {
   pushSkit(threeDogPool, "whimE2_1", `🍮 布丁狗：我偷偷覺得${anyLitItem}看起來像一塊會發光的魔法小點心！`, `🐾 帕恰狗：哈哈，布丁狗看什麼都像好吃的，不過這個聯想好可愛！`, ["whim"]);
   pushSkit(threeDogPool, "whimE2_2", `🐾 帕恰狗：下雨的時候，我都在想是不是天空在幫屋頂洗澡呀？`, `🍮 布丁狗：洗得乾乾淨淨的，等雨停時屋頂就會亮晶晶囉～`, ["whim"], `🐾 帕恰狗：連雨滴聽起來都像在輕輕拍手呢！`);
   pushSkit(threeDogPool, "whimE3_1", `🍮 布丁狗：如果今天能變出一個超怪的新口味點心，你會加什麼？`, `🐾 帕恰狗：我想加彩虹棉花糖！不管加什麼，開心最重要啦～`, ["whim"]);
+
+  // ── v6.32.0 模組 F：神話寶物「先好奇」小屋悄悄話（僅在該科已有初步探索且尚未解鎖神話時加入） ──
+  if (typeof MYTHIC_UNLOCK_SPECS !== "undefined" && typeof getMythicUnlockProgress === "function") {
+    const mythicWhispers = {
+      t121: [
+        `🍮 布丁狗：欸～我剛剛整理故事書的時候，看到書頁縫縫裡閃過一道暖暖的金光，好像是一支會發光的神筆耶！`,
+        `🐾 帕恰狗：聽說把國語字詞和多音字越讀越熟，藏在書頁裡的「星語神筆」就會慢慢醒過來喔！`
+      ],
+      t122: [
+        `🐾 帕恰狗：我今天數星星的時候，發現星光排成一把亮晶晶的彩虹量尺形狀耶！`,
+        `🍮 布丁狗：聽說只要在數學冒險裡穩穩連對、一步步解開謎題，傳說中的「星算神尺」就會亮起來喔！`
+      ],
+      t123: [
+        `🍮 布丁狗：剛剛窗外吹進一陣帶著花草和星光味道的風，小屋角落好像閃過一面翡翠小鏡子的微光～`,
+        `🐾 帕恰狗：小夥伴們都在猜，是不是「星森神鏡」正在找愛觀察自然、又常陪小跟班散步吃點心的冒險家呢？`
+      ],
+      t124: [
+        `🐾 帕恰狗：我在台灣地圖旁邊，好像看到一盞暖洋洋的彩虹小燈影子一閃而過！`,
+        `🍮 布丁狗：聽說把家鄉故事放進心裡、細心通關和重溫學習，社會科的「星光同心燈」就會慢慢亮起來喔！`
+      ],
+      t125: [
+        `🍮 布丁狗：剛剛空中飄過一片像晨光一樣亮晶晶的小羽毛，還跟著英文歌聲在跳舞耶！`,
+        `🐾 帕恰狗：聽說多開口練英文、善用小精靈提示一起答題，那片「晨光精靈羽」就會飛來找我們喔！`
+      ]
+    };
+    MYTHIC_UNLOCK_SPECS.forEach(spec => {
+      const mp = getMythicUnlockProgress(spec.id);
+      const lines = mythicWhispers[spec.id];
+      if (mp && mp.whisperReady && !mp.owned && lines) {
+        pushSkit(threeDogPool, `mythicW_${spec.id}`, lines[0], lines[1], ["mythic", "whim"]);
+      }
+    });
+  }
   if (dogN) {
     pushSkit(petPool, "whimE1_2", `🐾 ${dogN}：汪！如果餅乾變得比我的頭還大，一口咬下去會怎樣呀？`, `🍮 布丁狗：那我們就得抱著餅乾滾回家啦，畫面一定超好笑！`, ["whim", "pet"], `🐾 ${dogN}：光用想的我就先流口水了，咕嚕～`);
   }
@@ -6789,6 +6868,7 @@ function ensureMailbox() {
   if (!state) return [];
   if (!Array.isArray(state.mailbox)) state.mailbox = [];
   if (!Array.isArray(state.mailboxSeenIds)) state.mailboxSeenIds = [];
+  if (!Array.isArray(state.mythicClueSentIds)) state.mythicClueSentIds = [];
   if (!Array.isArray(state.mailContacts)) state.mailContacts = [];
   if (!Array.isArray(state.mailMutedAddrs)) state.mailMutedAddrs = [];
   const now = Date.now();
@@ -6816,6 +6896,89 @@ function ensureMailbox() {
 function getUnreadMailboxCount() {
   if (!state || !Array.isArray(state.mailbox)) return 0;
   return state.mailbox.filter(m => m && !m.claimed && !m.dismissed).length;
+}
+
+// v6.32.0: 神話寶物「後進度」星光線索信（每科終身僅寄 1 封，0⭐/0EXP 零通膨）
+function checkAndSendMythicClueLetters() {
+  if (!state || typeof MYTHIC_UNLOCK_SPECS === "undefined" || typeof getMythicUnlockProgress !== "function") return 0;
+  ensureMailbox();
+  const clueCopy = {
+    t121: {
+      title: "📖 書頁裡發光的神筆秘密",
+      body: "我們一起讀了好多好多故事，書櫃深處的「星語神筆」好像聽到我們的聲音了！它最喜歡陪著愛讀國語、細心答題的小冒險家，快去百寶圖鑑看看還差幾步就能和它見面吧！"
+    },
+    t122: {
+      title: "✨ 會算星星的神話量尺",
+      body: "哇！你解開數字謎題的樣子太厲害了，連藏在星光裡的「星算神尺」都在偷偷發亮！試著在數學冒險裡累積 3 連對或繼續答題，一起去百寶圖鑑看看還差幾步吧！"
+    },
+    t123: {
+      title: "🌿 森林與星空寄來的神鏡信號",
+      body: "從小花草、動物到星空，你都觀察得好仔細！「星森神鏡」已經注意到我們的足跡了——記得多帶小跟班散步、餵點心並繼續探索自然，快打開百寶圖鑑看看還差幾步吧！"
+    },
+    t124: {
+      title: "🏮 環島地圖上亮起的神話彩燈",
+      body: "我們一起認識了好多台灣各地的故事與文化，地圖角落的「星光同心燈」終於亮起微光了！試著挑戰零失誤過關或到重溫道場淨化錯題，快去百寶圖鑑瞧瞧還差幾步吧！"
+    },
+    t125: {
+      title: "🪽 隨著英文歌聲飛來的神話羽毛",
+      body: "你的英文節奏越來越棒了，連雲端上的「晨光精靈羽」都跟著閃閃發光！在英文冒險裡善用小精靈提示答題、或是多累積英文答對數，快去百寶圖鑑看看離破冰神話還差幾步吧！"
+    }
+  };
+  let sent = 0;
+  const cap = (typeof getActiveCaptainVisual === "function") ? getActiveCaptainVisual() : { id: "purin", name: "布丁狗" };
+  const senderStr = cap.id === "cinnamon" ? "☁️ {{CIN_ZH}}" : (cap.id === "pochacco" ? "🐾 帕恰狗" : "🍮 布丁狗");
+  MYTHIC_UNLOCK_SPECS.forEach(spec => {
+    if (state.mythicClueSentIds.includes(spec.id)) return;
+    const mp = getMythicUnlockProgress(spec.id);
+    const copy = clueCopy[spec.id];
+    if (mp && mp.clueReady && !mp.owned && copy) {
+      const ok = pushMailboxItem({
+        id: `mythic_clue_${spec.id}`,
+        category: "mythic_clue",
+        sender: senderStr,
+        title: copy.title,
+        body: copy.body,
+        mythicSubject: spec.subject,
+        rewards: { stars: 0, exp: 0, eggStep: 0 }
+      });
+      if (ok) {
+        state.mythicClueSentIds.push(spec.id);
+        sent++;
+      }
+    }
+  });
+  if (sent > 0) {
+    saveState();
+    if (typeof renderHUD === "function") renderHUD();
+  }
+  return sent;
+}
+
+// v6.32.0: 神話寶物甦醒「👑 紀念慶典信」（終身每件 1 封，0⭐/0EXP 零通膨，可⭐永久收藏＋🔊朗讀）
+function sendMythicUnlockCelebrationLetters(unlockedItems) {
+  if (!state || !Array.isArray(unlockedItems) || unlockedItems.length === 0) return 0;
+  ensureMailbox();
+  const cap = (typeof getActiveCaptainVisual === "function") ? getActiveCaptainVisual() : { id: "purin", name: "布丁狗" };
+  const senderStr = cap.id === "cinnamon" ? "☁️ {{CIN_ZH}}" : (cap.id === "pochacco" ? "🐾 帕恰狗" : "🍮 布丁狗");
+  let sent = 0;
+  unlockedItems.forEach(item => {
+    if (!item || !item.id) return;
+    const ok = pushMailboxItem({
+      id: `mythic_unlock_${item.id}`,
+      category: "mythic_clue",
+      sender: senderStr,
+      title: `👑 神話甦醒！獲得「${item.shortName || item.name}」`,
+      body: `太棒啦！你一步一步完成了【${item.subject}】的三大神話試煉，成功喚醒傳說中的「${item.friendlyName || item.name}」！這封星光紀念信可以按右上角星星永久收藏起來喔～快去百寶箱裝備上陣吧！`,
+      mythicSubject: item.subject,
+      rewards: { stars: 0, exp: 0, eggStep: 0 }
+    });
+    if (ok) sent++;
+  });
+  if (sent > 0) {
+    saveState();
+    if (typeof renderHUD === "function") renderHUD();
+  }
+  return sent;
 }
 
 function pushMailboxItem(raw) {
@@ -6848,6 +7011,8 @@ function pushMailboxItem(raw) {
     questStageName: raw.questStageName ? String(raw.questStageName) : "",
     weekKey: raw.weekKey ? String(raw.weekKey) : "",
     questDone: !!raw.questDone,
+    companionNote: raw.companionNote ? String(raw.companionNote).trim().slice(0, 40) : "",
+    mythicSubject: raw.mythicSubject ? String(raw.mythicSubject) : "",
     dismissed: !!raw.dismissed,
     claimed: false,
     claimedAt: 0,
@@ -6969,7 +7134,7 @@ function claimMailboxItems(targetIds = null) {
 }
 
 // v6.20.0: 家長一鍵派發「小夥伴任務便條」（每週最多領 2 次 +40⭐・🥚+1，每日限領 1 次，同時最多 1 張進行中）
-function dispatchCompanionStudyQuest(type, subject = "", stageId = "") {
+function dispatchCompanionStudyQuest(type, subject = "", stageId = "", companionNote = "") {
   if (!state) return { ok: false, reason: "no_state" };
   if (typeof ensureDaily === "function") ensureDaily();
   ensureMailbox();
@@ -6992,11 +7157,11 @@ function dispatchCompanionStudyQuest(type, subject = "", stageId = "") {
 
   const targetDesc = qStageName ? `${qSubj}${qStageName}` : qSubj;
   const companions = [
-    { sender: "🍮布丁狗", body: "一起去玩，跟你分享小禮物。" },
-    { sender: "🐾帕恰狗", body: "一起去玩，跟你分享小禮物。" }
+    { sender: "🍮布丁狗", body: "一起去玩吧，完成後跟你分享焦糖星光小禮物！" },
+    { sender: "🐾帕恰狗", body: "熱身完畢！跟我一起出發玩一趟，回來領小禮物喔！" }
   ];
   if (state.cinnamonUnlocked) {
-    companions.push({ sender: "☁️{{CIN_ZH}}", body: "一起去玩，跟你分享小禮物。" });
+    companions.push({ sender: "☁️{{CIN_ZH}}", body: "輕輕飛過來找你玩～一起完成後領小驚喜吧！" });
   }
   const picked = companions[Math.floor(Math.random() * companions.length)];
   const wkKey = (state.weekly && state.weekly.weekKey) || (typeof getWeekKey === "function" ? getWeekKey() : "wk");
@@ -7018,7 +7183,8 @@ function dispatchCompanionStudyQuest(type, subject = "", stageId = "") {
     questStageId: qStageId,
     questStageName: qStageName,
     weekKey: wkKey,
-    questDone: false
+    questDone: false,
+    companionNote: String(companionNote || "").trim().slice(0, 40)
   });
   if (!ok) return { ok: false, reason: "push_failed" };
   saveState();
@@ -7344,6 +7510,7 @@ function openSendFriendMailModal(opts = {}) {
 function openMailboxModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
+  checkAndSendMythicClueLetters();
   const allMailbox = ensureMailbox();
   const list = allMailbox.filter(m => !(m.dismissed && !m.claimed));
   const dismissedQuests = allMailbox.filter(m => m && m.dismissed && !m.claimed && m.category === "quest");
@@ -7428,7 +7595,7 @@ function openMailboxModal(opts = {}) {
     }
     return escapeHtmlSafe(s);
   };
-  const fmtQuestBody = (m) => (m && m.category === "quest" && !m.claimed) ? "一起去玩，跟你分享小禮物。" : String((m && m.body) || "");
+  const fmtQuestBody = (m) => resolveMailboxText(String((m && m.body) || "一起去玩吧，完成後跟你分享小禮物！"));
 
   const cardsHtml = list.length === 0 ? `
     <div class="p-6 rounded-2xl bg-[#FFFDF9] border-2 border-dashed border-[#ECD6B5] text-center space-y-2">
@@ -7460,6 +7627,9 @@ function openMailboxModal(opts = {}) {
           <div class="min-w-0 flex items-center gap-1.5 font-black text-[15px] sm:text-base text-indigo-950 truncate">
             <span class="shrink-0">${envIcon}</span>
             <span class="truncate">${escapeHtmlSafe(isQuest ? fmtQuestTitle(m) : m.title)}</span>
+            ${isQuest && !m.claimed ? (m.questDone
+              ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black">已完成・可領謝禮</span>`
+              : `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">進行中・點我出發</span>`) : ""}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <span class="text-xs font-bold text-stone-400">${formatMailboxDate(m.ts)}</span>
@@ -7470,10 +7640,14 @@ function openMailboxModal(opts = {}) {
         <div class="text-sm sm:text-[15px] font-bold text-stone-700 leading-relaxed">
           <span class="text-pink-700 font-black">${fmtSenderAvatarHtml(isQuest ? fmtQuestSender(m) : m.sender)}：</span>${escapeHtmlSafe(isQuest ? fmtQuestBody(m) : m.body)}
         </div>
+        ${isQuest && m.companionNote ? `<div class="px-2.5 py-1.5 rounded-xl bg-rose-50/90 border border-rose-200 text-xs font-black text-rose-800">💞 親子陪伴小約定：${escapeHtmlSafe(resolveMailboxText(m.companionNote))}</div>` : ""}
         ${m.postcard ? renderPostcardPreviewHtml(m.postcard) : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">${renderRewardPills(m) || `<span class="text-stone-400 font-bold">💌 溫馨紀念信</span>`}</div>
           <div class="flex items-center gap-1.5">
+            ${m.category === "mythic_clue" && m.mythicSubject ? `
+              <button type="button" data-mail-mythic-go="${escapeHtmlSafe(m.id)}" data-mythic-subj="${escapeHtmlSafe(m.mythicSubject)}" class="sanrio-btn px-3 py-1 rounded-full bg-gradient-to-r from-amber-200 to-yellow-100 hover:from-amber-300 hover:to-yellow-200 border border-amber-400 text-amber-950 text-xs font-black shadow-2xs">✨ 去百寶看看還差幾步</button>
+            ` : ""}
             ${m.category === "friend" && m.fromAddr ? `
               <button type="button" data-mail-reply="${escapeHtmlSafe(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
               <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
@@ -7516,6 +7690,18 @@ function openMailboxModal(opts = {}) {
         </div>
         ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] border-2 border-[#E4AE72] text-[#7A4212] text-xs font-black shadow-2xs">🎁 全部領取</button>` : ""}
       </div>
+      ${opts && opts.questCelebration ? (() => {
+        const qc = opts.questCelebration;
+        return `<div id="mailbox-quest-celebrate" class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-emerald-50 border-2 border-amber-300 space-y-1.5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-sm font-black text-pink-900">${fmtSenderAvatarHtml(qc.sender)} 的小小慶功話</div>
+            <button id="btn-mail-celeb-speak" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-xs font-black">🔊 聽小夥伴說</button>
+          </div>
+          <div class="text-sm font-bold text-stone-700 leading-relaxed">「${escapeHtmlSafe(qc.line)}」</div>
+          ${qc.summary ? `<div class="text-xs font-black text-emerald-700">🎁 已收下謝禮：${escapeHtmlSafe(qc.summary)}</div>` : ""}
+        </div>`;
+      })() : ""}
+      ${list.some(m => m && !m.claimed && !m.dismissed && m.category === "quest" && !m.questDone) ? `<div class="px-2.5 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs font-bold text-amber-900 text-center">💡 進行中的小夥伴邀約需先完成，不會被「全部領取」一起領走喔！</div>` : ""}
       <div id="mailbox-toast" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black text-center"></div>
       <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
         ${cardsHtml}
@@ -7683,15 +7869,61 @@ function openMailboxModal(opts = {}) {
     });
   });
 
+  document.querySelectorAll("[data-mail-mythic-go]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const mid = btn.getAttribute("data-mail-mythic-go");
+      const subj = btn.getAttribute("data-mythic-subj") || "";
+      const target = (state.mailbox || []).find(x => x && x.id === mid);
+      if (target && !target.claimed) {
+        target.claimed = true;
+        target.claimedAt = Date.now();
+        saveState();
+        if (typeof renderHUD === "function") renderHUD();
+      }
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      if (typeof openCollectionModal === "function") {
+        openCollectionModal("dex", subj, subj);
+      }
+    });
+  });
+
+  const celebSpeakBtn = document.getElementById("btn-mail-celeb-speak");
+  if (celebSpeakBtn && opts && opts.questCelebration) {
+    celebSpeakBtn.addEventListener("click", () => {
+      SFX.click();
+      if (typeof speakText === "function") {
+        const who = resolveMailboxText(opts.questCelebration.sender || "").replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, "");
+        speakText(`${who}說：${opts.questCelebration.line}`);
+      }
+    });
+  }
+
   document.querySelectorAll("[data-mail-claim]").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.win();
       const mid = btn.getAttribute("data-mail-claim");
+      const preItem = (state.mailbox || []).find(x => x && x.id === mid);
+      const isQuestClaim = !!(preItem && preItem.category === "quest");
       const res = claimMailboxItems([mid]);
       if (res.count > 0 && typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.58 } });
-      openMailboxModal({ fromCottage, _skipSync: true });
-      if (res.count > 0) {
-        const sum = formatClaimSummary(res);
+      const sum = formatClaimSummary(res);
+      let questCelebration = null;
+      if (res.count > 0 && isQuestClaim && preItem) {
+        const rawSender = String(preItem.sender || "🍮布丁狗");
+        let line = "太棒了！謝謝你陪我一起完成今天的小約定，我們又一起前進一小步囉！";
+        if (rawSender.includes("帕恰狗")) {
+          line = "耶！跟你一起動動腦最開心了，下次也繼續當最棒的冒險搭檔吧！";
+        } else if (rawSender.includes("{{CIN_ZH}}") && state.cinnamonUnlocked) {
+          line = "哇～跟你一起慢慢完成感覺好溫暖，我們去小屋休息一下吧！";
+        }
+        if (preItem.companionNote) {
+          line += ` 別忘了今天的親子小約定：${resolveMailboxText(preItem.companionNote)}喔！`;
+        }
+        questCelebration = { sender: resolveMailboxText(rawSender), line, summary: sum };
+      }
+      openMailboxModal({ fromCottage, _skipSync: true, questCelebration });
+      if (res.count > 0 && !questCelebration) {
         const giftTxt = (res.giftNotes && res.giftNotes.length) ? `・禮盒開出 ${res.giftNotes.join("、")}` : "";
         showMailToast(`🎉 已收下禮物${sum ? `（${sum}）` : ""}${giftTxt}！`);
       }
@@ -7704,8 +7936,10 @@ function openMailboxModal(opts = {}) {
       const mid = btn.getAttribute("data-mail-speak");
       const target = (state.mailbox || []).find(m => m && m.id === mid);
       if (target && typeof speakText === "function") {
-        const cleanSender = String(target.sender || "").replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, "");
-        speakText(`${cleanSender}寄來的信。${target.title}。${target.body}`);
+        const cleanSender = resolveMailboxText(String(target.sender || "")).replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, "");
+        const bodyTxt = resolveMailboxText(String(target.body || ""));
+        const noteTxt = target.companionNote ? `。親子陪伴小約定：${resolveMailboxText(target.companionNote)}` : "";
+        speakText(`${cleanSender}寄來的信。${resolveMailboxText(target.title || "")}。${bodyTxt}${noteTxt}`);
       }
     });
   });
