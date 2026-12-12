@@ -14632,7 +14632,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
         </div>
 
         <div class="${quizRevealed ? "p-3.5 gap-2.5" : "p-4 gap-3.5"} overflow-y-auto overscroll-contain flex-1 flex flex-col items-center justify-start" style="touch-action:pan-y;">
-          <div class="${quizRevealed ? "w-[162px] h-[162px] sm:w-[172px] sm:h-[172px]" : "w-[208px] h-[208px] sm:w-[224px] sm:h-[224px]"} rounded-2xl border-2 ${nightGlow ? "border-amber-300/70 bg-slate-800" : "border-[#F2C6D6] bg-[#FFFDF7]"} shadow-sm overflow-hidden flex items-center justify-center shrink-0 transition-all duration-200 p-1">
+          <div class="${quizRevealed ? "w-[184px] h-[184px] sm:w-[196px] sm:h-[196px]" : "w-[260px] h-[260px] sm:w-[280px] sm:h-[280px]"} rounded-2xl border-2 ${nightGlow ? "border-amber-300/70 bg-slate-800" : "border-[#F2C6D6] bg-[#FFFDF7]"} shadow-sm overflow-hidden flex items-center justify-center shrink-0 transition-all duration-200 p-1">
             <img loading="lazy" decoding="async" src="${escapeHtmlSafe(item.image)}" alt="題目插畫" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
             <div style="display:none;" class="w-full h-full items-center justify-center text-6xl">${item.fallbackEmoji || "✨"}</div>
           </div>
@@ -14648,12 +14648,12 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
           ${!quizRevealed ? `
             <button id="btn-sky-reveal-ans" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-base font-black shadow-xs">✨ 揭曉小老師解答！</button>
           ` : `
-            <div class="w-full p-3 rounded-2xl bg-[#FFF8E8] border-2 border-[#E6C584] space-y-1.5 text-stone-800">
+            <div class="w-full p-3.5 rounded-2xl bg-[#FFF8E8] border-2 border-[#E6C584] space-y-2 text-stone-800">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-black text-[#6E450A]">💡 小老師解答揭曉</span>
                 <button id="btn-sky-say-paa" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-[#E6C584] text-[#6E450A] text-xs font-black shrink-0 inline-flex items-center gap-1">${quizSpk}<span>點我唸</span></button>
               </div>
-              <div class="text-sm sm:text-[15px] font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskA)}</div>
+              <div class="text-base sm:text-lg font-black text-stone-800 leading-relaxed">${escapeHtmlSafe(item.parentAskA)}</div>
             </div>
 
             <div class="w-full grid grid-cols-2 gap-2">
@@ -16304,7 +16304,7 @@ function openLandmarksMonopolyGame(onDone) {
           : `<button id="btn-mono-arr-say-chat" type="button" title="朗讀悄悄話" class="sanrio-btn shrink-0 w-7 h-7 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] flex items-center justify-center shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="朗讀" class="w-4 h-4 object-contain" /></button>`;
         return `
         <div id="mono-arrival-ov" class="fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" style="animation: fadeIn 0.18s ease-out;">
-          <div ${arrFontAttr} class="dex-detail-card w-[95vw] max-w-[440px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] shadow-2xl overflow-hidden" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
+          <div id="mono-arrival-card" ${arrFontAttr} class="dex-detail-card w-[95vw] max-w-[440px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] shadow-2xl overflow-hidden" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
             <div class="px-3.5 py-2 bg-gradient-to-r from-[#FBF0DE] via-[#FFF6E5] to-[#FCEBF2] border-b border-[#EED3B1] flex items-center justify-between gap-1.5 shrink-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="px-2 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#6B4220] text-[11px] font-black shrink-0">第 ${arrivalData.slot.slot} 站</span>
@@ -16351,7 +16351,7 @@ function openLandmarksMonopolyGame(onDone) {
 
               <!-- 偶發二選一輕互動（打破無腦連點） -->
               ${arrivalData.choiceEvent ? `
-                <div class="p-2.5 rounded-2xl border-2 border-[#EAB5C9] space-y-2" style="background:rgba(252,235,242,0.72);">
+                <div id="mono-choice-box" class="p-2.5 rounded-2xl border-2 border-[#EAB5C9] space-y-2" style="background:rgba(252,235,242,0.72);">
                   <div class="text-xs font-black text-[#7D2B4C]">✨ ${escapeHtmlSafe(arrivalData.choiceEvent.prompt)}</div>
                   ${arrivalData.pickedChoice ? `
                     <div class="p-2 rounded-xl bg-white border border-[#EAB5C9] text-xs font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(arrivalData.pickedChoice)}</div>
@@ -16380,7 +16380,7 @@ function openLandmarksMonopolyGame(onDone) {
               </div>
             </div>
 
-            <div class="p-2.5 border-t border-[#F0DEC4] bg-[#FFFDF9] shrink-0">
+            <div id="mono-arr-footer" class="p-2.5 border-t border-[#F0DEC4] bg-[#FFFDF9] shrink-0">
               ${(arrivalData.choiceEvent && !arrivalData.pickedChoice) ? `
                 <div class="w-full py-2.5 px-3 rounded-2xl bg-[#FFF6E5] border-2 border-[#E6C584] text-[#8A5416] text-xs sm:text-[13px] font-black text-center">
                   👆 先點選上方的小互動選項，就能蓋章出發囉！
@@ -16457,7 +16457,14 @@ function openLandmarksMonopolyGame(onDone) {
       SFX.click();
       const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
       if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
-      render();
+      const cardEl = ov.querySelector("#mono-arrival-card");
+      if (cardEl) {
+        if (nextStep === 2) cardEl.setAttribute("data-local-font", "xl");
+        else if (nextStep === 1) cardEl.setAttribute("data-local-font", "lg");
+        else cardEl.removeAttribute("data-local-font");
+      }
+      arrFontBtn.textContent = nextStep === 2 ? "A++" : (nextStep === 1 ? "A+ 大" : "A+");
+      arrFontBtn.className = "sanrio-btn px-2 py-0.5 rounded-full border text-[11px] font-black " + (nextStep > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#7D2B4C] border-[#EAB0C6]");
     };
     const arrSayChat = ov.querySelector("#btn-mono-arr-say-chat");
     if (arrSayChat && arrivalData) arrSayChat.onclick = () => {
@@ -16481,20 +16488,36 @@ function openLandmarksMonopolyGame(onDone) {
       window._monoArrZhReading = true;
       if (typeof speakText === "function") speakText(zhText, "zh-TW", 0.90);
     };
+    const applyChoiceInPlace = (opt) => {
+      SFX.win();
+      stampsEarned += opt.bonusStamp || 1;
+      arrivalData.pickedChoice = opt.reply;
+      const box = ov.querySelector("#mono-choice-box");
+      if (box) {
+        box.innerHTML = `
+          <div class="text-xs font-black text-[#7D2B4C]">✨ ${escapeHtmlSafe(arrivalData.choiceEvent.prompt)}</div>
+          <div class="p-2 rounded-xl bg-white border border-[#EAB5C9] text-xs font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(arrivalData.pickedChoice)}</div>
+        `;
+      }
+      const ftr = ov.querySelector("#mono-arr-footer");
+      if (ftr) {
+        const goLbl = (typeof renderWatercolorTextHtml === "function")
+          ? renderWatercolorTextHtml(pendingLapChoice ? "🎉 蓋章完成本圈環島！" : "✨ 蓋章繼續環島！", "w-4 h-4 inline-block object-contain align-[-3px] mr-1")
+          : (pendingLapChoice ? "🎉 蓋章完成本圈環島！" : "✨ 蓋章繼續環島！");
+        ftr.innerHTML = `<button id="btn-mono-arr-go" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-sm font-black shadow-xs">${goLbl}</button>`;
+        const goBtn = ftr.querySelector("#btn-mono-arr-go");
+        if (goBtn) goBtn.onclick = () => {
+          SFX.click();
+          arrivalData = null;
+          if (pendingLapChoice) { phase = "lap_choice"; } else { phase = "idle"; }
+          render();
+        };
+      }
+    };
     const optA = ov.querySelector("#btn-mono-opt-a");
-    if (optA && arrivalData && arrivalData.choiceEvent) optA.onclick = () => {
-      SFX.win();
-      stampsEarned += arrivalData.choiceEvent.optA.bonusStamp || 1;
-      arrivalData.pickedChoice = arrivalData.choiceEvent.optA.reply;
-      render();
-    };
+    if (optA && arrivalData && arrivalData.choiceEvent) optA.onclick = () => applyChoiceInPlace(arrivalData.choiceEvent.optA);
     const optB = ov.querySelector("#btn-mono-opt-b");
-    if (optB && arrivalData && arrivalData.choiceEvent) optB.onclick = () => {
-      SFX.win();
-      stampsEarned += arrivalData.choiceEvent.optB.bonusStamp || 1;
-      arrivalData.pickedChoice = arrivalData.choiceEvent.optB.reply;
-      render();
-    };
+    if (optB && arrivalData && arrivalData.choiceEvent) optB.onclick = () => applyChoiceInPlace(arrivalData.choiceEvent.optB);
     const arrGo = ov.querySelector("#btn-mono-arr-go");
     if (arrGo) arrGo.onclick = () => {
       SFX.click();
@@ -16715,7 +16738,7 @@ function openLandmarksMonopolyGame(onDone) {
             SFX.click();
             syncMovingDomInPlace(targetSlot.x, targetSlot.y, tr, moveBanner, curPos);
             remaining -= 1;
-            updatePawnDiceBubble(remaining > 0 ? `剩 ${remaining} 步` : "抵達！", targetSlot.x, targetSlot.y, 0, remaining === 0);
+            updatePawnDiceBubble(remaining > 0 ? `剩 ${remaining} 步` : "最後一步！", targetSlot.x, targetSlot.y, 0, false);
 
             if (remaining > 0) {
               timers.push(setTimeout(doHop, tr.hopMs));
@@ -16725,6 +16748,7 @@ function openLandmarksMonopolyGame(onDone) {
                 visitCounts[curPos] = (visitCounts[curPos] || 0) + 1;
                 const landed = board[curPos];
                 const landedCard = byId[landed.activeId] || all[0];
+                updatePawnDiceBubble("抵達！", landed.x, landed.y, 0, true);
                 if (crossedLap) {
                   pendingLapChoice = true;
                   lapToast = `🎉 恭喜完成第 ${laps} 圈台灣環島！本趟搭過 ${usedTransports.size} 種台灣交通工具！`;
@@ -17056,7 +17080,7 @@ function openLandmarksPostcardGame(onDone) {
           <div class="absolute z-20 text-left truncate text-[10.5px] sm:text-[12px] font-black text-[#4E3119] leading-[1.28] pb-[1px]" style="left:68.2%; right:7.2%; bottom:60.4%;">${escapeHtmlSafe(card.zh)}</div>
           <div class="absolute z-20 flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-[#9C443A] leading-[1.28] pb-[1px] min-w-0" style="left:68.2%; right:7.2%; bottom:53.0%;">
             ${PIN_SVG}
-            <span class="truncate">${escapeHtmlSafe(card.locationFull)}</span>
+            <span class="truncate">${escapeHtmlSafe((card.locationFull && card.locationFull.length > 8 && card.locationShort) ? card.locationShort : card.locationFull)}</span>
           </div>
           <div class="absolute z-20 flex items-center gap-1 leading-[1.28] pb-[1px] min-w-0" style="left:68.2%; right:7.2%; bottom:45.6%;">
             <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full object-cover border border-[#DFB98C] shrink-0" />

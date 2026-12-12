@@ -1818,7 +1818,7 @@ function openStarHubModal() {
       if (typeof confetti === "function" && rarity !== "dup") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
       showModal("🎉 扭蛋開獎結果！", `
         <div class="text-center space-y-3 py-2">
-          <div class="text-5xl">${rarity === "dup" ? "♻️✨" : "🎁🌟"}</div>
+          <img src="${rarity === "dup" ? ASSETS.gachaRevealDup : ASSETS.gachaRevealNew}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
           <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm font-black text-amber-950 leading-relaxed">${resultMsg}</div>
           <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900 text-left">${tipLine}</div>
           <button id="btn-gacha-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] font-black text-sm">✨ 收下並回到扭蛋機</button>
@@ -1829,7 +1829,7 @@ function openStarHubModal() {
     };
     showModal("🎰 扭蛋轉動中...", `
       <div class="text-center space-y-4 py-4">
-        <div class="mx-auto w-28 h-28 rounded-full bg-gradient-to-br ${capCol} border-4 shadow-xl flex items-center justify-center text-5xl gacha-capsule-shake">🎁</div>
+        <img src="${ASSETS.gachaCapsule}" alt="扭蛋膠囊" class="mx-auto w-24 h-24 object-contain sprite-cutout animate-bounce" />
         <div class="text-sm font-black text-purple-800">✨ 咕嚕咕嚕～彩色膠囊掉出來囉！</div>
         <button id="btn-gacha-skip" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">⚡ 立刻開球</button>
       </div>
@@ -5012,10 +5012,11 @@ function openShopAndCottageModal() {
     const isPrev = previewItem && previewItem.id === fid && !(state.placedFurniture || []).includes(fid);
     const isSel = !furnLocked && selectedFurnId === fid;
     const pos = getFurnCoords(it);
-    const z = calcDepthZ(pos.bottom);
+    const z = it.isRug ? 11 : calcDepthZ(pos.bottom);
+    const justDropped = (window._lastDroppedFurnId === fid);
     return `
       <div data-furn-id="${fid}" data-is-preview="${isPrev ? '1' : '0'}"
-           class="furn-node absolute ${(isPrev || furnLocked) ? 'pointer-events-none' : 'furn-draggable'} ${isSel ? 'furn-selected' : ''}"
+           class="furn-node absolute ${(isPrev || furnLocked) ? 'pointer-events-none' : 'furn-draggable'} ${isSel ? 'furn-selected' : ''} ${justDropped ? 'furn-just-dropped' : ''}"
            style="left:${pos.left}%; bottom:${pos.bottom}%; width:${(pos.width * (pos.scale || 1)).toFixed(1)}%; z-index:${z};">
         <img referrerpolicy="no-referrer" src="${it.img}" alt="${it.name}" style="transform:${pos.flipX ? 'scaleX(-1)' : 'none'};" class="w-full h-auto object-contain sprite-cutout pointer-events-none ${isPrev ? 'preview-glow' : ''}" />
       </div>
@@ -5080,11 +5081,20 @@ function openShopAndCottageModal() {
     const isPreviewing = previewItemId === item.id;
     const avoidedNote = (owned && isEquipped && !isWand && item.type !== "furniture" && isSlotAvoidedBySkin(targetHero, item.type, activeSkNow))
       ? `<div class="text-[10px] font-bold text-amber-700 mt-0.5">🛡️ 主題造型防撞暫隱外觀（數值照常生效）</div>` : "";
-    let btnLabel = item.honorOnly ? "🔒 榮譽通行證訂製" : `⭐ ${item.price} 購買`;
-    let btnClass = item.honorOnly ? "bg-stone-200 text-stone-500" : "bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950";
+    const reqLv = item.unlockLevel || 1;
+    const isLvLocked = !owned && item.type === "furniture" && reqLv > (state.level || 1);
+    const isFreeGift = !owned && item.type === "furniture" && item.freeGift && item.price === 0 && !isLvLocked;
+    let btnLabel = item.honorOnly
+      ? "🔒 榮譽通行證訂製"
+      : (isLvLocked ? `🔒 ${reqLv} 級解鎖` : (isFreeGift ? "🎁 免費領取" : `⭐ ${item.price} 購買`));
+    let btnClass = item.honorOnly || isLvLocked
+      ? "bg-stone-200 text-stone-500"
+      : (isFreeGift ? "bg-[#FCE4EC] hover:bg-[#F9D2DF] border border-[#E49BB2] text-[#8E2A4A]" : "bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950");
     if (owned) {
       if (item.type === "furniture") {
-        btnLabel = isPlaced ? "📦 收起家具" : "🏠 擺進小屋";
+        btnLabel = isPlaced
+          ? `<span class="inline-flex items-center gap-1"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-4 h-4 object-contain" /><span>收起家具</span></span>`
+          : `<span class="inline-flex items-center gap-1"><img src="./assets/images/icons/icon_ui_house.webp" alt="" class="w-4 h-4 object-contain" /><span>擺進小屋</span></span>`;
         btnClass = isPlaced ? "bg-stone-200 text-stone-700" : "bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900";
       } else if (isWand) {
         const wModeNow = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(targetHero, activeSkNow) : "held";
@@ -5174,16 +5184,89 @@ function openShopAndCottageModal() {
   } else {
     const ownedList = filteredShop.filter(it => (state.ownedItems || []).includes(it.id));
     const unownedList = filteredShop.filter(it => !(state.ownedItems || []).includes(it.id));
-    const furnCtrlBar = (shopTab === "room") ? `
-      <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[12.5px] sm:text-[13px] font-black">
-        <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border ${furnLocked ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-sky-100 border-sky-300 text-sky-900"}">${furnLocked ? "🔒 鎖定中" : "🔓 佈置中"}</button>
-        ${!furnLocked ? `<button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1">↺ 重設位置</button>` : ""}
-        <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 ml-auto">${wallArtObj ? "🖼️ 更換掛畫" : "🖼️ 掛上畫作"}</button>
-      </div>
-    ` : "";
-    itemsHtml = furnCtrlBar
-      + ownedList.map(renderShopCard).join("")
-      + (unownedList.length ? `<div class="text-xs font-black text-amber-800 px-1 pt-2">✨ 逛逛還沒買的新品</div>` + unownedList.map(renderShopCard).join("") : "");
+    if (shopTab === "room") {
+      const hideBuddiesNow = !furnLocked && !!window._cottageHideBuddies;
+      const hasUndo = !furnLocked && !!window._cottageLayoutUndo;
+      const hasAnyPlaced = (state.placedFurniture || []).length > 0;
+      const curLv = state.level || 1;
+      const furnCtrlBar = `
+        <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[12px] sm:text-[12.5px] font-black">
+          <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border inline-flex items-center gap-1 ${furnLocked ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-[#E4F2FC] border-[#9ECAEB] text-[#184E73]"}">
+            <img src="${furnLocked ? "./assets/images/icons/icon_ui_lock.webp" : "./assets/images/icons/icon_cot_sofa.webp"}" alt="" class="w-4 h-4 object-contain" />
+            <span>${furnLocked ? "鎖定中" : "佈置中"}</span>
+          </button>
+          ${!furnLocked ? `
+            <button id="btn-toggle-hide-buddies" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border inline-flex items-center gap-1 ${hideBuddiesNow ? "bg-[#FDECC8] border-[#DFAC5B] text-[#6E3B09]" : "bg-white border-pink-300 text-pink-800"}">
+              <img src="./assets/images/icons/icon_ui_peek_hide.webp" alt="" class="w-4 h-4 object-contain" />
+              <span>${hideBuddiesNow ? "顯示夥伴" : "隱藏夥伴"}</span>
+            </button>
+            ${hasUndo ? `<button id="btn-undo-furn" type="button" class="sanrio-btn bg-white border border-sky-300 text-sky-800 rounded-full px-2.5 py-1">↩️ 復原</button>` : ""}
+            ${hasAnyPlaced ? `<button id="btn-clear-furn" type="button" class="sanrio-btn bg-white border border-rose-300 text-rose-700 rounded-full px-2.5 py-1">🧹 清空</button>` : ""}
+            <button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1">↺ 重設位置</button>
+          ` : ""}
+          <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 ml-auto inline-flex items-center gap-1">
+            <img src="./assets/images/icons/icon_park_art.webp" alt="" class="w-4 h-4 object-contain" />
+            <span>${wallArtObj ? "更換掛畫" : "掛上畫作"}</span>
+          </button>
+        </div>
+      `;
+      const ownedGridHtml = ownedList.length ? `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1 pt-0.5">
+            <span class="text-xs font-black text-pink-900">🏡 我的家具倉庫（已擁有 ${ownedList.length} 件・點一下快速擺放／收起）</span>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            ${ownedList.map(it => {
+              const placed = (state.placedFurniture || []).includes(it.id);
+              const sel = !furnLocked && selectedFurnId === it.id;
+              return `
+                <button type="button" data-shop-id="${it.id}" data-target-hero="${state.hero}" class="shop-action-btn sanrio-btn p-2 rounded-2xl border-2 text-center flex flex-col items-center gap-1 transition-all ${sel ? "border-rose-400 bg-rose-50/90 shadow-xs" : (placed ? "border-emerald-300 bg-emerald-50/70" : "border-pink-200 bg-white hover:bg-pink-50/50")}">
+                  <div class="relative w-12 h-12 flex items-center justify-center">
+                    <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${it.img}" alt="${it.name}" class="w-12 h-12 object-contain" />
+                    ${placed ? `<span class="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[9px] font-black">擺放中</span>` : ""}
+                  </div>
+                  <div class="text-[11px] font-black text-stone-800 leading-tight line-clamp-1 w-full">${it.name}</div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5 ${placed ? "bg-stone-200/90 text-stone-700" : "bg-emerald-100 text-emerald-900"}">
+                    <img src="${placed ? "./assets/images/icons/icon_cot_bag.webp" : "./assets/images/icons/icon_ui_house.webp"}" alt="" class="w-3 h-3 object-contain" />
+                    <span>${placed ? "收起" : "擺放"}</span>
+                  </span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : "";
+      const unlockedUnowned = unownedList.filter(it => !it.honorOnly && (it.unlockLevel || 1) <= curLv);
+      const lockedUnowned = unownedList.filter(it => !it.honorOnly && (it.unlockLevel || 1) > curLv).sort((a, b) => (a.unlockLevel || 1) - (b.unlockLevel || 1));
+      const honorUnowned = unownedList.filter(it => !!it.honorOnly);
+      const nextTeaser = lockedUnowned.slice(0, 1);
+      const moreLocked = lockedUnowned.slice(1);
+      const freeReadyCnt = unlockedUnowned.filter(it => it.freeGift && it.price === 0).length;
+      const shopUnownedHtml = `
+        ${unlockedUnowned.length ? `
+          <div class="text-xs font-black text-amber-900 px-1 pt-2">${freeReadyCnt > 0 ? `🎁 有 ${freeReadyCnt} 件免費等級禮可領！` : "✨ 目前可入手的新家具"}</div>
+          ${unlockedUnowned.map(renderShopCard).join("")}
+        ` : ""}
+        ${nextTeaser.length ? `
+          <div class="text-xs font-black text-stone-600 px-1 pt-2">🔜 下一件等級解鎖預告（目前 ${curLv} 級）</div>
+          ${nextTeaser.map(renderShopCard).join("")}
+        ` : ""}
+        ${moreLocked.length ? `
+          <details class="rounded-2xl border border-amber-200 bg-amber-50/40 p-2 mt-1">
+            <summary class="cursor-pointer text-xs font-black text-amber-900 select-none">🔒 更多等級解鎖家具預告（還有 ${moreLocked.length} 件，點此展開）</summary>
+            <div class="space-y-2 mt-2">${moreLocked.map(renderShopCard).join("")}</div>
+          </details>
+        ` : ""}
+        ${honorUnowned.length ? `
+          <div class="text-xs font-black text-pink-800 px-1 pt-2">👑 榮譽訂製限定家具</div>
+          ${honorUnowned.map(renderShopCard).join("")}
+        ` : ""}
+      `;
+      itemsHtml = furnCtrlBar + ownedGridHtml + shopUnownedHtml;
+    } else {
+      itemsHtml = ownedList.map(renderShopCard).join("")
+        + (unownedList.length ? `<div class="text-xs font-black text-amber-800 px-1 pt-2">✨ 逛逛還沒買的新品</div>` + unownedList.map(renderShopCard).join("") : "");
+    }
   }
 
   const ownedBgs = state.ownedBgs || ["bg_default"];
@@ -5319,7 +5402,7 @@ function openShopAndCottageModal() {
       <div class="-mx-3 sm:-mx-5">
         <div id="cottage-room-tabs-wrap" class="${cottagePolaroidMode ? "hidden" : ""}">${roomTabsHtml}</div>
         <div id="cottage-polaroid-shell" class="relative ${cottagePolaroidMode ? "cottage-polaroid-on" : ""}">
-          <div id="cottage-stage" class="relative w-full cottage-stage-32 overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none">
+          <div id="cottage-stage" class="relative w-full cottage-stage-32 overflow-hidden ${cottagePolaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} bg-amber-50 select-none ${(!furnLocked && window._cottageHideBuddies) ? "cottage-hide-buddies" : ""}">
             <div id="cottage-pet-bubble" class="hidden pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 z-[75] bg-white/95 border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm font-black text-pink-600 shadow-lg w-max max-w-[92%] text-center leading-snug break-words"></div>
             <div id="cottage-handover-toast" class="hidden pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[78] bg-white/95 border-2 border-pink-300 rounded-full px-4 py-1.5 text-sm font-black text-pink-800 shadow-lg w-max max-w-[95%] text-center whitespace-nowrap truncate transition-opacity duration-700"></div>
             <img referrerpolicy="no-referrer" src="${activeBgUrl}" style="object-position:${bgObjPos};" class="w-full h-full object-cover pointer-events-none" alt="冒險小屋" />
@@ -5432,6 +5515,20 @@ function openShopAndCottageModal() {
         </button>
       </div>
 
+      ${(!furnLocked && !cottagePolaroidMode && shopTab === "room") ? (() => {
+        const ownedFurnStrip = SHOP_ITEMS.filter(it => it.type === "furniture" && (state.ownedItems || []).includes(it.id));
+        if (!ownedFurnStrip.length) return "";
+        return `
+          <div class="px-2 py-1.5 rounded-xl bg-[#FFF9EE] border border-amber-200">
+            <div class="text-[10.5px] font-black text-amber-900 mb-1">⚡ 快速擺放列（點一下立即放進小屋或收起）</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" style="scrollbar-width:thin;">
+              ${ownedFurnStrip.map(it => {
+                const pl = (state.placedFurniture || []).includes(it.id);
+                return `<button type="button" data-quick-furn="${it.id}" class="quick-furn-btn sanrio-btn shrink-0 px-2 py-1 rounded-xl border text-[10.5px] font-black inline-flex items-center gap-1 ${pl ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-white border-pink-200 text-stone-700"}"><img src="${it.img}" alt="" class="w-5 h-5 object-contain shrink-0" /><span>${pl ? "✓" : "+"}</span></button>`;
+              }).join("")}
+            </div>
+          </div>`;
+      })() : ""}
       ${cottageRoomExtrasHtml}
 
       <button id="btn-cottage-afternoon-tea" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-2xl bg-[#FFFDF9] hover:bg-rose-50/70 border-2 border-[#EED3DC] flex items-center justify-between gap-2 shadow-2xs">
@@ -5768,7 +5865,7 @@ function openShopAndCottageModal() {
               const cbT = getCollectionBonuses();
               const clearedToday = !!(state.daily && state.daily.date === today && (state.daily.clearCnt || 0) >= 1);
               const tStar = cbT.cottageTouchStars ? (clearedToday ? 5 : 3) : 0;
-              const sofaBond = (cbT.bondPct > 0 && state.petTouch.count === 3) ? 1 : 0;
+              const sofaBond = ((cbT.bondPct > 0 && state.petTouch.count === 3) ? 1 : 0) + (cbT.petBedBondBonus || 0) + (cbT.freeBalloonBondBonus || 0);
               state.bondExp = (state.bondExp || 0) + 1 + sofaBond;
               if (tStar > 0) state.stars = (state.stars || 0) + tStar;
               saveState(); renderHUD();
@@ -5785,7 +5882,7 @@ function openShopAndCottageModal() {
               const cbT = getCollectionBonuses();
               const clearedToday = !!(state.daily && state.daily.date === today && (state.daily.clearCnt || 0) >= 1);
               const tStar = cbT.cottageTouchStars ? (clearedToday ? 5 : 3) : 0;
-              const sofaBond = (cbT.bondPct > 0 && state.petTouch.count === 3) ? 1 : 0;
+              const sofaBond = ((cbT.bondPct > 0 && state.petTouch.count === 3) ? 1 : 0) + (cbT.petBedBondBonus || 0) + (cbT.freeBalloonBondBonus || 0);
               state.bondExp = (state.bondExp || 0) + 1 + sofaBond;
               if (tStar > 0) state.stars = (state.stars || 0) + tStar;
               saveState();
@@ -6537,18 +6634,132 @@ function openShopAndCottageModal() {
     });
   }
 
+  if (typeof window.pushCottageLayoutUndo !== "function") {
+    window.pushCottageLayoutUndo = () => {
+      window._cottageLayoutUndo = {
+        placed: [...(state.placedFurniture || [])],
+        pos: JSON.parse(JSON.stringify(state.furniturePos || {}))
+      };
+    };
+  }
+  const spawnFurnSparkle = (stageNode, leftPct, bottomPct) => {
+    if (!stageNode) return;
+    ["✨", "⭐"].forEach((sym, i) => {
+      const sp = document.createElement("span");
+      sp.className = "furn-sparkle-pop";
+      sp.textContent = sym;
+      sp.style.left = Math.min(92, Math.max(8, leftPct + (i === 0 ? 4 : 10))) + "%";
+      sp.style.bottom = Math.min(82, Math.max(8, bottomPct + 8 + i * 4)) + "%";
+      stageNode.appendChild(sp);
+      setTimeout(() => sp.remove(), 680);
+    });
+  };
+  if (window._lastDroppedFurnId) {
+    const droppedEl = document.querySelector(`.furn-node[data-furn-id="${window._lastDroppedFurnId}"]`);
+    if (droppedEl && document.getElementById("cottage-stage")) {
+      const lp = parseFloat(droppedEl.style.left) || 40;
+      const bp = parseFloat(droppedEl.style.bottom) || 20;
+      spawnFurnSparkle(document.getElementById("cottage-stage"), lp, bp);
+    }
+    window._lastDroppedFurnId = null;
+  }
+
   const stageEl = document.getElementById("cottage-stage");
   const lockFurnBtn = document.getElementById("btn-toggle-furn-lock");
   if (lockFurnBtn) {
     lockFurnBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       SFX.click();
-      state.furnitureLocked = !state.furnitureLocked;
-      if (state.furnitureLocked) selectedFurnId = null;
+      const wasLocked = !!state.furnitureLocked;
+      state.furnitureLocked = !wasLocked;
+      if (state.furnitureLocked) {
+        selectedFurnId = null;
+        window._cottageHideBuddies = false;
+        const shouldPraise = !!window._cottageLayoutDirty;
+        window._cottageLayoutDirty = false;
+        saveState();
+        openShopAndCottageModal();
+        if (shouldPraise) {
+          const praises = [
+            "哇～小屋變得好溫馨喔！好喜歡這個新擺設 ✨",
+            "耶！這個新佈置超舒服的，每天都想待在小屋裡 💛",
+            "佈置得太棒了！小夥伴們都開心到轉圈圈啦 🌟"
+          ];
+          setTimeout(() => showCottageBubble(praises[Math.floor(Math.random() * praises.length)]), 140);
+        }
+      } else {
+        window._cottageHideBuddies = true;
+        saveState();
+        openShopAndCottageModal();
+      }
+    });
+  }
+
+  const hideBuddiesBtn = document.getElementById("btn-toggle-hide-buddies");
+  if (hideBuddiesBtn) {
+    hideBuddiesBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SFX.click();
+      window._cottageHideBuddies = !window._cottageHideBuddies;
+      if (stageEl) stageEl.classList.toggle("cottage-hide-buddies", !!window._cottageHideBuddies);
+      openShopAndCottageModal();
+    });
+  }
+
+  const undoFurnBtn = document.getElementById("btn-undo-furn");
+  if (undoFurnBtn) {
+    undoFurnBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!window._cottageLayoutUndo) return;
+      SFX.click();
+      state.placedFurniture = [...window._cottageLayoutUndo.placed];
+      state.furniturePos = JSON.parse(JSON.stringify(window._cottageLayoutUndo.pos));
+      window._cottageLayoutUndo = null;
+      selectedFurnId = null;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
       saveState();
       openShopAndCottageModal();
     });
   }
+
+  const clearFurnBtn = document.getElementById("btn-clear-furn");
+  if (clearFurnBtn) {
+    clearFurnBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.furnitureLocked) return;
+      SFX.click();
+      window.pushCottageLayoutUndo();
+      state.placedFurniture = [];
+      selectedFurnId = null;
+      window._cottageLayoutDirty = true;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
+      saveState();
+      openShopAndCottageModal();
+    });
+  }
+
+  document.querySelectorAll(".quick-furn-btn").forEach(qbtn => {
+    qbtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const qid = qbtn.getAttribute("data-quick-furn");
+      if (!qid) return;
+      SFX.click();
+      window.pushCottageLayoutUndo();
+      if (!state.placedFurniture) state.placedFurniture = [];
+      if (state.placedFurniture.includes(qid)) {
+        state.placedFurniture = state.placedFurniture.filter(x => x !== qid);
+        if (selectedFurnId === qid) selectedFurnId = null;
+      } else {
+        state.placedFurniture.push(qid);
+        selectedFurnId = qid;
+        window._lastDroppedFurnId = qid;
+      }
+      window._cottageLayoutDirty = true;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
+      saveState();
+      openShopAndCottageModal();
+    });
+  });
 
   const openWallGalBtn = document.getElementById("btn-open-wall-gallery");
   if (openWallGalBtn) {
@@ -6563,8 +6774,11 @@ function openShopAndCottageModal() {
       e.stopPropagation();
       if (state.furnitureLocked) return;
       SFX.click();
+      window.pushCottageLayoutUndo();
       state.furniturePos = {};
       selectedFurnId = null;
+      window._cottageLayoutDirty = true;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
       saveState();
       openShopAndCottageModal();
     });
@@ -6591,11 +6805,11 @@ function openShopAndCottageModal() {
       const onMove = (ev) => {
         const dxPct = ((ev.clientX - startX) / rect.width) * 100;
         const dyPct = ((startY - ev.clientY) / rect.height) * 100;
-        if (Math.abs(dxPct) > 0.8 || Math.abs(dyPct) > 0.8) moved = true;
+        if (Math.abs(dxPct) > 2.0 || Math.abs(dyPct) > 2.0) moved = true;
         const clamped = clampFurnCoords(cur.left + dxPct, cur.bottom + dyPct, item.defWidth);
         el.style.left = clamped.left + "%";
         el.style.bottom = clamped.bottom + "%";
-        el.style.zIndex = calcDepthZ(clamped.bottom);
+        el.style.zIndex = item.isRug ? 11 : calcDepthZ(clamped.bottom);
       };
 
       const onUp = (ev) => {
@@ -6603,14 +6817,19 @@ function openShopAndCottageModal() {
         el.removeEventListener("pointerup", onUp);
         el.removeEventListener("pointercancel", onUp);
         if (moved) {
+          window.pushCottageLayoutUndo();
           const dxPct = ((ev.clientX - startX) / rect.width) * 100;
           const dyPct = ((startY - ev.clientY) / rect.height) * 100;
           const clamped = clampFurnCoords(cur.left + dxPct, cur.bottom + dyPct, item.defWidth);
           if (!state.furniturePos) state.furniturePos = {};
-          state.furniturePos[fid] = clamped;
-          selectedFurnId = null;
+          state.furniturePos[fid] = { left: clamped.left, bottom: clamped.bottom, scale: cur.scale || 1, flipX: !!cur.flipX };
+          selectedFurnId = fid;
+          window._cottageLayoutDirty = true;
+          window._lastDroppedFurnId = fid;
+          if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
           saveState();
           SFX.click();
+          openShopAndCottageModal();
         } else {
           SFX.click();
           selectedFurnId = selectedFurnId === fid ? null : fid;
@@ -6626,17 +6845,21 @@ function openShopAndCottageModal() {
 
   if (stageEl) {
     stageEl.addEventListener("click", (e) => {
-      if (!selectedFurnId) return;
+      if (!selectedFurnId || state.furnitureLocked) return;
       if (e.target.closest("button") || e.target.closest(".furn-node")) return;
       const item = SHOP_ITEMS.find(x => x.id === selectedFurnId);
       if (!item) return;
+      window.pushCottageLayoutUndo();
+      const cur = getFurnCoords(item);
       const rect = stageEl.getBoundingClientRect();
       const rawLeft = ((e.clientX - rect.left) / rect.width) * 100 - item.defWidth / 2;
       const rawBottom = ((rect.bottom - e.clientY) / rect.height) * 100 - 4;
       const clamped = clampFurnCoords(rawLeft, rawBottom, item.defWidth);
       if (!state.furniturePos) state.furniturePos = {};
-      state.furniturePos[selectedFurnId] = clamped;
-      selectedFurnId = null;
+      state.furniturePos[selectedFurnId] = { left: clamped.left, bottom: clamped.bottom, scale: cur.scale || 1, flipX: !!cur.flipX };
+      window._cottageLayoutDirty = true;
+      window._lastDroppedFurnId = selectedFurnId;
+      if (typeof saveLegacyStateIntoActiveRoom === "function") saveLegacyStateIntoActiveRoom();
       saveState();
       SFX.click();
       openShopAndCottageModal();
@@ -6733,6 +6956,11 @@ function openShopAndCottageModal() {
           showCottageBubble("🔒 請先於「🌟 榮譽通行證」達標訂製解鎖喔！");
           return;
         }
+        if (item.type === "furniture" && (item.unlockLevel || 1) > (state.level || 1)) {
+          SFX.hit();
+          showCottageBubble(`🔒 冒險等級達到 ${item.unlockLevel} 級就會解鎖「${item.name}」囉！`);
+          return;
+        }
         if (state.stars < item.price) {
           btn.textContent = "⭐ 星星還不夠喔！";
           return;
@@ -6740,7 +6968,13 @@ function openShopAndCottageModal() {
         state.stars -= item.price;
         state.ownedItems.push(id);
         if (item.type === "furniture") {
+          if (typeof window.pushCottageLayoutUndo === "function") window.pushCottageLayoutUndo();
           state.placedFurniture.push(id);
+          window._lastDroppedFurnId = id;
+          if (!state.furnitureLocked) window._cottageLayoutDirty = true;
+          if (item.freeGift && item.price === 0) {
+            setTimeout(() => showCottageBubble(`🎁 免費領取成功！「${item.name}」已經幫你擺進小屋囉 ✨`), 120);
+          }
         } else {
           const eq = getHeroEquipObj(targetHero);
           if (item.type === "wand") {
@@ -6757,8 +6991,16 @@ function openShopAndCottageModal() {
         SFX.win();
       } else {
         if (item.type === "furniture") {
-          if (state.placedFurniture.includes(id)) state.placedFurniture = state.placedFurniture.filter(x => x !== id);
-          else state.placedFurniture.push(id);
+          if (typeof window.pushCottageLayoutUndo === "function") window.pushCottageLayoutUndo();
+          if (state.placedFurniture.includes(id)) {
+            state.placedFurniture = state.placedFurniture.filter(x => x !== id);
+            if (selectedFurnId === id) selectedFurnId = null;
+          } else {
+            state.placedFurniture.push(id);
+            window._lastDroppedFurnId = id;
+            if (!state.furnitureLocked) selectedFurnId = id;
+          }
+          if (!state.furnitureLocked) window._cottageLayoutDirty = true;
         } else {
           const eq = getHeroEquipObj(targetHero);
           if (item.type === "wand") {

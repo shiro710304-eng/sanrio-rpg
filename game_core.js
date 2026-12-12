@@ -1707,7 +1707,7 @@ async function checkCloudNewerOnStartup() {
       cloudWriteLockedUntilResolved = true;
       showModal("☁️ 發現別台裝置有較新進度！", `
         <div class="space-y-3 text-center">
-          <div class="text-4xl">☁️✨📱</div>
+          <img src="${ASSETS.iconModalCloud}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
           <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">
             帳號「<b>${escapeHtmlSafe(cloudSession.username)}</b>」在雲端有較新的冒險紀錄，為避免舊裝置覆蓋新進度，請選擇要保留哪一份：
           </p>
@@ -3147,7 +3147,7 @@ function renderMap() {
         row.addEventListener("click", () => {
           SFX.click();
           if (!isStageUnlocked(st)) {
-            showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-2"><div class="text-4xl">🔒</div><div class="text-sm font-black text-stone-700">請先過關前一關，就能挑戰「${st.name}」並領雙倍獎勵！</div></div>`);
+            showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-2"><img src="${ASSETS.iconModalLock}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" /><div class="text-sm font-black text-stone-700">請先過關前一關，就能挑戰「${st.name}」並領雙倍獎勵！</div></div>`);
           } else {
             startStage(st.id);
           }
@@ -3210,7 +3210,7 @@ function renderMap() {
     node.addEventListener("click", () => {
       SFX.click();
       if (!unlocked) {
-        showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><div class="text-4xl">🛡️</div><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
+        showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><img src="${ASSETS.iconModalShield}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" /><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
         return;
       }
       if (isW3Boss) moveMapHero(Math.max(8, nx - 7), Math.max(10, ny - 8));
@@ -3276,7 +3276,7 @@ function renderMap() {
         card.addEventListener("click", () => {
           SFX.click();
           if (!unlocked) {
-            showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><div class="text-4xl">🛡️</div><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
+            showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><img src="${ASSETS.iconModalShield}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" /><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
             return;
           }
           startStage(st.id);
@@ -3552,7 +3552,7 @@ function openSubjectStagesModal(subj, activeTier = null) {
       const st = STAGES.find(s => s.id === sid);
       if (!st) return;
       if (!isStageUnlocked(st)) {
-        showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><div class="text-4xl">🛡️</div><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
+        showModal("🔒 關卡尚未解鎖", `<div class="text-center py-4 space-y-3"><img src="${ASSETS.iconModalShield}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" /><p class="text-sm font-bold text-stone-700">${getLockReason(st)}</p></div>`);
         return;
       }
       closeModal();
@@ -3621,22 +3621,41 @@ function getCollectionBonuses() {
   const bgCnt = bgs.filter(id => id !== "bg_default").length;
   const hOwned = new Set(state.ownedHonorItems || []);
 
-  // v5.5.0 商店 6 件家具差異化 EXP + 生活小被動 + 溫馨度套裝
-  const shopFurnExpMap = { furn_table: 2, furn_plush: 2, furn_sofa: 3, furn_plant: 3, furn_bookshelf: 4, furn_bed: 5 };
+  // v6.36.0 全 18 件商店＆免費里程碑家具（6 舊＋8 新付費＋4 新免費）差異化加成＋4 階溫馨度套裝
+  const shopFurnExpMap = {
+    furn_free_stool: 1, furn_star_rug: 1, furn_table: 2, furn_plush: 2,
+    furn_pet_bed: 1, furn_free_lamp: 1, furn_sofa: 3, furn_study_desk: 2,
+    furn_plant: 3, furn_bookshelf: 4, furn_free_balloon: 2, furn_dessert_cart: 2,
+    furn_sakura_table: 2, furn_bed: 5, furn_star_tent: 2, furn_telescope: 2,
+    furn_mini_piano: 2, furn_free_snowglobe: 2
+  };
   let shopFurnCnt = 0;
   let furnExpPct = 0;
   Object.entries(shopFurnExpMap).forEach(([fid, ep]) => {
     if (owned.includes(fid)) { shopFurnCnt++; furnExpPct += ep; }
   });
+  if (owned.includes("furn_free_lamp")) starPct += 1;
+  if (owned.includes("furn_sakura_table")) starPct += 2;
+  if (owned.includes("furn_star_tent")) starPct += 2;
+  if (owned.includes("furn_telescope")) starPct += 3;
+  if (owned.includes("furn_free_snowglobe")) starPct += 2;
   const cottageTouchStars = owned.includes("furn_table");
   const teaPartyDiscount = owned.includes("furn_plush");
-  const bondPct = owned.includes("furn_sofa") ? 15 : 0;
+  const bondPct = (owned.includes("furn_sofa") ? 15 : 0) + (owned.includes("furn_mini_piano") ? 10 : 0);
+  const petBedBondBonus = owned.includes("furn_pet_bed") ? 1 : 0;
+  const freeBalloonBondBonus = owned.includes("furn_free_balloon") ? 1 : 0;
+  const studyDeskDailyStar = owned.includes("furn_study_desk") ? 5 : 0;
+  const dessertCartTeaBond = owned.includes("furn_dessert_cart") ? 3 : 0;
   const combo3StarBonus = owned.includes("furn_plant") ? 1 : 0;
   const purifyStarBonus = owned.includes("furn_bookshelf") ? 2 : 0;
   const eggBoostPct = owned.includes("furn_bed") ? 15 : 0;
   const furnSet3 = shopFurnCnt >= 3;
   const furnSet6 = shopFurnCnt >= 6;
+  const furnSet10 = shopFurnCnt >= 10;
+  const furnSet14 = shopFurnCnt >= 14;
   if (furnSet3) starPct += 3;
+  if (furnSet10) starPct += 3;
+  if (furnSet14) furnExpPct += 4;
   const wishDiscount = furnSet6;
 
   // v5.5.0 8 件外觀飾品（持有即生效 + 條件觸發套裝）
@@ -3674,7 +3693,7 @@ function getCollectionBonuses() {
     atkBonus, ultBonus, starPct, startShieldBonus, hintBonus, dropBonus, healBonus,
     wandSet, shieldSet, expPct, furnCnt, shopFurnCnt, bgCnt,
     cottageTouchStars, teaPartyDiscount, bondPct, combo3StarBonus, purifyStarBonus, eggBoostPct,
-    furnSet3, furnSet6, wishDiscount,
+    furnSet3, furnSet6, furnSet10, furnSet14, wishDiscount, petBedBondBonus, freeBalloonBondBonus, studyDeskDailyStar, dessertCartTeaBond,
     purinAccCnt, purinAccSet, pochaccoAccCnt, pochaccoAccSet, cinnamonAccCnt, cinnamonAccSet, cinnamonSwordSet, cinnamonSpecialStarPct, sharedHatCnt, sharedHatSet,
     paidHonorSkinCnt, honorSkinSet4, gachaDiscountCap
   };
@@ -6063,7 +6082,7 @@ function finishBattle() {
     if (passed && typeof confetti === "function") confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
     showModal(passed ? "🏆 專屬副本通關！" : "📚 專屬副本練習完成！", `
       <div class="text-center space-y-3 py-2">
-        <div class="text-5xl">${wrongQ === 0 ? "🏆🎉" : (passed ? "📜✨" : "💪📖")}</div>
+        <img src="${wrongQ === 0 ? ASSETS.badgePerfect : (passed ? ASSETS.badgePass : ASSETS.badgeEncourage)}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
         <div class="text-lg font-black text-fuchsia-800">${escapeHtmlSafe(dg ? dg.title : "專屬副本")} ${passed ? "征服成功！" : "全題練習完畢！"}</div>
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">答對題數</div><div class="text-lg text-emerald-700">${correctQ}/${totalQ}</div></div>
@@ -6209,7 +6228,11 @@ function finishBattle() {
   const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * dojoWarmupMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)) + mythicExtraExp);
   if (isEarlyKill) state.bondExp = (state.bondExp || 0) + 2;
   if (battle.mode === "stage" && (petFinish.bondBonus || 0) > 0) state.bondExp = (state.bondExp || 0) + petFinish.bondBonus;
-  if (cbFinish.bondPct > 0) state.bondExp = (state.bondExp || 0) + 1;
+  if (cbFinish.bondPct > 0) state.bondExp = (state.bondExp || 0) + (cbFinish.bondPct >= 25 ? 2 : 1);
+      if (cbFinish.studyDeskDailyStar > 0 && state.studyDeskStarDate !== getTodayStr()) {
+        state.studyDeskStarDate = getTodayStr();
+        state.stars += cbFinish.studyDeskDailyStar;
+      }
   let hatPerfectBonus = 0;
   if (battle.mode === "stage" && isPerfect && cbFinish.sharedHatSet) {
     hatPerfectBonus = 10;

@@ -1597,7 +1597,7 @@ function triggerEyeRestModal(notifyRoomCode = "") {
   // Unified Single Green Card: displays countdown while locked, transforms into clickable bright-green button at 00:00!
   showModal("👀 護眼休息時間", `
     <div class="text-center space-y-3.5 py-2">
-      <div class="text-5xl">🍮🌿👀</div>
+      <img src="${ASSETS.artEyeRest}" alt="護眼休息" class="w-full max-w-[300px] mx-auto rounded-2xl border-2 border-emerald-200 shadow-sm object-cover" />
       <div class="text-base sm:text-lg font-black text-emerald-800">已經認真冒險 ${intervalMin} 分鐘囉！</div>
       <p class="text-xs sm:text-sm text-stone-600">起來喝口水、看看遠方的綠色植物，讓眼睛徹底放鬆一下～</p>
       <button id="btn-eye-ok" ${rem > 0 ? "disabled" : ""} class="w-full p-4 rounded-2xl border-2 transition-all ${rem > 0 ? 'bg-emerald-50 border-emerald-300 text-emerald-800 cursor-default' : 'sanrio-btn bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-lg'}">
@@ -4853,33 +4853,43 @@ function buildCottageRoomExtrasHtml() {
   let workshopHtml = "";
   const hasFurnInRoom = (state.placedFurniture || []).length > 0;
   if (hasFurnInRoom) {
+    const selItem = selectedFurnId ? SHOP_ITEMS.find(x => x.id === selectedFurnId) : null;
+    const isSelPlaced = !!(selItem && (state.placedFurniture || []).includes(selItem.id));
     if (!state.furnWorkshopOwned) {
       workshopHtml = `
-        <button id="btn-buy-furn-workshop" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 hover:from-amber-200 border-2 border-amber-300 text-amber-950 text-xs font-black flex items-center justify-between gap-2">
-          <span>🔧 解鎖家具「縮放＆左右翻轉」工坊</span>
-          <span class="px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 whitespace-nowrap shrink-0">⭐ 2,500</span>
-        </button>
+        <div class="space-y-1.5">
+          ${isSelPlaced ? `
+            <div class="p-2 rounded-xl bg-[#F4FAFE] border-2 border-[#BBD9EC] flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black text-[#184E73] truncate">已選取「${selItem.name}」・點畫面可移位</span>
+              <button id="btn-fw-stow" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-[#FCE8EE] border border-[#E5A7BE] text-[#8A2B4C] text-xs font-black inline-flex items-center gap-1 shrink-0"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>收起</span></button>
+            </div>
+          ` : ""}
+          <button id="btn-buy-furn-workshop" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 hover:from-amber-200 border-2 border-amber-300 text-amber-950 text-xs font-black flex items-center justify-between gap-2">
+            <span>🔧 解鎖家具「縮放＆左右翻轉」工坊</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 whitespace-nowrap shrink-0">⭐ 2,500</span>
+          </button>
+        </div>
       `;
     } else {
-      const selItem = selectedFurnId ? SHOP_ITEMS.find(x => x.id === selectedFurnId) : null;
-      if (selItem && (state.placedFurniture || []).includes(selItem.id)) {
+      if (isSelPlaced) {
         const cPos = getFurnCoords(selItem);
         const pct = Math.round((cPos.scale || 1) * 100);
         workshopHtml = `
-          <div class="p-2 rounded-xl bg-sky-50 border-2 border-sky-200 space-y-1.5">
-            <div class="flex items-center justify-between text-[11px] font-black text-sky-900">
-              <span>🔧 家具工坊｜調整「${selItem.name}」（${pct}%）</span>
-              <button id="btn-fw-reset" class="text-[10px] underline text-stone-500">↺ 重設</button>
+          <div class="p-2 rounded-xl bg-[#F4FAFE] border-2 border-[#BBD9EC] space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-black text-[#184E73]">
+              <span class="truncate">🔧 調整「${selItem.name}」（${pct}%）</span>
+              <button id="btn-fw-reset" type="button" class="text-[10.5px] underline text-stone-500 shrink-0 ml-2">↺ 重設大小</button>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button id="btn-fw-smaller" class="sanrio-btn py-1.5 rounded-lg bg-white border border-sky-300 text-sky-900 text-xs font-black">➖ 縮小</button>
-              <button id="btn-fw-bigger" class="sanrio-btn py-1.5 rounded-lg bg-white border border-sky-300 text-sky-900 text-xs font-black">➕ 放大</button>
-              <button id="btn-fw-flip" class="sanrio-btn py-1.5 rounded-lg bg-sky-500 text-white text-xs font-black">↔️ 左右翻轉</button>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button id="btn-fw-smaller" type="button" class="sanrio-btn py-1.5 rounded-lg bg-white border border-[#9ECAEB] text-[#184E73] text-xs font-black">➖ 縮小</button>
+              <button id="btn-fw-bigger" type="button" class="sanrio-btn py-1.5 rounded-lg bg-white border border-[#9ECAEB] text-[#184E73] text-xs font-black">➕ 放大</button>
+              <button id="btn-fw-flip" type="button" class="sanrio-btn py-1.5 rounded-lg bg-[#E4F2FC] hover:bg-[#D5EAFA] border border-[#9ECAEB] text-[#184E73] text-xs font-black">↔️ 翻轉</button>
+              <button id="btn-fw-stow" type="button" class="sanrio-btn py-1.5 rounded-lg bg-[#FCE8EE] hover:bg-[#F9D6E1] border border-[#E5A7BE] text-[#8A2B4C] text-xs font-black inline-flex items-center justify-center gap-0.5"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>收起</span></button>
             </div>
           </div>
         `;
       } else {
-        workshopHtml = `<div class="text-[11px] font-bold text-center text-sky-800 bg-sky-50/80 border border-sky-200 rounded-xl py-1 px-2">🔧 家具工坊已啟用：輕點小屋裡的任一件家具即可縮放或左右翻轉！</div>`;
+        workshopHtml = `<div class="text-[11px] font-bold text-center text-[#184E73] bg-[#F4FAFE] border border-[#BBD9EC] rounded-xl py-1 px-2">🔧 佈置工坊已啟用：輕點小屋裡的任一件家具即可縮放、翻轉或一鍵收起！</div>`;
       }
     }
   }
@@ -5783,11 +5793,13 @@ function bindCottageRoomAndExtrasEvents() {
     if (!selectedFurnId) return;
     const item = SHOP_ITEMS.find(x => x.id === selectedFurnId);
     if (!item) return;
+    if (typeof pushCottageLayoutUndo === "function") pushCottageLayoutUndo();
     if (!state.furniturePos) state.furniturePos = {};
     const cur = getFurnCoords(item);
     const next = { left: cur.left, bottom: cur.bottom, scale: cur.scale, flipX: cur.flipX };
     mutator(next);
     state.furniturePos[selectedFurnId] = next;
+    window._cottageLayoutDirty = true;
     saveLegacyStateIntoActiveRoom();
     saveState();
     SFX.click();
@@ -5801,6 +5813,18 @@ function bindCottageRoomAndExtrasEvents() {
   if (fwFlip) fwFlip.addEventListener("click", () => adjustSelFurn(n => { n.flipX = !n.flipX; }));
   const fwReset = document.getElementById("btn-fw-reset");
   if (fwReset) fwReset.addEventListener("click", () => adjustSelFurn(n => { n.scale = 1.0; n.flipX = false; }));
+  const fwStow = document.getElementById("btn-fw-stow");
+  if (fwStow) fwStow.addEventListener("click", () => {
+    if (!selectedFurnId) return;
+    if (typeof pushCottageLayoutUndo === "function") pushCottageLayoutUndo();
+    state.placedFurniture = (state.placedFurniture || []).filter(x => x !== selectedFurnId);
+    selectedFurnId = null;
+    window._cottageLayoutDirty = true;
+    saveLegacyStateIntoActiveRoom();
+    saveState();
+    SFX.click();
+    openShopAndCottageModal();
+  });
 
   const tBtn = document.getElementById("btn-open-title-studio");
   if (tBtn) tBtn.addEventListener("click", () => { SFX.click(); _cottageSubReturn = true; openTitleAndFrameStudio("title"); });
@@ -5815,11 +5839,11 @@ function bindCottageRoomAndExtrasEvents() {
       state.stars -= teaCostNow;
       state.teaPartyBuff = true;
       state.teaPartyCount = (state.teaPartyCount || 0) + 1;
-      state.bondExp = (state.bondExp || 0) + (cbTea.teaPartyDiscount ? 7 : 5);
+      state.bondExp = (state.bondExp || 0) + (cbTea.teaPartyDiscount ? 7 : 5) + (cbTea.dessertCartTeaBond || 0);
       saveState(); renderHUD(); SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
       openShopAndCottageModal();
-      const teaBondAdd = cbTea.teaPartyDiscount ? 7 : 5;
+      const teaBondAdd = (cbTea.teaPartyDiscount ? 7 : 5) + (cbTea.dessertCartTeaBond || 0);
       setTimeout(() => showCottageBubble(`🍰 乾杯！星光友誼 +${teaBondAdd}，下一場戰鬥經驗 +10%！`), 90);
     });
   }
@@ -5960,7 +5984,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.35.0";
+const APP_VERSION = "v6.36.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
