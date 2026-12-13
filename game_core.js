@@ -4899,6 +4899,7 @@ function openBattleView() {
   const partnerId = leadId === "purin" ? "pochacco" : "purin";
   document.getElementById("battle-hero-layers").innerHTML = renderHeroLayersHtml(leadId, null, { mode: "lead" });
   document.getElementById("battle-partner-layers").innerHTML = renderHeroLayersHtml(partnerId, null, { mode: "partner" });
+  const pWrap = document.getElementById("partner-wrap");
   const p2Wrap = document.getElementById("partner2-wrap");
   const p2Layers = document.getElementById("battle-partner2-layers");
   if (p2Wrap && p2Layers) {
@@ -4906,10 +4907,12 @@ function openBattleView() {
       const partner2Id = leadId === "cinnamon" ? "pochacco" : "cinnamon";
       p2Layers.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
       const isFly = partner2Id === "cinnamon";
-      p2Wrap.className = `absolute left-0 sm:left-3 ${isFly ? "top-0.5 sm:top-1.5 anim-cloud-float" : "top-6 sm:top-8"} w-[50px] h-[50px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none`;
+      p2Wrap.className = `absolute left-0 sm:left-2 ${isFly ? "bottom-11 sm:bottom-16 anim-cloud-float" : "bottom-7 sm:bottom-11"} w-[54px] h-[54px] sm:w-[84px] sm:h-[84px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
+      if (pWrap) pWrap.className = "absolute left-[28px] sm:left-[52px] bottom-0.5 sm:bottom-1 w-[56px] h-[56px] sm:w-[88px] sm:h-[88px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     } else {
       p2Layers.innerHTML = "";
       p2Wrap.classList.add("hidden");
+      if (pWrap) pWrap.className = "absolute left-3 sm:left-8 bottom-0.5 sm:bottom-1 w-[58px] h-[58px] sm:w-[90px] sm:h-[90px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     }
   }
   document.getElementById("battle-hero-label").textContent = `${lead.short} 小隊`;
@@ -6526,7 +6529,7 @@ function finishBattle() {
               <div class="text-xs font-black text-amber-900">${renderStickerIconHtml("🎒", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}伴手禮任務達成！</div>
               <div class="text-[11px] font-bold text-stone-700 mt-0.5">已經買到${escapeHtmlSafe(wNm)}喜歡的 ${w.itemIcon} ${escapeHtmlSafe(w.itemEn)}（${escapeHtmlSafe(w.itemZh)}）囉！回小屋送給牠吧！</div>
             </div>
-            <button type="button" id="btn-win-go-cottage" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black whitespace-nowrap shadow-xs">🏠 回小屋送禮</button>
+            <button type="button" id="btn-win-go-cottage" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] text-[11px] font-black whitespace-nowrap shadow-2xs inline-flex items-center gap-1"><img src="./assets/images/icons/icon_ui_house.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>回小屋送禮</span></button>
           </div>`;
       })()}
       <button id="btn-win-back" class="sanrio-btn w-full py-3 rounded-2xl border-2 ${hasBossChest ? "bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-950" : "bg-pink-100 hover:bg-pink-200 border-pink-400 text-pink-950"} font-black text-base sm:text-lg shadow-xs">
@@ -6635,3 +6638,34 @@ function backToMap() {
     }
   }, 80);
 }
+
+function renderVictoryStageBannerHtml(opts = {}) {
+  const leadKey = (state && (state.cinnamonUnlocked || state.hero !== "cinnamon") && typeof HEROES !== "undefined" && HEROES[state.hero]) ? state.hero : "purin";
+  const heroHtml = (typeof renderHeroLayersHtml === "function")
+    ? renderHeroLayersHtml(leadKey, null)
+    : `<img referrerpolicy="no-referrer" src="${(typeof HEROES !== "undefined" && HEROES[leadKey] ? HEROES[leadKey].img : "./assets/purin.webp")}" class="w-full h-full object-contain object-bottom sprite-cutout mx-auto" alt="勝利英雄" />`;
+  let petHtml = "";
+  if (typeof MINI_PETS !== "undefined" && state && Array.isArray(state.activeMiniPets) && state.activeMiniPets.length > 0) {
+    const firstPetId = state.activeMiniPets.find(id => state.ownedMiniPets && state.ownedMiniPets[id] > 0);
+    const petObj = firstPetId ? MINI_PETS.find(x => x.id === firstPetId) : null;
+    if (petObj && petObj.img) {
+      petHtml = `<img referrerpolicy="no-referrer" src="${petObj.img}" alt="" class="w-12 h-12 sm:w-14 sm:h-14 object-contain sprite-cutout shrink-0 -ml-3 mb-0.5 drop-shadow-sm" />`;
+    }
+  }
+  const badgeHtml = opts.badgeImg
+    ? `<img src="${opts.badgeImg}" alt="" class="absolute top-2 right-2 w-11 h-11 sm:w-12 sm:h-12 object-contain drop-shadow-sm pointer-events-none" />`
+    : "";
+  return `
+    <div class="relative w-full aspect-[16/9] max-h-[175px] rounded-3xl overflow-hidden border-2 border-amber-200 shadow-sm bg-amber-50 select-none">
+      <img src="./assets/images/victory_stage_bg.webp" alt="" class="w-full h-full object-cover block pointer-events-none" />
+      ${badgeHtml}
+      <div class="absolute left-1/2 -translate-x-1/2 bottom-[13%] w-28 h-4 rounded-full pointer-events-none" style="background:radial-gradient(ellipse at center, rgba(138,94,54,0.3) 0%, rgba(138,94,54,0) 72%);"></div>
+      <div class="absolute inset-x-0 bottom-[14%] flex items-end justify-center gap-1.5 pointer-events-none">
+        <img src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-9 h-9 sm:w-11 sm:h-11 object-contain mb-3 drop-shadow-xs -scale-x-100" />
+        <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 drop-shadow-sm">${heroHtml}</div>
+        ${petHtml}
+        <img src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-9 h-9 sm:w-11 sm:h-11 object-contain mb-3 drop-shadow-xs" />
+      </div>
+    </div>`;
+}
+

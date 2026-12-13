@@ -95,9 +95,10 @@
     if (typeof SFX !== "undefined" && SFX.win) SFX.win();
     if (typeof confetti === "function") confetti({ particleCount: 55, spread: 70, origin: { y: 0.55 } });
 
-    showModal(`${icon} ${title} 完成！`, `
-      <div class="text-center space-y-3 py-2">
-        <img src="${acc >= 80 ? ASSETS.badgePerfect : ASSETS.badgePass}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
+    const _eaBadge = acc >= 80 ? ASSETS.badgePerfect : ASSETS.badgePass;
+    showModal(`${icon} ${title} 完成！`, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+      <div class="text-center space-y-3 py-1">
+        ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: _eaBadge }) : `<img src="${_eaBadge}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
         <div class="text-lg font-black text-indigo-900">${acc === 100 ? "太厲害了！全對零失誤通關！" : (acc >= 70 ? "表現超棒，英文實力又升級啦！" : "練習得很好，再玩一次會更順手！")}</div>
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">正確率</div><div class="text-lg text-emerald-700">${acc}%</div></div>
@@ -108,11 +109,11 @@
         ${_eaGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_eaGentleRes.text}</div>` : ""}
         ${deckBadgeMsg ? `<div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-900">${deckBadgeMsg}</div>` : ""}
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="ea-fin-replay" class="sanrio-btn py-3 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🔄 再玩一局</button>
-          <button id="ea-fin-back" class="sanrio-btn py-3 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-black text-sm">🎪 返回遊樂場</button>
+          <button id="ea-fin-replay" class="sanrio-btn py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🔄 再玩一局</button>
+          <button id="ea-fin-back" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">🎪 返回遊樂場</button>
         </div>
       </div>
-    `, false, { lockClose: true });
+    `), false, { lockClose: true, hideFontBtn: true });
     document.getElementById("ea-fin-replay").addEventListener("click", () => { SFX.click(); replayFn(); });
     document.getElementById("ea-fin-back").addEventListener("click", () => {
       SFX.click();

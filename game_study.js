@@ -6326,9 +6326,9 @@ async function startTfGame(subj) {
     saveState();
     renderHUD();
     const accPct = Math.round(acc * 100);
-    showModal("🏆 是非快打結算", `
-      <div class="text-center space-y-3 py-2">
-        <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
+    showModal("🏆 是非快打結算", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+      <div class="text-center space-y-3 py-1">
+        ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: ASSETS.badgePerfect }) : `<img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
         <div class="text-lg font-black text-rose-700">60 秒挑戰完成！（${st.subj}｜正確率 ${accPct}%）</div>
         ${antiSpam ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-800">💡 正確率未達 60%，星星、經驗與孵蛋獎勵減半且不計入最高紀錄，看清楚題目再按喔！</div>` : ""}
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
@@ -6336,12 +6336,12 @@ async function startTfGame(subj) {
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">最高連對</div><div class="text-lg text-amber-700">${st.maxCombo}</div></div>
           <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs sm:text-sm leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} 經驗${eggProg > 0 ? `｜🥚+${eggProg}` : ""}</div></div></div>
         </div>
-        <div class="flex justify-center gap-2 pt-2">
-          <button id="btn-tf-again" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-rose-500 text-white font-black text-sm">🔄 再打一場</button>
-          <button id="btn-tf-hub" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">返回挑戰中心</button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-tf-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-sm">🔄 再打一場</button>
+          <button id="btn-tf-hub" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">返回挑戰中心</button>
         </div>
       </div>
-    `, false, { lockClose: true });
+    `), false, { lockClose: true, hideFontBtn: true });
     document.getElementById("btn-tf-again").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; startTfGame(st.subj); });
     document.getElementById("btn-tf-hub").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openSpecialHubModal(); });
   };
@@ -6738,9 +6738,9 @@ function startMathKeypadGame(level, focus = "all", autoPass = true) {
     saveState();
     renderHUD();
     SFX.win();
-    showModal("🏆 心算大鍵盤結算", `
-      <div class="text-center space-y-3 py-2">
-        <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
+    showModal("🏆 心算大鍵盤結算", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+      <div class="text-center space-y-3 py-1">
+        ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: ASSETS.badgePerfect }) : `<img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
         <div class="text-lg font-black text-sky-800">60 秒心算完成！（${st.lvLabel}｜正確率 ${Math.round(acc*100)}%）</div>
         ${antiSpam ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-800">💡 正確率未達 50%，星星減半，看準題目再算喔！</div>` : ""}
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
@@ -6748,12 +6748,12 @@ function startMathKeypadGame(level, focus = "all", autoPass = true) {
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">最高連對</div><div class="text-lg text-amber-700">${st.maxCombo}</div></div>
           <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">獲得獎勵</div><div class="text-xs sm:text-sm leading-tight text-pink-700"><div>+${starsWon} ⭐</div><div class="text-[11px] text-amber-700">+${expWon} 經驗${mathEgg > 0 ? `｜🥚+${mathEgg}` : ""}</div></div></div>
         </div>
-        <div class="flex justify-center gap-2 pt-2">
-          <button id="btn-math-again" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-sky-500 text-white font-black text-sm">🔄 再算一場</button>
-          <button id="btn-math-hub" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">返回挑戰中心</button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-math-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#E8F4FA] hover:bg-[#D5EAF5] border-2 border-[#A6CEE3] text-[#1A5276] font-black text-sm">🔄 再算一場</button>
+          <button id="btn-math-hub" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">返回挑戰中心</button>
         </div>
       </div>
-    `, false, { lockClose: true });
+    `), false, { lockClose: true, hideFontBtn: true });
     document.getElementById("btn-math-again").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; startMathKeypadGame(st.level, st.focus, st.autoPass); });
     document.getElementById("btn-math-hub").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openSpecialHubModal(); });
   };
@@ -7848,9 +7848,9 @@ function finishMonopolyGame() {
   renderHUD();
   SFX.win();
 
-  showModal("🏆 大富翁冒險完賽！", `
-    <div class="text-center space-y-3 py-2">
-      <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
+  showModal("🏆 大富翁冒險完賽！", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+    <div class="text-center space-y-3 py-1">
+      ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: ASSETS.badgePerfect }) : `<img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
       <div class="text-lg font-black text-pink-700">完成一趟三麗鷗 16 格星光之旅！</div>
       <div class="grid grid-cols-3 gap-2 text-xs font-black">
         <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">答對題數</div><div class="text-lg text-emerald-700">${st.correctCount} 題</div></div>
@@ -7858,12 +7858,12 @@ function finishMonopolyGame() {
         <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">總獲得</div><div class="text-xs sm:text-sm leading-tight text-pink-700"><div>+${totalStars} ⭐</div><div class="text-[11px] text-amber-700">+${totalExp} 經驗</div></div></div>
       </div>
       <p class="text-[11px] text-stone-500">（含完賽加碼 +20 ⭐ 與 +30 經驗）</p>
-      <div class="flex justify-center gap-2 pt-2">
-        <button id="btn-mono-again" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-pink-500 text-white font-black text-sm">🎲 再玩一局</button>
-        <button id="btn-mono-back" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">返回挑戰中心</button>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-mono-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-sm">🎲 再玩一局</button>
+        <button id="btn-mono-back" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">返回挑戰中心</button>
       </div>
     </div>
-  `, false, { lockClose: true });
+  `), false, { lockClose: true, hideFontBtn: true });
   document.getElementById("btn-mono-again").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openMonopolyGame(); });
   document.getElementById("btn-mono-back").addEventListener("click", () => { SFX.click(); closeModal(true); if (maybeTriggerPendingEyeRest()) return; openSpecialHubModal(); });
 }

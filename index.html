@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.39.1" />
+  <link rel="stylesheet" href="./styles.css?v=6.40.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -305,7 +305,7 @@
         </div>
 
         <div id="battle-main-grid" class="max-w-3xl mx-auto space-y-3 sm:space-y-4">
-        <div id="battle-arena-grid" class="grid grid-cols-2 gap-2 sm:gap-4 items-end py-2 sm:py-4 px-1.5 sm:px-4 rounded-2xl bg-white/55 border-2 border-white shadow-inner relative min-h-[155px] sm:min-h-[260px]">
+        <div id="battle-arena-grid" class="grid grid-cols-[56%_44%] sm:grid-cols-[55%_45%] gap-1.5 sm:gap-4 items-end py-2 sm:py-4 px-1.5 sm:px-4 rounded-2xl bg-white/55 border-2 border-white shadow-inner relative min-h-[155px] sm:min-h-[260px]">
           <!-- Left: Heroes (min-w-0 + shrink-0 prevents Boss width from ever squishing partner!) -->
           <div class="flex flex-col items-center min-w-0">
             <div class="w-full max-w-[220px] mb-1.5 sm:mb-2">
@@ -316,14 +316,14 @@
               <div id="battle-shields" class="flex items-center gap-1.5 text-xs sm:text-base leading-none">❤️❤️❤️</div>
             </div>
 
-            <div class="relative flex items-end justify-center w-full h-36 sm:h-48 overflow-visible">
-              <div id="partner2-wrap" class="hidden absolute left-0 sm:left-3 top-1 sm:top-2 w-[50px] h-[50px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none">
+            <div class="relative w-full h-36 sm:h-48 overflow-visible">
+              <div id="partner2-wrap" class="hidden absolute left-0 sm:left-2 bottom-7 sm:bottom-11 w-[54px] h-[54px] sm:w-[84px] sm:h-[84px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none">
                 <div id="battle-partner2-layers" class="relative w-full h-full"></div>
               </div>
-              <div id="partner-wrap" class="w-[54px] h-[54px] sm:w-[88px] sm:h-[88px] shrink-0 -mr-2 sm:mr-0.5 opacity-95 transition-transform relative z-10">
+              <div id="partner-wrap" class="absolute left-3 sm:left-8 bottom-0.5 sm:bottom-1 w-[56px] h-[56px] sm:w-[88px] sm:h-[88px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none">
                 <div id="battle-partner-layers" class="relative w-full h-full"></div>
               </div>
-              <div id="hero-wrap" class="w-[92px] h-[92px] sm:w-[148px] sm:h-[148px] shrink-0 anim-hero-idle relative z-20">
+              <div id="hero-wrap" class="absolute right-0 sm:right-2 bottom-0 w-[86px] h-[86px] sm:w-[144px] sm:h-[144px] shrink-0 anim-hero-idle z-20">
                 <div id="battle-hero-layers" class="relative w-full h-full"></div>
               </div>
             </div>
@@ -523,14 +523,14 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.39.1"></script>
-  <script src="./game_core.js?v=6.39.1"></script>
-  <script src="./game_cottage.js?v=6.39.1"></script>
-  <script src="./game_party.js?v=6.39.1"></script>
-  <script src="./game_study.js?v=6.39.1"></script>
-  <script src="./game_systems.js?v=6.39.1"></script>
+  <script src="./game_data.js?v=6.40.0"></script>
+  <script src="./game_core.js?v=6.40.0"></script>
+  <script src="./game_cottage.js?v=6.40.0"></script>
+  <script src="./game_party.js?v=6.40.0"></script>
+  <script src="./game_study.js?v=6.40.0"></script>
+  <script src="./game_systems.js?v=6.40.0"></script>
 
-  <script src="./english_arcade.js?v=6.39.1">
+  <script src="./english_arcade.js?v=6.40.0">
   </script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>

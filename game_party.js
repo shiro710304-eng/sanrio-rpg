@@ -772,8 +772,9 @@ function startCoopGame(subMode) {
   if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
 
   const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（1,800 體力）", vs: "⚡ 60 秒雙人搶答賽" };
-  document.getElementById("coop-title").textContent = titles[subMode] || "雙人派對";
-  document.getElementById("coop-mode-badge").textContent = `🎮 同機雙人｜${coop.subj}`;
+  const _wcP = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : s;
+  document.getElementById("coop-title").innerHTML = _wcP(titles[subMode] || "雙人派對");
+  document.getElementById("coop-mode-badge").innerHTML = _wcP(`🎮 同機雙人｜${coop.subj}`);
 
   if ((subMode === "tug" || subMode === "vs") && coop.faceToFace) {
     document.getElementById("coop-classic-card").classList.add("hidden");
@@ -845,7 +846,7 @@ function startCoopGame(subMode) {
   }
   document.getElementById("coop-dynamic-arena").classList.remove("hidden");
   document.getElementById("coop-standard-body").classList.remove("hidden");
-  document.getElementById("coop-timer-box").textContent = "🤝 4連對重擊 -450";
+  document.getElementById("coop-timer-box").innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🤝 4連對重擊 -450", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : "🤝 4連對重擊 -450";
   renderCoopState(coop.firstTurnBanner);
 }
 
@@ -1725,26 +1726,45 @@ function finishCoopGame(outcome = "") {
   saveState();
   renderHUD();
 
-  showModal("🎊 雙人派對結算", `
+  let partyBannerImg = "./assets/images/party_result_coop.webp";
+  if ((st.subMode === "bomb" && outcome !== "bomb_clear") || totalLocalHits <= 0) {
+    partyBannerImg = "./assets/images/party_result_bomb.webp";
+  } else if (outcome === "p1" || (st.subMode !== "boss" && st.subMode !== "bomb" && st.subMode !== "territory" && st.subMode !== "tug" && st.p1 > st.p2)) {
+    partyBannerImg = "./assets/images/party_result_p1.webp";
+  } else if (outcome === "p2" || (st.subMode !== "boss" && st.subMode !== "bomb" && st.subMode !== "territory" && st.subMode !== "tug" && st.p2 > st.p1)) {
+    partyBannerImg = "./assets/images/party_result_p2.webp";
+  }
+  const p1Emb = (typeof renderHeroEmblemHtml === "function") ? renderHeroEmblemHtml("purin", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : "🍮";
+  const p2Emb = (typeof renderHeroEmblemHtml === "function") ? renderHeroEmblemHtml("pochacco", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : "🐾";
+  const _wcParty = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+
+  showModal("🎊 雙人派對結算", _wcParty(`
     <div class="text-center space-y-3 py-1">
-      <div class="text-xl sm:text-2xl font-black text-pink-600">${headline}</div>
-      <p class="text-xs sm:text-sm font-bold text-stone-700">🍮 ${escapeHtmlSafe(st.p1Name)}：${st.p1} 題 ｜ 🐾 ${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</p>
-      <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
+      <div class="w-full aspect-[16/9] max-h-[190px] rounded-2xl overflow-hidden border-2 border-[#EED3DC] shadow-sm bg-[#FFFDF9]">
+        <img src="${partyBannerImg}" alt="雙人派對結算" class="w-full h-full object-cover block" />
+      </div>
+      <div class="text-lg sm:text-xl font-black text-[#A83862] leading-snug">${headline}</div>
+      <p class="text-xs sm:text-sm font-black text-stone-700 inline-flex items-center justify-center gap-2 flex-wrap">
+        <span class="inline-flex items-center gap-0.5">${p1Emb}<span>${escapeHtmlSafe(st.p1Name)}：${st.p1} 題</span></span>
+        <span class="text-stone-300">｜</span>
+        <span class="inline-flex items-center gap-0.5">${p2Emb}<span>${escapeHtmlSafe(st.p2Name)}：${st.p2} 題</span></span>
+      </p>
+      <div class="inline-block px-4 py-2 rounded-2xl bg-[#FFF6DC] border-2 border-[#E6C782] text-xs sm:text-sm font-black text-[#6E440B]">
         獲得 +${rew.stars} ⭐ ｜ +${actualExp} 經驗 ｜ +${actualBond} 星光友誼
-        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整經驗、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
+        ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整經驗、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-800 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${_localGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_localGentleRes.text}</div>` : ""}
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 ${coopExp.newLevel} 級！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
       ${buildWrongReviewHtml(st.wrongList)}
       <div class="space-y-2 pt-1">
-        <button id="btn-coop-again" class="sanrio-btn w-full py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm shadow">🔄 再玩一場（同玩法）</button>
+        <button id="btn-coop-again" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-sm shadow-2xs">🔄 再玩一場（同玩法）</button>
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-coop-hub" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-black text-xs sm:text-sm">🎮 雙人派對中心</button>
-          <button id="btn-coop-done" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 font-black text-xs sm:text-sm">🗺️ 返回冒險地圖</button>
+          <button id="btn-coop-hub" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-[#E8F4FA] hover:bg-[#D5EAF5] border-2 border-[#A6CEE3] text-[#1A5276] font-black text-xs sm:text-sm">🎮 雙人派對中心</button>
+          <button id="btn-coop-done" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-xs sm:text-sm">🗺️ 返回冒險地圖</button>
         </div>
       </div>
     </div>
-  `, false, { lockClose: true });
+  `), false, { lockClose: true, hideFontBtn: true });
 
   bindSaveWrongsBtn(st.wrongList);
   document.getElementById("btn-coop-again").addEventListener("click", () => {
@@ -3534,10 +3554,10 @@ function finishOnlineMatch(reason = "") {
       ${buildWrongReviewHtml(wrongs)}
       ${buildMiniChatBoxHtml()}
       <div class="space-y-2 pt-1">
-        <button id="btn-ol-same-room" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-black text-sm shadow">🔄 回到本房間（免重連・繼續玩／換遊戲）</button>
+        <button id="btn-ol-same-room" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm shadow-2xs">🔄 回到本房間（免重連・繼續玩／換遊戲）</button>
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-ol-party" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-black text-xs sm:text-sm">🎮 同機雙人中心</button>
-          <button id="btn-ol-map" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 font-black text-xs sm:text-sm">🗺️ 返回冒險地圖</button>
+          <button id="btn-ol-party" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-[#E8F4FA] hover:bg-[#D5EAF5] border-2 border-[#A6CEE3] text-[#1A5276] font-black text-xs sm:text-sm">🎮 同機雙人中心</button>
+          <button id="btn-ol-map" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-xs sm:text-sm">🗺️ 返回冒險地圖</button>
         </div>
       </div>
     </div>

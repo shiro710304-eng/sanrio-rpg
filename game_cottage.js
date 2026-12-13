@@ -2586,20 +2586,23 @@ function openDailyModal(forcedTab = null) {
   let bodyHtml = "";
   if (curTab === "today") {
     const chests = [
-      { score: 50,  req: "完成 2 個", icon: "🥉", label: isWeekend ? "銅箱+蓋章" : "銅寶箱", desc: isWeekend ? "+40⭐+蓋章" : "+40⭐" },
-      { score: 75,  req: "完成 3 個", icon: "🥈", label: isWeekend ? "銀寶箱" : "銀箱+蓋章", desc: isWeekend ? "+60⭐+🥚2" : "+60⭐+🥚2+章" },
-      { score: 100, req: "完成 4 個", icon: "👑", label: "金箱皇冠章", desc: "+80⭐+100EXP" }
+      { score: 50,  req: "完成 2 個", img: "./assets/images/icons/icon_chest_bronze.webp", label: "銅寶箱",   desc: isWeekend ? "+40⭐・今日蓋章" : "+40⭐" },
+      { score: 75,  req: "完成 3 個", img: "./assets/images/icons/icon_chest_silver.webp", label: "銀寶箱",   desc: isWeekend ? "+60⭐・孵蛋 +2" : "+60⭐・孵蛋 +2・蓋章" },
+      { score: 100, req: "完成 4 個", img: "./assets/images/icons/icon_chest_gold.webp",   label: "金皇冠箱", desc: "+80⭐・+100 經驗" }
     ];
     const chestsHtml = chests.map(c => {
       const unlocked = activityScore >= c.score;
       const claimed = d.claimedChests.includes(c.score);
+      const chestVisual = claimed
+        ? (typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("✅", "w-9 h-9 mx-auto object-contain") : "✅")
+        : `<img src="${c.img}" alt="${c.label}" class="w-10 h-10 mx-auto object-contain drop-shadow-2xs" />`;
       return `
         <button data-chest-score="${c.score}" ${(!unlocked || claimed) ? "disabled" : ""}
-          class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-75" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm animate-pulse" : "bg-white border-stone-200 opacity-70")}">
+          class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-80" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm animate-pulse" : "bg-white border-stone-200 opacity-85")}">
           <div class="text-[10px] font-black text-amber-800">${c.req}</div>
-          <div class="text-lg leading-tight my-0.5">${claimed ? "✅" : c.icon}</div>
+          <div class="my-1 flex items-center justify-center">${chestVisual}</div>
           <div class="text-[11px] font-black text-stone-800">${c.label}</div>
-          <div class="text-[10px] font-bold ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : (unlocked ? "點此開箱!" : c.desc)}</div>
+          <div class="text-[10px] font-bold leading-tight mt-0.5 ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : (unlocked ? "點此開箱!" : (typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(c.desc, "w-3 h-3 inline-block object-contain align-[-2px]") : c.desc))}</div>
         </button>`;
     }).join("");
 
@@ -2656,7 +2659,7 @@ function openDailyModal(forcedTab = null) {
       <div class="p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300 space-y-2 shadow-xs">
         <div class="flex items-center justify-between gap-1 text-xs font-black">
           <span class="text-amber-900">⭐ 今日完成 ${doneCount} / 4 個任務</span>
-          <span class="text-[10px] px-2 py-0.5 rounded-full ${isWeekend ? "bg-pink-100 text-pink-700" : "bg-sky-100 text-sky-800"}">${isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！"}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${isWeekend ? "bg-pink-100 text-pink-700" : "bg-sky-100 text-sky-800"}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！", "w-3.5 h-3.5 inline-block object-contain shrink-0") : (isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！")}</span>
         </div>
         <div class="w-full h-2.5 rounded-full bg-amber-50 border border-amber-200 overflow-hidden">
           <div class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-rose-500 transition-all" style="width:${activityScore}%;"></div>
@@ -3355,12 +3358,58 @@ function getCottageSnackState() {
   }
   return state.cottageSnack;
 }
+function formatCottageBubbleHtml(rawMsg) {
+  const txt = String(rawMsg || "").trim();
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+  const leadEmojiRe = /^(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)\s*/u;
+  const bodyNoLead = txt.replace(leadEmojiRe, "");
+  const iconCls = "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0";
+  let emblemHtml = "";
+
+  // 1. Match 8 mini-pets by custom or default name first (distinguishes Mint vs Pink hamster accurately!)
+  if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
+    const matchedPet = MINI_PETS.find(p => {
+      const disp = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : p.name;
+      return (disp && bodyNoLead.startsWith(disp)) || (p.name && bodyNoLead.startsWith(p.name));
+    });
+    if (matchedPet && typeof renderPetEmblemHtml === "function") {
+      emblemHtml = renderPetEmblemHtml(matchedPet, iconCls);
+    }
+  }
+  // 2. Match 3 main dogs by name
+  if (!emblemHtml && typeof renderHeroEmblemHtml === "function") {
+    if (bodyNoLead.startsWith("布丁狗")) emblemHtml = renderHeroEmblemHtml("purin", iconCls);
+    else if (bodyNoLead.startsWith("帕恰狗")) emblemHtml = renderHeroEmblemHtml("pochacco", iconCls);
+    else if (bodyNoLead.startsWith("大耳狗")) emblemHtml = renderHeroEmblemHtml("cinnamon", iconCls);
+  }
+  // 3. Fallback: match leading emoji to hero/pet emblem when text omits name
+  if (!emblemHtml) {
+    const mLead = txt.match(leadEmojiRe);
+    if (mLead) {
+      const tok = mLead[0].trim();
+      if (tok === "🍮" && typeof renderHeroEmblemHtml === "function") emblemHtml = renderHeroEmblemHtml("purin", iconCls);
+      else if (tok === "🐾" && typeof renderHeroEmblemHtml === "function") emblemHtml = renderHeroEmblemHtml("pochacco", iconCls);
+      else if ((tok === "☁️" || tok === "☁") && typeof renderHeroEmblemHtml === "function") emblemHtml = renderHeroEmblemHtml("cinnamon", iconCls);
+      else if (typeof MINI_PETS !== "undefined" && typeof renderPetEmblemHtml === "function") {
+        const byIcon = MINI_PETS.find(p => p.icon === tok);
+        if (byIcon) emblemHtml = renderPetEmblemHtml(byIcon, iconCls);
+      }
+    }
+  }
+
+  const targetText = emblemHtml ? bodyNoLead : txt;
+  const renderedBody = (typeof renderWatercolorTextHtml === "function")
+    ? renderWatercolorTextHtml(targetText, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")
+    : esc(targetText);
+  return `${emblemHtml}${renderedBody}`;
+}
+
 function showCottageBubble(msg) {
   if (window._cottageCompanionQuizActive) return 0;
   const b = document.getElementById("cottage-pet-bubble");
   if (!b) return 2400;
   const txt = String(msg || "");
-  b.textContent = txt;
+  b.innerHTML = formatCottageBubbleHtml(txt);
   b.classList.remove("hidden");
   const dur = Math.max(2400, Math.min(4000, 1500 + txt.length * 70));
   clearTimeout(window._cottageBubbleTimer);
@@ -9319,9 +9368,10 @@ function finishTowerBattle(reason = "defeat") {
 
   const elevSummary = (battle.towerStartFloor || 1) > 1 ? `（由 ${battle.towerStartFloor}F 出發・實爬 ${actualCleared} 層）` : "";
 
-  showModal(headerMap[reason] || headerMap.defeat, `
+  const _twBadge = reason === "summit" ? ASSETS.badgePerfect : (reason === "eyecare" ? ASSETS.iconModalLeaf : ASSETS.iconModalTower);
+  showModal(headerMap[reason] || headerMap.defeat, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3 py-1">
-      <img src="${reason === "summit" ? ASSETS.badgePerfect : (reason === "eyecare" ? ASSETS.iconModalLeaf : ASSETS.iconModalTower)}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
+      ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: _twBadge }) : `<img src="${_twBadge}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
       <div class="text-base font-black text-indigo-900">本次抵達：第 ${absCleared} 層${isNewRecord ? " 🆕破紀錄！" : ""}</div>
       ${elevSummary ? `<div class="text-[11px] font-bold text-indigo-600">${elevSummary}</div>` : ""}
       <p class="text-xs font-bold text-stone-600 leading-relaxed">${subMsgMap[reason] || ""}</p>
@@ -9335,11 +9385,11 @@ function finishTowerBattle(reason = "defeat") {
       ${newMilestones.length ? `<div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-black text-emerald-800">🎁 領取首次登層大寶箱：${newMilestones.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐)`).join("、")}！</div>` : ""}
       ${battle.towerBlessings.length ? `<div class="text-[11px] font-bold text-purple-700">🃏 本輪祝福：${battle.towerBlessings.join("・")}</div>` : ""}
       <div class="grid grid-cols-2 gap-2 pt-1">
-        <button id="btn-tw-again" class="sanrio-btn py-2.5 rounded-2xl bg-indigo-500 text-white font-black text-sm">🗼 再挑戰一次</button>
-        <button id="btn-tw-map" class="sanrio-btn py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">🗺️ 返回地圖</button>
+        <button id="btn-tw-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🗼 再挑戰一次</button>
+        <button id="btn-tw-map" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">🗺️ 返回地圖</button>
       </div>
     </div>
-  `, false, { lockClose: true });
+  `), false, { lockClose: true, hideFontBtn: true });
   document.getElementById("btn-tw-again").addEventListener("click", () => { SFX.click(); closeModal(true); startTowerMode(); });
   document.getElementById("btn-tw-map").addEventListener("click", () => { SFX.click(); closeModal(true); backToMap(); });
 }
