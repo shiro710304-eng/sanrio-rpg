@@ -4,13 +4,13 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.40.0"
+  app_version: "v6.41.0"
   generated_at: "2026-12-13 06:56"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-40-0"
+  app_cache: "sanrio-rpg-app-v6-41-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:

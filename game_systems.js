@@ -679,7 +679,10 @@ function syncHonorUnlocks() {
   const barEl = document.getElementById("honor-home-bar");
   const subEl = document.getElementById("honor-home-sub");
   if (titleEl) {
-    titleEl.textContent = nextTier ? `下一套：${nextTier.theme}` : `👑 全 12 階榮譽造型已解鎖！`;
+    const rawThemeTxt = nextTier ? `下一套：${nextTier.theme}` : `👑 全 12 階榮譽造型已解鎖！`;
+    titleEl.innerHTML = (typeof renderWatercolorTextHtml === "function")
+      ? renderWatercolorTextHtml(rawThemeTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")
+      : rawThemeTxt;
   }
   if (barEl) {
     const pctH = nextTier ? Math.min(100, Math.round((eff / Math.max(1, nextTier.req)) * 100)) : 100;
@@ -2296,7 +2299,7 @@ function openVocabDojoHub(activeTab = "active") {
                 </div>
               </div>
               ${!dk.archived ? `
-                <button data-vd-edit="${dk.id}" class="vd-edit-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-[11px] font-black text-stone-700">⚙️ 管理</button>
+                <button data-vd-edit="${dk.id}" class="vd-edit-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-[11px] font-black text-stone-700">${renderWatercolorTextHtml("⚙️ 管理", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</button>
               ` : `
                 <div class="flex items-center gap-1 shrink-0">
                   <button data-vd-arch="${dk.id}" class="vd-arch-btn px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[11px] font-black text-amber-900">📤 還原</button>
@@ -2309,22 +2312,22 @@ function openVocabDojoHub(activeTab = "active") {
               <div class="space-y-1.5 pt-1 border-t border-stone-100">
                 <div class="text-[11px] font-black text-emerald-700">🌱 先預習 <span class="font-bold text-stone-400">輕鬆聽讀記發音</span></div>
                 <div class="grid grid-cols-3 gap-1.5">
-                  <button data-vd-play="${dk.id}" data-vd-mode="teach" class="vd-play-btn sanrio-btn py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-emerald-900 text-[11px] sm:text-xs font-black">👩‍🏫 3步帶讀</button>
-                  <button data-vd-play="${dk.id}" data-vd-mode="radio" class="vd-play-btn sanrio-btn py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-[11px] sm:text-xs font-black">📻 電台</button>
-                  <button data-vd-play="${dk.id}" data-vd-mode="flash" class="vd-play-btn sanrio-btn py-2 px-1 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-900 text-[11px] sm:text-xs font-black">🔊 閃卡${ck("flash")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="teach" class="vd-play-btn sanrio-btn py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-emerald-900 text-[11px] sm:text-xs font-black">${renderWatercolorTextHtml("👩‍🏫 3步帶讀", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="radio" class="vd-play-btn sanrio-btn py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-[11px] sm:text-xs font-black">${renderWatercolorTextHtml("📻 電台", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="flash" class="vd-play-btn sanrio-btn py-2 px-1 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-900 text-[11px] sm:text-xs font-black">${renderWatercolorTextHtml("🔊 閃卡", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}${ck("flash")}</button>
                 </div>
               </div>
               <div class="space-y-1.5">
-                <div class="text-[11px] font-black text-indigo-700">🎮 來闖關 <span class="font-bold text-stone-400">集齊 4 顆 ✓ 領 +60⭐ 大師獎</span></div>
+                <div class="text-[11px] font-black text-indigo-700">${renderWatercolorTextHtml("🎮 來闖關", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")} <span class="font-bold text-stone-400">${renderWatercolorTextHtml("集齊 4 顆 ✓ 領 +60⭐ 大師獎", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span></div>
                 <div class="grid grid-cols-2 gap-1.5">
-                  <button data-vd-play="${dk.id}" data-vd-mode="memory" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs font-black shadow-xs">🃏 翻牌記憶</button>
-                  <button data-vd-play="${dk.id}" data-vd-mode="listen" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-indigo-500 text-white text-xs font-black shadow-xs">🎧 聽音辨義${ck("listen")}</button>
-                  <button data-vd-play="${dk.id}" data-vd-mode="spell" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-purple-500 text-white text-xs font-black shadow-xs">🧩 積木拼字${ck("spell")}</button>
-                  <button data-vd-play="${dk.id}" data-vd-mode="sentence" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-sky-500 text-white text-xs font-black shadow-xs">💬 例句填空${ck("sentence")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="memory" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-[#FCE2EC] hover:bg-[#F8CFE0] border-2 border-[#ECA5C0] text-[#7A1F42] text-xs font-black shadow-2xs">${renderWatercolorTextHtml("🃏 翻牌記憶", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="listen" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-[#E2E7FF] hover:bg-[#D2DAFF] border-2 border-[#A2AFF0] text-[#28357A] text-xs font-black shadow-2xs">${renderWatercolorTextHtml("🎧 聽音辨義", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}${ck("listen")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="spell" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-[#EFE3FF] hover:bg-[#E3D0FF] border-2 border-[#C2A4F0] text-[#4D2482] text-xs font-black shadow-2xs">${renderWatercolorTextHtml("🧩 積木拼字", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}${ck("spell")}</button>
+                  <button data-vd-play="${dk.id}" data-vd-mode="sentence" class="vd-play-btn sanrio-btn py-2 px-2 rounded-xl bg-[#DCF2FC] hover:bg-[#C9E9FA] border-2 border-[#91CCE8] text-[#154E70] text-xs font-black shadow-2xs">${renderWatercolorTextHtml("💬 例句填空", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}${ck("sentence")}</button>
                 </div>
               </div>
               ${weakCnt > 0 && weakCnt < words.length ? `
-                <button data-vd-weak="${dk.id}" class="vd-weak-btn sanrio-btn w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-black">🔥 升級未滿 3★ 單字（共 ${weakCnt} 字）</button>
+                <button data-vd-weak="${dk.id}" class="vd-weak-btn sanrio-btn w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 text-xs font-black">${renderWatercolorTextHtml(`🔥 升級未滿 3★ 單字（共 ${weakCnt} 字）`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
               ` : ""}
             ` : ""}
           </div>
@@ -2338,11 +2341,11 @@ function openVocabDojoHub(activeTab = "active") {
     <div class="space-y-2.5">
       <div class="flex items-center gap-1.5">
         <div class="grid grid-cols-3 gap-1 flex-1">
-          <button id="btn-vd-tab-active" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${activeTab === "active" ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">📘 單字本(${activeList.length})</button>
-          <button id="btn-vd-tab-arcade" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${isArcadeTab ? "bg-gradient-to-r from-pink-500 to-amber-500 text-white border-pink-600" : "bg-pink-50 text-pink-800 border-pink-200"}">🎪 遊樂場</button>
-          <button id="btn-vd-tab-arch" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${activeTab === "archived" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-stone-200"}">📦 封存(${archivedList.length})</button>
+          <button id="btn-vd-tab-active" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${activeTab === "active" ? "bg-[#E2E7FF] text-[#28357A] border-[#96A2EA] shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml(`📘 單字本(${activeList.length})`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+          <button id="btn-vd-tab-arcade" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${isArcadeTab ? "bg-gradient-to-r from-[#FCE1EE] to-[#FFF0CC] text-[#7A2448] border-[#E69EBD] shadow-2xs" : "bg-pink-50 text-pink-800 border-pink-200"}">${renderWatercolorTextHtml("🎪 遊樂場", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+          <button id="btn-vd-tab-arch" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 ${activeTab === "archived" ? "bg-[#FEF0CE] text-[#7A4A0A] border-[#E8BE6E] shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml(`📦 封存(${archivedList.length})`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
         </div>
-        <button id="btn-vd-tools" title="建新單字本與語速設定" class="sanrio-btn shrink-0 px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[11px] sm:text-xs font-black shadow-xs whitespace-nowrap">➕ 建本</button>
+        <button id="btn-vd-tools" title="建新單字本與語速設定" class="sanrio-btn shrink-0 px-2.5 py-2 rounded-xl bg-gradient-to-r from-[#E6E2FF] to-[#F3E2FF] hover:from-[#D8D2FF] hover:to-[#E8D2FF] border-2 border-[#B3A4EC] text-[#452B85] text-[11px] sm:text-xs font-black shadow-2xs whitespace-nowrap">＋ 建本</button>
       </div>
       ${!isArcadeTab ? `
         <div id="vd-toast" class="hidden text-xs font-black text-center py-1.5 px-3 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300"></div>
@@ -2447,24 +2450,24 @@ function openVocabCreatorModal(mergeTargetId = "", initialTab = "photo") {
   showModal(targetDeck ? `➕ 追加單字至「${targetDeck.title}」` : "📷 建立專屬英文單字本", `
     <div class="space-y-3">
       <div class="grid grid-cols-3 gap-1.5">
-        <button id="vct-photo" class="py-2 rounded-xl text-xs font-black border-2 ${initialTab === "photo" ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">📷 拍照辨識</button>
-        <button id="vct-text" class="py-2 rounded-xl text-xs font-black border-2 ${initialTab === "text" ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">⌨️ 輸入單字</button>
-        <button id="vct-import" class="py-2 rounded-xl text-xs font-black border-2 ${initialTab === "import" ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">📋 貼上代碼</button>
+        <button id="vct-photo" class="py-2 rounded-xl text-xs font-black border-2 ${initialTab === "photo" ? "bg-[#E2E7FF] text-[#28357A] border-[#9AA8EE] shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml("📷 拍照辨識", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+        <button id="vct-text" class="py-2 rounded-xl text-xs font-black border-2 ${initialTab === "text" ? "bg-[#E2E7FF] text-[#28357A] border-[#9AA8EE] shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml("⌨️ 輸入單字", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+        <button id="vct-import" class="py-2 rounded-xl text-xs font-black border-2 ${initialTab === "import" ? "bg-[#E2E7FF] text-[#28357A] border-[#9AA8EE] shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml("📋 貼上代碼", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
       </div>
 
       <div id="vc-pane-photo" class="${initialTab === "photo" ? "" : "hidden"} space-y-2.5">
-        <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900 leading-relaxed">
+        <div class="p-3 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-xs font-bold text-indigo-900 leading-relaxed">
           拍下課本單字表、習作或聯絡簿（最多可一次選 3 頁），AI 會自動辨識英文單字並補齊音標、音節與生活例句！
         </div>
-        <input id="vc-file-input" type="file" accept="image/*" multiple class="block w-full text-xs font-bold text-stone-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-indigo-500 file:text-white hover:file:bg-indigo-600" />
+        <input id="vc-file-input" type="file" accept="image/*" multiple class="block w-full text-xs font-bold text-stone-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-[#9AA8EE] file:text-xs file:font-black file:bg-[#E2E7FF] file:text-[#28357A] hover:file:bg-[#D2DAFF]" />
         <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-stone-50 border border-stone-200 text-[11px] font-black">
           <span class="text-stone-600 shrink-0">AI 模式：</span>
           <div class="grid grid-cols-2 gap-1.5 flex-1">
-            <label class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-indigo-300 text-indigo-900 cursor-pointer"><input type="radio" name="vc-ai-q" value="fast" checked class="accent-indigo-500" />⚡ 快速(印刷字)</label>
-            <label class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-purple-300 text-purple-900 cursor-pointer"><input type="radio" name="vc-ai-q" value="precise" class="accent-purple-500" />🧠 精準(手寫字)</label>
+            <label class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-indigo-900 cursor-pointer"><input type="radio" name="vc-ai-q" value="fast" checked class="accent-indigo-500" />${renderWatercolorTextHtml("⚡ 快速(印刷字)", "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0")}</label>
+            <label class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-purple-900 cursor-pointer"><input type="radio" name="vc-ai-q" value="precise" class="accent-purple-500" />${renderWatercolorTextHtml("🧠 精準(手寫字)", "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0")}</label>
           </div>
         </div>
-        <button id="vc-run-photo" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black text-sm">✨ AI 辨識照片單字</button>
+        <button id="vc-run-photo" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#E4DFFF] to-[#F4DFFF] hover:from-[#D6CEFF] hover:to-[#EAD0FF] border-2 border-[#B5A0EC] text-[#45247A] font-black text-sm shadow-2xs">${renderWatercolorTextHtml("✨ AI 辨識照片單字", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
       </div>
 
       <div id="vc-pane-text" class="${initialTab === "text" ? "" : "hidden"} space-y-2.5">
@@ -2516,6 +2519,14 @@ function openVocabCreatorModal(mergeTargetId = "", initialTab = "photo") {
     if (list.length === 0) throw new Error("沒有辨識到有效英文單字，請確認照片清晰度或重新輸入。");
     return list;
   };
+
+  const fileInputEl = document.getElementById("vc-file-input");
+  if (fileInputEl) {
+    fileInputEl.addEventListener("change", () => {
+      const fCnt = (fileInputEl.files && fileInputEl.files.length) || 0;
+      if (fCnt > 0) setSt("");
+    });
+  }
 
   const btnPhoto = document.getElementById("vc-run-photo");
   if (btnPhoto) {
@@ -5692,8 +5703,10 @@ function openTitleAndFrameStudio(tab = "title") {
       ${TITLE_PREFIXES.map(p => {
         const owned = state.ownedTitlePre.includes(p.id);
         const active = !state.useCustomTitle && curPre === p.id;
-        const lockSub = p.towerOnly ? "🔒 登頂50層" : `⭐ ${p.price}`;
-        return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-pink-100 text-pink-900 border-pink-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">${renderWatercolorTextHtml(p.text)}${!owned ? `<div class="text-xs font-black ${p.towerOnly ? "text-indigo-700" : "text-amber-800"} mt-0.5">${lockSub}</div>` : ""}</button>`;
+        const lockSub = p.towerOnly
+          ? renderWatercolorTextHtml("🔒 登頂50層", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+          : `${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${p.price}</span>`;
+        return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black flex flex-col items-center justify-center gap-1 ${active ? "bg-pink-100 text-pink-900 border-pink-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}"><span class="inline-flex items-center justify-center gap-0.5 leading-snug">${renderWatercolorTextHtml(p.text, "w-4 h-4 inline-block object-contain shrink-0")}</span>${!owned ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black inline-flex items-center justify-center gap-0.5 ${p.towerOnly ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-white/90 text-amber-800 border border-amber-200"}">${lockSub}</span>` : ""}</button>`;
       }).join("")}
     </div>`;
 
@@ -5702,7 +5715,10 @@ function openTitleAndFrameStudio(tab = "title") {
       ${TITLE_SUFFIXES.map(s => {
         const owned = state.ownedTitleSuf.includes(s.id);
         const active = !state.useCustomTitle && curSuf === s.id;
-        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black text-center ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">${renderWatercolorTextHtml(s.text)}${!owned ? `<div class="text-xs font-black text-amber-800 mt-0.5 inline-flex items-center justify-center gap-0.5">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${s.price}</span></div>` : ""}</button>`;
+        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black flex flex-col items-center justify-center gap-1 ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">
+          <span class="inline-flex items-center justify-center gap-0.5 leading-snug">${renderWatercolorTextHtml(s.text, "w-4 h-4 inline-block object-contain shrink-0")}</span>
+          ${!owned ? `<span class="px-2 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[11px] font-black text-amber-800 inline-flex items-center justify-center gap-0.5">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${s.price}</span></span>` : ""}
+        </button>`;
       }).join("")}
     </div>`;
 
@@ -5747,9 +5763,9 @@ function openTitleAndFrameStudio(tab = "title") {
         <div class="text-pink-700">下階：${renderWatercolorTextHtml(nextMs, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5")}</div>
       </div>
       <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-pink-100/80 border border-pink-200">
-        <button data-tsub="pre" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "pre" ? "bg-white text-pink-600 shadow-xs" : "text-pink-800/80"}">前綴 (12)</button>
-        <button data-tsub="suf" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "suf" ? "bg-white text-indigo-600 shadow-xs" : "text-pink-800/80"}">後綴 (12)</button>
-        <button data-tsub="custom" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "custom" ? "bg-white text-rose-600 shadow-xs" : "text-pink-800/80"}">✏️ 自訂</button>
+        <button data-tsub="pre" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "pre" ? "bg-white text-pink-600 shadow-xs" : "text-pink-800/80"}">前綴 (${TITLE_PREFIXES.length})</button>
+        <button data-tsub="suf" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "suf" ? "bg-white text-indigo-600 shadow-xs" : "text-pink-800/80"}">後綴 (${TITLE_SUFFIXES.length})</button>
+        <button data-tsub="custom" class="tfs-sub-btn py-1.5 rounded-lg text-xs font-black ${_titleSubTab === "custom" ? "bg-white text-rose-600 shadow-xs" : "text-pink-800/80"}">${renderWatercolorTextHtml("✏️ 自訂", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</button>
       </div>
       ${_titleSubTab === "pre" ? preGrid : (_titleSubTab === "suf" ? sufGrid : customPanel)}
     </div>
@@ -5836,9 +5852,9 @@ function openTitleAndFrameStudio(tab = "title") {
         </div>
       </div>
       <div class="grid grid-cols-3 gap-1">
-        <button id="tfs-tab-title" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "title" ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">🧩 稱號</button>
-        <button id="tfs-tab-avatar" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "avatar" ? "bg-amber-100 text-amber-950 border-amber-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">🎨 頭像圖樣</button>
-        <button id="tfs-tab-frame" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "frame" ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">✨ 發光框</button>
+        <button id="tfs-tab-title" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "title" ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml("🧩 稱號", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+        <button id="tfs-tab-avatar" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "avatar" ? "bg-amber-100 text-amber-950 border-amber-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml("🎨 頭像圖樣", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
+        <button id="tfs-tab-frame" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black border-2 whitespace-nowrap ${tab === "frame" ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-600 border-stone-200"}">${renderWatercolorTextHtml("✨ 發光框", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>
       </div>
       <div id="tfs-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
       ${tab === "title" ? titleBody : (tab === "avatar" ? avatarBody : frameBody)}
@@ -6034,7 +6050,7 @@ function bindCottageRoomAndExtrasEvents() {
               <button id="rm-confirm" class="sanrio-btn py-2.5 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 hover:from-amber-200 hover:to-pink-200 border-2 border-pink-300 text-pink-900 font-black text-xs shadow-2xs">✨ 立刻擴建！</button>
             </div>
           </div>
-        `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+        `, false, { hideFontBtn: true,  closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
         document.getElementById("rm-cancel").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
         document.getElementById("rm-confirm").addEventListener("click", () => {
           if ((state.stars || 0) < def.price) {
@@ -6380,7 +6396,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.40.0";
+const APP_VERSION = "v6.41.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

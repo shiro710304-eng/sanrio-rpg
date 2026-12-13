@@ -429,7 +429,7 @@ function getTreasureRoleLabel(roleTag) {
 
 function openTreasureDetailModal(tid, targetSubj = "") {
   const t = TREASURES.find(x => x.id === tid);
-  if (!t) return;
+  if (!t || !t.img) return;
   const owned = (state.treasures || []).includes(t.id);
   if (!owned) return;
   const activeSubj = (typeof normalizeLoadoutSubject === "function")
@@ -477,10 +477,10 @@ function openTreasureDetailModal(tid, targetSubj = "") {
       </div>
       ${isMythic && t.img ? `<button id="btn-mythic-zoom-cta" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] border-2 border-[#9E8CE8] text-[#3B2667] text-xs font-black shadow-2xs ring-1 ring-[#D9CCFF]">${wIc("✨")}放大欣賞神話典藏圖</button>` : ""}
       <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">${descTxt}</div>
-      <div class="grid grid-cols-3 gap-2 text-center">
+      <div class="grid ${dmgShow > 0 ? "grid-cols-3" : "grid-cols-2"} gap-2 text-center">
         <div class="p-2 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⚔️")}攻擊加成</div><div class="text-sm font-black text-rose-700">+${t.atk}</div></div>
         <div class="p-2 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-bold text-stone-500">${wIc("⭐")}星星加成</div><div class="text-sm font-black text-amber-700">+${t.starPct}%</div></div>
-        <div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">${wIc("🔥")}學科火力</div><div class="text-sm font-black text-purple-700">+${dmgShow}%</div></div>
+        ${dmgShow > 0 ? `<div class="p-2 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-[10px] font-bold text-stone-500">${wIc("🔥")}學科火力</div><div class="text-sm font-black text-purple-700">+${dmgShow}%</div></div>` : ""}
       </div>
       ${prog ? `<div class="p-2.5 rounded-2xl bg-[#F7F2FF] border border-[#C4B5FD] text-left space-y-1">
         <div class="text-xs font-black text-[#3B2667]">${wIc("🏅")}${prog.spec.title}里程碑</div>
@@ -843,8 +843,9 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       const sk = isEqItem && t.skill ? TREASURE_SKILL_META[t.skill] : null;
       const mProg = (!owned && t.rarity === "mythic" && typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
       const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
+      const canZoom = !!(owned && t.img);
       return `
-        <div ${owned ? `data-open-tr-detail="${t.id}"` : ""} class="p-2.5 rounded-2xl border-2 flex items-start gap-2.5 ${owned ? `${rm.card} cursor-pointer hover:shadow-md transition-shadow` : "bg-stone-100 border-stone-200 opacity-75"}">
+        <div ${canZoom ? `data-open-tr-detail="${t.id}"` : ""} class="p-2.5 rounded-2xl border-2 flex items-start gap-2.5 ${owned ? (canZoom ? `${rm.card} cursor-pointer hover:shadow-md transition-shadow` : `${rm.card}`) : "bg-stone-100 border-stone-200 opacity-75"}">
           <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${owned ? "bg-white/85 border border-amber-200" : "bg-stone-200/70"}">
             ${owned && typeof renderTreasureIconHtml === "function" ? renderTreasureIconHtml(t, "w-10 h-10") : `<span class="text-2xl">${owned ? t.icon : "❔"}</span>`}
           </div>

@@ -287,50 +287,50 @@
         <div class="rounded-2xl overflow-hidden border-2 border-pink-200 shadow-sm bg-white">
           <img src="assets/arcade_banner.webp" alt="英文互動遊樂場" class="w-full h-36 sm:h-44 object-cover block" />
           <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 bg-gradient-to-r from-amber-50 via-white to-pink-50 border-t border-pink-100">
-            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black whitespace-nowrap">🎪 ${gShort} 英文互動特訓</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap ${firstDone ? "bg-emerald-500 text-white" : "bg-amber-400 text-amber-950"}">${firstDone ? "✅ 今日首勝已領" : "🎁 今日首勝 +15⭐"}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black whitespace-nowrap">${renderWatercolorTextHtml(`🎪 ${gShort} 英文互動特訓`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap border ${firstDone ? "bg-[#D9F3E6] text-[#1A593F] border-[#96D4B7]" : "bg-[#FFF0C8] text-[#7A4A0A] border-[#E8BE6E]"}">${renderWatercolorTextHtml(firstDone ? "✅ 今日首勝已領" : "🎁 今日首勝 +15⭐", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button id="ea-go-train" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 hover:from-emerald-100 border-2 border-emerald-300 space-y-1 shadow-xs">
+          <button id="ea-go-train" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 hover:from-emerald-100 border-2 border-emerald-200 space-y-1 shadow-2xs">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-black text-emerald-900">🧱 句型火車重組</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">文法語序</span>
+              <span class="text-sm font-black text-emerald-900">${renderWatercolorTextHtml("🧱 句型火車重組", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#D9F3E6] text-[#1A593F] border border-[#96D4B7] text-[10px] font-black">文法語序</span>
             </div>
             <p class="text-[11px] font-bold text-stone-600 leading-snug">點擊詞彙接上火車車廂，附「語法色塊小幫手」，接對鳴笛出發！</p>
           </button>
 
-          <button id="ea-go-detective" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 to-fuchsia-50 hover:from-purple-100 border-2 border-purple-300 space-y-1 shadow-xs">
+          <button id="ea-go-detective" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 to-fuchsia-50 hover:from-purple-100 border-2 border-purple-200 space-y-1 shadow-2xs">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-black text-purple-900">🔍 文法小偵探</span>
-              <span class="px-2 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-black">抓錯診斷</span>
+              <span class="text-sm font-black text-purple-900">${renderWatercolorTextHtml("🔍 文法小偵探", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#EFE3FF] text-[#4D2482] border border-[#C6B0EE] text-[10px] font-black">抓錯診斷</span>
             </div>
             <p class="text-[11px] font-bold text-stone-600 leading-snug">抓出偷改英文句子的搗蛋小怪，貼上正確貼紙並學白話口訣！</p>
           </button>
 
-          <button id="ea-go-dictation" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 hover:from-indigo-100 border-2 border-indigo-300 space-y-1 shadow-xs">
+          <button id="ea-go-dictation" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 hover:from-indigo-100 border-2 border-indigo-200 space-y-1 shadow-2xs">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-black text-indigo-900">🎧 3 階鷹架聽寫</span>
-              <span class="px-2 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-black">聽音盲拼</span>
+              <span class="text-sm font-black text-indigo-900">${renderWatercolorTextHtml("🎧 3 階鷹架聽寫", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#E2E7FF] text-[#28357A] border border-[#A2AFF0] text-[10px] font-black">聽音盲拼</span>
             </div>
             <p class="text-[11px] font-bold text-stone-600 leading-snug">補母音 → 首尾提示 → 全空聽寫，內建大鍵盤好按不跳出！</p>
           </button>
 
-          <button id="ea-go-conveyor" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 hover:from-amber-100 border-2 border-amber-300 space-y-1 shadow-xs">
+          <button id="ea-go-conveyor" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 hover:from-amber-100 border-2 border-amber-200 space-y-1 shadow-2xs">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-black text-amber-900">🧺 單字分類輸送帶</span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">主題/詞性/發音</span>
+              <span class="text-sm font-black text-amber-900">${renderWatercolorTextHtml("🧺 單字分類輸送帶", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#FEF0D0] text-[#7A4A0A] border border-[#EBC67A] text-[10px] font-black">主題/詞性/發音</span>
             </div>
             <p class="text-[11px] font-bold text-stone-600 leading-snug">小跟班陪你接住飄落泡泡！可選慢速模式，單手大拇指超好按。</p>
           </button>
 
-          <button id="ea-go-voice" class="sanrio-btn sm:col-span-2 text-left p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 hover:from-sky-100 border-2 border-pink-300 flex items-center gap-3 shadow-xs">
+          <button id="ea-go-voice" class="sanrio-btn sm:col-span-2 text-left p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 hover:from-sky-100 border-2 border-pink-200 flex items-center gap-3 shadow-2xs">
             <img src="assets/arcade_sleepy_cloud.webp" alt="瞌睡小雲怪" class="w-12 h-12 object-contain shrink-0" />
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-black text-pink-900">🎙️ 開口音波挑戰</span>
-                <span class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[10px] font-black">口說充能</span>
+                <span class="text-sm font-black text-pink-900">${renderWatercolorTextHtml("🎙️ 開口音波挑戰", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[#FCE2EC] text-[#7A1F42] border border-[#ECA5C0] text-[10px] font-black">口說充能</span>
               </div>
               <p class="text-[11px] font-bold text-stone-600 leading-snug">大聲唸出英文把瞌睡小雲怪吹跑！（自動支援語音辨識與免麥克風跟讀模式）</p>
             </div>
@@ -529,7 +529,7 @@
 
     const renderQ = () => {
       if (idx >= list.length) {
-        eaAwardAndFinish("文法小偵探", "🔍👾", correctCnt, list.length, 26, 35, "detective", () => startGrammarDetective(), "arcade");
+        eaAwardAndFinish("文法小偵探", "🔍", correctCnt, list.length, 26, 35, "detective", () => startGrammarDetective(), "arcade");
         return;
       }
       const q = list[idx];
@@ -543,10 +543,10 @@
           const isBug = ti === q.wrongIdx;
           const isDim = dimmed.has(ti);
           if (phase === 3 && isBug) {
-            return `<span class="inline-block px-3 py-2 rounded-xl bg-emerald-500 text-white font-black text-base sm:text-lg shadow-xs">${escapeHtmlSafe(q.fix)}</span>`;
+            return `<span class="inline-block px-3 py-2 rounded-xl bg-[#D8F3E5] border-2 border-[#7CC7A2] text-[#17543A] font-black text-base sm:text-lg shadow-2xs">${escapeHtmlSafe(q.fix)}</span>`;
           }
           if (phase === 2 && isBug) {
-            return `<span class="inline-block px-3 py-2 rounded-xl bg-rose-500 text-white font-black text-base sm:text-lg animate-bounce shadow-xs">👾 ${escapeHtmlSafe(tok)}</span>`;
+            return `<span class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#FDE2E7] border-2 border-[#E88CA0] text-[#8E1D38] font-black text-base sm:text-lg animate-bounce shadow-2xs"><img src="assets/arcade_grammar_bug.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>${escapeHtmlSafe(tok)}</span></span>`;
           }
           return `<button data-gd-i="${ti}" ${phase !== 1 ? "disabled" : ""} class="gd-tok sanrio-btn px-3 py-2 min-h-[44px] rounded-xl border-2 font-black text-base sm:text-lg ${isDim ? "bg-stone-100 border-stone-200 text-stone-400 opacity-50" : "bg-white hover:bg-purple-50 border-purple-200 text-stone-800 shadow-xs"}">${escapeHtmlSafe(tok)}</button>`;
         }).join("");
@@ -556,7 +556,7 @@
             <div class="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-purple-50 to-fuchsia-50 border-2 border-purple-200">
               <img src="assets/arcade_grammar_bug.webp" alt="文法搗蛋小怪" class="w-14 h-14 object-contain shrink-0 ${phase === 2 ? "animate-bounce" : ""}" />
               <div class="min-w-0 flex-1 space-y-0.5">
-                <div class="text-xs font-black text-purple-800">${phase === 1 ? "🔎 第 1 步：點出句子裡「生病的字」！" : (phase === 2 ? "🩹 第 2 步：抓到小怪了！選正確貼紙修好它：" : "🎉 抓捕成功！句子的文法恢復健康了！")}</div>
+                <div class="text-xs font-black text-purple-800">${renderWatercolorTextHtml(phase === 1 ? "🔍 第 1 步：點出句子裡「生病的字」！" : (phase === 2 ? "🩹 第 2 步：抓到小怪了！選正確貼紙修好它：" : "🎉 抓捕成功！句子的文法恢復健康了！"), "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</div>
                 <div class="text-xs font-bold text-stone-600">中文原意：${escapeHtmlSafe(q.zh)}</div>
               </div>
             </div>
@@ -567,7 +567,7 @@
 
             ${phase === 2 ? `
               <div class="grid grid-cols-2 gap-2.5">
-                ${fixOpts.map((o, oi) => `<button data-gd-fix="${o.ok ? 1 : 0}" class="gd-fix sanrio-btn py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-black text-base shadow-sm">🩹 改成「${escapeHtmlSafe(o.txt)}」</button>`).join("")}
+                ${fixOpts.map((o, oi) => `<button data-gd-fix="${o.ok ? 1 : 0}" class="gd-fix sanrio-btn py-3.5 rounded-2xl bg-gradient-to-r from-[#EFE3FF] to-[#E2E8FF] hover:from-[#E4D2FF] hover:to-[#D4DCFF] border-2 border-[#B9A4EE] text-[#42247A] font-black text-base shadow-2xs">${renderWatercolorTextHtml(`🩹 改成「${escapeHtmlSafe(o.txt)}」`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</button>`).join("")}
               </div>
             ` : ""}
 
@@ -601,7 +601,7 @@
             if (ti === q.wrongIdx) {
               SFX.attack();
               phase = 2;
-              draw("👾 抓到了！「" + q.tokens[ti] + "」就是搗蛋鬼偷改的字，快貼上正確貼紙！", true);
+              draw(`<span class="inline-flex items-center gap-1 flex-wrap"><img src="assets/arcade_grammar_bug.webp" alt="" class="w-4 h-4 inline-block object-contain shrink-0" /><span>抓到了！「${escapeHtmlSafe(q.tokens[ti])}」就是搗蛋鬼偷改的字，快貼上正確貼紙！</span></span>`, true);
             } else {
               SFX.hit();
               hadWrong = true;

@@ -580,7 +580,59 @@ const WATERCOLOR_ICON_MAP = {
   "♨️": "./assets/images/icons/icon_art_onsen.webp",
   "♨": "./assets/images/icons/icon_art_onsen.webp",
   "🎄": "./assets/images/icons/icon_art_xmas.webp",
-  "🪙": "./assets/images/icons/icon_emblem_pony.webp"
+  "🪙": "./assets/images/icons/icon_emblem_pony.webp",
+
+  // v6.41.0: 39 new Sanrio watercolor icons (33 treasures + 6 UI/Titles/Dojo/Arcade)
+  "🐉": "./assets/images/icons/icon_dragon.webp",
+  "🥞": "./assets/images/icons/icon_pancakes.webp",
+  "📦": "./assets/images/icons/icon_box.webp",
+  "🩹": "./assets/images/icons/icon_bandage.webp",
+  "⌨️": "./assets/images/icons/icon_keyboard.webp",
+  "⌨": "./assets/images/icons/icon_keyboard.webp",
+  "💤": "./assets/images/icons/icon_zzz.webp",
+  "📝": "./assets/images/icons/icon_memo.webp",
+  "🎐": "./assets/images/icons/icon_windchime.webp",
+  "🔖": "./assets/images/icons/icon_bookmark.webp",
+  "🍡": "./assets/images/icons/icon_dango.webp",
+  "✉️": "./assets/images/icons/icon_envelope.webp",
+  "✉": "./assets/images/icons/icon_envelope.webp",
+  "🖌️": "./assets/images/icons/icon_paintbrush.webp",
+  "🖌": "./assets/images/icons/icon_paintbrush.webp",
+  "🍵": "./assets/images/icons/icon_matcha.webp",
+  "📏": "./assets/images/icons/icon_ruler.webp",
+  "🥧": "./assets/images/icons/icon_pie.webp",
+  "🔢": "./assets/images/icons/icon_numblocks.webp",
+  "⏱️": "./assets/images/icons/icon_stopwatch.webp",
+  "⏱": "./assets/images/icons/icon_stopwatch.webp",
+  "⚖️": "./assets/images/icons/icon_scale.webp",
+  "⚖": "./assets/images/icons/icon_scale.webp",
+  "🔷": "./assets/images/icons/icon_bluediamond.webp",
+  "🪷": "./assets/images/icons/icon_lotus.webp",
+  "🧲": "./assets/images/icons/icon_magnet.webp",
+  "🌡️": "./assets/images/icons/icon_thermometer.webp",
+  "🌡": "./assets/images/icons/icon_thermometer.webp",
+  "🔋": "./assets/images/icons/icon_battery.webp",
+  "🚄": "./assets/images/icons/icon_bullettrain.webp",
+  "🏮": "./assets/images/icons/icon_lantern.webp",
+  "🛶": "./assets/images/icons/icon_canoe.webp",
+  "🏯": "./assets/images/icons/icon_castle.webp",
+  "♻️": "./assets/images/icons/icon_recycle.webp",
+  "♻": "./assets/images/icons/icon_recycle.webp",
+  "🌾": "./assets/images/icons/icon_wheat.webp",
+  "🏛️": "./assets/images/icons/icon_museum.webp",
+  "🏛": "./assets/images/icons/icon_museum.webp",
+  "🥪": "./assets/images/icons/icon_sandwich.webp",
+  "☂️": "./assets/images/icons/icon_umbrella.webp",
+  "☂": "./assets/images/icons/icon_umbrella.webp",
+  "🌦️": "./assets/images/icons/icon_sunrain.webp",
+  "🌦": "./assets/images/icons/icon_sunrain.webp",
+  "🎫": "./assets/images/icons/icon_ticket.webp",
+  "🔔": "./assets/images/icons/icon_bell.webp",
+  "📆": "./assets/images/icons/icon_tearcal.webp",
+  "🍔": "./assets/images/icons/icon_burger.webp",
+  "💧": "./assets/images/icons/icon_droplet.webp",
+  "🏷️": "./assets/images/icons/icon_tag.webp",
+  "🏷": "./assets/images/icons/icon_tag.webp",
 };
 
 const HERO_EMBLEM_MAP = {
@@ -3077,13 +3129,14 @@ function renderMap() {
         recBar.id = "map-buddy-rec-bar";
         recBar.className = "col-span-full sanrio-btn w-full px-3 py-2 rounded-2xl bg-gradient-to-r from-[#FFF8EC] via-[#FFFDF9] to-[#FDF2F8] hover:from-[#FFF0D6] hover:to-[#FAD9E6] border-2 border-[#EEDAB8] flex items-center justify-between gap-2 text-left shadow-2xs";
         recBar.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <img src="${capImg}" alt="${capName}" loading="lazy" decoding="async" class="w-7 h-7 rounded-full bg-white border border-amber-200 object-contain p-0.5 shrink-0" />
-            <div class="min-w-0">
-              <div class="text-[11px] font-black text-[#7A4A0A] truncate">✨ ${capName}今天想去探險：【${recSt.subject}・${recSt.short}】</div>
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <img src="${capImg}" alt="${capName}" loading="lazy" decoding="async" class="w-9 h-9 rounded-full bg-white border-2 border-amber-200 object-contain p-0.5 shrink-0" />
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="text-[11px] sm:text-xs font-bold text-[#8A5A1A] leading-tight truncate">${renderWatercolorTextHtml(`✨ ${capName}今天想去探險`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</div>
+              <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug truncate">${recSt.subject}・${recSt.short}</div>
             </div>
           </div>
-          <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-[#FAD9E6] border border-[#DF8EAA] text-[#6E1F3F] text-[10.5px] font-black whitespace-nowrap">出發去看看</span>
+          <span class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#FAD9E6] hover:bg-[#F5C5D8] border-2 border-[#DF8EAA] text-[#6E1F3F] text-xs font-black whitespace-nowrap shadow-2xs">出發去看看</span>
         `;
         recBar.addEventListener("click", () => { SFX.click(); startStage(recSt.id); });
         cardsGrid.appendChild(recBar);
@@ -3139,11 +3192,11 @@ function renderMap() {
   const luckyBtnWrap = document.getElementById("daily-lucky-buttons");
 
   const boardBadgeMap = {
-    "國語": { pill: "bg-pink-500 text-white", card: "bg-pink-50/80 border-pink-200", icon: "🌸" },
-    "數學": { pill: "bg-sky-500 text-white", card: "bg-sky-50/80 border-sky-200", icon: "💎" },
-    "自然": { pill: "bg-emerald-500 text-white", card: "bg-emerald-50/80 border-emerald-200", icon: "🌿" },
-    "社會": { pill: "bg-amber-500 text-white", card: "bg-amber-50/80 border-amber-200", icon: "⛵" },
-    "英文": { pill: "bg-purple-500 text-white", card: "bg-purple-50/80 border-purple-200", icon: "🪄" }
+    "國語": { pill: "bg-[#FCE4EC] text-[#8A224A] border border-[#F2B3C8]", card: "bg-pink-50/80 border-pink-200", icon: "🌸" },
+    "數學": { pill: "bg-[#DFF2FC] text-[#174F73] border border-[#9FD0EC]", card: "bg-sky-50/80 border-sky-200", icon: "📐" },
+    "自然": { pill: "bg-[#D9F3E6] text-[#1A593F] border border-[#96D4B7]", card: "bg-emerald-50/80 border-emerald-200", icon: "🌱" },
+    "社會": { pill: "bg-[#FEF0D0] text-[#7A4A0A] border border-[#EBC67A]", card: "bg-amber-50/80 border-amber-200", icon: "⛵" },
+    "英文": { pill: "bg-[#ECE2FC] text-[#4C2882] border border-[#C6B0EE]", card: "bg-purple-50/80 border-purple-200", icon: "🪄" }
   };
 
   if (spinBtn) {
@@ -3218,15 +3271,15 @@ function renderMap() {
             <img src="${comp.img}" alt="${comp.name}" class="w-10 h-10 rounded-full ${comp.bg} border-2 object-contain p-0.5 shrink-0" />
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-full text-xs font-black ${claimed2x ? "bg-emerald-500 text-white" : sc.pill}">${sc.icon} ${st.subject}・${tierLbl}</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-black inline-flex items-center gap-0.5 ${claimed2x ? "bg-[#D9F3E6] text-[#1A593F] border border-[#96D4B7]" : sc.pill}">${renderStickerIconHtml(sc.icon, "w-3.5 h-3.5 inline-block object-contain shrink-0")}<span>${st.subject}・${tierLbl}</span></span>
                 <span class="text-xs font-bold text-stone-500">${comp.name}</span>
               </div>
               <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug break-words">${st.name}</div>
               <div class="text-xs font-bold ${claimed2x ? "text-emerald-700" : "text-amber-700"}">${starHint}</div>
             </div>
           </div>
-          <span class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${claimed2x ? "bg-emerald-100 text-emerald-800" : "bg-gradient-to-r from-amber-400 to-pink-500 text-white shadow-xs"}">
-            ${claimed2x ? "✅ 已領雙倍" : "⭐ 雙倍出發"}
+          <span class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap inline-flex items-center gap-0.5 ${claimed2x ? "bg-[#D9F3E6] text-[#1A593F] border border-[#96D4B7]" : "bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border-2 border-[#E6B09A] text-[#6E2822] shadow-2xs"}">
+            ${claimed2x ? renderWatercolorTextHtml("✅ 已領雙倍", "w-3.5 h-3.5 inline-block object-contain shrink-0") : renderWatercolorTextHtml("⭐ 雙倍出發", "w-3.5 h-3.5 inline-block object-contain shrink-0")}
           </span>
         `;
         row.addEventListener("click", () => {
@@ -3252,7 +3305,7 @@ function renderMap() {
     const isW3Hero = (w === 3 && (st.stageNum === 7 || st.stageNum === 8));
     const isW3Elite = (w === 3 && st.stageNum >= 4 && st.stageNum <= 6);
     const bgCol = cleared
-      ? "bg-emerald-400 border-white"
+      ? "bg-[#D4F0E2] border-[#6FB896] ring-2 ring-white/95"
       : (!unlocked
           ? "bg-stone-400 border-white"
           : (isW3Hero ? "bg-amber-500 border-amber-200" : (isW3Elite ? "bg-sky-500 border-sky-200" : `${stStyle.node} border-white`)));
@@ -3279,7 +3332,7 @@ function renderMap() {
     } else {
       const sCnt = Math.min(3, mastery.stars || 0);
       const starBadgeHtml = sCnt > 0
-        ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-amber-950/90 border border-amber-300 text-amber-300 text-[9px] sm:text-[10px] leading-tight whitespace-nowrap shadow-sm tracking-tight">${"⭐".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
+        ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-[#FFF5DC]/95 border border-[#E5B869] text-[#D48A12] text-[9px] sm:text-[10px] font-black leading-tight whitespace-nowrap shadow-xs tracking-tight">${"★".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
         : "";
       node.innerHTML = `
         <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} ${(w === 3 && unlocked && st.stageNum === 7) ? "w3-node-glow-7" : ((w === 3 && unlocked && st.stageNum === 8) ? "w3-node-glow-8" : "")} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
@@ -3813,7 +3866,12 @@ function renderTreasureIconHtml(t, sizeCls = "w-8 h-8") {
   if (t.img) {
     return `<img src="${t.img}" alt="${t.shortName || t.name}" loading="lazy" decoding="async" class="${sizeCls} object-contain shrink-0 pointer-events-none" />`;
   }
-  return `<span class="inline-flex items-center justify-center ${sizeCls} text-2xl sm:text-3xl leading-none shrink-0">${t.icon || "✨"}</span>`;
+  const rawIcon = String(t.icon || "✨").trim();
+  const src = (typeof WATERCOLOR_ICON_MAP !== "undefined") ? (WATERCOLOR_ICON_MAP[rawIcon] || WATERCOLOR_ICON_MAP[rawIcon.replace(/\uFE0F/g, "")]) : "";
+  if (src) {
+    return `<img src="${src}" alt="${t.shortName || t.name}" loading="lazy" decoding="async" class="${sizeCls} object-contain shrink-0 pointer-events-none select-none" />`;
+  }
+  return `<span class="inline-flex items-center justify-center ${sizeCls} text-2xl sm:text-3xl leading-none shrink-0">${rawIcon}</span>`;
 }
 
 const MYTHIC_STAGE_PREFIX = { "國語": "M", "數學": "S", "自然": "N", "社會": "H", "英文": "E" };
