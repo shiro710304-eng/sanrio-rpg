@@ -3796,6 +3796,71 @@ function syncPinkHamsterSister(showArrivalModal = false) {
   return false;
 }
 
+const LUCKY_PONY_MILESTONES = [10000, 20000, 30000, 40000, 50000];
+function getLuckyPonyStarProgress() {
+  const earned = Math.max(Number(state && state.lifetimeStarsEarned || 0), Number(state && state.stars || 0));
+  let targetLv = 0;
+  for (let i = 0; i < LUCKY_PONY_MILESTONES.length; i++) {
+    if (earned >= LUCKY_PONY_MILESTONES[i]) targetLv = i + 1;
+  }
+  const nextMilestone = targetLv < 5 ? LUCKY_PONY_MILESTONES[targetLv] : LUCKY_PONY_MILESTONES[4];
+  const prevMilestone = targetLv > 0 ? LUCKY_PONY_MILESTONES[targetLv - 1] : 0;
+  return { earned, targetLv, prevMilestone, nextMilestone };
+}
+
+function syncLuckyPonyVisitor(showArrivalModal = false) {
+  if (!state || !state.ownedMiniPets || typeof state.ownedMiniPets !== "object") return false;
+  const { earned, targetLv } = getLuckyPonyStarProgress();
+  if ((state.lifetimeStarsEarned || 0) < earned) state.lifetimeStarsEarned = earned;
+  if (targetLv < 1) return false;
+  const prevLv = Number(state.ownedMiniPets.pet_lucky_pony || 0);
+  const newLv = Math.min(5, Math.max(prevLv, targetLv));
+  let changed = false;
+  if (prevLv !== newLv) {
+    state.ownedMiniPets.pet_lucky_pony = newLv;
+    changed = true;
+  }
+  const firstVisit = !state.luckyPonyVisited;
+  if (firstVisit && showArrivalModal) {
+    state.luckyPonyVisited = true;
+    changed = true;
+    saveState();
+    const ponyPet = MINI_PETS.find(x => x.id === "pet_lucky_pony");
+    const stIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
+    if (ponyPet && typeof showModal === "function") {
+      if (typeof SFX !== "undefined" && typeof SFX.win === "function") SFX.win();
+      showModal("福氣小馬來敲門！", `
+        <div class="text-center space-y-3 py-1">
+          <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black">${stIc("✨", "w-4 h-4 inline-block object-contain")}累積獲得 10,000 顆星星彩蛋觸發${stIc("✨", "w-4 h-4 inline-block object-contain")}</div>
+          <div class="w-40 h-40 mx-auto rounded-3xl bg-gradient-to-b from-amber-50 to-pink-50/70 border-2 border-amber-200 flex items-center justify-center p-2 shadow-sm">
+            <img src="${ponyPet.portraitImg || ponyPet.img}" alt="奶油元寶小馬" class="w-36 h-36 object-contain sprite-cutout" />
+          </div>
+          <div class="text-lg font-black text-amber-900">「奶油元寶小馬」加入小屋啦！</div>
+          <p class="text-sm font-bold text-stone-700 leading-relaxed px-2">
+            噠噠噠！你已經累積獲得 <b>${earned.toLocaleString()} ⭐</b>，閃亮亮的努力把背著金元寶的<b>「奶油元寶小馬」</b>吸引來小屋作客囉！<br/>
+            牠<b>不用餵點心</b>，累積獲得星星每達 <b>2 萬／3 萬／4 萬／5 萬</b>就會自動升級喔！
+          </p>
+          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-900">
+            ${stIc("🪙", "w-4 h-4 inline-block object-contain mr-1 align-[-2px]")}專屬技能：戰鬥星星與散步叼寶星星同步加成！與獨角獸同隊觸發【雙馬星光金庫】，搭配任意 2 隻專屬連攜夥伴還會發動<b>三寵百搭加持</b>！
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-pony-vis-pet" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-950 text-sm font-black inline-flex items-center justify-center gap-1">${stIc("🐾", "w-4 h-4 inline-block object-contain")}去寵物屋看看</button>
+            <button id="btn-pony-vis-stay" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-sm font-black inline-flex items-center justify-center gap-1">${stIc("🏠", "w-4 h-4 inline-block object-contain")}留在冒險小屋</button>
+          </div>
+        </div>
+      `, false, { lockClose: true, closeLabel: "🏠 留在小屋", titleIconImg: "./assets/images/icons/icon_emblem_pony.webp", onClose: () => { if (typeof openShopAndCottageModal === "function") openShopAndCottageModal(); } });
+      const bPet = document.getElementById("btn-pony-vis-pet");
+      if (bPet) bPet.addEventListener("click", () => { SFX.click(); openPetEggModal(); });
+      const bStay = document.getElementById("btn-pony-vis-stay");
+      if (bStay) bStay.addEventListener("click", () => { SFX.click(); if (typeof openShopAndCottageModal === "function") openShopAndCottageModal(); });
+      return true;
+    }
+  } else if (changed) {
+    saveState();
+  }
+  return false;
+}
+
 function rollPetFromEgg(eggType) {
   if (!state.ownedMiniPets || typeof state.ownedMiniPets !== "object") state.ownedMiniPets = {};
   const eggPool = MINI_PETS.filter(p => !p.special);
@@ -3857,12 +3922,14 @@ function getActivePetBonuses() {
     if (p.id === "pet_berry_cat") { dropBonus += p.lv * 0.01 + (p.lv >= 5 ? 0.03 : 0); }
     if (p.id === "pet_cloud_duck") { bondBonus += p.lv * 1; if (p.lv >= 5) starPct += 2; }
     if (p.id === "pet_star_unicorn") { atkBonus += p.lv * 2; starPct += p.lv * 1; if (p.lv >= 5) startShieldBonus += 1; }
+    if (p.id === "pet_lucky_pony") { starPct += p.lv * 1; walkStarMult += p.lv * 0.06; if (p.lv >= 5) { walkBonusStars += 25; bondBonus += 1; } }
   });
 
   const has = (id) => activeIds.includes(id);
   const lv3OthersForUni = activePets.filter(p => p.id !== "pet_star_unicorn" && p.lv >= 3).length;
+  let isTwoPetSynergy = false;
   if (has("pet_hood_dog") && has("pet_mint_hamster") && has("pet_chinchilla")) {
-    synergy = { icon: "🎀", name: "毛絨三寶派對", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋道具機率 +15%＋戰鬥經驗 +5%！" };
+    synergy = { icon: "🎀", name: "毛絨三寶派對", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋帶回戰鬥道具 +15%＋戰鬥經驗 +5%！" };
     walkNeed = 2;
     walkBonusStars += 20;
     walkItemBonusPct += 15;
@@ -3879,7 +3946,7 @@ function getActivePetBonuses() {
     bondBonus += 4;
     expPct += 5;
   } else if (has("pet_star_unicorn") && lv3OthersForUni >= 2) {
-    synergy = { icon: "🦄", name: "幻夢星夜騎士團", tierLabel: "三寵連攜", desc: "全科戰鬥傷害 +8%＋戰鬥星星 +5%＋開場多 +1 顆護盾！" };
+    synergy = { icon: "🦄", name: "幻夢星夜騎士團", tierLabel: "三寵連攜", desc: "全科星光威力 +8%＋戰鬥星星 +5%＋開場多 +1 顆護盾！" };
     dmgPct += 8;
     starPct += 5;
     startShieldBonus += 1;
@@ -3887,31 +3954,62 @@ function getActivePetBonuses() {
     synergy = { icon: "💗", name: "倉鼠姊妹花", desc: "戰鬥星星 +5% ＋ 每場通關額外 +3 星光友誼！" };
     starPct += 5;
     bondBonus += 3;
+    isTwoPetSynergy = true;
   } else if (has("pet_hood_dog") && has("pet_mint_hamster")) {
     synergy = { icon: "🌟", name: "汪鼠黃金拍檔", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐！" };
     walkNeed = 2;
     walkBonusStars += 20;
+    isTwoPetSynergy = true;
   } else if (has("pet_chinchilla") && has("pet_mint_hamster")) {
-    synergy = { icon: "🧁", name: "蓬鬆毛球茶會", desc: "每 2 場即冒 🎁 叼寶＋收禮道具機率 +15%！" };
+    synergy = { icon: "🧁", name: "蓬鬆毛球茶會", desc: "每 2 場即冒 🎁 叼寶＋收禮帶回戰鬥道具 +15%！" };
     walkNeed = 2;
     walkItemBonusPct += 15;
+    isTwoPetSynergy = true;
   } else if (has("pet_chinchilla") && has("pet_hood_dog")) {
     synergy = { icon: "🌸", name: "貝雷帽探險隊", desc: "戰鬥額外經驗 +8% ＋ 通關星光友誼 +2！" };
     expPct += 8;
     bondBonus += 2;
+    isTwoPetSynergy = true;
   } else if (has("pet_hood_dog") && has("pet_berry_cat")) {
     synergy = { icon: "✨", name: "貓狗好朋友", desc: "每場通關額外 +3 星光友誼！" };
     bondBonus += 3;
+    isTwoPetSynergy = true;
   } else if (has("pet_berry_cat") && has("pet_cloud_duck")) {
     synergy = { icon: "🐱", name: "貓鴨午茶小隊", desc: "戰鬥掉寶率 +2% ＋ 每場通關額外 +2 星光友誼！" };
     dropBonus += 0.02;
     bondBonus += 2;
+    isTwoPetSynergy = true;
   } else if (has("pet_mint_hamster") && has("pet_cloud_duck")) {
     synergy = { icon: "🍬", name: "點心尋寶隊", desc: "散步叼寶獲得星星 +30%！" };
-    walkStarMult = 1.3;
+    walkStarMult = Number((walkStarMult + 0.3).toFixed(2));
+    isTwoPetSynergy = true;
+  } else if (has("pet_lucky_pony") && has("pet_star_unicorn")) {
+    synergy = { icon: "🪙", name: "雙馬星光金庫", desc: "戰鬥星星 +5% ＋ 散步收禮額外 +20 ⭐！" };
+    starPct += 5;
+    walkBonusStars += 20;
   } else if (has("pet_star_unicorn") && lv3OthersForUni >= 1) {
-    synergy = { icon: "🌈", name: "星光守護團", desc: "全科戰鬥傷害額外 +5%！" };
+    synergy = { icon: "🌈", name: "星光守護團", desc: "全科星光威力額外 +5%！" };
     dmgPct += 5;
+    isTwoPetSynergy = true;
+  }
+
+  // Three-pet wildcard bonus: Lucky Pony joins ANY 2-pet synergy (where Pony wasn't already part of it)
+  if (isTwoPetSynergy && synergy && has("pet_lucky_pony") && activePets.length >= 3) {
+    walkBonusStars += 15;
+    starPct += 3;
+    synergy = {
+      ...synergy,
+      tierLabel: "三寵百搭連攜",
+      name: `${synergy.name} × 金馬加持`,
+      desc: `${synergy.desc} 🪙 金馬百搭額外：散步收禮 +15 ⭐・戰鬥星星 +3%！`
+    };
+  }
+
+  // Three-pet fallback synergy when 3 pets have no specific combo
+  if (!synergy && activePets.length >= 3) {
+    synergy = { icon: "✨", name: "星光好夥伴", tierLabel: "三寵連攜", desc: "三隻小跟班齊心同行！戰鬥星星 +2%＋每場通關額外 +1 星光友誼！" };
+    starPct += 2;
+    bondBonus += 1;
   }
 
   const eligibleAssists = activePets.filter(p => p.lv >= 3);
@@ -4033,6 +4131,7 @@ function openPetEggModal() {
   if (!state.ownedMiniPets || typeof state.ownedMiniPets !== "object") state.ownedMiniPets = {};
   if (!Array.isArray(state.activeMiniPets)) state.activeMiniPets = [];
   syncPinkHamsterSister(false);
+  syncLuckyPonyVisitor(false);
 
   const egg = state.petEgg;
   let incubatorHtml = "";
@@ -4097,7 +4196,8 @@ function openPetEggModal() {
     if (p.id === "pet_chinchilla") return `全科攻擊 +${lv + (lv >= 5 ? 3 : 0)}%・孵蛋 +${lv * 5}%`;
     if (p.id === "pet_berry_cat") return `關卡掉寶率 +${lv + (lv >= 5 ? 3 : 0)}%`;
     if (p.id === "pet_cloud_duck") return `通關友誼 +${lv}${lv >= 5 ? "・星星 +2%" : ""}`;
-    if (p.id === "pet_star_unicorn") return `攻擊 +${lv * 2}・星星 +${lv}%${lv >= 5 ? "・開局愛心護盾 +1" : ""}`;
+    if (p.id === "pet_star_unicorn") return `星光威力 +${lv * 2}・星星 +${lv}%${lv >= 5 ? "・開局愛心護盾 +1" : ""}`;
+    if (p.id === "pet_lucky_pony") return `戰鬥星星 +${lv}%・叼寶星星 +${lv * 6}%${lv >= 5 ? "・叼寶 +25⭐・友誼 +1" : ""}`;
     return p.skillDesc || "";
   };
 
@@ -4117,7 +4217,7 @@ function openPetEggModal() {
         </button>
         <div class="min-w-0 flex-1 ${owned ? "open-minipet-btn cursor-pointer" : ""}" ${owned ? `data-open-minipet="${p.id}"` : ""}>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-sm font-black text-stone-800">${owned ? escapeHtmlSafe(dispName) : "神秘小跟班"}</span>
+            <span class="text-sm font-black text-stone-800 inline-flex items-center gap-1">${owned && typeof renderPetEmblemHtml === "function" ? renderPetEmblemHtml(p, "w-4 h-4 inline-block object-contain shrink-0") : ""}${owned ? escapeHtmlSafe(dispName) : "神秘小跟班"}</span>
             <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${pRar.badgeCls}">${pRar.label}</span>
             ${owned ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full ${lv >= 5 ? "bg-[#FDECC8] text-[#6E3B09] border border-[#E0B06A]" : "bg-[#FFF6E0] text-[#7A4B14] border border-[#EAD4A5]"}">${lv >= 5 ? "👑 5 級" : `${lv} 級`}</span>` : ""}
           </div>
@@ -4132,7 +4232,7 @@ function openPetEggModal() {
     `;
   }).join("");
 
-  const baseOwnedCnt = MINI_PETS.filter(p => !p.special && (state.ownedMiniPets || {})[p.id] > 0).length; const hasSpecialPink = !!(state.ownedMiniPets && state.ownedMiniPets.pet_pink_hamster > 0);
+  const baseOwnedCnt = MINI_PETS.filter(p => !p.special && (state.ownedMiniPets || {})[p.id] > 0).length; const specialOwnedCnt = MINI_PETS.filter(p => p.special && (state.ownedMiniPets || {})[p.id] > 0).length;
   showModal(baseOwnedCnt >= 6 && !state.petEgg ? "🐾 星光寵物屋" : "🥚 星光寵物蛋屋", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2">
@@ -4155,7 +4255,7 @@ function openPetEggModal() {
       <div class="space-y-2">
         <div class="space-y-0.5">
           <div class="flex items-center justify-between text-xs font-black text-stone-700">
-            <span>🐾 小跟班 ${baseOwnedCnt}/6${hasSpecialPink ? "・💗 特別 1/1" : ""}</span>
+            <span>🐾 小跟班 ${baseOwnedCnt}/6${specialOwnedCnt > 0 ? `・✨ 特別 ${specialOwnedCnt} 隻` : ""}</span>
             <span class="text-xs text-[#A83862]">最多放 ${getMaxActiveMiniPets()} 隻</span>
           </div>
           <div class="text-[11px] font-bold text-stone-400">💡 點任一張寵物卡片可看大圖、命名、餵點心與詳細技能</div>
@@ -4317,7 +4417,7 @@ function openMiniPetDetailModal(petId) {
     SSR: "bg-gradient-to-r from-amber-300 to-pink-300 text-amber-950 border-amber-400"
   };
 
-  showModal(`${p.icon} 寵物護照檔案`, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+  showModal(`寵物護照檔案`, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3">
       <div class="flex flex-col items-center p-4 rounded-3xl bg-gradient-to-b from-amber-50 via-pink-50/60 to-white border-2 border-pink-200 relative">
         <span class="absolute top-2.5 left-3 text-xs font-black px-2.5 py-0.5 rounded-full ${(typeof getPetRarityMeta === "function" ? getPetRarityMeta(p.rarity, { isSpecial: !!p.special }).badgeCls : ("border " + (rarityBadge[p.rarity] || "")))}">${(typeof getPetRarityMeta === "function" ? getPetRarityMeta(p.rarity, { isSpecial: !!p.special }).label : p.rarity)}</span>
@@ -4325,7 +4425,7 @@ function openMiniPetDetailModal(petId) {
         <button id="btn-pet-detail-boop" type="button" class="w-40 h-40 rounded-3xl flex items-center justify-center active:scale-95 transition-transform focus:outline-none" title="摸摸牠聽撒嬌！">
           <img referrerpolicy="no-referrer" src="${p.portraitImg || p.img}" alt="${escapeHtmlSafe(dispName)}" class="w-36 h-36 object-contain sprite-cutout drop-shadow-md" />
         </button>
-        <div class="text-lg font-black text-stone-800 mt-1">${p.icon} ${escapeHtmlSafe(dispName)}</div>
+        <div class="text-lg font-black text-stone-800 mt-1 inline-flex items-center justify-center gap-1.5">${typeof renderPetEmblemHtml === "function" ? renderPetEmblemHtml(p, "w-5 h-5 inline-block object-contain shrink-0") : p.icon}<span>${escapeHtmlSafe(dispName)}</span></div>
         ${hasCustom ? `<div class="text-xs font-bold text-stone-400 mt-0.5">品種：${escapeHtmlSafe(p.name)}</div>` : ""}
         <div id="pet-detail-quote" class="mt-2 px-3 py-1.5 rounded-2xl bg-white/95 border border-pink-200 text-xs font-bold text-pink-900 text-center shadow-2xs">
           💬 ${escapeHtmlSafe(lv >= 5 ? (p.maxQuote || p.quote) : p.quote)}
@@ -4338,7 +4438,26 @@ function openMiniPetDetailModal(petId) {
         <button id="btn-pd-toggle" type="button" class="sanrio-btn py-2 px-3 rounded-2xl text-xs font-black ${isActive ? "bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] shadow-2xs" : "bg-[#FFF4D6] hover:bg-[#FDE8B4] text-[#6E3B09] border-2 border-[#E3C17A]"}">${isActive ? "🏠 小屋陪伴中" : "🏠 放進小屋陪伴"}</button>
         <button id="btn-pd-rename" type="button" class="sanrio-btn py-2 px-3 rounded-2xl text-xs font-black ${isFreeRename ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300" : "bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300"}">${isFreeRename ? "✏️ 免費命名" : `✏️ 改名 ${PET_RENAME_COST}⭐`}</button>
       </div>
-      ${p.special ? `
+      ${p.id === "pet_lucky_pony" ? (() => {
+        const sp = getLuckyPonyStarProgress();
+        const isMax = lv >= 5;
+        const span = Math.max(1, sp.nextMilestone - sp.prevMilestone);
+        const pct = isMax ? 100 : Math.max(0, Math.min(100, Math.round(((sp.earned - sp.prevMilestone) / span) * 100)));
+        return `
+        <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-1.5 text-xs font-black text-amber-950">
+          <div class="flex items-center justify-between gap-2">
+            <span>🪙 累積星星自動升等（免餵點心）</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800 text-[11px]">${isMax ? "👑 已滿等" : `${lv} 級 → ${lv + 1} 級`}</span>
+          </div>
+          <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-amber-200">
+            <div class="h-full bg-gradient-to-r from-amber-400 to-pink-400 transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+          <div class="text-[11px] font-bold text-amber-900 flex items-center justify-between">
+            <span>已累積獲得 ⭐ ${sp.earned.toLocaleString()}</span>
+            <span>${isMax ? "已達 50,000 ⭐ 皇家滿等！" : `下一級：⭐ ${sp.nextMilestone.toLocaleString()}（還差 ${Math.max(0, sp.nextMilestone - sp.earned).toLocaleString()}）`}</span>
+          </div>
+        </div>`;
+      })() : (p.special ? `
         <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center text-xs font-black text-pink-900">
           💗 姊妹同心等級：會跟著「薄荷緞帶小倉鼠」同步升等（目前 ${lv} 級 / 5），免重複餵食喔！
         </div>
@@ -4351,7 +4470,7 @@ function openMiniPetDetailModal(petId) {
         <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-center text-xs font-black text-amber-900">
           👑 已達滿等 5 級皇家覺醒！${(state.maxPetFootprints && state.maxPetFootprints[p.id]) ? `・🐾 滿等陪伴足跡 ×${state.maxPetFootprints[p.id]}` : ""}
         </div>
-      `)}
+      `))} 
 
       <div class="p-3 rounded-2xl bg-white border border-stone-200 text-xs font-bold text-stone-700 leading-relaxed">
         <div class="font-black text-stone-800 mb-1">📖 小檔案介紹</div>
@@ -4385,7 +4504,7 @@ function openMiniPetDetailModal(petId) {
         </div>` : "";
       })()}
     </div>
-  `), false, { closeLabel: "← 回寵物屋", onClose: () => openPetEggModal() });
+  `), false, { closeLabel: "← 回寵物屋", titleIconImg: p.emblemImg || undefined, onClose: () => openPetEggModal() });
 
   const boopBtn = document.getElementById("btn-pet-detail-boop");
   if (boopBtn) {
@@ -4515,18 +4634,32 @@ function getAllOwnedWallArts() {
   ART_CARDS.forEach(a => {
     if (ownedArts.includes(a.id)) list.push({ id: a.id, title: a.title, rarity: a.rarity, img: a.img, story: a.story });
   });
+  const HONOR_ART_EMBLEMS = {
+    honor_art_sports: "./assets/images/icons/icon_ui_trophy.webp",
+    honor_art_royal: "./assets/images/icons/icon_mono_crown.webp",
+    honor_art_concert: "./assets/images/icons/icon_ui_mic.webp"
+  };
   const hOwned = new Set(state.ownedHonorItems || []);
   HONOR_PASS_TIERS.filter(t => t.type === "art" && hOwned.has(t.id) && t.imgKey && ASSETS[t.imgKey]).forEach(t => {
-    list.push({ id: t.imgKey, title: formatSquadText(t.title), rarity: "SSR", img: ASSETS[t.imgKey], story: t.desc });
+    list.push({ id: t.imgKey, title: formatSquadText(t.title), emblemImg: HONOR_ART_EMBLEMS[t.imgKey] || "", rarity: "SSR", img: ASSETS[t.imgKey], story: t.desc });
   });
   if (typeof SPECIAL_PET_WALL_ARTS !== "undefined" && state && state.ownedMiniPets) {
     SPECIAL_PET_WALL_ARTS.forEach(pa => {
       if ((state.ownedMiniPets[pa.petId] || 0) > 0) {
-        list.push({ id: pa.id, title: pa.title, rarity: pa.rarity, img: pa.img, story: pa.story });
+        list.push({ id: pa.id, title: pa.title, emblemImg: pa.emblemImg || "", rarity: pa.rarity, img: pa.img, story: pa.story });
       }
     });
   }
   return list;
+}
+
+function renderWallArtTitleHtml(a) {
+  if (!a) return "";
+  const titleHtml = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(a.title || "") : (a.title || "");
+  if (a.emblemImg) {
+    return `<img src="${a.emblemImg}" alt="" class="w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0 pointer-events-none select-none" />${titleHtml}`;
+  }
+  return titleHtml;
 }
 
 function resolveWallArtObj(artKey) {
@@ -4588,12 +4721,12 @@ function openRandomWallArtModal() {
         <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black shadow-2xs ${aRar.badgeCls}">${aRar.label}</span>
       </div>
       <div class="space-y-1">
-        <div class="text-base font-black text-[#7D2B4C]">${pick.title}</div>
+        <div class="text-base font-black text-[#7D2B4C] inline-flex items-center justify-center gap-1">${renderWallArtTitleHtml(pick)}</div>
         <p class="text-xs font-bold text-[#6E5648] leading-relaxed px-2">${note}</p>
       </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
-        <button id="btn-rand-art-again" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs">🎲 再換一張</button>
-        <button id="btn-rand-art-cottage" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E1] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-xs shadow-2xs">🏠 去小屋欣賞</button>
+        <button id="btn-rand-art-again" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs inline-flex items-center justify-center gap-1.5"><img src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none select-none" /><span>再換一張</span></button>
+        <button id="btn-rand-art-cottage" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E1] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-xs shadow-2xs inline-flex items-center justify-center gap-1.5"><img src="./assets/images/icons/icon_ui_house.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none select-none" /><span>去小屋欣賞</span></button>
       </div>
     </div>
   `, false, {
@@ -4723,15 +4856,15 @@ function openArtSlideshowModal(startIdx = 0) {
         <div class="relative rounded-2xl overflow-hidden border-4 border-amber-200 bg-white shadow-md">
           <img src="${a.img}" class="w-full aspect-[4/3] object-cover" alt="${a.title}" />
           <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black shadow-2xs ${aRar.badgeCls}">${aRar.label}</span>
-          ${storyMode ? `<span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-[#FFF8E8]/95 border border-[#E5B869] text-[#7A4212] shadow-2xs">🔊 故事朗讀中…</span>` : ""}
+          ${storyMode ? `<span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-[#FFF8E8]/95 border border-[#E5B869] text-[#7A4212] shadow-2xs inline-flex items-center gap-1"><img src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>故事朗讀中…</span></span>` : ""}
         </div>
-        <div class="text-base font-black text-pink-800">${a.title}</div>
+        <div class="text-base font-black text-pink-800 inline-flex items-center justify-center gap-1">${renderWallArtTitleHtml(a)}</div>
         <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed px-2">${a.story || ""}</p>
         <div class="flex items-center justify-center gap-2 flex-wrap">
-          <button id="btn-sl-prev" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black">⬅️ 上一張</button>
-          <button id="btn-sl-speak" class="sanrio-btn px-3 py-1.5 rounded-xl ${storyMode ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-[#E8F4FA] border border-[#B5D6E8] text-[#1A5276]"} text-xs font-black">${storyMode ? "⏹️ 停止朗讀" : "🔊 聽故事"}</button>
-          <button id="btn-sl-auto" class="sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600 border border-stone-200"} text-xs font-black">${autoPlay ? (storyMode ? "⏸️ 唸完自動換頁" : "⏸️ 輪播中") : "▶️ 自動輪播"}</button>
-          <button id="btn-sl-next" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black">下一張 ➡️</button>
+          <button id="btn-sl-prev" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black inline-flex items-center gap-1"><img src="./assets/images/icons/icon_ui_arrow_left.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>上一張</span></button>
+          <button id="btn-sl-speak" class="sanrio-btn px-3 py-1.5 rounded-xl ${storyMode ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-[#E8F4FA] border border-[#B5D6E8] text-[#1A5276]"} text-xs font-black inline-flex items-center gap-1"><img src="${storyMode ? "./assets/images/icons/icon_ui_mute.webp" : "./assets/images/icons/icon_ui_speaker.webp"}" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>${storyMode ? "停止朗讀" : "聽故事"}</span></button>
+          <button id="btn-sl-auto" class="sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600 border border-stone-200"} text-xs font-black inline-flex items-center gap-1"><img src="${autoPlay ? "./assets/images/icons/icon_mode_clock.webp" : "./assets/images/icons/icon_ui_stage.webp"}" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>${autoPlay ? (storyMode ? "唸完自動換頁" : "輪播中") : "自動輪播"}</span></button>
+          <button id="btn-sl-next" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white border border-pink-200 text-pink-700 text-xs font-black inline-flex items-center gap-1"><span>下一張</span><img src="./assets/images/icons/icon_ui_arrow_right.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /></button>
         </div>
       </div>
     `, false, {
@@ -4776,8 +4909,8 @@ function openArtSlideshowModal(startIdx = 0) {
         // Keep current narration running without restarting speech; just update button label
         const btn = document.getElementById("btn-sl-auto");
         if (btn) {
-          btn.className = `sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600 border border-stone-200"} text-xs font-black`;
-          btn.textContent = autoPlay ? "⏸️ 唸完自動換頁" : "▶️ 自動輪播";
+          btn.className = `sanrio-btn px-3 py-1.5 rounded-xl ${autoPlay ? "bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]" : "bg-stone-100 text-stone-600 border border-stone-200"} text-xs font-black inline-flex items-center gap-1`;
+          btn.innerHTML = `<img src="${autoPlay ? "./assets/images/icons/icon_mode_clock.webp" : "./assets/images/icons/icon_ui_stage.webp"}" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>${autoPlay ? "唸完自動換頁" : "自動輪播"}</span>`;
         }
       } else {
         renderSlide(false);
@@ -4848,7 +4981,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
         <button id="btn-gal-next" type="button" class="sanrio-btn dex-hub-play-btn py-2 px-1.5 rounded-xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E6C792] text-[#6E3B09] font-black whitespace-nowrap inline-flex items-center justify-center gap-1"><span>下一張</span><img src="./assets/images/icons/icon_ui_arrow_right.webp" alt="" class="w-4 h-4 object-contain shrink-0" /></button>
       </div>
     </div>
-  `, false, modalOpts);
+  `, false, { ...modalOpts, titleIconImg: a.emblemImg || undefined });
   const prevBtn = document.getElementById("btn-gal-prev");
   const nextBtn = document.getElementById("btn-gal-next");
   const togBtn = document.getElementById("btn-gal-toggle");
@@ -5254,21 +5387,23 @@ function openChalkboardModal(skipAiRefresh = false) {
   const rwCinn = moodStickerTxt
     ? `剛剛看到你的心情貼紙，我從軟綿綿的雲端飛來「${roomName}」靜靜陪你！星光友誼 ${bInfoCb.lv} 級 永遠罩你～`
     : `從軟綿綿的雲端飛來「${roomName}」陪你囉！星光友誼 ${bInfoCb.lv} 級 的閃亮祝福送給你～`;
+  const hEmb = (id) => (typeof renderHeroEmblemHtml === "function") ? renderHeroEmblemHtml(id, "w-4 h-4 inline-block object-contain shrink-0") : "";
+  const pEmb = (pet) => (typeof renderPetEmblemHtml === "function") ? renderPetEmblemHtml(pet, "w-4 h-4 inline-block object-contain shrink-0") : (pet && pet.icon ? pet.icon : "");
   const notes = [
     {
-      id: "n_purin", who: "🍮 布丁狗", av: getHeroSkinImg("purin", state.activeSkin || "default"),
+      id: "n_purin", who: `${hEmb("purin")}<span>布丁狗</span>`, av: getHeroSkinImg("purin", state.activeSkin || "default"),
       bg: "#FFFBEB", bd: "#E5C687", pin: "#E3B35C",
       text: fixGreetStr(fixBondLvStr(aiMap.get("purin") || rwPurin))
     },
     {
-      id: "n_pochacco", who: "🐾 帕恰狗", av: getHeroSkinImg("pochacco", state.activeSkin || "default"),
+      id: "n_pochacco", who: `${hEmb("pochacco")}<span>帕恰狗</span>`, av: getHeroSkinImg("pochacco", state.activeSkin || "default"),
       bg: "#EEF8FD", bd: "#9CCBE6", pin: "#7BBCE0",
       text: fixGreetStr(fixBondLvStr(aiMap.get("pochacco") || rwPochacco))
     }
   ];
   if (state.cinnamonUnlocked) {
     notes.push({
-      id: "n_cinnamon", who: "☁️ 大耳狗", av: getHeroSkinImg("cinnamon", state.activeSkin || "default"),
+      id: "n_cinnamon", who: `${hEmb("cinnamon")}<span>大耳狗</span>`, av: getHeroSkinImg("cinnamon", state.activeSkin || "default"),
       bg: "#F3FAFF", bd: "#A8D4EC", pin: "#89C4E6",
       text: fixGreetStr(fixBondLvStr(aiMap.get("cinnamon") || rwCinn))
     });
@@ -5282,18 +5417,17 @@ function openChalkboardModal(skipAiRefresh = false) {
     if (p.id === "pet_hood_dog") speakPhrase = fw.en;
     else if (p.id === "pet_mint_hamster") speakPhrase = hamEn.en;
     else if (p.id === "pet_chinchilla") speakPhrase = chiEn.en;
-    const pLv = (state.ownedMiniPets && state.ownedMiniPets[p.id]) || 1;
-    const pBadge = pLv >= 5 ? "👑 5 級" : `${pLv} 級`;
     if (!txt) {
       if (p.id === "pet_hood_dog") txt = `好想吃熱騰騰的 ${fw.en}（${fw.zh}）！答對英文題再一起去吃吧～`;
       else if (p.id === "pet_mint_hamster") txt = `${hamEn.en}（${hamEn.zh}）遇到比較難的題目也別急，${nm}一直都會在這裡陪著你喔！`;
       else if (p.id === "pet_chinchilla") txt = `咪嗚… ${chiEn.en}（${chiEn.zh}）${activePets.some(x => x.id === "pet_mint_hamster") ? "剛跟倉鼠聊完天，" : ""}大家最喜歡你了。`;
       else if (p.id === "pet_berry_cat") txt = `叮噹～草莓帽戴好了！今天去闖關一定會掉亮晶晶寶物！`;
       else if (p.id === "pet_cloud_duck") txt = `呱呱！${nm}今天也是你的頭號啦啦隊！`;
+      else if (p.id === "pet_lucky_pony") txt = `噠噠噠～元寶馬鞍擦得亮晶晶！今天也要把滿滿的星星跟福氣搬回小屋喔！`;
       else txt = `✨ 星光占卜：今日幸運點心是「${fw.zh}」，下一關一定順利！`;
     }
     notes.push({
-      id: `n_${p.id}`, who: `${p.icon} ${nm}`, lvBadge: pBadge, av: p.img,
+      id: `n_${p.id}`, who: `${pEmb(p)}<span>${escapeHtmlSafe(nm)}</span>`, av: p.img,
       bg: "#FFF5F9", bd: "#E8AFC6",
       text: txt, speakPhrase
     });
@@ -5361,7 +5495,7 @@ function openChalkboardModal(skipAiRefresh = false) {
               <img src="${n.av}" class="w-10 h-10 object-contain shrink-0 rounded-full bg-white/85 p-0.5 border" style="border-color:${n.bd};" alt="avatar" />
               <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex items-center justify-between gap-x-1.5 gap-y-1.5 flex-wrap">
-                  <span class="text-xs font-black text-stone-800 inline-flex items-center gap-1">${n.who}${n.lvBadge ? `<span class="px-1.5 py-0.5 rounded-full bg-white/85 border border-pink-200 text-[10px] font-black text-pink-600 leading-none">${n.lvBadge}</span>` : ""}</span>
+                  <span class="text-xs font-black text-stone-800 inline-flex items-center gap-1">${n.who}</span>
                   <div class="flex items-center gap-1 flex-wrap">
                     ${n.speakPhrase ? `<button data-speak-food="${escapeHtmlSafe(n.speakPhrase)}" class="btn-chalk-food whitespace-nowrap px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-black text-amber-800">🔊 ${escapeHtmlSafe(n.speakPhrase)}</button>` : ""}
                     <button data-like-id="${n.id}" class="btn-chalk-like whitespace-nowrap px-2 py-0.5 rounded-full border text-[10px] font-black ${isLiked ? "bg-[#FCE1EC] border-[#E5A7BE] text-[#7D2B4C]" : "bg-white border-pink-300 text-pink-700"}">${isLiked ? "💖 已讚" : "🤍 按讚"}</button>
@@ -5378,12 +5512,15 @@ function openChalkboardModal(skipAiRefresh = false) {
         ${(() => {
           const dogObj = MINI_PETS.find(x => x.id === "pet_hood_dog");
           const hamObj = MINI_PETS.find(x => x.id === "pet_mint_hamster");
-          const dogLabel = (dogObj && state.ownedMiniPets && state.ownedMiniPets.pet_hood_dog > 0) ? getMiniPetDisplayName(dogObj) : "帕恰狗";
-          const hamLabel = (hamObj && state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0) ? getMiniPetDisplayName(hamObj) : "布丁狗";
-          const hamIcon = (hamObj && state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0) ? "🐹" : "🍮";
+          const hasDog = !!(dogObj && state.ownedMiniPets && state.ownedMiniPets.pet_hood_dog > 0);
+          const hasHam = !!(hamObj && state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0);
+          const dogLabel = hasDog ? getMiniPetDisplayName(dogObj) : "帕恰狗";
+          const hamLabel = hasHam ? getMiniPetDisplayName(hamObj) : "布丁狗";
+          const dogIconHtml = hasDog ? pEmb(dogObj) : hEmb("pochacco");
+          const hamIconHtml = hasHam ? pEmb(hamObj) : hEmb("purin");
           return `<div class="grid grid-cols-2 gap-2">
-            <button id="btn-chalk-go-en" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-[11px] font-black">🐾 跟${escapeHtmlSafe(dogLabel)}：玩英文單字</button>
-            <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black">${wrongCnt > 0 ? `${hamIcon} 記憶小鬧鐘 (${dueWrongCnt > 0 ? `到期 ${dueWrongCnt}` : `共 ${wrongCnt}`})` : `${hamIcon} 跟${escapeHtmlSafe(hamLabel)}：打今日雙倍關`}</button>
+            <button id="btn-chalk-go-en" class="sanrio-btn py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-sky-900 text-[11px] font-black inline-flex items-center justify-center gap-1">${dogIconHtml}<span>跟${escapeHtmlSafe(dogLabel)}：玩英文單字</span></button>
+            <button id="btn-chalk-go-chal" class="sanrio-btn py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-black inline-flex items-center justify-center gap-1">${hamIconHtml}<span>${wrongCnt > 0 ? `記憶小鬧鐘 (${dueWrongCnt > 0 ? `到期 ${dueWrongCnt}` : `共 ${wrongCnt}`})` : `跟${escapeHtmlSafe(hamLabel)}：打今日雙倍關`}</span></button>
           </div>`;
         })()}
       </div>

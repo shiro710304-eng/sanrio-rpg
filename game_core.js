@@ -416,8 +416,8 @@ const WATERCOLOR_ICON_MAP = {
   "☁️": "./assets/images/icons/icon_bond_cloud.webp",
   "⛄": "./assets/images/icons/icon_role_snowman.webp",
   "🍉": "./assets/images/icons/icon_role_watermelon.webp",
-  "💫": "./assets/images/icons/icon_mono_sparkle.webp",
-  "📐": "./assets/images/icons/icon_subj_math.webp",
+  "💫": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
+  "📐": "./assets/images/icons/icon_subj_math.webp?v=6.39.0",
   "🎀": "./assets/images/icons/icon_t_ribbon.webp",
   "🐹": "./assets/images/pets/pet_hamster_mint_head.webp",
   "🔥": "./assets/images/icons/icon_t_flame.webp",
@@ -471,7 +471,7 @@ const WATERCOLOR_ICON_MAP = {
   "🍰": "./assets/images/tea/tea_purin_02.webp",
   "⚡": "./assets/images/icons/icon_mode_blitz.webp",
   "🌸": "./assets/images/icons/icon_subj_chinese.webp",
-  "✨": "./assets/images/icons/icon_mono_sparkle.webp",
+  "✨": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
   "🌈": "./assets/images/icons/icon_mono_rainbow.webp",
   "👑": "./assets/images/icons/icon_mono_crown.webp",
   "🗼": "./assets/images/icons/icon_mode_tower.webp",
@@ -481,7 +481,7 @@ const WATERCOLOR_ICON_MAP = {
   "📖": "./assets/images/icon_hub_book.webp",
   "📚": "./assets/images/icons/icon_mode_book.webp",
   "📘": "./assets/images/icons/icon_mode_book.webp",
-  "🪄": "./assets/images/icons/icon_subj_english.webp",
+  "🪄": "./assets/images/icons/icon_subj_english.webp?v=6.39.0",
   "🏆": "./assets/images/icons/icon_ui_trophy.webp",
   "🎵": "./assets/images/icons/icon_mode_listening.webp",
   "🎧": "./assets/images/icons/icon_mode_listening.webp",
@@ -545,12 +545,12 @@ const WATERCOLOR_ICON_MAP = {
   "🐥": "./assets/images/icons/icon_pet_chick.webp",
   "✍️": "./assets/images/icons/icon_park_art.webp",
   "💜": "./assets/images/icons/icon_ui_heart.webp",
-  "👆": "./assets/images/icons/icon_mono_sparkle.webp",
-  "☝️": "./assets/images/icons/icon_mono_sparkle.webp",
+  "👆": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
+  "☝️": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
   "🔗": "./assets/images/icons/icon_ui_compass.webp",
-  "🧂": "./assets/images/icons/icon_mono_sparkle.webp",
+  "🧂": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
   "🌤️": "./assets/images/icons/icon_cot_sun.webp",
-  "🆕": "./assets/images/icons/icon_mono_sparkle.webp",
+  "🆕": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
   "⚠️": "./assets/images/icon_modal_alert.webp",
   "⚠": "./assets/images/icon_modal_alert.webp",
   "⏸️": "./assets/images/icons/icon_mode_clock.webp",
@@ -569,15 +569,43 @@ const WATERCOLOR_ICON_MAP = {
   "👁️": "./assets/images/icons/icon_ui_peek_hide.webp",
   "👁": "./assets/images/icons/icon_ui_peek_hide.webp",
   "👀": "./assets/images/icons/icon_ui_peek_hide.webp",
-  "➕": "./assets/images/icons/icon_mono_sparkle.webp",
+  "➕": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
   "🧩": "./assets/images/icons/icon_mode_memory.webp",
   "🎬": "./assets/images/icons/icon_ui_stage.webp",
   "🖼️": "./assets/images/icons/icon_park_art.webp",
   "🖼": "./assets/images/icons/icon_park_art.webp",
   "✏": "./assets/images/icon_modal_pencil.webp",
   "📡": "./assets/images/icon_modal_signal.webp",
-  "🎙": "./assets/images/icon_modal_weather_mic.webp"
+  "🎙": "./assets/images/icon_modal_weather_mic.webp",
+  "♨️": "./assets/images/icons/icon_art_onsen.webp",
+  "♨": "./assets/images/icons/icon_art_onsen.webp",
+  "🎄": "./assets/images/icons/icon_art_xmas.webp",
+  "🪙": "./assets/images/icons/icon_emblem_pony.webp"
 };
+
+const HERO_EMBLEM_MAP = {
+  purin: "./assets/images/icon_cot_pudding.webp",
+  pochacco: "./assets/images/icons/icon_emblem_pochacco.webp",
+  cinnamon: "./assets/images/icons/icon_emblem_cinnamon.webp"
+};
+
+function renderHeroEmblemHtml(heroId, cls = "w-4 h-4 inline-block object-contain align-[-3px] shrink-0") {
+  const src = HERO_EMBLEM_MAP[heroId];
+  if (!src) return "";
+  return `<img src="${src}" alt="" loading="lazy" decoding="async" class="${cls} pointer-events-none select-none" />`;
+}
+
+function renderPetEmblemHtml(petOrId, cls = "w-4 h-4 inline-block object-contain align-[-3px] shrink-0") {
+  let p = petOrId;
+  if (typeof petOrId === "string" && typeof MINI_PETS !== "undefined") {
+    p = MINI_PETS.find(x => x.id === petOrId);
+  }
+  const src = p && p.emblemImg;
+  if (src) {
+    return `<img src="${src}" alt="" loading="lazy" decoding="async" class="${cls} pointer-events-none select-none" />`;
+  }
+  return (p && p.icon && typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(p.icon, cls) : ((p && p.icon) ? p.icon : "");
+}
 
 function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain align-text-bottom shrink-0") {
   const key = String(token || "").trim();
@@ -2225,7 +2253,29 @@ function restoreAutoCaptainHomeHero() {
   }
 }
 
+let _lastTrackedStars = null;
+function _syncLifetimeStarsEarned() {
+  if (!state || typeof state !== "object") return;
+  const cur = Math.max(0, Number(state.stars || 0));
+  if (typeof state.lifetimeStarsEarned !== "number" || !Number.isFinite(state.lifetimeStarsEarned)) {
+    state.lifetimeStarsEarned = cur;
+    _lastTrackedStars = cur;
+    return;
+  }
+  if (_lastTrackedStars === null) {
+    _lastTrackedStars = cur;
+    if (cur > state.lifetimeStarsEarned) state.lifetimeStarsEarned = cur;
+    return;
+  }
+  if (cur > _lastTrackedStars) {
+    state.lifetimeStarsEarned += (cur - _lastTrackedStars);
+  }
+  if (cur > state.lifetimeStarsEarned) state.lifetimeStarsEarned = cur;
+  _lastTrackedStars = cur;
+}
+
 function saveState() {
+  _syncLifetimeStarsEarned();
   state.saveUpdatedAt = Date.now();
   if (typeof syncActiveGradeIntoBucket === 'function') syncActiveGradeIntoBucket();
   compactSaveData(state);
@@ -3331,10 +3381,10 @@ function renderMap() {
   row2.className = "grid grid-cols-3 gap-2";
   const subjIconImgMap = {
     "國語": "./assets/images/icons/icon_subj_chinese.webp",
-    "數學": "./assets/images/icons/icon_subj_math.webp",
+    "數學": "./assets/images/icons/icon_subj_math.webp?v=6.39.0",
     "自然": "./assets/images/icons/icon_subj_science.webp",
     "社會": "./assets/images/icons/icon_subj_social.webp",
-    "英文": "./assets/images/icons/icon_subj_english.webp"
+    "英文": "./assets/images/icons/icon_subj_english.webp?v=6.39.0"
   };
   ["國語", "數學", "自然", "社會", "英文"].forEach((subj, si) => {
     const subStages = STAGES.filter(s => s.subject === subj);
@@ -5521,7 +5571,8 @@ function handleAnswer(chosenIdx) {
         pet_chinchilla: [12, 18, 26],
         pet_berry_cat: [10, 15, 22],
         pet_cloud_duck: [10, 15, 22],
-        pet_star_unicorn: [15, 22, 30]
+        pet_star_unicorn: [15, 22, 30],
+        pet_lucky_pony: [12, 18, 25]
       };
       const aDmg = (dmgMap[ap.id] || [10, 15, 22])[lvIdx];
       if (!(battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0)) {
@@ -5541,6 +5592,10 @@ function handleAnswer(chosenIdx) {
       } else if (ap.id === "pet_chinchilla") {
         if (typeof addPetEggProgress === "function") addPetEggProgress(1);
         extraTxt = `，蓬鬆星尾再 +1 孵蛋進度！`;
+      } else if (ap.id === "pet_lucky_pony") {
+        const ponyStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(3) : 3;
+        state.stars += ponyStars;
+        extraTxt = `，元寶閃閃蹄再撒出 +${ponyStars} ⭐！`;
       }
       petAssistHtml = `<div class="mt-1.5 p-2 rounded-xl bg-gradient-to-r from-pink-100 to-amber-100 border border-pink-300 flex items-center gap-2 text-xs font-black text-pink-900"><img referrerpolicy="no-referrer" src="${ap.img}" class="w-9 h-9 object-contain sprite-cutout shrink-0" alt="${aName}" /><div>${ap.icon} <strong>${aName} (${ap.lv} 級)</strong> 蹦出來應援追擊！造成 <strong>-${aDmg}</strong> 傷害${extraTxt}</div></div>`;
     }

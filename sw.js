@@ -1,17 +1,17 @@
-const APP_CACHE = "sanrio-rpg-app-v6-38-3";
+const APP_CACHE = "sanrio-rpg-app-v6-39-0";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v2";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=6.38.3",
-  "./game_data.js?v=6.38.3",
-  "./game_core.js?v=6.38.3",
-  "./game_cottage.js?v=6.38.3",
-  "./game_party.js?v=6.38.3",
-  "./game_study.js?v=6.38.3",
-  "./game_systems.js?v=6.38.3",
-  "./english_arcade.js?v=6.38.3",
+  "./styles.css?v=6.39.0",
+  "./game_data.js?v=6.39.0",
+  "./game_core.js?v=6.39.0",
+  "./game_cottage.js?v=6.39.0",
+  "./game_party.js?v=6.39.0",
+  "./game_study.js?v=6.39.0",
+  "./game_systems.js?v=6.39.0",
+  "./english_arcade.js?v=6.39.0",
   "./manifest.json",
   "./banks/tts_pronounce_fix.js?v=6.7.3"
 ];
@@ -46,7 +46,7 @@ self.addEventListener("activate", (event) => {
           cache.keys().then((reqs) =>
             Promise.all(
               reqs
-                .filter((r) => (r.url.includes("tw_food_truck_bg.webp") && !r.url.includes("v=6.24.1")) || (r.url.includes("sky_weather_anchor_bg.webp") && !r.url.includes("v=6.24.2")) || (r.url.includes("showcase_cabinet_bg.webp") && !r.url.includes("v=6.25.0")))
+                .filter((r) => (r.url.includes("tw_food_truck_bg.webp") && !r.url.includes("v=6.24.1")) || (r.url.includes("sky_weather_anchor_bg.webp") && !r.url.includes("v=6.24.2")) || (r.url.includes("showcase_cabinet_bg.webp") && !r.url.includes("v=6.25.0")) || (r.url.includes("icon_mono_sparkle.webp") && !r.url.includes("v=6.39.0")) || (r.url.includes("icon_subj_english.webp") && !r.url.includes("v=6.39.0")) || (r.url.includes("icon_subj_math.webp") && !r.url.includes("v=6.39.0")))
                 .map((r) => cache.delete(r))
             )
           )

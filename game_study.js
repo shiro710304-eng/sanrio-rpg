@@ -6185,6 +6185,7 @@ async function startTfGame(subj) {
     timeLeft: 60,
     score: 0,
     wrong: 0,
+    wrongStreak: 0,
     combo: 0,
     maxCombo: 0,
     locked: false,
@@ -6196,7 +6197,7 @@ async function startTfGame(subj) {
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2 bg-rose-50 border-2 border-rose-200 rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-black">
         <span id="tf-timer" class="text-rose-600">⏱️ 60 秒</span>
-        <span id="tf-combo" class="text-amber-600">🔥 0 連擊</span>
+        <span id="tf-combo" class="text-amber-600">🔥 0 連對</span>
         <span id="tf-score" class="text-emerald-700">✅ 答對 0 題</span>
       </div>
       <div class="p-4 rounded-2xl bg-white border-2 border-pink-200 shadow-sm space-y-2.5 min-h-[155px] flex flex-col justify-center">
@@ -6256,6 +6257,7 @@ async function startTfGame(subj) {
       SFX.attack();
       tfState.score += 1;
       tfState.combo += 1;
+      tfState.wrongStreak = 0;
       if (tfState.combo > tfState.maxCombo) tfState.maxCombo = tfState.combo;
       let feverMsg = "";
       if (tfState.combo > 0 && tfState.combo % 5 === 0) {
@@ -6265,17 +6267,32 @@ async function startTfGame(subj) {
         if (tEl) tEl.textContent = `⏱️ ${tfState.timeLeft} 秒`;
         feverMsg = " 🔥 FEVER 時間 +3 秒！";
       }
-      if (fbEl) { fbEl.className = "min-h-[28px] text-center text-xs sm:text-sm font-black text-emerald-600"; fbEl.textContent = `🎉 答對了！（🔥 ${tfState.combo} 連擊）${feverMsg}`; }
+      if (fbEl) { fbEl.className = "min-h-[28px] text-center text-xs sm:text-sm font-black text-emerald-600"; fbEl.textContent = `🎉 答對了！（🔥 ${tfState.combo} 連對）${feverMsg}`; }
     } else {
       SFX.hit();
       tfState.wrong += 1;
+      tfState.wrongStreak = (tfState.wrongStreak || 0) + 1;
       tfState.combo = 0;
-      if (fbEl) { fbEl.className = "min-h-[28px] text-center text-xs sm:text-sm font-black text-rose-600"; fbEl.textContent = `❌ 哎呀！正確答案是「${tfState.curCorrectText}」`; }
+      const penSec = tfState.wrongStreak >= 2 ? 4 : 2;
+      tfState.timeLeft = Math.max(0, tfState.timeLeft - penSec);
+      const tEl = document.getElementById("tf-timer");
+      if (tEl) {
+        tEl.innerHTML = `⏱️ ${tfState.timeLeft} 秒 <span class="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] align-middle">-${penSec}秒</span>`;
+        setTimeout(() => {
+          const curEl = document.getElementById("tf-timer");
+          if (curEl && tfState) curEl.textContent = `⏱️ ${tfState.timeLeft} 秒`;
+        }, 850);
+      }
+      if (fbEl) { fbEl.className = "min-h-[28px] text-center text-xs sm:text-sm font-black text-rose-600"; fbEl.textContent = `❌ 哎呀！正確答案是「${tfState.curCorrectText}」（時間 -${penSec} 秒）`; }
     }
     const cEl = document.getElementById("tf-combo");
     const sEl = document.getElementById("tf-score");
-    if (cEl) cEl.textContent = `🔥 ${tfState.combo} 連擊`;
+    if (cEl) cEl.textContent = `🔥 ${tfState.combo} 連對`;
     if (sEl) sEl.textContent = `✅ 答對 ${tfState.score} 題`;
+    if (tfState.timeLeft <= 0) {
+      setTimeout(() => { if (tfState) finishTf(); }, 350);
+      return;
+    }
     setTimeout(() => {
       if (tfState && tfState.timeLeft > 0) renderNextTf();
     }, ok ? 420 : 980);
@@ -6292,18 +6309,19 @@ async function startTfGame(subj) {
     const antiSpam = (totalAns >= 4 && acc < 0.6);
     let rawStars = Math.min(75, st.score * 3);
     let eggProg = Math.min(6, Math.floor(st.score / 3));
+    let expWon = Math.min(120, st.score * 4);
     if (antiSpam) {
       rawStars = Math.max(2, Math.round(rawStars * 0.5));
       eggProg = Math.floor(eggProg * 0.5);
+      expWon = Math.max(2, Math.round(expWon * 0.5));
     }
     const revStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(rawStars) : rawStars;
     const starsWon = (typeof applySpecialQuotaStars === "function") ? applySpecialQuotaStars(revStars) : revStars;
-    const expWon = Math.min(120, st.score * 4);
     state.stars += starsWon;
     state.totalCorrect = (state.totalCorrect || 0) + st.score;
     if (typeof addPetEggProgress === "function" && eggProg > 0) addPetEggProgress(eggProg);
     state.bondExp = (state.bondExp || 0) + 3;
-    if (st.score > (state.bestTfScore || 0)) state.bestTfScore = st.score;
+    if (!antiSpam && st.score > (state.bestTfScore || 0)) state.bestTfScore = st.score;
     grantExp(expWon);
     saveState();
     renderHUD();
@@ -6312,7 +6330,7 @@ async function startTfGame(subj) {
       <div class="text-center space-y-3 py-2">
         <img src="${ASSETS.badgePerfect}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
         <div class="text-lg font-black text-rose-700">60 秒挑戰完成！（${st.subj}｜正確率 ${accPct}%）</div>
-        ${antiSpam ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-800">💡 正確率未達 60%，星星與孵蛋獎勵減半，看清楚題目再按喔！</div>` : ""}
+        ${antiSpam ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-800">💡 正確率未達 60%，星星、經驗與孵蛋獎勵減半且不計入最高紀錄，看清楚題目再按喔！</div>` : ""}
         <div class="grid grid-cols-3 gap-2 text-xs font-black">
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-stone-500">答對</div><div class="text-lg text-emerald-700">${st.score} 題</div></div>
           <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">最高連對</div><div class="text-lg text-amber-700">${st.maxCombo}</div></div>
@@ -7624,12 +7642,11 @@ function renderMonopolyBoard(activeQuizHtml) {
 
       ${activeQuizHtml ? activeQuizHtml : `
         <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-stone-700 text-center">${wcMono(monoState.log)}</div>
-        <div class="flex items-center justify-center gap-2">
+        <div class="flex items-center justify-center">
           ${monoState.rollsLeft > 0
-            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">${wcMono("🎲 擲骰前進！")}</button>`
-            : `<button id="btn-mono-finish" class="sanrio-btn flex-1 max-w-[240px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">${wcMono("🏆 領取完賽獎勵！")}</button>`
+            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn w-full max-w-[280px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">${wcMono("🎲 擲骰前進！")}</button>`
+            : `<button id="btn-mono-finish" class="sanrio-btn w-full max-w-[280px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">${wcMono("🏆 領取完賽獎勵！")}</button>`
           }
-          <button id="btn-mono-hub" class="sanrio-btn px-3.5 py-3 rounded-2xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-xs">返回</button>
         </div>
       `}
     </div>
@@ -7639,8 +7656,6 @@ function renderMonopolyBoard(activeQuizHtml) {
   if (rollBtn) rollBtn.addEventListener("click", handleMonopolyRoll);
   const finBtn = document.getElementById("btn-mono-finish");
   if (finBtn) finBtn.addEventListener("click", finishMonopolyGame);
-  const hubBtn = document.getElementById("btn-mono-hub");
-  if (hubBtn) hubBtn.addEventListener("click", () => { SFX.click(); stopMonopolyTimers(); openSpecialHubModal(); });
 }
 
 function handleMonopolyRoll() {

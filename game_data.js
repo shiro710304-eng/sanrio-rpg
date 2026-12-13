@@ -33,6 +33,8 @@ const ASSETS = {
   pet_pink_hamster: "./assets/images/pets/pet_pink_hamster.webp",
   pet_pink_hamster_portrait: "./assets/images/pets/pet_pink_hamster_portrait.webp",
   pet_pink_hamster_head: "./assets/images/pets/pet_pink_hamster_head.webp",
+  pet_lucky_pony: "./assets/images/pets/pet_lucky_pony.webp",
+  pet_lucky_pony_portrait: "./assets/images/pets/pet_lucky_pony_portrait.webp",
   pet_dog_portrait: "./assets/images/pets/pet_dog_portrait.webp",
   pet_dog_head: "./assets/images/pets/pet_dog_head.webp",
   pet_hamster_mint_portrait: "./assets/images/pets/pet_hamster_mint_portrait.webp",
@@ -681,7 +683,7 @@ const ROOM_SIGN_UNLOCK_COST = 500;
 // --- MINI_PETS ---
 const MINI_PETS = [
   {
-    id: "pet_hood_dog", icon: "🐾", name: "戴帽小汪", rarity: "SR",
+    id: "pet_hood_dog", icon: "🐾", emblemImg: "./assets/images/icons/icon_emblem_dog.webp", name: "戴帽小汪", rarity: "SR",
     img: ASSETS.pet_hood_dog,
     portraitImg: ASSETS.pet_dog_portrait,
     skillDesc: "戰鬥經驗 +2%／級（滿 +10%）｜3 級汪汪追擊｜5 級友誼 +2",
@@ -695,7 +697,7 @@ const MINI_PETS = [
     maxQuote: "👑 汪汪！我已經是滿等皇家小汪了，永遠守護主人開心冒險！"
   },
   {
-    id: "pet_mint_hamster", icon: "🐹", name: "薄荷緞帶小倉鼠", rarity: "SR",
+    id: "pet_mint_hamster", icon: "🐹", emblemImg: "./assets/images/icons/icon_emblem_mint_hamster.webp", name: "薄荷緞帶小倉鼠", rarity: "SR",
     img: ASSETS.pet_mint_hamster,
     portraitImg: ASSETS.pet_hamster_mint_portrait,
     skillDesc: "戰鬥星星 +2%／級（滿 +10%）｜3 級頰囊抖星星｜5 級叼寶 +15⭐",
@@ -709,7 +711,7 @@ const MINI_PETS = [
     maxQuote: "👑 吱吱吱！滿等頰囊裝滿超級星光，星星源源不絕送給主人！"
   },
   {
-    id: "pet_chinchilla", icon: "💜", name: "薰衣草小龍貓", rarity: "SR",
+    id: "pet_chinchilla", icon: "💜", emblemImg: "./assets/images/icons/icon_emblem_chinchilla.webp", name: "薰衣草小龍貓", rarity: "SR",
     img: ASSETS.pet_chinchilla,
     portraitImg: ASSETS.pet_chinchilla_portrait,
     skillDesc: "全科攻擊 +1%／級＋孵蛋 +5%／級｜3 級星尾追擊｜5 級攻擊再 +3%",
@@ -722,7 +724,7 @@ const MINI_PETS = [
     maxQuote: "👑 咪嗚！滿等薰衣草星塵綻放中，答題跟孵蛋都會超順利喔！"
   },
   {
-    id: "pet_berry_cat", icon: "🐱", name: "草莓貝雷小貓咪", rarity: "R",
+    id: "pet_berry_cat", icon: "🐱", emblemImg: "./assets/images/icons/icon_t_strawberry.webp", name: "草莓貝雷小貓咪", rarity: "R",
     img: ASSETS.pet_berry_cat,
     portraitImg: ASSETS.pet_berry_cat_portrait,
     skillDesc: "關卡掉寶率 +1%／級（滿 +5%）｜3 級星爪追擊｜5 級掉寶再 +3%",
@@ -735,7 +737,7 @@ const MINI_PETS = [
     maxQuote: "👑 喵嗚～滿等幸運金鈴響不停，傳說寶物快快掉出來吧！"
   },
   {
-    id: "pet_cloud_duck", icon: "🐥", name: "星光圍巾小鴨鴨", rarity: "R",
+    id: "pet_cloud_duck", icon: "🐥", emblemImg: "./assets/images/icons/icon_emblem_duck.webp", name: "星光領巾小鴨鴨", rarity: "R",
     img: ASSETS.pet_cloud_duck,
     portraitImg: ASSETS.pet_cloud_duck_portrait,
     skillDesc: "通關友誼 +1／級（滿 +5）｜3 級元氣應援｜5 級戰鬥星星 +2%",
@@ -748,7 +750,7 @@ const MINI_PETS = [
     maxQuote: "👑 呱呱呱！滿等元氣小鴨全力應援，我們的默契天下無敵！"
   },
   {
-    id: "pet_star_unicorn", icon: "🦄", name: "星夜魔導小獨角獸", rarity: "SSR",
+    id: "pet_star_unicorn", icon: "🦄", emblemImg: "./assets/images/icons/icon_emblem_unicorn.webp", name: "星夜魔導小獨角獸", rarity: "SSR",
     img: ASSETS.pet_star_unicorn,
     portraitImg: ASSETS.pet_star_unicorn_portrait,
     skillDesc: "答對攻擊 +2／級＋星星 +1%／級｜3 級魔杖追擊｜5 級開局愛心護盾 +1",
@@ -761,7 +763,7 @@ const MINI_PETS = [
     maxQuote: "👑 ✨ 滿等星夜魔導覺醒！星光披風與你並肩征服所有大魔王！"
   },
   {
-    id: "pet_pink_hamster", icon: "💗", name: "粉紅愛心小倉鼠", rarity: "SR", special: true,
+    id: "pet_pink_hamster", icon: "💗", emblemImg: "./assets/images/icons/icon_emblem_pink_hamster.webp", name: "粉紅愛心小倉鼠", rarity: "SR", special: true,
     img: ASSETS.pet_pink_hamster,
     portraitImg: ASSETS.pet_pink_hamster_portrait,
     skillDesc: "戰鬥經驗 +1%／級＋通關友誼 +1／級｜3 級愛心應援｜5 級開局小提示 +1",
@@ -772,14 +774,28 @@ const MINI_PETS = [
     desc: "薄荷小倉鼠最溫柔的粉紅姐姐！頭上別著冬青漿果小飾品、雙手捧著暖暖紅愛心，等級會與妹妹同心同步成長喔！",
     quote: "吱吱～妹妹在這裡過得這麼開心，姐姐也一起來陪你們加油喔！",
     maxQuote: "👑 💗 滿等姊妹同心覺醒！把滿滿的愛心能量與提示靈感送給主人！"
+  },
+  {
+    id: "pet_lucky_pony", icon: "🪙", emblemImg: "./assets/images/icons/icon_emblem_pony.webp", name: "奶油元寶小馬", rarity: "SSR", special: true,
+    img: ASSETS.pet_lucky_pony,
+    portraitImg: ASSETS.pet_lucky_pony_portrait,
+    skillDesc: "戰鬥星星 +1%／級＋散步叼寶 +6%／級｜3 級元寶閃閃蹄｜5 級叼寶 +25⭐・友誼 +1",
+    lv1Skill: "戰鬥星星 +1%／級（5 級達 +5%）＋ 小屋散步叼寶星星 +6%／級（5 級達 +30%）",
+    lv3Skill: "戰鬥 3 連對發動「元寶閃閃蹄」助陣，額外撒出 +3 ⭐",
+    lv5Skill: "👑 滿等覺醒：小屋散步叼寶額外 +25 ⭐ ＋ 每場通關星光友誼 +1",
+    synergyHint: "三寵百搭：搭配任意兩隻可觸發雙寵連攜的小夥伴，保留原連攜再額外疊加招財加成（散步收禮 +15⭐・戰鬥星星 +3%）；雙寵專屬：與星夜魔導小獨角獸湊【雙馬星光金庫】（戰鬥星星 +5%＋散步收禮 +20⭐）！",
+    desc: "背著閃亮金元寶與古銅錢馬鞍的燕麥奶油小馬！循著主人努力累積的星光香氣噠噠噠跑來作客，每累積 10,000 ⭐ 就會自動長大一級喔！",
+    quote: "噠噠噠～背著金元寶來幫你招財囉，一起把星星存得滿滿的！",
+    maxQuote: "👑 噠噠噠！滿等金元寶發光啦，祝福主人星光滿袋、天天大豐收！"
   }
 ];
 
 // --- SPECIAL_PET_WALL_ARTS (免費解鎖的小屋萌寵紀念掛畫) ---
 const SPECIAL_PET_WALL_ARTS = [
-  { id: "wall_pet_dog", petId: "pet_hood_dog", title: "🐾 大不點的幸運時光", rarity: "紀念", img: ASSETS.pet_dog_portrait, story: "戴著毛絨大狗帽的小汪，坐在幸運四葉草與小肉球光點中，隨時準備陪你一起出發冒險！" },
-  { id: "wall_pet_mint", petId: "pet_mint_hamster", title: "🌟 倉倉妹的星光小確幸", rarity: "紀念", img: ASSETS.pet_hamster_mint_portrait, story: "雙手緊緊捧著發光小星星的薄荷緞帶小倉鼠，臉頰紅通通的模樣最療癒了！" },
-  { id: "wall_pet_pink", petId: "pet_pink_hamster", title: "💗 粉紅愛心小倉鼠的祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的粉紅愛心小倉鼠，循著妹妹的星星香氣來到小屋作客囉！" }
+  { id: "wall_pet_dog", petId: "pet_hood_dog", emblemImg: "./assets/images/icons/icon_emblem_dog.webp", title: "大不點的幸運時光", rarity: "紀念", img: ASSETS.pet_dog_portrait, story: "戴著毛絨大狗帽的小汪，坐在幸運四葉草與小肉球光點中，隨時準備陪你一起出發冒險！" },
+  { id: "wall_pet_mint", petId: "pet_mint_hamster", emblemImg: "./assets/images/icons/icon_emblem_mint_hamster.webp", title: "倉倉妹的星光小確幸", rarity: "紀念", img: ASSETS.pet_hamster_mint_portrait, story: "雙手緊緊捧著發光小星星的薄荷緞帶小倉鼠，臉頰紅通通的模樣最療癒了！" },
+  { id: "wall_pet_pink", petId: "pet_pink_hamster", emblemImg: "./assets/images/icons/icon_emblem_pink_hamster.webp", title: "粉紅愛心小倉鼠的祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的粉紅愛心小倉鼠，循著妹妹的星星香氣來到小屋作客囉！" },
+  { id: "wall_pet_pony", petId: "pet_lucky_pony", emblemImg: "./assets/images/icons/icon_emblem_pony.webp", title: "奶油元寶小馬的福氣時光", rarity: "紀念", img: ASSETS.pet_lucky_pony_portrait, story: "背著閃亮金元寶與古銅錢馬鞍的奶油元寶小馬，伴隨點點星光來到小屋守護你的每一份努力！" }
 ];
 
 // --- PET_EGG_TYPES ---
@@ -799,7 +815,7 @@ const COTTAGE_ROOM_DEFS = [
 const COTTAGE_WEATHERS = [
   { id: "none",    icon: "☀️", img: "./assets/images/icons/icon_cot_sun.webp", name: "晴朗微風", price: 0,    particles: [] },
   { id: "sakura",  icon: "🌸", img: "./assets/images/icons/icon_subj_chinese.webp", name: "櫻花飄落", price: 1200, particles: ["🌸", "✿", "🌸", "💮", "🌸", "✿"] },
-  { id: "firefly", icon: "✨", img: "./assets/images/icons/icon_mono_sparkle.webp", name: "星空微光", price: 1500, particles: ["✨", "⭐", "✦", "✨", "⭐", "✧"] },
+  { id: "firefly", icon: "✨", img: "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0", name: "星空微光", price: 1500, particles: ["✨", "⭐", "✦", "✨", "⭐", "✧"] },
   { id: "snow",    icon: "❄️", img: "./assets/images/icons/icon_cot_snow.webp", name: "柔光飄雪", price: 1800, particles: ["❄️", "❅", "✨", "❄️", "❅", "❄️"] },
   { id: "bubble",  icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", name: "彩虹泡泡", price: 2200, particles: ["🫧", "🌈", "🫧", "✨", "🫧", "⭐"] }
 ];

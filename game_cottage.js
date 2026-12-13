@@ -1352,9 +1352,9 @@ function openStarHubModal() {
             <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${a.img}" alt="${a.title}" class="w-full h-full object-cover" />
             <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-black ${aRar.badgeCls}">${aRar.label}</span>
           </div>
-          <div class="text-xs font-black text-stone-800 truncate">${a.title}</div>
+          <div class="text-xs font-black text-stone-800 truncate">${typeof renderWallArtTitleHtml === "function" ? renderWallArtTitleHtml(a) : a.title}</div>
           <div class="flex gap-1">
-            <button data-art-id="${a.id}" class="art-zoom-btn sanrio-btn flex-1 py-1 rounded-lg bg-[#E8F4FA] hover:bg-[#D5EAF5] border border-[#B5D6E8] text-[#1A5276] text-[11px] font-black">🔍 欣賞</button>
+            <button data-art-id="${a.id}" class="art-zoom-btn sanrio-btn flex-1 py-1 rounded-lg bg-[#E8F4FA] hover:bg-[#D5EAF5] border border-[#B5D6E8] text-[#1A5276] text-[11px] font-black inline-flex items-center justify-center gap-1"><img src="./assets/images/icons/icon_ui_search.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>欣賞</span></button>
             <button data-wall-art="${a.id}" class="art-wall-btn sanrio-btn flex-1 py-1 rounded-lg text-[11px] font-black inline-flex items-center justify-center gap-1 ${isWall ? "bg-[#FCE1EC] border border-[#E39BB8] text-[#7D2B4C]" : "bg-[#FFF4D6] hover:bg-[#FDE8B4] border border-[#E3C17A] text-[#6E3B09]"}"><img src="./assets/images/icons/icon_park_art.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>${isWall ? "展示中" : "掛小屋"}</span></button>
           </div>
         </div>
@@ -1381,14 +1381,14 @@ function openStarHubModal() {
     const specialCardsHtml = specialOwnedArts.length > 0 ? `
       <div class="pt-1 space-y-2">
         <div class="flex items-center justify-between px-1">
-          <div class="text-xs font-black text-amber-900">👑 榮譽＆紀念珍藏（${specialOwnedArts.length} 張）</div>
+          <div class="text-xs font-black text-amber-900 inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_mono_crown.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none select-none" /><span>榮譽＆紀念珍藏（${specialOwnedArts.length} 張）</span></div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">${specialOwnedArts.map(renderOwnedArtCard).join("")}</div>
       </div>
     ` : "";
     const allArtMsClaimed = [4, 8].every(n => (state.artMilestonesClaimed || []).includes(n));
     const milestoneHtml = allArtMsClaimed
-      ? `<div class="px-3 py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-[11px] font-black text-emerald-800 text-center">✅ 相簿里程碑大獎已全領（4張 +500⭐・8張 +1,500⭐）</div>`
+      ? `<div class="px-3 py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-[11px] font-black text-emerald-800 flex items-center justify-center gap-1.5"><img src="./assets/images/icons/icon_ui_check.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>相簿里程碑大獎已全領（4張 +500⭐・8張 +1,500⭐）</span></div>`
       : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${[
             { n: 4, reward: 500, icon: "🎁", title: "收集 4 張插畫大獎" },
@@ -1416,8 +1416,8 @@ function openStarHubModal() {
             <span>三麗鷗夢幻畫廊（共 ${allOwnedWallArts.length} 張珍藏）</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="btn-art-slideshow" class="sanrio-btn p-2 rounded-2xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border-2 border-[#CBA0DE] text-[#5B2D7A] font-black text-xs shadow-2xs">🎬 幻燈片聽故事</button>
-            <button id="btn-art-random-hang" class="sanrio-btn p-2 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs">🎲 隨機換小屋掛畫</button>
+            <button id="btn-art-slideshow" class="sanrio-btn p-2 rounded-2xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border-2 border-[#CBA0DE] text-[#5B2D7A] font-black text-xs shadow-2xs inline-flex items-center justify-center gap-1.5"><img src="./assets/images/icons/icon_ui_stage.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none select-none" /><span>幻燈片聽故事</span></button>
+            <button id="btn-art-random-hang" class="sanrio-btn p-2 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#734A0E] font-black text-xs shadow-2xs inline-flex items-center justify-center gap-1.5"><img src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none select-none" /><span>隨機換小屋掛畫</span></button>
           </div>
         </div>` : `
         <div class="p-4 rounded-2xl bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 border-2 border-pink-200 text-center space-y-2.5">
@@ -1431,14 +1431,14 @@ function openStarHubModal() {
           </div>
           ${allOwnedWallArts.length >= 2 ? `
           <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <button id="btn-art-slideshow" class="sanrio-btn py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border border-[#CBA0DE] text-[#5B2D7A] font-black text-[11px]">🎬 幻燈片聽故事</button>
-            <button id="btn-art-random-hang" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E3BE74] text-[#734A0E] font-black text-[11px]">🎲 隨機換小屋掛畫</button>
+            <button id="btn-art-slideshow" class="sanrio-btn py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FBE0EC] to-[#E9DCFA] hover:from-[#F7CFE1] hover:to-[#DFCCF7] border border-[#CBA0DE] text-[#5B2D7A] font-black text-[11px] inline-flex items-center justify-center gap-1"><img src="./assets/images/icons/icon_ui_stage.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>幻燈片聽故事</span></button>
+            <button id="btn-art-random-hang" class="sanrio-btn py-1.5 px-2 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E3BE74] text-[#734A0E] font-black text-[11px] inline-flex items-center justify-center gap-1"><img src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>隨機換小屋掛畫</span></button>
           </div>` : ""}
         </div>` }
         ${milestoneHtml}
         <div class="space-y-2">
           <div class="flex items-center justify-between px-1">
-            <div class="text-xs font-black text-pink-900">📚 繪本扭蛋收藏（${ownedArts.length} / ${ART_CARDS.length}）</div>
+            <div class="text-xs font-black text-pink-900 inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_mode_book.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none select-none" /><span>繪本扭蛋收藏（${ownedArts.length} / ${ART_CARDS.length}）</span></div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">${albumCards}</div>
         </div>
@@ -3610,6 +3610,11 @@ function getPetDynamicLine(pet) {
       `✨ 今天的幸運點心是「${fw.zh}」喔！`,
       `星光占卜說：你下一關一定會閃亮過關！`,
       `夜空星星正在閃爍，夢想一定會實現～`
+    ],
+    pet_lucky_pony: [
+      `噠噠噠！背上的金元寶亮晶晶，今天一定大豐收！`,
+      `努力存星星的小主人最棒了，我會把滿滿福氣搬回小屋喔！`,
+      `哼哼～小銅錢叮噹響，等等去散步一定能叼回閃亮寶物！`
     ]
   };
   if (pools[pet.id]) {
@@ -5022,6 +5027,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
 function openShopAndCottageModal() {
   stopCottageWalk();
   if (typeof syncPinkHamsterSister === "function" && syncPinkHamsterSister(true)) return;
+  if (typeof syncLuckyPonyVisitor === "function" && syncLuckyPonyVisitor(true)) return;
   if (typeof ensureCottageRooms === "function") ensureCottageRooms();
   if (typeof loadActiveRoomIntoLegacyState === "function") loadActiveRoomIntoLegacyState();
   const previewItem = previewItemId ? SHOP_ITEMS.find(x => x.id === previewItemId) : null;
