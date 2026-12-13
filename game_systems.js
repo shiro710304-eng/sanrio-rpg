@@ -839,7 +839,7 @@ function openHonorPassModal() {
       ${wardrobeHtml}
       <div class="space-y-1.5">${roadmapHtml}</div>
     </div>
-  `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : {});
+  `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", hideFontBtn: true, onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { hideFontBtn: true });
 
   document.querySelectorAll(".honor-prev-btn").forEach(btn => {
     btn.addEventListener("click", () => { SFX.click(); openHonorPreview(btn.dataset.prevHonor); });
@@ -1441,7 +1441,7 @@ function openParentPinPrompt(onSuccess, mode = "unlock", onCancel = null) {
         <button id="btn-ppin-cancel" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-100 text-stone-700 font-black text-sm">取消</button>
       </div>
     </div>
-  `);
+  `, false, { hideFontBtn: true });
   document.getElementById("btn-ppin-cancel").addEventListener("click", () => {
     SFX.click();
     if (typeof onCancel === "function") onCancel();
@@ -2202,7 +2202,7 @@ function openVocabToolsSheet() {
         </div>
       </div>
     </div>
-  `, false, { backTo: "vocab" });
+  `, false, { backTo: "vocab", hideFontBtn: true });
 
   document.getElementById("vts-new").addEventListener("click", () => { SFX.click(); openVocabCreatorModal(""); });
   document.getElementById("vts-import").addEventListener("click", () => { SFX.click(); openVocabCreatorModal("", "import"); });
@@ -4285,7 +4285,7 @@ function openPetEggModal() {
         <div class="space-y-2">${dexHtml}</div>
       </div>
     </div>
-  `), false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { closeLabel: "🗺️ 返回地圖" });
+  `), false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); hideFontBtn: true } } : { closeLabel: "🗺️ 返回地圖", hideFontBtn: true });
 
   const eggBackEl = document.getElementById("btn-egg-back-cottage"); if (eggBackEl) eggBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
@@ -4366,7 +4366,7 @@ function openPetEggModal() {
             <button id="hatch-go-egg" class="sanrio-btn py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-950 font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🐾", "w-4 h-4 inline-block object-contain")}回寵物屋</button>
           </div>
         </div>
-      `);
+      `, false, { hideFontBtn: true });
       const rnNow = document.getElementById("hatch-rename-now");
       if (rnNow) rnNow.addEventListener("click", () => { SFX.click(); openRenameMiniPetModal(pet.id, "cottage"); });
       document.getElementById("hatch-go-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
@@ -4746,7 +4746,7 @@ function openRandomWallArtModal() {
       </div>
     </div>
   `, false, {
-    closeLabel: "🎨 回畫廊",
+    hideFontBtn: true, closeLabel: "🎨 回畫廊",
     onClose: () => {
       if (typeof starHubTab !== "undefined") starHubTab = "art";
       openStarHubModal();
@@ -5091,7 +5091,7 @@ function buildCottageRoomTabsHtml() {
         const disp = getRoomTabDisplay(rm.id);
         const shownName = unlocked ? String(disp.name || "") : String(shortNames[rm.id] || rm.name || "");
         const adaptCls = (typeof getAdaptiveFontClass === "function") ? getAdaptiveFontClass(shownName, "roomTab") : "text-[11px] sm:text-xs";
-        const iconHtml = unlocked ? renderStickerIconHtml(disp.icon, "w-3.5 h-3.5 sm:w-4 sm:h-4 inline-block object-contain shrink-0") : `<span class="text-[11px] shrink-0">🔒</span>`;
+        const iconHtml = unlocked ? renderStickerIconHtml(disp.icon, "w-3.5 h-3.5 sm:w-4 sm:h-4 inline-block object-contain shrink-0") : renderStickerIconHtml("🔒", "w-3.5 h-3.5 sm:w-4 sm:h-4 inline-block object-contain shrink-0");
         return `
           <button data-pick-room="${rm.id}" class="pick-room-btn flex-1 min-w-0 border-2 border-b-0 rounded-t-xl px-1 text-center whitespace-nowrap font-black inline-flex items-center justify-center gap-0.5 transition-all ${adaptCls} ${active ? "bg-[#FCEBF2] text-[#7D2B4C] border-[#E5A7BE] border-t-[3px] border-t-[#DF87A8] py-2 -mt-1 shadow-xs" : (unlocked ? "bg-[#FFFDF9] text-[#8A5A6C] border-[#F0D6DF] py-1 opacity-90 hover:opacity-100" : "bg-[#FFFBF0] text-amber-800/90 border-[#EBD8B5] py-1 opacity-85")}">
             ${iconHtml}<span class="truncate">${escapeHtmlSafe(shownName)}</span>
@@ -6213,7 +6213,7 @@ function bindCottageRoomAndExtrasEvents() {
             開心乾杯回小屋
           </button>
         </div>
-      `, false, { closeLabel: "回小屋", onClose: () => openShopAndCottageModal() });
+      `, false, { closeLabel: "回小屋", hideFontBtn: true, onClose: () => openShopAndCottageModal() });
       const teaOk = document.getElementById("tea-ok");
       if (teaOk) teaOk.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
     });
@@ -6396,7 +6396,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.41.0";
+const APP_VERSION = "v6.42.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

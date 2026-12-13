@@ -1619,7 +1619,7 @@ function openStarHubModal() {
       </div>
       ${(typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(contentHtml) : contentHtml}
     </div>
-  `, true, { closeLabel: "🗺️ 返回地圖" });
+  `, true, { closeLabel: "🗺️ 返回地圖", hideFontBtn: true });
 
   bindHomeHubBar();
   document.querySelectorAll(".hub-tab-btn").forEach(btn => {
@@ -1875,7 +1875,7 @@ function openStarHubModal() {
           <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900 text-left">${tipLine}</div>
           <button id="btn-gacha-ok" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] font-black text-sm">✨ 收下並回到扭蛋機</button>
         </div>
-      `);
+      `, false, { hideFontBtn: true });
       const okB = document.getElementById("btn-gacha-ok");
       if (okB) okB.addEventListener("click", () => { SFX.click(); openStarHubModal(); });
     };
@@ -1885,7 +1885,7 @@ function openStarHubModal() {
         <div class="text-sm font-black text-purple-800">✨ 咕嚕咕嚕～彩色膠囊掉出來囉！</div>
         <button id="btn-gacha-skip" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-stone-100 border border-stone-300 text-stone-700 text-xs font-black">⚡ 立刻開球</button>
       </div>
-    `, false, { lockClose: true });
+    `, false, { lockClose: true, hideFontBtn: true });
     const sk = document.getElementById("btn-gacha-skip");
     if (sk) sk.addEventListener("click", doReveal);
     setTimeout(doReveal, 950);
@@ -4953,7 +4953,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
 
           <div class="p-3 rounded-2xl bg-white border-2 border-emerald-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="text-sm font-black text-emerald-900 inline-flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🥚", "w-5 h-5 inline-block object-contain") : "🥚"}孵蛋進度 +1</div>
+              <div class="text-sm font-black text-emerald-900 inline-flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🥚", "w-5 h-5 inline-block object-contain") : "🥚"}孵蛋進度 +5</div>
               <div class="text-xs font-bold text-stone-500">今日剩 ${sinkEggLeft}/2 次</div>
             </div>
             <button id="btn-sink-egg" type="button" ${sinkEggLeft <= 0 || (state.stars || 0) < 150 ? "disabled" : ""} class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-black border inline-flex items-center gap-1 ${sinkEggLeft > 0 && (state.stars || 0) >= 150 ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed"}">
@@ -5005,6 +5005,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
 
   showModal("特別下午茶館", modalBodyHtml, false, {
     titleIconImg: "./assets/images/icon_cot_tea.webp",
+    hideFontBtn: !storyId,
     closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
@@ -5068,7 +5069,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
       SFX.win();
       state.stars -= 150;
       state.starSinkDaily.eggCount = (state.starSinkDaily.eggCount || 0) + 1;
-      if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+      if (typeof addPetEggProgress === "function") addPetEggProgress(5);
       saveState();
       renderHUD();
       openAfternoonTeaModal(fromCottage, "", "sink");
@@ -5665,39 +5666,39 @@ function openShopAndCottageModal() {
             return `
               <div class="p-2 rounded-xl bg-white/80 border border-pink-200/80 space-y-1">
                 <div class="flex items-center justify-between gap-2 text-[11px]">
-                  <span class="font-black text-pink-700">${bInfoNow.title}（${bInfoNow.lv} 級）</span>
+                  <span class="font-black text-pink-700">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`${bInfoNow.title}（${bInfoNow.lv} 級）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]") : `${bInfoNow.title}（${bInfoNow.lv} 級）`}</span>
                   <span class="font-bold text-stone-500">${progLabel}</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-pink-100 overflow-hidden">
                   <div class="h-full rounded-full bg-gradient-to-r from-pink-400 to-amber-400" style="width:${pctB}%"></div>
                 </div>
-                <div class="text-[10px] font-bold text-pink-800">✨ 友誼祝福：大招 +${bInfoNow.ultBonus} 傷・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}</div>
+                <div class="text-[10px] font-bold text-pink-800">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`✨ 友誼祝福：大招 +${bInfoNow.ultBonus}・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]") : `✨ 友誼祝福：大招 +${bInfoNow.ultBonus}・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}`}</div>
               </div>`;
           })()}
           <div class="flex flex-wrap gap-1.5 text-[10px] font-black text-amber-900">
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">⚔️ 攻+${cbShop.atkBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">🌟 大招+${cbShop.ultBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">🛡️ 護盾+${cbShop.startShieldBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">💡 提示+${cbShop.hintBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">⭐ 星+${cbShop.starPct}%</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200">🏡 經驗+${cbShop.expPct}%</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("⚔️", "w-3.5 h-3.5 object-contain")}攻+${cbShop.atkBonus}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("🌟", "w-3.5 h-3.5 object-contain")}大招+${cbShop.ultBonus}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("🛡️", "w-3.5 h-3.5 object-contain")}護盾+${cbShop.startShieldBonus}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("💡", "w-3.5 h-3.5 object-contain")}提示+${cbShop.hintBonus}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 object-contain")}星+${cbShop.starPct}%</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("🏡", "w-3.5 h-3.5 object-contain")}經驗+${cbShop.expPct}%</span>
             ${cbShop.cottageTouchStars ? (() => {
               const td = getTodayStr();
               const usedT = (state.petTouch && state.petTouch.date === td) ? (state.petTouch.count || 0) : 0;
               const clrT = !!(state.daily && state.daily.date === td && (state.daily.clearCnt || 0) >= 1);
-              return `<span id="cottage-touch-pill" class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black">💕 今日互動 ${usedT}/3（+${clrT ? 5 : 3}⭐/次）</span>`;
+              return `<span id="cottage-touch-pill" class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black inline-flex items-center gap-0.5">${renderStickerIconHtml("💕", "w-3.5 h-3.5 object-contain")}今日互動 ${usedT}/3（+${clrT ? 5 : 3}⭐/次）</span>`;
             })() : ""}
-            ${cbShop.wandSet ? `<span class="text-pink-600 font-black">👑 3杖套裝</span>` : ""}
-            ${cbShop.shieldSet ? `<span class="text-sky-600 font-black">🛡️ 3盾套裝</span>` : ""}
+            ${cbShop.wandSet ? `<span class="text-pink-600 font-black inline-flex items-center gap-0.5">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain")}3杖套裝</span>` : ""}
+            ${cbShop.shieldSet ? `<span class="text-sky-600 font-black inline-flex items-center gap-0.5">${renderStickerIconHtml("🛡️", "w-3.5 h-3.5 object-contain")}3盾套裝</span>` : ""}
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-pink-100 text-[10.5px] sm:text-[11px] font-black">
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.purinAccSet ? "bg-[#FDE9B8] text-[#6E450A] border border-[#E3B86A]" : "bg-amber-50 text-amber-800 border border-amber-200"}">${renderStickerIconHtml("🍮", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">布丁 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓" : ""}</span></span>
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.pochaccoAccSet ? "bg-[#DCF0FC] text-[#1A5276] border border-[#96CBEB]" : "bg-sky-50 text-sky-800 border border-sky-200"}">${renderStickerIconHtml("🐾", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">帕恰 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓" : ""}</span></span>
-            ${hasCinnShop ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.cinnamonAccSet ? "bg-[#D8F3F8] text-[#145B6E] border border-[#8FD4E3]" : "bg-cyan-50 text-cyan-800 border border-cyan-200"}"><span class="truncate">☁️ 大耳狗 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓" : ""}</span></span>` : ""}
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.purinAccSet ? "bg-[#FDE9B8] text-[#6E450A] border border-[#E3B86A]" : "bg-amber-50 text-amber-800 border border-amber-200"}">${renderStickerIconHtml("🍮", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">布丁狗 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓" : ""}</span></span>
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.pochaccoAccSet ? "bg-[#DCF0FC] text-[#1A5276] border border-[#96CBEB]" : "bg-sky-50 text-sky-800 border border-sky-200"}"><img src="./assets/images/icons/icon_emblem_pochacco.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span class="truncate">帕恰狗 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓" : ""}</span></span>
+            ${hasCinnShop ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.cinnamonAccSet ? "bg-[#D8F3F8] text-[#145B6E] border border-[#8FD4E3]" : "bg-cyan-50 text-cyan-800 border border-cyan-200"}"><img src="./assets/images/icons/icon_emblem_cinnamon.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span class="truncate">大耳狗 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓" : ""}</span></span>` : ""}
             ${hasCinnShop && cbShop.cinnamonSwordSet ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 bg-[#E4E7FA] text-[#353C80] border border-[#B2B9EB]">${renderStickerIconHtml("⚔️", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">3劍套裝 ✓</span></span>` : ""}
             <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.sharedHatSet ? "bg-[#FCE2EE] text-[#8F2652] border border-[#E69EBD]" : "bg-pink-50 text-pink-800 border border-pink-200"}">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓+10⭐" : ""}</span></span>
             <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.furnSet6 ? "bg-[#DDF5E8] text-[#1D5E3F] border border-[#92D6B4]" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">${renderStickerIconHtml("🛋️", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓特價" : (cbShop.furnSet3 ? " ✓+3%" : "")}</span></span>
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.honorSkinSet4 ? "bg-[#EFE3FA] text-[#5B2C82] border border-[#C9A8E6]" : "bg-purple-50 text-purple-800 border border-purple-200"}"><span class="truncate">👗 訂製 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓" : ""}</span></span>
+            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.honorSkinSet4 ? "bg-[#EFE3FA] text-[#5B2C82] border border-[#C9A8E6]" : "bg-purple-50 text-purple-800 border border-purple-200"}">${renderStickerIconHtml("👗", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">訂製 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓" : ""}</span></span>
           </div>
         </div>
       </div>
@@ -6451,7 +6452,7 @@ function openShopAndCottageModal() {
             <div id="showcase-save-fb" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1.5"></div>
             <div class="text-[11px] font-bold text-stone-500">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("💡", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : "💡 "}iPhone 也可以直接「長按上方照片」存到相簿喔！</div>
           </div>
-        `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
+        `, false, { closeLabel: "🏠 回小屋", hideFontBtn: true, onClose: () => openShopAndCottageModal() });
 
         const saveScBtn = document.getElementById("btn-save-showcase-photo");
         const saveScFb = document.getElementById("showcase-save-fb");
@@ -8759,72 +8760,77 @@ async function startTowerMode() {
     </div>
   `;
 
-  showModal("星光無限塔｜挑戰入口", `
+  const _msClaimedCnt = TOWER_MILESTONES.filter(m => (state.towerMilestonesClaimed || []).includes(m.floors)).length;
+  showModal("星光無限塔｜挑戰入口", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-2.5">
+      <!-- Tier 1: Compact Top Banner -->
       <div class="relative rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs" style="background-image:url('./assets/images/starlight_tower_bg.webp'); background-size:cover; background-position:center;">
-        <div class="p-3 space-y-2 text-center" style="background:rgba(255,253,249,0.72);">
-          <div class="flex justify-center items-center gap-3">
-            <img src="./assets/tower_guard.webp" class="w-14 h-14 object-contain sprite-cutout drop-shadow-sm" alt="星塵守衛" />
-            <img src="./assets/tower_phoenix.webp" class="w-16 h-16 object-contain sprite-cutout drop-shadow-sm" alt="星穹小鳳凰王" />
+        <div class="p-2.5 space-y-1.5" style="background:rgba(255,253,249,0.78);">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="./assets/tower_phoenix.webp" class="w-11 h-11 object-contain sprite-cutout drop-shadow-xs shrink-0" alt="星穹小鳳凰王" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-black text-[#452B7A]">
+                    ${bf > TOWER_MAX_FLOOR ? `👑 最高第 ${TOWER_MAX_FLOOR} 層` : `👑 最高第 ${bf} / ${TOWER_MAX_FLOOR} 層`}
+                  </span>
+                  ${bf > TOWER_MAX_FLOOR ? `<span class="px-1.5 py-0.5 rounded-full bg-[#F5EEFD] border border-[#D4BEEF] text-[#5B3B8C] text-[10px] font-black">傳奇 ${bf} 層</span>` : ""}
+                </div>
+                <div class="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-black ${leftTickets > 0 ? "bg-[#FFF8E6] text-[#7A4B0E] border border-[#E8CC8C]" : "bg-stone-100/90 text-stone-600 border border-stone-200"}">
+                    ${leftTickets > 0 ? `🎫 本週門票 ${leftTickets}/${TOWER_WEEKLY_TICKETS}` : "🎫 門票已用完（純練功）"}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <details class="shrink-0">
+              <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-white/90 hover:bg-purple-50 border border-[#DDD2F5] text-[11px] font-black text-[#553B82] select-none">規則 ▾</summary>
+              <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-sm max-w-[180px]">
+                <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星</div>
+                <div>⏸️ 隨時暫存・0 層不扣票</div>
+                <div>🎫 週一刷新・未用寄信箱</div>
+              </div>
+            </details>
           </div>
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <span class="text-sm sm:text-[15px] font-black text-[#452B7A]">
-              ${bf > TOWER_MAX_FLOOR ? `👑 最高紀錄：第 ${TOWER_MAX_FLOOR} 層` : `👑 最高紀錄：第 ${bf} / ${TOWER_MAX_FLOOR} 層${bf >= TOWER_MAX_FLOOR ? "（已登頂）" : ""}`}
-            </span>
-            ${bf > TOWER_MAX_FLOOR ? `<span class="px-2 py-0.5 rounded-full bg-[#F5EEFD] border border-[#D4BEEF] text-[#5B3B8C] text-[10.5px] font-black">歷史傳奇 ${bf} 層</span>` : ""}
-          </div>
-          <div class="flex flex-col items-center gap-1">
-            <span class="inline-block px-3 py-1 rounded-full text-xs font-black ${leftTickets > 0 ? "bg-[#FFF8E6] text-[#7A4B0E] border border-[#E8CC8C]" : "bg-stone-100/90 text-stone-600 border border-stone-200"}">
-              ${leftTickets > 0 ? `🎫 本週門票：${leftTickets} / ${TOWER_WEEKLY_TICKETS} 張` : "🎫 本週門票已用完（純練功破紀錄）"}
-            </span>
-            ${leftTickets > 0 ? `<span class="text-[11px] font-bold text-stone-600">週一刷新・未用自動寄進小信箱</span>` : ""}
-          </div>
-          ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="text-xs font-black text-[#7A4B0E]">🍱 布丁狗應援便當：本週首場免費送 +1 🛡️ 護盾</div>` : ""}
-          <div class="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
-            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#E6D9F5] text-[11px] font-black text-[#553B82]">⭐ 單場上限 ${TOWER_STAR_CAP}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#E6D9F5] text-[11px] font-black text-[#553B82]">⏸️ 隨時暫存</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#E6D9F5] text-[11px] font-black text-[#553B82]">🎫 0 層不扣票</span>
-          </div>
+          ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="px-2.5 py-1 rounded-xl bg-[#FFF8E6]/90 border border-[#ECD39B] text-[11.5px] font-black text-[#7A4B0E] text-center">🍱 布丁狗應援便當：本週首場免費送 +1 🛡️ 護盾</div>` : ""}
         </div>
       </div>
+
       ${savedBannerHtml}
-      ${wkBarHtml}
-      ${allMsClaimed ? `
-        <details class="rounded-2xl bg-[#FFFDF9] border border-[#BFE0CE] px-3 py-2">
-          <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-black text-[#266047]">
-            <span>🎁 首次登層大寶箱（${TOWER_MILESTONES.length}/${TOWER_MILESTONES.length} 已全領）</span>
-            <span class="text-[11px] text-[#3B7D60]">展開 ▾</span>
-          </summary>
-          <div class="grid grid-cols-5 gap-1 pt-2">${msHtml}</div>
-        </details>
-      ` : `
-        <div class="space-y-1.5">
-          <div class="text-xs font-black text-amber-900">🎁 首次登層大寶箱（限領一次）</div>
-          <div class="grid grid-cols-5 gap-1">${msHtml}</div>
-        </div>
-      `}
-      <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#DCD5F2] space-y-2 shadow-2xs">
+
+      <!-- Tier 2: Hero Launch Zone (Elevator + Main CTA + 5 Subjects) -->
+      <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#DCD5F2] space-y-2.5 shadow-2xs">
         <div class="flex items-center justify-between text-xs font-black text-[#452B7A]">
           <span>🛗 星光免費電梯（依最高紀錄解鎖）</span>
           <span class="text-[11px] font-bold text-[#6F58A8]">五科綜合專屬</span>
         </div>
         <div class="grid grid-cols-5 gap-1">${elevPillsHtml}</div>
-        <div id="tower-elev-hint" class="text-xs font-bold text-[#5A4492]">${getElevHint(_selectedElevatorFloor)}</div>
+        <div id="tower-elev-hint" class="text-[11.5px] font-bold text-[#5A4492]">${getElevHint(_selectedElevatorFloor)}</div>
         <button id="btn-launch-tower-all" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E8DCF9] via-[#F2DDF3] to-[#FCE0EC] hover:from-[#DFCEF7] hover:to-[#FAD1E3] border-2 border-[#C7A4E0] text-[#4E2A70] font-black text-sm shadow-xs">
           🌈 從第 <span id="tower-launch-floor-num">${_selectedElevatorFloor}</span> 層開始「五科綜合無限塔」
         </button>
-      </div>
-      <div class="space-y-1.5">
-        <div class="text-xs font-black text-stone-700">🎯 單科衝刺塔（自由練習該科題庫）：</div>
-        <div class="grid grid-cols-5 gap-1.5">
-          ${["國語","數學","自然","社會","英文"].map(s => {
-            const sb = (state.bestTowerBySubj && state.bestTowerBySubj[s]) ? state.bestTowerBySubj[s] : 0;
-            return `<button data-tower-subj="${s}" class="btn-launch-tower-subj sanrio-btn py-1.5 px-1 rounded-xl bg-[#FFFDF9] hover:bg-pink-50/70 border-2 border-[#EED3DC] text-center"><div class="text-xs font-black text-[#7D2B4C]">${s}</div><div class="text-[10.5px] font-bold text-stone-500">最佳 ${sb}層</div></button>`;
-          }).join("")}
+        <div class="pt-1.5 border-t border-[#EEE7FA] space-y-1.5">
+          <div class="text-[11.5px] font-black text-stone-600">🎯 單科衝刺塔（自由練習該科題庫）</div>
+          <div class="grid grid-cols-5 gap-1.5">
+            ${["國語","數學","自然","社會","英文"].map(s => {
+              const sb = (state.bestTowerBySubj && state.bestTowerBySubj[s]) ? state.bestTowerBySubj[s] : 0;
+              return `<button data-tower-subj="${s}" class="btn-launch-tower-subj sanrio-btn py-1.5 px-1 rounded-xl bg-[#FFFDF9] hover:bg-pink-50/70 border-2 border-[#EED3DC] text-center"><div class="text-xs font-black text-[#7D2B4C]">${s}</div><div class="text-[10.5px] font-bold ${sb > 0 ? "text-amber-700" : "text-stone-400"}">${sb > 0 ? `最佳 ${sb}層` : "-"}</div></button>`;
+            }).join("")}
+          </div>
         </div>
       </div>
+
+      <!-- Tier 3: Weekly Progress & Collapsible First-Clear Chests -->
+      ${wkBarHtml}
+      <details class="rounded-2xl bg-[#FFFDF9] border ${allMsClaimed ? "border-[#BFE0CE]" : "border-[#ECD5B4]"} px-3 py-2">
+        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-black ${allMsClaimed ? "text-[#266047]" : "text-amber-900"}">
+          <span>🎁 首次登層大寶箱（${_msClaimedCnt}/${TOWER_MILESTONES.length}${allMsClaimed ? " 已全領" : " 已領"}）</span>
+          <span class="text-[11px] ${allMsClaimed ? "text-[#3B7D60]" : "text-amber-700"}">查看 ▾</span>
+        </summary>
+        <div class="grid grid-cols-5 gap-1 pt-2">${msHtml}</div>
+      </details>
     </div>
-  `, false, { titleIconImg: "./assets/images/icons/icon_mode_tower.webp", backToSpecial: true });
+  `), false, { titleIconImg: "./assets/images/icons/icon_mode_tower.webp", backToSpecial: true, hideFontBtn: true });
 
   document.querySelectorAll(".btn-tower-elev").forEach(btn => {
     btn.addEventListener("click", () => {

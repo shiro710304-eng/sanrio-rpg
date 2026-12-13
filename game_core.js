@@ -633,6 +633,15 @@ const WATERCOLOR_ICON_MAP = {
   "💧": "./assets/images/icons/icon_droplet.webp",
   "🏷️": "./assets/images/icons/icon_tag.webp",
   "🏷": "./assets/images/icons/icon_tag.webp",
+
+  // v6.42.0: 4 new Sanrio watercolor icons + heart/shield aliases
+  "👗": "./assets/images/icons/icon_dress.webp",
+  "📌": "./assets/images/icons/icon_pushpin.webp",
+  "🍱": "./assets/images/icons/icon_bento.webp",
+  "🛗": "./assets/images/icons/icon_elevator.webp",
+  "❤️": "./assets/images/icons/icon_ui_heart.webp",
+  "❤": "./assets/images/icons/icon_ui_heart.webp",
+  "🛡": "./assets/images/icons/icon_train_shield.webp",
 };
 
 const HERO_EMBLEM_MAP = {
@@ -1989,7 +1998,7 @@ function openCloudModal() {
           <button id="reset-cancel" class="sanrio-btn px-4 py-2 rounded-xl bg-stone-100 font-bold text-sm">取消</button>
           <button id="reset-ok" class="sanrio-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">確定重置</button>
         </div>
-      `);
+      `, false, { hideFontBtn: true });
       document.getElementById("reset-cancel").addEventListener("click", closeModal);
       document.getElementById("reset-ok").addEventListener("click", () => {
         state = cloneDefaultState();
@@ -3388,7 +3397,7 @@ function renderMap() {
           ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔥 2x", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>`
           : (cleared
               ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-black whitespace-nowrap shrink-0">${mastery.stars >= 3 ? renderWatercolorTextHtml("👑 完美", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : "★ 通關"}</span>`
-              : (!unlocked ? `<span class="px-2 py-0.5 rounded-full bg-stone-200 border border-stone-300 text-stone-600 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔒 鎖定", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap shrink-0">可挑戰</span>`));
+              : (!unlocked ? `<span class="px-2 py-0.5 rounded-full bg-stone-200 border border-stone-300 text-stone-600 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔒 鎖定", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap shrink-0">可挑戰</span>`), false, { hideFontBtn: true });
         const card = document.createElement("button");
         card.className = `sanrio-btn p-2.5 sm:p-3 rounded-2xl border-2 text-left flex flex-col justify-between gap-1 shadow-sm ${!unlocked ? "bg-stone-100 border-stone-300 opacity-80" : (isLucky ? "bg-rose-50 border-rose-400 ring-2 ring-rose-200" : stStyle.card)}`;
         const _parts = String(st.name || "").split("・");
@@ -4985,7 +4994,7 @@ function openBattleView() {
   }
 
   const badge = document.getElementById("battle-stage-badge");
-  badge.textContent = battle.mode === "purify" ? "✨ 重溫挑戰" : `${battle.stage.subject}科冒險${battle.stage.isBoss ? "｜BOSS戰" : ""}`;
+  badge.textContent = battle.mode === "purify" ? "✨ 重溫挑戰" : `${battle.stage.subject}冒險${battle.stage.isBoss ? "｜大魔王戰" : ""}`;
   const badgeStyles = {
     "國語": "bg-pink-100 text-pink-700 border-pink-300",
     "數學": "bg-sky-100 text-sky-700 border-sky-300",
@@ -5057,15 +5066,17 @@ function renderConfidentBetUI() {
   }
   btn.disabled = false;
   if (battle.confidentActive) {
-    btn.className = "sanrio-btn w-full py-2 px-3 rounded-xl border-2 border-rose-400 bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-md animate-pulse";
-    btn.innerHTML = isCurrentQuestionLucky()
-      ? "<span>👑 已鎖定黃金大預言！答對加碼領雙獎（再點可取消）</span>"
-      : "<span>🔥 已立下自信宣言！這題必勝！（再點可取消）</span>";
+    btn.className = "sanrio-btn w-full py-2 px-3 rounded-xl border-2 border-[#E398B0] bg-gradient-to-r from-[#FFF0C8] via-[#FCE1EC] to-[#F8D0E0] text-[#6E1F3F] text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm";
+    const prophTxt = isCurrentQuestionLucky()
+      ? "👑 已鎖定黃金大預言！答對加碼領雙獎（再點可取消）"
+      : "🔥 已立下自信宣言！這題必勝！（再點可取消）";
+    btn.innerHTML = `<span>${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(prophTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : prophTxt}</span>`;
   } else {
-    btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-900 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all";
-    btn.innerHTML = isCurrentQuestionLucky()
-      ? "<span>🔥 我超確定！（壓在幸運題觸發「👑 黃金大預言」！）</span>"
-      : "<span>🔥 我超確定！自信宣言（剩 1 次）：答對過關領 +10⭐＆+1星光友誼</span>";
+    btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-[#E8C88A] bg-[#FFF9EB] hover:bg-[#FDF0D5] text-[#6E450A] text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all";
+    const idleTxt = isCurrentQuestionLucky()
+      ? "🔥 我超確定！（壓在幸運題觸發「👑 黃金大預言」！）"
+      : "🔥 我超確定！自信宣言（剩 1 次）：答對過關領 +10⭐＆+1星光友誼";
+    btn.innerHTML = `<span>${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(idleTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : idleTxt}</span>`;
   }
 }
 
@@ -5247,14 +5258,17 @@ function renderBattleStatus() {
   const shTxtEl = document.getElementById("battle-shield-text");
   if (shTxtEl) {
     shTxtEl.innerHTML = vm.shield > 0
-      ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black leading-none">❤️${vm.hp}</span><span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-black leading-none">🛡️${vm.shield}</span>`
-      : `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black leading-none">❤️${vm.hp}/${vm.baseHp}</span>`;
+      ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-black leading-none inline-flex items-center"><img src="./assets/images/icons/icon_ui_heart.webp" alt="" class="w-3 h-3 inline-block object-contain mr-0.5 shrink-0" />${vm.hp}</span><span class="px-1.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-black leading-none inline-flex items-center"><img src="./assets/images/icons/icon_train_shield.webp" alt="" class="w-3 h-3 inline-block object-contain mr-0.5 shrink-0" />${vm.shield}</span>`
+      : `<span class="px-1.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-black leading-none inline-flex items-center"><img src="./assets/images/icons/icon_ui_heart.webp" alt="" class="w-3 h-3 inline-block object-contain mr-0.5 shrink-0" />${vm.hp}/${vm.baseHp}</span>`;
   }
   const shIconsEl = document.getElementById("battle-shields");
   if (shIconsEl) {
-    const heartsStr = "❤️".repeat(vm.hp) + "🤍".repeat(Math.max(0, vm.baseHp - vm.hp));
-    const shieldsStr = vm.shield > 0 ? `<span class="inline-flex items-center tracking-tight">${"🛡️".repeat(vm.shield)}</span>` : "";
-    shIconsEl.innerHTML = `<span class="inline-flex items-center tracking-tight">${heartsStr}</span>${shieldsStr}`;
+    const hFull = `<img src="./assets/images/icons/icon_ui_heart.webp" alt="❤" class="w-4 h-4 sm:w-4.5 sm:h-4.5 inline-block object-contain shrink-0" />`;
+    const hEmpty = `<img src="./assets/images/icons/icon_ui_heart.webp" alt="♡" class="w-4 h-4 sm:w-4.5 sm:h-4.5 inline-block object-contain shrink-0 opacity-25 grayscale" />`;
+    const sFull = `<img src="./assets/images/icons/icon_train_shield.webp" alt="🛡" class="w-4 h-4 sm:w-4.5 sm:h-4.5 inline-block object-contain shrink-0" />`;
+    const heartsStr = hFull.repeat(Math.max(0, vm.hp)) + hEmpty.repeat(Math.max(0, vm.baseHp - vm.hp));
+    const shieldsStr = vm.shield > 0 ? `<span class="inline-flex items-center gap-0.5 ml-0.5">${sFull.repeat(vm.shield)}</span>` : "";
+    shIconsEl.innerHTML = `<span class="inline-flex items-center gap-0.5">${heartsStr}</span>${shieldsStr}`;
   }
 
   const comboEl = document.getElementById("battle-combo-badge");
@@ -5265,14 +5279,14 @@ function renderBattleStatus() {
     if (cNow >= 1) {
       comboEl.classList.remove("hidden");
       if (charge === 0) {
-        comboEl.className = "px-2 py-0.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-white text-[11px] font-black shadow whitespace-nowrap shrink-0";
-        comboEl.textContent = `🌟 大招發動！(${cNow}連擊)`;
+        comboEl.className = "px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#FCE1EE] to-[#FFF0C8] border border-[#E6A8BE] text-[#7A2044] text-[11px] font-black shadow-2xs whitespace-nowrap shrink-0 inline-flex items-center gap-0.5";
+        comboEl.innerHTML = renderWatercolorTextHtml(`🌟 大招發動！(${cNow}連對)`, "w-3.5 h-3.5 inline-block object-contain shrink-0");
       } else if (charge === uNeed - 1) {
-        comboEl.className = "px-2 py-0.5 rounded-full bg-gradient-to-r from-rose-500 to-orange-400 text-white text-[11px] font-black shadow whitespace-nowrap shrink-0 animate-pulse";
-        comboEl.textContent = `🔥 ${cNow}連擊｜⚡下題大招!`;
+        comboEl.className = "px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#FFE5D8] to-[#FCE1EE] border border-[#E8A39A] text-[#7A2420] text-[11px] font-black shadow-2xs whitespace-nowrap shrink-0 animate-pulse inline-flex items-center gap-0.5";
+        comboEl.innerHTML = renderWatercolorTextHtml(`🔥 ${cNow}連對｜⚡ 下題大招!`, "w-3.5 h-3.5 inline-block object-contain shrink-0");
       } else if (cNow >= 2) {
-        comboEl.className = "px-2 py-0.5 rounded-full bg-amber-400 text-white text-[11px] font-black shadow whitespace-nowrap shrink-0";
-        comboEl.textContent = `🔥 ${cNow}連擊｜⚡${charge}/${uNeed}`;
+        comboEl.className = "px-2.5 py-0.5 rounded-full bg-[#FFF2CC] border border-[#E5BE6E] text-[#7A4A0A] text-[11px] font-black shadow-2xs whitespace-nowrap shrink-0 inline-flex items-center gap-0.5";
+        comboEl.innerHTML = renderWatercolorTextHtml(`🔥 ${cNow}連對｜⚡ ${charge}/${uNeed}`, "w-3.5 h-3.5 inline-block object-contain shrink-0");
       } else {
         comboEl.className = "px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-black whitespace-nowrap shrink-0";
         comboEl.textContent = `⚡ 集氣 1/${uNeed}`;
@@ -5319,25 +5333,26 @@ function renderHintButton() {
   if (!btn || !battle) return;
   const left = battle.hintLeft ?? 0;
   const hasFreeHint = !battle.pochaccoFreeHintUsed && getCollectionBonuses().pochaccoAccSet;
+  const _hintHtml = (t) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(t, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : t;
   if (battle.usedHintThisQ) {
     btn.disabled = true;
-    btn.textContent = "💡 已提示";
+    btn.innerHTML = _hintHtml("💡 已提示");
     btn.className = "sanrio-btn bg-amber-50 border-2 border-amber-200 text-amber-600/80 rounded-full px-3 py-1 text-xs font-black opacity-75 cursor-not-allowed";
   } else if (left <= 0 && !hasFreeHint) {
     btn.disabled = true;
-    btn.textContent = "💡 提示 (0)";
+    btn.innerHTML = _hintHtml("💡 提示 (0)");
     btn.className = "sanrio-btn bg-stone-100 border-2 border-stone-200 text-stone-400 rounded-full px-3 py-1 text-xs font-black cursor-not-allowed";
   } else if (battle.confidentActive) {
     btn.disabled = true;
-    btn.textContent = "🔥 宣言鎖定";
-    btn.className = "sanrio-btn bg-orange-50 border-2 border-orange-200 text-orange-500 rounded-full px-3 py-1 text-xs font-black opacity-80 cursor-not-allowed";
+    btn.innerHTML = _hintHtml("🔥 宣言鎖定");
+    btn.className = "sanrio-btn bg-orange-50 border-2 border-orange-200 text-orange-600 rounded-full px-3 py-1 text-xs font-black opacity-85 cursor-not-allowed";
   } else if (battle.answered) {
     btn.disabled = true;
-    btn.textContent = `💡 提示 (${left})`;
+    btn.innerHTML = _hintHtml(`💡 提示 (${left})`);
     btn.className = "sanrio-btn bg-stone-100 border-2 border-stone-200 text-stone-400 rounded-full px-3 py-1 text-xs font-black opacity-75 cursor-not-allowed";
   } else {
     btn.disabled = false;
-    btn.textContent = hasFreeHint ? `🛡️ 提示 (${left})` : `💡 提示 (${left})`;
+    btn.innerHTML = _hintHtml(hasFreeHint ? `🛡️ 提示 (${left})` : `💡 提示 (${left})`);
     btn.className = hasFreeHint
       ? "sanrio-btn bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 rounded-full px-3 py-1 text-xs font-black"
       : "sanrio-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 rounded-full px-3 py-1 text-xs font-black";
