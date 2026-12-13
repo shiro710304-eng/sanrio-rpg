@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.42.0" />
+  <link rel="stylesheet" href="./styles.css?v=6.43.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -94,14 +94,17 @@
 
     <!-- VIEW 1: WORLD MAP -->
     <section id="view-map" class="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
-      <!-- Beginner Guide Banner (auto-hides after clearing 1 stage or dismissed) -->
-      <div id="beginner-guide-bar" class="hidden lg:col-span-12 sanrio-card p-3 bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 border-sky-200 flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs sm:text-sm font-bold text-stone-700">
-          👋 <strong class="text-pink-600">新手冒險指南：</strong>先選喜歡的隊長（布丁狗／帕恰狗），再點下方科目展開「普通級」關卡或直接點地圖圓點出發！答錯不會扣進度喔～
+      <!-- Beginner Guide Banner (v6.43.0 compact single-row with leader avatar) -->
+      <div id="beginner-guide-bar" class="hidden lg:col-span-12 sanrio-card px-3 py-2 bg-gradient-to-r from-amber-50/90 via-pink-50/90 to-sky-50/90 border-2 border-pink-200 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="beg-guide-avatar-wrap" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-amber-50 border-2 border-amber-300 shadow-2xs overflow-hidden flex items-center justify-center p-0.5 shrink-0">
+            <img id="beg-guide-avatar" src="./assets/purin.webp" alt="隊長" class="w-full h-full object-contain" />
+          </div>
+          <span class="text-base sm:text-lg font-black text-pink-800 tracking-wide truncate">一起去冒險吧！</span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-beginner-open-guide" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#D7EFFA] hover:bg-[#C4E6F7] text-[#1A5478] border border-[#7DBBE0] text-xs font-black">查看完整說明</button>
-          <button id="btn-beginner-dismiss" class="text-xs font-bold text-stone-400 hover:text-stone-600 px-1.5">✕ 關閉</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-beginner-open-guide" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#C4E6F7] text-[#1A5478] border-2 border-[#7DBBE0] text-xs sm:text-sm font-black whitespace-nowrap">查看說明</button>
+          <button id="btn-beginner-dismiss" type="button" class="text-stone-400 hover:text-stone-600 font-black text-base px-1.5 py-1 leading-none" aria-label="關閉">✕</button>
         </div>
       </div>
       <!-- Compact Enlarged Dual-Hero Showcase Card (with Curtain Stage & Progress Strip) -->
@@ -522,14 +525,14 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.42.0"></script>
-  <script src="./game_core.js?v=6.42.0"></script>
-  <script src="./game_cottage.js?v=6.42.0"></script>
-  <script src="./game_party.js?v=6.42.0"></script>
-  <script src="./game_study.js?v=6.42.0"></script>
-  <script src="./game_systems.js?v=6.42.0"></script>
+  <script src="./game_data.js?v=6.43.0"></script>
+  <script src="./game_core.js?v=6.43.0"></script>
+  <script src="./game_cottage.js?v=6.43.0"></script>
+  <script src="./game_party.js?v=6.43.0"></script>
+  <script src="./game_study.js?v=6.43.0"></script>
+  <script src="./game_systems.js?v=6.43.0"></script>
 
-  <script src="./english_arcade.js?v=6.42.0">
+  <script src="./english_arcade.js?v=6.43.0">
   </script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>

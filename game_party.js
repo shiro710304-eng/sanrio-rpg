@@ -1792,9 +1792,46 @@ async function fbReq(method, path, body = null) {
   return await res.json();
 }
 
+function _olWc(htmlStr, cls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+  return (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(htmlStr, cls) : htmlStr;
+}
+function _olWcTxt(txt, cls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+  return (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(txt, cls) : txt;
+}
+function _olWatercolorizeEl(rootEl, cls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+  if (!rootEl || typeof getWatercolorEmojiRegex !== "function" || typeof renderStickerIconHtml !== "function") return;
+  const re = getWatercolorEmojiRegex();
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (!n.nodeValue) continue;
+    const tag = n.parentElement && n.parentElement.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT" || tag === "OPTION") continue;
+    re.lastIndex = 0;
+    if (re.test(n.nodeValue)) nodes.push(n);
+  }
+  nodes.forEach(tn => {
+    const val = tn.nodeValue;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(val)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+      const tmp = document.createElement("span");
+      tmp.innerHTML = renderStickerIconHtml(m[0], cls);
+      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+      last = m.index + m[0].length;
+    }
+    if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+    if (tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+  });
+}
+
 function setOnlineStatusMsg(txt) {
   const el = document.getElementById("ol-status-msg");
-  if (el) el.textContent = txt;
+  if (el) el.innerHTML = _olWcTxt(txt);
 }
 
 function genSeededMathProblem(rng, gradeNum) {
@@ -2017,7 +2054,7 @@ function updateChatListDom(chatArr, myRole) {
   const expanded = !!(onlineRoom && onlineRoom._chatExpanded);
   listEl.className = `${expanded ? "h-60" : "h-32"} overflow-y-auto space-y-2 p-2 rounded-xl bg-white/90 border border-indigo-100 transition-all`;
   if (!arr.length) {
-    listEl.innerHTML = `<div class="text-center text-xs sm:text-sm text-stone-400 py-3 font-bold">💬 還沒有對話，跟對方打聲招呼或討論要玩哪款遊戲吧！</div>`;
+    listEl.innerHTML = _olWc(`<div class="text-center text-xs sm:text-sm text-stone-400 py-3 font-bold">💬 還沒有對話，跟對方打聲招呼或討論要玩哪款遊戲吧！</div>`);
     return;
   }
   const lastMsg = arr[arr.length - 1];
@@ -2085,7 +2122,7 @@ function buildMiniChatBoxHtml() {
       </div>
       <div class="flex gap-1.5 items-center">
         <input id="ol-chat-input" type="text" maxlength="30" placeholder="輸入訊息（最多30字）..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border-2 border-indigo-300 text-base font-bold text-stone-800 outline-none" />
-        <button id="btn-ol-chat-send" type="button" class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-black">送出</button>
+        <button id="btn-ol-chat-send" type="button" class="sanrio-btn shrink-0 px-3.5 py-2 rounded-xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border border-[#ABA3DF] text-[#3B3078] text-sm font-black">送出</button>
       </div>
     </div>`;
 }
@@ -2183,7 +2220,7 @@ function enterOnlineReadyRoom(code, role, data) {
           <img src="${imgSrc}" class="w-11 h-11 mx-auto object-contain sprite-cutout" alt="hero" />
           <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(playerObj.name)}${isMe ? ' (你)' : ''}</div>
           ${playerObj.title ? `<div class="mx-auto max-w-full truncate px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(playerObj.title)}</div>` : ""}
-          <div class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black ${playerObj.ready ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-800'}">
+          <div class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black ${playerObj.ready ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
             ${playerObj.ready ? '✅ 已準備就緒' : '⏳ 準備中...'}
           </div>
         </div>`;
@@ -2198,16 +2235,16 @@ function enterOnlineReadyRoom(code, role, data) {
         </summary>
         <div class="mt-2 space-y-2">
           <div class="grid grid-cols-2 gap-1.5">
-            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
+            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
           </div>
           <div class="flex flex-wrap gap-1">
-            ${subjs.map(s => `<button type="button" data-sw-subj="${s}" class="ol-sw-subj px-2 py-0.5 rounded-full border text-[10px] font-black ${d.subject === s ? 'bg-teal-500 text-white border-teal-600' : 'bg-stone-50 text-stone-700 border-stone-200'}">${s}</button>`).join("")}
-            <button type="button" id="btn-sw-sameq" class="px-2 py-0.5 rounded-full border text-[10px] font-black ${d.sameQ ? 'bg-pink-500 text-white border-pink-600' : 'bg-amber-100 text-amber-900 border-amber-300'}">${d.sameQ ? '🎯 同題PK' : '📚 跨年級'}</button>
+            ${subjs.map(s => `<button type="button" data-sw-subj="${s}" class="ol-sw-subj px-2 py-0.5 rounded-full border text-[10px] font-black ${d.subject === s ? 'bg-[#D9F3E6] text-[#1A593F] border-[#8CCFB0]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+            <button type="button" id="btn-sw-sameq" class="px-2 py-0.5 rounded-full border text-[10px] font-black ${d.sameQ ? 'bg-[#FAD9E6] text-[#7A2346] border-[#DF8EAA]' : 'bg-amber-100 text-amber-900 border-amber-300'}">${d.sameQ ? '🎯 同題對戰' : '📚 跨年級'}</button>
           </div>
         </div>
       </details>` : "";
 
-    showModal(isCountdown ? "🚀 雙方準備完畢！倒數開戰" : `🌐 連線準備室｜房號 ${code}（第 ${d.roundId || 1} 局）`, `
+    showModal(isCountdown ? "🚀 雙方準備完畢！倒數開戰" : `🌐 連線準備室｜房號 ${code}（第 ${d.roundId || 1} 局）`, _olWc(`
       <div class="text-center space-y-2.5 py-0.5">
         <div class="text-xs font-black text-indigo-700">${ONLINE_MODE_MAP[d.mode] || d.mode}｜${escapeHtmlSafe(d.subject)}｜${d.sameQ ? '🎯 同題公平對戰' : '📚 跨年級各自出題'}</div>
         <div class="p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-bold text-amber-900 text-left leading-snug">${escapeHtmlSafe(ONLINE_MODE_TIPS[d.mode] || "")}</div>
@@ -2218,7 +2255,7 @@ function enterOnlineReadyRoom(code, role, data) {
             <div class="text-[11px] font-bold text-indigo-700">告訴朋友這 4 碼房號</div>
             <div class="text-4xl font-black tracking-[0.25em] text-indigo-900">${code}</div>
             ${d.pwd ? `<div class="text-xs font-black text-rose-600">🔒 房間密碼：${escapeHtmlSafe(d.pwd)}</div>` : `<div class="text-[11px] text-stone-500">無密碼（輸入房號即可進房）</div>`}
-            <button id="btn-ol-copy-link" class="sanrio-btn mt-1 w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow">📋 複製 LINE 邀請連結</button>
+            <button id="btn-ol-copy-link" class="sanrio-btn mt-1 w-full py-2 rounded-xl bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-xs shadow-2xs">📋 複製 LINE 邀請連結</button>
             <div id="ol-copy-fb" class="text-[11px] font-black text-emerald-700 min-h-[14px]"></div>
           </div>` : ""}
 
@@ -2236,7 +2273,7 @@ function enterOnlineReadyRoom(code, role, data) {
           </div>
           <button id="btn-ol-leave" class="sanrio-btn w-full py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-600 text-xs font-black">🚪 取消並離開房間</button>` : `
           <div class="space-y-2">
-            <button id="btn-ol-ready-toggle" ${!bothIn ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow ${!bothIn ? 'bg-stone-200 text-stone-500' : (myReady ? 'bg-amber-400 hover:bg-amber-500 text-amber-950' : 'bg-emerald-500 hover:bg-emerald-600 text-white')}">
+            <button id="btn-ol-ready-toggle" ${!bothIn ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-2xs border-2 ${!bothIn ? 'bg-stone-100 border-stone-200 text-stone-500' : (myReady ? 'bg-[#FFF0C8] hover:bg-[#FDE4A6] border-[#E5B869] text-[#7A4A0A]' : 'bg-[#D9F3E6] hover:bg-[#C6EBDA] border-[#8CCFB0] text-[#1A593F]')}">
               ${!bothIn ? '⏳ 等待好友進房後即可按準備...' : (myReady ? '✅ 已準備好！（點此取消準備）' : '✋ 我準備好了！')}
             </button>
             <div class="grid grid-cols-3 gap-1.5">
@@ -2247,7 +2284,7 @@ function enterOnlineReadyRoom(code, role, data) {
           </div>
           ${bothIn ? buildMiniChatBoxHtml() : ""}`}
       </div>
-    `, false, { lockClose: true, gameMode: true });
+    `), false, { lockClose: true, gameMode: true });
 
     if (bothIn && !isCountdown) bindMiniChatBox(code, role, chatArr);
 
@@ -2400,14 +2437,14 @@ function showOnlineStickerToast(stickerObj) {
   if (old) old.remove();
   const div = document.createElement("div");
   div.id = "ol-sticker-toast";
-  div.className = "fixed top-14 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-black shadow-xl border-2 border-white animate-bounce";
-  div.textContent = `💬 ${stickerObj.from}：${stickerObj.text}`;
+  div.className = "fixed top-14 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#FFE7C7] text-[#7A2346] text-sm font-black shadow-lg border-2 border-[#E8A9C0] animate-bounce";
+  div.innerHTML = _olWcTxt(`💬 ${stickerObj.from}：${stickerObj.text}`);
   document.body.appendChild(div);
   setTimeout(() => { if (div && div.parentNode) div.remove(); }, 2500);
 }
 
 function buildQuickStickersHtml() {
-  const list = ["👏 好厲害", "🔥 要追上啦", "😱 好緊張", "🍮 加油加油"];
+  const list = ["🌟 好厲害", "🔥 要追上啦", "⚡ 好緊張", "🍮 加油加油"];
   return `
     <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
       ${list.map(s => `<button type="button" data-ol-st="${s}" class="ol-sticker-btn sanrio-btn px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-300 text-xs sm:text-sm font-black text-pink-800">${s}</button>`).join("")}
@@ -2654,24 +2691,25 @@ function updateOnlineScoreBanner(d) {
   const gOff = d.guestHeartbeat && (nowTs - d.guestHeartbeat > 16000);
   const hDot = (onlineRoom && onlineRoom.role === "host") ? "" : (hOff ? " 🟡斷線" : " 🟢");
   const gDot = (onlineRoom && onlineRoom.role === "guest") ? "" : (gOff ? " 🟡斷線" : " 🟢");
-  if (p1N) p1N.textContent = `🍮 ${hName}${onlineRoom && onlineRoom.role === "host" ? " (你)" : hDot}`;
-  if (p2N) p2N.textContent = `🐾 ${gName}${onlineRoom && onlineRoom.role === "guest" ? " (你)" : gDot}`;
+  if (p1N) p1N.innerHTML = _olWcTxt(`🍮 ${hName}${onlineRoom && onlineRoom.role === "host" ? " (你)" : hDot}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+  if (p2N) p2N.innerHTML = _olWcTxt(`🐾 ${gName}${onlineRoom && onlineRoom.role === "guest" ? " (你)" : gDot}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
   if (p1S) p1S.textContent = `${hScore} 分`;
   if (p2S) p2S.textContent = `${gScore} 分`;
 
+  const _olCenterEl = document.getElementById("coop-center-label");
   if (d.mode === "boss") {
     const bMax = d.bossMaxHp || 2000;
-    document.getElementById("coop-center-label").textContent = d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王體力 ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`;
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王體力 ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`);
     document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round(((d.bossHp ?? bMax) / bMax) * 100))}%`;
   } else if (d.mode === "tug") {
     const pct = Math.max(6, Math.min(94, 50 + ((d.ropePos || 0) / 6) * 44));
-    document.getElementById("coop-center-label").textContent = `🪢 拔河拉鋸 (${d.ropePos || 0}/6)`;
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(`🪢 拔河拉鋸 (${d.ropePos || 0}/6)`);
     document.getElementById("coop-boss-bar").style.width = `${pct}%`;
   } else if (d.mode === "bomb") {
-    document.getElementById("coop-center-label").textContent = `💣 接力 ${d.bombPasses || 0}/${d.bombGoal || 12}`;
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(`💣 接力 ${d.bombPasses || 0}/${d.bombGoal || 12}`);
     document.getElementById("coop-boss-bar").style.width = `${Math.min(100, Math.round(((d.bombPasses || 0) / (d.bombGoal || 12)) * 100))}%`;
   } else {
-    document.getElementById("coop-center-label").textContent = d.lastMsg || "連線對戰中";
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.lastMsg || "連線對戰中");
   }
 }
 
@@ -2680,6 +2718,7 @@ function renderOnlineArena() {
   const d = onlineRoom.data;
   const dyn = document.getElementById("coop-dynamic-arena");
   if (!dyn) return;
+  try {
   const fc = getCoopFontClasses();
   const myRole = onlineRoom.role;
   const oppRole = myRole === "host" ? "guest" : "host";
@@ -2944,14 +2983,14 @@ function renderOnlineArena() {
       <div class="space-y-2.5">
         ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
         <div class="p-4 rounded-2xl bg-white border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-rose-200'} space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
-          <div class="text-xs font-bold text-rose-600">${escapeHtmlSafe(q.subject || '')}｜🔥 連擊 ${onlineRoom.localCombo}（滿5連擊+3秒）</div>
+          <div class="text-xs font-bold text-rose-600">${escapeHtmlSafe(q.subject || '')}｜🔥 連對 ${onlineRoom.localCombo}（滿5連對+3秒）</div>
           <div class="${fc.q} font-black text-stone-800">${fmt.qHtml}</div>
           ${!fmt.inline ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-base font-black text-amber-900">👉 答案：<span class="text-pink-600">${fmt.ansHtml}</span></div>` : ""}
         </div>
         <div id="ol-tf-fb" class="text-center text-xs font-black min-h-[20px]"></div>
         <div class="grid grid-cols-2 gap-3">
-          <button id="btn-ol-tf-t" class="sanrio-btn py-4 rounded-2xl bg-emerald-500 text-white font-black text-xl">⭕ 正確</button>
-          <button id="btn-ol-tf-f" class="sanrio-btn py-4 rounded-2xl bg-rose-500 text-white font-black text-xl">❌ 錯誤</button>
+          <button id="btn-ol-tf-t" class="sanrio-btn py-4 rounded-2xl bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-xl">⭕ 正確</button>
+          <button id="btn-ol-tf-f" class="sanrio-btn py-4 rounded-2xl bg-[#FCE2E8] hover:bg-[#F9CED8] border-2 border-[#E69AB0] text-[#7A2346] font-black text-xl">❌ 錯誤</button>
         </div>
         ${buildQuickStickersHtml()}
       </div>`;
@@ -2968,7 +3007,7 @@ function renderOnlineArena() {
         const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
         if (onlineRoom.localCombo % 5 === 0) {
           onlineRoom.localTimeLeft += 3; extra = " 🔥FEVER +3秒！"; SFX.win();
-          patch.sticker = { from: myName, text: "🔥 觸發 5連擊 FEVER +3秒！", ts: Date.now() };
+          patch.sticker = { from: myName, text: "🔥 觸發 5連對 FEVER +3秒！", ts: Date.now() };
         }
         if (fb) { fb.className = "text-center text-xs font-black text-emerald-600"; fb.textContent = `🎉 答對！${extra}`; }
         fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
@@ -2991,7 +3030,7 @@ function renderOnlineArena() {
       <div class="space-y-2.5 max-w-sm mx-auto">
         ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
         <div class="p-3.5 rounded-2xl bg-sky-50 border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-sky-300'} text-center space-y-1.5">
-          <div class="text-xs font-black text-sky-700">🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連擊 ${onlineRoom.localCombo}｜滿5連擊+1分）</div>
+          <div class="text-xs font-black text-sky-700">🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連對 ${onlineRoom.localCombo}｜滿5連對+1分）</div>
           <div class="text-3xl font-black text-stone-800">${prob.expr} = <span id="ol-math-val" class="text-pink-600">${onlineRoom.mathInput || "?"}</span></div>
           <div id="ol-math-fb" class="text-xs font-black min-h-[18px]"></div>
         </div>
@@ -2999,7 +3038,7 @@ function renderOnlineArena() {
           ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-ol-k="${n}" class="sanrio-btn py-3 rounded-xl bg-white border-2 border-sky-200 text-xl font-black text-stone-800">${n}</button>`).join("")}
           <button data-ol-k="del" class="sanrio-btn py-3 rounded-xl bg-amber-100 border-2 border-amber-300 text-sm font-black text-amber-900">⌫ 刪除</button>
           <button data-ol-k="0" class="sanrio-btn py-3 rounded-xl bg-white border-2 border-sky-200 text-xl font-black text-stone-800">0</button>
-          <button data-ol-k="ok" class="sanrio-btn py-3 rounded-xl bg-emerald-500 text-white text-sm font-black">✅ 送出</button>
+          <button data-ol-k="ok" class="sanrio-btn py-3 rounded-xl bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] text-sm font-black">✅ 送出</button>
         </div>
         ${buildQuickStickersHtml()}
       </div>`;
@@ -3021,7 +3060,7 @@ function renderOnlineArena() {
             if (onlineRoom.localCombo % 5 === 0) {
               onlineRoom.localScore += 1;
               patch[myRole].score = onlineRoom.localScore;
-              patch.sticker = { from: myName, text: "🧮 5連擊神算獎勵 +1分！", ts: Date.now() };
+              patch.sticker = { from: myName, text: "🧮 5連對神算獎勵 +1分！", ts: Date.now() };
               SFX.win();
             }
             if (fb) { fb.className = "text-xs font-black text-emerald-600"; fb.textContent = "✅ 答對！"; }
@@ -3320,8 +3359,8 @@ function renderOnlineArena() {
           <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 text-center space-y-2">
             <div class="text-xs font-black text-sky-800">👂 聽力搶分（5秒內答對 +2分，一般 +1分）</div>
             <div class="flex justify-center gap-2">
-              <button id="ol-sp-play" class="sanrio-btn px-4 py-2 rounded-full bg-sky-500 text-white font-black text-sm shadow">🔊 正常念</button>
-              <button id="ol-sp-slow" class="sanrio-btn px-4 py-2 rounded-full bg-teal-500 text-white font-black text-sm shadow">🐢 慢速念</button>
+              <button id="ol-sp-play" class="sanrio-btn px-4 py-2 rounded-full bg-[#D7EFFA] hover:bg-[#C4E6F7] border-2 border-[#7DBBE0] text-[#1A5478] font-black text-sm shadow-2xs">🔊 正常念</button>
+              <button id="ol-sp-slow" class="sanrio-btn px-4 py-2 rounded-full bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-sm shadow-2xs">🐢 慢速念</button>
             </div>
           </div>
           <div id="ol-sp-fb" class="text-center text-xs font-black min-h-[24px]"></div>
@@ -3380,8 +3419,8 @@ function renderOnlineArena() {
             <div class="text-3xl leading-none">${item.icon}</div>
             <div class="text-base font-black text-violet-900">${item.zh}（${item.w.length} 字母）</div>
             <div class="flex justify-center gap-2">
-              <button id="ol-sp-play" class="sanrio-btn px-3 py-1 rounded-full bg-sky-500 text-white text-xs font-black">🔊 正常念</button>
-              <button id="ol-sp-slow" class="sanrio-btn px-3 py-1 rounded-full bg-teal-500 text-white text-xs font-black">🐢 慢速念</button>
+              <button id="ol-sp-play" class="sanrio-btn px-3 py-1 rounded-full bg-[#D7EFFA] hover:bg-[#C4E6F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black">🔊 正常念</button>
+              <button id="ol-sp-slow" class="sanrio-btn px-3 py-1 rounded-full bg-[#D9F3E6] hover:bg-[#C6EBDA] border border-[#8CCFB0] text-[#1A593F] text-xs font-black">🐢 慢速念</button>
             </div>
             ${onlineRoom.spellHinted ? `<div class="text-xs font-black text-amber-800 bg-amber-100 rounded-xl px-2 py-1">💡 ${hintMask}｜音節：${escapeHtmlSafe(ph.syl)}</div>` : ""}
           </div>
@@ -3464,6 +3503,9 @@ function renderOnlineArena() {
       }));
     }
   }
+  } finally {
+    _olWatercolorizeEl(dyn);
+  }
 }
 
 function finishOnlineMatch(reason = "") {
@@ -3529,7 +3571,7 @@ function finishOnlineMatch(reason = "") {
   saveState();
   renderHUD();
 
-  showModal(`🌐 連線對戰結算｜房號 ${roomCode}`, `
+  showModal(`🌐 連線對戰結算｜房號 ${roomCode}`, _olWc(`
     <div class="text-center space-y-2.5 py-0.5">
       <div class="text-xl sm:text-2xl font-black text-indigo-600">${headline}</div>
       <div class="grid grid-cols-2 gap-2 text-center">
@@ -3561,7 +3603,7 @@ function finishOnlineMatch(reason = "") {
         </div>
       </div>
     </div>
-  `, false, { lockClose: true, gameMode: true });
+  `), false, { lockClose: true, gameMode: true });
 
   bindSaveWrongsBtn(wrongs);
   bindMiniChatBox(roomCode, myRole, savedChat);

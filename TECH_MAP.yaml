@@ -4,29 +4,29 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.42.0"
-  generated_at: "2026-12-13 13:34"
+  app_version: "v6.43.0"
+  generated_at: "2026-12-13 15:41"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-42-0"
+  app_cache: "sanrio-rpg-app-v6-43-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.42.0"
+    - "./styles.css?v=6.43.0"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.42.0"
-    - "./game_core.js?v=6.42.0"
-    - "./game_cottage.js?v=6.42.0"
-    - "./game_party.js?v=6.42.0"
-    - "./game_study.js?v=6.42.0"
-    - "./game_systems.js?v=6.42.0"
-    - "./english_arcade.js?v=6.42.0"
+    - "./game_data.js?v=6.43.0"
+    - "./game_core.js?v=6.43.0"
+    - "./game_cottage.js?v=6.43.0"
+    - "./game_party.js?v=6.43.0"
+    - "./game_study.js?v=6.43.0"
+    - "./game_systems.js?v=6.43.0"
+    - "./english_arcade.js?v=6.43.0"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -86,8 +86,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L338)"
   - order: 3
     file: "game_core.js"
-    lines: 6744
-    size_kb: 364.1
+    lines: 6781
+    size_kb: 368.1
     top_level_function_count: 161
     key_functions:
       - "playTone (L8)"
@@ -107,24 +107,24 @@ script_load_order_and_inventory:
       - "getThemeMetaForBg (L363)"
       - "getRoomActiveBgId (L375)"
       - "getRoomTabDisplay (L382)"
-      - "renderHeroEmblemHtml (L653)"
-      - "renderPetEmblemHtml (L659)"
-      - "renderStickerIconHtml (L671)"
-      - "getWatercolorEmojiRegex (L683)"
-      - "renderWatercolorTextHtml (L691)"
-      - "renderWatercolorHtmlSafe (L702)"
-      - "resolveModalTitleIcon (L711)"
-      - "getAvatarInnerHtml (L730)"
-      - "cloneDefaultState (L753)"
-      - "migrateSave (L756)"
-      - "loadState (L813)"
-      - "qHash (L830)"
-      - "compactStageMasteryMap (L840)"
+      - "renderHeroEmblemHtml (L675)"
+      - "renderPetEmblemHtml (L681)"
+      - "renderStickerIconHtml (L693)"
+      - "getWatercolorEmojiRegex (L705)"
+      - "renderWatercolorTextHtml (L713)"
+      - "renderWatercolorHtmlSafe (L724)"
+      - "resolveModalTitleIcon (L733)"
+      - "getAvatarInnerHtml (L752)"
+      - "cloneDefaultState (L775)"
+      - "migrateSave (L778)"
+      - "loadState (L835)"
+      - "qHash (L852)"
+      - "compactStageMasteryMap (L862)"
       - "... +131 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 9859
-    size_kb: 583.4
+    lines: 9877
+    size_kb: 586.8
     top_level_function_count: 123
     key_functions:
       - "syncOverlayScrollLock (L12)"
@@ -144,25 +144,25 @@ script_load_order_and_inventory:
       - "getTreasureRoleLabel (L425)"
       - "openTreasureDetailModal (L430)"
       - "openCollectionModal (L530)"
-      - "syncAchievements (L1089)"
-      - "getUnclaimedAchievements (L1102)"
-      - "openAchievementsModal (L1107)"
-      - "ensureParentVouchers (L1233)"
-      - "openStarHubModal (L1272)"
-      - "getTodayStr (L2087)"
-      - "getWeekKey (L2092)"
-      - "ensureDaily (L2100)"
-      - "_getPastLocalDateStrs (L2172)"
-      - "recordRecentSubjectPlay (L2182)"
-      - "getLeastPlayedSubjects7d (L2197)"
-      - "claimGentleSubjectInviteBonus (L2226)"
-      - "markDailyAction (L2243)"
+      - "syncAchievements (L1094)"
+      - "getUnclaimedAchievements (L1107)"
+      - "openAchievementsModal (L1112)"
+      - "ensureParentVouchers (L1251)"
+      - "openStarHubModal (L1290)"
+      - "getTodayStr (L2105)"
+      - "getWeekKey (L2110)"
+      - "ensureDaily (L2118)"
+      - "_getPastLocalDateStrs (L2190)"
+      - "recordRecentSubjectPlay (L2200)"
+      - "getLeastPlayedSubjects7d (L2215)"
+      - "claimGentleSubjectInviteBonus (L2244)"
+      - "markDailyAction (L2261)"
       - "... +93 more functions"
   - order: 5
     file: "game_party.js"
-    lines: 3619
-    size_kb: 216.7
-    top_level_function_count: 64
+    lines: 3661
+    size_kb: 219.3
+    top_level_function_count: 67
     key_functions:
       - "escapeHtmlSafe (L37)"
       - "escapeHtml (L42)"
@@ -194,7 +194,7 @@ script_load_order_and_inventory:
       - "startCoopGame (L716)"
       - "updateSplitTimersDOM (L853)"
       - "updateSideBySideVsTimerBar (L876)"
-      - "... +34 more functions"
+      - "... +37 more functions"
   - order: 6
     file: "game_study.js"
     lines: 17275
@@ -289,7 +289,7 @@ cross_file_call_graph:
     calls_game_study_js: [bindBookHubBar, bindHomeHubBar, ensureAnimalPassport, ensureCostumePassport, ensureLandmarksPassport, ensurePlantPassport, ensureSkyPassport, ensureTwFoodPassport, getBookHubBar, getDueWrongEntries, getEnNormRate, getEnSlowRate, getHomeHubBar, openMagicPocketModal, openMemoryAlarmModal, openSpecialHubModal, openStarlightExamModal, openTaiwanFoodFromCottage, openThemePokedexHubModal, openZhHelperModal, resolveHeroStoryText, showCottageHandoverToast, syncCottageHoppingPartner]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, bindCottageRoomAndExtrasEvents, buildCottageRoomExtrasHtml, buildCottageRoomTabsHtml, buildCottageWeatherOverlayHtml, claimPetWalkGift, ensureAllSubjectBanksLoaded, ensureCottageRooms, getActivePetBonuses, getActiveRoomWallArtPos, getAllOwnedWallArts, getComposedTitleText, getGradeMeta, getHeroSkinImg, getMaxActiveMiniPets, getMiniPetDisplayName, loadActiveRoomIntoLegacyState, openArtGalleryModal, openArtSlideshowModal, openHonorPassModal, openPetEggModal, openRandomWallArtModal, renderWallArtTitleHtml, resolveWallArtObj, saveLegacyStateIntoActiveRoom, setActiveRoomWallArt, setActiveRoomWallArtPos, stopVocabRadio, switchActiveGrade, syncLuckyPonyVisitor, syncPinkHamsterSister]
   "game_party.js":
-    calls_game_core_js: [backToMap, grantExp, renderHUD, renderHeroEmblemHtml, renderStickerIconHtml, renderWatercolorTextHtml, saveState, shuffle, spawnPartyConfetti]
+    calls_game_core_js: [backToMap, getWatercolorEmojiRegex, grantExp, renderHUD, renderHeroEmblemHtml, renderStickerIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, saveState, shuffle, spawnPartyConfetti]
     calls_game_cottage_js: [claimGentleSubjectInviteBonus, closeModal, getTodayStr, recordRecentSubjectPlay, showModal, speakText]
     calls_game_study_js: [addOrUpdateWrongBankEntry, buildCleanMatchPairs, cleanMiniPrompt, getPhonicsInfo, resolveHeroStoryText, speakSlow]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureAllSubjectBanksLoaded, getComposedTitleText, getGradeMeta, maybeTriggerPendingEyeRest, toggleGlobalFontScale]
@@ -329,53 +329,53 @@ css_tokens:
 
 high_coupling_dom_anchors:
   # index.html IDs referenced by 2 or more JS modules — DO NOT rename without updating all listed files
-  battle-bag-drawer: { html_line: 378, js_files: [game_core.js, game_systems.js] }
-  battle-monster-name: { html_line: 335, js_files: [game_core.js, game_cottage.js] }
-  battle-question-card: { html_line: 360, js_files: [game_core.js, game_systems.js] }
-  battle-stage-badge: { html_line: 283, js_files: [game_core.js, game_cottage.js] }
-  battle-stage-title: { html_line: 292, js_files: [game_core.js, game_cottage.js] }
+  battle-bag-drawer: { html_line: 381, js_files: [game_core.js, game_systems.js] }
+  battle-monster-name: { html_line: 338, js_files: [game_core.js, game_cottage.js] }
+  battle-question-card: { html_line: 363, js_files: [game_core.js, game_systems.js] }
+  battle-stage-badge: { html_line: 286, js_files: [game_core.js, game_cottage.js] }
+  battle-stage-title: { html_line: 295, js_files: [game_core.js, game_cottage.js] }
   beginner-guide-bar: { html_line: 98, js_files: [game_core.js, game_systems.js] }
-  boss-dialogue-box: { html_line: 298, js_files: [game_core.js, game_systems.js] }
-  btn-back-map: { html_line: 279, js_files: [game_core.js, game_systems.js] }
-  btn-bag-candy: { html_line: 385, js_files: [game_core.js, game_systems.js] }
-  btn-bag-shield: { html_line: 388, js_files: [game_core.js, game_systems.js] }
-  btn-bag-skip: { html_line: 391, js_files: [game_core.js, game_systems.js] }
+  boss-dialogue-box: { html_line: 301, js_files: [game_core.js, game_systems.js] }
+  btn-back-map: { html_line: 282, js_files: [game_core.js, game_systems.js] }
+  btn-bag-candy: { html_line: 388, js_files: [game_core.js, game_systems.js] }
+  btn-bag-shield: { html_line: 391, js_files: [game_core.js, game_systems.js] }
+  btn-bag-skip: { html_line: 394, js_files: [game_core.js, game_systems.js] }
   btn-cloud-login: { html_line: 35, js_files: [game_core.js, game_systems.js] }
-  btn-confident-bet: { html_line: 407, js_files: [game_core.js, game_systems.js] }
-  btn-coop-font: { html_line: 445, js_files: [game_party.js, game_systems.js] }
-  btn-hint: { html_line: 369, js_files: [game_core.js, game_systems.js] }
-  btn-mapview-list: { html_line: 232, js_files: [game_core.js, game_systems.js] }
-  btn-mapview-map: { html_line: 231, js_files: [game_core.js, game_systems.js] }
-  btn-next-q: { html_line: 421, js_files: [game_core.js, game_systems.js] }
-  btn-replay-cinnamon-cg: { html_line: 126, js_files: [game_core.js, game_systems.js] }
-  btn-scroll-top: { html_line: 534, js_files: [game_core.js, game_party.js, game_systems.js] }
-  btn-skill-fifty: { html_line: 379, js_files: [game_core.js, game_systems.js] }
-  btn-skill-heal: { html_line: 382, js_files: [game_core.js, game_systems.js] }
-  btn-toggle-autocaptain: { html_line: 144, js_files: [game_core.js, game_systems.js] }
-  btn-toggle-bag: { html_line: 372, js_files: [game_core.js, game_systems.js] }
-  coop-split-overlay: { html_line: 502, js_files: [game_core.js, game_party.js, game_systems.js] }
-  fx-layer: { html_line: 349, js_files: [game_core.js, game_systems.js] }
+  btn-confident-bet: { html_line: 410, js_files: [game_core.js, game_systems.js] }
+  btn-coop-font: { html_line: 448, js_files: [game_party.js, game_systems.js] }
+  btn-hint: { html_line: 372, js_files: [game_core.js, game_systems.js] }
+  btn-mapview-list: { html_line: 235, js_files: [game_core.js, game_systems.js] }
+  btn-mapview-map: { html_line: 234, js_files: [game_core.js, game_systems.js] }
+  btn-next-q: { html_line: 424, js_files: [game_core.js, game_systems.js] }
+  btn-replay-cinnamon-cg: { html_line: 129, js_files: [game_core.js, game_systems.js] }
+  btn-scroll-top: { html_line: 537, js_files: [game_core.js, game_party.js, game_systems.js] }
+  btn-skill-fifty: { html_line: 382, js_files: [game_core.js, game_systems.js] }
+  btn-skill-heal: { html_line: 385, js_files: [game_core.js, game_systems.js] }
+  btn-toggle-autocaptain: { html_line: 147, js_files: [game_core.js, game_systems.js] }
+  btn-toggle-bag: { html_line: 375, js_files: [game_core.js, game_systems.js] }
+  coop-split-overlay: { html_line: 505, js_files: [game_core.js, game_party.js, game_systems.js] }
+  fx-layer: { html_line: 352, js_files: [game_core.js, game_systems.js] }
   header-grade-subtitle: { html_line: 44, js_files: [game_study.js, game_systems.js] }
-  hud-stat-ach: { html_line: 202, js_files: [game_core.js, game_systems.js] }
+  hud-stat-ach: { html_line: 205, js_files: [game_core.js, game_systems.js] }
   main-header: { html_line: 55, js_files: [game_core.js, game_party.js, game_systems.js] }
-  map-nodes-layer: { html_line: 255, js_files: [game_core.js, game_systems.js] }
-  modal-back-special: { html_line: 515, js_files: [game_cottage.js, game_systems.js] }
-  modal-body: { html_line: 521, js_files: [game_core.js, game_cottage.js, game_study.js] }
-  modal-card-header: { html_line: 509, js_files: [game_cottage.js, game_study.js] }
-  modal-close: { html_line: 517, js_files: [game_cottage.js, game_systems.js] }
-  modal-overlay: { html_line: 507, js_files: [game_cottage.js, game_systems.js] }
-  q-hint-box: { html_line: 412, js_files: [game_core.js, game_systems.js] }
-  select-cinnamon: { html_line: 139, js_files: [game_core.js, game_systems.js] }
-  select-pochacco: { html_line: 136, js_files: [game_core.js, game_systems.js] }
-  select-purin: { html_line: 133, js_files: [game_core.js, game_systems.js] }
-  tab-world1: { html_line: 213, js_files: [game_core.js, game_systems.js] }
-  tab-world2: { html_line: 216, js_files: [game_core.js, game_systems.js] }
-  tab-world3: { html_line: 219, js_files: [game_core.js, game_systems.js] }
+  map-nodes-layer: { html_line: 258, js_files: [game_core.js, game_systems.js] }
+  modal-back-special: { html_line: 518, js_files: [game_cottage.js, game_systems.js] }
+  modal-body: { html_line: 524, js_files: [game_core.js, game_cottage.js, game_study.js] }
+  modal-card-header: { html_line: 512, js_files: [game_cottage.js, game_study.js] }
+  modal-close: { html_line: 520, js_files: [game_cottage.js, game_systems.js] }
+  modal-overlay: { html_line: 510, js_files: [game_cottage.js, game_systems.js] }
+  q-hint-box: { html_line: 415, js_files: [game_core.js, game_systems.js] }
+  select-cinnamon: { html_line: 142, js_files: [game_core.js, game_systems.js] }
+  select-pochacco: { html_line: 139, js_files: [game_core.js, game_systems.js] }
+  select-purin: { html_line: 136, js_files: [game_core.js, game_systems.js] }
+  tab-world1: { html_line: 216, js_files: [game_core.js, game_systems.js] }
+  tab-world2: { html_line: 219, js_files: [game_core.js, game_systems.js] }
+  tab-world3: { html_line: 222, js_files: [game_core.js, game_systems.js] }
   top-brand-bar: { html_line: 30, js_files: [game_core.js, game_party.js, game_systems.js] }
-  view-battle: { html_line: 275, js_files: [game_core.js, game_party.js, game_study.js, game_systems.js] }
-  view-coop: { html_line: 433, js_files: [game_core.js, game_party.js, game_systems.js] }
+  view-battle: { html_line: 278, js_files: [game_core.js, game_party.js, game_study.js, game_systems.js] }
+  view-coop: { html_line: 436, js_files: [game_core.js, game_party.js, game_systems.js] }
   view-map: { html_line: 96, js_files: [game_core.js, game_party.js, game_systems.js] }
-  world-map-section: { html_line: 211, js_files: [game_core.js, game_cottage.js, game_systems.js] }
+  world-map-section: { html_line: 214, js_files: [game_core.js, game_cottage.js, game_systems.js] }
 
 persistence_and_localstorage_keys:
   "game_core.js":

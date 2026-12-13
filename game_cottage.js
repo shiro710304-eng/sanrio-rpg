@@ -687,7 +687,7 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       const sk = TREASURE_SKILL_META[t.skill];
       const secondTag = (t.subject === "通用" && sk) ? sk.name : (t.roleTag ? getTreasureRoleLabel(t.roleTag) : "");
       const rarBadge = isMythic
-        ? { lbl: "👑 神話", cls: "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8]" }
+        ? { lbl: wc("👑 神話", "w-3 h-3 inline-block object-contain align-[-2px] mr-0.5 shrink-0"), cls: "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8]" }
         : (isLeg
           ? { lbl: "傳說", cls: "bg-gradient-to-r from-[#FFE29E] to-[#FFC4DC] text-[#5C2A0E] border-[#E5A252]" }
           : (t.rarity === "rare"
@@ -793,7 +793,7 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       common: { label: "普通", cls: "bg-[#F1EFEA] text-[#57534E] border-[#D6D1C7]", card: "bg-[#FAF9F6] border-[#E3DFD7]", src: "⚪ 普通／菁英關掉落、或星光扭蛋" },
       rare: { label: "稀有", cls: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]", card: "bg-[#F2FCF7] border-[#A4DFC4]", src: "🟢 菁英／英雄關掉落、或星光扭蛋" },
       legendary: { label: "傳說", cls: "bg-gradient-to-r from-[#FFE29E] to-[#FFC4DC] text-[#5C2A0E] border-[#E5A252]", card: "bg-gradient-to-br from-[#FFFBF0] to-[#FFF2F7] border-[#F0BC74]", src: "🌟 英雄關(7–8)與第 9 關大魔王限定" },
-      mythic: { label: "神話", pillLabel: "👑 神話", cls: "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8] shadow-2xs ring-1 ring-[#D9CCFF]", card: "bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8] border-[#A996EA] shadow-sm", src: "👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖" }
+      mythic: { label: "神話", pillLabel: wc("👑 神話", "w-3 h-3 inline-block object-contain align-[-2px] mr-0.5 shrink-0"), cls: "bg-gradient-to-r from-[#C8F0FF] via-[#E5D4FF] to-[#FFD6EB] text-[#3B2667] border-[#9E8CE8] shadow-2xs ring-1 ring-[#D9CCFF]", card: "bg-gradient-to-br from-[#F0FAFF] via-[#F7F2FF] to-[#FFF2F8] border-[#A996EA] shadow-sm", src: wc("👑 該科 1–9 關全通＋傳說收藏＋試煉解鎖", "w-3 h-3 inline-block object-contain align-[-2px] mr-0.5 shrink-0") }
     };
     const subjMilestoneBar = (dexFilter !== "全部" && dexFilter !== "通用") ? (() => {
       const ms = getSubjectMilestoneBonuses(dexFilter);
@@ -827,11 +827,10 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       return (rarRank[a.rarity] ?? 3) - (rarRank[b.rarity] ?? 3);
     });
 
-    const filterBtns = subjects.map(s => {
+    const filterOptionsHtml = subjects.map(s => {
       const cnt = s === "全部" ? (state.treasures || []).length : TREASURES.filter(t => t.subject === s && ownedSet.has(t.id)).length;
       const tot = s === "全部" ? TREASURES.length : TREASURES.filter(t => t.subject === s).length;
-      const active = dexFilter === s;
-      return `<button data-dex-subj="${s}" class="dex-filter-btn px-2.5 py-1 rounded-full text-xs font-black border ${active ? "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]" : "bg-white text-stone-600 border-stone-200 hover:bg-amber-50"}">${s} ${cnt}/${tot}</button>`;
+      return `<option value="${s}" ${dexFilter === s ? "selected" : ""}>${s}（${cnt}/${tot}）</option>`;
     }).join("");
 
     const visibleTreasures = filtered.slice(0, dexShowLimit);
@@ -908,7 +907,12 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
           <div><div class="text-[10.5px] text-stone-500 font-bold">${wc("✨ 常駐收藏", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div><div class="text-base font-black text-emerald-700">${passiveSum.count}/${passiveSum.totalPassive}</div></div>
         </div>
         ${subjMilestoneBar}
-        <div class="flex flex-wrap gap-1">${filterBtns}</div>
+        <div class="flex items-center gap-2">
+          <label for="sel-dex-subj" class="text-xs font-black text-[#7A4A0A] whitespace-nowrap shrink-0">科目</label>
+          <select id="sel-dex-subj" aria-label="篩選百寶圖鑑科目" class="flex-1 min-w-0 h-10 px-3 rounded-2xl border-2 border-[#E8C589] bg-white text-sm font-black text-[#7A4A0A] focus:outline-none focus:border-[#D9A24B] shadow-2xs">
+            ${filterOptionsHtml}
+          </select>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${treasureHtml}</div>
         ${loadMoreBtnHtml}
         <div class="pt-1">
@@ -1060,14 +1064,15 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
     });
   });
 
-  document.querySelectorAll(".dex-filter-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
+  const selDexSubj = document.getElementById("sel-dex-subj");
+  if (selDexSubj) {
+    selDexSubj.addEventListener("change", () => {
       SFX.click();
-      dexFilter = btn.getAttribute("data-dex-subj");
+      dexFilter = selDexSubj.value || "全部";
       dexShowLimit = 24;
       openCollectionModal();
     });
-  });
+  }
 
   const loadMoreBtn = document.getElementById("btn-dex-load-more");
   if (loadMoreBtn) loadMoreBtn.onclick = () => {
@@ -1111,11 +1116,15 @@ function openAchievementsModal() {
   const unclaimedTotal = unclaimed.reduce((acc, a) => acc + a.reward, 0);
 
   const cats = ["全部", "冒險通關", "戰鬥技巧", "收集養成", "寵物小屋", "圖書館探索", "習慣複習", "挑戰模式"];
+  const _achWc = (txt, cls = "w-4 h-4 inline-block object-contain align-[-3px] shrink-0") =>
+    (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(txt, cls) : txt;
+  const _achIc = (tok, cls = "w-4 h-4 inline-block object-contain shrink-0") =>
+    (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
   const tierStyle = {
-    bronze:  { label: "🥉 銅牌", badge: "bg-amber-100 text-amber-800 border-amber-300" },
-    silver:  { label: "🥈 銀牌", badge: "bg-slate-100 text-slate-700 border-slate-300" },
-    gold:    { label: "🥇 金牌", badge: "bg-yellow-200 text-amber-900 border-yellow-400" },
-    diamond: { label: "💎 鑽石", badge: "bg-gradient-to-r from-sky-200 to-purple-200 text-purple-900 border-purple-300" }
+    bronze:  { label: `${_achIc("🥉", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0 sepia-[.35] saturate-150")}銅牌`, badge: "bg-amber-100 text-amber-800 border-amber-300" },
+    silver:  { label: `${_achIc("🥈", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0 grayscale brightness-105")}銀牌`, badge: "bg-slate-100 text-slate-700 border-slate-300" },
+    gold:    { label: `${_achIc("🥇", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}金牌`, badge: "bg-yellow-100 text-amber-900 border-yellow-400" },
+    diamond: { label: `${_achIc("💎", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}鑽石`, badge: "bg-gradient-to-r from-sky-100 to-purple-100 text-purple-900 border-purple-300" }
   };
 
   const filtered = achCatFilter === "全部" ? ACHIEVEMENTS : ACHIEVEMENTS.filter(a => a.cat === achCatFilter);
@@ -1129,30 +1138,30 @@ function openAchievementsModal() {
     return score(bUn, bCl) - score(aUn, aCl);
   });
 
-  const catBtns = cats.map(c => {
+  const catOptionsHtml = cats.map(c => {
     const list = c === "全部" ? ACHIEVEMENTS : ACHIEVEMENTS.filter(a => a.cat === c);
     const doneN = list.filter(a => (state.achievements || []).includes(a.id)).length;
-    return `<button data-ach-cat="${c}" class="ach-cat-btn px-2.5 py-1 rounded-full text-xs font-black border ${achCatFilter === c ? "bg-emerald-100 text-emerald-900 border-emerald-300 shadow-2xs" : "bg-white text-stone-700 border-emerald-200 hover:bg-emerald-50"}">${c} ${doneN}/${list.length}</button>`;
+    return `<option value="${c}" ${achCatFilter === c ? "selected" : ""}>${c}（${doneN}/${list.length}）</option>`;
   }).join("");
 
   const listHtml = sorted.map(a => {
     const unlocked = (state.achievements || []).includes(a.id);
     const isClaimed = claimed.includes(a.id);
     const ts = tierStyle[a.tier] || tierStyle.bronze;
-    let actionHtml = `<span class="text-xs font-black px-2.5 py-1 rounded-full bg-stone-200 text-stone-500 shrink-0">🔒 +${a.reward}⭐</span>`;
+    let actionHtml = `<span class="inline-flex items-center gap-0.5 text-xs font-black px-2.5 py-1 rounded-full bg-stone-200/90 text-stone-600 shrink-0 whitespace-nowrap">+${a.reward}${_achIc("⭐", "w-3.5 h-3.5 inline-block object-contain ml-0.5 shrink-0")}</span>`;
     if (unlocked && !isClaimed) {
-      actionHtml = `<button data-claim-ach="${a.id}" class="ach-claim-btn sanrio-btn px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-black shrink-0">🎁 領取 +${a.reward}⭐</button>`;
+      actionHtml = `<button data-claim-ach="${a.id}" class="ach-claim-btn sanrio-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-black shrink-0 whitespace-nowrap">${_achWc(`🎁 領取 +${a.reward}⭐`, "w-3.5 h-3.5 inline-block object-contain shrink-0")}</button>`;
     } else if (unlocked && isClaimed) {
-      actionHtml = `<span class="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 shrink-0">✅ 已領取</span>`;
+      actionHtml = `<span class="inline-flex items-center gap-1 text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 shrink-0 whitespace-nowrap">${_achWc("✅ 已領取", "w-3.5 h-3.5 inline-block object-contain shrink-0")}</span>`;
     }
     return `
-      <div class="p-3 rounded-2xl border-2 ${unlocked ? (isClaimed ? "bg-emerald-50/70 border-emerald-300" : "bg-amber-50 border-amber-400") : "bg-stone-50 border-stone-200 opacity-70"} flex items-center justify-between gap-2.5">
+      <div class="p-3 rounded-2xl border-2 ${unlocked ? (isClaimed ? "bg-emerald-50/70 border-emerald-300" : "bg-amber-50 border-amber-400") : "bg-stone-50 border-stone-200 opacity-75"} flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="text-2xl shrink-0">${unlocked ? a.icon : "🔒"}</div>
+          <div class="w-8 h-8 flex items-center justify-center shrink-0 text-2xl">${unlocked ? _achIc(a.icon, "w-7 h-7 object-contain") : _achIc("🔒", "w-7 h-7 object-contain opacity-80")}</div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-sm font-black">${a.title}</span>
-              <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full border ${ts.badge}">${ts.label}</span>
+              <span class="inline-flex items-center text-[10px] font-black px-1.5 py-0.5 rounded-full border ${ts.badge}">${ts.label}</span>
             </div>
             <div class="text-xs text-stone-600 mt-0.5">${a.desc}</div>
           </div>
@@ -1164,30 +1173,39 @@ function openAchievementsModal() {
 
   showModal("📖 冒險手冊｜成就勳章", `
     ${getBookHubBar("ach")}
-    <div class="space-y-3 mt-2">
-      <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-        <div class="text-xs sm:text-sm font-black text-emerald-900">
-          🎯 共 ${ACHIEVEMENTS.length} 項成就（總獎金 ${ACHIEVEMENTS.reduce((s, a) => s + a.reward, 0).toLocaleString()} ⭐）｜待領取：${unclaimed.length} 項
+    <div class="space-y-2.5 mt-2">
+      <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-black text-emerald-900 leading-snug min-w-0">
+            ${_achWc(`🎯 共 ${ACHIEVEMENTS.length} 項成就（總獎金 ${ACHIEVEMENTS.reduce((s, a) => s + a.reward, 0).toLocaleString()} ⭐）`, "w-4 h-4 inline-block object-contain align-[-3px] shrink-0")}
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black whitespace-nowrap shrink-0 border ${unclaimed.length > 0 ? "bg-rose-100 text-rose-800 border-rose-300" : "bg-white text-emerald-800 border-emerald-200"}">待領取 ${unclaimed.length} 項</span>
         </div>
         ${unclaimed.length > 0 ? `
-          <button id="btn-claim-all-ach" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-black">
-            🎁 一鍵領取全部 (+${unclaimedTotal} ⭐)
+          <button id="btn-claim-all-ach" class="sanrio-btn w-full py-1.5 px-3.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-900 text-xs font-black inline-flex items-center justify-center gap-1">
+            ${_achWc(`🎁 一鍵領取全部 (+${unclaimedTotal} ⭐)`, "w-4 h-4 inline-block object-contain shrink-0")}
           </button>
         ` : ""}
       </div>
-      <div class="flex flex-wrap gap-1.5">${catBtns}</div>
+      <div class="flex items-center gap-2">
+        <label for="sel-ach-cat" class="text-xs font-black text-emerald-900 whitespace-nowrap shrink-0">分類</label>
+        <select id="sel-ach-cat" aria-label="篩選成就分類" class="flex-1 min-w-0 h-10 px-3 rounded-2xl border-2 border-emerald-200 bg-white text-sm font-black text-emerald-900 focus:outline-none focus:border-emerald-400 shadow-2xs">
+          ${catOptionsHtml}
+        </select>
+      </div>
       <div class="space-y-2">${listHtml}</div>
     </div>
   `, false, { closeLabel: "🗺️ 返回地圖" });
 
   bindBookHubBar();
-  document.querySelectorAll(".ach-cat-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
+  const selAchCat = document.getElementById("sel-ach-cat");
+  if (selAchCat) {
+    selAchCat.addEventListener("change", () => {
       SFX.click();
-      achCatFilter = btn.getAttribute("data-ach-cat");
+      achCatFilter = selAchCat.value || "全部";
       openAchievementsModal();
     });
-  });
+  }
 
   const claimAllBtn = document.getElementById("btn-claim-all-ach");
   if (claimAllBtn) {
@@ -2766,11 +2784,11 @@ function openDailyModal(forcedTab = null) {
     <div class="space-y-2.5 mt-2">
       <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-pink-50 border-2 border-pink-200">
         <button id="dq-tab-today" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 border ${curTab === "today" ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white/80 text-pink-800 border-transparent"}">
-          <span>📋 今日委託 (${doneCount}/4)</span>
-          ${dailyTabBadge > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${dailyTabBadge}</span>` : ""}
+          <span class="inline-flex items-center gap-1">${renderWatercolorTextHtml(`📋 今日委託 (${doneCount}/4)`, "w-4 h-4 inline-block object-contain shrink-0")}</span>
+          ${dailyTabBadge > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] border border-white">${dailyTabBadge}</span>` : ""}
         </button>
         <button id="dq-tab-weekly" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 border ${curTab === "weekly" ? "bg-violet-100 text-violet-900 border-violet-300 shadow-2xs" : "bg-white/80 text-violet-900 border-transparent"}">
-          <span>🏆 集點＆每週</span>
+          <span class="inline-flex items-center gap-1">${renderWatercolorTextHtml("🏆 集點＆每週", "w-4 h-4 inline-block object-contain shrink-0")}</span>
           ${claimableWeeklyCnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${claimableWeeklyCnt}</span>` : ""}
         </button>
       </div>
@@ -4771,16 +4789,16 @@ window.openCottageWelcomeInvite = function(isReplay = false) {
       </div>
       <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 space-y-2.5">
         <p class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">「${inviteLine}」</p>
-        <button id="btn-onboard-speak" type="button" class="sanrio-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs sm:text-sm font-black shadow-xs">
-          🔊 聽布丁狗唸給我聽
+        <button id="btn-onboard-speak" type="button" class="sanrio-btn inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs sm:text-sm font-black shadow-xs">
+          ${renderWatercolorTextHtml("🔊 聽布丁狗唸給我聽", "w-4 h-4 inline-block object-contain shrink-0")}
         </button>
       </div>
       <div class="space-y-2 pt-0.5">
-        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border-2 border-[#DF8EAA] hover:from-pink-600 hover:to-rose-500 text-[#7A2346] font-black text-sm sm:text-base shadow-md">
-          🏠 推開門看看小天地
+        <button id="btn-onboard-enter-cottage" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] hover:from-[#F6C4D8] hover:to-[#F2B1CB] text-[#6E1F3F] border-2 border-[#DF8EAA] font-black text-sm sm:text-base shadow-md inline-flex items-center justify-center gap-1.5">
+          ${renderWatercolorTextHtml("🏠 推開門看看小天地", "w-5 h-5 inline-block object-contain shrink-0")}
         </button>
-        <button id="btn-onboard-go-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-700 font-black text-xs sm:text-sm">
-          🗺️ 我想直接看地圖
+        <button id="btn-onboard-go-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white hover:bg-stone-50 border-2 border-stone-200 text-stone-700 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5">
+          ${renderWatercolorTextHtml("🗺️ 我想直接看地圖", "w-4 h-4 inline-block object-contain shrink-0")}
         </button>
       </div>
     </div>
@@ -5577,16 +5595,16 @@ function openShopAndCottageModal() {
       <div id="cottage-onboard-banner" class="hidden p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-300 shadow-sm space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="text-xs sm:text-sm font-black text-pink-800 leading-relaxed">
-            🐾 這裡是我們的秘密基地！可以摸摸我們、餵免費布丁、擺喜歡的家具；去外面冒險完，隨時都可以再一起回來這裡休息喔！
+            ${renderWatercolorTextHtml("🐾 這裡是我們的秘密基地！可以摸摸我們、餵免費布丁、擺喜歡的家具；去外面冒險完，隨時都可以再一起回來這裡休息喔！", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}
           </div>
           <button id="btn-onboard-banner-close" type="button" class="text-stone-400 hover:text-stone-600 font-black text-sm shrink-0 px-1" aria-label="關閉引導">✕</button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <button id="btn-onboard-cottage-speak" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">🔊 聽布丁狗唸給我聽</button>
-          <span class="text-[11px] font-bold text-pink-700">👆 試著點點「🍮 免費布丁」或摸摸小狗吧！</span>
+          <button id="btn-onboard-cottage-speak" type="button" class="sanrio-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black">${renderWatercolorTextHtml("🔊 聽布丁狗唸給我聽", "w-3.5 h-3.5 inline-block object-contain shrink-0")}</button>
+          <span class="text-[11px] font-bold text-pink-700">${renderWatercolorTextHtml("試著點點「🍮 免費布丁」或摸摸小狗吧！", "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0")}</span>
         </div>
-        <button id="btn-onboard-back-map" type="button" class="sanrio-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FCE1EC] via-[#FFE9D6] to-[#FDECC8] hover:from-[#F8D0E0] hover:to-[#FBE0AD] border-2 border-[#E5A7BE] text-[#7A2346] text-xs sm:text-sm font-black shadow-xs">
-          🗺️ 跟小夥伴出發去冒險！
+        <button id="btn-onboard-back-map" type="button" class="sanrio-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FCE1EC] via-[#FFE9D6] to-[#FDECC8] hover:from-[#F8D0E0] hover:to-[#FBE0AD] border-2 border-[#E5A7BE] text-[#7A2346] text-xs sm:text-sm font-black shadow-xs inline-flex items-center justify-center gap-1.5">
+          ${renderWatercolorTextHtml("🗺️ 跟小夥伴出發去冒險！", "w-4 h-4 inline-block object-contain shrink-0")}
         </button>
       </div>
       <div id="cottage-lower-wrap" class="space-y-3">

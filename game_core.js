@@ -642,6 +642,28 @@ const WATERCOLOR_ICON_MAP = {
   "❤️": "./assets/images/icons/icon_ui_heart.webp",
   "❤": "./assets/images/icons/icon_ui_heart.webp",
   "🛡": "./assets/images/icons/icon_train_shield.webp",
+  // v6.43.0: medals, dialogues, & online battle watercolor mappings
+  "🥇": "./assets/images/icons/icon_ui_medal.webp",
+  "🥈": "./assets/images/icons/icon_ui_medal.webp",
+  "🥉": "./assets/images/icons/icon_ui_medal.webp",
+  "🎖️": "./assets/images/icons/icon_ui_medal.webp",
+  "🎖": "./assets/images/icons/icon_ui_medal.webp",
+  "💕": "./assets/images/icons/icon_ui_heart.webp",
+  "🫖": "./assets/images/tea/tea_purin_02.webp",
+  "💥": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
+  "📢": "./assets/images/icons/icon_ui_speaker.webp",
+  "📣": "./assets/images/icons/icon_ui_speaker.webp",
+  "👉": "./assets/images/icons/icon_t_paw.webp",
+  "👋": "./assets/images/icons/icon_t_paw.webp",
+  "✋": "./assets/images/icons/icon_t_paw.webp",
+  "🟡": "./assets/images/icons/icon_ui_star.webp",
+  "🟢": "./assets/images/icons/icon_ui_check.webp",
+  "👏": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
+  "💯": "./assets/images/icons/icon_ui_trophy.webp",
+  "🔑": "./assets/images/icons/icon_ui_star.webp",
+  "📶": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
+  "🎛️": "./assets/images/icons/icon_ui_settings.webp",
+  "🎛": "./assets/images/icons/icon_ui_settings.webp",
 };
 
 const HERO_EMBLEM_MAP = {
@@ -2514,6 +2536,17 @@ function renderHUD() {
   if (begBar) {
     const showBeg = (state.clearedStages || []).length === 0 && !sessionStorage.getItem("hide_beg_guide");
     begBar.classList.toggle("hidden", !showBeg);
+    const begAv = document.getElementById("beg-guide-avatar");
+    const begWrap = document.getElementById("beg-guide-avatar-wrap");
+    const _bHero = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
+    if (begAv) {
+      begAv.src = _bHero === "cinnamon" ? (ASSETS.avatarCinnamon || "./assets/cinnamon.webp") : (_bHero === "pochacco" ? (ASSETS.avatarPochacco || "./assets/pochacco.webp") : (ASSETS.avatarPurin || "./assets/purin.webp"));
+      begAv.alt = _bHero === "cinnamon" ? "大耳狗" : (_bHero === "pochacco" ? "帕恰狗" : "布丁狗");
+    }
+    if (begWrap) {
+      begWrap.className = "w-10 h-10 sm:w-11 sm:h-11 rounded-full shadow-2xs overflow-hidden flex items-center justify-center p-0.5 shrink-0 border-2 " +
+        (_bHero === "cinnamon" ? "bg-indigo-50 border-indigo-300" : (_bHero === "pochacco" ? "bg-sky-50 border-sky-300" : "bg-amber-50 border-amber-300"));
+    }
   }
   document.getElementById("hud-cleared").textContent = state.clearedStages.length;
   document.getElementById("hud-treasures").textContent = state.treasures.length;
@@ -3211,8 +3244,8 @@ function renderMap() {
   if (spinBtn) {
     if (!spunToday) {
       spinBtn.disabled = false;
-      spinBtn.innerHTML = renderWatercolorTextHtml("✨ 揭曉雙倍", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
-      spinBtn.className = "sanrio-btn px-3 py-0.5 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap";
+      spinBtn.innerHTML = "";
+      spinBtn.className = "hidden";
     } else if (!rerolledToday && !anyClaimedToday) {
       spinBtn.disabled = false;
       spinBtn.innerHTML = renderWatercolorTextHtml("🔄 換一組 (剩1次)", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
@@ -3237,19 +3270,19 @@ function renderMap() {
     if (!spunToday) {
       const promptBtn = document.createElement("button");
       promptBtn.type = "button";
-      promptBtn.className = "sanrio-btn w-full p-3 rounded-2xl bg-white/95 hover:bg-amber-50/80 border-2 border-dashed border-pink-300 flex items-center justify-between gap-3 text-left shadow-2xs";
+      promptBtn.className = "sanrio-btn w-full p-3.5 rounded-2xl bg-white/95 hover:bg-amber-50/80 border-2 border-dashed border-pink-300 flex flex-col gap-2.5 text-left shadow-2xs";
       promptBtn.innerHTML = `
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-3 min-w-0 w-full">
           <div class="flex -space-x-2 shrink-0">
-            <img src="./assets/purin.webp" alt="布丁狗" class="w-9 h-9 rounded-full bg-amber-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
-            <img src="./assets/pochacco.webp" alt="帕恰狗" class="w-9 h-9 rounded-full bg-sky-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
+            <img src="./assets/purin.webp" alt="布丁狗" class="w-10 h-10 rounded-full bg-amber-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
+            <img src="./assets/pochacco.webp" alt="帕恰狗" class="w-10 h-10 rounded-full bg-sky-100 border-2 border-white object-contain p-0.5 shadow-2xs" />
           </div>
-          <div class="min-w-0">
-            <div class="text-xs sm:text-sm font-black text-pink-800">今天想跟小夥伴去哪 3 關？</div>
-            <div class="text-xs font-bold text-stone-500">每天精選 3 關，過關星星＆經驗通通 2 倍！</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm sm:text-base font-black text-pink-800 leading-snug">今天想跟小夥伴去哪 3 關？</div>
+            <div class="text-xs font-bold text-stone-500 mt-0.5">每天精選 3 關，過關星星＆經驗通通 2 倍！</div>
           </div>
         </div>
-        <span class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs whitespace-nowrap">${renderWatercolorTextHtml("✨ 揭曉", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
+        <span class="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-[#FCE1EC] via-[#FFEBD6] to-[#FDECC8] border-2 border-[#E8A9C0] text-[#7A2346] text-xs sm:text-sm font-black shadow-2xs text-center inline-flex items-center justify-center gap-1">${renderWatercolorTextHtml("✨ 揭曉今日 3 關", "w-4 h-4 inline-block object-contain shrink-0")}</span>
       `;
       promptBtn.addEventListener("click", () => triggerBoardPick(false));
       luckyBtnWrap.appendChild(promptBtn);
@@ -3331,11 +3364,11 @@ function renderMap() {
           <div class="w-full h-full rounded-full bg-white/95 flex items-center justify-center overflow-hidden p-0.5">
             <img referrerpolicy="no-referrer" src="${ASSETS.dragon}" alt="彩虹大魔王" class="w-full h-full object-contain ${unlocked ? "" : "grayscale opacity-65"}" />
           </div>
-          ${cleared ? `<span class="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-amber-400 border-2 border-white text-[10px] flex items-center justify-center shadow">👑</span>` : (!unlocked ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-600 border-2 border-white text-[10px] flex items-center justify-center shadow">🔒</span>` : "")}
-          ${isLucky ? `<span class="absolute -top-2 -left-2 bg-rose-500 text-white text-[8px] sm:text-[9px] px-1 rounded-full shadow">🔥雙倍</span>` : ""}
+          ${cleared ? `<span class="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-amber-100 border-2 border-white flex items-center justify-center shadow">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain")}</span>` : (!unlocked ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center shadow">${renderStickerIconHtml("🔒", "w-3.5 h-3.5 object-contain")}</span>` : "")}
+          ${isLucky ? `<span class="absolute -top-2 -left-2 bg-[#F78CA2] border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow inline-flex items-center gap-0.5 whitespace-nowrap">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>` : ""}
         </div>
-        <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border ${unlocked ? "bg-gradient-to-r from-purple-600 to-pink-500 text-white border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
-          👑 ${st.subject}魔王${mastery.stars > 0 ? ` ${"⭐".repeat(Math.min(3, mastery.stars))}` : ""}
+        <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border inline-flex items-center gap-1 ${unlocked ? "bg-gradient-to-r from-purple-600 to-pink-500 text-white border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
+          ${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain shrink-0")}<span>${st.subject}魔王</span>${mastery.stars > 0 ? `<span class="inline-flex items-center gap-0.5 ml-0.5">${Array(Math.min(3, mastery.stars)).fill(renderStickerIconHtml("⭐", "w-3 h-3 object-contain")).join("")}</span>` : ""}
         </span>
       `;
     } else {
@@ -3343,11 +3376,13 @@ function renderMap() {
       const starBadgeHtml = sCnt > 0
         ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-[#FFF5DC]/95 border border-[#E5B869] text-[#D48A12] text-[9px] sm:text-[10px] font-black leading-tight whitespace-nowrap shadow-xs tracking-tight">${"★".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
         : "";
+      const _nodeCrown = renderStickerIconHtml("👑", "w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-xs");
+      const _nodeLock = renderStickerIconHtml("🔒", "w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-xs");
       node.innerHTML = `
         <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} ${(w === 3 && unlocked && st.stageNum === 7) ? "w3-node-glow-7" : ((w === 3 && unlocked && st.stageNum === 8) ? "w3-node-glow-8" : "")} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
-          ${cleared ? (mastery.stars >= 3 ? "👑" : "✓") : (!unlocked ? "🔒" : (isW3Hero ? "👑" : (isW3Elite ? st.stageNum : (st.isBoss ? "👑" : st.stageNum || st.id))))}
+          ${cleared ? (mastery.stars >= 3 ? _nodeCrown : "✓") : (!unlocked ? _nodeLock : (isW3Hero ? _nodeCrown : (isW3Elite ? st.stageNum : (st.isBoss ? _nodeCrown : st.stageNum || st.id))))}
           ${starBadgeHtml}
-          ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-rose-500 border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap">🔥雙倍</span>` : ""}
+          ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-[#F78CA2] border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap inline-flex items-center gap-0.5">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>` : ""}
         </div>
         <span class="map-node-label mt-0.5 px-2 py-0.5 rounded-full font-black whitespace-nowrap">
           ${st.short}
@@ -4982,7 +5017,8 @@ function openBattleView() {
       if (pWrap) pWrap.className = "absolute left-3 sm:left-8 bottom-0.5 sm:bottom-1 w-[58px] h-[58px] sm:w-[90px] sm:h-[90px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     }
   }
-  document.getElementById("battle-hero-label").textContent = `${lead.short} 小隊`;
+  const _bHeroLbl = document.getElementById("battle-hero-label");
+  if (_bHeroLbl) _bHeroLbl.innerHTML = `${renderHeroEmblemHtml(leadKey, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")}${escapeHtmlSafe(lead.short)} 小隊`;
 
   document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
   setBattleMonsterImage(battle.stage.monsterImg);
@@ -4990,7 +5026,7 @@ function openBattleView() {
   document.getElementById("battle-stage-title").textContent = battle.stage.name + (battle.mode === "stage" && battle.isFinalBoss ? " 🌋小心重擊!" : (battle.mode === "stage" && battle.stage.tier === "hero" ? " ⚠️傷害×2" : ""));
   if (battle.mode === "stage" && battle.stage && battle.stage.tip) {
     const hsEl = document.getElementById("hero-speech");
-    if (hsEl) hsEl.textContent = battle.stage.tip;
+    if (hsEl) hsEl.innerHTML = renderWatercolorTextHtml(battle.stage.tip, "w-4 h-4 inline-block object-contain align-[-3px] shrink-0");
   }
 
   const badge = document.getElementById("battle-stage-badge");
@@ -5009,11 +5045,10 @@ function openBattleView() {
     const gLbl = (typeof getCurrentGradeShortLabel === "function") ? getCurrentGradeShortLabel() : "六年級";
     const leadKeyDlg = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
     const leadNameDlg = leadKeyDlg === "cinnamon" ? "大耳狗" : (leadKeyDlg === "pochacco" ? "帕恰狗" : "布丁狗");
-    const leadIconDlg = leadKeyDlg === "cinnamon" ? "☁️" : (leadKeyDlg === "pochacco" ? "🐾" : "🍮");
     const preLine = pickBattleShout("pre", gLbl);
     document.getElementById("boss-dlg-speaker").textContent = leadNameDlg + "：";
-    document.getElementById("boss-dlg-text").textContent = preLine;
-    document.getElementById("boss-dlg-emoji").textContent = leadIconDlg;
+    document.getElementById("boss-dlg-text").innerHTML = renderWatercolorTextHtml(preLine, "w-4 h-4 inline-block object-contain align-[-3px] ml-0.5 shrink-0");
+    document.getElementById("boss-dlg-emoji").innerHTML = renderHeroEmblemHtml(leadKeyDlg, "w-7 h-7 sm:w-8 sm:h-8 inline-block object-contain shrink-0");
     dlgBox.classList.remove("hidden");
   }
   renderBattleStatus();
@@ -5132,14 +5167,14 @@ function showBattleDrama(heroLine, monsterLine, durationMs = 2200, isUltDelay = 
   const mEl = document.getElementById("monster-speech");
   const monDelay = isUltDelay ? 950 : 620;
   if (hEl && heroLine && !isUltDelay) {
-    hEl.textContent = heroLine;
+    hEl.innerHTML = renderWatercolorTextHtml(heroLine, "w-4 h-4 inline-block object-contain align-[-3px] shrink-0");
     hEl.classList.remove("hidden");
     _heroSpeechTimer = setTimeout(() => { if (hEl) hEl.classList.add("hidden"); }, Math.min(durationMs, monsterLine ? 1200 : durationMs));
   }
   if (mEl && monsterLine) {
     _monsterSpeechDelay = setTimeout(() => {
       if (hEl) hEl.classList.add("hidden");
-      mEl.textContent = monsterLine;
+      mEl.innerHTML = renderWatercolorTextHtml(monsterLine, "w-4 h-4 inline-block object-contain align-[-3px] shrink-0");
       mEl.classList.remove("hidden");
       _monsterSpeechTimer = setTimeout(() => { if (mEl) mEl.classList.add("hidden"); }, durationMs);
     }, monDelay);
@@ -5150,29 +5185,29 @@ function pickDramaLine(kind) {
   const hKey = state.hero || "purin";
   const heroPool = {
     purin: {
-      ok: ["布丁能量滿滿！🍮", "香甜一擊命中！✨", "哇你答得超快！", "太強啦給顆布丁🍮", "這題難不倒我們！", "嘿嘿輕輕鬆鬆！😆", "焦糖魔法成功！✨", "好厲害拍拍手！👏", "正中紅心耶！🎯", "腦袋轉得超快喔！"],
-      combo: ["布丁連擊停不下來🔥", "超甜蜜連擊耶！🍮", "哇連續答對超帥！", "手感熱呼呼的！✨", "怪獸要招架不住啦！", "再來一題繼續衝🔥"],
+      ok: ["布丁能量滿滿！🍮", "香甜一擊命中！✨", "哇你答得超快！", "太強啦給顆布丁🍮", "這題難不倒我們！", "嘿嘿輕輕鬆鬆！✨", "焦糖魔法成功！✨", "好厲害拍拍手！🌟", "正中紅心耶！🎯", "腦袋轉得超快喔！"],
+      combo: ["布丁連對停不下來🔥", "超甜蜜連對耶！🍮", "哇連續答對超帥！", "手感熱呼呼的！✨", "怪獸要招架不住啦！", "再來一題繼續衝🔥"],
       ult: ["🌟 焦糖閃耀合體技！", "🌟 超級布丁衝擊波！", "🌟 甜點星光大爆發！", "🌟 大家一起全力出擊！"],
       shieldBlock: ["🛡️ 還好有護盾擋住！", "🛡️ 盾牌超可靠耶！", "🛡️ 彈開啦沒扣血！✨", "🛡️ 護盾幫大忙了！"],
       wrong: ["沒關係看解析再來🍮", "呼～差一點點而已！", "別灰心下題討回來！", "記起來下次就對囉✨", "我陪你一起想清楚！", "深呼吸下題一定對💪"]
     },
     pochacco: {
       ok: ["衝刺命中得分！🐾", "漂亮！帥呆了！⚡", "耶這題秒殺啦！", "反應速度超快耶！", "太神啦給你按讚👍", "完全猜中老師考點！", "怪獸躲不掉這招🐾", "好球！直接得分！✨", "這題我早就知道你會！", "氣勢完全壓過去啦！"],
-      combo: ["全速連擊衝刺中🔥", "節奏超完美耶！🐾", "連勝火球點燃啦！", "一路衝到底別停⚡", "你是答題小旋風！", "連擊數越疊越高🔥"],
+      combo: ["全速連對衝刺中🔥", "節奏超完美耶！🐾", "連勝火球點燃啦！", "一路衝到底別停⚡", "你是答題小旋風！", "連對數越疊越高🔥"],
       ult: ["🌟 疾風全速合體技！", "🌟 閃電連攜大絕招！", "🌟 衝刺星光終結技！", "🌟 夥伴齊心必勝一擊！"],
-      shieldBlock: ["🛡️ 護盾完美接住了！", "🛡️ 叮咚！傷害彈開！", "🛡️ 幸好盾牌夠硬！", "🛡️ 愛心一顆都沒掉✨"],
+      shieldBlock: ["🛡️ 護盾完美接住了！", "🛡️ 叮咚！攻擊彈開！", "🛡️ 幸好盾牌夠硬！", "🛡️ 愛心一顆都沒掉✨"],
       wrong: ["穩住腳步下題扳回🐾", "哎呀被騙到了啦！", "看懂解析就變強囉！", "小擦傷沒事繼續衝💪", "這題陷阱好狡猾喔！", "我們再仔細看一次👀"]
     },
     cinnamon: {
       ok: ["輕飄飄命中囉！☁️", "雲朵魔法成功！✨", "哇你頭腦好聰明！", "答對的瞬間好閃亮💫", "軟呼呼的完美一擊！", "我就知道你一定會！", "像彩虹一樣漂亮🌈", "好棒喔飛高高慶祝！", "這題答得超有自信✨", "星光灑滿全場囉！"],
-      combo: ["星雲連擊發動囉💫", "飛得越來越高啦☁️", "光芒越來越耀眼✨", "連擊像流星雨一樣🌠", "節奏好輕盈超順手！", "乘著雲朵繼續衝吧！"],
+      combo: ["星雲連對發動囉💫", "飛得越來越高啦☁️", "光芒越來越耀眼✨", "連對像流星雨一樣🌠", "節奏好輕盈超順手！", "乘著雲朵繼續衝吧！"],
       ult: ["🌟 彩虹雲端合體技！", "🌟 星光雙翼大爆發！", "🌟 夢幻星雲終結技！", "🌟 乘風飛翔全力一擊！"],
       shieldBlock: ["🛡️ 雲朵護盾擋下囉！", "🛡️ 軟綿綿彈開攻擊☁️", "🛡️ 有護盾好安心喔！", "🛡️ 沒受傷太好了✨"],
       wrong: ["慢慢來沒關係喔～☁️", "一起看解析就懂了✨", "拍拍～下題一定可以！", "這題有點難別在意！", "學會這題就升級囉💡", "呼呼不痛不痛加油！"]
     }
   };
   const monPool = {
-    hit: ["嗚哇好痛喔！😖", "可惡竟然答對了！", "你怎麼這麼聰明啦！", "等等這題你居然會？！", "哎喲我的頭好暈😵", "別打臉啦好痛！", "哇這招威力好大💥", "你是不是偷看課本👀", "嗚嗚我的防禦破了！", "好快！我根本躲不掉！", "這題明明很難耶！", "救命啊遇到學霸了😱"],
+    hit: ["嗚哇好痛喔！💫", "可惡竟然答對了！", "你怎麼這麼聰明啦！", "等等這題你居然會？！", "哎喲我的頭好暈💫", "別打臉啦好痛！", "哇這招威力好大💥", "你是不是偷看課本👀", "嗚嗚我的防禦破了！", "好快！我根本躲不掉！", "這題明明很難耶！", "救命啊遇到學霸了⚡"],
     low: ["別再連擊了啦～💦", "我快撐不住了💦", "求求你放過我～💦", "等一下讓我喘口氣！", "腳軟了快逃跑啦💦", "拜託下一題手下留情！", "我快變成星星飛走了✨", "好可怕我快投降啦🏳️"],
     ult: ["好耀眼的光芒啊😵‍💫", "哇啊被大招打飛了！", "太犯規啦居然合體！", "頭上冒出好多星星⭐", "這招威力爆表啦💥", "要飛到外太空去啦🚀"],
     taunt: ["差一點點喔～😝", "嘿嘿這招沒打中！", "再仔細看看題目吧～", "中了我的小陷阱囉😜", "哈哈這次換我得意！", "別急慢慢想就對了～", "差一咪咪就答對囉！", "這題我藏了小機關🤭", "嘿嘿我閃過去啦！", "再試一次看你多厲害！"],
@@ -6004,10 +6039,11 @@ function handleAnswer(chosenIdx) {
       && (battle.wrongStreak || 0) >= 2) {
     const gentleWrap = document.createElement("div");
     gentleWrap.className = "mt-2 p-2.5 rounded-xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-2 flex-wrap";
-    const buddyName = (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
+    const _gHero = (state && (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero]) ? state.hero : "purin";
+    const buddyName = `${renderHeroEmblemHtml(_gHero, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}${_gHero === "cinnamon" ? "大耳狗" : (_gHero === "pochacco" ? "帕恰狗" : "布丁狗")}`;
     gentleWrap.innerHTML = `
       <span class="text-xs font-bold text-sky-900 leading-snug">${buddyName}：這關單字有點調皮～要不要先去練功房聽發音、拿個 <strong>經驗 +15%</strong> 熱身能量再回來？</span>
-      <button type="button" id="btn-battle-gentle-dojo" class="sanrio-btn shrink-0 px-3 py-1 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-black whitespace-nowrap">🏫 去練功房熱身</button>`;
+      <button type="button" id="btn-battle-gentle-dojo" class="sanrio-btn shrink-0 px-3 py-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-xs font-black whitespace-nowrap">${renderWatercolorTextHtml("🏫 去練功房熱身", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</button>`;
     fbText.appendChild(gentleWrap);
     const gBtn = gentleWrap.querySelector("#btn-battle-gentle-dojo");
     if (gBtn) gBtn.onclick = () => {
@@ -6159,7 +6195,8 @@ function finishStageNotPassed() {
   const wrongBankCnt = (state.wrongBank || []).length;
 
   const isEnNotPassed = !!(battle && battle.stage && battle.stage.subject === "英文");
-  const npBuddy = (state && state.hero === "pochacco") ? "🐾 帕恰狗" : "🍮 布丁狗";
+  const _npHero = (state && (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero]) ? state.hero : "purin";
+  const npBuddy = `${renderHeroEmblemHtml(_npHero, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}${_npHero === "cinnamon" ? "大耳狗" : (_npHero === "pochacco" ? "帕恰狗" : "布丁狗")}`;
   showModal(isEnNotPassed ? "🍮 先補充一下熱身能量吧！" : "💪 差一點點！先複習一下再戰", `
     <div class="text-center space-y-3 py-2">
       <img src="${ASSETS.iconModalBook}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />
@@ -6535,8 +6572,8 @@ function finishBattle() {
         const leadKeyW = (state.cinnamonUnlocked || state.hero !== "cinnamon") && HEROES[state.hero] ? state.hero : "purin";
         const leadAvW = (typeof getHeroAvatarImg === "function") ? getHeroAvatarImg(leadKeyW) : ((HEROES[leadKeyW] && HEROES[leadKeyW].img) || "./assets/purin.webp");
         const leadNameW = leadKeyW === "cinnamon" ? "大耳狗" : (leadKeyW === "pochacco" ? "帕恰狗" : "布丁狗");
-        const postLine = pickBattleShout("post", getCurrentGradeShortLabel());
-        const perfBadge = isPerfect ? `<span class="inline-block ml-1.5 px-2.5 py-0.5 rounded-full bg-amber-200 border border-amber-400 text-amber-950 text-xs font-black align-middle shadow-2xs">💯 全對王！</span>` : "";
+        const postLine = renderWatercolorTextHtml(pickBattleShout("post", getCurrentGradeShortLabel()), "w-4 h-4 inline-block object-contain align-[-3px] ml-0.5 shrink-0");
+        const perfBadge = isPerfect ? `<span class="inline-flex items-center gap-0.5 ml-1.5 px-2.5 py-0.5 rounded-full bg-amber-200 border border-amber-400 text-amber-950 text-xs font-black align-middle shadow-2xs">${renderStickerIconHtml("🏆", "w-3.5 h-3.5 inline-block object-contain shrink-0")}全對王！</span>` : "";
         const heroStageHtml = (typeof renderHeroLayersHtml === "function")
           ? renderHeroLayersHtml(leadKeyW, null)
           : `<img referrerpolicy="no-referrer" src="${(HEROES[leadKeyW] || HEROES.purin).img}" class="w-full h-full object-contain object-bottom sprite-cutout mx-auto" alt="勝利英雄" />`;
