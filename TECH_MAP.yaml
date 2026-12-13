@@ -4,29 +4,29 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.43.0"
-  generated_at: "2026-12-13 15:41"
+  app_version: "v6.43.1"
+  generated_at: "2026-12-13 16:04"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-43-0"
+  app_cache: "sanrio-rpg-app-v6-43-1"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.43.0"
+    - "./styles.css?v=6.43.1"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.43.0"
-    - "./game_core.js?v=6.43.0"
-    - "./game_cottage.js?v=6.43.0"
-    - "./game_party.js?v=6.43.0"
-    - "./game_study.js?v=6.43.0"
-    - "./game_systems.js?v=6.43.0"
-    - "./english_arcade.js?v=6.43.0"
+    - "./game_data.js?v=6.43.1"
+    - "./game_core.js?v=6.43.1"
+    - "./game_cottage.js?v=6.43.1"
+    - "./game_party.js?v=6.43.1"
+    - "./game_study.js?v=6.43.1"
+    - "./game_systems.js?v=6.43.1"
+    - "./english_arcade.js?v=6.43.1"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -86,9 +86,9 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L338)"
   - order: 3
     file: "game_core.js"
-    lines: 6781
-    size_kb: 368.1
-    top_level_function_count: 161
+    lines: 6791
+    size_kb: 368.6
+    top_level_function_count: 162
     key_functions:
       - "playTone (L8)"
       - "spawnPartyConfetti (L53)"
@@ -111,20 +111,20 @@ script_load_order_and_inventory:
       - "renderPetEmblemHtml (L681)"
       - "renderStickerIconHtml (L693)"
       - "getWatercolorEmojiRegex (L705)"
-      - "renderWatercolorTextHtml (L713)"
-      - "renderWatercolorHtmlSafe (L724)"
-      - "resolveModalTitleIcon (L733)"
-      - "getAvatarInnerHtml (L752)"
-      - "cloneDefaultState (L775)"
-      - "migrateSave (L778)"
-      - "loadState (L835)"
-      - "qHash (L852)"
-      - "compactStageMasteryMap (L862)"
-      - "... +131 more functions"
+      - "_replaceWatercolorSeg (L713)"
+      - "renderWatercolorTextHtml (L723)"
+      - "renderWatercolorHtmlSafe (L734)"
+      - "resolveModalTitleIcon (L743)"
+      - "getAvatarInnerHtml (L762)"
+      - "cloneDefaultState (L785)"
+      - "migrateSave (L788)"
+      - "loadState (L845)"
+      - "qHash (L862)"
+      - "... +132 more functions"
   - order: 4
     file: "game_cottage.js"
     lines: 9877
-    size_kb: 586.8
+    size_kb: 586.9
     top_level_function_count: 123
     key_functions:
       - "syncOverlayScrollLock (L12)"

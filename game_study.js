@@ -8130,7 +8130,7 @@ function openGuideModal(tab = null) {
     ["study", "📖 字典與英文"],
     ["play", "🎮 挑戰與雙人"],
     ["tips", "⭐ 省星小秘訣"],
-    ["parent", "👨‍👩‍👧 家長專區"]
+    ["parent", "🛡️ 家長專區"]
   ];
 
   const speechScripts = {

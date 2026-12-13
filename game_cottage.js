@@ -4788,7 +4788,7 @@ window.openCottageWelcomeInvite = function(isReplay = false) {
         </div>
       </div>
       <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border-2 border-pink-200 space-y-2.5">
-        <p class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">「${inviteLine}」</p>
+        <p class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">「嗨～出發冒險前，<br />要不要先來看看為你準備好的秘密小天地？」</p>
         <button id="btn-onboard-speak" type="button" class="sanrio-btn inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs sm:text-sm font-black shadow-xs">
           ${renderWatercolorTextHtml("🔊 聽布丁狗唸給我聽", "w-4 h-4 inline-block object-contain shrink-0")}
         </button>

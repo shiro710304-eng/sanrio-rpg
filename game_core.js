@@ -710,6 +710,16 @@ function getWatercolorEmojiRegex() {
   return _wcEmojiRegexCache;
 }
 
+function _replaceWatercolorSeg(seg, re, iconCls) {
+  return String(seg || "").replace(re, (m, _g1, offset, full) => {
+    const after = full.slice(offset + m.length);
+    if (m === "🐾" && /^\s*帕恰狗/.test(after)) return renderHeroEmblemHtml("pochacco", iconCls);
+    if (m === "🍮" && /^\s*布丁狗/.test(after)) return renderHeroEmblemHtml("purin", iconCls);
+    if ((m === "☁️" || m === "☁") && /^\s*大耳狗/.test(after)) return renderHeroEmblemHtml("cinnamon", iconCls);
+    return renderStickerIconHtml(m, iconCls);
+  });
+}
+
 function renderWatercolorTextHtml(text, iconCls = "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
   const raw = String(text || "");
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
@@ -718,7 +728,7 @@ function renderWatercolorTextHtml(text, iconCls = "w-[18px] h-[18px] inline-bloc
   }
   const re = getWatercolorEmojiRegex();
   const safe = esc(raw);
-  return safe.replace(re, (m) => renderStickerIconHtml(m, iconCls));
+  return _replaceWatercolorSeg(safe, re, iconCls);
 }
 
 function renderWatercolorHtmlSafe(htmlStr, iconCls = "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
@@ -726,7 +736,7 @@ function renderWatercolorHtmlSafe(htmlStr, iconCls = "w-[18px] h-[18px] inline-b
   const re = getWatercolorEmojiRegex();
   return raw.split(/(<[^>]+>)/g).map(seg => {
     if (!seg || seg.startsWith("<")) return seg;
-    return seg.replace(re, (m) => renderStickerIconHtml(m, iconCls));
+    return _replaceWatercolorSeg(seg, re, iconCls);
   }).join("");
 }
 
@@ -5018,7 +5028,7 @@ function openBattleView() {
     }
   }
   const _bHeroLbl = document.getElementById("battle-hero-label");
-  if (_bHeroLbl) _bHeroLbl.innerHTML = `${renderHeroEmblemHtml(leadKey, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")}${escapeHtmlSafe(lead.short)} 小隊`;
+  if (_bHeroLbl) _bHeroLbl.innerHTML = `${renderHeroEmblemHtml(leadId, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")}${escapeHtmlSafe(lead.short)} 小隊`;
 
   document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
   setBattleMonsterImage(battle.stage.monsterImg);
