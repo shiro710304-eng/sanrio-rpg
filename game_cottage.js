@@ -97,6 +97,8 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   _modalBackTarget = backTo;
   _modalCloseHandler = (opts && typeof opts.onClose === "function") ? opts.onClose : null;
   _modalBackHandler = (opts && typeof opts.onBack === "function") ? opts.onBack : null;
+  const _mFontBtn = document.getElementById("btn-modal-local-font");
+  if (_mFontBtn) _mFontBtn.classList.toggle("hidden", !!(opts && opts.hideFontBtn));
   const _mTitleEl = document.getElementById("modal-title");
   if (_mTitleEl) {
     const _esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));

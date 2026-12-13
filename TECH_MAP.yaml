@@ -4,29 +4,29 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.37.0"
-  generated_at: "2026-12-13 03:07"
+  app_version: "v6.39.1"
+  generated_at: "2026-12-13 03:46"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-39-0"
+  app_cache: "sanrio-rpg-app-v6-39-1"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.39.0"
+    - "./styles.css?v=6.39.1"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.39.0"
-    - "./game_core.js?v=6.39.0"
-    - "./game_cottage.js?v=6.39.0"
-    - "./game_party.js?v=6.39.0"
-    - "./game_study.js?v=6.39.0"
-    - "./game_systems.js?v=6.39.0"
-    - "./english_arcade.js?v=6.39.0"
+    - "./game_data.js?v=6.39.1"
+    - "./game_core.js?v=6.39.1"
+    - "./game_cottage.js?v=6.39.1"
+    - "./game_party.js?v=6.39.1"
+    - "./game_study.js?v=6.39.1"
+    - "./game_systems.js?v=6.39.1"
+    - "./english_arcade.js?v=6.39.1"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -123,40 +123,40 @@ script_load_order_and_inventory:
       - "... +130 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 9800
-    size_kb: 577.5
+    lines: 9802
+    size_kb: 577.7
     top_level_function_count: 122
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
       - "showModal (L90)"
-      - "addCottageTimer (L195)"
-      - "stopCottageWalk (L204)"
-      - "stopTfTimer (L212)"
-      - "stopMathTimer (L219)"
-      - "stopMonopolyTimers (L223)"
-      - "closeModal (L228)"
-      - "getActiveCaptainVisual (L267)"
-      - "getCaptainEquipComment (L279)"
-      - "autoEquipTreasuresByMode (L341)"
-      - "openMythicZoomLightbox (L363)"
-      - "getTreasureMicroTag (L403)"
-      - "getTreasureRoleLabel (L423)"
-      - "openTreasureDetailModal (L428)"
-      - "openCollectionModal (L528)"
-      - "syncAchievements (L1086)"
-      - "getUnclaimedAchievements (L1099)"
-      - "openAchievementsModal (L1104)"
-      - "ensureParentVouchers (L1230)"
-      - "openStarHubModal (L1269)"
-      - "getTodayStr (L2084)"
-      - "getWeekKey (L2089)"
-      - "ensureDaily (L2097)"
-      - "_getPastLocalDateStrs (L2169)"
-      - "recordRecentSubjectPlay (L2179)"
-      - "getLeastPlayedSubjects7d (L2194)"
-      - "claimGentleSubjectInviteBonus (L2223)"
-      - "markDailyAction (L2240)"
+      - "addCottageTimer (L197)"
+      - "stopCottageWalk (L206)"
+      - "stopTfTimer (L214)"
+      - "stopMathTimer (L221)"
+      - "stopMonopolyTimers (L225)"
+      - "closeModal (L230)"
+      - "getActiveCaptainVisual (L269)"
+      - "getCaptainEquipComment (L281)"
+      - "autoEquipTreasuresByMode (L343)"
+      - "openMythicZoomLightbox (L365)"
+      - "getTreasureMicroTag (L405)"
+      - "getTreasureRoleLabel (L425)"
+      - "openTreasureDetailModal (L430)"
+      - "openCollectionModal (L530)"
+      - "syncAchievements (L1088)"
+      - "getUnclaimedAchievements (L1101)"
+      - "openAchievementsModal (L1106)"
+      - "ensureParentVouchers (L1232)"
+      - "openStarHubModal (L1271)"
+      - "getTodayStr (L2086)"
+      - "getWeekKey (L2091)"
+      - "ensureDaily (L2099)"
+      - "_getPastLocalDateStrs (L2171)"
+      - "recordRecentSubjectPlay (L2181)"
+      - "getLeastPlayedSubjects7d (L2196)"
+      - "claimGentleSubjectInviteBonus (L2225)"
+      - "markDailyAction (L2242)"
       - "... +92 more functions"
   - order: 5
     file: "game_party.js"
@@ -234,8 +234,8 @@ script_load_order_and_inventory:
       - "... +125 more functions"
   - order: 7
     file: "game_systems.js"
-    lines: 6538
-    size_kb: 379.6
+    lines: 6543
+    size_kb: 380.2
     top_level_function_count: 113
     key_functions:
       - "compressImageToBase64 (L16)"

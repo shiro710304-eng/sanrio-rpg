@@ -1594,22 +1594,27 @@ function triggerEyeRestModal(notifyRoomCode = "") {
     _lastOnlineRoomCode = "";
   }
 
-  // Unified Single Green Card: displays countdown while locked, transforms into clickable bright-green button at 00:00!
+  const _eyeIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
+  const _eyeDoneSubHtml = `<span class="inline-flex items-center justify-center gap-1">${_eyeIc("🎉", "w-4 h-4 inline-block object-contain shrink-0")}<span>眼睛充飽電囉！</span></span>`;
+  const _eyeDoneMainHtml = `<span class="inline-flex items-center justify-center gap-1.5">${_eyeIc("✨", "w-5 h-5 inline-block object-contain shrink-0")}<span>休息完畢，繼續冒險！</span></span>`;
+  const _eyeWaitSubHtml = `<span class="inline-flex items-center justify-center gap-1">${_eyeIc("🌿", "w-4 h-4 inline-block object-contain shrink-0")}<span>護眼休息倒數（時間到會響提示音與語音喔！）</span></span>`;
+
+  // Unified Single Soft-Mint Pastel Card: displays countdown while locked, transforms into clickable pastel-mint button when done!
   showModal("👀 護眼休息時間", `
-    <div class="text-center space-y-3.5 py-2">
-      <img src="${ASSETS.artEyeRest}" alt="護眼休息" class="w-full max-w-[300px] mx-auto rounded-2xl border-2 border-emerald-200 shadow-sm object-cover" />
-      <div class="text-base sm:text-lg font-black text-emerald-800">已經認真冒險 ${intervalMin} 分鐘囉！</div>
-      <p class="text-xs sm:text-sm text-stone-600">起來喝口水、看看遠方的綠色植物，讓眼睛徹底放鬆一下～</p>
-      <button id="btn-eye-ok" ${rem > 0 ? "disabled" : ""} class="w-full p-4 rounded-2xl border-2 transition-all ${rem > 0 ? 'bg-emerald-50 border-emerald-300 text-emerald-800 cursor-default' : 'sanrio-btn bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-lg'}">
-        <div id="eye-card-sub" class="text-xs font-bold ${rem > 0 ? 'text-emerald-700' : 'text-emerald-50'}">
-          ${rem > 0 ? '🌿 護眼休息倒數（時間到會響提示音與語音喔！）' : '🎉 眼睛充飽電囉！點此繼續冒險'}
+    <div class="text-center space-y-3 py-1.5">
+      <img src="${ASSETS.artEyeRest}" alt="護眼休息" class="w-full max-h-[38vh] mx-auto rounded-2xl border-2 border-[#B7DFC8] shadow-sm object-cover" />
+      <div class="text-base sm:text-lg font-black text-[#1E563B]">已經認真冒險 ${intervalMin} 分鐘囉！</div>
+      <p class="text-xs sm:text-sm font-bold text-stone-600">起來喝口水、看看遠方的綠色植物，讓眼睛徹底放鬆一下～</p>
+      <button id="btn-eye-ok" ${rem > 0 ? "disabled" : ""} class="w-full p-4 rounded-2xl border-2 transition-all ${rem > 0 ? 'bg-[#F1FAF5] border-[#B7DFC8] text-[#1E563B] cursor-default' : 'sanrio-btn bg-[#DCF2E5] hover:bg-[#CDECD9] border-[#7EC19F] text-[#1E563B] shadow-sm'}">
+        <div id="eye-card-sub" class="text-xs font-black ${rem > 0 ? 'text-[#2D6E4E]' : 'text-[#276749]'}">
+          ${rem > 0 ? _eyeWaitSubHtml : _eyeDoneSubHtml}
         </div>
-        <div id="eye-lock-countdown" class="${rem > 0 ? 'text-4xl font-black text-emerald-700 tracking-wider mt-1' : 'text-lg sm:text-xl font-black text-white mt-1'}">
-          ${rem > 0 ? formatMMSS(rem) : '✨ 休息完畢，繼續冒險！'}
+        <div id="eye-lock-countdown" class="${rem > 0 ? 'text-4xl font-black text-[#1E563B] tracking-wider mt-1' : 'text-lg sm:text-xl font-black text-[#184B32] mt-1'}">
+          ${rem > 0 ? formatMMSS(rem) : _eyeDoneMainHtml}
         </div>
       </button>
     </div>
-  `, false, { lockClose: rem > 0 });
+  `, false, { lockClose: rem > 0, hideFontBtn: true });
 
   const btn = document.getElementById("btn-eye-ok");
   const cdEl = document.getElementById("eye-lock-countdown");
@@ -1626,15 +1631,15 @@ function triggerEyeRestModal(notifyRoomCode = "") {
         playEyeRestCompleteChime();
         if (btn) {
           btn.disabled = false;
-          btn.className = "sanrio-btn w-full p-4 rounded-2xl border-2 bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-lg transition-all";
+          btn.className = "sanrio-btn w-full p-4 rounded-2xl border-2 bg-[#DCF2E5] hover:bg-[#CDECD9] border-[#7EC19F] text-[#1E563B] shadow-sm transition-all";
         }
         if (subEl) {
-          subEl.className = "text-xs font-bold text-emerald-50";
-          subEl.textContent = "🎉 00:00 眼睛充飽電囉！";
+          subEl.className = "text-xs font-black text-[#276749]";
+          subEl.innerHTML = _eyeDoneSubHtml;
         }
         if (cdEl) {
-          cdEl.className = "text-lg sm:text-xl font-black text-white mt-1";
-          cdEl.textContent = "✨ 休息完畢，繼續冒險！";
+          cdEl.className = "text-lg sm:text-xl font-black text-[#184B32] mt-1";
+          cdEl.innerHTML = _eyeDoneMainHtml;
         }
       } else if (cdEl) {
         cdEl.textContent = formatMMSS(rem);
@@ -6375,7 +6380,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.37.0";
+const APP_VERSION = "v6.39.1";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
@@ -6411,7 +6416,7 @@ async function forceReloadLatestApp(targetVer) {
   try {
     if ("caches" in window) {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k !== "sanrio-rpg-assets-v1").map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k !== "sanrio-rpg-assets-v1" && k !== "sanrio-rpg-banks-v2").map((k) => caches.delete(k)));
     }
   } catch (e) {}
   try {
