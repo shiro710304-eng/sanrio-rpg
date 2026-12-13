@@ -4,29 +4,29 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.43.1"
-  generated_at: "2026-12-13 16:04"
+  app_version: "v6.44.0"
+  generated_at: "2026-12-13 23:27"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-43-1"
+  app_cache: "sanrio-rpg-app-v6-44-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.43.1"
+    - "./styles.css?v=6.44.0"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.43.1"
-    - "./game_core.js?v=6.43.1"
-    - "./game_cottage.js?v=6.43.1"
-    - "./game_party.js?v=6.43.1"
-    - "./game_study.js?v=6.43.1"
-    - "./game_systems.js?v=6.43.1"
-    - "./english_arcade.js?v=6.43.1"
+    - "./game_data.js?v=6.44.0"
+    - "./game_core.js?v=6.44.0"
+    - "./game_cottage.js?v=6.44.0"
+    - "./game_party.js?v=6.44.0"
+    - "./game_study.js?v=6.44.0"
+    - "./game_systems.js?v=6.44.0"
+    - "./english_arcade.js?v=6.44.0"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -86,8 +86,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L338)"
   - order: 3
     file: "game_core.js"
-    lines: 6791
-    size_kb: 368.6
+    lines: 6810
+    size_kb: 372.3
     top_level_function_count: 162
     key_functions:
       - "playTone (L8)"
@@ -107,24 +107,24 @@ script_load_order_and_inventory:
       - "getThemeMetaForBg (L363)"
       - "getRoomActiveBgId (L375)"
       - "getRoomTabDisplay (L382)"
-      - "renderHeroEmblemHtml (L675)"
-      - "renderPetEmblemHtml (L681)"
-      - "renderStickerIconHtml (L693)"
-      - "getWatercolorEmojiRegex (L705)"
-      - "_replaceWatercolorSeg (L713)"
-      - "renderWatercolorTextHtml (L723)"
-      - "renderWatercolorHtmlSafe (L734)"
-      - "resolveModalTitleIcon (L743)"
-      - "getAvatarInnerHtml (L762)"
-      - "cloneDefaultState (L785)"
-      - "migrateSave (L788)"
-      - "loadState (L845)"
-      - "qHash (L862)"
+      - "renderHeroEmblemHtml (L681)"
+      - "renderPetEmblemHtml (L687)"
+      - "renderStickerIconHtml (L699)"
+      - "getWatercolorEmojiRegex (L711)"
+      - "_replaceWatercolorSeg (L719)"
+      - "renderWatercolorTextHtml (L729)"
+      - "renderWatercolorHtmlSafe (L740)"
+      - "resolveModalTitleIcon (L749)"
+      - "getAvatarInnerHtml (L768)"
+      - "cloneDefaultState (L791)"
+      - "migrateSave (L794)"
+      - "loadState (L851)"
+      - "qHash (L868)"
       - "... +132 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 9877
-    size_kb: 586.9
+    lines: 9891
+    size_kb: 589.1
     top_level_function_count: 123
     key_functions:
       - "syncOverlayScrollLock (L12)"
@@ -144,19 +144,19 @@ script_load_order_and_inventory:
       - "getTreasureRoleLabel (L425)"
       - "openTreasureDetailModal (L430)"
       - "openCollectionModal (L530)"
-      - "syncAchievements (L1094)"
-      - "getUnclaimedAchievements (L1107)"
-      - "openAchievementsModal (L1112)"
-      - "ensureParentVouchers (L1251)"
-      - "openStarHubModal (L1290)"
-      - "getTodayStr (L2105)"
-      - "getWeekKey (L2110)"
-      - "ensureDaily (L2118)"
-      - "_getPastLocalDateStrs (L2190)"
-      - "recordRecentSubjectPlay (L2200)"
-      - "getLeastPlayedSubjects7d (L2215)"
-      - "claimGentleSubjectInviteBonus (L2244)"
-      - "markDailyAction (L2261)"
+      - "syncAchievements (L1101)"
+      - "getUnclaimedAchievements (L1114)"
+      - "openAchievementsModal (L1119)"
+      - "ensureParentVouchers (L1258)"
+      - "openStarHubModal (L1297)"
+      - "getTodayStr (L2112)"
+      - "getWeekKey (L2117)"
+      - "ensureDaily (L2125)"
+      - "_getPastLocalDateStrs (L2197)"
+      - "recordRecentSubjectPlay (L2207)"
+      - "getLeastPlayedSubjects7d (L2222)"
+      - "claimGentleSubjectInviteBonus (L2251)"
+      - "markDailyAction (L2268)"
       - "... +93 more functions"
   - order: 5
     file: "game_party.js"
@@ -197,8 +197,8 @@ script_load_order_and_inventory:
       - "... +37 more functions"
   - order: 6
     file: "game_study.js"
-    lines: 17275
-    size_kb: 1087.0
+    lines: 17307
+    size_kb: 1088.4
     top_level_function_count: 155
     key_functions:
       - "getHomeHubBar (L7)"
@@ -363,7 +363,7 @@ high_coupling_dom_anchors:
   modal-body: { html_line: 524, js_files: [game_core.js, game_cottage.js, game_study.js] }
   modal-card-header: { html_line: 512, js_files: [game_cottage.js, game_study.js] }
   modal-close: { html_line: 520, js_files: [game_cottage.js, game_systems.js] }
-  modal-overlay: { html_line: 510, js_files: [game_cottage.js, game_systems.js] }
+  modal-overlay: { html_line: 510, js_files: [game_core.js, game_cottage.js, game_systems.js] }
   q-hint-box: { html_line: 415, js_files: [game_core.js, game_systems.js] }
   select-cinnamon: { html_line: 142, js_files: [game_core.js, game_systems.js] }
   select-pochacco: { html_line: 139, js_files: [game_core.js, game_systems.js] }

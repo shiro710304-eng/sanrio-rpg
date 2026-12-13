@@ -488,6 +488,12 @@ const WATERCOLOR_ICON_MAP = {
   "🎨": "./assets/images/icons/icon_park_art.webp",
   "✏️": "./assets/images/icons/icon_park_art.webp",
   "⚔️": "./assets/images/icon_hub_special.webp",
+  "⚔": "./assets/images/icons/icon_train_attack.webp",
+  "💾": "./assets/images/icons/icon_bookmark.webp",
+  "🔜": "./assets/images/icons/icon_ui_arrow_right.webp",
+  "👾": "./assets/images/icons/icon_mode_coop_boss.webp",
+  "🧹": "./assets/images/icons/icon_mono_sparkle.webp",
+  "↩️": "./assets/images/icons/icon_ui_refresh.webp",
   "🎮": "./assets/images/icons/icon_mode_party.webp",
   "🎲": "./assets/images/icons/icon_mode_monopoly.webp",
   "🧮": "./assets/images/icons/icon_mode_math.webp",
@@ -2522,13 +2528,13 @@ function renderHUD() {
       const pStars = state.paragonStars || 0;
       const pct = Math.min(100, Math.round((pExp / PARAGON_STEP_EXP) * 100));
       const lvAtkEl = document.getElementById("hud-lv-atk");
-      if (lvAtkEl) lvAtkEl.textContent = `⚔️ 攻+${atkB}`;
+      if (lvAtkEl) lvAtkEl.innerHTML = `<img src="./assets/images/icons/icon_train_attack.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>攻+${atkB}</span>`;
       expLbl.textContent = `★${pStars} ${pExp}/${PARAGON_STEP_EXP}`;
       expPctEl.textContent = `${pct}%`;
       expBarEl.style.width = `${pct}%`;
     } else {
       const lvAtkEl = document.getElementById("hud-lv-atk");
-      if (lvAtkEl) lvAtkEl.textContent = `⚔️ 攻+${atkB}`;
+      if (lvAtkEl) lvAtkEl.innerHTML = `<img src="./assets/images/icons/icon_train_attack.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>攻+${atkB}</span>`;
       const need = expToNextLevel(curLv);
       const curE = state.exp || 0;
       const pct = Math.min(100, Math.round((curE / need) * 100));
@@ -3442,7 +3448,7 @@ function renderMap() {
           ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔥 2x", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>`
           : (cleared
               ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-black whitespace-nowrap shrink-0">${mastery.stars >= 3 ? renderWatercolorTextHtml("👑 完美", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : "★ 通關"}</span>`
-              : (!unlocked ? `<span class="px-2 py-0.5 rounded-full bg-stone-200 border border-stone-300 text-stone-600 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔒 鎖定", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap shrink-0">可挑戰</span>`), false, { hideFontBtn: true });
+              : (!unlocked ? `<span class="px-2 py-0.5 rounded-full bg-stone-200 border border-stone-300 text-stone-600 text-[10px] font-black whitespace-nowrap shrink-0">${renderWatercolorTextHtml("🔒 鎖定", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap shrink-0">可挑戰</span>`));
         const card = document.createElement("button");
         card.className = `sanrio-btn p-2.5 sm:p-3 rounded-2xl border-2 text-left flex flex-col justify-between gap-1 shadow-sm ${!unlocked ? "bg-stone-100 border-stone-300 opacity-80" : (isLucky ? "bg-rose-50 border-rose-400 ring-2 ring-rose-200" : stStyle.card)}`;
         const _parts = String(st.name || "").split("・");
@@ -3451,7 +3457,7 @@ function renderMap() {
         const _roleTag = (_sNum === 9 || st.isFinalBoss) ? "・👑 大魔王"
           : (_sNum === 8 ? "・🍉 暑假快來獸"
           : (_sNum === 7 ? "・⛄ 寒假擋路怪"
-          : ((_sNum === 3 || _sNum === 6) ? "・⚔️ 小魔王" : "")));
+          : ((_sNum === 3 || _sNum === 6) ? "・⚔ 小魔王" : "")));
         const _roleHtml = _roleTag ? renderWatercolorTextHtml(_roleTag, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : "";
         card.innerHTML = `
           <div class="flex items-center justify-between gap-1.5 w-full">
@@ -3561,14 +3567,17 @@ function renderMap() {
   }
 }
 
-function openSubjectStagesModal(subj, activeTier = null) {
+function openSubjectStagesModal(subj, activeTier = null, _fromBankReload = false) {
   const subjectStyle = {
-    "國語": { icon: "🌸", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", badge: "bg-pink-200 text-pink-800", locText: "text-pink-700/85", tab: "bg-pink-500 text-white border-pink-600", bar: "bg-pink-400" },
-    "數學": { icon: "💎", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", badge: "bg-sky-200 text-sky-800", locText: "text-sky-700/85", tab: "bg-sky-500 text-white border-sky-600", bar: "bg-sky-400" },
-    "自然": { icon: "🌿", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", badge: "bg-emerald-200 text-emerald-800", locText: "text-emerald-700/85", tab: "bg-emerald-500 text-white border-emerald-600", bar: "bg-emerald-400" },
-    "社會": { icon: "⛵", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", badge: "bg-amber-200 text-amber-800", locText: "text-amber-800/85", tab: "bg-amber-500 text-white border-amber-600", bar: "bg-amber-400" },
-    "英文": { icon: "🪄", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", badge: "bg-purple-200 text-purple-800", locText: "text-purple-700/85", tab: "bg-purple-500 text-white border-purple-600", bar: "bg-purple-400" }
+    "國語": { icon: "🌸", card: "bg-pink-50/80 border-pink-200 hover:bg-pink-100/70", badge: "bg-pink-100 text-pink-800 border border-pink-200", locText: "text-pink-700/85", tab: "bg-[#FAD9E6] text-[#7A2044] border-[#DF8EAA]", bar: "bg-pink-400" },
+    "數學": { icon: "📐", card: "bg-sky-50/80 border-sky-200 hover:bg-sky-100/70", badge: "bg-sky-100 text-sky-800 border border-sky-200", locText: "text-sky-700/85", tab: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]", bar: "bg-sky-400" },
+    "自然": { icon: "🌿", card: "bg-emerald-50/80 border-emerald-200 hover:bg-emerald-100/70", badge: "bg-emerald-100 text-emerald-800 border border-emerald-200", locText: "text-emerald-700/85", tab: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]", bar: "bg-emerald-400" },
+    "社會": { icon: "⛵", card: "bg-amber-50/80 border-amber-200 hover:bg-amber-100/70", badge: "bg-amber-100 text-amber-900 border border-amber-200", locText: "text-amber-800/85", tab: "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]", bar: "bg-amber-400" },
+    "英文": { icon: "🪄", card: "bg-purple-50/80 border-purple-200 hover:bg-purple-100/70", badge: "bg-purple-100 text-purple-800 border border-purple-200", locText: "text-purple-700/85", tab: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]", bar: "bg-purple-400" }
   };
+  const wcS = (s, cls = "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 shrink-0") =>
+    (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, cls) : s;
+  const _pinSvg = `<svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0 inline-block -mt-0.5 text-[#C85A4D]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5s4.5-4.1 4.5-7.8A4.5 4.5 0 1 0 3.5 6.7c0 3.7 4.5 7.8 4.5 7.8Z" fill="#FDE4E0"/><circle cx="8" cy="6.6" r="1.5" fill="currentColor" stroke="none"/></svg>`;
   const allSubjects = ["國語", "數學", "自然", "社會", "英文"];
   const stStyle = subjectStyle[subj] || subjectStyle["國語"];
   const subjStages = STAGES.filter(s => s.subject === subj);
@@ -3576,19 +3585,27 @@ function openSubjectStagesModal(subj, activeTier = null) {
   const djModalState = (subj === "英文" && typeof ensureEnglishDojoState === "function") ? ensureEnglishDojoState() : null;
   const remDojoDaily = djModalState ? Math.max(0, 2 - ((djModalState.dailyReward && djModalState.dailyReward.count) || 0)) : 0;
 
-  // 5 科等寬 5 格橫排（手機不換行、單手好點）
+  if (!_fromBankReload && typeof ensureSubjectBankLoaded === "function" && subjStages.some(s => !(s.questions && s.questions.length))) {
+    window._activeSubjModalTag = `${subj}|${activeTier || ""}`;
+    Promise.resolve(ensureSubjectBankLoaded(CLOUD_GRADE, subj)).then(() => {
+      const mEl = document.getElementById("modal-overlay");
+      if (mEl && !mEl.classList.contains("hidden") && window._activeSubjModalTag === `${subj}|${activeTier || ""}`) {
+        openSubjectStagesModal(subj, activeTier, true);
+      }
+    }).catch(() => {});
+  }
+
   const swTabs = allSubjects.map(s => {
     const st = subjectStyle[s];
-    return `<button data-pick-subj="${s}" class="pick-subj-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-black border text-center whitespace-nowrap transition-all ${s === subj ? st.tab + " shadow-sm" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${st.icon}${s}</button>`;
+    return `<button data-pick-subj="${s}" class="pick-subj-tab py-2 px-1 rounded-xl text-xs sm:text-sm font-black border text-center whitespace-nowrap transition-all inline-flex items-center justify-center gap-0.5 ${s === subj ? st.tab + " shadow-sm" : "bg-white text-stone-700 border-pink-200 hover:bg-pink-50"}">${wcS(st.icon, "w-4 h-4 inline-block object-contain shrink-0")}<span>${s}</span></button>`;
   }).join("");
 
   const tiers = [
-    { key: "normal", icon: "🍂", short: "第一篇", label: "第一篇・起程冒險（1～3 關）", desc: "跟著小夥伴從起點一步步變強", activeCls: "bg-emerald-500 text-white border-emerald-600 shadow-sm" },
-    { key: "elite", icon: "🌱", short: "第二篇", label: "第二篇・進階冒險（4～6 關）", desc: "完成第 3 關就能自由探索新篇章", activeCls: "bg-sky-500 text-white border-sky-600 shadow-sm" },
-    { key: "hero", icon: "✨", short: "假期挑戰", label: "傳說篇・假期挑戰（7～9 關）", desc: "打跑寒暑假擋路怪，迎戰全冊大魔王！", activeCls: "bg-purple-500 text-white border-purple-600 shadow-sm" }
+    { key: "normal", icon: "🍂", short: "第一篇", label: "第一篇・起程冒險（1～3 關）", desc: "跟著小夥伴從起點一步步變強", activeCls: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6] shadow-sm", subActiveCls: "text-[#1D6B4E]" },
+    { key: "elite", icon: "🌱", short: "第二篇", label: "第二篇・進階冒險（4～6 關）", desc: "完成第 3 關就能自由探索新篇章", activeCls: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0] shadow-sm", subActiveCls: "text-[#1E628C]" },
+    { key: "hero", icon: "✨", short: "假期挑戰", label: "傳說篇・假期挑戰（7～9 關）", desc: "打跑寒暑假擋路怪，迎戰全冊大魔王！", activeCls: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2] shadow-sm", subActiveCls: "text-[#5D3791]" }
   ];
 
-  // 計算每個階級的解鎖狀態與星數進度（支援第7關提前解鎖）
   const tierStats = {};
   tiers.forEach(tr => {
     const list = subjStages.filter(s => s.tier === tr.key);
@@ -3598,7 +3615,6 @@ function openSubjectStagesModal(subj, activeTier = null) {
     tierStats[tr.key] = { list, unlocked, starsSum, maxStars };
   });
 
-  // 未指定分頁時，自動定位在目前最新解鎖的最高階級
   let selectedTier = activeTier;
   if (!selectedTier || !tierStats[selectedTier]) {
     if (tierStats.hero.unlocked) selectedTier = "hero";
@@ -3609,11 +3625,11 @@ function openSubjectStagesModal(subj, activeTier = null) {
   const tierTabsHtml = tiers.map(tr => {
     const ts = tierStats[tr.key];
     const isActive = tr.key === selectedTier;
-    const subText = ts.unlocked ? `${ts.starsSum}/${ts.maxStars}★` : "🔒 未解鎖";
+    const subText = ts.unlocked ? `${ts.starsSum}/${ts.maxStars}★` : wcS("🔒 未解鎖", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5");
     return `
       <button data-pick-tier="${tr.key}" class="pick-tier-tab py-2 px-1.5 rounded-2xl border-2 text-center transition-all ${isActive ? tr.activeCls : (ts.unlocked ? "bg-white text-stone-700 border-stone-200 hover:bg-stone-50" : "bg-stone-100 text-stone-500 border-stone-200")}">
-        <div class="text-xs sm:text-sm font-black leading-tight">${tr.icon} ${tr.short}</div>
-        <div class="text-[11px] font-bold mt-0.5 ${isActive ? "text-white/90" : (ts.unlocked ? "text-amber-600" : "text-stone-400")}">${subText}</div>
+        <div class="text-xs sm:text-sm font-black leading-tight">${wcS(`${tr.icon} ${tr.short}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</div>
+        <div class="text-[11px] font-bold mt-0.5 ${isActive ? tr.subActiveCls : (ts.unlocked ? "text-amber-600" : "text-stone-400")}">${subText}</div>
       </button>
     `;
   }).join("");
@@ -3627,12 +3643,13 @@ function openSubjectStagesModal(subj, activeTier = null) {
     const isLucky = isDailyDoubleAvailable(st.id);
     const isLuckyDone = luckyIds.includes(st.id) && isDailyDoubleClaimed(st.id);
     const isFinalBoss = !!st.isFinalBoss || Number(st.stageNum) === 9;
-    const starStr = mInfo.stars >= 4 ? "👑★★★" : ("★".repeat(Math.min(3, mInfo.stars)) + "☆".repeat(Math.max(0, 3 - mInfo.stars)));
+    const starStr = mInfo.stars >= 4 ? wcS("👑", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") + "★★★" : ("★".repeat(Math.min(3, mInfo.stars)) + "☆".repeat(Math.max(0, 3 - mInfo.stars)));
     const pct = Math.min(100, Math.round((mInfo.count / Math.max(1, mInfo.t3)) * 100));
-    const nextHint = !unlocked ? `🔒 ${getLockReason(st)}`
-      : (mInfo.stars >= 3 ? `👑 已達成 ★★★ 單元精通！（累積 ${mInfo.count}/${mInfo.total} 題${st.subject === "數學" ? " ♾️" : ""}）`
-      : (mInfo.stars === 2 ? `🔥 再答對 ${Math.max(1, mInfo.t3 - mInfo.count)} 題拿 ★★★（+200⭐）`
-      : (mInfo.stars === 1 ? `⭐ 再答對 ${Math.max(1, mInfo.t2 - mInfo.count)} 題拿 ★★（+80⭐）` : `⚔️ 通關 1 次即可獲得 ★（本關共 ${mInfo.total} 題）`)));
+    const totalSuffix = mInfo.total > 0 ? `（本關共 ${mInfo.total} 題）` : "";
+    const nextHint = !unlocked ? wcS(`🔒 ${getLockReason(st)}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+      : (mInfo.stars >= 3 ? wcS(`👑 已達成 ★★★ 單元精通！（累積 ${mInfo.count}/${Math.max(mInfo.count, mInfo.total)} 題${st.subject === "數學" ? " ♾️" : ""}）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+      : (mInfo.stars === 2 ? wcS(`🔥 再答對 ${Math.max(1, mInfo.t3 - mInfo.count)} 題拿 ★★★（+200⭐）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+      : (mInfo.stars === 1 ? wcS(`⭐ 再答對 ${Math.max(1, mInfo.t2 - mInfo.count)} 題拿 ★★（+80⭐）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : wcS(`⚔ 通關 1 次即可獲得 ★${totalSuffix}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5"))));
 
     const _sp = String(st.name || "").split("・");
     const _stLoc = _sp.length >= 2 ? _sp[0] : "";
@@ -3642,27 +3659,27 @@ function openSubjectStagesModal(subj, activeTier = null) {
       <button data-launch-stage="${st.id}" class="launch-stage-btn sanrio-btn w-full p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all ${unlocked ? stStyle.card : "bg-stone-100 border-stone-200 opacity-75"}">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span class="text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap ${unlocked ? stStyle.badge : "bg-stone-200 text-stone-600"}">${st.id}${isLucky ? " 🔥2x" : (isLuckyDone ? " ✅已領2x" : "")}</span>
-            ${_stLoc ? `<span class="text-[11.5px] sm:text-xs font-bold ${unlocked ? stStyle.locText : "text-stone-400"} whitespace-nowrap">📍 ${_stLoc}</span>` : ""}
-            ${(_sNum === 3 || _sNum === 6) ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 whitespace-nowrap">⚔️ 守關小魔王</span>` : ""}
-            ${_sNum === 7 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 whitespace-nowrap">⛄ 寒假擋路怪</span>` : ""}
-            ${_sNum === 8 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 whitespace-nowrap">🍉 暑假快來獸</span>` : ""}
-            ${isFinalBoss ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-white whitespace-nowrap">👑 全冊大魔王</span>` : ""}
+            <span class="text-xs font-black px-2.5 py-0.5 rounded-full whitespace-nowrap ${unlocked ? stStyle.badge : "bg-stone-200 text-stone-600"}">${st.id}${isLucky ? wcS(" 🔥2x", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mx-0.5") : (isLuckyDone ? wcS(" ✅已領2x", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mx-0.5") : "")}</span>
+            ${_stLoc ? `<span class="text-[11.5px] sm:text-xs font-bold ${unlocked ? stStyle.locText : "text-stone-400"} whitespace-nowrap inline-flex items-center gap-0.5">${_pinSvg}<span>${_stLoc}</span></span>` : ""}
+            ${(_sNum === 3 || _sNum === 6) ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 whitespace-nowrap">${wcS("⚔ 守關小魔王", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>` : ""}
+            ${_sNum === 7 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 whitespace-nowrap">${wcS("⛄ 寒假擋路怪", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>` : ""}
+            ${_sNum === 8 ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 whitespace-nowrap">${wcS("🍉 暑假快來獸", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>` : ""}
+            ${isFinalBoss ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FDE5B4] to-[#FAD3E4] border border-[#E6B27A] text-[#6B2D14] whitespace-nowrap">${wcS("👑 全冊大魔王", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>` : ""}
           </div>
-          <span class="text-sm sm:text-base font-black text-amber-500 whitespace-nowrap shrink-0">${!unlocked ? "🔒 未解鎖" : starStr}</span>
+          <span class="text-sm sm:text-base font-black text-amber-500 whitespace-nowrap shrink-0">${!unlocked ? wcS("🔒 未解鎖", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : starStr}</span>
         </div>
 
         <div class="flex items-center justify-between gap-2.5 mt-2">
           <div class="min-w-0 flex-1">
             <div class="text-[15.5px] sm:text-[17px] font-black text-stone-800 leading-snug">${_stTopic}</div>
-            <div class="text-xs sm:text-sm font-bold text-stone-600 mt-1">👾 守關：${st.monsterName}</div>
+            <div class="text-xs sm:text-sm font-bold text-stone-600 mt-1">${wcS(`👾 守關：${st.monsterName}`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5")}</div>
           </div>
           <div class="flex flex-col items-end gap-1 shrink-0">
             ${unlocked
-              ? `<span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border shadow-sm whitespace-nowrap ${stStyle.tab}">開戰 ➜</span>`
-              : `<span class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500 whitespace-nowrap">🔒 鎖定</span>`}
+              ? `<span class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border shadow-2xs whitespace-nowrap ${stStyle.tab}">開戰 ➜</span>`
+              : `<span class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500 whitespace-nowrap">${wcS("🔒 鎖定", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>`}
             ${(st.subject === "英文" && unlocked && Number(st.stageNum) >= 1 && Number(st.stageNum) <= 6)
-              ? `<button type="button" data-nudge-dojo="${st.stageNum}" class="btn-nudge-dojo px-2.5 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[10px] font-black whitespace-nowrap">${remDojoDaily > 0 ? "🎧 先去練功房聽發音 (+15⭐)" : "🎧 練功房熱身"}</button>`
+              ? `<button type="button" data-nudge-dojo="${st.stageNum}" class="btn-nudge-dojo px-2.5 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-[10px] font-black whitespace-nowrap">${wcS(remDojoDaily > 0 ? "🎧 先去練功房聽發音 (+15⭐)" : "🎧 練功房熱身", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</button>`
               : ""}
           </div>
         </div>
@@ -3674,7 +3691,7 @@ function openSubjectStagesModal(subj, activeTier = null) {
             </div>
             <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-bold ${mInfo.stars >= 3 ? "text-emerald-700" : "text-amber-800"}">
               <span class="leading-snug">${nextHint}</span>
-              <span class="text-xs font-black text-amber-500 whitespace-nowrap shrink-0">${"⭐".repeat(Math.min(3, mInfo.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mInfo.stars || 0)))}</span>
+              <span class="text-xs font-black text-amber-500 whitespace-nowrap shrink-0">${"★".repeat(Math.min(3, mInfo.stars || 0))}${"☆".repeat(Math.max(0, 3 - Math.min(3, mInfo.stars || 0)))}</span>
             </div>
           </div>
         ` : `
@@ -3696,18 +3713,18 @@ function openSubjectStagesModal(subj, activeTier = null) {
         </div>` : ""}
       ${(subj === "英文" && remDojoDaily > 0) ? `
         <div class="px-3 py-1.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-sky-50 to-amber-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between gap-2">
-          <span>🌱 今天還有 <strong>${remDojoDaily} 次</strong> 練功房元氣小禮物可以領喔！（+15⭐・+1🥚）</span>
+          <span>${wcS(`🌱 今天還有 <strong>${remDojoDaily} 次</strong> 練功房元氣小禮物可以領喔！（+15⭐・+1🥚）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</span>
         </div>` : ""}
       <div class="flex items-center justify-between text-xs font-bold text-stone-600 px-1">
-        <span>${curTierObj.icon} ${curTierObj.label}</span>
+        <span>${wcS(`${curTierObj.icon} ${curTierObj.label}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
         <span class="text-[11px] text-stone-500">${curTierObj.desc}</span>
       </div>
       <div class="grid grid-cols-1 gap-2.5">${cardsHtml}</div>
       <div class="text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">
-        💡 熟練度：通關拿 ★｜答對題庫 50% 拿 ★★(+80⭐)｜達 85% 拿 ★★★(+200⭐)
+        ${wcS("💡 熟練度：通關拿 ★｜答對題庫 50% 拿 ★★(+80⭐)｜達 85% 拿 ★★★(+200⭐)", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}
       </div>
     </div>
-  `);
+  `, false, { hideFontBtn: true });
 
   document.querySelectorAll(".pick-subj-tab").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -5028,7 +5045,8 @@ function openBattleView() {
     }
   }
   const _bHeroLbl = document.getElementById("battle-hero-label");
-  if (_bHeroLbl) _bHeroLbl.innerHTML = `${renderHeroEmblemHtml(leadId, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")}${escapeHtmlSafe(lead.short)} 小隊`;
+  const _cleanLeadName = leadId === "cinnamon" ? "大耳狗" : (leadId === "pochacco" ? "帕恰狗" : "布丁狗");
+  if (_bHeroLbl) _bHeroLbl.innerHTML = `${renderHeroEmblemHtml(leadId, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")}${_cleanLeadName} 小隊`;
 
   document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
   setBattleMonsterImage(battle.stage.monsterImg);
@@ -5120,7 +5138,7 @@ function renderConfidentBetUI() {
     btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-[#E8C88A] bg-[#FFF9EB] hover:bg-[#FDF0D5] text-[#6E450A] text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all";
     const idleTxt = isCurrentQuestionLucky()
       ? "🔥 我超確定！（壓在幸運題觸發「👑 黃金大預言」！）"
-      : "🔥 我超確定！自信宣言（剩 1 次）：答對過關領 +10⭐＆+1星光友誼";
+      : "🔥 我超確定！自信宣言（剩 1 次）：答對領 +10⭐・+1 友誼";
     btn.innerHTML = `<span>${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(idleTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : idleTxt}</span>`;
   }
 }
@@ -5467,15 +5485,16 @@ function renderCurrentQuestion() {
 
   if (battle) battle.qShownAt = Date.now();
   const optsEl = document.getElementById("q-options");
-  const allShortOpts = q.shuffledOpts.every(t => String(t).length <= 7);
-  optsEl.className = allShortOpts ? "grid grid-cols-2 gap-2 sm:gap-2.5" : "grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5";
+  const maxOptLen = Math.max(...q.shuffledOpts.map(t => String(t).length));
+  optsEl.className = "grid grid-cols-2 gap-2.5";
   optsEl.innerHTML = "";
   const labels = ["A", "B", "C", "D"];
+  const optTextCls = maxOptLen >= 14 ? "text-[12.5px] sm:text-base leading-snug" : "text-[13.5px] sm:text-base leading-snug";
 
   q.shuffledOpts.forEach((optText, idx) => {
     const btn = document.createElement("button");
-    btn.className = "sanrio-btn text-left min-h-[48px] p-2.5 sm:p-3.5 rounded-2xl border-2 border-pink-200 bg-pink-50/40 hover:bg-pink-100/70 font-bold text-sm sm:text-base flex items-center gap-2.5";
-    btn.innerHTML = `<span class="w-7 h-7 rounded-full bg-white border border-pink-300 text-pink-600 flex items-center justify-center text-xs font-black shrink-0">${labels[idx]}</span><span>${optText}</span>`;
+    btn.className = `sanrio-btn text-left min-h-[54px] p-2.5 sm:p-3.5 rounded-2xl border-2 border-pink-200 bg-pink-50/40 hover:bg-pink-100/70 font-bold ${optTextCls} flex items-center gap-2 sm:gap-2.5`;
+    btn.innerHTML = `<span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white border border-pink-300 text-pink-600 flex items-center justify-center text-[11px] sm:text-xs font-black shrink-0">${labels[idx]}</span><span class="min-w-0 break-words">${optText}</span>`;
     btn.addEventListener("click", () => handleAnswer(idx));
     if (battle && (battle.mode === "stage" || battle.mode === "dungeon")) {
       btn.disabled = true;

@@ -841,6 +841,13 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
       const isEqItem = (typeof isTreasureEquippableObj === "function") ? isTreasureEquippableObj(t) : !!t.skill;
       const sk = isEqItem && t.skill ? TREASURE_SKILL_META[t.skill] : null;
       const mProg = (!owned && t.rarity === "mythic" && typeof getMythicUnlockProgress === "function") ? getMythicUnlockProgress(t.id) : null;
+      const mythicClueRevealed = !!(mProg && (mProg.clueReady || (Array.isArray(state.mythicClueSentIds) && state.mythicClueSentIds.includes(t.id))));
+      const mythicWhisperStage = !!(mProg && !mythicClueRevealed && mProg.whisperReady);
+      const unownedSrcHtml = (t.rarity === "mythic" && mProg && !mythicClueRevealed)
+        ? (mythicWhisperStage
+            ? wc("✨ 小夥伴在小屋好像聊到這個寶物的傳聞喔！有空去聽聽看吧～", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+            : wc("✨ 神秘星光封印中…繼續挑戰這科的冒險關卡，說不定會發現傳說線索喔！", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5"))
+        : rm.src;
       const descTxt = (typeof formatTreasureText === "function") ? formatTreasureText(t.plainDesc || t.desc) : (t.plainDesc || t.desc);
       const canZoom = !!(owned && t.img);
       return `
@@ -853,10 +860,10 @@ function openCollectionModal(initialTab = "", initialSubj = "", initialDexFilter
               <div class="font-black text-xs text-stone-800 truncate">${owned ? (t.shortName || t.name) : `未發現的${t.subject}${rm.label}寶物`}</div>
               <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black border shrink-0 ${rm.cls}">${rm.pillLabel || rm.label}</span>
             </div>
-            <div class="text-[11px] font-bold ${owned ? "text-stone-600" : "text-stone-400"} leading-snug">${owned ? descTxt : rm.src}</div>
+            <div class="text-[11px] font-bold ${owned ? "text-stone-600" : (mythicWhisperStage ? "text-purple-700" : "text-stone-400")} leading-snug">${owned ? descTxt : unownedSrcHtml}</div>
             ${owned ? `<div class="flex flex-wrap items-center gap-1">
               ${isEqItem && sk ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-200 text-[9.5px] font-black">${wc(`${sk.icon} 可出戰・${sk.name}`, "w-3 h-3 inline-block object-contain align-[-1px]")}</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-[9.5px] font-black">${wc("✨ 收藏即生效", "w-3 h-3 inline-block object-contain align-[-1px]")}</span>`}
-            </div>` : (mProg ? `<div class="pt-1.5 space-y-1">
+            </div>` : (mProg && mythicClueRevealed ? `<div class="pt-1.5 space-y-1">
               <div class="flex items-center gap-1.5">
                 <div class="grid grid-cols-3 gap-1 flex-1">
                   ${mProg.steps.map(st => `<div class="h-1.5 rounded-full ${st.ok ? "bg-emerald-400" : "bg-stone-300"}"></div>`).join("")}
@@ -5194,9 +5201,10 @@ function openShopAndCottageModal() {
     const reqLv = item.unlockLevel || 1;
     const isLvLocked = !owned && item.type === "furniture" && reqLv > (state.level || 1);
     const isFreeGift = !owned && item.type === "furniture" && item.freeGift && item.price === 0 && !isLvLocked;
+    const _wcShop = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : s;
     let btnLabel = item.honorOnly
-      ? "🔒 榮譽通行證訂製"
-      : (isLvLocked ? `🔒 ${reqLv} 級解鎖` : (isFreeGift ? "🎁 免費領取" : `⭐ ${item.price} 購買`));
+      ? _wcShop("🔒 榮譽通行證訂製")
+      : (isLvLocked ? _wcShop(`🔒 ${reqLv} 級解鎖`) : (isFreeGift ? _wcShop("🎁 免費領取") : _wcShop(`⭐ ${item.price} 購買`)));
     let btnClass = item.honorOnly || isLvLocked
       ? "bg-stone-200 text-stone-500"
       : (isFreeGift ? "bg-[#FCE4EC] hover:bg-[#F9D2DF] border border-[#E49BB2] text-[#8E2A4A]" : "bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950");
@@ -5227,7 +5235,7 @@ function openShopAndCottageModal() {
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-          ${!owned ? `<button data-preview-id="${item.id}" class="shop-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPreviewing ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">${isPreviewing ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
+          ${!owned ? `<button data-preview-id="${item.id}" class="shop-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPreviewing ? "bg-[#FAD9E6] text-[#7A2044] border-[#DF8EAA]" : "bg-white text-pink-700 border-pink-300 hover:bg-pink-50"}">${_wcShop(isPreviewing ? "👁️ 預覽中" : "👁️ 預覽")}</button>` : ""}
           ${(owned && isWand && activeSkNow === "default") ? (() => {
             const wModeNow = (typeof getHeroWeaponMode === "function") ? getHeroWeaponMode(targetHero, activeSkNow) : "held";
             const isHeldThis = (wModeNow === "held" && isEquipped && targetEq && targetEq.wands[0] === item.id);
@@ -5299,39 +5307,45 @@ function openShopAndCottageModal() {
       const hasUndo = !furnLocked && !!window._cottageLayoutUndo;
       const hasAnyPlaced = (state.placedFurniture || []).length > 0;
       const curLv = state.level || 1;
+      const _wcFurn = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : s;
       const furnCtrlBar = `
-        <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[12px] sm:text-[12.5px] font-black">
-          <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border inline-flex items-center gap-1 ${furnLocked ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-[#E4F2FC] border-[#9ECAEB] text-[#184E73]"}">
+        <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-[12px] sm:text-[12.5px] font-black">
+          <button id="btn-toggle-furn-lock" type="button" class="sanrio-btn rounded-xl px-2.5 py-1.5 border inline-flex items-center justify-center gap-1 ${furnLocked ? "bg-emerald-100 border-emerald-300 text-emerald-900" : "bg-[#E4F2FC] border-[#9ECAEB] text-[#184E73]"}">
             <img src="${furnLocked ? "./assets/images/icons/icon_ui_lock.webp" : "./assets/images/icons/icon_cot_sofa.webp"}" alt="" class="w-4 h-4 object-contain" />
             <span>${furnLocked ? "鎖定中" : "佈置中"}</span>
           </button>
           ${!furnLocked ? `
-            <button id="btn-toggle-hide-buddies" type="button" class="sanrio-btn rounded-full px-2.5 py-1 border inline-flex items-center gap-1 ${hideBuddiesNow ? "bg-[#FDECC8] border-[#DFAC5B] text-[#6E3B09]" : "bg-white border-pink-300 text-pink-800"}">
+            <button id="btn-toggle-hide-buddies" type="button" class="sanrio-btn rounded-xl px-2.5 py-1.5 border inline-flex items-center justify-center gap-1 ${hideBuddiesNow ? "bg-[#FDECC8] border-[#DFAC5B] text-[#6E3B09]" : "bg-white border-pink-300 text-pink-800"}">
               <img src="./assets/images/icons/icon_ui_peek_hide.webp" alt="" class="w-4 h-4 object-contain" />
               <span>${hideBuddiesNow ? "顯示夥伴" : "隱藏夥伴"}</span>
             </button>
-            ${hasUndo ? `<button id="btn-undo-furn" type="button" class="sanrio-btn bg-white border border-sky-300 text-sky-800 rounded-full px-2.5 py-1">↩️ 復原</button>` : ""}
-            ${hasAnyPlaced ? `<button id="btn-clear-furn" type="button" class="sanrio-btn bg-white border border-rose-300 text-rose-700 rounded-full px-2.5 py-1">🧹 清空</button>` : ""}
-            <button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-full px-2.5 py-1">↺ 重設位置</button>
+            <button id="btn-reset-furn" type="button" class="sanrio-btn bg-white border border-pink-300 text-pink-700 rounded-xl px-2.5 py-1.5 inline-flex items-center justify-center gap-1">
+              <img src="./assets/images/icons/icon_ui_refresh.webp" alt="" class="w-4 h-4 object-contain" />
+              <span>重設位置</span>
+            </button>
           ` : ""}
-          <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 ml-auto inline-flex items-center gap-1">
+          <button id="btn-open-wall-gallery" type="button" class="sanrio-btn bg-white border border-amber-300 text-amber-800 rounded-xl px-2.5 py-1.5 inline-flex items-center justify-center gap-1">
             <img src="./assets/images/icons/icon_park_art.webp" alt="" class="w-4 h-4 object-contain" />
             <span>${wallArtObj ? "更換掛畫" : "掛上畫作"}</span>
           </button>
+          ${(!furnLocked && hasUndo) ? `<button id="btn-undo-furn" type="button" class="sanrio-btn bg-white border border-sky-300 text-sky-800 rounded-xl px-2.5 py-1.5 inline-flex items-center justify-center gap-1">${_wcFurn("↩️ 復原")}</button>` : ""}
+          ${(!furnLocked && hasAnyPlaced) ? `<button id="btn-clear-furn" type="button" class="sanrio-btn bg-white border border-rose-300 text-rose-700 rounded-xl px-2.5 py-1.5 inline-flex items-center justify-center gap-1">${_wcFurn("🧹 清空")}</button>` : ""}
         </div>
         ${!furnLocked ? (() => {
           const favs = Array.isArray(state.cottageFavLayouts) ? state.cottageFavLayouts : [null, null, null];
           const saveOpen = !!window._cottageFavSaveMode;
           return `
-            <div class="p-2 rounded-xl bg-[#FFF7FA] border border-[#F2C6D6] space-y-1.5">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[11px] font-black text-[#8E2A4A] shrink-0">我的最愛擺設</span>
+            <div class="p-2.5 rounded-xl bg-[#FFF7FA] border border-[#F2C6D6] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-[#8E2A4A]">我的最愛擺設</span>
+                <button id="btn-fav-save-toggle" type="button" class="sanrio-btn px-3 py-1 rounded-full border text-xs font-black inline-flex items-center gap-1 ${saveOpen ? "bg-[#FDECC8] border-[#DFAC5B] text-[#6E3B09]" : "bg-white border-[#E49BB2] text-[#8E2A4A]"}">${saveOpen ? "取消儲存" : _wcFurn("💾 存成最愛")}</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
                 ${[0, 1, 2].map(idx => {
                   const slot = favs[idx];
                   const hasSlot = !!(slot && typeof slot === "object");
-                  return `<button type="button" data-fav-load="${idx}" class="btn-fav-load sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${hasSlot ? "bg-[#FCE4EC] hover:bg-[#F9D2DF] border-[#E49BB2] text-[#8E2A4A]" : "bg-white border-stone-200 text-stone-400"}" title="${hasSlot ? "套用最愛 " + (idx + 1) + "（含背景、掛畫、天氣與家具）" : "尚未儲存"}">⭐ ${idx + 1}${hasSlot ? "" : " 空"}</button>`;
+                  return `<button type="button" data-fav-load="${idx}" class="btn-fav-load sanrio-btn py-1.5 px-2 rounded-xl border text-xs font-black inline-flex items-center justify-center gap-0.5 ${hasSlot ? "bg-[#FCE4EC] hover:bg-[#F9D2DF] border-[#E49BB2] text-[#8E2A4A]" : "bg-white border-stone-200 text-stone-400"}" title="${hasSlot ? "套用最愛 " + (idx + 1) + "（含背景、掛畫、天氣與家具）" : "尚未儲存"}">${_wcFurn(`⭐ ${idx + 1}${hasSlot ? "" : " 空"}`)}</button>`;
                 }).join("")}
-                <button id="btn-fav-save-toggle" type="button" class="sanrio-btn ml-auto px-2.5 py-1 rounded-full border text-[11px] font-black ${saveOpen ? "bg-[#FDECC8] border-[#DFAC5B] text-[#6E3B09]" : "bg-white border-[#E49BB2] text-[#8E2A4A]"}">${saveOpen ? "取消儲存" : "💾 存成最愛"}</button>
               </div>
               ${saveOpen ? `
                 <div class="grid grid-cols-3 gap-1.5 pt-0.5">
@@ -5379,16 +5393,16 @@ function openShopAndCottageModal() {
       const freeReadyCnt = unlockedUnowned.filter(it => it.freeGift && it.price === 0).length;
       const shopUnownedHtml = `
         ${unlockedUnowned.length ? `
-          <div class="text-xs font-black text-amber-900 px-1 pt-2">${freeReadyCnt > 0 ? `🎁 有 ${freeReadyCnt} 件免費等級禮可領！` : "✨ 目前可入手的新家具"}</div>
+          <div class="text-xs font-black text-amber-900 px-1 pt-2">${_wcFurn(freeReadyCnt > 0 ? `🎁 有 ${freeReadyCnt} 件免費等級禮可領！` : "✨ 目前可入手的新家具")}</div>
           ${unlockedUnowned.map(renderShopCard).join("")}
         ` : ""}
         ${nextTeaser.length ? `
-          <div class="text-xs font-black text-stone-600 px-1 pt-2">🔜 下一件等級解鎖預告（目前 ${curLv} 級）</div>
+          <div class="text-xs font-black text-stone-600 px-1 pt-2">${_wcFurn(`🔜 下一件等級解鎖預告（目前 ${curLv} 級）`)}</div>
           ${nextTeaser.map(renderShopCard).join("")}
         ` : ""}
         ${moreLocked.length ? `
           <details class="rounded-2xl border border-amber-200 bg-amber-50/40 p-2 mt-1">
-            <summary class="cursor-pointer text-xs font-black text-amber-900 select-none">🔒 更多等級解鎖家具預告（還有 ${moreLocked.length} 件，點此展開）</summary>
+            <summary class="cursor-pointer text-xs font-black text-amber-900 select-none">${_wcFurn(`🔒 更多等級解鎖家具預告（還有 ${moreLocked.length} 件，點此展開）`)}</summary>
             <div class="space-y-2 mt-2">${moreLocked.map(renderShopCard).join("")}</div>
           </details>
         ` : ""}
@@ -5682,41 +5696,44 @@ function openShopAndCottageModal() {
             const pctB = bInfoNow.nextReq ? Math.min(100, Math.max(0, Math.round(((bInfoNow.pts - prevReq) / Math.max(1, bInfoNow.nextReq - prevReq)) * 100))) : 100;
             const progLabel = bInfoNow.nextReq ? `${bInfoNow.pts} / ${bInfoNow.nextReq}` : `滿級！再 ${bInfoNow.toNextGift} 點送 +${BOND_OVERFLOW_STAR_GIFT}⭐`;
             return `
-              <div class="p-2 rounded-xl bg-white/80 border border-pink-200/80 space-y-1">
-                <div class="flex items-center justify-between gap-2 text-[11px]">
-                  <span class="font-black text-pink-700">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`${bInfoNow.title}（${bInfoNow.lv} 級）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]") : `${bInfoNow.title}（${bInfoNow.lv} 級）`}</span>
-                  <span class="font-bold text-stone-500">${progLabel}</span>
+              <div class="p-3 rounded-2xl bg-white/90 border border-pink-200/90 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                  <span class="font-black text-pink-800">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`${bInfoNow.title}（${bInfoNow.lv} 級）`, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : `${bInfoNow.title}（${bInfoNow.lv} 級）`}</span>
+                  <span class="font-black text-stone-600">${progLabel}</span>
                 </div>
-                <div class="w-full h-2 rounded-full bg-pink-100 overflow-hidden">
+                <div class="w-full h-2.5 rounded-full bg-pink-100 overflow-hidden">
                   <div class="h-full rounded-full bg-gradient-to-r from-pink-400 to-amber-400" style="width:${pctB}%"></div>
                 </div>
-                <div class="text-[10px] font-bold text-pink-800">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`✨ 友誼祝福：大招 +${bInfoNow.ultBonus}・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px]") : `✨ 友誼祝福：大招 +${bInfoNow.ultBonus}・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}`}</div>
+                <div class="text-xs font-bold text-pink-900 leading-snug">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(`✨ 友誼祝福：大招 +${bInfoNow.ultBonus}・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}`, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5") : `✨ 友誼祝福：大招 +${bInfoNow.ultBonus}・過關星星 +${bInfoNow.starPct}%${bInfoNow.snackRebate > 0 ? `・點心回饋 +${bInfoNow.snackRebate}⭐` : ""}`}</div>
               </div>`;
           })()}
-          <div class="flex flex-wrap gap-1.5 text-[10px] font-black text-amber-900">
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("⚔️", "w-3.5 h-3.5 object-contain")}攻+${cbShop.atkBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("🌟", "w-3.5 h-3.5 object-contain")}大招+${cbShop.ultBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("🛡️", "w-3.5 h-3.5 object-contain")}護盾+${cbShop.startShieldBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("💡", "w-3.5 h-3.5 object-contain")}提示+${cbShop.hintBonus}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 object-contain")}星+${cbShop.starPct}%</span>
-            <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 inline-flex items-center gap-0.5">${renderStickerIconHtml("🏡", "w-3.5 h-3.5 object-contain")}經驗+${cbShop.expPct}%</span>
-            ${cbShop.cottageTouchStars ? (() => {
-              const td = getTodayStr();
-              const usedT = (state.petTouch && state.petTouch.date === td) ? (state.petTouch.count || 0) : 0;
-              const clrT = !!(state.daily && state.daily.date === td && (state.daily.clearCnt || 0) >= 1);
-              return `<span id="cottage-touch-pill" class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black inline-flex items-center gap-0.5">${renderStickerIconHtml("💕", "w-3.5 h-3.5 object-contain")}今日互動 ${usedT}/3（+${clrT ? 5 : 3}⭐/次）</span>`;
-            })() : ""}
-            ${cbShop.wandSet ? `<span class="text-pink-600 font-black inline-flex items-center gap-0.5">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain")}3杖套裝</span>` : ""}
-            ${cbShop.shieldSet ? `<span class="text-sky-600 font-black inline-flex items-center gap-0.5">${renderStickerIconHtml("🛡️", "w-3.5 h-3.5 object-contain")}3盾套裝</span>` : ""}
+          <div class="grid grid-cols-3 gap-2 text-xs font-black text-amber-950">
+            <div class="px-2 py-2 rounded-2xl bg-white/90 border border-amber-200 flex items-center justify-center gap-1.5 shadow-2xs"><img src="./assets/images/icons/icon_train_attack.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>攻 +${cbShop.atkBonus}</span></div>
+            <div class="px-2 py-2 rounded-2xl bg-white/90 border border-amber-200 flex items-center justify-center gap-1.5 shadow-2xs">${renderStickerIconHtml("🌟", "w-4 h-4 object-contain shrink-0")}<span>大招 +${cbShop.ultBonus}</span></div>
+            <div class="px-2 py-2 rounded-2xl bg-white/90 border border-amber-200 flex items-center justify-center gap-1.5 shadow-2xs">${renderStickerIconHtml("🛡️", "w-4 h-4 object-contain shrink-0")}<span>護盾 +${cbShop.startShieldBonus}</span></div>
+            <div class="px-2 py-2 rounded-2xl bg-white/90 border border-amber-200 flex items-center justify-center gap-1.5 shadow-2xs">${renderStickerIconHtml("💡", "w-4 h-4 object-contain shrink-0")}<span>提示 +${cbShop.hintBonus}</span></div>
+            <div class="px-2 py-2 rounded-2xl bg-white/90 border border-amber-200 flex items-center justify-center gap-1.5 shadow-2xs">${renderStickerIconHtml("⭐", "w-4 h-4 object-contain shrink-0")}<span>星 +${cbShop.starPct}%</span></div>
+            <div class="px-2 py-2 rounded-2xl bg-white/90 border border-amber-200 flex items-center justify-center gap-1.5 shadow-2xs">${renderStickerIconHtml("🏡", "w-4 h-4 object-contain shrink-0")}<span>經驗 +${cbShop.expPct}%</span></div>
           </div>
-          <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-pink-100 text-[10.5px] sm:text-[11px] font-black">
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.purinAccSet ? "bg-[#FDE9B8] text-[#6E450A] border border-[#E3B86A]" : "bg-amber-50 text-amber-800 border border-amber-200"}">${renderStickerIconHtml("🍮", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">布丁狗 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓" : ""}</span></span>
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.pochaccoAccSet ? "bg-[#DCF0FC] text-[#1A5276] border border-[#96CBEB]" : "bg-sky-50 text-sky-800 border border-sky-200"}"><img src="./assets/images/icons/icon_emblem_pochacco.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span class="truncate">帕恰狗 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓" : ""}</span></span>
-            ${hasCinnShop ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.cinnamonAccSet ? "bg-[#D8F3F8] text-[#145B6E] border border-[#8FD4E3]" : "bg-cyan-50 text-cyan-800 border border-cyan-200"}"><img src="./assets/images/icons/icon_emblem_cinnamon.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span class="truncate">大耳狗 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓" : ""}</span></span>` : ""}
-            ${hasCinnShop && cbShop.cinnamonSwordSet ? `<span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 bg-[#E4E7FA] text-[#353C80] border border-[#B2B9EB]">${renderStickerIconHtml("⚔️", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">3劍套裝 ✓</span></span>` : ""}
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.sharedHatSet ? "bg-[#FCE2EE] text-[#8F2652] border border-[#E69EBD]" : "bg-pink-50 text-pink-800 border border-pink-200"}">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓+10⭐" : ""}</span></span>
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.furnSet6 ? "bg-[#DDF5E8] text-[#1D5E3F] border border-[#92D6B4]" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">${renderStickerIconHtml("🛋️", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓特價" : (cbShop.furnSet3 ? " ✓+3%" : "")}</span></span>
-            <span class="px-1.5 py-1 rounded-xl text-center leading-tight flex items-center justify-center gap-0.5 ${cbShop.honorSkinSet4 ? "bg-[#EFE3FA] text-[#5B2C82] border border-[#C9A8E6]" : "bg-purple-50 text-purple-800 border border-purple-200"}">${renderStickerIconHtml("👗", "w-3.5 h-3.5 object-contain shrink-0")}<span class="truncate">訂製 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓" : ""}</span></span>
+          ${(cbShop.cottageTouchStars || cbShop.wandSet || cbShop.shieldSet) ? `
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
+              ${cbShop.cottageTouchStars ? (() => {
+                const td = getTodayStr();
+                const usedT = (state.petTouch && state.petTouch.date === td) ? (state.petTouch.count || 0) : 0;
+                const clrT = !!(state.daily && state.daily.date === td && (state.daily.clearCnt || 0) >= 1);
+                return `<span id="cottage-touch-pill" class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black inline-flex items-center gap-1">${renderStickerIconHtml("💕", "w-4 h-4 object-contain")}今日互動 ${usedT}/3（+${clrT ? 5 : 3}⭐/次）</span>`;
+              })() : ""}
+              ${cbShop.wandSet ? `<span class="px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-black inline-flex items-center gap-1">${renderStickerIconHtml("👑", "w-4 h-4 object-contain")}3杖套裝</span>` : ""}
+              ${cbShop.shieldSet ? `<span class="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 font-black inline-flex items-center gap-1">${renderStickerIconHtml("🛡️", "w-4 h-4 object-contain")}3盾套裝</span>` : ""}
+            </div>` : ""}
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-pink-100 text-xs font-black">
+            <span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 ${cbShop.purinAccSet ? "bg-[#FDE9B8] text-[#6E450A] border border-[#E3B86A]" : "bg-amber-50 text-amber-900 border border-amber-200"}">${renderStickerIconHtml("🍮", "w-4 h-4 object-contain shrink-0")}<span class="truncate">布丁狗 ${cbShop.purinAccCnt}/3${cbShop.purinAccSet ? " ✓" : ""}</span></span>
+            <span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 ${cbShop.pochaccoAccSet ? "bg-[#DCF0FC] text-[#1A5276] border border-[#96CBEB]" : "bg-sky-50 text-sky-900 border border-sky-200"}"><img src="./assets/images/icons/icon_emblem_pochacco.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="truncate">帕恰狗 ${cbShop.pochaccoAccCnt}/3${cbShop.pochaccoAccSet ? " ✓" : ""}</span></span>
+            ${hasCinnShop ? `<span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 ${cbShop.cinnamonAccSet ? "bg-[#D8F3F8] text-[#145B6E] border border-[#8FD4E3]" : "bg-cyan-50 text-cyan-900 border border-cyan-200"}"><img src="./assets/images/icons/icon_emblem_cinnamon.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="truncate">大耳狗 ${cbShop.cinnamonAccCnt}/3${cbShop.cinnamonAccSet ? " ✓" : ""}</span></span>` : ""}
+            ${hasCinnShop && cbShop.cinnamonSwordSet ? `<span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 bg-[#E4E7FA] text-[#353C80] border border-[#B2B9EB]"><img src="./assets/images/icons/icon_train_attack.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="truncate">3劍套裝 ✓</span></span>` : ""}
+            <span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 ${cbShop.sharedHatSet ? "bg-[#FCE2EE] text-[#8F2652] border border-[#E69EBD]" : "bg-pink-50 text-pink-900 border border-pink-200"}">${renderStickerIconHtml("👑", "w-4 h-4 object-contain shrink-0")}<span class="truncate">共用帽 ${cbShop.sharedHatCnt}/2${cbShop.sharedHatSet ? " ✓+10⭐" : ""}</span></span>
+            <span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 ${cbShop.furnSet6 ? "bg-[#DDF5E8] text-[#1D5E3F] border border-[#92D6B4]" : (cbShop.furnSet3 ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-stone-100 text-stone-700 border border-stone-200")}">${renderStickerIconHtml("🛋️", "w-4 h-4 object-contain shrink-0")}<span class="truncate">家具 ${cbShop.shopFurnCnt}/6${cbShop.furnSet6 ? " ✓特價" : (cbShop.furnSet3 ? " ✓+3%" : "")}</span></span>
+            <span class="px-2 py-1.5 rounded-2xl text-center leading-tight flex items-center justify-center gap-1 ${cbShop.honorSkinSet4 ? "bg-[#EFE3FA] text-[#5B2C82] border border-[#C9A8E6]" : "bg-purple-50 text-purple-900 border border-purple-200"}">${renderStickerIconHtml("👗", "w-4 h-4 object-contain shrink-0")}<span class="truncate">訂製 ${cbShop.paidHonorSkinCnt}/4${cbShop.honorSkinSet4 ? " ✓" : ""}</span></span>
           </div>
         </div>
       </div>
@@ -8781,36 +8798,33 @@ async function startTowerMode() {
   const _msClaimedCnt = TOWER_MILESTONES.filter(m => (state.towerMilestonesClaimed || []).includes(m.floors)).length;
   showModal("星光無限塔｜挑戰入口", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-2.5">
-      <!-- Tier 1: Compact Top Banner -->
-      <div class="relative rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs" style="background-image:url('./assets/images/starlight_tower_bg.webp'); background-size:cover; background-position:center;">
-        <div class="p-2.5 space-y-1.5" style="background:rgba(255,253,249,0.78);">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img src="./assets/tower_phoenix.webp" class="w-11 h-11 object-contain sprite-cutout drop-shadow-xs shrink-0" alt="星穹小鳳凰王" />
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-sm font-black text-[#452B7A]">
-                    ${bf > TOWER_MAX_FLOOR ? `👑 最高第 ${TOWER_MAX_FLOOR} 層` : `👑 最高第 ${bf} / ${TOWER_MAX_FLOOR} 層`}
-                  </span>
-                  ${bf > TOWER_MAX_FLOOR ? `<span class="px-1.5 py-0.5 rounded-full bg-[#F5EEFD] border border-[#D4BEEF] text-[#5B3B8C] text-[10px] font-black">傳奇 ${bf} 層</span>` : ""}
-                </div>
-                <div class="mt-0.5 flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-black ${leftTickets > 0 ? "bg-[#FFF8E6] text-[#7A4B0E] border border-[#E8CC8C]" : "bg-stone-100/90 text-stone-600 border border-stone-200"}">
-                    ${leftTickets > 0 ? `🎫 本週門票 ${leftTickets}/${TOWER_WEEKLY_TICKETS}` : "🎫 門票已用完（純練功）"}
-                  </span>
-                </div>
-              </div>
+      <!-- Tier 1: Storybook Clear Panoramic Hero + Attached Status Strip -->
+      <div class="rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs bg-[#FFFDF9]">
+        <div class="relative w-full h-36 sm:h-44 overflow-hidden">
+          <img src="./assets/images/starlight_tower_bg.webp" alt="星光無限塔" class="w-full h-full object-cover object-center" />
+          <img src="./assets/tower_phoenix.webp" class="w-16 h-16 sm:w-20 sm:h-20 object-contain sprite-cutout drop-shadow-md absolute left-1/2 bottom-2.5 -translate-x-1/2 pointer-events-none" alt="星穹小鳳凰王" />
+          <details class="absolute top-2 right-2 z-10">
+            <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-white/92 hover:bg-purple-50 border border-[#DDD2F5] text-[11px] font-black text-[#553B82] shadow-xs select-none text-right">規則 ▾</summary>
+            <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-md w-[178px]">
+              <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星</div>
+              <div>⏸️ 隨時暫存・0 層不扣票</div>
+              <div>🎫 週一刷新・未用寄信箱</div>
             </div>
-            <details class="shrink-0">
-              <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-white/90 hover:bg-purple-50 border border-[#DDD2F5] text-[11px] font-black text-[#553B82] select-none">規則 ▾</summary>
-              <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-sm max-w-[180px]">
-                <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星</div>
-                <div>⏸️ 隨時暫存・0 層不扣票</div>
-                <div>🎫 週一刷新・未用寄信箱</div>
-              </div>
-            </details>
+          </details>
+        </div>
+        <div class="p-2.5 space-y-1.5 border-t border-[#EAE4F8] bg-[#FFFDF9]">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-sm font-black text-[#452B7A]">
+                ${bf > TOWER_MAX_FLOOR ? `👑 最高第 ${TOWER_MAX_FLOOR} 層` : `👑 最高第 ${bf} / ${TOWER_MAX_FLOOR} 層`}
+              </span>
+              ${bf > TOWER_MAX_FLOOR ? `<span class="px-1.5 py-0.5 rounded-full bg-[#F5EEFD] border border-[#D4BEEF] text-[#5B3B8C] text-[10px] font-black">傳奇 ${bf} 層</span>` : ""}
+            </div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black ${leftTickets > 0 ? "bg-[#FFF8E6] text-[#7A4B0E] border border-[#E8CC8C]" : "bg-stone-100/90 text-stone-600 border border-stone-200"}">
+              ${leftTickets > 0 ? `🎫 本週門票 ${leftTickets}/${TOWER_WEEKLY_TICKETS}` : "🎫 門票已用完（純練功）"}
+            </span>
           </div>
-          ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="px-2.5 py-1 rounded-xl bg-[#FFF8E6]/90 border border-[#ECD39B] text-[11.5px] font-black text-[#7A4B0E] text-center">🍱 布丁狗應援便當：本週首場免費送 +1 🛡️ 護盾</div>` : ""}
+          ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="px-2.5 py-1 rounded-xl bg-[#FFF8E6] border border-[#ECD39B] text-[11.5px] font-black text-[#7A4B0E] text-center">🍱 布丁狗應援便當：本週首場免費送 +1 🛡️ 護盾</div>` : ""}
         </div>
       </div>
 

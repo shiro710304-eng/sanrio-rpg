@@ -7605,52 +7605,84 @@ function renderMonopolyBoard(activeQuizHtml) {
   const heroImg = (typeof getHeroSkinImg === "function") ? getHeroSkinImg(state.hero, state.activeSkin || "default") : HEROES[state.hero].img;
   const wcMono = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s) : s;
   const starStampHtml = (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("⭐", "w-3.5 h-3.5") : "⭐";
+  const buildTileInner = (t, isHere, isStamped) => `
+    ${isStamped ? `<span class="absolute top-0.5 right-0.5 leading-none drop-shadow">${starStampHtml}</span>` : ""}
+    ${isHere
+      ? `<img src="${heroImg}" alt="hero" class="w-[62%] max-w-[44px] h-[62%] max-h-[44px] object-contain drop-shadow animate-bounce shrink-0" />
+         <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9px]"} font-black leading-none -mt-0.5 bg-white/92 text-pink-700 px-1 py-0.5 rounded-full shadow-sm whitespace-nowrap max-w-full truncate">${t.label}</span>`
+      : `${t.img ? `<img src="${t.img}" alt="${t.label}" class="w-[58%] max-w-[40px] h-[58%] max-h-[40px] object-contain drop-shadow-xs shrink-0" />` : `<span class="text-xl sm:text-2xl leading-none drop-shadow-sm">${t.icon}</span>`}
+         <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9.5px]"} font-black text-stone-800 leading-none mt-0.5 whitespace-nowrap px-1 py-0.5 rounded-full bg-white/88 shadow-2xs max-w-full truncate">${t.label}</span>`
+    }
+  `;
+  const buildTileCls = (isHere) => `relative min-w-0 min-h-0 overflow-hidden rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/55 scale-[1.03] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none`;
   const tilesHtml = MONOPOLY_TILES.map(t => {
     const isHere = monoState.pos === t.idx;
     const isStamped = !!monoState.stamped[t.idx];
-    return `
-      <div style="grid-row:${t.r}; grid-column:${t.c};"
-           class="relative min-w-0 min-h-0 overflow-hidden rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/55 scale-[1.03] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none">
-        ${isStamped ? `<span class="absolute top-0.5 right-0.5 leading-none drop-shadow">${starStampHtml}</span>` : ""}
-        ${isHere
-          ? `<img loading="lazy" decoding="async" src="${heroImg}" alt="hero" class="w-[62%] max-w-[44px] h-[62%] max-h-[44px] object-contain drop-shadow animate-bounce shrink-0" />
-             <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9px]"} font-black leading-none -mt-0.5 bg-white/92 text-pink-700 px-1 py-0.5 rounded-full shadow-sm whitespace-nowrap max-w-full truncate">${t.label}</span>`
-          : `${t.img ? `<img loading="lazy" decoding="async" src="${t.img}" alt="${t.label}" class="w-[58%] max-w-[40px] h-[58%] max-h-[40px] object-contain drop-shadow-xs shrink-0" />` : `<span class="text-xl sm:text-2xl leading-none drop-shadow-sm">${t.icon}</span>`}
-             <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9.5px]"} font-black text-stone-800 leading-none mt-0.5 whitespace-nowrap px-1 py-0.5 rounded-full bg-white/88 shadow-2xs max-w-full truncate">${t.label}</span>`
-        }
-      </div>
-    `;
+    const sig = `${isHere ? 1 : 0}:${isStamped ? 1 : 0}`;
+    return `<div data-mono-tile="${t.idx}" data-mono-sig="${sig}" style="grid-row:${t.r}; grid-column:${t.c};" class="${buildTileCls(isHere)}">${buildTileInner(t, isHere, isStamped)}</div>`;
   }).join("");
 
-  showModal("🎲 三麗鷗知識大富翁", `
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between gap-2 bg-pink-50 border-2 border-pink-200 rounded-2xl px-3 py-1.5 text-xs font-black">
-        <span class="text-pink-800 whitespace-nowrap">${wcMono(`🎲 剩餘 ${monoState.rollsLeft} 次`)}</span>
-        <span class="text-amber-700 whitespace-nowrap">${wcMono(`⭐ 本局 +${monoState.earnedStars}`)}</span>
-        <span class="text-emerald-700 whitespace-nowrap">${wcMono(`🏅 蓋章 ${Object.keys(monoState.stamped).length} 格`)}</span>
-      </div>
+  const statusHtml = `
+    <span class="text-pink-800 whitespace-nowrap">${wcMono(`🎲 剩餘 ${monoState.rollsLeft} 次`)}</span>
+    <span class="text-amber-700 whitespace-nowrap">${wcMono(`⭐ 本局 +${monoState.earnedStars}`)}</span>
+    <span class="text-emerald-700 whitespace-nowrap">${wcMono(`🏅 蓋章 ${Object.keys(monoState.stamped).length} 格`)}</span>
+  `;
+  const centerDiceHtml = monoState.busy
+    ? `<div class="px-3 py-1 rounded-full bg-white/90 border-2 border-pink-300 text-pink-700 font-black text-sm shadow-md animate-bounce">${wcMono(`🎲 骰出 ${monoState.lastDice} 點！`)}</div>`
+    : "";
+  const bottomHtml = activeQuizHtml ? activeQuizHtml : `
+    <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-stone-700 text-center">${wcMono(monoState.log)}</div>
+    <div class="flex items-center justify-center">
+      ${monoState.rollsLeft > 0
+        ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn w-full max-w-[280px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">${wcMono("🎲 擲骰前進！")}</button>`
+        : `<button id="btn-mono-finish" class="sanrio-btn w-full max-w-[280px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">${wcMono("🏆 領取完賽獎勵！")}</button>`
+      }
+    </div>
+  `;
 
-      <div class="relative mx-auto w-full max-w-[390px] aspect-square rounded-3xl overflow-hidden border-2 border-pink-300 shadow-md bg-[#fffaf2]"
-           style="background-image:url('${ASSETS.monopolyBoard}'); background-size:100% 100%; background-position:center;">
-        <div class="grid grid-cols-5 grid-rows-5" style="position:absolute; inset:3%; gap:2.2%;">
-          ${tilesHtml}
-          <div style="grid-row:2 / 5; grid-column:2 / 5;" class="pointer-events-none flex items-start justify-center pt-1">
-            ${monoState.busy ? `<div class="px-3 py-1 rounded-full bg-white/90 border-2 border-pink-300 text-pink-700 font-black text-sm shadow-md animate-bounce">${wcMono(`🎲 骰出 ${monoState.lastDice} 點！`)}</div>` : ""}
+  const existingShell = document.getElementById("mono-board-shell");
+  if (existingShell) {
+    const stEl = document.getElementById("mono-status-bar");
+    const gridEl = document.getElementById("mono-tiles-grid");
+    const botEl = document.getElementById("mono-bottom-panel");
+    if (stEl) stEl.innerHTML = statusHtml;
+    if (gridEl) {
+      MONOPOLY_TILES.forEach(t => {
+        const isHere = monoState.pos === t.idx;
+        const isStamped = !!monoState.stamped[t.idx];
+        const sig = `${isHere ? 1 : 0}:${isStamped ? 1 : 0}`;
+        const el = gridEl.querySelector(`[data-mono-tile="${t.idx}"]`);
+        if (el && el.getAttribute("data-mono-sig") !== sig) {
+          el.setAttribute("data-mono-sig", sig);
+          el.className = buildTileCls(isHere);
+          el.innerHTML = buildTileInner(t, isHere, isStamped);
+        }
+      });
+      const diceEl = document.getElementById("mono-dice-center");
+      if (diceEl) diceEl.innerHTML = centerDiceHtml;
+    }
+    if (botEl) botEl.innerHTML = bottomHtml;
+  } else {
+    showModal("🎲 三麗鷗知識大富翁", `
+      <div id="mono-board-shell" class="space-y-2.5">
+        <div id="mono-status-bar" class="flex items-center justify-between gap-2 bg-pink-50 border-2 border-pink-200 rounded-2xl px-3 py-1.5 text-xs font-black">
+          ${statusHtml}
+        </div>
+
+        <div class="relative mx-auto w-full max-w-[390px] aspect-square rounded-3xl overflow-hidden border-2 border-pink-300 shadow-md bg-[#fffaf2]"
+             style="background-image:url('${ASSETS.monopolyBoard}'); background-size:100% 100%; background-position:center;">
+          <div id="mono-tiles-grid" class="grid grid-cols-5 grid-rows-5" style="position:absolute; inset:3%; gap:2.2%;">
+            ${tilesHtml}
+            <div id="mono-dice-center" style="grid-row:2 / 5; grid-column:2 / 5;" class="pointer-events-none flex items-start justify-center pt-1">${centerDiceHtml}</div>
           </div>
         </div>
-      </div>
 
-      ${activeQuizHtml ? activeQuizHtml : `
-        <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-stone-700 text-center">${wcMono(monoState.log)}</div>
-        <div class="flex items-center justify-center">
-          ${monoState.rollsLeft > 0
-            ? `<button id="btn-mono-roll" ${monoState.busy ? "disabled" : ""} class="sanrio-btn w-full max-w-[280px] py-3 rounded-2xl bg-gradient-to-r from-pink-100 to-rose-100 hover:from-pink-200 hover:to-rose-200 border-2 border-pink-300 text-pink-900 font-black text-base shadow-sm ${monoState.busy ? "opacity-60" : ""}">${wcMono("🎲 擲骰前進！")}</button>`
-            : `<button id="btn-mono-finish" class="sanrio-btn w-full max-w-[280px] py-3 rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 text-amber-950 font-black text-base shadow-sm">${wcMono("🏆 領取完賽獎勵！")}</button>`
-          }
+        <div id="mono-bottom-panel" class="space-y-2.5">
+          ${bottomHtml}
         </div>
-      `}
-    </div>
-  `, false, { backTo: "monopoly", gameMode: true });
+      </div>
+    `, false, { backTo: "monopoly", gameMode: true });
+  }
 
   const rollBtn = document.getElementById("btn-mono-roll");
   if (rollBtn) rollBtn.addEventListener("click", handleMonopolyRoll);
