@@ -1,10 +1,10 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 7 支核心 JS 檔稽核並同步校驗至 v6.44.0 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經全 7 支核心 JS 檔稽核並同步校驗至 v6.45.0 實碼之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.44.0"
+  version: "v6.45.0"
   audited_at: "2026-12-14"
   coverage:
     game_data.js: "L1-L2267 (100%)"
@@ -14,6 +14,7 @@ meta:
     game_study.js: "L1-L16735 (100%)"
     game_systems.js: "L1-L6091 (100%)"
     english_arcade.js: "L1-L1177 (100%)"
+    game_en_playground.js: "L1-L961 (100%)"
   global_rate_modifiers:
     mixed_treasure_dmg_rule: "綜合戰（綜合／複習／通用）中，單科可裝備寶物之 dmgPct 折算為 Math.round(raw/3)（例：+35%→+12%、+25%→+8%），通用寶物、裝備技能與被動收藏維持 100%，且無限塔／副本／錯題淨化皆正確套用 subjectDmgMult（v6.34.0）"
     review_mode_rate: "isReviewMode()（目前年級 < 主修年級）時 applyReviewStarRate(base) = Math.max(1, Math.round(base * 0.3))（game_systems.js:L916-L925）"
@@ -329,3 +330,11 @@ ui_color_policy:
     question_bank_total: 9899
     g3_g4_added: 900
     ui_updates: "百寶圖鑑物件型別修復、神話信依隊長技分科寄件、四階零撞色色譜（燕麥灰→薄荷綠→暖金粉→雙子星極光三色）＋神話大圖文案去工程化、第一波高頻畫面粉彩柔化；經濟與戰鬥數值零變動"
+
+  # ── 英文趣味遊樂場（game_en_playground.js，v6.45.0 低星高友誼陪伴經濟） ──
+  - mode: "英文趣味遊樂場（甜點屋英文點餐大作戰／句子魔法積木）"
+    trigger: "完成一局 5 題互動遊戲（每日獨立高友誼額度，與特別挑戰 3 次額度互不排擠）"
+    stars: "每日高友誼前 3 局固定 +20⭐；第 4 局起 +0⭐（低星防通膨）；一次性星級首通印章：⭐ +25⭐ / ⭐⭐ +35⭐ / ⭐⭐⭐ +50⭐"
+    exp: "高友誼定位（bondExp）：每日高友誼前 3 局 ⭐ +25💕 / ⭐⭐ +35💕 / ⭐⭐⭐ +50💕；第 4 局起保底 +8💕；首通印章額外 ⭐ +50💕 / ⭐⭐ +80💕 / ⭐⭐⭐ +120💕；當日首局加贈 +2🥚 孵蛋進度（addPetEggProgress(2)）"
+    daily_or_cap: "每日獨立高友誼前 3 局（state.enPlayground.dailyPlays，依 getTodayStr() 重置）；另有零通膨趣味稱號（金耳朵店長／彩虹建築師）"
+    source: "game_en_playground.js"

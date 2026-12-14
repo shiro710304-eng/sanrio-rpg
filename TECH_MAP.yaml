@@ -4,29 +4,30 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.44.0"
-  generated_at: "2026-12-13 23:27"
+  app_version: "v6.45.0"
+  generated_at: "2026-12-14 00:21"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-44-0"
+  app_cache: "sanrio-rpg-app-v6-45-0"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.44.0"
+    - "./styles.css?v=6.45.0"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.44.0"
-    - "./game_core.js?v=6.44.0"
-    - "./game_cottage.js?v=6.44.0"
-    - "./game_party.js?v=6.44.0"
-    - "./game_study.js?v=6.44.0"
-    - "./game_systems.js?v=6.44.0"
-    - "./english_arcade.js?v=6.44.0"
+    - "./game_data.js?v=6.45.0"
+    - "./game_core.js?v=6.45.0"
+    - "./game_cottage.js?v=6.45.0"
+    - "./game_party.js?v=6.45.0"
+    - "./game_study.js?v=6.45.0"
+    - "./game_systems.js?v=6.45.0"
+    - "./english_arcade.js?v=6.45.0"
+    - "./game_en_playground.js?v=6.45.0"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -197,8 +198,8 @@ script_load_order_and_inventory:
       - "... +37 more functions"
   - order: 6
     file: "game_study.js"
-    lines: 17307
-    size_kb: 1088.4
+    lines: 17334
+    size_kb: 1091.2
     top_level_function_count: 155
     key_functions:
       - "getHomeHubBar (L7)"
@@ -348,7 +349,7 @@ high_coupling_dom_anchors:
   btn-mapview-map: { html_line: 234, js_files: [game_core.js, game_systems.js] }
   btn-next-q: { html_line: 424, js_files: [game_core.js, game_systems.js] }
   btn-replay-cinnamon-cg: { html_line: 129, js_files: [game_core.js, game_systems.js] }
-  btn-scroll-top: { html_line: 537, js_files: [game_core.js, game_party.js, game_systems.js] }
+  btn-scroll-top: { html_line: 538, js_files: [game_core.js, game_party.js, game_systems.js] }
   btn-skill-fifty: { html_line: 382, js_files: [game_core.js, game_systems.js] }
   btn-skill-heal: { html_line: 385, js_files: [game_core.js, game_systems.js] }
   btn-toggle-autocaptain: { html_line: 147, js_files: [game_core.js, game_systems.js] }

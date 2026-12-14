@@ -5278,8 +5278,20 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       ${dexModeBar}
       ${!isDex1000Tab ? `${portalBar}<div class="grid grid-cols-3 gap-1.5">${unitPills}</div>` : ""}
       ${bodyHtml}
+      <button id="btn-dojo-to-playground" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl border-2 border-[#F4C4D8] bg-gradient-to-r from-[#FFF6FA] via-[#FFFDF9] to-[#FFF8EA] hover:from-[#FDECF4] hover:to-[#FEF1D8] flex items-center justify-between gap-2 shadow-2xs">
+        <div class="flex items-center gap-2 text-left min-w-0">
+          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-8 h-8 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-black text-[#7A2044] truncate">玩累了換口味？去英文趣味遊樂場</div>
+            <div class="text-[10px] font-bold text-stone-600 truncate">甜點屋點餐＆句子積木，陪小夥伴賺高友誼</div>
+          </div>
+        </div>
+        <span class="text-xs font-black text-[#B6416E] shrink-0 whitespace-nowrap">出發 ➜</span>
+      </button>
     </div>
   `, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
+  const _dojoPgBtn = document.getElementById("btn-dojo-to-playground");
+  if (_dojoPgBtn) _dojoPgBtn.addEventListener("click", () => { SFX.click(); _dojoPortalGrade = ""; if (typeof openEnglishPlaygroundHub === "function") openEnglishPlaygroundHub(); });
 
   // Portal buttons (never changes main CLOUD_GRADE)
   document.querySelectorAll(".btn-dojo-portal").forEach(b => b.addEventListener("click", () => {
@@ -6053,6 +6065,20 @@ function openSpecialHubModal(activeTab = null) {
           </div>
           <span class="text-xs font-black text-violet-700 shrink-0 whitespace-nowrap">開始 ➜</span>
         </button>
+
+        <button id="hub-go-en-playground" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-[#F4C4D8] bg-gradient-to-r from-[#FFF6FA] via-[#FFFDF9] to-[#FFF8EA] hover:from-[#FDECF4] hover:to-[#FEF1D8] flex items-center justify-between gap-2 shadow-2xs">
+          <div class="flex items-center gap-2.5 text-left min-w-0">
+            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-black text-[#7A2044] whitespace-nowrap">英文趣味遊樂場</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FCE2EC] text-[#8E2A54] whitespace-nowrap">${(() => { const pg = (typeof ensureEnPlaygroundState === "function") ? ensureEnPlaygroundState() : null; const rem = pg ? Math.max(0, 3 - (pg.dailyPlays || 0)) : 3; return rem > 0 ? `今日高友誼 ${rem}/3 局` : `印章 ${pg ? (Object.keys(pg.stamps?.bakery || {}).length + Object.keys(pg.stamps?.blocks || {}).length) : 0}/6`; })()}</span>
+              </div>
+              <div class="text-[11px] font-bold text-stone-600 truncate">甜點點餐、句子積木，陪小夥伴玩英文賺高友誼！</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-[#B6416E] shrink-0 whitespace-nowrap">出發 ➜</span>
+        </button>
       </div>`;
   } else {
     panelHtml = `
@@ -6128,6 +6154,7 @@ function openSpecialHubModal(activeTab = null) {
   bind("hub-go-match", () => { SFX.click(); openMatchLauncher(); });
   bind("hub-go-math", () => { SFX.click(); openMathKeypadLauncher(); });
   bind("hub-go-spell", () => { SFX.click(); openSpellingLauncher(); });
+  bind("hub-go-en-playground", () => { SFX.click(); if (typeof openEnglishPlaygroundHub === "function") openEnglishPlaygroundHub(); });
   bind("hub-go-monopoly", () => { SFX.click(); openMonopolyGame(); });
   bind("hub-go-coop", () => { SFX.click(); openCoopLauncher(); });
   bind("hub-go-guide", () => { SFX.click(); openGuideModal("tower"); });
