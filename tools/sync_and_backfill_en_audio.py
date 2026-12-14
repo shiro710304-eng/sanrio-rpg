@@ -37,6 +37,10 @@ EXTRA_EN_PHRASES = [
     "Awesome! My favorite!",
     "So tasty!",
     "Delicious! Thank you!",
+    "donut",
+    "French fries",
+    "fried egg",
+    "rice ball",
 ]
 
 
