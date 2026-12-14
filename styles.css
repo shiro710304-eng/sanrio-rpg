@@ -340,14 +340,14 @@ body {
   z-index: 55;
   text-shadow: 0 1px 4px rgba(255,255,255,0.8);
 }
-.avatar-frame-sakura { box-shadow: 0 0 0 3px #f9a8d4, 0 0 10px rgba(244,114,182,0.75) !important; border-color: #ec4899 !important; }
+.avatar-frame-sakura { box-shadow: 0 0 0 3px #F8D3E1, 0 0 8px rgba(235,148,179,0.5) !important; border-color: #E49BB2 !important; }
 .avatar-frame-starlight { box-shadow: 0 0 0 3px #7dd3fc, 0 0 12px rgba(56,189,248,0.85) !important; border-color: #0284c7 !important; }
-.avatar-frame-royal { box-shadow: 0 0 0 3px #fde047, 0 0 14px rgba(234,179,8,0.9) !important; border-color: #d97706 !important; }
+.avatar-frame-royal { box-shadow: 0 0 0 3px #FDECC8, 0 0 10px rgba(229,184,91,0.55) !important; border-color: #DFAA42 !important; }
 .avatar-frame-rainbow { animation: frameRainbow 3.2s linear infinite !important; border-color: #ffffff !important; }
 .nameplate-default   { background: linear-gradient(90deg, #fffdf7, #fff5f9); border-color: #f9a8d4; }
 .nameplate-sakura    { background: linear-gradient(90deg, #fff1f5, #ffe4ee); border-color: #f472b6; box-shadow: 0 0 6px rgba(244,114,182,0.22); }
 .nameplate-starlight { background: linear-gradient(90deg, #f0f9ff, #e0f2fe); border-color: #38bdf8; box-shadow: 0 0 6px rgba(56,189,248,0.22); }
-.nameplate-royal     { background: linear-gradient(90deg, #fffbeb, #fef3c7); border-color: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.24); }
+.nameplate-royal     { background: linear-gradient(90deg, #fffbeb, #fef3c7); border-color: #E5B85B; box-shadow: 0 0 6px rgba(245,158,11,0.24); }
 .nameplate-rainbow   { background: linear-gradient(90deg, rgba(255,228,236,0.92), rgba(254,249,195,0.92), rgba(209,250,229,0.92), rgba(224,242,254,0.92)); border-color: #f472b6; box-shadow: 0 0 6px rgba(192,132,252,0.22); }
 .hero-ground-shadow  { position:absolute; bottom:-3px; left:50%; transform:translateX(-50%); width:68%; height:10px; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(92,61,46,0.22) 0%, rgba(92,61,46,0) 72%); pointer-events:none; z-index:1; }
 .hud-scale-text      { font-size: calc(0.84rem * var(--read-scale, 1)); }
@@ -657,7 +657,7 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 }
 .battle-final-aura { animation: finalAuraPulse 1.6s ease-in-out infinite; }
 .battle-lucky-card {
-  border-color: #f59e0b !important;
+  border-color: #E5B85B !important;
   background: linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #fef3c7 100%) !important;
   box-shadow: 0 0 0 2px rgba(251,191,36,0.35), 0 6px 18px rgba(245,158,11,0.16) !important;
 }
@@ -938,7 +938,7 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 /* FEVER Rainbow Glow & Confetti */
 @keyframes feverRainbowRing {
   0%, 100% { box-shadow: 0 0 0 3px rgba(244,114,182,0.75), 0 0 18px rgba(251,191,36,0.6); border-color: #f472b6; }
-  33% { box-shadow: 0 0 0 3px rgba(251,191,36,0.85), 0 0 20px rgba(56,189,248,0.6); border-color: #f59e0b; }
+  33% { box-shadow: 0 0 0 3px rgba(251,191,36,0.85), 0 0 20px rgba(56,189,248,0.6); border-color: #E5B85B; }
   66% { box-shadow: 0 0 0 3px rgba(56,189,248,0.85), 0 0 20px rgba(167,139,250,0.65); border-color: #38bdf8; }
 }
 .fever-rainbow-ring { animation: feverRainbowRing 1.3s linear infinite; }

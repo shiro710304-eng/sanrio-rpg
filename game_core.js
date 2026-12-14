@@ -441,6 +441,153 @@ const WATERCOLOR_ICON_MAP = {
   "🏖": "./assets/images/icons/icon_cot_beach.webp",
   "🏕": "./assets/images/icons/icon_cot_camp.webp",
   "🏀": "./assets/images/icons/icon_ui_medal.webp",
+  // v6.46.5 English Dojo G1-G3 watercolor icons
+  "🪑": "./assets/images/icons/dojo_desk.webp",
+  "🧽": "./assets/images/icons/dojo_eraser.webp",
+  "🖊️": "./assets/images/icons/dojo_pen.webp",
+  "🖊": "./assets/images/icons/dojo_pen.webp",
+  "🖍️": "./assets/images/icons/dojo_crayon.webp",
+  "🖍": "./assets/images/icons/dojo_crayon.webp",
+  "📓": "./assets/images/icons/dojo_notebook.webp",
+  "💻": "./assets/images/icons/dojo_computer.webp",
+  "🛏️": "./assets/images/icons/dojo_quilt.webp",
+  "🛏": "./assets/images/icons/dojo_quilt.webp",
+  "🕰️": "./assets/images/icons/dojo_clock.webp",
+  "🕰": "./assets/images/icons/dojo_clock.webp",
+  "🪟": "./assets/images/icons/dojo_window.webp",
+  "🪮": "./assets/images/icons/dojo_comb.webp",
+  "🧻": "./assets/images/icons/dojo_tissue.webp",
+  "👓": "./assets/images/icons/dojo_glasses.webp",
+  "✂️": "./assets/images/icons/dojo_scissors.webp",
+  "✂": "./assets/images/icons/dojo_scissors.webp",
+  "🧴": "./assets/images/icons/dojo_glue.webp",
+  "📎": "./assets/images/icons/dojo_stapler.webp",
+  "📁": "./assets/images/icons/dojo_folder.webp",
+  "🐟": "./assets/images/icons/dojo_fish.webp",
+  "🦁": "./assets/images/icons/dojo_lion.webp",
+  "🐐": "./assets/images/icons/dojo_goat.webp",
+  "🐵": "./assets/images/icons/dojo_monkey.webp",
+  "🐙": "./assets/images/icons/dojo_octopus.webp",
+  "🐭": "./assets/images/icons/dojo_mouse.webp",
+  "🐼": "./assets/images/icons/dojo_panda.webp",
+  "🐰": "./assets/images/icons/dojo_rabbit.webp",
+  "🐘": "./assets/images/icons/dojo_elephant.webp",
+  "🐶": "./assets/images/icons/dojo_dog.webp",
+  "🐕": "./assets/images/icons/dojo_dog.webp",
+  "🐦": "./assets/images/icons/dojo_bird.webp",
+  "🐸": "./assets/images/icons/dojo_frog.webp",
+  "🐻": "./assets/images/icons/dojo_bear.webp",
+  "🦊": "./assets/images/icons/dojo_fox.webp",
+  "🦓": "./assets/images/icons/dojo_zebra.webp",
+  "🐺": "./assets/images/icons/dojo_wolf.webp",
+  "🐔": "./assets/images/icons/dojo_hen.webp",
+  "🐴": "./assets/images/icons/dojo_pony.webp",
+  "🐷": "./assets/images/icons/dojo_pig.webp",
+  "🐞": "./assets/images/icons/dojo_bug.webp",
+  "🦒": "./assets/images/icons/dojo_giraffe.webp",
+  "🐣": "./assets/images/icons/dojo_chick.webp",
+  "🌹": "./assets/images/icons/dojo_rose.webp",
+  "🌳": "./assets/images/icons/dojo_tree.webp",
+  "🏞️": "./assets/images/icons/dojo_zoo.webp",
+  "🏞": "./assets/images/icons/dojo_zoo.webp",
+  "🧊": "./assets/images/icons/dojo_igloo.webp",
+  "🪴": "./assets/images/icons/dojo_plant.webp",
+  "🥐": "./assets/images/icons/dojo_bakery.webp",
+  "🏥": "./assets/images/icons/dojo_clinic.webp",
+  "🏭": "./assets/images/icons/dojo_factory.webp",
+  "🏢": "./assets/images/icons/dojo_office.webp",
+  "🏬": "./assets/images/icons/dojo_mall.webp",
+  "🍋": "./assets/images/icons/dojo_lemon.webp",
+  "🥜": "./assets/images/icons/dojo_nut.webp",
+  "🍑": "./assets/images/icons/dojo_peach.webp",
+  "🍗": "./assets/images/icons/dojo_chicken.webp",
+  "🥤": "./assets/images/icons/dojo_soda.webp",
+  "🍐": "./assets/images/icons/dojo_pear.webp",
+  "🧀": "./assets/images/icons/dojo_cheese.webp",
+  "🍲": "./assets/images/icons/dojo_pot.webp",
+  "🥩": "./assets/images/icons/dojo_steak.webp",
+  "🥗": "./assets/images/icons/dojo_salad.webp",
+  "🥯": "./assets/images/icons/dojo_bun.webp",
+  "🍘": "./assets/images/icons/dojo_crackers.webp",
+  "🛁": "./assets/images/icons/dojo_bathtub.webp",
+  "🚰": "./assets/images/icons/dojo_sink.webp",
+  "🧶": "./assets/images/icons/dojo_rug.webp",
+  "📺": "./assets/images/icons/dojo_tv.webp",
+  "👒": "./assets/images/icons/dojo_hat.webp",
+  "🧥": "./assets/images/icons/dojo_jacket.webp",
+  "🧢": "./assets/images/icons/dojo_cap.webp",
+  "🪭": "./assets/images/icons/dojo_fan.webp",
+  "👛": "./assets/images/icons/dojo_wallet.webp",
+  "⌚": "./assets/images/icons/dojo_watch.webp",
+  "👖": "./assets/images/icons/dojo_jeans.webp",
+  "🥾": "./assets/images/icons/dojo_boots.webp",
+  "👚": "./assets/images/icons/dojo_pajamas.webp",
+  "🩳": "./assets/images/icons/dojo_shorts.webp",
+  "🧦": "./assets/images/icons/dojo_socks.webp",
+  "🩴": "./assets/images/icons/dojo_slippers.webp",
+  "👕": "./assets/images/icons/dojo_tshirt.webp",
+  "👟": "./assets/images/icons/dojo_sneakers.webp",
+  "🧣": "./assets/images/icons/dojo_scarf.webp",
+  "🪥": "./assets/images/icons/dojo_toothbrush.webp",
+  "🪁": "./assets/images/icons/dojo_kite.webp",
+  "🤖": "./assets/images/icons/dojo_robot.webp",
+  "🪆": "./assets/images/icons/dojo_doll.webp",
+  "🚗": "./assets/images/icons/dojo_car.webp",
+  "🚲": "./assets/images/icons/dojo_bicycle.webp",
+  "🪀": "./assets/images/icons/dojo_yoyo.webp",
+  "⚾": "./assets/images/icons/dojo_baseball.webp",
+  "🤸": "./assets/images/icons/dojo_jumprope.webp",
+  "⚽": "./assets/images/icons/dojo_ball.webp",
+  "🚐": "./assets/images/icons/dojo_van.webp",
+  "✈️": "./assets/images/icons/dojo_jet.webp",
+  "✈": "./assets/images/icons/dojo_jet.webp",
+  "🥅": "./assets/images/icons/dojo_net.webp",
+  "🎹": "./assets/images/icons/dojo_piano.webp",
+  "🥁": "./assets/images/icons/dojo_drum.webp",
+  "🎾": "./assets/images/icons/dojo_tennis.webp",
+  "🛴": "./assets/images/icons/dojo_scooter.webp",
+  "👧": "./assets/images/icons/dojo_girl.webp",
+  "👨": "./assets/images/icons/dojo_father.webp",
+  "👦": "./assets/images/icons/dojo_brother.webp",
+  "👵": "./assets/images/icons/dojo_grandma.webp",
+  "👴": "./assets/images/icons/dojo_grandpa.webp",
+  "👶": "./assets/images/icons/dojo_baby.webp",
+  "👨‍🍳": "./assets/images/icons/dojo_cook.webp",
+  "👩‍⚕️": "./assets/images/icons/dojo_nurse.webp",
+  "🩺": "./assets/images/icons/dojo_doctor.webp",
+  "🧑‍🌾": "./assets/images/icons/dojo_farmer.webp",
+  "🦷": "./assets/images/icons/dojo_tooth.webp",
+  "🧑‍✈️": "./assets/images/icons/dojo_pilot.webp",
+  "👮": "./assets/images/icons/dojo_police.webp",
+  "🧑‍🚒": "./assets/images/icons/dojo_firefighter.webp",
+  "🚕": "./assets/images/icons/dojo_taxi.webp",
+  "👷": "./assets/images/icons/dojo_engineer.webp",
+  "🏊": "./assets/images/icons/dojo_swim.webp",
+  "💃": "./assets/images/icons/dojo_dance.webp",
+  "🎤": "./assets/images/icons/dojo_sing.webp",
+  "🛝": "./assets/images/icons/dojo_swings.webp",
+  "🛹": "./assets/images/icons/dojo_skateboard.webp",
+  "🛷": "./assets/images/icons/dojo_sled.webp",
+  "🎡": "./assets/images/icons/dojo_ferris.webp",
+  "🚌": "./assets/images/icons/dojo_bus.webp",
+  "🚆": "./assets/images/icons/dojo_train.webp",
+  "🧼": "./assets/images/icons/dojo_soap.webp",
+  "🧵": "./assets/images/icons/dojo_string.webp",
+  "📧": "./assets/images/icons/dojo_email.webp",
+  "🥋": "./assets/images/icons/dojo_karate.webp",
+  "🚶": "./assets/images/icons/dojo_walk.webp",
+  "😊": "./assets/images/icons/dojo_smile.webp",
+  "🥱": "./assets/images/icons/dojo_tired.webp",
+  "💨": "./assets/images/icons/dojo_windy.webp",
+  "😋": "./assets/images/icons/dojo_hungry.webp",
+  "🤒": "./assets/images/icons/dojo_sick.webp",
+  "😒": "./assets/images/icons/dojo_bored.webp",
+  "🤩": "./assets/images/icons/dojo_excited.webp",
+  "📄": "./assets/images/icons/dojo_paper.webp",
+  "🎶": "./assets/images/icons/dojo_music.webp",
+  "🕞": "./assets/images/icons/dojo_clock330.webp",
+  "🕒": "./assets/images/icons/dojo_clock300.webp",
+  "🕛": "./assets/images/icons/dojo_clock300.webp",
   "🌙": "./assets/images/icons/icon_cot_moon.webp",
   // Special Pet Heads
   "pet_dog": "./assets/images/pets/pet_dog_head.webp",
@@ -732,9 +879,60 @@ function renderPetEmblemHtml(petOrId, cls = "w-4 h-4 inline-block object-contain
   return (p && p.icon && typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(p.icon, cls) : ((p && p.icon) ? p.icon : "");
 }
 
+const CSS_STICKER_BADGE_MAP = {
+  "1️⃣": { label: "1", cls: "bg-[#FAD9E6] border-[#DF8FA8] text-[#7A1F42] rounded-xl" },
+  "2️⃣": { label: "2", cls: "bg-[#D7EFFA] border-[#6AB0DC] text-[#1A5478] rounded-xl" },
+  "3️⃣": { label: "3", cls: "bg-[#D6F3E6] border-[#63B591] text-[#16543E] rounded-xl" },
+  "4️⃣": { label: "4", cls: "bg-[#FDECC8] border-[#DFA842] text-[#7A4A0A] rounded-xl" },
+  "5️⃣": { label: "5", cls: "bg-[#EAE0FA] border-[#A785DA] text-[#4C2A78] rounded-xl" },
+  "6️⃣": { label: "6", cls: "bg-[#FFE4D1] border-[#E09B6B] text-[#7A3812] rounded-xl" },
+  "7️⃣": { label: "7", cls: "bg-[#FCE1EC] border-[#E293B0] text-[#7A2044] rounded-xl" },
+  "8️⃣": { label: "8", cls: "bg-[#E2E7FF] border-[#8FA0E8] text-[#28357A] rounded-xl" },
+  "9️⃣": { label: "9", cls: "bg-[#DCF2E5] border-[#79C7A6] text-[#16543E] rounded-xl" },
+  "🔟": { label: "10", cls: "bg-[#FFF2CC] border-[#D9A73B] text-[#6B4208] rounded-xl" },
+  "1️⃣3️⃣": { label: "13", cls: "bg-[#FAD9E6] border-[#DF8FA8] text-[#7A1F42] rounded-xl" },
+  "2️⃣1️⃣": { label: "21", cls: "bg-[#D7EFFA] border-[#6AB0DC] text-[#1A5478] rounded-xl" },
+  "4️⃣5️⃣": { label: "45", cls: "bg-[#EAE0FA] border-[#A785DA] text-[#4C2A78] rounded-xl" },
+  "💛": { label: "", cls: "bg-[#FDE68A] border-[#D9A73B] rounded-full shadow-inner" },
+  "💙": { label: "", cls: "bg-[#93C5FD] border-[#3B82F6] rounded-full shadow-inner" },
+  "🟣": { label: "", cls: "bg-[#C4B5FD] border-[#7C3AED] rounded-full shadow-inner" },
+  "🩷": { label: "", cls: "bg-[#F9A8D4] border-[#DB2777] rounded-full shadow-inner" },
+  "🟠": { label: "", cls: "bg-[#FDBA74] border-[#EA580C] rounded-full shadow-inner" },
+  "🩶": { label: "", cls: "bg-[#CBD5E1] border-[#64748B] rounded-full shadow-inner" },
+  "⚫": { label: "", cls: "bg-[#334155] border-[#0F172A] rounded-full shadow-inner" },
+  "⚪": { label: "", cls: "bg-[#FFFFFF] border-[#CBD5E1] rounded-full shadow-inner" },
+  "🤍": { label: "", cls: "bg-[#FFFDF9] border-[#CBD5E1] rounded-full shadow-inner" },
+  "🖤": { label: "", cls: "bg-[#334155] border-[#0F172A] rounded-full shadow-inner" },
+  "🤎": { label: "", cls: "bg-[#B4835E] border-[#78492A] rounded-full shadow-inner" },
+  "💚": { label: "", cls: "bg-[#86EFAC] border-[#16A34A] rounded-full shadow-inner" },
+  "🔴": { label: "", cls: "bg-[#FCA5A5] border-[#DC2626] rounded-full shadow-inner" },
+  "🔵": { label: "", cls: "bg-[#93C5FD] border-[#2563EB] rounded-full shadow-inner" },
+  "⭕": { label: "○", cls: "bg-[#FCE1EC] border-[#DF8FA8] text-[#9E2552] rounded-full" },
+  "🔺": { label: "▲", cls: "bg-[#FFE4D1] border-[#E09B6B] text-[#9A4212] rounded-xl" },
+  "▬": { label: "▬", cls: "bg-[#D7EFFA] border-[#6AB0DC] text-[#1A5478] rounded-xl" },
+  "🟦": { label: "■", cls: "bg-[#D7EFFA] border-[#6AB0DC] text-[#1D5EA8] rounded-xl" },
+  "➗": { label: "÷", cls: "bg-[#E2E7FF] border-[#8FA0E8] text-[#28357A] rounded-xl" },
+  "🚫": { label: "0%", cls: "bg-[#FDE2E6] border-[#EA9AA8] text-[#8E2D3D] rounded-full" },
+  "↔️": { label: "↔", cls: "bg-[#D6F3E6] border-[#63B591] text-[#16543E] rounded-xl" },
+  "⬅️➡️": { label: "⇄", cls: "bg-[#EAE0FA] border-[#A785DA] text-[#4C2A78] rounded-xl" },
+  "⏪": { label: "◀◀", cls: "bg-[#FDECC8] border-[#DFA842] text-[#7A4A0A] rounded-xl" }
+};
+
+function renderCssStickerBadgeHtml(emoji, iconCls = "") {
+  const spec = CSS_STICKER_BADGE_MAP[String(emoji || "").trim()];
+  if (!spec) return null;
+  const clsStr = String(iconCls || "");
+  const isLg = /w-1[246]|h-1[246]/.test(clsStr);
+  const isMd = /w-[89]|h-[89]|w-10|h-10/.test(clsStr);
+  const sizeCls = isLg ? "w-12 h-12 text-xl border-2" : (isMd ? "w-8 h-8 text-sm border-2" : "w-5 h-5 text-[10px] border");
+  return `<span class="inline-flex items-center justify-center font-black leading-none select-none shrink-0 shadow-2xs ${sizeCls} ${spec.cls}" aria-hidden="true">${spec.label}</span>`;
+}
+
 function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain align-text-bottom shrink-0") {
   const key = String(token || "").trim();
   if (!key) return "";
+  const cssBadge = renderCssStickerBadgeHtml(key, cls);
+  if (cssBadge) return cssBadge;
   const src = WATERCOLOR_ICON_MAP[key];
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
   if (src) {
@@ -746,7 +944,7 @@ function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain
 let _wcEmojiRegexCache = null;
 function getWatercolorEmojiRegex() {
   if (_wcEmojiRegexCache) return _wcEmojiRegexCache;
-  const keys = Object.keys(WATERCOLOR_ICON_MAP).sort((a, b) => b.length - a.length);
+  const keys = Array.from(new Set([...Object.keys(CSS_STICKER_BADGE_MAP), ...Object.keys(WATERCOLOR_ICON_MAP)])).sort((a, b) => b.length - a.length);
   const escaped = keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   _wcEmojiRegexCache = new RegExp(`(${escaped.join("|")})`, "g");
   return _wcEmojiRegexCache;
@@ -765,7 +963,7 @@ function _replaceWatercolorSeg(seg, re, iconCls) {
 function renderWatercolorTextHtml(text, iconCls = "w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
   const raw = String(text || "");
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
-  if (WATERCOLOR_ICON_MAP[raw.trim()]) {
+  if (CSS_STICKER_BADGE_MAP[raw.trim()] || WATERCOLOR_ICON_MAP[raw.trim()]) {
     return renderStickerIconHtml(raw.trim(), iconCls);
   }
   const re = getWatercolorEmojiRegex();
