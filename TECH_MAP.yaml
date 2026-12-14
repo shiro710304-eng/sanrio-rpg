@@ -4,7 +4,7 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.45.2"
+  app_version: "v6.46.0"
   generated_at: "2026-12-14 05:19"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
