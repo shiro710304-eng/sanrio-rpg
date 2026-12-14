@@ -2067,7 +2067,7 @@ function openCloudModal() {
         <p class="text-sm text-stone-700">確定要清除目前的星星、寶物與成就進度，重新開始冒險嗎？</p>
         <div class="flex gap-2 justify-end mt-4">
           <button id="reset-cancel" class="sanrio-btn px-4 py-2 rounded-xl bg-stone-100 font-bold text-sm">取消</button>
-          <button id="reset-ok" class="sanrio-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">確定重置</button>
+          <button id="reset-ok" class="sanrio-btn px-4 py-2 rounded-xl bg-[#FDE2E6] text-[#8E2D3D] font-bold text-sm border border-[#EA9AA8]">確定重置</button>
         </div>
       `, false, { hideFontBtn: true });
       document.getElementById("reset-cancel").addEventListener("click", closeModal);
@@ -2798,7 +2798,13 @@ function renderHUD() {
       const unreadMail = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0;
       const showDot = hasGift || unreadMail > 0;
       wishDot.classList.toggle("hidden", !showDot);
-      if (showDot) wishDot.textContent = hasGift ? "🎁" : "📬";
+      if (showDot) {
+        const iconFile = hasGift ? "icon_mono_gift.webp" : "icon_ui_mailbox.webp";
+        const iconAlt = hasGift ? "心願禮物" : "未讀信件";
+        wishDot.innerHTML = `<img src="./assets/images/icons/${iconFile}" alt="${iconAlt}" class="w-6 h-6 object-contain drop-shadow-xs" />`;
+      } else {
+        wishDot.innerHTML = "";
+      }
     }
     if (dqCta) {
       dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "任務 ➜";
@@ -3267,11 +3273,11 @@ function renderMap() {
   }
 
   const subjectStyle = {
-    "國語": { icon: "🌸", node: "bg-pink-500", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", activeHeader: "bg-pink-500 text-white border-pink-600", badge: "bg-pink-200 text-pink-800" },
-    "數學": { icon: "💎", node: "bg-sky-500", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", activeHeader: "bg-sky-500 text-white border-sky-600", badge: "bg-sky-200 text-sky-800" },
-    "自然": { icon: "🌿", node: "bg-emerald-500", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", activeHeader: "bg-emerald-500 text-white border-emerald-600", badge: "bg-emerald-200 text-emerald-800" },
-    "社會": { icon: "⛵", node: "bg-amber-500", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", activeHeader: "bg-amber-500 text-white border-amber-600", badge: "bg-amber-200 text-amber-800" },
-    "英文": { icon: "🪄", node: "bg-purple-500", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", activeHeader: "bg-purple-500 text-white border-purple-600", badge: "bg-purple-200 text-purple-800" }
+    "國語": { icon: "🌸", node: "bg-[#FAD9E6]", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", activeHeader: "bg-[#FAD9E6] text-[#7A1F42] border-[#E49BB2]", badge: "bg-pink-200 text-pink-800" },
+    "數學": { icon: "💎", node: "bg-[#D7EFFA]", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", activeHeader: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]", badge: "bg-sky-200 text-sky-800" },
+    "自然": { icon: "🌿", node: "bg-[#D6F3E6]", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", activeHeader: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]", badge: "bg-emerald-200 text-emerald-800" },
+    "社會": { icon: "⛵", node: "bg-[#FDECC8]", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", activeHeader: "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]", badge: "bg-amber-200 text-amber-800" },
+    "英文": { icon: "🪄", node: "bg-[#EAE0FA]", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", activeHeader: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]", badge: "bg-purple-200 text-purple-800" }
   };
 
   const luckyIds = getDailyBonusStages();
@@ -3399,7 +3405,7 @@ function renderMap() {
       ? "bg-[#D4F0E2] border-[#6FB896] ring-2 ring-white/95"
       : (!unlocked
           ? "bg-stone-400 border-white"
-          : (isW3Hero ? "bg-amber-500 border-amber-200" : (isW3Elite ? "bg-sky-500 border-sky-200" : `${stStyle.node} border-white`)));
+          : (isW3Hero ? "bg-[#FDECC8] border-amber-200" : (isW3Elite ? "bg-[#D7EFFA] border-sky-200" : `${stStyle.node} border-white`)));
 
     const [nx, ny] = getNodePos(st);
     const node = document.createElement("button");
@@ -3409,14 +3415,14 @@ function renderMap() {
     if (isW3Boss) {
       node.style.zIndex = "25";
       node.innerHTML = `
-        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full p-1 bg-gradient-to-br ${unlocked ? "from-amber-300 via-pink-400 to-purple-500 w3-node-glow-9" : "from-stone-300 to-purple-300 opacity-80"} border-2 border-white flex items-center justify-center">
+        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full p-1 bg-gradient-to-br ${unlocked ? "from-amber-300 via-pink-400 to-[#FAD9E6] w3-node-glow-9" : "from-stone-300 to-purple-300 opacity-80"} border-2 border-white flex items-center justify-center">
           <div class="w-full h-full rounded-full bg-white/95 flex items-center justify-center overflow-hidden p-0.5">
             <img referrerpolicy="no-referrer" src="${ASSETS.dragon}" alt="彩虹大魔王" class="w-full h-full object-contain ${unlocked ? "" : "grayscale opacity-65"}" />
           </div>
           ${cleared ? `<span class="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-amber-100 border-2 border-white flex items-center justify-center shadow">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain")}</span>` : (!unlocked ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center shadow">${renderStickerIconHtml("🔒", "w-3.5 h-3.5 object-contain")}</span>` : "")}
           ${isLucky ? `<span class="absolute -top-2 -left-2 bg-[#F78CA2] border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow inline-flex items-center gap-0.5 whitespace-nowrap">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>` : ""}
         </div>
-        <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border inline-flex items-center gap-1 ${unlocked ? "bg-gradient-to-r from-purple-600 to-pink-500 text-white border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
+        <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border inline-flex items-center gap-1 ${unlocked ? "bg-gradient-to-r from-[#EAE0FA] to-[#F5C5D9] text-[#4C2A78] border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
           ${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain shrink-0")}<span>${st.subject}魔王</span>${mastery.stars > 0 ? `<span class="inline-flex items-center gap-0.5 ml-0.5">${Array(Math.min(3, mastery.stars)).fill(renderStickerIconHtml("⭐", "w-3 h-3 object-contain")).join("")}</span>` : ""}
         </span>
       `;
@@ -5294,7 +5300,7 @@ function triggerUltCutinAnimation() {
   const par2H = par2Key ? HEROES[par2Key] : null;
   if (_ultCutinTimer) { clearTimeout(_ultCutinTimer); _ultCutinTimer = null; }
   cutin.innerHTML = `
-    <div class="anim-ult-cutin w-full px-2 sm:px-3 py-2.5 bg-gradient-to-r from-amber-500/95 via-pink-500/95 to-purple-600/95 border-y-4 border-yellow-300 shadow-2xl flex items-center justify-center gap-1.5 sm:gap-3">
+    <div class="anim-ult-cutin w-full px-2 sm:px-3 py-2.5 bg-gradient-to-r from-[#FDECC8]/95 /95 to-[#FAD9E6]/95 border-y-4 border-yellow-300 shadow-2xl flex items-center justify-center gap-1.5 sm:gap-3">
       <img referrerpolicy="no-referrer" src="${curH.img}" class="w-14 h-14 sm:w-20 sm:h-20 object-contain drop-shadow-lg -rotate-6 shrink-0" alt="隊長" />
       <div class="text-center text-white drop-shadow min-w-0">
         <div class="text-[10px] sm:text-xs font-black tracking-widest text-yellow-200">${par2H ? "TRI-STAR ULTIMATE" : "DOUBLE STAR ULTIMATE"}</div>
@@ -6272,7 +6278,7 @@ function finishStageNotPassed() {
         </div>`}
       <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 重溫道場」（目前 ${wrongBankCnt} 題），準備好再回來一定能順利拿滿星！</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
-        ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🏫 去練功房熱身 (經驗 +15%)</button>` : ""}
+        ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] font-black text-xs sm:text-sm border border-[#7DBBE0]">🏫 去練功房熱身 (經驗 +15%)</button>` : ""}
         <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7A2044] font-black text-xs sm:text-sm">🔄 再試一次</button>
         ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-[#EAE0FA] hover:bg-[#DDD0F7] border-2 border-[#B99BE2] text-[#4C2A78] font-black text-xs sm:text-sm">✨ 去重溫題目</button>` : ""}
         <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>

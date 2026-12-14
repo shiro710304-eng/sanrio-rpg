@@ -160,7 +160,7 @@ function showModal(title, html, showStarPill = false, opts = {}) {
   if (backSpBtn) {
     if (backTo || _modalBackHandler) {
       const lblMap = {
-        special: "← 挑戰", vocab: "← 道場", arcade: "← 遊樂場", dungeon: "← 副本館",
+        special: "← 挑戰", vocab: "← 道場", arcade: "← 特訓營", dungeon: "← 副本館",
         tf: "← 選題", math: "← 選難度", spell_solo: "← 選主題", match_solo: "← 選科目", monopoly: "← 挑戰"
       };
       backSpBtn.textContent = (opts && opts.backLabel) || lblMap[backTo] || "← 返回";
@@ -1494,7 +1494,7 @@ function openStarHubModal() {
             <div class="shrink-0">
               ${alreadyClaimedOnce
                 ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-black">✅ 已達成</span>`
-                : (isConfirming ? "" : `<button data-redeem-id="${escapeHtmlSafe(r.id)}" ${canAfford ? "" : "disabled"} class="redeem-voucher-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black ${canAfford ? "bg-emerald-500 hover:bg-emerald-600 text-white" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">${canAfford ? "🎟️ 兌換" : "⭐ 不足"}</button>`)}
+                : (isConfirming ? "" : `<button data-redeem-id="${escapeHtmlSafe(r.id)}" ${canAfford ? "" : "disabled"} class="redeem-voucher-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black ${canAfford ? "bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E]" : "bg-stone-200 text-stone-500 cursor-not-allowed"}">${canAfford ? "🎟️ 兌換" : "⭐ 不足"}</button>`)}
             </div>
           </div>
           ${isConfirming ? `
@@ -1502,7 +1502,7 @@ function openStarHubModal() {
               <div class="text-xs font-black text-amber-950">確定要用 ⭐ ${r.price} 兌換「${escapeHtmlSafe(r.name)}」嗎？（換完還剩 ⭐ ${(state.stars || 0) - r.price}）</div>
               <div class="flex items-center justify-end gap-2">
                 <button type="button" id="btn-voucher-cancel-confirm" class="sanrio-btn px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-black">先不用</button>
-                <button type="button" id="btn-voucher-do-confirm" data-confirm-id="${escapeHtmlSafe(r.id)}" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-black shadow-xs">✨ 確認兌換</button>
+                <button type="button" id="btn-voucher-do-confirm" data-confirm-id="${escapeHtmlSafe(r.id)}" class="sanrio-btn px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#D6F3E6] to-[#D6F3E6] text-[#16543E] text-xs font-black shadow-xs border border-[#79C7A6]">✨ 確認兌換</button>
               </div>
             </div>
           ` : ""}
@@ -1604,7 +1604,7 @@ function openStarHubModal() {
                 <span class="px-2 py-0.5 rounded-full bg-white border border-teal-200 text-teal-900 font-black whitespace-nowrap shrink-0 tabular-nums">${Math.min(it.curPts || 0, freeNeed)} / ${freeNeed}</span>
               </div>
               <div class="w-full h-2 rounded-full bg-white border border-teal-200 overflow-hidden">
-                <div class="h-full ${canFree ? "bg-emerald-500" : "bg-teal-400"} transition-all" style="width:${pct}%"></div>
+                <div class="h-full ${canFree ? "bg-[#D6F3E6]" : "bg-teal-400"} transition-all" style="width:${pct}%"></div>
               </div>
               <div class="text-[10.5px] font-bold text-teal-700/90">${it.ptsDesc}</div>
             </div>
@@ -2688,7 +2688,7 @@ function openDailyModal(forcedTab = null) {
           <span class="text-[10px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${isWeekend ? "bg-pink-100 text-pink-700" : "bg-sky-100 text-sky-800"}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！", "w-3.5 h-3.5 inline-block object-contain shrink-0") : (isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！")}</span>
         </div>
         <div class="w-full h-2.5 rounded-full bg-amber-50 border border-amber-200 overflow-hidden">
-          <div class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-rose-500 transition-all" style="width:${activityScore}%;"></div>
+          <div class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-[#FAD4DC] transition-all" style="width:${activityScore}%;"></div>
         </div>
         <div class="grid grid-cols-3 gap-1.5">${chestsHtml}</div>
       </div>
@@ -2792,11 +2792,11 @@ function openDailyModal(forcedTab = null) {
       <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-pink-50 border-2 border-pink-200">
         <button id="dq-tab-today" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 border ${curTab === "today" ? "bg-pink-100 text-pink-900 border-pink-300 shadow-2xs" : "bg-white/80 text-pink-800 border-transparent"}">
           <span class="inline-flex items-center gap-1">${renderWatercolorTextHtml(`📋 今日委託 (${doneCount}/4)`, "w-4 h-4 inline-block object-contain shrink-0")}</span>
-          ${dailyTabBadge > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] border border-white">${dailyTabBadge}</span>` : ""}
+          ${dailyTabBadge > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] border border-white">${dailyTabBadge}</span>` : ""}
         </button>
         <button id="dq-tab-weekly" class="sanrio-btn py-1.5 px-2 rounded-full text-xs sm:text-sm font-black relative flex items-center justify-center gap-1 border ${curTab === "weekly" ? "bg-violet-100 text-violet-900 border-violet-300 shadow-2xs" : "bg-white/80 text-violet-900 border-transparent"}">
           <span class="inline-flex items-center gap-1">${renderWatercolorTextHtml("🏆 集點＆每週", "w-4 h-4 inline-block object-contain shrink-0")}</span>
-          ${claimableWeeklyCnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] border border-white">${claimableWeeklyCnt}</span>` : ""}
+          ${claimableWeeklyCnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] border border-white">${claimableWeeklyCnt}</span>` : ""}
         </button>
       </div>
 
@@ -5520,7 +5520,7 @@ function openShopAndCottageModal() {
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-          ${!owned ? `<button data-preview-bg="${bg.id}" class="bg-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPrev ? "bg-pink-500 text-white border-pink-600" : "bg-white text-pink-700 border-pink-300"}">${isPrev ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
+          ${!owned ? `<button data-preview-bg="${bg.id}" class="bg-preview-btn sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black border ${isPrev ? "bg-[#FAD9E6] text-[#7A1F42] border-[#E49BB2]" : "bg-white text-pink-700 border-pink-300"}">${isPrev ? "👁️ 預覽中" : "👁️ 預覽"}</button>` : ""}
           <button data-bg-id="${bg.id}" class="bg-action-btn sanrio-btn px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap ${active ? "bg-emerald-100 border border-emerald-300 text-emerald-900" : (owned ? "bg-pink-100 border border-pink-300 text-pink-900" : ((bg.honorOnly || bg.roomOnly) ? "bg-stone-200 text-stone-500" : "bg-amber-100 border border-amber-300 text-amber-950"))}">${active ? "✓ 使用中" : (owned ? "🏡 套用場景" : (bg.honorOnly ? "🔒 榮譽通行證訂製" : (bg.roomOnly ? (bg.roomOnly === "room2" ? "🔒 擴建 2 號房解鎖" : "🔒 擴建 3 號房解鎖") : `⭐ ${bg.price} 購買`)))}</button>
         </div>
       </div>
@@ -5548,7 +5548,7 @@ function openShopAndCottageModal() {
   const eggReady = !!(eggNow && (eggNow.progress || 0) >= (eggNow.target || 15));
   const eggBtnLabel = eggReady ? "🥚 可孵化!" : (eggNow ? `🥚 ${eggNow.progress}/${eggNow.target}` : "🥚 寵物蛋");
   const eggBtnCls = eggReady
-    ? "sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm animate-pulse"
+    ? "sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-[#FAD4DC] text-[#8E2D3D] text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm animate-pulse border border-[#EA9AA8]"
     : "sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0";
   const maxCottagePets = (typeof getMaxActiveMiniPets === "function") ? getMaxActiveMiniPets() : 2;
   const activeMiniPetList = (state.activeMiniPets || []).slice(0, maxCottagePets).map(pid => (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(p => p.id === pid) : null).filter(Boolean);
@@ -5626,7 +5626,7 @@ function openShopAndCottageModal() {
             <button id="btn-cottage-chalkboard" title="小夥伴的誇獎留言板" aria-label="留言板" class="cottage-corner-icon absolute top-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_chalkboard.webp" alt="留言板" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🪧'" /></button>
             <button id="btn-cottage-weather" title="切換小屋天氣魔法球" aria-label="天氣球" class="cottage-corner-icon absolute top-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_weather.webp" alt="天氣球" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🔮'" /></button>
             <button id="btn-cottage-polaroid" title="${cottagePolaroidMode ? "退出拍立得模式" : "小屋拍立得純淨模式"}" aria-label="拍照模式" class="cottage-corner-icon absolute top-2 right-2 z-[65]">${cottagePolaroidMode ? "✕" : `<img src="./assets/images/icon_cottage_polaroid.webp" alt="拍立得" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📷'" />`}</button>
-            <button id="btn-cottage-mailbox" title="小夥伴的小信箱" aria-label="小信箱" class="cottage-corner-icon absolute bottom-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_mailbox.webp" alt="小信箱" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📬'" />${(() => { const _mc = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0; return _mc > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow animate-bounce">${_mc}</span>` : ""; })()}</button>
+            <button id="btn-cottage-mailbox" title="小夥伴的小信箱" aria-label="小信箱" class="cottage-corner-icon absolute bottom-2 left-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_mailbox.webp" alt="小信箱" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='📬'" />${(() => { const _mc = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0; return _mc > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] font-black flex items-center justify-center shadow animate-bounce border border-[#EA9AA8]">${_mc}</span>` : ""; })()}</button>
             <button id="btn-cottage-showcase" title="打開星光展示櫃" aria-label="星光展示櫃" class="cottage-corner-icon absolute bottom-2 right-11 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="./assets/images/icon_cottage_showcase.webp?v=6.22.0" alt="展示櫃" class="w-8 h-8 object-contain pointer-events-none" onerror="this.outerHTML='🏆'" /></button>
             <button id="btn-cottage-pocket" title="打開魔法寶箱" aria-label="魔法寶箱" class="cottage-corner-icon absolute bottom-2 right-2 z-[65] ${cottagePolaroidMode ? "hidden" : ""}"><img src="${ASSETS.iconMagicChest}" alt="魔法寶箱" class="w-8 h-8 object-contain pointer-events-none" /></button>
           ${(() => {
@@ -6559,7 +6559,7 @@ function openShopAndCottageModal() {
               _savedToCabinet = true;
               SFX.win();
               saveScBtn.textContent = `✅ 已收藏進展示櫃（${state.showcasePhotos.length} / 6）· 點我去逛展示櫃 →`;
-              saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-black shadow";
+              saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#D6F3E6] text-[#16543E] text-xs sm:text-sm font-black shadow border border-[#79C7A6]";
             } else if (saveScFb) {
               saveScFb.classList.remove("hidden");
               saveScFb.innerHTML = `
@@ -6578,7 +6578,7 @@ function openShopAndCottageModal() {
                 SFX.win();
                 saveScFb.classList.add("hidden");
                 saveScBtn.textContent = "✅ 已替換收藏進展示櫃（6 / 6）· 點我去逛展示櫃 →";
-                saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-black shadow";
+                saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#D6F3E6] text-[#16543E] text-xs sm:text-sm font-black shadow border border-[#79C7A6]";
               };
               if (orgBtn) orgBtn.onclick = () => { SFX.click(); openShowcaseCabinetModal(); };
             }
@@ -6674,7 +6674,7 @@ function openShopAndCottageModal() {
       const sumEl = document.getElementById("cottage-bonus-summary-txt");
       if (sumEl) {
         const cbNow = getCollectionBonuses();
-        sumEl.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`✨ 星光友誼 ${bNew.lv} 級（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・大絕招+${cbNow.ultBonus}・星+${cbNow.starPct}%`) : `✨ 星光友誼 ${bNew.lv} 級（${state.bondExp || 0}）｜攻+${cbNow.atkBonus}・大絕招+${cbNow.ultBonus}・星+${cbNow.starPct}%`;
+        sumEl.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`💗 星光友誼 ${bNew.lv} 級・${bNew.title}`) : `💗 星光友誼 ${bNew.lv} 級・${bNew.title}`;
       }
       refreshSnackBtnUI();
       launchSanrioPuddingFx(() => {
@@ -6807,7 +6807,7 @@ function openShopAndCottageModal() {
       window._draftRoomSignIcon = btn.getAttribute("data-sign-icon") || "🏠";
       document.querySelectorAll(".room-sign-icon-btn").forEach(b => {
         const on = b === btn;
-        b.className = `room-sign-icon-btn w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${on ? "bg-pink-500 border-pink-600 shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}`;
+        b.className = `room-sign-icon-btn w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${on ? "bg-[#FAD9E6] border-[#E49BB2] shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}`;
       });
     });
   });
@@ -8141,7 +8141,7 @@ function openMailboxModal(opts = {}) {
         <div class="text-xs font-bold text-stone-600">換號後目前的地址（${myAddrFmt}）會立刻失效，親友需要輸入新號碼才能寄信給你喔！</div>
         <div class="flex items-center justify-end gap-2">
           <button id="btn-mail-regen-cancel" type="button" class="sanrio-btn px-3 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 text-xs font-black">先不要</button>
-          <button id="btn-mail-regen-confirm" type="button" class="sanrio-btn px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-black">確認換新號碼</button>
+          <button id="btn-mail-regen-confirm" type="button" class="sanrio-btn px-3 py-1 rounded-lg bg-[#FDE2E6] hover:bg-[#FDE2E6] text-[#8E2D3D] text-xs font-black border border-[#EA9AA8]">確認換新號碼</button>
         </div>
       </div>
     </div>
@@ -8266,7 +8266,7 @@ function openMailboxModal(opts = {}) {
                 ✨ 陪小夥伴出發！
               </button>
             ` : `
-              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full ${isQuest ? "bg-gradient-to-r from-emerald-500 to-amber-500 animate-pulse" : "bg-gradient-to-r from-amber-400 to-pink-500"} text-white text-xs font-black shadow-xs">
+              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full ${isQuest ? "bg-gradient-to-r from-[#D6F3E6] to-[#FCE0A8] animate-pulse" : "bg-gradient-to-r from-amber-400 to-[#F5C5D9]"} text-white text-xs font-black shadow-xs">
                 ${isQuest ? (hasReward ? "🎁 領取小夥伴謝禮" : "✨ 完成打勾") : (m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀"))}
               </button>
             `) : (() => {
@@ -9228,7 +9228,7 @@ function openTowerLeaveConfirm() {
         目前在 <strong>第 ${battle.towerFloor || 1} 層</strong>（本次已突破 ${actualCleared} 層）。需要先去吃飯或休息嗎？
       </p>
       ${canManualPause ? `
-        <button id="btn-tw-leave-pause" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow-xs">
+        <button id="btn-tw-leave-pause" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] font-black text-sm shadow-xs border border-[#79C7A6]">
           🌿 暫存進度，晚點繼續（不扣票）
         </button>
       ` : `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-500">本輪已使用過 1 次主動暫存，可直接繼續爬或結束本場。</div>`}
@@ -9712,7 +9712,7 @@ function openShowcasePhotoLightbox(idx) {
     <div class="space-y-3 text-center">
       <div id="sc-photo-stage" class="w-full aspect-[3/2.25] rounded-2xl border-2 border-pink-200 bg-pink-50/60 flex items-center justify-center text-xs font-black text-pink-700">✨ 正在沖洗高畫質拍立得…</div>
       <div class="grid grid-cols-2 gap-2">
-        <a id="btn-sc-photo-dl" href="#" download="sanrio_showcase_${idx + 1}.png" class="sanrio-btn py-2 px-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-black shadow text-center opacity-50 pointer-events-none">💾 下載照片</a>
+        <a id="btn-sc-photo-dl" href="#" download="sanrio_showcase_${idx + 1}.png" class="sanrio-btn py-2 px-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FAD4DC] text-[#7A1F42] text-xs font-black shadow text-center opacity-50 pointer-events-none border border-[#E49BB2]">💾 下載照片</a>
         <button id="btn-sc-photo-del" type="button" class="sanrio-btn py-2 px-3 rounded-2xl bg-stone-100 hover:bg-rose-50 border border-stone-200 text-stone-600 text-xs font-black">🗑️ 移出展示櫃</button>
       </div>
       <div class="text-[11px] font-bold text-stone-500">💡 iPhone 也可以直接長按上方照片存到相簿喔！</div>
@@ -9740,7 +9740,7 @@ function openShowcasePhotoLightbox(idx) {
       if (!armed) {
         armed = true;
         delBtn.textContent = "再點一次確認移除";
-        delBtn.className = "sanrio-btn py-2 px-3 rounded-2xl bg-rose-500 text-white text-xs font-black shadow";
+        delBtn.className = "sanrio-btn py-2 px-3 rounded-2xl bg-[#FDE2E6] text-[#8E2D3D] text-xs font-black shadow border border-[#EA9AA8]";
         return;
       }
       state.showcasePhotos.splice(idx, 1);
@@ -9835,7 +9835,7 @@ function openShowcaseCabinetModal() {
       title: `第 ${b.vol} 冊・${b.name}`,
       sub: `${rankTxt}（已收集 ${b.seen} / ${b.total}）`,
       pct,
-      barCls: pct >= 100 ? "from-amber-400 to-pink-400" : "from-amber-300 to-amber-500"
+      barCls: pct >= 100 ? "from-amber-400 to-pink-400" : "from-amber-300 to-[#FCE0A8]"
     };
   });
   const topPetName = maxPets[0]
@@ -9857,7 +9857,7 @@ function openShowcaseCabinetModal() {
     title: "🏆 星光榮譽獎盃",
     sub: `星光高塔最高紀錄第 ${towerBest} 層 · 冒險累積 ${totalMainStars} ⭐`,
     pct: Math.min(100, towerBest > 0 ? Math.max(20, Math.min(100, towerBest * 10)) : (totalMainStars > 0 ? 30 : 0)),
-    barCls: "from-yellow-400 to-amber-500"
+    barCls: "from-yellow-400 to-[#FCE0A8]"
   };
 
   showModal("🏆 星光展示櫃", `

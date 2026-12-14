@@ -110,7 +110,7 @@
         ${deckBadgeMsg ? `<div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-900">${deckBadgeMsg}</div>` : ""}
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button id="ea-fin-replay" class="sanrio-btn py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🔄 再玩一局</button>
-          <button id="ea-fin-back" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">🎪 返回遊樂場</button>
+          <button id="ea-fin-back" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">${backTab === "active" ? "📘 返回單字本" : "🏕️ 返回特訓營"}</button>
         </div>
       </div>
     `), false, { lockClose: true, hideFontBtn: true });
@@ -118,7 +118,9 @@
     document.getElementById("ea-fin-back").addEventListener("click", () => {
       SFX.click();
       if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest()) return;
-      openVocabDojoHub(backTab || "arcade");
+      if (backTab === "active") openVocabDojoHub("active");
+      else if (typeof openEnglishTrainingCampHub === "function") openEnglishTrainingCampHub();
+      else openVocabDojoHub("arcade");
     });
   }
 
@@ -287,7 +289,7 @@
         <div class="rounded-2xl overflow-hidden border-2 border-pink-200 shadow-sm bg-white">
           <img src="assets/arcade_banner.webp" alt="英文互動遊樂場" class="w-full h-36 sm:h-44 object-cover block" />
           <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 bg-gradient-to-r from-amber-50 via-white to-pink-50 border-t border-pink-100">
-            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black whitespace-nowrap">${renderWatercolorTextHtml(`🎪 ${gShort} 英文互動特訓`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-black whitespace-nowrap">${renderWatercolorTextHtml(`🏕️ ${gShort} 英文互動特訓營（6 款基本功）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap border ${firstDone ? "bg-[#D9F3E6] text-[#1A593F] border-[#96D4B7]" : "bg-[#FFF0C8] text-[#7A4A0A] border-[#E8BE6E]"}">${renderWatercolorTextHtml(firstDone ? "✅ 今日首勝已領" : "🎁 今日首勝 +15⭐", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0")}</span>
           </div>
         </div>
@@ -325,14 +327,22 @@
             <p class="text-[11px] font-bold text-stone-600 leading-snug">小跟班陪你接住飄落泡泡！可選慢速模式，單手大拇指超好按。</p>
           </button>
 
-          <button id="ea-go-voice" class="sanrio-btn sm:col-span-2 text-left p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 hover:from-sky-100 border-2 border-pink-200 flex items-center gap-3 shadow-2xs">
-            <img src="assets/arcade_sleepy_cloud.webp" alt="瞌睡小雲怪" class="w-12 h-12 object-contain shrink-0" />
+          <button id="ea-go-spell" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-br from-violet-50 to-purple-50 hover:from-violet-100 border-2 border-violet-200 space-y-1 shadow-2xs">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-black text-violet-900 inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mode_listening.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>英文聽力＆拼字</span></span>
+              <span class="px-2 py-0.5 rounded-full bg-[#EDE3FA] text-[#553185] border border-[#CBB6EC] text-[10px] font-black">通關 ${state.spellClears || 0} 次</span>
+            </div>
+            <p class="text-[11px] font-bold text-stone-600 leading-snug">自然發音閃卡暖身＋聽力選答＋聽音拼字積木，錯字自動收進特訓！</p>
+          </button>
+
+          <button id="ea-go-voice" class="sanrio-btn text-left p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-pink-50 to-amber-50 hover:from-sky-100 border-2 border-pink-200 flex items-center gap-2.5 shadow-2xs">
+            <img src="assets/arcade_sleepy_cloud.webp" alt="瞌睡小雲怪" class="w-11 h-11 object-contain shrink-0" />
             <div class="min-w-0 flex-1 space-y-0.5">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-1.5">
                 <span class="text-sm font-black text-pink-900">${renderWatercolorTextHtml("🎙️ 開口音波挑戰", "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>
-                <span class="px-2 py-0.5 rounded-full bg-[#FCE2EC] text-[#7A1F42] border border-[#ECA5C0] text-[10px] font-black">口說充能</span>
+                <span class="px-2 py-0.5 rounded-full bg-[#FCE2EC] text-[#7A1F42] border border-[#ECA5C0] text-[10px] font-black shrink-0">口說充能</span>
               </div>
-              <p class="text-[11px] font-bold text-stone-600 leading-snug">大聲唸出英文把瞌睡小雲怪吹跑！（自動支援語音辨識與免麥克風跟讀模式）</p>
+              <p class="text-[11px] font-bold text-stone-600 leading-snug">大聲唸出英文把瞌睡小雲怪吹跑！（支援免麥克風跟讀）</p>
             </div>
           </button>
         </div>
@@ -345,12 +355,25 @@
     const b2 = document.getElementById("ea-go-detective");
     const b3 = document.getElementById("ea-go-dictation");
     const b4 = document.getElementById("ea-go-conveyor");
+    const b5 = document.getElementById("ea-go-spell");
     const b6 = document.getElementById("ea-go-voice");
     if (b1) b1.addEventListener("click", () => { SFX.click(); startSentenceTrain(null); });
     if (b2) b2.addEventListener("click", () => { SFX.click(); startGrammarDetective(); });
     if (b3) b3.addEventListener("click", () => { SFX.click(); startPhonicsDictation(null, 1); });
     if (b4) b4.addEventListener("click", () => { SFX.click(); startWordConveyor("theme", "slow"); });
+    if (b5) b5.addEventListener("click", () => { SFX.click(); if (typeof openSpellingLauncher === "function") openSpellingLauncher(); });
     if (b6) b6.addEventListener("click", () => { SFX.click(); startVoiceWaveChallenge(null); });
+  };
+
+  window.openEnglishTrainingCampHub = function () {
+    if (typeof stopEnglishArcadeTimers === "function") stopEnglishArcadeTimers();
+    showModal("🏕️ 英文互動特訓營", buildEnglishArcadeTabHtml(), false, {
+      closeLabel: "← 挑戰",
+      focusBackdrop: true,
+      hideFontBtn: true,
+      onClose: () => { if (typeof openSpecialHubModal === "function") openSpecialHubModal("party"); }
+    });
+    bindEnglishArcadeTabEvents();
   };
 
   // ===== MODE #1: 🧱 句型火車重組 =====
@@ -734,11 +757,11 @@
           const cls = !isBlank
             ? "bg-indigo-100 border-indigo-200 text-indigo-800"
             : (isLocked
-              ? "bg-emerald-500 border-emerald-600 text-white"
+              ? "bg-[#D6F3E6] border-[#79C7A6] text-[#16543E]"
               : (isErr ? "bg-rose-100 border-rose-400 text-rose-700 ring-2 ring-rose-300 animate-pulse"
-                : (val ? "bg-indigo-500 border-indigo-600 text-white relative"
+                : (val ? "bg-[#E2E7FF] border-[#96A2EA] text-[#28357A] relative"
                   : (isCur ? "bg-amber-50 border-amber-500 text-amber-500 ring-2 ring-amber-300" : "bg-white border-dashed border-indigo-300 text-stone-300"))));
-          return `<button type="button" data-dc-slot="${i}" ${!isBlank || isLocked || solved ? "disabled" : ""} class="dc-slot ${slotW} h-10 rounded-xl border-2 font-black text-base uppercase transition-all ${cls}">${val ? `${escapeHtmlSafe(val)}${isBlank && !isLocked && !solved ? '<span class="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[9px] leading-[14px] font-black">×</span>' : ''}` : "_"}</button>`;
+          return `<button type="button" data-dc-slot="${i}" ${!isBlank || isLocked || solved ? "disabled" : ""} class="dc-slot ${slotW} h-10 rounded-xl border-2 font-black text-base uppercase transition-all ${cls}">${val ? `${escapeHtmlSafe(val)}${isBlank && !isLocked && !solved ? '<span class="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-100 border border-rose-300 text-rose-700 text-[9px] leading-[12px] font-black">×</span>' : ''}` : "_"}</button>`;
         };
 
         const slotsAreaHtml = (isPhrase && wordGroups.length >= 2)
@@ -751,7 +774,7 @@
                   const isActG = !solved && gi === activeGroupIdx;
                   const gDone = g.indices.every(si => !blankMask[si] || lockedGood[si]);
                   return `<div class="p-1.5 rounded-2xl border-2 flex flex-wrap items-center justify-center gap-1 ${gDone ? "bg-emerald-50/80 border-emerald-300" : (isActG ? "bg-white border-purple-400 shadow-xs" : "bg-white/75 border-indigo-100")}">
-                    <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full ${isActG ? "bg-purple-500 text-white" : "bg-indigo-100 text-indigo-700"}">${gi + 1}</span>
+                    <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full ${isActG ? "bg-[#EAE0FA] text-[#4C2A78]" : "bg-indigo-100 text-indigo-700"}">${gi + 1}</span>
                     ${g.indices.map(renderSlotBtn).join("")}
                   </div>`;
                 }).join("")}
@@ -778,9 +801,9 @@
         showModal(`🎧 3 階鷹架聽寫（${idx + 1}/${words.length}）`, `
           <div class="space-y-2.5">
             <div class="grid grid-cols-3 gap-1.5">
-              <button data-dc-t="1" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 1 ? "bg-emerald-500 text-white border-emerald-600" : "bg-white text-stone-600 border-stone-200"}">1 級 補母音</button>
-              <button data-dc-t="2" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 2 ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">2 級 首尾提示</button>
-              <button data-dc-t="3" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 3 ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">3 級 全空盲拼</button>
+              <button data-dc-t="1" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 1 ? "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]" : "bg-white text-stone-600 border-stone-200"}">1 級 補母音</button>
+              <button data-dc-t="2" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 2 ? "bg-[#E2E7FF] text-[#28357A] border-[#96A2EA]" : "bg-white text-stone-600 border-stone-200"}">2 級 首尾提示</button>
+              <button data-dc-t="3" class="dc-tier py-1.5 rounded-xl text-[11px] font-black border-2 ${tier === 3 ? "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]" : "bg-white text-stone-600 border-stone-200"}">3 級 全空盲拼</button>
             </div>
 
             <div class="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border-2 border-indigo-200 text-center space-y-2">
@@ -789,7 +812,7 @@
                 <span class="text-base font-black text-stone-800">${escapeHtmlSafe(w.zh)}</span>
               </div>
               <div class="flex justify-center gap-2">
-                <button id="dc-say" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-black">🔊 聽發音</button>
+                <button id="dc-say" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-[#E2E7FF] text-[#28357A] text-xs font-black border border-[#96A2EA]">🔊 聽發音</button>
                 <button id="dc-slow" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速音節</button>
               </div>
               ${showSyl ? `<div class="text-xs font-black text-purple-700 bg-purple-100 inline-block px-3 py-0.5 rounded-full">🔤 音節提示：${escapeHtmlSafe((w.syllables || [clean]).join(" · "))}</div>` : ""}
@@ -923,9 +946,9 @@
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-black">
             <div class="flex gap-1">
-              <button data-cv-m="theme" class="cv-mode px-2 py-1 rounded-lg border ${modeKey === "theme" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-stone-600 border-stone-200"}">🍎主題</button>
-              <button data-cv-m="pos" class="cv-mode px-2 py-1 rounded-lg border ${modeKey === "pos" ? "bg-indigo-500 text-white border-indigo-600" : "bg-white text-stone-600 border-stone-200"}">⚡詞性</button>
-              <button data-cv-m="phonics" class="cv-mode px-2 py-1 rounded-lg border ${modeKey === "phonics" ? "bg-purple-500 text-white border-purple-600" : "bg-white text-stone-600 border-stone-200"}">🔤發音</button>
+              <button data-cv-m="theme" class="cv-mode px-2 py-1 rounded-lg border ${modeKey === "theme" ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-white text-stone-600 border-stone-200"}">🍎主題</button>
+              <button data-cv-m="pos" class="cv-mode px-2 py-1 rounded-lg border ${modeKey === "pos" ? "bg-[#E2E7FF] text-[#28357A] border-[#96A2EA]" : "bg-white text-stone-600 border-stone-200"}">⚡詞性</button>
+              <button data-cv-m="phonics" class="cv-mode px-2 py-1 rounded-lg border ${modeKey === "phonics" ? "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]" : "bg-white text-stone-600 border-stone-200"}">🔤發音</button>
             </div>
             <div class="flex items-center gap-1.5">
               <button id="cv-spd" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-200">${isSlow ? "🐢 慢速" : "🐇 標準"}</button>
@@ -1079,7 +1102,7 @@
               <div class="text-2xl sm:text-3xl font-black text-indigo-900 tracking-wide">${escapeHtmlSafe(cur.emoji)} ${escapeHtmlSafe(cur.text)}</div>
               <div class="text-sm font-bold text-pink-700">${escapeHtmlSafe(cur.zh)}</div>
               <div class="flex justify-center gap-2 pt-1">
-                <button id="vw-say" ${listening ? "disabled" : ""} class="sanrio-btn px-3.5 py-1.5 rounded-full ${listening ? "bg-stone-200 text-stone-400 cursor-not-allowed" : "bg-indigo-500 text-white"} text-xs font-black">🔊 聽示範</button>
+                <button id="vw-say" ${listening ? "disabled" : ""} class="sanrio-btn px-3.5 py-1.5 rounded-full ${listening ? "bg-stone-200 text-stone-400 cursor-not-allowed" : "bg-[#E2E7FF] text-[#28357A]"} text-xs font-black">🔊 聽示範</button>
                 <button id="vw-slow" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速唸</button>
               </div>
             </div>
@@ -1087,15 +1110,15 @@
             ${statusMsg ? `<div class="p-2.5 rounded-xl text-xs font-black border ${statusKind === "ok" ? "bg-emerald-100 border-emerald-300 text-emerald-800" : (statusKind === "warn" ? "bg-amber-50 border-amber-300 text-amber-900" : "bg-sky-50 border-sky-200 text-sky-800")}">${statusMsg}</div>` : ""}
 
             ${!cleared ? (useSelfMode ? `
-              <button id="vw-self-btn" class="sanrio-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 text-white font-black text-base shadow-sm">🗣️ 我大聲唸完了！發射音波 ✨</button>
+              <button id="vw-self-btn" class="sanrio-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FAD4DC] hover:from-[#FAD9E6] text-[#7A1F42] font-black text-base shadow-sm border border-[#E49BB2]">🗣️ 我大聲唸完了！發射音波 ✨</button>
               <div class="text-[11px] font-bold text-stone-500">（目前為免麥克風跟讀模式，請跟著示範大聲唸出來再按按鈕喔！）</div>
             ` : `
-              <button id="vw-mic-btn" ${listening ? "disabled" : ""} class="sanrio-btn w-full py-3.5 rounded-2xl ${listening ? "bg-rose-500 animate-pulse" : "bg-gradient-to-r from-pink-500 to-indigo-500 hover:from-pink-600"} text-white font-black text-base shadow-sm">
+              <button id="vw-mic-btn" ${listening ? "disabled" : ""} class="sanrio-btn w-full py-3.5 rounded-2xl ${listening ? "bg-[#FDE2E6] animate-pulse" : "bg-gradient-to-r from-[#FAD9E6] to-[#EAE0FA] hover:from-[#FAD9E6]"} text-white font-black text-base shadow-sm">
                 ${listening ? "🎙️ 正在聽你唸（約 3.5 秒）..." : "🎙️ 點一下開始唸英文！"}
               </button>
               <button id="vw-switch-self" class="text-[11px] font-bold text-stone-500 underline">收不到聲音？改用跟讀練習模式</button>
             `) : `
-              <button id="vw-next" class="sanrio-btn w-full py-3 rounded-2xl bg-emerald-500 text-white font-black text-sm">下一朵雲 ➜</button>
+              <button id="vw-next" class="sanrio-btn w-full py-3 rounded-2xl bg-[#D6F3E6] text-[#16543E] font-black text-sm border border-[#79C7A6]">下一朵雲 ➜</button>
             `}
 
           </div>

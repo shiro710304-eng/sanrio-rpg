@@ -194,7 +194,7 @@ function buildWrongReviewHtml(wrongList) {
           </div>
         `).join("")}
       </div>
-      <button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-black">✨ 全部收進我的重溫題庫（+${wrongList.length} 題）</button>
+      <button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-[#EAE0FA] hover:bg-[#EAE0FA] text-[#4C2A78] text-xs font-black border border-[#B99BE2]">✨ 全部收進我的重溫題庫（+${wrongList.length} 題）</button>
     </details>`;
 }
 
@@ -218,7 +218,7 @@ function bindSaveWrongsBtn(wrongList) {
     });
     saveState();
     btn.disabled = true;
-    btn.className = "mt-2 w-full py-2 rounded-xl bg-emerald-500 text-white text-xs font-black";
+    btn.className = "mt-2 w-full py-2 rounded-xl bg-[#D6F3E6] text-[#16543E] text-xs font-black border border-[#79C7A6]";
     btn.textContent = added > 0 ? `✅ 已收納 ${added} 題到重溫題庫！` : "✅ 這些題目都已在重溫題庫中囉！";
   });
 }
@@ -273,8 +273,8 @@ function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit =
   const burstPos = isSplit ? "-top-2" : "-top-1";
   const cheerText = burstMsg || (isMatchPoint ? "🔥 關鍵時刻！" : (pos === 0 ? "" : (Math.abs(pos) >= Math.ceil(steps / 2) ? "💦 撐住呀！" : "")));
   const cheerCls = burstMsg
-    ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white"
-    : (isMatchPoint ? "bg-rose-600 text-white animate-pulse" : "bg-amber-100 text-amber-900 border border-amber-300");
+    ? "bg-gradient-to-r from-[#FDE2E6] to-[#FCE0A8] text-[#8E2D3D]"
+    : (isMatchPoint ? "bg-[#FDE2E6] text-[#8E2D3D] animate-pulse" : "bg-amber-100 text-amber-900 border border-amber-300");
   // Subtle step tick marks along rope
   const ticks = [];
   for (let t = -(steps - 1); t <= (steps - 1); t++) {
@@ -334,16 +334,16 @@ function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p
     <div class="relative rounded-2xl border-2 ${shieldActive ? 'border-sky-400 bg-gradient-to-br from-sky-100 via-indigo-50 to-purple-100' : 'border-purple-300 bg-gradient-to-br from-purple-100 via-pink-50 to-amber-50'} ${compact ? 'p-2' : 'p-3'} overflow-hidden shadow-inner ${isBig ? 'boss-ult-shake' : ''}">
       <div class="flex items-center justify-between gap-2 text-xs font-black ${compact ? 'mb-1' : 'mb-1.5'}">
         <span class="text-purple-900">🐉 彩虹水晶龍</span>
-        <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-sky-500 text-white animate-pulse' : 'bg-rose-500 text-white'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} 體力</span>
+        <span class="px-2.5 py-0.5 rounded-full ${shieldActive ? 'bg-[#D7EFFA] text-[#1A5478] animate-pulse' : 'bg-[#FDE2E6] text-[#8E2D3D]'} shadow-xs tabular-nums">${safeHp.toLocaleString()} / ${safeMax.toLocaleString()} 體力</span>
       </div>
       <div class="${compact ? 'h-3 mb-1' : 'h-3.5 mb-2'} rounded-full bg-white/90 border border-purple-300 overflow-hidden shadow-inner">
-        <div class="h-full transition-all duration-300 ${shieldActive ? 'bg-gradient-to-r from-sky-400 to-indigo-500' : (pct <= 30 ? 'bg-gradient-to-r from-rose-500 to-orange-400' : 'bg-gradient-to-r from-purple-500 via-pink-500 to-rose-400')}" style="width:${pct}%"></div>
+        <div class="h-full transition-all duration-300 ${shieldActive ? 'bg-gradient-to-r from-sky-400 to-[#EAE0FA]' : (pct <= 30 ? 'bg-gradient-to-r from-[#FDE2E6] to-orange-400' : 'bg-gradient-to-r from-[#EAE0FA] to-rose-400')}" style="width:${pct}%"></div>
       </div>
       <div class="relative flex items-center justify-center ${compact ? 'py-0.5 min-h-[78px]' : 'py-1 min-h-[104px]'}">
         ${isBig ? `<div class="boss-shockwave absolute ${compact ? 'w-20 h-20' : 'w-24 h-24'} rounded-full border-amber-400 pointer-events-none"></div>` : ""}
         <div class="relative inline-flex items-center justify-center ${shieldActive ? 'rounded-full p-1.5 bg-sky-200/40 boss-shield-aura' : ''}">
           <img src="./assets/dragon.webp" class="${compact ? 'w-20 h-20' : 'w-24 h-24'} object-contain drop-shadow-lg ${freshHit ? 'boss-hit-flash' : ''}" alt="彩虹水晶龍" />
-          ${shieldActive ? `<span class="absolute -top-1 -right-2 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black shadow">🛡️ 護盾</span>` : ""}
+          ${shieldActive ? `<span class="absolute -top-1 -right-2 px-2 py-0.5 rounded-full bg-[#D7EFFA] text-[#1A5478] text-[10px] font-black shadow border border-[#7DBBE0]">🛡️ 護盾</span>` : ""}
           ${freshHit ? `<div class="boss-slash-arc absolute w-28 h-2.5 rounded-full pointer-events-none"></div>` : ""}
         </div>
         ${freshHit ? `<div class="dmg-float-pop absolute left-1/2 top-5 whitespace-nowrap font-black pointer-events-none z-20 drop-shadow-md ${isBig ? 'text-2xl sm:text-3xl text-amber-500' : 'text-xl text-rose-600'}" style="text-shadow:0 2px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff;">${escapeHtmlSafe(lastHitObj.label || ('-' + lastHitObj.dmg))}</div>` : ""}
@@ -859,12 +859,12 @@ function updateSplitTimersDOM() {
     const el = document.getElementById(`split-timer-p${p}`);
     if (el) {
       el.textContent = isRush ? `🔥 雙倍｜${coop.timeLeft}` : `⏱️ ${coop.timeLeft}`;
-      el.className = `px-3 py-0.5 rounded-full font-black text-base shadow-sm transition-all ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}`;
+      el.className = `px-3 py-0.5 rounded-full font-black text-base shadow-sm transition-all ${urgent ? 'bg-[#FDE2E6] text-[#8E2D3D] animate-pulse scale-110' : (isRush ? 'bg-gradient-to-r from-[#FDECC8] to-[#FAD4DC] text-[#7A4A0A] animate-pulse' : 'bg-[#FAD9E6] text-[#7A1F42]')}`;
     }
     const bar = document.getElementById(`split-tbar-p${p}`);
     if (bar) {
       bar.style.width = `${pct}%`;
-      bar.className = `h-full transition-all duration-500 ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-amber-400 to-pink-500'}`;
+      bar.className = `h-full transition-all duration-500 ${isRush ? 'bg-gradient-to-r from-[#FDE2E6] via-orange-400 to-amber-400' : 'bg-gradient-to-r from-amber-400 to-[#F5C5D9]'}`;
     }
   });
   if (coop.timeLeft === 15) {
@@ -886,7 +886,7 @@ function updateSideBySideVsTimerBar() {
       <div class="p-2.5 rounded-2xl border-2 ${isRush ? 'bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-rose-400 fever-rainbow-ring' : 'bg-amber-50 border-amber-300'} space-y-1.5">
         <div class="flex items-center justify-between text-sm font-black">
           <span class="text-amber-900">${coop.p1Icon || "🍮"} ${escapeHtmlSafe(coop.p1Name)}：${coop.p1} 分${coop.p1Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p1Streak}連</span>` : ''}</span>
-          <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-rose-600 text-white text-lg animate-pulse' : (isRush ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white text-base' : 'bg-pink-500 text-white text-base')}">${isRush ? '🔥 雙倍 ' : '⏱️ '}${coop.timeLeft} 秒</span>
+          <span class="px-3 py-0.5 rounded-full ${urgent ? 'bg-[#FDE2E6] text-[#8E2D3D] text-lg animate-pulse' : (isRush ? 'bg-gradient-to-r from-[#FDECC8] to-[#FAD4DC] text-[#7A4A0A] text-base' : 'bg-[#FAD9E6] text-[#7A1F42] text-base')}">${isRush ? '🔥 雙倍 ' : '⏱️ '}${coop.timeLeft} 秒</span>
           <span class="text-sky-900">${coop.p2Icon || "🐾"} ${escapeHtmlSafe(coop.p2Name)}：${coop.p2} 分${coop.p2Streak >= 3 ? ` <span class="text-rose-600 text-xs">🔥${coop.p2Streak}連</span>` : ''}</span>
         </div>
         <div class="h-2.5 rounded-full bg-white overflow-hidden border border-pink-200"><div class="h-full ${isRush ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400' : 'bg-gradient-to-r from-pink-400 to-amber-400'} transition-all" style="width:${pct}%"></div></div>
@@ -929,9 +929,9 @@ function formatFreezeBadgeText(wrongStreak, leftMs) {
 }
 function getFreezeBadgeClass(wrongStreak) {
   const n = Math.max(1, Number(wrongStreak) || 1);
-  if (n >= 3) return "bg-indigo-700 text-white animate-pulse";
-  if (n === 2) return "bg-blue-600 text-white";
-  return "bg-sky-500 text-white";
+  if (n >= 3) return "bg-[#E2E7FF] text-[#28357A] animate-pulse";
+  if (n === 2) return "bg-[#D7EFFA] text-[#1A5478]";
+  return "bg-[#D7EFFA] text-[#1A5478]";
 }
 
 // --- 180° Face-to-Face Fullscreen Split Screen (Giant Tug + Dual Upright Dashboard & Big Timer) ---
@@ -985,7 +985,7 @@ function renderFaceToFaceSplit(feedbackMsg = "") {
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-1.5 text-xs font-black">
           <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}分${myScore > oppScore ? ' 👑' : ''}${myStreak >= 3 ? ` 🔥${myStreak}` : ''}</span>
-          <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-rose-600 text-white animate-pulse scale-110' : (coop.timeLeft <= 15 ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white animate-pulse' : 'bg-pink-500 text-white')}">${coop.timeLeft <= 15 ? '🔥 雙倍｜' : '⏱️ '}${coop.timeLeft}</span>
+          <span id="split-timer-p${player}" class="px-3 py-0.5 rounded-full font-black text-base shadow-sm ${urgent ? 'bg-[#FDE2E6] text-[#8E2D3D] animate-pulse scale-110' : (coop.timeLeft <= 15 ? 'bg-gradient-to-r from-[#FDECC8] to-[#FAD4DC] text-[#7A4A0A] animate-pulse' : 'bg-[#FAD9E6] text-[#7A1F42]')}">${coop.timeLeft <= 15 ? '🔥 雙倍｜' : '⏱️ '}${coop.timeLeft}</span>
           <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}分${oppScore > myScore ? ' 👑' : ''}</span>
         </div>
         <div class="h-1.5 rounded-full bg-white/80 overflow-hidden"><div id="split-tbar-p${player}" class="h-full ${urgent ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-pink-500'} transition-all duration-500" style="width:${pct}%"></div></div>
@@ -1015,7 +1015,7 @@ function renderFaceToFaceSplit(feedbackMsg = "") {
   };
 
   const bo3Badge = (isTug && coop.tugBo3)
-    ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black shadow-xs">第${coop.tugRound}局 🍮${'●'.repeat(coop.tugWins.p1)}${'○'.repeat(2 - coop.tugWins.p1)}:${'●'.repeat(coop.tugWins.p2)}${'○'.repeat(2 - coop.tugWins.p2)}🐾</span>`
+    ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-[#FDECC8] text-[#7A4A0A] text-[10px] font-black shadow-xs border border-[#E5B85B]">第${coop.tugRound}局 🍮${'●'.repeat(coop.tugWins.p1)}${'○'.repeat(2 - coop.tugWins.p1)}:${'●'.repeat(coop.tugWins.p2)}${'○'.repeat(2 - coop.tugWins.p2)}🐾</span>`
     : "";
   const centerBar = isTug ? `
     <div class="shrink-0 bg-gradient-to-r from-amber-100 via-pink-50 to-sky-100 border-y-2 border-pink-300 px-2 py-1 space-y-1">
@@ -1115,7 +1115,7 @@ function renderCoopState(bannerMsg = "") {
               <span class="text-xs font-black truncate">${escapeHtmlSafe(coop.p1Name)}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              ${coop.turn === 1 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">作答中</span>` : ""}
+              ${coop.turn === 1 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#FDECC8] text-[#7A4A0A] text-[10px] font-black border border-[#E5B85B]">作答中</span>` : ""}
               <span class="text-xs font-black tabular-nums text-pink-600">${coop.p1}分</span>
             </div>
           </div>
@@ -1125,7 +1125,7 @@ function renderCoopState(bannerMsg = "") {
               <span class="text-xs font-black truncate">${escapeHtmlSafe(coop.p2Name)}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              ${coop.turn === 2 ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-black">作答中</span>` : ""}
+              ${coop.turn === 2 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#D7EFFA] text-[#1A5478] text-[10px] font-black border border-[#7DBBE0]">作答中</span>` : ""}
               <span class="text-xs font-black tabular-nums text-sky-700">${coop.p2}分</span>
             </div>
           </div>
@@ -1487,7 +1487,7 @@ function renderTerritoryLocal(msg = "") {
     qBoxHtml = `
       <div class="p-3.5 rounded-2xl bg-white border-2 ${coop.activeTileIsSteal ? 'border-rose-400 bg-rose-50/40' : 'border-emerald-300'} space-y-2.5">
         <div class="flex items-center justify-between text-xs font-black">
-          <span class="px-2 py-0.5 rounded-full ${coop.activeTileIsSteal ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'}">
+          <span class="px-2 py-0.5 rounded-full ${coop.activeTileIsSteal ? 'bg-[#FDE2E6] text-[#8E2D3D]' : 'bg-[#D6F3E6] text-[#16543E]'}">
             ${coop.activeTileIsSteal ? '⚔️ 搶地英雄題！答對奪下並上鎖' : '🏁 佔領空地挑戰'}
           </span>
           <span class="text-stone-500">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</span>
@@ -1519,7 +1519,7 @@ function renderTerritoryLocal(msg = "") {
           const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : "bg-white border-stone-300 text-stone-600 hover:bg-emerald-50");
           const badge = owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (bonus === "extra" ? "⚡" : `${idx + 1}`)));
           const subTxt = owner === 0 ? (bonus === "shield" ? "守護盾格" : (bonus === "extra" ? "再來一回" : "空地")) : (locked ? "🔒 已鎖定" : (canTapSteal ? "⚔️ 可搶地" : (owner === 1 ? coop.p1Name : coop.p2Name)));
-          return `<button data-terr-tile="${idx}" ${(!canTapEmpty && !canTapSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${cls} ${isSel ? 'ring-4 ring-pink-400 scale-105' : ''} ${isThreat ? 'terr-listen-glow' : ''} ${justStamped ? 'terr-stamp-pop' : ''} ${(!canTapEmpty && !canTapSteal && !isSel) ? 'opacity-80' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow">⚠️聽牌</span>' : ''}<span class="text-2xl leading-none">${badge}</span><span class="text-[10px] font-black truncate max-w-[78px]">${escapeHtmlSafe(subTxt)}</span></button>`;
+          return `<button data-terr-tile="${idx}" ${(!canTapEmpty && !canTapSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${cls} ${isSel ? 'ring-4 ring-pink-400 scale-105' : ''} ${isThreat ? 'terr-listen-glow' : ''} ${justStamped ? 'terr-stamp-pop' : ''} ${(!canTapEmpty && !canTapSteal && !isSel) ? 'opacity-80' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[9px] font-black shadow border border-[#EA9AA8]">⚠️聽牌</span>' : ''}<span class="text-2xl leading-none">${badge}</span><span class="text-[10px] font-black truncate max-w-[78px]">${escapeHtmlSafe(subTxt)}</span></button>`;
         }).join("");
       })()}
     </div>
@@ -1613,10 +1613,10 @@ function renderBombLocal(msg = "") {
           <span class="text-2xl ${coop.bombJustPassed ? 'bomb-fly-pass' : beatCls}">${coop.timeLeft <= 3 ? '💥' : '💣'}</span>
           <span>炸彈在 <span class="text-rose-600">${coop.turn === 1 ? (coop.p1Icon || '🍮') + ' ' + escapeHtmlSafe(coop.p1Name) : (coop.p2Icon || '🐾') + ' ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</span>
         </div>
-        <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600 scale-110 animate-pulse' : 'bg-rose-500'} text-white text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
+        <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] scale-110 animate-pulse' : 'bg-[#FDE2E6]'} text-white text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
       </div>
       <div class="h-3 rounded-full bg-white overflow-hidden border border-orange-300"><div id="bomb-fuse-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-500" style="width:${fusePct}%"></div></div>
-      <button id="btn-local-bomb-cheer" ${!canCheerLocal ? "disabled" : ""} class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canCheerLocal ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs' : 'bg-stone-200 text-stone-500'}">
+      <button id="btn-local-bomb-cheer" ${!canCheerLocal ? "disabled" : ""} class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canCheerLocal ? 'bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] shadow-xs' : 'bg-stone-200 text-stone-500'}">
         ${canCheerLocal ? `📣 ${escapeHtmlSafe(waitName)} 點此加油！（幫引信 +1 秒）` : '✅ 本次傳遞已加油過囉！'}
       </button>
     </div>
@@ -2086,7 +2086,7 @@ function updateChatListDom(chatArr, myRole) {
     return `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-0.5">
       ${!isMe ? `<div class="text-[11px] font-black text-indigo-700 px-1">${heroIconOf(m.role)} ${escapeHtmlSafe(m.from)}${tStr ? ` <span class="text-stone-400 font-bold">${tStr}</span>` : ""}</div>` : ""}
       <div class="flex items-end gap-1 max-w-[88%]">
-        <div class="px-3 py-1.5 rounded-2xl ${expanded ? "text-base" : "text-sm sm:text-base"} leading-snug font-bold break-words ${isMe ? 'bg-indigo-500 text-white' : 'bg-indigo-50/90 border border-indigo-200 text-stone-800'}">
+        <div class="px-3 py-1.5 rounded-2xl ${expanded ? "text-base" : "text-sm sm:text-base"} leading-snug font-bold break-words ${isMe ? 'bg-[#E2E7FF] text-[#28357A]' : 'bg-indigo-50/90 border border-indigo-200 text-stone-800'}">
           ${escapeHtmlSafe(m.text)}
         </div>
         ${!isMe ? `<button type="button" data-chat-speak="${idx}" title="唸出訊息" class="ol-chat-speak-btn shrink-0 w-7 h-7 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-800 text-xs flex items-center justify-center">🔊</button>` : ""}
@@ -2110,7 +2110,7 @@ function buildMiniChatBoxHtml() {
       <div class="flex items-center justify-between gap-2 text-xs font-black text-indigo-900">
         <div class="flex items-center gap-1.5">
           <span>💬 房間即時聊天室</span>
-          <span id="ol-chat-new-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] animate-bounce">✨ 新訊息!</span>
+          <span id="ol-chat-new-badge" class="hidden px-2 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] animate-bounce border border-[#EA9AA8]">✨ 新訊息!</span>
         </div>
         <button id="btn-ol-chat-expand" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-indigo-300 text-indigo-800 text-[11px] font-black whitespace-nowrap">
           ${expanded ? "⤡ 收合" : "⤢ 展開大字"}
@@ -2473,7 +2473,7 @@ function buildLiveScoreTugHtml(myName, myScore, oppName, oppScore, timeLeft) {
     <div class="p-2.5 rounded-2xl border-2 ${urgent ? 'bg-rose-50 border-rose-400 animate-pulse' : 'bg-indigo-50/70 border-indigo-200'} space-y-1.5">
       <div class="flex items-center justify-between text-xs font-black">
         <span class="text-amber-800">我 ${myScore} 分</span>
-        <span id="ol-big-timer" class="px-3.5 py-0.5 rounded-full ${urgent ? 'bg-rose-500 text-white text-lg' : 'bg-indigo-500 text-white text-base'} shadow">⏱️ ${timeLeft} 秒</span>
+        <span id="ol-big-timer" class="px-3.5 py-0.5 rounded-full ${urgent ? 'bg-[#FDE2E6] text-[#8E2D3D] text-lg' : 'bg-[#E2E7FF] text-[#28357A] text-base'} shadow">⏱️ ${timeLeft} 秒</span>
         <span class="text-sky-800">${escapeHtmlSafe(oppName)} ${oppScore} 分</span>
       </div>
       <div class="relative h-3.5 rounded-full bg-sky-200 overflow-hidden border border-indigo-200">
@@ -2560,7 +2560,7 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
       const big = document.getElementById("ol-big-timer");
       if (big) {
         big.textContent = `⏱️ ${onlineRoom.localTimeLeft} 秒`;
-        if (onlineRoom.localTimeLeft <= 10) big.className = "px-3.5 py-0.5 rounded-full bg-rose-500 text-white text-lg shadow animate-pulse";
+        if (onlineRoom.localTimeLeft <= 10) big.className = "px-3.5 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-lg shadow animate-pulse border border-[#EA9AA8]";
       }
       if (onlineRoom.localTimeLeft <= 0) {
         fbReq("PATCH", `rooms/${code}`, { status: "finished" }).catch(() => {});
@@ -2761,10 +2761,10 @@ function renderOnlineArena() {
 
     const oppTileTip = (!isMyTurn && d.activeTile >= 0) ? `🎯 ${escapeHtmlSafe(oppName)} 正在攻打第 ${d.activeTile + 1} 格！` : `🔒 現在是「${escapeHtmlSafe(oppName)}」的回合，請稍候...`;
     dyn.innerHTML = `
-      <div class="p-2.5 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-500 animate-pulse text-rose-900' : 'bg-gradient-to-r from-emerald-500 to-teal-500 border-emerald-600 text-white shadow') : 'bg-amber-100 border-amber-400 text-amber-950'} space-y-1">
+      <div class="p-2.5 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-500 animate-pulse text-rose-900' : 'bg-gradient-to-r from-[#D6F3E6] to-[#D6F3E6] border-[#79C7A6] text-[#16543E] shadow') : 'bg-amber-100 border-amber-400 text-amber-950'} space-y-1">
         <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
           <span class="min-w-0 leading-snug">${isMyTurn ? `✨ 輪到你出招！（搶地券×${mySteals}）` : oppTileTip}</span>
-          <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${urgent ? 'bg-rose-600 text-white' : 'bg-white text-indigo-800'}">⏱️ ${onlineRoom.localTimeLeft}s</span>
+          <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${urgent ? 'bg-[#FDE2E6] text-[#8E2D3D]' : 'bg-white text-indigo-800'}">⏱️ ${onlineRoom.localTimeLeft}s</span>
         </div>
         <div class="text-[11px] font-bold ${isMyTurn ? 'text-emerald-50' : 'text-amber-900'}">
           ${isMyTurn ? "佔空地答 1 題｜搶敵地連對 2 題（對1錯1變空地）｜❓幸運盲盒隨機驚喜" : "等待對手完成本回合後就會輪到你喔！"}
@@ -2784,7 +2784,7 @@ function renderOnlineArena() {
             const isThreat = olThreats.has(idx) && !locked;
             const badge = oppTargeting ? "🎯" : (owner === 1 ? "🍮" : (owner === 2 ? "🐾" : (bonus === "shield" ? "🛡️" : (isMystery ? "❓" : `${idx + 1}`))));
             const sub = oppTargeting ? "對手攻打中" : (owner === 0 ? (bonus === "shield" ? "守護盾" : (isMystery ? "幸運盲盒" : "空地(1題)")) : (locked ? "🔒 鎖定" : (canSteal ? "⚔️ 搶(2題)" : "已佔領")));
-            return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? 'ring-4 ring-pink-400' : ''} ${oppTargeting ? 'ring-4 ring-rose-500 animate-pulse bg-rose-50' : ''} ${isThreat ? 'terr-listen-glow' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black shadow">⚠️聽牌</span>' : ''}<span class="text-2xl">${badge}</span><span class="text-[10px] font-black">${sub}</span></button>`;
+            return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? 'ring-4 ring-pink-400' : ''} ${oppTargeting ? 'ring-4 ring-rose-500 animate-pulse bg-rose-50' : ''} ${isThreat ? 'terr-listen-glow' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[9px] font-black shadow border border-[#EA9AA8]">⚠️聽牌</span>' : ''}<span class="text-2xl">${badge}</span><span class="text-[10px] font-black">${sub}</span></button>`;
           }).join("")}
         </div>
       </div>
@@ -3178,9 +3178,9 @@ function renderOnlineArena() {
               <span class="text-xl ${rem <= 3 ? 'bomb-beat-panic' : (rem <= 6 ? 'bomb-beat-mid' : 'bomb-beat-slow')}">${rem <= 3 ? '💥' : '💣'}</span>
               <span>${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
             </div>
-            <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-rose-600' : 'bg-rose-500'} text-white text-lg font-black">💣 ${rem} 秒</span>
+            <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6]' : 'bg-[#FDE2E6]'} text-white text-lg font-black">💣 ${rem} 秒</span>
           </div>
-          ${!isMyTurn ? `<button id="btn-ol-cheer" ${!canCheer ? "disabled" : ""} class="sanrio-btn w-full py-2 rounded-xl text-xs font-black ${canCheer ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow' : 'bg-stone-200 text-stone-500'}">${canCheer ? '📣 幫隊友加油！（點此幫引信 +1 秒）' : '✅ 本回合已幫隊友加油過囉！'}</button>` : ""}
+          ${!isMyTurn ? `<button id="btn-ol-cheer" ${!canCheer ? "disabled" : ""} class="sanrio-btn w-full py-2 rounded-xl text-xs font-black ${canCheer ? 'bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] shadow' : 'bg-stone-200 text-stone-500'}">${canCheer ? '📣 幫隊友加油！（點此幫引信 +1 秒）' : '✅ 本回合已幫隊友加油過囉！'}</button>` : ""}
         </div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-orange-200 space-y-2.5 text-center">
           <div class="text-xs font-bold text-orange-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '連線拆彈')}</div>
