@@ -438,6 +438,9 @@ const WATERCOLOR_ICON_MAP = {
   "🌠": "./assets/images/icons/icon_cot_wish.webp",
   "🏕️": "./assets/images/icons/icon_cot_camp.webp",
   "🏖️": "./assets/images/icons/icon_cot_beach.webp",
+  "🏖": "./assets/images/icons/icon_cot_beach.webp",
+  "🏕": "./assets/images/icons/icon_cot_camp.webp",
+  "🏀": "./assets/images/icons/icon_ui_medal.webp",
   "🌙": "./assets/images/icons/icon_cot_moon.webp",
   // Special Pet Heads
   "pet_dog": "./assets/images/pets/pet_dog_head.webp",
@@ -2032,7 +2035,7 @@ function openCloudModal() {
             <label class="block text-[11px] font-black text-amber-900 mb-1">🏠 家庭通行碼（FAMILY_KEY，每台裝置輸一次即可）</label>
             <input id="cloud-family-key" type="password" value="${(cloudSession.familyKey || "").replace(/"/g, "&quot;")}" placeholder="若後端有設 FAMILY_KEY 請輸入" class="w-full px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold" />
           </div>
-          <button id="btn-save-cloud-url" class="sanrio-btn px-3 py-1 rounded-xl bg-amber-400 text-amber-950 font-black text-xs">儲存設定</button>
+          <button id="btn-save-cloud-url" class="sanrio-btn px-3 py-1 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] font-black text-xs">儲存設定</button>
         </div>
       </details>
       <div class="pt-1 text-right">
@@ -3273,11 +3276,11 @@ function renderMap() {
   }
 
   const subjectStyle = {
-    "國語": { icon: "🌸", node: "bg-[#FAD9E6]", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", activeHeader: "bg-[#FAD9E6] text-[#7A1F42] border-[#E49BB2]", badge: "bg-pink-200 text-pink-800" },
-    "數學": { icon: "💎", node: "bg-[#D7EFFA]", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", activeHeader: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]", badge: "bg-sky-200 text-sky-800" },
-    "自然": { icon: "🌿", node: "bg-[#D6F3E6]", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", activeHeader: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]", badge: "bg-emerald-200 text-emerald-800" },
-    "社會": { icon: "⛵", node: "bg-[#FDECC8]", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", activeHeader: "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]", badge: "bg-amber-200 text-amber-800" },
-    "英文": { icon: "🪄", node: "bg-[#EAE0FA]", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", activeHeader: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]", badge: "bg-purple-200 text-purple-800" }
+    "國語": { icon: "🌸", node: "bg-[#FAD9E6] border-[#DF8FA8] text-[#7A1F42]", card: "bg-pink-50 border-pink-200 hover:bg-pink-100", activeHeader: "bg-[#FAD9E6] text-[#7A1F42] border-[#E49BB2]", badge: "bg-pink-200 text-pink-800" },
+    "數學": { icon: "💎", node: "bg-[#D7EFFA] border-[#6AB0DC] text-[#1A5478]", card: "bg-sky-50 border-sky-200 hover:bg-sky-100", activeHeader: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]", badge: "bg-sky-200 text-sky-800" },
+    "自然": { icon: "🌿", node: "bg-[#D6F3E6] border-[#63B591] text-[#16543E]", card: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100", activeHeader: "bg-[#D6F3E6] text-[#16543E] border-[#79C7A6]", badge: "bg-emerald-200 text-emerald-800" },
+    "社會": { icon: "⛵", node: "bg-[#FDECC8] border-[#DFA842] text-[#7A4A0A]", card: "bg-amber-50 border-amber-200 hover:bg-amber-100", activeHeader: "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]", badge: "bg-amber-200 text-amber-800" },
+    "英文": { icon: "🪄", node: "bg-[#EAE0FA] border-[#A785DA] text-[#4C2A78]", card: "bg-purple-50 border-purple-200 hover:bg-purple-100", activeHeader: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]", badge: "bg-purple-200 text-purple-800" }
   };
 
   const luckyIds = getDailyBonusStages();
@@ -3402,10 +3405,10 @@ function renderMap() {
     const isW3Hero = (w === 3 && (st.stageNum === 7 || st.stageNum === 8));
     const isW3Elite = (w === 3 && st.stageNum >= 4 && st.stageNum <= 6);
     const bgCol = cleared
-      ? "bg-[#D4F0E2] border-[#6FB896] ring-2 ring-white/95"
+      ? "bg-[#D4F0E2] border-[#5FA886] text-[#145339] ring-2 ring-white/95"
       : (!unlocked
-          ? "bg-stone-400 border-white"
-          : (isW3Hero ? "bg-[#FDECC8] border-amber-200" : (isW3Elite ? "bg-[#D7EFFA] border-sky-200" : `${stStyle.node} border-white`)));
+          ? "bg-[#E6E1DC] border-[#B2AAA3] text-[#5C544E] ring-2 ring-white/90"
+          : (isW3Hero ? "bg-[#FDECC8] border-[#DFA842] text-[#7A4A0A] ring-2 ring-white/95" : (isW3Elite ? "bg-[#D7EFFA] border-[#6AB0DC] text-[#1A5478] ring-2 ring-white/95" : `${stStyle.node} ring-2 ring-white/95`)));
 
     const [nx, ny] = getNodePos(st);
     const node = document.createElement("button");
@@ -3420,7 +3423,7 @@ function renderMap() {
             <img referrerpolicy="no-referrer" src="${ASSETS.dragon}" alt="彩虹大魔王" class="w-full h-full object-contain ${unlocked ? "" : "grayscale opacity-65"}" />
           </div>
           ${cleared ? `<span class="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-amber-100 border-2 border-white flex items-center justify-center shadow">${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain")}</span>` : (!unlocked ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-stone-200 border-2 border-white flex items-center justify-center shadow">${renderStickerIconHtml("🔒", "w-3.5 h-3.5 object-contain")}</span>` : "")}
-          ${isLucky ? `<span class="absolute -top-2 -left-2 bg-[#F78CA2] border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow inline-flex items-center gap-0.5 whitespace-nowrap">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>` : ""}
+          ${isLucky ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 bg-[#FFE2E8] border border-[#E7899C] text-[#8E223A] text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-xs inline-flex items-center gap-0.5 whitespace-nowrap">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>` : ""}
         </div>
         <span class="mt-0.5 px-2.5 py-0.5 rounded-full font-black text-[10px] sm:text-xs whitespace-nowrap shadow-md border inline-flex items-center gap-1 ${unlocked ? "bg-gradient-to-r from-[#EAE0FA] to-[#F5C5D9] text-[#4C2A78] border-amber-200" : "bg-stone-600/90 text-stone-100 border-stone-300"}">
           ${renderStickerIconHtml("👑", "w-3.5 h-3.5 object-contain shrink-0")}<span>${st.subject}魔王</span>${mastery.stars > 0 ? `<span class="inline-flex items-center gap-0.5 ml-0.5">${Array(Math.min(3, mastery.stars)).fill(renderStickerIconHtml("⭐", "w-3 h-3 object-contain")).join("")}</span>` : ""}
@@ -3428,16 +3431,21 @@ function renderMap() {
       `;
     } else {
       const sCnt = Math.min(3, mastery.stars || 0);
-      const starBadgeHtml = sCnt > 0
-        ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-[#FFF5DC]/95 border border-[#E5B869] text-[#D48A12] text-[9px] sm:text-[10px] font-black leading-tight whitespace-nowrap shadow-xs tracking-tight">${"★".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
+      const starPillHtml = sCnt > 0
+        ? `<span class="px-1.5 py-[1px] rounded-full bg-[#FFF5DC]/95 border border-[#E5B869] text-[#9A5B06] text-[9px] sm:text-[10px] font-black leading-tight whitespace-nowrap shadow-xs tracking-tight">${"★".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
+        : "";
+      const luckyPillHtml = isLucky
+        ? `<span class="px-1.5 py-[1px] rounded-full bg-[#FFE2E8]/95 border border-[#E7899C] text-[#8E223A] text-[8px] sm:text-[9px] font-black leading-tight whitespace-nowrap shadow-xs inline-flex items-center gap-0.5">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>`
+        : "";
+      const topBadgesHtml = (starPillHtml || luckyPillHtml)
+        ? `<div class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-0.5 whitespace-nowrap">${starPillHtml}${luckyPillHtml}</div>`
         : "";
       const _nodeCrown = renderStickerIconHtml("👑", "w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-xs");
       const _nodeLock = renderStickerIconHtml("🔒", "w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-xs");
       node.innerHTML = `
-        <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} ${(w === 3 && unlocked && st.stageNum === 7) ? "w3-node-glow-7" : ((w === 3 && unlocked && st.stageNum === 8) ? "w3-node-glow-8" : "")} border-2 sm:border-3 shadow-md flex items-center justify-center text-white font-black text-xs sm:text-sm">
+        <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full ${bgCol} ${(w === 3 && unlocked && st.stageNum === 7) ? "w3-node-glow-7" : ((w === 3 && unlocked && st.stageNum === 8) ? "w3-node-glow-8" : "")} border-2 sm:border-3 shadow-md flex items-center justify-center font-black text-xs sm:text-sm">
           ${cleared ? (mastery.stars >= 3 ? _nodeCrown : "✓") : (!unlocked ? _nodeLock : (isW3Hero ? _nodeCrown : (isW3Elite ? st.stageNum : (st.isBoss ? _nodeCrown : st.stageNum || st.id))))}
-          ${starBadgeHtml}
-          ${isLucky ? `<span class="absolute top-1/2 -translate-y-1/2 -right-5 z-20 bg-[#F78CA2] border border-white text-white text-[8px] sm:text-[9px] font-black px-1.5 py-[1px] rounded-full shadow-md whitespace-nowrap inline-flex items-center gap-0.5">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>` : ""}
+          ${topBadgesHtml}
         </div>
         <span class="map-node-label mt-0.5 px-2 py-0.5 rounded-full font-black whitespace-nowrap">
           ${st.short}
@@ -5300,9 +5308,9 @@ function triggerUltCutinAnimation() {
   const par2H = par2Key ? HEROES[par2Key] : null;
   if (_ultCutinTimer) { clearTimeout(_ultCutinTimer); _ultCutinTimer = null; }
   cutin.innerHTML = `
-    <div class="anim-ult-cutin w-full px-2 sm:px-3 py-2.5 bg-gradient-to-r from-[#FDECC8]/95 /95 to-[#FAD9E6]/95 border-y-4 border-yellow-300 shadow-2xl flex items-center justify-center gap-1.5 sm:gap-3">
+    <div class="anim-ult-cutin w-full px-2 sm:px-3 py-2.5 bg-gradient-to-r from-[#FDECC8]/95 via-[#FCE1EC]/95 to-[#FAD9E6]/95 border-y-4 border-[#E5B85B] shadow-2xl flex items-center justify-center gap-1.5 sm:gap-3">
       <img referrerpolicy="no-referrer" src="${curH.img}" class="w-14 h-14 sm:w-20 sm:h-20 object-contain drop-shadow-lg -rotate-6 shrink-0" alt="隊長" />
-      <div class="text-center text-white drop-shadow min-w-0">
+      <div class="text-center text-[#5C2438] min-w-0">
         <div class="text-[10px] sm:text-xs font-black tracking-widest text-yellow-200">${par2H ? "TRI-STAR ULTIMATE" : "DOUBLE STAR ULTIMATE"}</div>
         <div class="text-base sm:text-2xl font-black leading-tight whitespace-nowrap">${par2H ? "🌟 三星閃耀合體技！" : "🌟 雙星合體大絕招！"}</div>
       </div>

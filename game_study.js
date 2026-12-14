@@ -73,7 +73,7 @@ function openRadarAndBackupModal() {
   const cpScore = Math.round((20 + flatAtk) * dmgMult * 12 + (state.level || 1) * 15 + (state.paragonStars || 0) * 120 + (state.treasures || []).length * 10 + (state.ownedItems || []).length * 8);
   const cpRank = cpScore >= 2600 ? { code: "SSS 👑", cls: "from-amber-400 to-[#FAD9E6] text-[#4C2A78]" }
     : (cpScore >= 1900 ? { code: "SS 🔥", cls: "from-[#FDE2E6] to-amber-400 text-[#8E2D3D]" }
-    : (cpScore >= 1300 ? { code: "S ⭐", cls: "from-amber-400 to-yellow-300 text-amber-950" }
+    : (cpScore >= 1300 ? { code: "S ⭐", cls: "from-[#FDECC8] to-[#FFF2CC] text-[#7A4A0A]" }
     : (cpScore >= 850 ? { code: "A 💎", cls: "from-sky-400 to-indigo-400 text-white" }
     : (cpScore >= 450 ? { code: "B 🛡️", cls: "from-emerald-400 to-teal-400 text-white" }
     : { code: "C 🌱", cls: "from-stone-300 to-stone-400 text-stone-800" }))));
@@ -4311,7 +4311,7 @@ function openTaiwanFoodModal(foodId, filterCat = "all", onUpdated = null) {
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
-    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
+    const fontBtnCls = curStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
       <div id="tw-food-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 border-[#F3E9D2] shadow-2xl overflow-hidden" style="background:#FDF8EC;">
@@ -4640,7 +4640,7 @@ function openNightMarketOrderGame() {
   };
 
   const getTruckRank = (n) => {
-    if (n >= 10) return { tier: 3, badge: "👑 五星傳奇餐車", cls: "bg-gradient-to-r from-amber-400 to-yellow-300 text-amber-950 border-amber-500" };
+    if (n >= 10) return { tier: 3, badge: "👑 五星傳奇餐車", cls: "bg-gradient-to-r from-[#FDECC8] to-[#FFF2CC] text-[#7A4A0A] border-amber-500" };
     if (n >= 6)  return { tier: 2, badge: "✨ 人氣星光餐車", cls: "bg-gradient-to-r from-[#FAD9E6] to-amber-400 text-[#7A1F42] border-pink-400" };
     if (n >= 3)  return { tier: 1, badge: "🏮 飄香熱賣中", cls: "bg-amber-100 text-amber-900 border-amber-300" };
     return { tier: 0, badge: "☀️ 餐車剛開張", cls: "bg-white/90 text-amber-900 border-amber-200" };
@@ -4749,7 +4749,7 @@ function openNightMarketOrderGame() {
       const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
       const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
       const fontLbl = curStepFont === 2 ? "A++" : (curStepFont === 1 ? "A+ 大" : "A+");
-      const fontBtnCls = curStepFont > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-amber-900 border-amber-300";
+      const fontBtnCls = curStepFont > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-white text-amber-900 border-amber-300";
 
       ov.innerHTML = `
         <div ${fontAttr} class="dex-detail-card w-[95vw] max-w-[420px] max-h-[94dvh] flex flex-col rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden" style="background:#FDF8EC;">
@@ -4775,7 +4775,7 @@ function openNightMarketOrderGame() {
               <!-- Rank Atmosphere Badge + Twinkling Fairy Lights -->
               <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(rank.badge, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : rank.badge}</div>
               ${rank.tier >= 1 ? `<div class="absolute top-[33%] left-[37%] right-[35%] z-20 flex justify-between pointer-events-none text-[11px]"><span class="truck-fairy-twinkle">✨</span><span class="truck-fairy-twinkle" style="animation-delay:0.4s;">💛</span><span class="truck-fairy-twinkle" style="animation-delay:0.8s;">✨</span></div>` : ""}
-              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星認證</div>` : ""}
+              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-[#FDECC8]/95 border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow">👑 五星認證</div>` : ""}
 
               <!-- Layer 2A: Captain tucked cleanly inside service window (bottom clipped right at wooden sill 60.5%) -->
               <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:43.5%; top:${captainId === "cinnamon" ? "32.5%" : "37%"}; width:18%; height:${captainId === "cinnamon" ? "28%" : "23.5%"};">
@@ -5202,7 +5202,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
                   </div>
                   <div class="flex items-center gap-1">
                     <button type="button" data-dex-master="${escapeHtmlSafe(en)}" class="btn-dex-master px-2.5 py-1 rounded-full text-[11px] font-black border ${isM ? "bg-[#D3F1E5] text-[#154F3B] border-[#76C2A5]" : "bg-white text-stone-600 border-stone-300 hover:bg-emerald-50"}">${isM ? "✅ 我會了" : "○ 我會了"}</button>
-                    <button type="button" data-dex-pocket="${escapeHtmlSafe(en)}" class="btn-dex-pocket px-2 py-1 rounded-full text-[11px] font-black border ${isP ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-amber-800 border-amber-300 hover:bg-amber-50"}" title="收進英語小口袋">${isP ? "🎒" : "⭐"}</button>
+                    <button type="button" data-dex-pocket="${escapeHtmlSafe(en)}" class="btn-dex-pocket px-2 py-1 rounded-full text-[11px] font-black border ${isP ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-white text-amber-800 border-amber-300 hover:bg-amber-50"}" title="收進英語小口袋">${isP ? "🎒" : "⭐"}</button>
                   </div>
                 </div>
               </div>`;
@@ -5221,7 +5221,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         <div class="px-2.5 py-1.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-white to-amber-50 border-2 border-emerald-200 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11.5px] font-black text-emerald-900 truncate">🏆 我會了：${masteredTotal} / ${all1000.length} 字（${pctTotal}%）</span>
-            <button id="btn-dex-open-pocket" type="button" class="sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-500 border border-amber-500 text-amber-950 text-[11px] font-black whitespace-nowrap">🎒 小口袋(${(dj.pocket || []).length}/15)</button>
+            <button id="btn-dex-open-pocket" type="button" class="sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-[11px] font-black whitespace-nowrap">🎒 小口袋(${(dj.pocket || []).length}/15)</button>
           </div>
           <div class="w-full h-1.5 rounded-full bg-white border border-emerald-200 overflow-hidden">
             <div class="h-full bg-gradient-to-r from-emerald-400 to-[#D6F3E6] transition-all" style="width:${pctTotal}%"></div>
@@ -5305,7 +5305,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
     const stepBar = `
     <div class="flex items-center gap-1.5">
       <div class="grid grid-cols-3 gap-1 flex-1 min-w-0">${stepTabBtn("cards", "① 字卡發音")}${stepTabBtn("theater", "② 劇場文法")}${stepTabBtn("warmup", "③ 暖身3題")}</div>
-      <button id="btn-dojo-open-magic-pocket" type="button" class="sanrio-btn shrink-0 px-2.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 border-2 border-amber-500 text-amber-950 text-[11px] font-black shadow-xs whitespace-nowrap">🎒 口袋(${(dj.pocket || []).length})</button>
+      <button id="btn-dojo-open-magic-pocket" type="button" class="sanrio-btn shrink-0 px-2.5 py-2 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border-2 border-[#E5B85B] text-[#7A4A0A] text-[11px] font-black shadow-xs whitespace-nowrap">🎒 口袋(${(dj.pocket || []).length})</button>
     </div>`;
 
     let tabContent = "";
@@ -5498,7 +5498,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
               <span class="text-xs font-black text-violet-900">🧩 拼字補漏積木（聽聲音補上開頭字母！）</span>
               <button id="btn-dojo-mini-close" class="px-2 py-0.5 rounded-full bg-white border border-violet-300 text-[10px] font-black text-violet-700 shrink-0">回字卡</button>
             </div>
-            <div class="text-3xl">${spItem.icon || "🔤"}</div>
+            <div class="text-3xl flex items-center justify-center">${renderWatercolorTextHtml(spItem.icon || "🔤", "w-9 h-9 object-contain inline-block")}</div>
             <div class="text-xl font-black text-stone-800 tracking-wide"><span id="dojo-spell-slot" class="inline-block px-2.5 py-0.5 mx-0.5 rounded-lg bg-amber-100 border-2 border-dashed border-amber-400 text-amber-800">__</span>${escapeHtmlSafe(rest)}</div>
             <div class="text-xs font-bold text-stone-600">${escapeHtmlSafe(spItem.zh)}</div>
             <div class="flex justify-center gap-2">
@@ -5521,10 +5521,10 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           <div class="p-4 rounded-3xl bg-gradient-to-b from-white to-amber-50/50 border-2 ${isSpoken ? "border-emerald-300" : "border-sky-200"} shadow-sm text-center space-y-3 relative">
             <div class="flex items-center justify-between text-[11px] font-black text-stone-500">
               <span>🃏 第 ${safeIdx + 1} / ${vocabList.length} 張</span>
-              <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket px-2.5 py-0.5 rounded-full border ${isSaved ? "bg-amber-400 border-amber-500 text-white" : "bg-white border-stone-200 text-stone-500"}">${isSaved ? "⭐ 已收口袋" : "☆ 收進口袋"}</button>
+              <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket px-2.5 py-0.5 rounded-full border ${isSaved ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-500"}">${isSaved ? "⭐ 已收口袋" : "☆ 收進口袋"}</button>
             </div>
             <div id="dojo-card-peek" class="cursor-pointer py-1 space-y-2">
-              <div class="text-5xl">${v.icon || "🔤"}</div>
+              <div class="text-5xl flex items-center justify-center min-h-[56px]">${renderWatercolorTextHtml(v.icon || "🔤", "w-14 h-14 object-contain inline-block drop-shadow-xs")}</div>
               <div class="text-2xl sm:text-3xl font-black tracking-wide leading-tight">
                 ${showEn ? renderWordColor(v) : `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-600 text-sm">🎧 先點下面喇叭，點卡片可偷看</span>`}
               </div>
@@ -5581,13 +5581,13 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
                     <div class="flex items-start justify-between gap-1.5">
                       <div data-list-tap="${escapeHtmlSafe(v.en)}" class="dojo-list-tap-area min-w-0 flex-1 cursor-pointer active:opacity-75">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="text-base leading-none">${v.icon || "🔤"}</span>
+                          <span class="text-base leading-none inline-flex items-center justify-center shrink-0">${renderWatercolorTextHtml(v.icon || "🔤", "w-5 h-5 object-contain inline-block")}</span>
                           <span class="text-sm sm:text-base font-black leading-tight">${showEn ? renderWordColor(v) : `<span class="px-2 py-0.5 rounded bg-stone-200 text-stone-500 text-xs">🎧 點此聽＋偷看</span>`}</span>
                           ${showEn ? miniPhonicsTag(v) : ""}
                         </div>
                         <div class="text-xs font-bold text-stone-700 mt-0.5">${showZh ? escapeHtmlSafe(v.zh) : `<span class="text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded">🙈 點卡片偷看中文</span>`}</div>
                       </div>
-                      <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket shrink-0 px-1.5 py-0.5 rounded-full border text-[11px] font-black ${isSaved ? "bg-amber-400 border-amber-500 text-white" : "bg-white border-stone-200 text-stone-400"}">${isSaved ? "⭐" : "☆"}</button>
+                      <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket shrink-0 px-1.5 py-0.5 rounded-full border text-[11px] font-black ${isSaved ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-400"}">${isSaved ? "⭐" : "☆"}</button>
                     </div>
                     <div class="flex items-center justify-between gap-1 pt-0.5">
                       <div class="flex items-center gap-1">
@@ -5610,7 +5610,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           </div>` : ""}
 
           ${hasExtraDeck ? `<div class="grid grid-cols-2 gap-1.5">
-            <button id="btn-dojo-deck-core" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black ${_dojoVocabDeck === "core" ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-900"}">⭐ 核心必背（${coreVocab.length} 字）</button>
+            <button id="btn-dojo-deck-core" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black ${_dojoVocabDeck === "core" ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A] shadow-xs" : "bg-white border-amber-200 text-amber-900"}">⭐ 核心必背（${coreVocab.length} 字）</button>
             <button id="btn-dojo-deck-extra" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black ${_dojoVocabDeck === "extra" ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78] shadow-xs" : "bg-white border-violet-200 text-violet-900"}">🌈 課本延伸（${extraVocab.length} 字）</button>
           </div>` : ""}
           <div class="space-y-1.5">
@@ -5622,7 +5622,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
                 </div>
                 <div class="text-[11px] font-bold text-amber-800 leading-tight whitespace-nowrap truncate">🍮 慢慢唸，布丁狗隨時會抽考唷！</div>
               </div>
-              <button id="btn-dojo-play-purin" type="button" class="sanrio-btn shrink-0 pl-1 pr-2.5 py-1 rounded-full bg-gradient-to-r from-amber-300 to-yellow-200 hover:from-amber-400 hover:to-yellow-300 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-xs flex items-center gap-1.5 whitespace-nowrap">
+              <button id="btn-dojo-play-purin" type="button" class="sanrio-btn shrink-0 pl-1 pr-2.5 py-1 rounded-full bg-gradient-to-r from-[#FFF2CC] to-[#FCE5A2] hover:from-[#FDECC8] hover:to-[#FAD98C] border-2 border-[#E2B75B] text-[#6B4208] text-xs font-black shadow-xs flex items-center gap-1.5 whitespace-nowrap">
                 <span class="w-6 h-6 rounded-full bg-white border border-amber-400 overflow-hidden shrink-0 inline-flex items-center justify-center"><img loading="lazy" decoding="async" src="${ASSETS.avatarPurin}" alt="布丁狗" class="w-full h-full object-cover" /></span>
                 <span>一起玩！</span>
               </button>
@@ -5711,7 +5711,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       tabContent = `
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-1.5">
-            <button id="btn-dojo-theater-play" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FAD9E6] to-rose-400 hover:from-[#FAD9E6] hover:to-[#FAD4DC] text-[#7A1F42] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap border border-[#E49BB2]">🎬 開演！</button>
+            <button id="btn-dojo-theater-play" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FCE1EC] to-[#F5C5D9] hover:from-[#FAD9E6] hover:to-[#F2B5CF] border border-[#E49BB2] text-[#7A1F42] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap border border-[#E49BB2]">🎬 開演！</button>
             <button id="btn-dojo-toggle-dlg" class="px-2.5 py-1 rounded-full bg-white border border-pink-300 text-[11px] font-black text-pink-700 shrink-0 whitespace-nowrap">${_dojoHideDlgZh ? "👀 顯示中文" : "🙈 遮中文"}</button>
           </div>
           <div id="dojo-theater-rows" class="space-y-2.5">${comicRows}</div>
@@ -6331,7 +6331,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       if (window._dojoTheaterTimer) { clearTimeout(window._dojoTheaterTimer); window._dojoTheaterTimer = null; }
       document.querySelectorAll(".dojo-dlg-row").forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
       const tp = document.getElementById("btn-dojo-theater-play");
-      if (tp) { tp.textContent = "🎬 開演！"; tp.className = "sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FAD9E6] to-rose-400 hover:from-[#FAD9E6] hover:to-[#FAD4DC] text-[#7A1F42] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap border border-[#E49BB2]"; }
+      if (tp) { tp.textContent = "🎬 開演！"; tp.className = "sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FCE1EC] to-[#F5C5D9] hover:from-[#FAD9E6] hover:to-[#F2B5CF] border border-[#E49BB2] text-[#7A1F42] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap border border-[#E49BB2]"; }
     };
     stopTheaterPlay();
     const btnTheaterPlay = document.getElementById("btn-dojo-theater-play");
@@ -8621,7 +8621,7 @@ function startMatchGame(subj) {
               <p class="text-xs sm:text-sm font-bold text-stone-600">花費時間 ${sec} 秒｜失誤 ${mistakes} 次${perfectBonus ? "（🌟 完美零失誤 +10⭐！）" : ""}</p>
               <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-sm font-black text-amber-900">獲得 +${starsWon} ⭐ ｜ +40 經驗 ｜ 🥚+3 ｜ +3 星光友誼</div>
               <div class="flex justify-center gap-2 pt-2">
-                <button id="btn-match-again" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm">🔄 再玩一局（換新題）</button>
+                <button id="btn-match-again" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] font-black text-sm">🔄 再玩一局（換新題）</button>
                 <button id="btn-match-hub" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">返回挑戰中心</button>
               </div>
             </div>
@@ -9529,7 +9529,7 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
         ${_maGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_maGentleRes.text}</div>` : ""}
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button id="ma-fin-alarm" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-[#EAE0FA] hover:bg-[#EAE0FA] text-[#4C2A78] text-xs sm:text-sm font-black border border-[#B99BE2]">⏰ 回記憶小鬧鐘</button>
-          <button id="ma-fin-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
+          <button id="ma-fin-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
         </div>
       </div>
     `, false, { lockClose: true });
@@ -9675,7 +9675,7 @@ async function openStarlightExamModal(presetSubj = null) {
   const subjBtnsHtml = EXAM_SUBJECTS.map(s => {
     const m = EXAM_SUBJ_META[s] || EXAM_SUBJ_META["國語"];
     const active = s === subj;
-    return `<button type="button" data-ex-subj="${s}" class="ex-subj-btn sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs font-black ${active ? `${m.badge} border-transparent text-white shadow-sm` : `bg-white ${m.border} ${m.text} hover:${m.bg}`}">${m.icon} ${s}</button>`;
+    return `<button type="button" data-ex-subj="${s}" class="ex-subj-btn sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs font-black ${active ? `${m.badge} ${m.border} ${m.text} ring-2 ring-pink-300/70 shadow-sm` : `bg-white ${m.border} ${m.text} hover:${m.bg} opacity-80 hover:opacity-100`}">${m.icon} ${s}</button>`;
   }).join("");
 
   const stageChecksHtml = stages.length === 0
@@ -9711,10 +9711,10 @@ async function openStarlightExamModal(presetSubj = null) {
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <div class="text-xs font-black text-stone-700">2️⃣ 勾選練習單元（已選 ${selSet.size} 關）</div>
-          <div class="flex items-center gap-1">
-            <button id="ex-pick-sem1" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black">🍂 第一篇 1–3 關</button>
-            <button id="ex-pick-sem2" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] font-black">🌱 第二篇 4–6 關</button>
-            <button id="ex-pick-all" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black">✅ 全選</button>
+          <div class="grid grid-cols-3 gap-1.5 w-full mt-1">
+            <button id="ex-pick-sem1" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl border border-sky-300 bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-black text-center whitespace-nowrap">🍂 第一篇 1–3 關</button>
+            <button id="ex-pick-sem2" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl border border-emerald-300 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-black text-center whitespace-nowrap">🌱 第二篇 4–6 關</button>
+            <button id="ex-pick-all" type="button" class="sanrio-btn py-1.5 px-1.5 rounded-xl border border-amber-300 bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-black text-center whitespace-nowrap">✅ 全選</button>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${stageChecksHtml}</div>
@@ -10015,7 +10015,7 @@ function runStarlightExam(config) {
         ` : `<div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800 text-center">🏆 零失誤全對！沒有任何錯題喔！</div>`}
 
         <div class="grid grid-cols-2 gap-2 pt-0.5">
-          <button id="btn-ex-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black">🎯 再玩一回</button>
+          <button id="btn-ex-again" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs sm:text-sm font-black">🎯 再玩一回</button>
           <button id="btn-ex-hub" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs sm:text-sm font-black">⚔️ 回特別挑戰</button>
         </div>
       </div>
@@ -11599,7 +11599,7 @@ async function openThemePokedexHubModal(opts = {}) {
       <div class="p-2.5 rounded-2xl ${isNight ? "sky-night-panel border-2" : "bg-gradient-to-r from-indigo-50 via-sky-50 to-purple-50 border-2 border-indigo-300"} space-y-2 transition-colors">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="text-xs sm:text-sm font-black ${isNight ? "text-amber-200" : "text-indigo-950"}">${escapeHtmlSafe(ms.title)}・${sPass.seen.length}/${skies.length}</div>
-          <button id="btn-hub-sky-night" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border-2 shadow-2xs ${isNight ? "bg-amber-400 text-slate-950 border-amber-200" : "bg-[#EEF0FB] hover:bg-[#E1E5F8] text-[#37427A] border-[#B6BFE8]"}">${isNight ? "☀️ 白晝觀雲" : "🌙 星空模式"}</button>
+          <button id="btn-hub-sky-night" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border-2 shadow-2xs ${isNight ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-[#EEF0FB] hover:bg-[#E1E5F8] text-[#37427A] border-[#B6BFE8]"}">${isNight ? "☀️ 白晝觀雲" : "🌙 星空模式"}</button>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           ${renderStatusPillHtml("done", "✓ 認識", sPass.seen.length, "bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]", "bg-white/95 text-indigo-900 border-indigo-300", statusFilter === "done")}
@@ -11934,7 +11934,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
-    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
+    const fontBtnCls = curStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
       <div id="costume-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 border-purple-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
@@ -11968,7 +11968,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button id="btn-cos-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">🔊 唸</button>
-              <button id="btn-cos-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
+              <button id="btn-cos-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
             </div>
           </div>
 
@@ -11976,7 +11976,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
 
           <div class="grid grid-cols-2 gap-1.5">
             <button id="btn-cos-worn" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWorn ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78] shadow-xs" : "bg-white border-purple-200 text-purple-800 hover:bg-purple-50"}">${isWorn ? "✅ 👗 認識／穿過了" : "👗 認識／穿過了"}</button>
-            <button id="btn-cos-wish" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWish ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWish ? "⭐ ✨ 下次想穿" : "✨ 下次想穿"}</button>
+            <button id="btn-cos-wish" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWish ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A] shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWish ? "⭐ ✨ 下次想穿" : "✨ 下次想穿"}</button>
           </div>
 
           <div class="p-2.5 rounded-2xl bg-white border-2 border-purple-200/80 text-left space-y-1">
@@ -11996,7 +11996,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
                 <button id="btn-cos-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black flex items-center justify-center shadow-xs border border-[#7DBBE0]" title="正常唸例句">🔊</button>
-                <button id="btn-cos-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
+                <button id="btn-cos-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
               </div>
             </div>` : ""}
 
@@ -12292,7 +12292,7 @@ function openCostumeStylistGame(onDone = null) {
             <!-- Rank Badge & Sparkles -->
             <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(rank.badge, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : rank.badge}</div>
             ${rank.tier >= 1 ? `<div class="absolute top-2 left-[42%] right-[24%] z-20 flex justify-between pointer-events-none text-[11px]"><span class="truck-fairy-twinkle">✨</span><span class="truck-fairy-twinkle" style="animation-delay:0.4s;">🎀</span><span class="truck-fairy-twinkle" style="animation-delay:0.8s;">✨</span></div>` : ""}
-            ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星精品店</div>` : ""}
+            ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-[#FDECC8]/95 border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow">👑 五星精品店</div>` : ""}
 
             <!-- Layer 2A: Captain welcoming guest on wooden floor in front of counter -->
             <div class="absolute z-20 pointer-events-none" style="left:27%; bottom:6%; width:24%; aspect-ratio:1/1;">
@@ -12579,7 +12579,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
-    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
+    const fontBtnCls = curStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
       <div id="plant-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 border-emerald-200 shadow-2xl overflow-hidden" style="background:#FFFDF7;">
@@ -12616,7 +12616,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button id="btn-plt-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">🔊 唸</button>
-              <button id="btn-plt-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
+              <button id="btn-plt-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
             </div>
           </div>
 
@@ -12627,7 +12627,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
 
           <div class="grid grid-cols-2 gap-1.5">
             <button id="btn-plt-seen" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isSeen ? "bg-[#D6F3E6] border-[#79C7A6] text-[#16543E] shadow-xs" : "bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50"}">${isSeen ? "✅ 🌱 認識／見過了" : "🌱 認識／見過了"}</button>
-            <button id="btn-plt-wish" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWish ? "bg-amber-400 border-amber-500 text-amber-950 shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWish ? "⭐ 🌼 好想種種看" : "🌼 好想種種看"}</button>
+            <button id="btn-plt-wish" type="button" class="sanrio-btn py-1.5 px-2 rounded-xl border-2 text-xs font-black transition-all ${isWish ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A] shadow-xs" : "bg-white border-amber-200 text-amber-800 hover:bg-amber-50"}">${isWish ? "⭐ 🌼 好想種種看" : "🌼 好想種種看"}</button>
           </div>
 
           <div class="p-2.5 rounded-2xl bg-white border-2 border-emerald-200/80 text-left space-y-1">
@@ -12642,7 +12642,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
             <div class="p-2.5 rounded-2xl bg-amber-50/90 border-2 border-amber-200 text-left space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="text-[11px] font-black text-amber-900">🔍 雙胞胎比一比：${escapeHtmlSafe(item.zh)} vs. ${escapeHtmlSafe(twin.otherName)}</div>
-                ${twinTarget ? `<button id="btn-plt-twin-jump" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[10.5px] font-black shrink-0 shadow-2xs">去看${escapeHtmlSafe(twin.otherName)} →</button>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-black shrink-0">💡 延伸知識</span>`}
+                ${twinTarget ? `<button id="btn-plt-twin-jump" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-[10.5px] font-black shrink-0 shadow-2xs">去看${escapeHtmlSafe(twin.otherName)} →</button>` : `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-black shrink-0">💡 延伸知識</span>`}
               </div>
               <div class="text-xs font-bold text-stone-700 leading-snug space-y-1">
                 <div><span class="text-emerald-800 font-black">▶ ${escapeHtmlSafe(item.zh)}：</span>${escapeHtmlSafe(twin.myTrait)}</div>
@@ -12659,7 +12659,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
                 <button id="btn-plt-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black flex items-center justify-center shadow-xs border border-[#7DBBE0]" title="正常唸例句">🔊</button>
-                <button id="btn-plt-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
+                <button id="btn-plt-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
               </div>
             </div>` : ""}
 
@@ -13101,7 +13101,7 @@ function openPlantFloristGame(onDone = null) {
 
               <!-- Rank Badge -->
               <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(rank.badge, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : rank.badge}</div>
-              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-amber-400/95 border border-white text-amber-950 text-[10px] font-black shadow">👑 五星花坊</div>` : ""}
+              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-[#FDECC8]/95 border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow">👑 五星花坊</div>` : ""}
 
               <!-- Layer 2A: Captain welcoming on sunny wooden floor in front of florist workbench -->
               <div class="absolute z-20 pointer-events-none" style="left:26%; bottom:6%; width:24%; aspect-ratio:1/1;">
@@ -14203,7 +14203,7 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
-    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
+    const fontBtnCls = curStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300";
 
     ov.innerHTML = `
       <div id="animal-card" ${fontAttr} class="dex-detail-card w-[94vw] max-w-[390px] sm:max-w-[430px] max-h-[93dvh] flex flex-col rounded-3xl border-4 ${nightGlow ? "border-amber-400" : "border-teal-200"} shadow-2xl overflow-hidden" style="background:#FFFDF7;">
@@ -14267,7 +14267,7 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
 
           <div class="grid grid-cols-2 gap-2 pt-0.5">
             <button id="btn-ani-seen" type="button" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs font-black ${isSeen ? "bg-[#D4F0EA] text-[#145549] border-[#7AC2B4]" : "bg-white text-teal-900 border-teal-300"}">${isSeen ? "🐾 已認識牠了 ✓" : "🐾 蓋章：認識牠了"}</button>
-            <button id="btn-ani-wish" type="button" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs font-black ${isWish ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-amber-900 border-amber-300"}">${isWish ? "⭐ 想親眼看看 ✓" : "⭐ 想親眼看看"}</button>
+            <button id="btn-ani-wish" type="button" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs font-black ${isWish ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-white text-amber-900 border-amber-300"}">${isWish ? "⭐ 想親眼看看 ✓" : "⭐ 想親眼看看"}</button>
           </div>
         </div>
 
@@ -14404,7 +14404,7 @@ function openPokedexQuickZoomModal(opts) {
         <div class="p-3 rounded-2xl bg-white border border-stone-200/90 space-y-2 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-black text-teal-900">📖 生態與知識小故事</span>
-            <button id="btn-pzoom-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r ${btnGrad} text-white text-[11px] font-black shadow-2xs">🔊 唸故事給我聽</button>
+            <button id="btn-pzoom-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r ${btnGrad} border border-pink-300 text-[#5B2142] text-[11px] font-black shadow-2xs">🔊 唸故事給我聽</button>
           </div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(opts.story || "")}</p>
           ${opts.ruleText ? `
@@ -14419,7 +14419,7 @@ function openPokedexQuickZoomModal(opts) {
         </div>
       `}
 
-      <button id="btn-pzoom-back" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r ${btnGrad} text-white font-black text-sm shadow-sm">${escapeHtmlSafe(opts.backLabel || "返回遊戲")}</button>
+      <button id="btn-pzoom-back" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r ${btnGrad} border border-pink-300 text-[#5B2142] font-black text-sm shadow-sm">${escapeHtmlSafe(opts.backLabel || "返回遊戲")}</button>
     </div>`;
 
   document.body.appendChild(zov);
@@ -14588,7 +14588,7 @@ function openAnimalHabitatGame(onBack = null) {
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-teal-100 to-emerald-100 border border-teal-300 text-teal-900 text-xs sm:text-sm font-black shadow-2xs">🐾 送小動物回家・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
             ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
-            <button id="btn-hab-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${habFontStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300"}">${habFontStep === 2 ? "A++" : (habFontStep === 1 ? "A+ 大" : "A+")}</button>
+            <button id="btn-hab-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${habFontStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300"}">${habFontStep === 2 ? "A++" : (habFontStep === 1 ? "A+ 大" : "A+")}</button>
             <button id="btn-hab-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -15359,7 +15359,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
-    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
+    const fontBtnCls = curStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300";
     ov.innerHTML = `
       <div id="sky-card" ${fontAttr} class="dex-detail-card relative w-[94vw] max-w-[430px] max-h-[94dvh] rounded-3xl border-4 ${nightGlow ? "border-amber-400 bg-slate-900 text-slate-100" : "border-indigo-300 bg-[#FFFDF7] text-stone-800"} shadow-2xl flex flex-col overflow-hidden">
         ${quizOverlayHtml}
@@ -15441,7 +15441,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
 
           <div class="grid grid-cols-2 gap-2 pt-0.5">
             <button id="btn-sky-seen" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl border-2 text-sm font-black ${isSeen ? "bg-[#E2E7FF] text-[#28357A] border-[#96A2EA]" : "bg-white text-indigo-900 border-indigo-300"}">${isSeen ? "✨ 已認識了 ✓" : "✨ 蓋章：認識了"}</button>
-            <button id="btn-sky-wish" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl border-2 text-sm font-black ${isWish ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-white text-amber-900 border-amber-300"}">${isWish ? "⭐ 想親眼看看 ✓" : "⭐ 想親眼看看"}</button>
+            <button id="btn-sky-wish" type="button" class="sanrio-btn py-2.5 px-2 rounded-xl border-2 text-sm font-black ${isWish ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-white text-amber-900 border-amber-300"}">${isWish ? "⭐ 想親眼看看 ✓" : "⭐ 想親眼看看"}</button>
           </div>
         </div>
 
@@ -16171,7 +16171,7 @@ function openSkyAltitudeGame(onDone) {
           <span class="px-3 py-1 rounded-full bg-gradient-to-r from-[#FDECC8] to-[#FAD4DC] text-[#7A4A0A] text-xs sm:text-sm font-black shadow-xs border border-[#E5B85B]">🚀 星光宅急便・${idx + 1}/${deck.length}</span>
           <div class="flex items-center gap-1.5">
             ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
-            <button id="btn-alt-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${altFontStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300"}">${altFontStep === 2 ? "A++" : (altFontStep === 1 ? "A+ 大" : "A+")}</button>
+            <button id="btn-alt-font" type="button" class="sanrio-btn px-2 h-7 rounded-full border text-[11px] font-black whitespace-nowrap ${altFontStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300"}">${altFontStep === 2 ? "A++" : (altFontStep === 1 ? "A+ 大" : "A+")}</button>
             <button id="btn-alt-close" type="button" class="px-2.5 h-7 rounded-full bg-white border border-stone-200 text-stone-500 text-xs font-black">✕</button>
           </div>
         </div>
@@ -16469,7 +16469,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
     const curStep = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStep === 2 ? 'data-local-font="xl"' : (curStep === 1 ? 'data-local-font="lg"' : "");
     const fontLbl = curStep === 2 ? "A++" : (curStep === 1 ? "A+ 大" : "A+");
-    const fontBtnCls = curStep > 0 ? "bg-amber-400 text-amber-950 border-amber-500" : "bg-amber-50 text-amber-900 border-amber-300";
+    const fontBtnCls = curStep > 0 ? "bg-[#FDECC8] text-[#7A4A0A] border-[#E5B85B]" : "bg-amber-50 text-amber-900 border-amber-300";
     showModal(`🗺️ ${item.zh}`, `
       <div ${fontAttr} class="dex-detail-card space-y-2.5">
         <!-- 雙尺度地點與性質雙標 -->

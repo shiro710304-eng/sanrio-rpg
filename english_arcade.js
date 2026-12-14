@@ -813,7 +813,7 @@
               </div>
               <div class="flex justify-center gap-2">
                 <button id="dc-say" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-[#E2E7FF] text-[#28357A] text-xs font-black border border-[#96A2EA]">🔊 聽發音</button>
-                <button id="dc-slow" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速音節</button>
+                <button id="dc-slow" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">🐢 慢速音節</button>
               </div>
               ${showSyl ? `<div class="text-xs font-black text-purple-700 bg-purple-100 inline-block px-3 py-0.5 rounded-full">🔤 音節提示：${escapeHtmlSafe((w.syllables || [clean]).join(" · "))}</div>` : ""}
               ${slotsAreaHtml}
@@ -1103,7 +1103,7 @@
               <div class="text-sm font-bold text-pink-700">${escapeHtmlSafe(cur.zh)}</div>
               <div class="flex justify-center gap-2 pt-1">
                 <button id="vw-say" ${listening ? "disabled" : ""} class="sanrio-btn px-3.5 py-1.5 rounded-full ${listening ? "bg-stone-200 text-stone-400 cursor-not-allowed" : "bg-[#E2E7FF] text-[#28357A]"} text-xs font-black">🔊 聽示範</button>
-                <button id="vw-slow" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速唸</button>
+                <button id="vw-slow" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">🐢 慢速唸</button>
               </div>
             </div>
 
@@ -1113,7 +1113,7 @@
               <button id="vw-self-btn" class="sanrio-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FAD4DC] hover:from-[#FAD9E6] text-[#7A1F42] font-black text-base shadow-sm border border-[#E49BB2]">🗣️ 我大聲唸完了！發射音波 ✨</button>
               <div class="text-[11px] font-bold text-stone-500">（目前為免麥克風跟讀模式，請跟著示範大聲唸出來再按按鈕喔！）</div>
             ` : `
-              <button id="vw-mic-btn" ${listening ? "disabled" : ""} class="sanrio-btn w-full py-3.5 rounded-2xl ${listening ? "bg-[#FDE2E6] animate-pulse" : "bg-gradient-to-r from-[#FAD9E6] to-[#EAE0FA] hover:from-[#FAD9E6]"} text-white font-black text-base shadow-sm">
+              <button id="vw-mic-btn" ${listening ? "disabled" : ""} class="sanrio-btn w-full py-3.5 rounded-2xl ${listening ? "bg-[#FDE2E6] border border-[#EA9AA8] animate-pulse" : "bg-gradient-to-r from-[#FAD9E6] to-[#EAE0FA] hover:from-[#F8CEE0] hover:to-[#DDD0F7] border border-[#C9AEEB]"} text-[#4C2A78] font-black text-base shadow-sm">
                 ${listening ? "🎙️ 正在聽你唸（約 3.5 秒）..." : "🎙️ 點一下開始唸英文！"}
               </button>
               <button id="vw-switch-self" class="text-[11px] font-bold text-stone-500 underline">收不到聲音？改用跟讀練習模式</button>

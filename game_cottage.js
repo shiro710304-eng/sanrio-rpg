@@ -1427,7 +1427,7 @@ function openStarHubModal() {
             return `
               <div class="p-2.5 rounded-2xl border-2 ${claimed ? "bg-emerald-50 border-emerald-200" : (ready ? "bg-amber-50 border-amber-400" : "bg-white border-pink-100")} flex items-center justify-between gap-2">
                 <div class="text-xs font-black text-stone-800">${ms.icon} ${ms.title} <span class="text-amber-700">(+${ms.reward}⭐)</span></div>
-                <button data-art-ms="${ms.n}" data-art-rw="${ms.reward}" ${ready ? "" : "disabled"} class="art-ms-btn sanrio-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black ${claimed ? "bg-emerald-200 text-emerald-800" : (ready ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-stone-100 text-stone-400")}">
+                <button data-art-ms="${ms.n}" data-art-rw="${ms.reward}" ${ready ? "" : "disabled"} class="art-ms-btn sanrio-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-black ${claimed ? "bg-emerald-200 text-emerald-800" : (ready ? "bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A]" : "bg-stone-100 text-stone-400")}">
                   ${claimed ? "✅ 已領取" : (ready ? "🎁 領取" : `${ownedArts.length}/${ms.n}`)}
                 </button>
               </div>
@@ -5500,7 +5500,7 @@ function openShopAndCottageModal() {
         <div class="text-xs font-black text-amber-900">✏️ 秘密門牌・${curRoomDisp.icon} ${curRoomDisp.name}</div>
         <div class="text-[11px] text-stone-600">解鎖一次，3 間基地永久免費自訂可愛名字與圖示！</div>
       </div>
-      <button id="btn-unlock-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl ${(state.stars || 0) >= ROOM_SIGN_UNLOCK_COST ? "bg-amber-400 hover:bg-amber-500 text-amber-950" : "bg-stone-200 text-stone-500"} text-xs font-black shrink-0">⭐ ${ROOM_SIGN_UNLOCK_COST} 解鎖</button>
+      <button id="btn-unlock-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl ${(state.stars || 0) >= ROOM_SIGN_UNLOCK_COST ? "bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A]" : "bg-stone-200 text-stone-500"} text-xs font-black shrink-0">⭐ ${ROOM_SIGN_UNLOCK_COST} 解鎖</button>
     </div>
   `;
   const isBgOwned = (bg) => ownedBgs.includes(bg.id) || (bg.price === 0 && !bg.honorOnly && !bg.roomOnly);
@@ -6565,7 +6565,7 @@ function openShopAndCottageModal() {
               saveScFb.innerHTML = `
                 <div>展示櫃已放滿 6 張拍立得囉！要替換掉最舊的第 1 張，還是先去展示櫃整理？</div>
                 <div class="flex gap-2 justify-center">
-                  <button id="btn-sc-replace-oldest" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">🔄 替換最舊的</button>
+                  <button id="btn-sc-replace-oldest" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">🔄 替換最舊的</button>
                   <button id="btn-sc-go-organize" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-black">🏆 去展示櫃整理</button>
                 </div>`;
               const repBtn = document.getElementById("btn-sc-replace-oldest");
@@ -8266,7 +8266,7 @@ function openMailboxModal(opts = {}) {
                 ✨ 陪小夥伴出發！
               </button>
             ` : `
-              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full ${isQuest ? "bg-gradient-to-r from-[#D6F3E6] to-[#FCE0A8] animate-pulse" : "bg-gradient-to-r from-amber-400 to-[#F5C5D9]"} text-white text-xs font-black shadow-xs">
+              <button type="button" data-mail-claim="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1 rounded-full ${isQuest ? "bg-gradient-to-r from-[#D6F3E6] to-[#FCE0A8] border border-[#79C7A6] animate-pulse" : "bg-gradient-to-r from-[#FDECC8] to-[#F5C5D9] border border-[#E5B85B]"} text-[#6B4208] text-xs font-black shadow-xs">
                 ${isQuest ? (hasReward ? "🎁 領取小夥伴謝禮" : "✨ 完成打勾") : (m.giftBox ? "🎁 打開驚喜禮盒" : (hasReward ? "🎁 拆信領獎" : "💌 標記已讀"))}
               </button>
             `) : (() => {

@@ -268,7 +268,7 @@ function openDungeonHub(dgTab = "active", dgSubj = "全部", showAllGrades = fal
               <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${escapeHtmlSafe(d.subject)}</span>
               <span class="text-sm font-black text-fuchsia-900">${escapeHtmlSafe(d.title)}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700">${escapeHtmlSafe(d.grade || CLOUD_GRADE)}・${d.questions.length}題</span>
-              ${d.perfect ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-white">⭐ 滿分</span>` : (d.cleared ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]">✓ 已通關</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] border border-[#EA9AA8]">🔥 首通+40⭐</span>`)}
+              ${d.perfect ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDECC8] border border-[#E5B85B] text-[#7A4A0A]">⭐ 滿分</span>` : (d.cleared ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3]">✓ 已通關</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] border border-[#EA9AA8]">🔥 首通+40⭐</span>`)}
             </div>
             <div class="text-[11px] font-bold text-stone-500 mt-1">建立於 ${escapeHtmlSafe(d.createdAt || "本機")} ｜ 已挑戰 ${d.plays || 0} 次</div>
           </div>
@@ -385,7 +385,7 @@ function openDungeonCreator() {
       <div class="space-y-2 p-3 rounded-2xl bg-amber-50/80 border-2 border-amber-200">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-black text-amber-900">📋 軌二：免費零 API Key（貼上 Gemini 產生的 JSON）</span>
-          <button id="btn-dg-copy-prompt" class="sanrio-btn px-2.5 py-1 rounded-lg bg-amber-400 text-white font-black text-[11px] whitespace-nowrap">📋 複製出題咒語</button>
+          <button id="btn-dg-copy-prompt" class="sanrio-btn px-2.5 py-1 rounded-lg bg-[#FDECC8] border border-[#E5B85B] text-[#7A4A0A] font-black text-[11px] whitespace-nowrap">📋 複製出題咒語</button>
         </div>
         <textarea id="dg-json-input" rows="4" placeholder='將 Gemini 產生的 JSON 貼在這裡：[{"q":"...","opts":["A","B","C","D"],"ans":0,"hint":"...","explain":"..."}]' class="w-full p-2.5 rounded-xl border border-amber-300 bg-white text-[11px] font-mono"></textarea>
         <button id="btn-dg-parse-json" class="sanrio-btn w-full py-2 rounded-xl bg-[#FDECC8] hover:bg-[#FDECC8] text-[#7A4A0A] font-black text-xs border border-[#E5B85B]">✅ 解析並進入家長快篩預覽</button>
@@ -726,17 +726,17 @@ function openHonorPreview(tierId) {
   } else if (t.imgKey && ASSETS[t.imgKey]) {
     visualHtml = `<img src="${ASSETS[t.imgKey]}" class="w-full max-h-64 object-contain rounded-2xl border-2 border-pink-200 bg-white shadow-sm" />`;
   }
-  showModal(`👁️ 預覽｜${t.theme}`, `
+  showModal(`👁️ 預覽｜${t.theme}`, renderWatercolorHtml(`
     <div class="space-y-3 text-center">
       ${visualHtml}
       <div class="text-base font-black text-pink-800">${formatSquadText(t.title)}</div>
-      <p class="text-xs text-stone-600">${t.desc}</p>
+      <p class="text-xs text-stone-600 leading-relaxed">${t.desc}</p>
       <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">
         解鎖條件：有效主線星達 ${t.req} ★ ｜ ${t.cost === 0 ? "🎁 達標免費領取" : `✨ 達標後 ${t.cost.toLocaleString()} ⭐ 訂製`}
       </div>
-      <div><button id="btn-hprev-back" class="sanrio-btn px-6 py-2 rounded-2xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black text-sm">返回榮譽通行證</button></div>
+      <div><button id="btn-hprev-back" class="sanrio-btn px-6 py-2 rounded-2xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black text-sm">返回榮譽＆造型衣櫃</button></div>
     </div>
-  `);
+  `), false, { closeLabel: "← 衣櫃", hideFontBtn: true, onClose: () => openHonorPassModal() });
   document.getElementById("btn-hprev-back").addEventListener("click", () => { SFX.click(); openHonorPassModal(); });
 }
 
@@ -753,8 +753,7 @@ function openHonorPassModal() {
     <div class="p-3 rounded-2xl bg-pink-50/80 border-2 border-pink-200 space-y-2">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-black text-pink-900">👗 ${hasCinnHonor ? "三犬" : "雙犬"}主題造型衣櫃</span>
-        ${_cottageSubReturn ? "" : `<button id="btn-wardrobe-to-cottage" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm">🏠 前往冒險小屋 ➜</button>`}
-        <span class="text-[10px] font-bold text-stone-500 whitespace-nowrap">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
+        <span class="text-[11px] font-black text-amber-800 whitespace-nowrap">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button data-pick-skin="default" class="skin-pick-btn sanrio-btn p-2 rounded-xl border-2 text-center ${activeSk === "default" ? "border-pink-500 bg-white ring-2 ring-pink-200" : "border-stone-200 bg-white/80"}">
@@ -807,24 +806,24 @@ function openHonorPassModal() {
       }
     }
     return `
-      <div class="p-2.5 rounded-2xl border-2 ${hasItem ? "border-emerald-300 bg-white" : (isQual ? "border-amber-300 bg-amber-50/40" : "border-stone-200 bg-stone-50/70")} flex items-center justify-between gap-1.5">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-9 h-9 rounded-xl ${isQual ? "bg-amber-100 text-amber-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] flex items-center justify-center shrink-0">${t.req}★</div>
-          <div class="min-w-0">
-            <div class="text-xs font-black ${isQual ? "text-stone-900" : "text-stone-500"} truncate">${t.theme}｜${formatSquadText(t.title)}</div>
-            <div class="text-[10px] text-stone-500 truncate">${t.cost === 0 ? "🎁 達標免費" : `✨ 達標 ${t.cost}⭐ 訂製`}・${t.desc}</div>
+      <div class="p-2.5 rounded-2xl border-2 ${hasItem ? "border-emerald-300 bg-white" : (isQual ? "border-amber-300 bg-amber-50/40" : "border-stone-200 bg-stone-50/70")} space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <div class="px-2 py-1 rounded-xl ${isQual ? "bg-amber-100 text-amber-800" : "bg-stone-200 text-stone-600"} font-black text-[11px] flex items-center justify-center shrink-0">${t.req}★</div>
+            <div class="text-xs font-black ${isQual ? "text-stone-900" : "text-stone-600"} leading-snug">${t.theme}｜${formatSquadText(t.title)}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-prev-honor="${t.id}" class="honor-prev-btn sanrio-btn px-2 py-1 rounded-xl bg-sky-100 text-sky-800 font-black text-[11px]" title="放大預覽">👁️</button>
+            ${actionBtn}
           </div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button data-prev-honor="${t.id}" class="honor-prev-btn sanrio-btn px-2 py-1 rounded-xl bg-sky-100 text-sky-800 font-black text-[11px]" title="放大預覽">👁️</button>
-          ${actionBtn}
-        </div>
+        <div class="text-[11px] text-stone-600 leading-relaxed pl-1">${t.cost === 0 ? "🎁 達標免費" : `✨ 達標 ${t.cost}⭐ 訂製`}・${t.desc}</div>
       </div>
     `;
   }).join("");
 
   const pct = Math.min(100, Math.round((eff / 135) * 100));
-  showModal("🌟 榮譽＆造型衣櫃", `
+  showModal("🌟 榮譽＆造型衣櫃", renderWatercolorHtml(`
     <div class="space-y-3">
       <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 space-y-1.5">
         <div class="flex items-center justify-between text-xs font-black">
@@ -839,7 +838,9 @@ function openHonorPassModal() {
       ${wardrobeHtml}
       <div class="space-y-1.5">${roadmapHtml}</div>
     </div>
-  `, false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", hideFontBtn: true, onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { hideFontBtn: true });
+  `), false, _cottageSubReturn
+    ? { closeLabel: "🏠 回小屋", hideFontBtn: true, onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } }
+    : { hideFontBtn: true, extraBtn: { label: "🏠 回小屋", onClick: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } });
 
   document.querySelectorAll(".honor-prev-btn").forEach(btn => {
     btn.addEventListener("click", () => { SFX.click(); openHonorPreview(btn.dataset.prevHonor); });
@@ -2289,7 +2290,7 @@ function openVocabDojoHub(activeTab = "active") {
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">${escapeHtmlSafe(dk.grade || CLOUD_GRADE)}</span>
                   <span class="text-sm sm:text-base font-black text-stone-800">${escapeHtmlSafe(dk.title)}</span>
-                  ${dk.masterClaimed ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-white">🏆 大師</span>` : ""}
+                  ${dk.masterClaimed ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#FDECC8] border border-[#E5B85B] text-[#7A4A0A]">🏆 大師</span>` : ""}
                   ${(!dk.archived && dk.expiresAt) ? (() => { const dl = Math.max(1, Math.ceil((Number(dk.expiresAt) - Date.now()) / 86400000)); return `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏳ 剩${dl}天歸檔</span>`; })() : ""}
                   ${(dk.archived && dk.autoArchivedAt) ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">⏳ 7天到期歸檔</span>` : ""}
                 </div>
@@ -3031,7 +3032,7 @@ function startVocabTeacherMode(deckId) {
       bodyHtml = `
         <div class="p-4 rounded-3xl bg-amber-50 border-2 border-amber-200 text-center space-y-2.5">
           <div class="text-xs font-black text-amber-800">⚡ 剛學完馬上考考你：「<b>${escapeHtmlSafe(w.word)}</b>」是什麼意思？</div>
-          <button id="vt-norm" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">🔊 再聽一次</button>
+          <button id="vt-norm" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">🔊 再聽一次</button>
           <div class="grid grid-cols-2 gap-2.5 pt-2">
             ${opts.map((o, oi) => `<button data-vt-ok="${o.ok ? 1 : 0}" class="vt-chk-btn sanrio-btn py-3.5 px-2 rounded-2xl bg-white hover:bg-pink-50 border-2 border-amber-300 text-sm sm:text-base font-black text-stone-800">${escapeHtmlSafe(o.zh)}</button>`).join("")}
           </div>
@@ -3493,8 +3494,8 @@ function startVocabSpelling(deckId, onlyWeak = false, spellMode = "syllable") {
             <div class="text-lg font-black text-purple-950">${escapeHtmlSafe(w.zh)} <span class="text-xs text-purple-600">(${escapeHtmlSafe(w.pos)})</span></div>
             <div class="flex justify-center gap-2">
               <button id="sp-say" class="sanrio-btn px-3 py-1 rounded-xl bg-[#D7EFFA] text-[#1A5478] text-xs font-black border border-[#7DBBE0]">🔊 聽發音</button>
-              <button id="sp-slow" class="sanrio-btn px-2.5 py-1 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">🐢 慢速</button>
-              <button id="sp-hint" class="sanrio-btn px-3 py-1 rounded-xl bg-amber-400 text-white text-xs font-black">💡 提示下一塊</button>
+              <button id="sp-slow" class="sanrio-btn px-2.5 py-1 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">🐢 慢速</button>
+              <button id="sp-hint" class="sanrio-btn px-3 py-1 rounded-xl bg-[#FDECC8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">💡 提示下一塊</button>
             </div>
           </div>
           ${slotsAreaHtml}
@@ -4279,7 +4280,7 @@ function openPetEggModal() {
         ${getMaxActiveMiniPets() < 3 ? `
           <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 flex items-center justify-between gap-2">
             <div class="text-xs font-black text-amber-950 leading-snug">🐾 解鎖第 3 個寵物位（可同時帶 3 隻小跟班，解鎖多種「三寵彩蛋連攜」！）<br/><span class="text-[11px] font-bold text-emerald-700">💡 擴建「2 號甜點吧」也會自動免費解鎖喔！</span></div>
-            <button id="btn-unlock-pet-slot3" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black whitespace-nowrap">⭐ ${PET_SLOT3_COST.toLocaleString()} 開通</button>
+            <button id="btn-unlock-pet-slot3" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black whitespace-nowrap">⭐ ${PET_SLOT3_COST.toLocaleString()} 開通</button>
           </div>
         ` : ""}
         <div class="space-y-2">${dexHtml}</div>
@@ -6396,7 +6397,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.46.3";
+const APP_VERSION = "v6.46.4";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

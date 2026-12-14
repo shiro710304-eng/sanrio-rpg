@@ -977,7 +977,7 @@ function renderFaceToFaceSplit(feedbackMsg = "") {
     const topHud = isTug ? `
       <div class="flex items-center justify-between gap-1.5 text-xs font-black">
         <span class="px-2 py-0.5 rounded-full ${isP2 ? 'bg-sky-200 text-sky-950' : 'bg-amber-200 text-amber-950'}">${isP2 ? '🐾' : '🍮'} 我 ${myScore}題</span>
-        <span id="split-freeze-p${player}" class="px-2 py-0.5 rounded-full ${frozen ? getFreezeBadgeClass(coop.wrongStreak && coop.wrongStreak[player]) : (hLock ? 'bg-amber-400 text-amber-950' : 'bg-white border border-pink-200 text-pink-700')}">
+        <span id="split-freeze-p${player}" class="px-2 py-0.5 rounded-full ${frozen ? getFreezeBadgeClass(coop.wrongStreak && coop.wrongStreak[player]) : (hLock ? 'bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A]' : 'bg-white border border-pink-200 text-pink-700')}">
           ${frozen ? formatFreezeBadgeText(coop.wrongStreak && coop.wrongStreak[player], coop.freezeLeftMs && coop.freezeLeftMs[player]) : (hLock ? '🐣 讓分中' : (myStreak >= 2 ? `🔥 ${myStreak}連擊×2！` : `還差 ${myPullNeed} 格贏`))}
         </span>
         <span class="px-2 py-0.5 rounded-full bg-white/80 border border-stone-200 text-stone-600">對手 ${oppScore}題</span>
@@ -1613,7 +1613,7 @@ function renderBombLocal(msg = "") {
           <span class="text-2xl ${coop.bombJustPassed ? 'bomb-fly-pass' : beatCls}">${coop.timeLeft <= 3 ? '💥' : '💣'}</span>
           <span>炸彈在 <span class="text-rose-600">${coop.turn === 1 ? (coop.p1Icon || '🍮') + ' ' + escapeHtmlSafe(coop.p1Name) : (coop.p2Icon || '🐾') + ' ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</span>
         </div>
-        <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] scale-110 animate-pulse' : 'bg-[#FDE2E6]'} text-white text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
+        <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] border border-[#EA9AA8] scale-110 animate-pulse' : 'bg-[#FDE2E6] border border-[#EA9AA8]'} text-[#8E2D3D] text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
       </div>
       <div class="h-3 rounded-full bg-white overflow-hidden border border-orange-300"><div id="bomb-fuse-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-500" style="width:${fusePct}%"></div></div>
       <button id="btn-local-bomb-cheer" ${!canCheerLocal ? "disabled" : ""} class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canCheerLocal ? 'bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] shadow-xs' : 'bg-stone-200 text-stone-500'}">
@@ -3178,7 +3178,7 @@ function renderOnlineArena() {
               <span class="text-xl ${rem <= 3 ? 'bomb-beat-panic' : (rem <= 6 ? 'bomb-beat-mid' : 'bomb-beat-slow')}">${rem <= 3 ? '💥' : '💣'}</span>
               <span>${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
             </div>
-            <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6]' : 'bg-[#FDE2E6]'} text-white text-lg font-black">💣 ${rem} 秒</span>
+            <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] border border-[#EA9AA8]' : 'bg-[#FDE2E6] border border-[#EA9AA8]'} text-[#8E2D3D] text-lg font-black">💣 ${rem} 秒</span>
           </div>
           ${!isMyTurn ? `<button id="btn-ol-cheer" ${!canCheer ? "disabled" : ""} class="sanrio-btn w-full py-2 rounded-xl text-xs font-black ${canCheer ? 'bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] shadow' : 'bg-stone-200 text-stone-500'}">${canCheer ? '📣 幫隊友加油！（點此幫引信 +1 秒）' : '✅ 本回合已幫隊友加油過囉！'}</button>` : ""}
         </div>
@@ -3252,7 +3252,7 @@ function renderOnlineArena() {
     dyn.innerHTML = `
       <div class="space-y-2.5">
         ${buildMiniRaceTrackHtml(`第${bIdx + 1}/3盤・${myName}`, totalDone, oppName, oppDone, 15, "/15")}
-        ${canHint ? `<button id="btn-ol-match-hint" class="sanrio-btn w-full py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs font-black">💡 卡住了？點此亮出一組提示</button>` : ""}
+        ${canHint ? `<button id="btn-ol-match-hint" class="sanrio-btn w-full py-1.5 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">💡 卡住了？點此亮出一組提示</button>` : ""}
         <div id="ol-match-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? 'text-rose-600' : 'text-pink-700'} min-h-[18px]">
           ${onlineRoom.frozen ? '❄️ 配錯冷卻 1.2 秒中...' : '👆 先點左邊再點右邊配對消除！'}
         </div>

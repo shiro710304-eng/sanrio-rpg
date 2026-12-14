@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.46.3" />
+  <link rel="stylesheet" href="./styles.css?v=6.46.4" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -169,7 +169,7 @@
           <div class="space-y-1.5">
             <button id="btn-home-daily-quests" type="button" class="sanrio-btn relative w-full px-3 py-1.5 rounded-2xl border-2 border-[#C7E2D4] bg-[#FFFDF9] hover:bg-emerald-50/70 flex items-center justify-between gap-2 shadow-2xs">
               <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                <span class="text-base shrink-0">📋</span>
+                <img src="./assets/images/icons/icon_mode_scroll.webp" alt="" class="w-5 h-5 object-contain shrink-0" />
                 <div class="min-w-0 flex-1">
                   <div class="text-[13px] sm:text-sm font-black text-[#194A35] leading-tight">每日委託</div>
                   <div id="home-daily-sub" class="text-xs font-bold text-[#266047] truncate mt-0.5">今日進度 0/4</div>
@@ -182,7 +182,7 @@
             </button>
             <button id="btn-open-honor-pass" class="sanrio-btn w-full px-3 py-1.5 rounded-2xl border-2 border-[#ECD5C5] bg-[#FFFDF9] hover:bg-pink-50/70 flex items-center justify-between gap-2 shadow-2xs">
               <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                <span class="text-base shrink-0">👗</span>
+                <img src="./assets/images/icons/icon_dress.webp" alt="" class="w-5 h-5 object-contain shrink-0" />
                 <div class="min-w-0 flex-1">
                   <div id="honor-home-title" class="text-[13px] sm:text-sm font-black text-[#8E2A4A] truncate">下一套：🎓 學院風</div>
                   <div class="flex items-center gap-2 mt-0.5">
@@ -524,16 +524,16 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.46.3"></script>
-  <script src="./game_core.js?v=6.46.3"></script>
-  <script src="./game_cottage.js?v=6.46.3"></script>
-  <script src="./game_party.js?v=6.46.3"></script>
-  <script src="./game_study.js?v=6.46.3"></script>
-  <script src="./game_systems.js?v=6.46.3"></script>
+  <script src="./game_data.js?v=6.46.4"></script>
+  <script src="./game_core.js?v=6.46.4"></script>
+  <script src="./game_cottage.js?v=6.46.4"></script>
+  <script src="./game_party.js?v=6.46.4"></script>
+  <script src="./game_study.js?v=6.46.4"></script>
+  <script src="./game_systems.js?v=6.46.4"></script>
 
-  <script src="./english_arcade.js?v=6.46.3">
+  <script src="./english_arcade.js?v=6.46.4">
   </script>
-  <script src="./game_en_playground.js?v=6.46.3"></script>
+  <script src="./game_en_playground.js?v=6.46.4"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>
 </html>
