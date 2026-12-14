@@ -1341,7 +1341,7 @@ async function openZhHelperModal(opts = {}) {
             <div class="text-2xl sm:text-3xl font-black text-stone-800" style="font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(word)}</div>
             <div class="inline-block px-2.5 py-0.5 rounded-xl bg-[#FCEAF1] border border-[#F0C6D6] text-xs sm:text-sm font-black text-[#8A2E52]">${escapeHtmlSafe(bpmf)}</div>
           </div>
-          <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp", "朗讀")}<span>唸給我聽</span></button>
+          <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp?v=2", "朗讀")}<span>唸給我聽</span></button>
         </div>
         <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#F2DFB6] space-y-1">
           <div class="text-xs font-black text-[#7A4A0A]">白話意思</div>
@@ -1408,7 +1408,7 @@ async function openZhHelperModal(opts = {}) {
             <div class="text-2xl sm:text-3xl font-black text-stone-800 tracking-wide" style="font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(title)}</div>
             <div class="inline-block px-2.5 py-0.5 rounded-xl bg-[#FCEAF1] border border-[#F0C6D6] text-xs sm:text-sm font-black text-[#8A2E52]">${escapeHtmlSafe(bpmf || "")}</div>
           </div>
-          <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp", "朗讀")}<span>唸給我聽</span></button>
+          <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp?v=2", "朗讀")}<span>唸給我聽</span></button>
         </div>
         <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#F2DFB6] space-y-1">
           <div class="text-xs font-black text-[#7A4A0A]">白話意思</div>
@@ -1495,7 +1495,7 @@ async function openZhHelperModal(opts = {}) {
             <div class="text-2xl sm:text-3xl font-black text-stone-800 tracking-wide" style="font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;">${escapeHtmlSafe(info.title)}</div>
             ${info.bpmf ? `<div class="inline-block px-2.5 py-0.5 rounded-xl bg-[#FCEAF1] border border-[#F0C6D6] text-xs sm:text-sm font-black text-[#8A2E52]">${escapeHtmlSafe(info.bpmf)}</div>` : ""}
           </div>
-          <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp", "朗讀")}<span>唸給我聽</span></button>
+          <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn shrink-0 px-3 py-2 rounded-2xl bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp?v=2", "朗讀")}<span>唸給我聽</span></button>
         </div>
         <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#C4E4F5] space-y-1.5">
           <div class="text-xs font-black text-[#1A5478]">白話意思</div>
@@ -1532,7 +1532,7 @@ async function openZhHelperModal(opts = {}) {
           </div>
           <div class="text-xs font-bold text-stone-600 leading-relaxed mt-0.5">${escapeHtmlSafe(mw.primaryDef)}</div>
         </div>
-        <button type="button" data-zh-say="${escapeHtmlSafe(mw.word + '，' + mw.primaryDef)}" class="btn-zh-say shrink-0 w-8 h-8 rounded-full bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] flex items-center justify-center">${zhWcImg("icon_ui_speaker.webp", "唸", "w-4 h-4 object-contain")}</button>
+        <button type="button" data-zh-say="${escapeHtmlSafe(mw.word + '，' + mw.primaryDef)}" class="btn-zh-say shrink-0 w-8 h-8 rounded-full bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] flex items-center justify-center">${zhWcImg("icon_ui_speaker.webp?v=2", "唸", "w-4 h-4 object-contain")}</button>
       </div>
       ${mw.altDefs.length ? `
         <details class="pt-0.5">
@@ -1576,7 +1576,7 @@ async function openZhHelperModal(opts = {}) {
             </div>
             ${ex ? `<div class="text-sm font-black text-stone-700">例詞：<span class="text-[#1A5478]">${escapeHtmlSafe(ex)}</span></div>` : ""}
             <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
-              <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp", "朗讀")}<span>唸給我聽</span></button>
+              <button type="button" data-zh-say="${escapeHtmlSafe(speakTxt)}" class="btn-zh-say sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black shadow-xs inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp?v=2", "朗讀")}<span>唸給我聽</span></button>
               <button type="button" data-save-pocket-type="char" data-save-pocket-key="${escapeHtmlSafe(ch)}" data-save-pocket-zy="${escapeHtmlSafe(zy)}" data-save-pocket-sub="${escapeHtmlSafe(ex || gradeTag)}" data-save-pocket-poly="${hasPoly ? "1" : "0"}" class="btn-save-zh-pocket sanrio-btn px-3 py-1.5 rounded-full text-xs font-black border inline-flex items-center gap-1 ${saved ? "bg-[#D3F1E5] text-[#154F3B] border-[#76C2A5]" : "bg-[#FFFDF9] text-[#7A4A0A] border-[#E5B05A]"}">${zhWcImg(saved ? "icon_ui_check.webp" : "icon_ui_star.webp", "", "w-3.5 h-3.5 object-contain")}<span>${saved ? "在寶箱裡" : "收進寶箱"}</span></button>
             </div>
           </div>
@@ -1615,7 +1615,7 @@ async function openZhHelperModal(opts = {}) {
                       <span class="px-2 py-0.5 rounded-lg bg-[#FCEAF1] border border-[#F0C6D6] text-sm font-black text-[#8A2E52] shrink-0">${escapeHtmlSafe(p.zy)}</span>
                       <span class="text-xs sm:text-sm font-black text-stone-700 truncate">${escapeHtmlSafe(p.ex || "")}</span>
                     </div>
-                    <span class="shrink-0">${zhWcImg("icon_ui_speaker.webp", "唸", "w-4 h-4 object-contain")}</span>
+                    <span class="shrink-0">${zhWcImg("icon_ui_speaker.webp?v=2", "唸", "w-4 h-4 object-contain")}</span>
                   </button>
                   ${engNote ? `<div class="px-2.5 text-[11px] font-bold text-stone-500 leading-snug">${escapeHtmlSafe(engNote)}</div>` : ""}
                 </div>`;
@@ -1743,7 +1743,7 @@ async function openZhHelperModal(opts = {}) {
             </div>
             <div class="flex items-center justify-between gap-2">
               <div class="text-2xl font-black text-stone-800">${escapeHtmlSafe(q)}</div>
-              <button type="button" data-zh-say="${escapeHtmlSafe(q + '。' + (customNote.meaning || '') + (customNote.example ? '。' + customNote.example : ''))}" class="btn-zh-say sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] border border-[#7DBBE0] text-[#1A5478] text-xs font-black inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp", "朗讀")}<span>唸給我聽</span></button>
+              <button type="button" data-zh-say="${escapeHtmlSafe(q + '。' + (customNote.meaning || '') + (customNote.example ? '。' + customNote.example : ''))}" class="btn-zh-say sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] border border-[#7DBBE0] text-[#1A5478] text-xs font-black inline-flex items-center gap-1">${zhWcImg("icon_ui_speaker.webp?v=2", "朗讀")}<span>唸給我聽</span></button>
             </div>
             <div class="p-3 rounded-2xl bg-[#FFFDF9] border border-[#F2DFB6] text-sm font-bold text-stone-700">${escapeHtmlSafe(customNote.meaning || "")}</div>
             ${customNote.example ? `<div class="p-3 rounded-2xl bg-[#F2FAFE] border border-[#C4E4F5] text-sm font-bold text-stone-700">${escapeHtmlSafe(customNote.example)}</div>` : ""}
@@ -8491,7 +8491,7 @@ function startMatchGame(subj) {
   const tStart = Date.now();
 
   const isEnCardText = (t) => /^[A-Za-z][A-Za-z0-9\s'?!.,-]{1,28}$/.test(String(t || "").replace(/^💬\s*/, "").trim());
-  const _spkrImg = `<img src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 inline-block object-contain align-[-2px] mr-1 pointer-events-none" />`;
+  const _spkrImg = `<img src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 inline-block object-contain align-[-2px] mr-1 pointer-events-none" />`;
   const _chkImg = `<img src="./assets/images/icons/icon_ui_check.webp" alt="" class="w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 pointer-events-none" />`;
   const renderBoard = (msg = "先點左邊題目，再點右邊正確答案進行配對！") => {
     const fc = getCoopFontClasses();
@@ -13085,8 +13085,8 @@ function openPlantFloristGame(onDone = null) {
             </div>
 
             <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
-              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>唸題目</span></button>
-              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>聽英文</span></button>
+              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸題目</span></button>
+              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽英文</span></button>
               <button id="btn-flr-say-slow" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black inline-flex items-center gap-1">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🐢", "w-3.5 h-3.5 object-contain") : "🐢"}慢速聽</button>
               ${listeningMode && !peekRevealed && !solved ? `<button id="btn-flr-peek" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">👀 偷看英文</button>` : ""}
             </div>
@@ -13761,7 +13761,7 @@ function openPlantPressGame(onDone = null) {
 
               <!-- 1-Tap Paper Switcher + English Audio -->
               <div class="flex items-center justify-between gap-2">
-                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-[13px] font-black shrink-0 inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>聽三株英文</span></button>
+                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-[13px] font-black shrink-0 inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽三株英文</span></button>
                 <span class="text-xs font-bold text-[#7A512A]">目前紙質：${pt.label}</span>
               </div>
               <div class="grid grid-cols-3 gap-2">
@@ -15234,7 +15234,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
     const curStepQuiz = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const quizFontLbl = curStepQuiz === 2 ? "A++" : (curStepQuiz === 1 ? "A+ 大" : "A+");
     const quizFontBtnCls = curStepQuiz > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#7D2B4C] border-[#EAB0C6]";
-    const quizSpk = `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain shrink-0" />`;
+    const quizSpk = `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain shrink-0" />`;
     const quizOverlayHtml = quizPanelOpen ? `
       <div class="absolute inset-0 z-20 flex flex-col ${nightGlow ? "bg-slate-900 text-slate-100" : "bg-gradient-to-b from-[#FFF5F8] via-[#FFFDF9] to-[#FFF9EE] text-stone-800"} overflow-hidden">
         <div class="px-3.5 py-2.5 ${nightGlow ? "bg-indigo-950 border-indigo-700" : "bg-white/95 border-[#F2C6D6]"} border-b-2 flex items-center justify-between gap-2 shrink-0">
@@ -15327,8 +15327,8 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
               <div class="dex-detail-zh font-bold ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${escapeHtmlSafe(item.en)}</div>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#EAEBFB] hover:bg-[#DCE0FA] border border-[#B7BDF0] text-[#322E85] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>唸故事（中文）</span></button>
-              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>聽英文名稱</span></button>
+              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#EAEBFB] hover:bg-[#DCE0FA] border border-[#B7BDF0] text-[#322E85] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸故事（中文）</span></button>
+              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽英文名稱</span></button>
             </div>
           </div>
 
@@ -16432,8 +16432,8 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
             <div class="dex-detail-zh font-black text-rose-700 mt-0.5">${escapeHtmlSafe(item.en)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>英文</span></button>
-            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-4 h-4 object-contain" /><span>唸故事</span></button>
+            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>英文</span></button>
+            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸故事</span></button>
           </div>
         </div>
 
@@ -16461,7 +16461,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
             <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(item.phraseZh)}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center justify-center" title="正常唸例句"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="唸例句" class="w-4 h-4 object-contain" /></button>
+            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center justify-center" title="正常唸例句"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="唸例句" class="w-4 h-4 object-contain" /></button>
             <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs" title="慢速唸例句">🐢</button>
           </div>
         </div>
@@ -16914,8 +16914,8 @@ function openLandmarksMonopolyGame(onDone) {
         const arrFontBtnCls = arrFontStep > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#6B4220] border-[#DFB98C]";
         const curGradeNum = Number((state && state.grade) || 1);
         const whisperBtnHtml = curGradeNum <= 2
-          ? `<button id="btn-mono-arr-say-chat" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] text-[#6B4220] text-[11px] font-black inline-flex items-center gap-1 shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸給我聽</span></button>`
-          : `<button id="btn-mono-arr-say-chat" type="button" title="朗讀悄悄話" class="sanrio-btn shrink-0 w-7 h-7 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] flex items-center justify-center shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="朗讀" class="w-4 h-4 object-contain" /></button>`;
+          ? `<button id="btn-mono-arr-say-chat" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] text-[#6B4220] text-[11px] font-black inline-flex items-center gap-1 shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸給我聽</span></button>`
+          : `<button id="btn-mono-arr-say-chat" type="button" title="朗讀悄悄話" class="sanrio-btn shrink-0 w-7 h-7 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] flex items-center justify-center shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="朗讀" class="w-4 h-4 object-contain" /></button>`;
         return `
         <div id="mono-arrival-ov" class="fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" style="animation: fadeIn 0.18s ease-out;">
           <div id="mono-arrival-card" ${arrFontAttr} class="dex-detail-card w-[95vw] max-w-[440px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] shadow-2xl overflow-hidden" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
@@ -16984,7 +16984,7 @@ function openLandmarksMonopolyGame(onDone) {
               <div class="p-2.5 rounded-2xl bg-[#EFF9F3] border border-[#BDE2CE] space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-black text-[#1D563E]">${(typeof renderWatercolorTextHtml==="function")?renderWatercolorTextHtml("🧭 自然與人文小筆記","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🧭 自然與人文小筆記"}</span>
-                  <button id="btn-mono-arr-say-zh" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#A7D9BE] text-[#1D563E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸中文</span></button>
+                  <button id="btn-mono-arr-say-zh" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#A7D9BE] text-[#1D563E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸中文</span></button>
                 </div>
                 <div class="text-xs font-bold text-[#1D563E] leading-relaxed">${escapeHtmlSafe(arrivalData.card.natureExplain)}</div>
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#CBEAD9]">
@@ -17512,7 +17512,7 @@ function openLandmarksGuideGame(onDone) {
                   return `<button type="button" data-guide-clue="${n}" ${locked ? "disabled" : ""} class="guide-clue-btn px-2.5 py-0.5 rounded-full text-[11px] font-black border ${isAct ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : (locked ? "bg-stone-100 text-stone-400 border-stone-200" : "bg-white text-[#6B4220] border-[#DFB98C]")}">${locked ? `🔒 ${n}` : `線索 ${n}`}</button>`;
                 }).join("")}
               </div>
-              <button id="btn-guide-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸線索</span></button>
+              <button id="btn-guide-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸線索</span></button>
             </div>
             <div class="p-2.5 rounded-xl bg-white border-l-4 border-[#DFB98C] dex-detail-note text-sm font-black text-[#4E3119] leading-relaxed">${escapeHtmlSafe(clueText)}</div>
             ${maxClue < 3 && !solved ? `<button id="btn-guide-more" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-[#FFF0D6] hover:bg-[#FDE4BE] border border-[#E3B77E] text-[#6E3B09] text-xs font-black">🐾 往前走！看第 ${maxClue + 1} 條線索</button>` : ""}
