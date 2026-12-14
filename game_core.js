@@ -4949,7 +4949,7 @@ function renderBattleSkills() {
         toggleBagBtn.textContent = `💖 可補盾 (${totalItems})`;
         toggleBagBtn.className = "sanrio-btn bg-rose-100 hover:bg-rose-200 border-2 border-rose-400 text-rose-800 rounded-xl px-2.5 py-1 text-xs font-black whitespace-nowrap animate-pulse";
       } else {
-        toggleBagBtn.textContent = `🎒 道具 (${totalItems})`;
+        toggleBagBtn.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`🎒 道具 (${totalItems})`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : `🎒 道具 (${totalItems})`;
         toggleBagBtn.className = "sanrio-btn bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-900 rounded-xl px-2.5 py-1 text-xs font-black whitespace-nowrap";
       }
     } else {
@@ -5246,6 +5246,95 @@ function setBattleMonsterImage(url) {
   }
 }
 
+
+function stopAllTtsAndAudio() {
+  try {
+    if (typeof _enPlaySeq !== "undefined") _enPlaySeq += 1;
+  } catch (e) {}
+  try {
+    if (typeof _enAudioPlayer !== "undefined" && _enAudioPlayer && !_enAudioPlayer.paused) {
+      _enAudioPlayer.pause();
+      _enAudioPlayer.currentTime = 0;
+    }
+  } catch (e) {}
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  } catch (e) {}
+  try {
+    if (typeof activeUtterance !== "undefined") activeUtterance = null;
+  } catch (e) {}
+}
+
+function getTowerBossMeta(floor) {
+  const f = Number(floor) || 1;
+  if (f >= 50) {
+    return {
+      tier: 3,
+      name: "👑 終極星穹大鳳凰王",
+      img: (typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_ultimate) ? ASSETS.tower_phoenix_ultimate : ASSETS.tower_phoenix,
+      scaleCls: "tower-boss-t3"
+    };
+  }
+  if (f >= 25) {
+    return {
+      tier: 2,
+      name: "👑 星穹鳳凰王",
+      img: (typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_king) ? ASSETS.tower_phoenix_king : ASSETS.tower_phoenix,
+      scaleCls: "tower-boss-t2"
+    };
+  }
+  return {
+    tier: 1,
+    name: "👑 星穹小鳳凰王",
+    img: ASSETS.tower_phoenix,
+    scaleCls: "tower-boss-t1"
+  };
+}
+
+function applyTowerBossScale(b) {
+  const img = document.getElementById("battle-monster-img");
+  if (!img) return;
+  img.classList.remove("tower-boss-t1", "tower-boss-t2", "tower-boss-t3");
+  if (!b || b.mode !== "tower" || !b.stage || !b.stage.isBoss) return;
+  const f = b.towerDisplayFloor || b.towerFloor || 1;
+  img.classList.add(getTowerBossMeta(f).scaleCls);
+}
+
+function renderTowerBattleHeaderBadges(b) {
+  const bdg = document.getElementById("battle-stage-badge");
+  const tagBar = document.getElementById("battle-tower-tags");
+  const _wc = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : s;
+  if (!b || b.mode !== "tower") {
+    if (tagBar) { tagBar.innerHTML = ""; tagBar.classList.add("hidden"); }
+    return;
+  }
+  const f = b.towerDisplayFloor || b.towerFloor || 1;
+  const baseLabel = b.towerSubj === "ALL" ? "🗼 五科綜合塔" : `🗼 ${b.towerSubj}衝刺塔`;
+  if (bdg) {
+    bdg.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black bg-[#EAE0FA] text-[#4E2A70] border border-[#C7A4E0] whitespace-nowrap shrink-0";
+    bdg.innerHTML = _wc(baseLabel);
+  }
+  if (tagBar) {
+    const pills = [];
+    if (b.towerResumedBanner) pills.push({ cls: "bg-emerald-50 text-emerald-800 border-emerald-200", txt: "🌿 續關中" });
+    else if (b.towerRewarded === false) pills.push({ cls: "bg-stone-100 text-stone-600 border-stone-200", txt: "📚 練功場" });
+    if (b.towerFirstRunBento && f <= 5) pills.push({ cls: "bg-amber-50 text-amber-800 border-amber-200", txt: "🍱 +1🛡️" });
+    if (b.towerZoneMod) pills.push({ cls: "bg-purple-50 text-purple-800 border-purple-200", txt: `${b.towerZoneMod.icon} ${b.towerZoneMod.name}` });
+    if (f >= 26) pills.push({ cls: "bg-rose-50 text-rose-700 border-rose-200", txt: "⚠️ 高塔傷害×2" });
+    if (f >= 50) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: "👑 終極決戰・星穹結界" });
+    if (b.towerNewRecordFloor && b.towerNewRecordFloor > 0) {
+      pills.push({ cls: "bg-pink-50 text-pink-800 border-pink-300", txt: `<span class="px-1 py-0.2 rounded bg-purple-200 text-purple-900 text-[9px] font-black mr-1">NEW</span>破紀錄中（第 ${b.towerNewRecordFloor} 層）` });
+    }
+    if (pills.length > 0) {
+      tagBar.innerHTML = pills.map(p => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-black border whitespace-nowrap ${p.cls}">${_wc(p.txt)}</span>`).join("");
+      tagBar.classList.remove("hidden");
+    } else {
+      tagBar.innerHTML = "";
+      tagBar.classList.add("hidden");
+    }
+  }
+}
+
 function openBattleView() {
   closeModal(true);
   document.documentElement.style.overflow = "";
@@ -5293,9 +5382,15 @@ function openBattleView() {
   const _cleanLeadName = leadId === "cinnamon" ? "大耳狗" : (leadId === "pochacco" ? "帕恰狗" : "布丁狗");
   if (_bHeroLbl) _bHeroLbl.innerHTML = `${renderHeroEmblemHtml(leadId, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0")}${_cleanLeadName} 小隊`;
 
-  document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
+  const _wcB = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
+  const _bMonEl = document.getElementById("battle-monster-name");
+  if (_bMonEl) _bMonEl.innerHTML = _wcB(battle.stage.monsterName);
+  const _bTitleEl = document.getElementById("battle-stage-title");
+  if (_bTitleEl && battle.stage && battle.stage.name) _bTitleEl.innerHTML = _wcB(battle.stage.name);
   setBattleMonsterImage(battle.stage.monsterImg);
   applyMonsterVisualEffects(battle.stage, battle.mode);
+  applyTowerBossScale(battle);
+  if (battle.mode !== "tower") renderTowerBattleHeaderBadges(null);
   document.getElementById("battle-stage-title").textContent = battle.stage.name + (battle.mode === "stage" && battle.isFinalBoss ? " 🌋小心重擊!" : (battle.mode === "stage" && battle.stage.tier === "hero" ? " ⚠️傷害×2" : ""));
   if (battle.mode === "stage" && battle.stage && battle.stage.tip) {
     const hsEl = document.getElementById("hero-speech");
@@ -5605,7 +5700,7 @@ function renderBattleStatus() {
   }
   const hwAura = document.getElementById("hero-wrap");
   if (hwAura) hwAura.classList.toggle("hero-combo-aura", (battle.combo || 0) >= 3);
-  document.getElementById("battle-progress-text").textContent = (battle.mode === "tower") ? `第 ${battle.towerFloor || 1} / ${TOWER_MAX_FLOOR} 層` : `第 ${battle.qIndex + 1} / ${battle.questions.length} 題`;
+  document.getElementById("battle-progress-text").textContent = (battle.mode === "tower") ? `第 ${battle.towerDisplayFloor || battle.towerFloor || 1} / ${TOWER_MAX_FLOOR} 層` : `第 ${battle.qIndex + 1} / ${battle.questions.length} 題`;
   const sweatEl = document.getElementById("monster-sweat");
   if (sweatEl) {
     const isLowHp = battle.monsterHp > 0 && (battle.monsterHp / Math.max(1, battle.monsterMaxHp)) <= 0.35;
@@ -6017,10 +6112,18 @@ function handleAnswer(chosenIdx) {
       }
 
       let floorClearedNow = true;
+      let tower50BarrierJustHit = false;
       if (isBossF) {
         const extraBossDmg = Math.round(dmg * ((battle.towerBossDmgMult || 1) - 1));
         if (extraBossDmg > 0) battle.monsterHp = Math.max(0, battle.monsterHp - extraBossDmg);
         battle.towerBossQCount = (battle.towerBossQCount || 0) + 1;
+        // v6.46.6 第 50 層終極鳳凰王半血星穹結界（防第 1 題秒殺，保留決戰儀式感）
+        if (curF >= 50 && !battle.tower50BarrierTriggered) {
+          const halfHp = Math.ceil((battle.monsterMaxHp || 320) * 0.5);
+          if (battle.monsterHp < halfHp) battle.monsterHp = halfHp;
+          battle.tower50BarrierTriggered = true;
+          tower50BarrierJustHit = true;
+        }
         if (battle.monsterHp > 0 && battle.towerBossQCount < (battle.towerBossQCap || 2)) {
           floorClearedNow = false;
         } else {
@@ -6033,29 +6136,41 @@ function handleAnswer(chosenIdx) {
       if (floorClearedNow) {
         const clearedF = curF;
         battle._towerBossContinue = false;
+        battle.towerDisplayFloor = clearedF;
         if (isBossF) {
-          const bStars = (battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty") ? 60 : 30;
+          const isF50 = clearedF >= 50;
+          const bStars = isF50
+            ? ((battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty") ? 150 : 100)
+            : ((battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty") ? 60 : 30);
+          const bExp = isF50 ? 100 : 50;
           battle.towerBossStars = (battle.towerBossStars || 0) + bStars;
-          battle.towerBossExp = (battle.towerBossExp || 0) + 50;
+          battle.towerBossExp = (battle.towerBossExp || 0) + bExp;
+          if (isF50) {
+            if (typeof addPetEggProgress === "function") addPetEggProgress(2);
+            if (typeof grantRandomBattleItem === "function") {
+              const drop = grantRandomBattleItem();
+              battle.tower50DropLabel = drop ? drop.label : "";
+            }
+          }
           battle._towerJustBeatBoss = clearedF;
         } else {
           battle._towerJustBeatBoss = 0;
         }
         battle.towerFloor = clearedF + 1;
-      if (battle.towerSubj === "ALL") {
-        if (clearedF > (state.bestTowerFloor || 0)) {
-          state.bestTowerFloor = clearedF;
-          const bdg = document.getElementById("battle-stage-badge");
-          if (bdg) bdg.textContent = `🗼 五科綜合塔｜🆕 破紀錄中（第 ${clearedF} 層）！`;
+        if (battle.towerSubj === "ALL") {
+          if (clearedF > (state.bestTowerFloor || 0)) {
+            state.bestTowerFloor = clearedF;
+            battle.towerNewRecordFloor = clearedF;
+            renderTowerBattleHeaderBadges(battle);
+          }
+        } else {
+          if (!state.bestTowerBySubj || typeof state.bestTowerBySubj !== "object") state.bestTowerBySubj = {};
+          if (clearedF > (state.bestTowerBySubj[battle.towerSubj] || 0)) {
+            state.bestTowerBySubj[battle.towerSubj] = clearedF;
+            battle.towerNewRecordFloor = clearedF;
+            renderTowerBattleHeaderBadges(battle);
+          }
         }
-      } else {
-        if (!state.bestTowerBySubj || typeof state.bestTowerBySubj !== "object") state.bestTowerBySubj = {};
-        if (clearedF > (state.bestTowerBySubj[battle.towerSubj] || 0)) {
-          state.bestTowerBySubj[battle.towerSubj] = clearedF;
-          const bdg = document.getElementById("battle-stage-badge");
-          if (bdg) bdg.textContent = `🗼 ${battle.towerSubj}衝刺塔｜🆕 破紀錄中（第 ${clearedF} 層）！`;
-        }
-      }
       } else {
         battle._towerBossContinue = true;
         battle._towerJustBeatBoss = 0;
@@ -6065,6 +6180,9 @@ function handleAnswer(chosenIdx) {
     const funRewardTags = [];
     if (battle.mode === "tower" && q && q._towerWrongDrill) {
       funRewardTags.push("✨ 易錯破盾！你把之前卡關的題目攻破啦！");
+    }
+    if (typeof tower50BarrierJustHit !== "undefined" && tower50BarrierJustHit) {
+      funRewardTags.push("👑 終極鳳凰王展開星河結界（鎖血 50%）！再答對即可擊破！");
     }
     if (wasLuckyQ) {
       if (battle.mode === "tower") {
@@ -6121,7 +6239,7 @@ function handleAnswer(chosenIdx) {
       }
     }
     if (funRewardTags.length) {
-      battle._lastGearTrigHtml = (battle._lastGearTrigHtml || "") + `<div class="mt-1.5 flex flex-wrap gap-1">${funRewardTags.map(t => `<span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-100 to-orange-100 border border-amber-400 text-amber-950 text-[11px] font-black">${t}</span>`).join("")}</div>`;
+      battle._lastGearTrigHtml = (battle._lastGearTrigHtml || "") + `<div class="mt-1.5 flex flex-wrap gap-1">${funRewardTags.map(t => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-100 to-orange-100 border border-amber-300 text-amber-950 text-[11px] font-black">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(t, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : t}</span>`).join("")}</div>`;
     }
 
     if (isUlt) {
@@ -6303,7 +6421,9 @@ function handleAnswer(chosenIdx) {
       fbText.innerHTML = `<div class="font-black text-rose-600">⚠️ 英雄級強襲！受到 2 點傷害（剩餘 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}，歸 0 將戰敗）</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
     } else {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50 space-y-3";
-      fbText.innerHTML = `<div class="font-black ${battle._lastWrongHadShield ? "text-sky-600" : "text-rose-600"}">${battle._lastWrongHadShield ? "🛡️ 護盾擋住了攻擊！" : "💔 小隊受到攻擊！"}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      const _dmgHdrRaw = battle._lastWrongHadShield ? "🛡️ 護盾擋住了攻擊！" : "💔 小隊受到攻擊！";
+      const _dmgHdrHtml = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(_dmgHdrRaw, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0") : _dmgHdrRaw;
+      fbText.innerHTML = `<div class="font-black ${battle._lastWrongHadShield ? "text-sky-600" : "text-rose-600"}">${_dmgHdrHtml}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
     }
   }
 
@@ -6510,6 +6630,7 @@ function finishStageNotPassed() {
 }
 
 function finishBattle() {
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   if (!battle || battle.finished) return;
   if (battle.mode === "stage" && battle.monsterHp > 0) {
     const totalQPre = battle.questions.length || 6;
@@ -6996,6 +7117,7 @@ function finishBattle() {
 }
 
 function backToMap() {
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   if (typeof clearBattleReadLock === "function") clearBattleReadLock();
   if (typeof clearBattleDrama === "function") clearBattleDrama();
   const hwClr = document.getElementById("hero-wrap"); if (hwClr) hwClr.classList.remove("hero-combo-aura");

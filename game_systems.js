@@ -726,7 +726,7 @@ function openHonorPreview(tierId) {
   } else if (t.imgKey && ASSETS[t.imgKey]) {
     visualHtml = `<img src="${ASSETS[t.imgKey]}" class="w-full max-h-64 object-contain rounded-2xl border-2 border-pink-200 bg-white shadow-sm" />`;
   }
-  showModal(`👁️ 預覽｜${t.theme}`, renderWatercolorHtml(`
+  showModal(`👁️ 預覽｜${t.theme}`, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3 text-center">
       ${visualHtml}
       <div class="text-base font-black text-pink-800">${formatSquadText(t.title)}</div>
@@ -823,7 +823,7 @@ function openHonorPassModal() {
   }).join("");
 
   const pct = Math.min(100, Math.round((eff / 135) * 100));
-  showModal("🌟 榮譽＆造型衣櫃", renderWatercolorHtml(`
+  showModal("🌟 榮譽＆造型衣櫃", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3">
       <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 space-y-1.5">
         <div class="flex items-center justify-between text-xs font-black">
@@ -1767,6 +1767,7 @@ document.addEventListener("DOMContentLoaded", function () {
     SFX.click(); openCinnamonCutsceneModal(true);
   });
   document.getElementById("btn-back-map").addEventListener("click", () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     SFX.click();
     if (typeof applyBattleLocalFont === "function") applyBattleLocalFont(0);
     if (battle && battle.mode === "tower" && !battle.finished && typeof openTowerLeaveConfirm === "function") {
@@ -1802,6 +1803,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
   document.getElementById("btn-next-q").addEventListener("click", () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     SFX.click();
     if (battle.mode === "tower") {
       if (battle.shields <= 0 && battle.answered && battle.lastWrong) {
@@ -6397,7 +6399,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.46.5";
+const APP_VERSION = "v6.46.6";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

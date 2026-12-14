@@ -249,6 +249,7 @@ function closeModal(force = false) {
   stopMonopolyTimers();
   if (typeof stopEnglishArcadeTimers === "function") stopEnglishArcadeTimers();
   if (typeof stopVocabRadio === "function") stopVocabRadio();
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   previewItemId = null;
   previewBgId = null;
   selectedFurnId = null;
@@ -1311,9 +1312,13 @@ function openStarHubModal() {
     const gachaPoolSubj = gachaSubjectFilter === "全部" ? gachaPoolAll : gachaPoolAll.filter(t => t.subject === gachaSubjectFilter);
     const unownedSubjCR = gachaPoolSubj.filter(t => !(state.treasures || []).includes(t.id));
     const allCRFull = gachaPoolOwned.length >= gachaPoolAll.length;
-    const subjBtns = ["全部", "國語", "數學", "自然", "社會", "英文", "通用"].map(s => `
-      <button data-gacha-subj="${s}" class="gacha-subj-btn px-2.5 py-1 rounded-full text-xs font-black border ${gachaSubjectFilter === s ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-700 border-purple-200 hover:bg-purple-50"}">${s}</button>
-    `).join("");
+    const _mkSubjBtn = (s) => `
+      <button data-gacha-subj="${s}" class="gacha-subj-btn min-w-[68px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-black border transition-all ${gachaSubjectFilter === s ? "bg-purple-100 text-purple-900 border-purple-300 shadow-2xs" : "bg-white text-stone-700 border-purple-200 hover:bg-purple-50"}">${s}</button>
+    `;
+    const subjBtns = `
+      <div class="flex flex-wrap justify-center gap-2">${["全部", "國語", "數學", "自然"].map(_mkSubjBtn).join("")}</div>
+      <div class="flex flex-wrap justify-center gap-2">${["社會", "英文", "通用"].map(_mkSubjBtn).join("")}</div>
+    `;
 
     contentHtml = `
       <div class="p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#E4D5F2] text-center space-y-2.5 shadow-2xs">
@@ -1332,7 +1337,7 @@ function openStarHubModal() {
             ? "普／稀寶物已集齊！每次 300 ⭐ 必得 2 個道具＋🥚孵蛋+3＋星光友誼+15！"
             : "指定學科抽<strong>普／稀寶物</strong>（傳說限英雄／魔王關），重複換道具或孵蛋＋40⭐！"}
         </p>
-        ${!allCRFull ? `<div class="flex flex-wrap justify-center gap-1.5">${subjBtns}</div>` : ""}
+        ${!allCRFull ? `<div class="space-y-1.5 py-0.5">${subjBtns}</div>` : ""}
         ${lastGachaMsg ? `<div class="p-3 rounded-xl bg-white border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">${lastGachaMsg}</div>` : ""}
         ${(() => {
           const td = getTodayStr();
@@ -1918,7 +1923,7 @@ function openStarHubModal() {
 
   const gQuizBtn = document.getElementById("btn-gacha-quiz-200");
   if (gQuizBtn) {
-    gQuizBtn.addEventListener("click", () => {
+    gQuizBtn.addEventListener("click", async () => {
       const td = getTodayStr();
       if (!state.gachaDiscountDaily || state.gachaDiscountDaily.date !== td) state.gachaDiscountDaily = { date: td, used: 0 };
       if ((state.gachaDiscountDaily.used || 0) >= (getCollectionBonuses().gachaDiscountCap || 3)) return;
@@ -1930,10 +1935,23 @@ function openStarHubModal() {
         wrongIdx = Math.floor(Math.random() * state.wrongBank.length);
         pickedQ = state.wrongBank[wrongIdx];
       } else {
-        const allQ = STAGES.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
-        pickedQ = allQ[Math.floor(Math.random() * allQ.length)];
+        const subjPoolNames = ["國語", "數學", "自然", "社會", "英文"];
+        const wantSubj = subjPoolNames.includes(gachaSubjectFilter) ? gachaSubjectFilter : subjPoolNames[Math.floor(Math.random() * subjPoolNames.length)];
+        let allQ = STAGES.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
+        if (allQ.length === 0 && typeof ensureSubjectBankLoaded === "function") {
+          const origHtml = gQuizBtn.innerHTML;
+          gQuizBtn.disabled = true;
+          gQuizBtn.textContent = "⏳ 載入挑戰題庫中…";
+          try { await ensureSubjectBankLoaded(CLOUD_GRADE, wantSubj); } catch (e) {}
+          gQuizBtn.disabled = false;
+          gQuizBtn.innerHTML = origHtml;
+          allQ = STAGES.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject })));
+        }
+        const preferredQ = subjPoolNames.includes(gachaSubjectFilter) ? allQ.filter(q => q.subject === gachaSubjectFilter) : allQ;
+        const srcQ = preferredQ.length > 0 ? preferredQ : allQ;
+        pickedQ = srcQ[Math.floor(Math.random() * srcQ.length)];
       }
-      if (!pickedQ) return;
+      if (!pickedQ) { lastGachaMsg = "⚠️ 題庫載入中，請再點一次試試看！"; openStarHubModal(); return; }
       const safeH = getSafeBattleHint(pickedQ);
       showModal("🧠 知識 7 折扭蛋挑戰（答對只要 200 ⭐！）", `
         <div class="space-y-3">
@@ -1955,7 +1973,7 @@ function openStarHubModal() {
       const spk = document.getElementById("gq-speak");
       if (spk) spk.addEventListener("click", () => speakText(pickedQ.q));
       const cnl = document.getElementById("gq-cancel");
-      if (cnl) cnl.addEventListener("click", () => { SFX.click(); openStarHubModal(); });
+      if (cnl) cnl.addEventListener("click", () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); openStarHubModal(); });
       let done = false;
       document.querySelectorAll(".gq-opt-btn").forEach(ob => ob.addEventListener("click", () => {
         if (done) return;
@@ -3201,23 +3219,37 @@ function speakText(text, langOverride, rateOverride) {
       useEnglish = (enCount >= 1 && zhCount === 0) || (enCount >= 4 && enCount > zhCount * 1.5);
     }
 
-    let speakStr = (!useEnglish && window.SANRIO_TTS_FIX && typeof window.SANRIO_TTS_FIX.sanitizeForTTS === "function")
-      ? window.SANRIO_TTS_FIX.sanitizeForTTS(clean, "")
-      : clean;
+    let speakStr = clean;
     if (useEnglish && zhCount > 0) {
       const engMatch = clean.match(/[A-Za-z][A-Za-z0-9\s',.?!-]{1,}/g);
       if (engMatch) speakStr = engMatch.join(" ").trim();
     }
 
-
     if (!useEnglish) {
-      // 1. Math fractions & operators (prevent "3/5" being read as "March 5th"!)
+      // 1. Math fractions & operators FIRST (before any polyphone map, and never split '/' or strip parentheses!)
       speakStr = speakStr
-        .replace(/(\d+)\s*又\s*(\d+)\s*\/\s*(\d+)/g, "$1又$3分之$2")
-        .replace(/(\d+)\s*\/\s*(\d+)/g, "$2分之$1")
+        .replace(/½/g, "2分之1").replace(/⅓/g, "3分之1").replace(/⅔/g, "3分之2")
+        .replace(/¼/g, "4分之1").replace(/¾/g, "4分之3").replace(/⅕/g, "5分之1")
+        .replace(/(\d+)\s*又\s*(\d+)\s*[\/／]\s*(\d+)/g, "$1又$3分之$2")
+        .replace(/(\d+)\s*[\/／]\s*(\d+)/g, "$2分之$1")
+        .replace(/\s*[≧≥]\s*/g, "大於等於")
+        .replace(/\s*[≦≤]\s*/g, "小於等於")
+        .replace(/\s*[＞>]\s*/g, "大於")
+        .replace(/\s*[＜<]\s*/g, "小於")
         .replace(/\s*[×]\s*/g, "乘以")
         .replace(/\s*[÷]\s*/g, "除以")
+        .replace(/\s*[＋+]\s*/g, "加")
+        .replace(/\s*[－−]\s*/g, "減")
+        .replace(/([\d分之])\s*-\s*(?=\d)/g, "$1減")
         .replace(/\s*[＝=]\s*/g, "等於");
+      // 1b. Apply SANRIO_TTS_FIX.wordMap safely without stripping parentheses or splitting '/'
+      if (window.SANRIO_TTS_FIX && window.SANRIO_TTS_FIX.wordMap) {
+        const wm = window.SANRIO_TTS_FIX.wordMap;
+        const wmKeys = Object.keys(wm).sort((a, b) => b.length - a.length);
+        for (const k of wmKeys) {
+          if (speakStr.includes(k)) speakStr = speakStr.split(k).join(wm[k]);
+        }
+      }
       // 2. Taiwan MOE polyphone & standard pronunciation TTS map (display text stays untouched!)
       const ZH_TTS_FIX_LIST = [
         ["穿著", "穿卓"], ["著陸", "卓陸"], ["沉著", "沉卓"], ["衣著", "衣卓"],
@@ -8737,7 +8769,7 @@ function ensureTowerDaily() {
   return ensureTowerWeekly();
 }
 
-function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null) {
+function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, excludeSubjs = null) {
   const isBossFloor = (floor % 5 === 0);
   const isValidSubj = subjFilter && subjFilter !== "ALL";
   // 塔王層（每 5 層）唯讀讀取錯題本（嚴禁修改 SRS 排程），優先抽 failCnt >= 2 的易錯題
@@ -8759,6 +8791,10 @@ function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null) {
   if (stagePool.length === 0) stagePool = STAGES.filter(s => !isValidSubj || s.subject === subjFilter);
   if (stagePool.length === 0) stagePool = STAGES;
   let qPool = stagePool.flatMap(s => (s.questions || []).map(q => ({ ...q, _subj: s.subject })));
+  if (floor >= 50 && !isValidSubj && Array.isArray(excludeSubjs) && excludeSubjs.length > 0) {
+    const diffSubj = qPool.filter(q => q._subj && !excludeSubjs.includes(q._subj));
+    if (diffSubj.length > 0) qPool = diffSubj;
+  }
   if (usedSet) {
     const fresh = qPool.filter(q => !usedSet.has(q.q));
     if (fresh.length > 0) qPool = fresh;
@@ -8858,7 +8894,9 @@ async function startTowerMode() {
       <div class="rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs bg-[#FFFDF9]">
         <div class="relative w-full h-44 sm:h-52 overflow-hidden">
           <img src="./assets/images/starlight_tower_bg.webp" alt="星光無限塔" class="w-full h-full object-cover object-center" />
-          <img src="./assets/tower_phoenix.webp" class="w-20 h-20 sm:w-24 sm:h-24 object-contain sprite-cutout drop-shadow-md absolute left-1/2 bottom-3 -translate-x-1/2 pointer-events-none" alt="星穹小鳳凰王" />
+          <div class="tower-king-aura"></div>
+          <div class="tower-king-ground-shadow"></div>
+          <img src="./assets/tower_phoenix_king.webp" class="w-32 h-32 sm:w-40 sm:h-40 object-contain sprite-cutout drop-shadow-md absolute left-1/2 bottom-0 -translate-x-1/2 pointer-events-none z-[2]" alt="星穹鳳凰王" />
           <details class="absolute top-2 right-2 z-10">
             <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-[#FFFDF9]/95 hover:bg-purple-50 border border-[#D8C7EE] text-[11px] font-black text-[#553B82] shadow-sm select-none text-right">規則 ▾</summary>
             <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-md w-[178px]">
@@ -8993,6 +9031,11 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     mode: "tower",
     subjectDmgMult: tb.dmgMult || 1,
     towerFloor: safeStart,
+    towerDisplayFloor: safeStart,
+    tower50UsedSubjs: (safeStart >= 50 && firstQ && firstQ._subj) ? [firstQ._subj] : [],
+    tower50BarrierTriggered: false,
+    tower50MercyGiven: false,
+    tower50DropLabel: "",
     towerStartFloor: safeStart,
     towerSubj: subjFilter,
     towerRewarded: rewarded,
@@ -9018,8 +9061,8 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
       id: "TOWER",
       subject: subjFilter === "ALL" ? "跨科" : subjFilter,
       name: `星光無限塔｜第 ${safeStart} 層${subjFilter !== "ALL" ? `（${subjFilter}）` : ""}`,
-      monsterName: isBossStart ? "👑 星穹小鳳凰王" : "星塵齒輪小守衛",
-      monsterImg: isBossStart ? ASSETS.tower_phoenix : ASSETS.tower_guard,
+      monsterName: isBossStart ? getTowerBossMeta(safeStart).name : "星塵齒輪小守衛",
+      monsterImg: isBossStart ? getTowerBossMeta(safeStart).img : ASSETS.tower_guard,
       isBoss: isBossStart
     },
     questions: [firstQ],
@@ -9054,11 +9097,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   openBattleView();
   const initBest = subjFilter === "ALL" ? (state.bestTowerFloor || 0) : ((state.bestTowerBySubj && state.bestTowerBySubj[subjFilter]) || 0);
   battle.towerStartBest = initBest;
-  const zTag = battle.towerZoneMod ? `｜${battle.towerZoneMod.icon}${battle.towerZoneMod.name}` : "";
-  const hTag = safeStart >= 26 ? "｜⚠️高塔傷害×2" : "";
-  const bentoTag = isFirstWeeklyRun ? "｜🍱+1🛡️" : "";
-  const bdg = document.getElementById("battle-stage-badge");
-  if (bdg) bdg.textContent = `🗼 ${subjFilter === "ALL" ? "五科綜合塔" : subjFilter + "衝刺塔"}｜${rewarded ? "🎫有獎場" : "📚練功場"}${bentoTag}${zTag}${hTag}`;
+  renderTowerBattleHeaderBadges(battle);
 
   if (totalElevBlessings >= 1) {
     openTowerBlessingModal(safeStart, { isElevatorStart: true, autoBlessCount });
@@ -9067,6 +9106,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
 
 function pauseTowerRun(reason = "eyecare") {
   if (!battle || battle.mode !== "tower" || battle.finished) return;
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   battle.finished = true;
   clearBattleReadLock();
   const tw = ensureTowerWeekly();
@@ -9121,7 +9161,7 @@ function pauseTowerRun(reason = "eyecare") {
     ? `布丁狗已經幫你把 <strong>第 ${state.towerSavedRun.towerFloor} 層</strong> 的祝福與狀態存好了！先去忙吧，本週隨時可以回來接著爬（不扣門票）！`
     : `你已經連續專心爬塔滿 15 分鐘囉！布丁狗先幫你把 <strong>第 ${state.towerSavedRun.towerFloor} 層</strong> 的進度暫存起來，看遠方休息 3 分鐘後隨時回來繼續挑戰（不扣門票）！`;
 
-  showModal(title, `
+  showModal(title, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3 py-1">
       <img src="${ASSETS.iconModalLeaf}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
       <p class="text-xs font-bold text-stone-700 leading-relaxed">${bodyMsg}</p>
@@ -9130,7 +9170,7 @@ function pauseTowerRun(reason = "eyecare") {
       </div>
       <button id="btn-tw-pause-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C2EBD8] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm">🗺️ 先去休息（返回地圖）</button>
     </div>
-  `, false, { lockClose: true });
+  `), false, { lockClose: true });
   document.getElementById("btn-tw-pause-map").addEventListener("click", () => {
     SFX.click();
     closeModal(true);
@@ -9160,6 +9200,12 @@ function resumeTowerRun() {
     mode: "tower",
     subjectDmgMult: tbResume.dmgMult || 1,
     towerFloor: curF,
+    towerDisplayFloor: curF,
+    towerResumedBanner: true,
+    tower50UsedSubjs: [],
+    tower50BarrierTriggered: !!(curF >= 50 && keepHp && curHp <= Math.ceil(maxHp * 0.5)),
+    tower50MercyGiven: curF >= 50,
+    tower50DropLabel: "",
     towerStartFloor: sr.towerStartFloor || 1,
     towerSubj: subjFilter,
     towerRewarded: !!sr.towerRewarded,
@@ -9186,8 +9232,8 @@ function resumeTowerRun() {
       id: "TOWER",
       subject: subjFilter === "ALL" ? "跨科" : subjFilter,
       name: `星光無限塔｜第 ${curF} 層${isBossF ? "（👑塔王）" : ""}`,
-      monsterName: isBossF ? (curF >= 50 ? "👑 終極星穹大鳳凰王" : "👑 星穹小鳳凰王") : "星塵齒輪小守衛",
-      monsterImg: isBossF ? ASSETS.tower_phoenix : ASSETS.tower_guard,
+      monsterName: isBossF ? getTowerBossMeta(curF).name : "星塵齒輪小守衛",
+      monsterImg: isBossF ? getTowerBossMeta(curF).img : ASSETS.tower_guard,
       isBoss: isBossF
     },
     questions: [resumeQ],
@@ -9212,17 +9258,15 @@ function resumeTowerRun() {
   state.towerSavedRun = null;
   saveState();
   openBattleView();
-  const zTag = battle.towerZoneMod ? `｜${battle.towerZoneMod.icon}${battle.towerZoneMod.name}` : "";
-  const hTag = curF >= 26 ? "｜⚠️高塔傷害×2" : "";
-  const bdg = document.getElementById("battle-stage-badge");
-  if (bdg) bdg.textContent = `🗼 ${subjFilter === "ALL" ? "五科綜合" : subjFilter}｜🌿續關中${zTag}${hTag}`;
+  renderTowerBattleHeaderBadges(battle);
 }
 
 function openTowerLeaveConfirm() {
   if (!battle || battle.mode !== "tower" || battle.finished) return;
   const actualCleared = Math.max(0, (battle.towerFloor || 1) - (battle.towerStartFloor || 1));
   const canManualPause = !battle.towerManualPaused;
-  showModal("⏸️ 暫停星光無限塔", `
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+  showModal("⏸️ 暫停星光無限塔", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3">
       <p class="text-xs font-bold text-stone-600 leading-relaxed">
         目前在 <strong>第 ${battle.towerFloor || 1} 層</strong>（本次已突破 ${actualCleared} 層）。需要先去吃飯或休息嗎？
@@ -9239,7 +9283,7 @@ function openTowerLeaveConfirm() {
         ${actualCleared >= 1 ? "🚪 放棄本場（不結算、不扣門票）" : "🚪 返回特別挑戰（不扣門票）"}
       </button>
     </div>
-  `, false);
+  `), false);
 
   const pBtn = document.getElementById("btn-tw-leave-pause");
   if (pBtn) pBtn.addEventListener("click", () => { SFX.click(); closeModal(true); pauseTowerRun("manual"); });
@@ -9261,7 +9305,21 @@ function advanceTowerToNextFloor(keepBossHp = false) {
     battle.towerZoneMod = rollTowerZoneMod(nextF);
     battle.towerZoneBarrierLeft = (battle.towerZoneMod && battle.towerZoneMod.id === "shieldZone") ? 1 : 0;
   }
-  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet);
+  battle.towerDisplayFloor = nextF;
+  if (nextF >= 50 && !keepBossHp) {
+    battle.tower50UsedSubjs = [];
+    battle.tower50BarrierTriggered = false;
+    if ((battle.shields || 0) <= 1 && !battle.tower50MercyGiven) {
+      battle.shields = Math.min(getBattleVitalMeta(battle).hardCap, (battle.shields || 0) + 1);
+      battle.tower50MercyGiven = true;
+      if (typeof showBattleDrama === "function") showBattleDrama("🛡️ 登頂勇氣應援！布丁狗補上 +1 護盾！", "", 1800);
+    }
+  }
+  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, nextF >= 50 ? battle.tower50UsedSubjs : null);
+  if (nextF >= 50 && nextQ && nextQ._subj) {
+    if (!Array.isArray(battle.tower50UsedSubjs)) battle.tower50UsedSubjs = [];
+    if (!battle.tower50UsedSubjs.includes(nextQ._subj)) battle.tower50UsedSubjs.push(nextQ._subj);
+  }
   battle.questions.push(nextQ);
   battle.qIndex = battle.questions.length - 1;
   if (!keepBossHp) {
@@ -9271,17 +9329,17 @@ function advanceTowerToNextFloor(keepBossHp = false) {
     battle.towerBossQCount = 0;
     battle.towerBossQCap = isBossF ? (nextF >= 50 ? 3 : 2) : 1;
   }
+  const _bossMeta = isBossF ? getTowerBossMeta(nextF) : null;
   battle.stage.isBoss = isBossF;
-  battle.stage.monsterName = isBossF ? (nextF >= 50 ? "👑 終極星穹大鳳凰王" : "👑 星穹小鳳凰王") : "星塵齒輪小守衛";
-  battle.stage.monsterImg = isBossF ? ASSETS.tower_phoenix : ASSETS.tower_guard;
-  battle.stage.name = `星光無限塔｜第 ${nextF} 層${isBossF ? "（👑塔王）" : ""}`;
-  document.getElementById("battle-stage-title").textContent = battle.stage.name;
-  document.getElementById("battle-monster-name").textContent = battle.stage.monsterName;
-  const zTag = battle.towerZoneMod ? `｜${battle.towerZoneMod.icon}${battle.towerZoneMod.name}` : "";
-  const hTag = nextF >= 26 ? "｜⚠️高塔傷害×2" : "";
-  const bdg = document.getElementById("battle-stage-badge");
-  if (bdg) bdg.textContent = `🗼 ${battle.towerSubj === "ALL" ? "五科綜合" : battle.towerSubj}${zTag}${hTag}`;
+  battle.stage.monsterName = isBossF ? _bossMeta.name : "星塵齒輪小守衛";
+  battle.stage.monsterImg = isBossF ? _bossMeta.img : ASSETS.tower_guard;
+  battle.stage.name = `星光無限塔｜第 ${nextF} 層${isBossF ? (nextF >= 50 ? "（👑終極塔王）" : "（👑塔王）") : ""}`;
+  const _wcAdv = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
+  document.getElementById("battle-stage-title").innerHTML = _wcAdv(battle.stage.name);
+  document.getElementById("battle-monster-name").innerHTML = _wcAdv(battle.stage.monsterName);
+  renderTowerBattleHeaderBadges(battle);
   setBattleMonsterImage(battle.stage.monsterImg);
+  applyTowerBossScale(battle);
   renderBattleStatus();
   renderCurrentQuestion();
 }
@@ -9308,13 +9366,13 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
         🎉 成功擊敗星穹小鳳凰王！獲得塔王賞金 +${bossStarReward} ⭐、+50 經驗！（目前 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}）
       </div>`;
 
-  showModal(modalTitle, `
+  showModal(modalTitle, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3">
       ${bannerHtml}
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         ${picks.map(c => `
           <button data-bless-id="${c.id}" class="btn-pick-bless sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:from-purple-100 text-center space-y-1">
-            <div class="text-3xl">${c.icon}</div>
+            <div class="flex justify-center text-3xl">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(c.icon, "w-10 h-10 inline-block object-contain") : c.icon}</div>
             <div class="text-sm font-black text-purple-900">${c.title}</div>
             <div class="text-[11px] font-bold text-stone-600">${c.desc}</div>
           </button>
@@ -9326,7 +9384,7 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
         </button>
       ` : ""}
     </div>
-  `, false, { lockClose: true });
+  `), false, { lockClose: true });
 
   document.querySelectorAll(".btn-pick-bless").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -9359,6 +9417,7 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
 
 function finishTowerBattle(reason = "defeat") {
   if (!battle || battle.finished) return;
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   battle.finished = true;
   clearBattleReadLock();
 
@@ -9434,7 +9493,8 @@ function finishTowerBattle(reason = "defeat") {
     const baseRun = Math.round(actualCleared * 6 * (1 + (battle.towerStarMultPct || 0) / 100)) + (battle.towerBossStars || 0) + (battle.towerBonusStars || 0);
     const cashoutBonus = (reason === "cashout" && actualCleared >= 5) ? 20 : 0;
     const riskAdjusted = reason === "defeat" ? Math.round(baseRun * 0.8) : (baseRun + cashoutBonus);
-    const cappedRunStars = Math.min(TOWER_STAR_CAP, riskAdjusted);
+    const runStarCap = reason === "summit" ? 600 : TOWER_STAR_CAP;
+    const cappedRunStars = Math.min(runStarCap, riskAdjusted);
     earnedStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(cappedRunStars) : cappedRunStars;
     const totalExp = actualCleared * 10 + (battle.towerBossExp || 0) + (battle.towerBonusExp || 0);
     const expRes = grantExp(totalExp);
@@ -9467,7 +9527,8 @@ function finishTowerBattle(reason = "defeat") {
   showModal(headerMap[reason] || headerMap.defeat, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3 py-1">
       ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: _twBadge }) : `<img src="${_twBadge}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
-      <div class="text-base font-black text-indigo-900">本次抵達：第 ${absCleared} 層${isNewRecord ? " 🆕破紀錄！" : ""}</div>
+      <div class="text-base font-black text-indigo-900">本次抵達：第 ${absCleared} 層${isNewRecord ? " ✨破紀錄！" : ""}</div>
+      ${reason === "summit" ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900">👑 終極鳳凰王登頂加碼：孵蛋進度 +2${battle.tower50DropLabel ? `・星穹羽毛禮 ${battle.tower50DropLabel}` : ""}！</div>` : ""}
       ${elevSummary ? `<div class="text-[11px] font-bold text-indigo-600">${elevSummary}</div>` : ""}
       <p class="text-xs font-bold text-stone-600 leading-relaxed">${subMsgMap[reason] || ""}</p>
       <div class="grid grid-cols-2 gap-2 text-xs font-black">

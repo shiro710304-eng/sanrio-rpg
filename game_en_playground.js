@@ -595,9 +595,8 @@
     } else {
       showModal("🍮 甜點屋英文點餐大作戰", innerHtml, false, {
         gameMode: true,
-        hideFontBtn: true,
         backLabel: "← 遊樂場",
-        onBack: () => { _bkState = null; openEnglishPlaygroundHub(); }
+        onBack: () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); _bkState = null; openEnglishPlaygroundHub(); }
       });
     }
 
@@ -885,7 +884,7 @@
           const isLocked = st.solved || st.lockedIndices.has(slotIdx);
           const showLbl = st.solved ? blk.text : blk.displayText;
           return `
-            <button type="button" data-slot-idx="${slotIdx}" ${isLocked ? "disabled" : ""} class="btn-bl-remove sanrio-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all ${isLocked ? "bg-emerald-100 border-emerald-400 text-emerald-900" : blk.colorCls + " shadow-2xs"}">
+            <button type="button" data-slot-idx="${slotIdx}" ${isLocked ? "disabled" : ""} class="btn-bl-remove sanrio-btn min-w-[52px] px-4 py-2.5 rounded-2xl border-2 text-base sm:text-lg font-black transition-all ${isLocked ? "bg-emerald-100 border-emerald-400 text-emerald-900" : blk.colorCls + " shadow-2xs"}">
               ${_esc(showLbl)}
             </button>
           `;
@@ -893,7 +892,7 @@
       : `<span class="text-xs font-bold text-stone-400">點下方粉彩積木，依序排成正確的英文句子吧！（句尾：${_esc(endPunct)}）</span>`;
 
     const poolHtml = st.pool.map((blk) => `
-      <button type="button" data-pool-uid="${blk.uid}" class="btn-bl-pick sanrio-btn px-3 py-2 rounded-2xl border-2 text-xs sm:text-sm font-black shadow-2xs transition-all hover:scale-[1.03] ${blk.colorCls}">
+      <button type="button" data-pool-uid="${blk.uid}" class="btn-bl-pick sanrio-btn min-w-[52px] px-4 py-2.5 rounded-2xl border-2 text-base sm:text-lg font-black shadow-2xs transition-all hover:scale-[1.03] ${blk.colorCls}">
         ${_esc(blk.displayText)}
       </button>
     `).join("");
@@ -914,7 +913,7 @@
             </div>
             <div class="p-2 rounded-xl bg-sky-50/90 border border-sky-200 text-center">
               <div class="text-[11px] font-bold text-sky-700">請拼出這句話的英文（${q.chunks.length} 塊積木）：</div>
-              <div class="text-sm sm:text-base font-black text-stone-800 mt-0.5">${_esc(q.zh)}</div>
+              <div class="pg-bl-prompt-zh text-base sm:text-lg font-black text-stone-800 mt-0.5">${_esc(q.zh)}</div>
             </div>
           </div>
         </div>
@@ -960,9 +959,8 @@
     } else {
       showModal("🧩 句子魔法積木", innerHtml, false, {
         gameMode: true,
-        hideFontBtn: true,
         backLabel: "← 遊樂場",
-        onBack: () => { _blState = null; openEnglishPlaygroundHub(); }
+        onBack: () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); _blState = null; openEnglishPlaygroundHub(); }
       });
     }
 

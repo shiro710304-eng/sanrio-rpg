@@ -102,6 +102,8 @@ const ASSETS = {
   purify_spirit: "./assets/purify_spirit.webp",
   tower_guard: "./assets/tower_guard.webp",
   tower_phoenix: "./assets/tower_phoenix.webp",
+  tower_phoenix_king: "./assets/tower_phoenix_king.webp",
+  tower_phoenix_ultimate: "./assets/tower_phoenix_ultimate.webp",
   mushroom: "./assets/owl.webp",
   boss1: "./assets/dragon.webp",
   boss2: "./assets/owl.webp",

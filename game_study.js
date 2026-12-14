@@ -9414,7 +9414,8 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
     if (spk) spk.addEventListener("click", () => speakText(stem));
     bindListeningAudioBar(ttsWord, "ma-q");
     const exitBtn = document.getElementById("ma-q-exit");
-    if (exitBtn) exitBtn.addEventListener("click", () => { SFX.click(); openMemoryAlarmModal(); });
+    if (exitBtn) exitBtn.addEventListener("click", () => {
+        if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); openMemoryAlarmModal(); });
 
     let answered = false;
     document.querySelectorAll(".ma-opt-btn").forEach(btn => {
@@ -9459,6 +9460,7 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
         if (nxt) {
           nxt.classList.remove("hidden");
           nxt.addEventListener("click", () => {
+            if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
             SFX.click();
             qState.idx += 1;
             renderQ();
@@ -9866,6 +9868,7 @@ function runStarlightExam(config) {
     bindListeningAudioBar(ttsWord, "ex-q");
     const abortBtn = document.getElementById("ex-q-abort");
     if (abortBtn) abortBtn.addEventListener("click", () => {
+        if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
       SFX.click();
       stopStarlightExamTimer();
       openStarlightExamModal(ex.subj);
@@ -9915,6 +9918,7 @@ function runStarlightExam(config) {
         if (nxt) {
           nxt.classList.remove("hidden");
           nxt.addEventListener("click", () => {
+            if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
             SFX.click();
             ex.idx += 1;
             renderExamQ();

@@ -1471,3 +1471,51 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
   line-height: 1;
   animation: furnSparkleFloat 0.65s ease-out forwards;
 }
+
+/* v6.46.6 Tower Boss 3-Tier Scale Progression (t1 < t2 < t3) & Royal Aura */
+@keyframes towerKingAuraPulse {
+  0%, 100% { opacity: 0.72; transform: translateX(-50%) scale(0.96); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.06); }
+}
+.tower-king-aura {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: 156px;
+  height: 132px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(254, 240, 178, 0.78) 0%, rgba(226, 206, 250, 0.45) 48%, rgba(226, 206, 250, 0) 74%);
+  pointer-events: none;
+  animation: towerKingAuraPulse 3.2s ease-in-out infinite;
+}
+.tower-king-ground-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(78, 48, 108, 0.32) 0%, rgba(78, 48, 108, 0) 72%);
+  pointer-events: none;
+}
+#battle-monster-img.tower-boss-t1 { transform: scale(1); }
+#battle-monster-img.tower-boss-t2 { transform: scale(1.14); transform-origin: bottom center; }
+#battle-monster-img.tower-boss-t3 {
+  transform: scale(1.34);
+  transform-origin: center center;
+  filter: drop-shadow(0 0 12px rgba(212, 168, 250, 0.65)) drop-shadow(0 4px 8px rgba(105, 68, 145, 0.22));
+}
+body[data-font-scale="lg"] #pg-blocks-shell .btn-bl-pick,
+body[data-font-scale="lg"] #pg-blocks-shell .btn-bl-remove {
+  font-size: 1.18rem !important;
+  padding: 0.65rem 1.1rem !important;
+}
+body[data-font-scale="xl"] #pg-blocks-shell .btn-bl-pick,
+body[data-font-scale="xl"] #pg-blocks-shell .btn-bl-remove {
+  font-size: 1.32rem !important;
+  padding: 0.75rem 1.25rem !important;
+}
+body[data-font-scale="lg"] #pg-blocks-shell .pg-bl-prompt-zh { font-size: 1.2rem !important; }
+body[data-font-scale="xl"] #pg-blocks-shell .pg-bl-prompt-zh { font-size: 1.35rem !important; }
