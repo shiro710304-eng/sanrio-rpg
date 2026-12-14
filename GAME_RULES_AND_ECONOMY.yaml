@@ -1,10 +1,10 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 7 支核心 JS 檔稽核並同步校驗至 v6.45.1 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經全 7 支核心 JS 檔稽核並同步校驗至 v6.45.2 實碼之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.45.1"
+  version: "v6.45.2"
   audited_at: "2026-12-14"
   coverage:
     game_data.js: "L1-L2267 (100%)"

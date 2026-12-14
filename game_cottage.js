@@ -5083,7 +5083,7 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
 
   showModal("特別下午茶館", modalBodyHtml, false, {
     titleIconImg: "./assets/images/icon_cot_tea.webp",
-    hideFontBtn: !storyId,
+    hideFontBtn: !activeTea,
     closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
       if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
