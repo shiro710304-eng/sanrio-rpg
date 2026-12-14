@@ -3490,7 +3490,19 @@ const FOOD_ENGLISH_MENU = [
   { en: "milk", zh: "牛奶", icon: "🥛" },
   { en: "milk tea", zh: "奶茶", icon: "🧋" },
   { en: "juice", zh: "果汁", icon: "🧃" },
-  { en: "hot chocolate", zh: "熱可可", icon: "☕" }
+  { en: "hot chocolate", zh: "熱可可", icon: "☕" },
+  { en: "pancake", zh: "鬆餅", icon: "🥞" },
+  { en: "cupcakes", zh: "杯子蛋糕", icon: "🧁" },
+  { en: "strawberry", zh: "草莓", icon: "🍓" },
+  { en: "candy", zh: "糖果", icon: "🍬" },
+  { en: "donut", zh: "甜甜圈", icon: "🍩" },
+  { en: "French fries", zh: "薯條", icon: "🍟" },
+  { en: "fried egg", zh: "荷包蛋", icon: "🍳" },
+  { en: "sushi", zh: "壽司", icon: "🍣" },
+  { en: "spaghetti", zh: "義大利麵", icon: "🍝" },
+  { en: "rice ball", zh: "御飯糰", icon: "🍙" },
+  { en: "popcorn", zh: "爆米花", icon: "🍿" },
+  { en: "chocolate", zh: "巧克力", icon: "🍫" }
 ];
 const HAMSTER_DAILY_ENGLISH = [
   { en: "Good morning!", zh: "早安！" },
@@ -3551,12 +3563,53 @@ function getSouvenirWishPetIcon(petId) {
   const p = MINI_PETS.find(x => x.id === petId);
   return (p && p.icon) ? p.icon : "🐾";
 }
+function renderSouvenirWishPetEmblemHtml(petId, cls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
+  if (petId === "pochacco") {
+    return (typeof renderHeroEmblemHtml === "function")
+      ? renderHeroEmblemHtml("pochacco", cls)
+      : `<img src="./assets/images/icons/icon_emblem_pochacco.webp" alt="帕恰狗" class="${cls}" />`;
+  }
+  const p = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(x => x.id === petId) : null;
+  if (p && p.emblemImg) {
+    return `<img src="${p.emblemImg}" alt="${escapeHtmlSafe(p.name || "")}" class="${cls}" />`;
+  }
+  return (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(getSouvenirWishPetIcon(petId), cls) : getSouvenirWishPetIcon(petId);
+}
+function renderSouvenirWishFoodIconHtml(wish, cls = "w-5 h-5 inline-block object-contain align-[-4px] mr-0.5 shrink-0 rounded") {
+  if (wish && wish.itemImg) {
+    return `<img src="${wish.itemImg}" alt="${escapeHtmlSafe(wish.itemEn || "")}" class="${cls}" />`;
+  }
+  const ic = (wish && wish.itemIcon) ? wish.itemIcon : "🍽️";
+  return (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(ic, cls) : ic;
+}
+function pickTodayWishFood() {
+  const d = Number(String(getTodayStr()).replace(/-/g, "")) || 1;
+  // 35% chance (7 of every 20 days) to pick from unlocked or wishlisted Vol. 1 Taiwan Food Dex
+  const fPass = (state && state.twFoodPassport) || {};
+  const dex = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
+  if (dex.length > 0 && (d % 20) < 7) {
+    const idSet = new Set();
+    const addIds = (src) => {
+      if (Array.isArray(src)) src.forEach(x => idSet.add(x));
+      else if (src && typeof src === "object") Object.keys(src).forEach(k => { if (src[k]) idSet.add(k); });
+    };
+    addIds(fPass.eaten);
+    addIds(fPass.want);
+    const pool = dex.filter(item => idSet.has(item.id) && item.en);
+    if (pool.length > 0) {
+      const pick = pool[d % pool.length];
+      return { en: pick.en, zh: pick.zh || pick.en, icon: pick.fallbackEmoji || "🍽️", img: pick.image || "" };
+    }
+  }
+  const fw = getTodayFoodWord();
+  return { en: fw.en, zh: fw.zh, icon: fw.icon, img: "" };
+}
 function ensurePetWishState() {
   const today = getTodayStr();
-  const fw = getTodayFoodWord();
+  const fw = pickTodayWishFood();
   const targetPetId = resolveSouvenirWishPetId();
   if (!state.cottageSouvenirWish || state.cottageSouvenirWish.date !== today) {
-    state.cottageSouvenirWish = { date: today, petId: targetPetId, itemEn: fw.en, itemZh: fw.zh, itemIcon: fw.icon, accepted: false, fulfilled: false, claimed: false };
+    state.cottageSouvenirWish = { date: today, petId: targetPetId, itemEn: fw.en, itemZh: fw.zh, itemIcon: fw.icon, itemImg: fw.img || "", accepted: false, fulfilled: false, claimed: false };
   } else if (state.cottageSouvenirWish.petId !== "pochacco" && !(state.ownedMiniPets && state.ownedMiniPets[state.cottageSouvenirWish.petId] > 0)) {
     state.cottageSouvenirWish.petId = targetPetId;
   }
@@ -5513,7 +5566,7 @@ function openShopAndCottageModal() {
     const baseW = lv >= 5 ? 13 : (lv >= 3 ? 12.4 : 11.5);
     const widthPct = (baseW * spot.scale).toFixed(1) + "%";
     const glowCls = lv >= 5 ? "drop-shadow-[0_0_10px_rgba(244,114,182,0.95)]" : (lv >= 3 ? "drop-shadow-[0_0_7px_rgba(251,191,36,0.9)]" : "");
-    const giftPin = (idx === 0 && walkGiftReady) ? `<span class="absolute -top-5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-black shadow animate-bounce whitespace-nowrap">🎁 點我收禮</span>` : "";
+    const giftPin = (idx === 0 && walkGiftReady) ? `<span class="absolute -top-5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border border-[#DF8EAA] text-[#7A2044] text-[10px] font-black shadow animate-bounce whitespace-nowrap">🎁 點我收禮</span>` : "";
     const crownPin = "";
     return `
       <div data-minipet-id="${pet.id}" class="cottage-minipet cottage-waddling cursor-pointer select-none" title="${dName}（點我互動！）"
@@ -5538,7 +5591,7 @@ function openShopAndCottageModal() {
   const snkFull = snkSt.freeUsed && (snkSt.paidCount || 0) >= 3;
   const snkLabel = !snkSt.freeUsed ? "🍮 免費布丁" : (snkFull ? "🍮 吃飽囉" : `🍮 餵點心 (${3 - (snkSt.paidCount || 0)})`);
   const snkBtnCls = !snkSt.freeUsed
-    ? "sanrio-btn px-2.5 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm"
+    ? "sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FCE1EC] hover:bg-[#F8CEE0] border border-[#E5A7BE] text-[#7A2044] text-[11px] font-black whitespace-nowrap shrink-0 shadow-xs"
     : (snkFull
         ? "px-2.5 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-stone-400 text-[11px] font-black whitespace-nowrap shrink-0"
         : "sanrio-btn px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0");
@@ -5626,13 +5679,16 @@ function openShopAndCottageModal() {
         const wish = ensurePetWishState();
         const dogNm = getSouvenirWishPetName(wish.petId);
         if (wish.claimed) return "";
+        const _wPetEmb = renderSouvenirWishPetEmblemHtml(wish.petId);
+        const _wFoodIc = renderSouvenirWishFoodIconHtml(wish);
+        const _wWc = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : s;
         if (wish.fulfilled) {
-          return `<button id="btn-claim-souvenir" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-white text-xs font-black shadow flex items-center justify-between gap-2 animate-pulse"><span>🎒 帶回 ${wish.itemIcon} ${wish.itemEn} 給${escapeHtmlSafe(dogNm)}！</span><span class="px-2 py-0.5 rounded-full bg-white text-rose-600 text-[10px]">領 +3⭐</span></button>`;
+          return `<button id="btn-claim-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#FFF0C8] via-[#FAD9E6] to-[#FCE4CE] hover:from-[#FDE6B0] hover:to-[#F6C8DB] border-2 border-[#DF8EAA] text-[#7A2044] text-xs font-black shadow-xs flex items-center justify-between gap-2 animate-pulse"><span class="inline-flex items-center flex-wrap gap-0.5">${_wPetEmb}<span>帶回</span>${_wFoodIc}<span>${escapeHtmlSafe(wish.itemEn)} 給${escapeHtmlSafe(dogNm)}！</span></span><span class="px-2.5 py-0.5 rounded-full bg-white/95 border border-[#E5A7BE] text-[#8E2A54] text-[10px] shrink-0 whitespace-nowrap">${_wWc("領 +3⭐")}</span></button>`;
         }
         if (wish.accepted) {
-          return `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2.5"><div class="min-w-0 flex-1 text-left"><div class="text-[11px] font-black text-amber-900">🎒 ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">過 1 關帶回 ${wish.itemIcon} ${wish.itemEn}</div></div><button id="btn-wish-go-map" class="sanrio-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7A2346] text-xs font-black shadow-xs">⚔️ 出發</button></div>`;
+          return `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2.5"><div class="min-w-0 flex-1 text-left"><div class="text-[11px] font-black text-amber-900">${_wPetEmb}${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">過 1 關帶回 ${_wFoodIc}${escapeHtmlSafe(wish.itemEn)}</div></div><button id="btn-wish-go-map" class="sanrio-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7A2346] text-xs font-black shadow-xs">${_wWc("⚔️ 出發")}</button></div>`;
         }
-        return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 flex items-center justify-between gap-2.5 text-left"><div class="min-w-0 flex-1"><div class="text-[11px] font-black text-amber-900">${getSouvenirWishPetIcon(wish.petId)} ${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">想吃 ${wish.itemIcon} ${wish.itemEn}，去過 1 關帶給我嗎？</div></div><span class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-[#FFF0C2] border-2 border-[#E0B562] text-[#6E3B09] text-xs font-black shadow-2xs">好呀！</span></button>`;
+        return `<button id="btn-accept-souvenir" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 flex items-center justify-between gap-2.5 text-left"><div class="min-w-0 flex-1"><div class="text-[11px] font-black text-amber-900">${_wPetEmb}${escapeHtmlSafe(dogNm)}的小心願：</div><div class="text-xs font-bold text-stone-700 mt-0.5">想吃 ${_wFoodIc}${escapeHtmlSafe(wish.itemEn)}，去過 1 關帶給我嗎？</div></div><span class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-[#FFF0C2] border-2 border-[#E0B562] text-[#6E3B09] text-xs font-black shadow-2xs">好呀！</span></button>`;
       })()}
 
       <div class="grid grid-cols-5 gap-1.5 py-0.5">
@@ -7922,7 +7978,7 @@ function openSendFriendMailModal(opts = {}) {
           登入後會自動獲得專屬的 <strong>6 碼郵遞地址</strong>，可以和兄弟姊妹或認識的同學互寄鼓勵紙條與小屋拍立得明信片喔！
         </p>
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-fm-go-cloud" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">☁️ 前往登入</button>
+          <button id="btn-fm-go-cloud" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C2EBD8] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm">☁️ 前往登入</button>
           <button id="btn-fm-back" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">← 回小信箱</button>
         </div>
       </div>
@@ -7980,7 +8036,7 @@ function openSendFriendMailModal(opts = {}) {
       <div id="fm-err-msg" class="text-xs font-black text-rose-600 min-h-[16px] text-center"></div>
       <div class="grid grid-cols-3 gap-2">
         <button id="btn-fm-cancel" type="button" class="sanrio-btn py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">← 返回</button>
-        <button id="btn-fm-submit" type="button" ${leftSend <= 0 ? "disabled" : ""} class="col-span-2 sanrio-btn py-2.5 rounded-2xl ${leftSend <= 0 ? "bg-stone-300 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-pink-500 to-amber-500 text-white shadow"} font-black text-sm">📮 寄出明信片</button>
+        <button id="btn-fm-submit" type="button" ${leftSend <= 0 ? "disabled" : ""} class="col-span-2 sanrio-btn py-2.5 rounded-2xl ${leftSend <= 0 ? "bg-stone-300 text-stone-500 cursor-not-allowed" : "bg-gradient-to-r from-[#FAD9E6] to-[#FDECC8] border border-[#DF8EAA] text-[#7A2044] shadow"} font-black text-sm">📮 寄出明信片</button>
       </div>
     </div>
   `);
@@ -8096,7 +8152,7 @@ function openMailboxModal(opts = {}) {
   ` : `
     <div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900 flex items-center justify-between gap-2">
       <span>☁️ 登入雲端帳號即可啟用「6 碼郵遞地址」與親友互寄明信片，紀念信也會自動備份！</span>
-      <button id="btn-mail-compose" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-sky-500 text-white text-[11px] font-black">✏️ 了解更多</button>
+      <button id="btn-mail-compose" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-lg bg-[#D7EFFA] hover:bg-[#C2E6F7] border border-[#7DBBE0] text-[#1A5478] text-[11px] font-black">✏️ 了解更多</button>
     </div>
   `);
 
@@ -8206,7 +8262,7 @@ function openMailboxModal(opts = {}) {
               <button type="button" data-mail-dismiss="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 text-xs font-bold">
                 🌸 先收好，改天再玩
               </button>
-              <button type="button" data-mail-quest-go="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs">
+              <button type="button" data-mail-quest-go="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#FDECC8] border border-[#DF8EAA] text-[#7A2044] text-xs font-black shadow-xs">
                 ✨ 陪小夥伴出發！
               </button>
             ` : `
@@ -8800,11 +8856,11 @@ async function startTowerMode() {
     <div class="space-y-2.5">
       <!-- Tier 1: Storybook Clear Panoramic Hero + Attached Status Strip -->
       <div class="rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs bg-[#FFFDF9]">
-        <div class="relative w-full h-36 sm:h-44 overflow-hidden">
+        <div class="relative w-full h-44 sm:h-52 overflow-hidden">
           <img src="./assets/images/starlight_tower_bg.webp" alt="星光無限塔" class="w-full h-full object-cover object-center" />
-          <img src="./assets/tower_phoenix.webp" class="w-16 h-16 sm:w-20 sm:h-20 object-contain sprite-cutout drop-shadow-md absolute left-1/2 bottom-2.5 -translate-x-1/2 pointer-events-none" alt="星穹小鳳凰王" />
+          <img src="./assets/tower_phoenix.webp" class="w-20 h-20 sm:w-24 sm:h-24 object-contain sprite-cutout drop-shadow-md absolute left-1/2 bottom-3 -translate-x-1/2 pointer-events-none" alt="星穹小鳳凰王" />
           <details class="absolute top-2 right-2 z-10">
-            <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-white/92 hover:bg-purple-50 border border-[#DDD2F5] text-[11px] font-black text-[#553B82] shadow-xs select-none text-right">規則 ▾</summary>
+            <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-[#FFFDF9]/95 hover:bg-purple-50 border border-[#D8C7EE] text-[11px] font-black text-[#553B82] shadow-sm select-none text-right">規則 ▾</summary>
             <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-md w-[178px]">
               <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星</div>
               <div>⏸️ 隨時暫存・0 層不扣票</div>
@@ -9072,7 +9128,7 @@ function pauseTowerRun(reason = "eyecare") {
       <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-800">
         📌 已保留：第 ${state.towerSavedRun.towerFloor} 層・防護 ${state.towerSavedRun.shields} 格・祝福 ${state.towerSavedRun.towerBlessings.length} 張
       </div>
-      <button id="btn-tw-pause-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">🗺️ 先去休息（返回地圖）</button>
+      <button id="btn-tw-pause-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C2EBD8] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm">🗺️ 先去休息（返回地圖）</button>
     </div>
   `, false, { lockClose: true });
   document.getElementById("btn-tw-pause-map").addEventListener("click", () => {
@@ -9176,7 +9232,7 @@ function openTowerLeaveConfirm() {
           🌿 暫存進度，晚點繼續（不扣票）
         </button>
       ` : `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-500">本輪已使用過 1 次主動暫存，可直接繼續爬或結束本場。</div>`}
-      <button id="btn-tw-leave-stay" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-sm">
+      <button id="btn-tw-leave-stay" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#EAE0FA] hover:bg-[#DDD0F7] border-2 border-[#B99BE2] text-[#4C2A78] font-black text-sm">
         ⚔️ 繼續爬塔
       </button>
       <button id="btn-tw-leave-quit" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-200 hover:bg-rose-100 text-stone-700 font-black text-xs">
@@ -9265,7 +9321,7 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
         `).join("")}
       </div>
       ${canCashOut ? `
-        <button id="btn-tower-cashout" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm">
+        <button id="btn-tower-cashout" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C2EBD8] border-2 border-[#79C7A6] text-[#16543E] font-black text-xs sm:text-sm">
           🏆 見好就收！帶著全部獎勵安全結算（已完成 ${clearedFloor} 層）
         </button>
       ` : ""}

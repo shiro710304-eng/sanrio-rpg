@@ -468,7 +468,7 @@ const WATERCOLOR_ICON_MAP = {
   "📋": "./assets/images/icons/icon_mode_scroll.webp",
   // Free Existing Watercolor Reuses
   "🍮": "./assets/images/tea/tea_purin_01.webp",
-  "🍰": "./assets/images/tea/tea_purin_02.webp",
+  "🍰": "./assets/images/icons/icon_food_shortcake.webp",
   "⚡": "./assets/images/icons/icon_mode_blitz.webp",
   "🌸": "./assets/images/icons/icon_subj_chinese.webp",
   "✨": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
@@ -670,6 +670,39 @@ const WATERCOLOR_ICON_MAP = {
   "📶": "./assets/images/icons/icon_mono_sparkle.webp?v=6.39.0",
   "🎛️": "./assets/images/icons/icon_ui_settings.webp",
   "🎛": "./assets/images/icons/icon_ui_settings.webp",
+  // v6.45.1: Wishlist foods, shooting star & achievements/tower icons
+  "🍜": "./assets/images/icons/icon_food_noodles.webp",
+  "🍞": "./assets/images/icons/icon_food_bread.webp",
+  "🍕": "./assets/images/icons/icon_food_pizza.webp",
+  "🌭": "./assets/images/icons/icon_food_hotdog.webp",
+  "🥟": "./assets/images/icons/icon_food_dumplings.webp",
+  "🥣": "./assets/images/icons/icon_food_cornsoup.webp",
+  "🍎": "./assets/images/icons/icon_food_apple.webp",
+  "🍌": "./assets/images/icons/icon_food_banana.webp",
+  "🍊": "./assets/images/icons/icon_food_orange.webp",
+  "🍇": "./assets/images/icons/icon_food_grapes.webp",
+  "🍨": "./assets/images/icons/icon_food_icecream.webp",
+  "🥛": "./assets/images/icons/icon_food_milk.webp",
+  "🧃": "./assets/images/icons/icon_food_juice.webp",
+  "☕": "./assets/images/icons/icon_food_cocoa.webp",
+  "🍩": "./assets/images/icons/icon_food_donut.webp",
+  "🍟": "./assets/images/icons/icon_food_fries.webp",
+  "🍳": "./assets/images/icons/icon_food_friedegg.webp",
+  "🍣": "./assets/images/icons/icon_food_sushi.webp",
+  "🍝": "./assets/images/icons/icon_food_spaghetti.webp",
+  "🍙": "./assets/images/icons/icon_food_onigiri.webp",
+  "🍿": "./assets/images/icons/icon_food_popcorn.webp",
+  "🍫": "./assets/images/icons/icon_food_chocolate.webp",
+  "🔬": "./assets/images/icons/icon_subj_science.webp",
+  "💼": "./assets/images/icons/icon_cot_bag.webp",
+  "🛍️": "./assets/images/icons/icon_cot_bag.webp",
+  "🛍": "./assets/images/icons/icon_cot_bag.webp",
+  "🗓️": "./assets/images/icons/icon_ui_calendar.webp",
+  "🗓": "./assets/images/icons/icon_ui_calendar.webp",
+  "🌌": "./assets/images/icons/icon_sky_planet.webp",
+  "🏺": "./assets/images/icons/icon_chest_gold.webp",
+  "🔧": "./assets/images/icons/icon_cot_sofa.webp",
+  "📈": "./assets/images/icons/icon_ui_chart.webp",
 };
 
 const HERO_EMBLEM_MAP = {
@@ -6092,7 +6125,7 @@ function handleAnswer(chosenIdx) {
       const pBtnWrap = document.createElement("div");
       pBtnWrap.className = "mt-2 pt-2 border-t border-amber-200/70 flex items-center justify-between gap-2 flex-wrap";
       pBtnWrap.innerHTML = `
-        <button type="button" id="btn-battle-add-pocket" class="sanrio-btn px-3 py-1 rounded-full text-xs font-black border-2 ${alreadyIn ? "bg-amber-400 border-amber-500 text-white" : "bg-white hover:bg-amber-50 border-amber-300 text-amber-900"}">
+        <button type="button" id="btn-battle-add-pocket" class="sanrio-btn px-3 py-1 rounded-full text-xs font-black border-2 ${alreadyIn ? "bg-[#FFF0C2] border-[#E0B562] text-[#6E3B09]" : "bg-white hover:bg-amber-50 border-amber-300 text-amber-900"}">
           ${alreadyIn ? `⭐「${escapeHtmlSafe(cand.en)}」已在口袋裡` : `🎒 把「${escapeHtmlSafe(cand.en)}」收進口袋`}
         </button>
         <span id="battle-pocket-tip" class="text-[11px] font-bold text-amber-800"></span>`;
@@ -6108,7 +6141,7 @@ function handleAnswer(chosenIdx) {
           }
           djB.pocket.unshift({ en: cand.en, zh: cand.zh || "", icon: cand.icon || "🔤", phonics: cand.phonics || "" });
           saveState();
-          pBtn.className = "sanrio-btn px-3 py-1 rounded-full text-xs font-black border-2 bg-amber-400 border-amber-500 text-white";
+          pBtn.className = "sanrio-btn px-3 py-1 rounded-full text-xs font-black border-2 bg-[#FFF0C2] border-[#E0B562] text-[#6E3B09]";
           pBtn.textContent = `⭐「${cand.en}」已收進口袋！`;
           if (pTip) pTip.textContent = djB.pocket.length > 20 ? "🍮 口袋快滿出來囉，記得回小屋收服幾個字！" : `目前口袋 ${djB.pocket.length} 字`;
         };
@@ -6181,7 +6214,7 @@ function finishHeroDefeat() {
         答錯的題目已自動收錄進「<strong>✨ 重溫道場</strong>」，建議先重溫複習，或搭配「💖 回復 +1」技能與「🛡️ 黃金備用盾」再來挑戰！
       </p>
       <div class="flex flex-wrap justify-center gap-2.5 pt-2">
-        <button id="btn-hero-retry" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-sm">🔄 立刻再戰</button>
+        <button id="btn-hero-retry" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7A2044] font-black text-sm">🔄 立刻再戰</button>
         <button id="btn-hero-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-black text-sm">🗺️ 返回地圖</button>
       </div>
     </div>
@@ -6240,8 +6273,8 @@ function finishStageNotPassed() {
       <p class="text-xs text-stone-600 leading-relaxed">答錯的題目已幫你收進「✨ 重溫道場」（目前 ${wrongBankCnt} 題），準備好再回來一定能順利拿滿星！</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
         ${isEnNotPassed ? `<button id="btn-np-dojo" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm">🏫 去練功房熱身 (經驗 +15%)</button>` : ""}
-        <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-black text-xs sm:text-sm">🔄 再試一次</button>
-        ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-black text-xs sm:text-sm">✨ 去重溫題目</button>` : ""}
+        <button id="btn-np-retry" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7A2044] font-black text-xs sm:text-sm">🔄 再試一次</button>
+        ${wrongBankCnt > 0 ? `<button id="btn-np-purify" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-[#EAE0FA] hover:bg-[#DDD0F7] border-2 border-[#B99BE2] text-[#4C2A78] font-black text-xs sm:text-sm">✨ 去重溫題目</button>` : ""}
         <button id="btn-np-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-xs sm:text-sm">返回地圖</button>
       </div>
     </div>
@@ -6323,7 +6356,7 @@ function finishBattle() {
         </div>
         <p class="text-[11px] font-bold text-stone-600">${firstClear ? "🌟 首次通關大獎已領取！" : (passed ? "📚 已完整複習全部題目！" : "💡 還沒答對的題目已自動收進重溫道場，再去重溫一次就過關囉！")}${perfectNow ? " ＋ 零失誤滿分加碼 +30 ⭐！" : ""}</p>
         <div class="flex justify-center gap-2 pt-2">
-          <button id="btn-dg-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-fuchsia-500 text-white font-black text-sm">返回副本館</button>
+          <button id="btn-dg-back" class="sanrio-btn px-5 py-2.5 rounded-2xl bg-[#F5DFF8] hover:bg-[#EBCBF1] border-2 border-[#D29CE0] text-[#6B2578] font-black text-sm">返回副本館</button>
           <button id="btn-dg-map" class="sanrio-btn px-4 py-2.5 rounded-2xl bg-stone-200 text-stone-700 font-black text-sm">回到地圖</button>
         </div>
       </div>

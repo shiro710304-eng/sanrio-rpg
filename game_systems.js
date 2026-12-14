@@ -4166,7 +4166,7 @@ function openPetEggModal() {
         <div class="text-xs font-black ${ready ? "text-pink-600" : "text-indigo-700"}">
           ${ready ? "✨ 蛋殼裂開啦！快點下方按鈕看看是哪隻小跟班！" : `📚 再答對 ${egg.target - prog} 題即可破殼（目前 ${prog} / ${egg.target} 題）`}
         </div>
-        ${ready ? `<button id="btn-hatch-egg" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 text-white font-black text-sm sm:text-base shadow">✨ 敲開寵物蛋！</button>` : ""}
+        ${ready ? `<button id="btn-hatch-egg" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FFF0C8] via-[#FAD9E6] to-[#E8DDFB] hover:from-[#FDE6B0] hover:via-[#F5C5DA] hover:to-[#DDD0F7] border-2 border-[#DF8EAA] text-[#7A2044] font-black text-sm sm:text-base shadow-sm">✨ 敲開寵物蛋！</button>` : ""}
       </div>
     `;
   } else {
@@ -4253,7 +4253,7 @@ function openPetEggModal() {
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-full">目前 ⭐ ${(state.stars || 0).toLocaleString()}</span>
-        ${_cottageSubReturn ? "" : `<button id="btn-egg-back-cottage" class="sanrio-btn px-3 py-1 rounded-full bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black">🏠 前往冒險小屋 ➜</button>`}
+        ${_cottageSubReturn ? "" : `<button id="btn-egg-back-cottage" class="sanrio-btn px-3 py-1 rounded-full bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black">🏠 回小屋</button>`}
       </div>
       ${(() => {
         const pb = getActivePetBonuses();
@@ -4501,11 +4501,11 @@ function openMiniPetDetailModal(petId) {
             <span class="font-bold text-stone-700">${escapeHtmlSafe(p.lv1Skill || p.skillDesc)}</span>
           </div>
           <div class="p-2 rounded-xl ${lv >= 3 ? "bg-white border border-emerald-200" : "bg-stone-50/80 border border-stone-200 opacity-75"} flex items-start gap-2">
-            <span class="px-1.5 py-0.5 rounded-md ${lv >= 3 ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 3 ? "3 級 ✓" : "3 級 🔒"}</span>
+            <span class="px-1.5 py-0.5 rounded-md ${lv >= 3 ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 3 ? "3 級" : "3 級 🔒"}</span>
             <span class="font-bold ${lv >= 3 ? "text-stone-700" : "text-stone-500"}">${escapeHtmlSafe(p.lv3Skill || "3 連對助陣技能")}</span>
           </div>
           <div class="p-2 rounded-xl ${lv >= 5 ? "bg-amber-50 border border-amber-300" : "bg-stone-50/80 border border-stone-200 opacity-75"} flex items-start gap-2">
-            <span class="px-1.5 py-0.5 rounded-md ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 5 ? "5 級 ✓" : "5 級 🔒"}</span>
+            <span class="px-1.5 py-0.5 rounded-md ${lv >= 5 ? "bg-amber-300 text-amber-950" : "bg-stone-200 text-stone-500"} font-black text-[11px] shrink-0">${lv >= 5 ? "5 級" : "5 級 🔒"}</span>
             <span class="font-bold ${lv >= 5 ? "text-amber-950" : "text-stone-500"}">${escapeHtmlSafe(p.lv5Skill || "滿等皇家覺醒加成")}</span>
           </div>
         </div>
@@ -6042,7 +6042,7 @@ function bindCottageRoomAndExtrasEvents() {
           <div class="text-center space-y-3 py-2">
             ${def.img ? `<img src="${def.img}" alt="${def.name}" class="w-24 h-24 mx-auto object-contain drop-shadow-xs" />` : `<div class="text-5xl">${def.icon}</div>`}
             <div class="text-base font-black text-pink-800">${def.name}</div>
-            <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed">${def.desc}</p>
+            <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(def.desc) : def.desc}</p>
             <div class="text-xs font-black text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-2">擴建費用：⭐ ${def.price.toLocaleString()}（目前擁有 ⭐ ${(state.stars || 0).toLocaleString()}）</div>
             <div id="rm-buy-err" class="hidden text-xs font-black text-rose-600"></div>
             <div class="grid grid-cols-2 gap-2">
@@ -6396,7 +6396,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.45.0";
+const APP_VERSION = "v6.45.1";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

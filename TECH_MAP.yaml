@@ -4,30 +4,30 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.45.0"
-  generated_at: "2026-12-14 00:21"
+  app_version: "v6.45.1"
+  generated_at: "2026-12-14 05:11"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-45-0"
+  app_cache: "sanrio-rpg-app-v6-45-1"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.45.0"
+    - "./styles.css?v=6.45.1"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.45.0"
-    - "./game_core.js?v=6.45.0"
-    - "./game_cottage.js?v=6.45.0"
-    - "./game_party.js?v=6.45.0"
-    - "./game_study.js?v=6.45.0"
-    - "./game_systems.js?v=6.45.0"
-    - "./english_arcade.js?v=6.45.0"
-    - "./game_en_playground.js?v=6.45.0"
+    - "./game_data.js?v=6.45.1"
+    - "./game_core.js?v=6.45.1"
+    - "./game_cottage.js?v=6.45.1"
+    - "./game_party.js?v=6.45.1"
+    - "./game_study.js?v=6.45.1"
+    - "./game_systems.js?v=6.45.1"
+    - "./english_arcade.js?v=6.45.1"
+    - "./game_en_playground.js?v=6.45.1"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -87,8 +87,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L338)"
   - order: 3
     file: "game_core.js"
-    lines: 6810
-    size_kb: 372.3
+    lines: 6843
+    size_kb: 374.3
     top_level_function_count: 162
     key_functions:
       - "playTone (L8)"
@@ -108,25 +108,25 @@ script_load_order_and_inventory:
       - "getThemeMetaForBg (L363)"
       - "getRoomActiveBgId (L375)"
       - "getRoomTabDisplay (L382)"
-      - "renderHeroEmblemHtml (L681)"
-      - "renderPetEmblemHtml (L687)"
-      - "renderStickerIconHtml (L699)"
-      - "getWatercolorEmojiRegex (L711)"
-      - "_replaceWatercolorSeg (L719)"
-      - "renderWatercolorTextHtml (L729)"
-      - "renderWatercolorHtmlSafe (L740)"
-      - "resolveModalTitleIcon (L749)"
-      - "getAvatarInnerHtml (L768)"
-      - "cloneDefaultState (L791)"
-      - "migrateSave (L794)"
-      - "loadState (L851)"
-      - "qHash (L868)"
+      - "renderHeroEmblemHtml (L714)"
+      - "renderPetEmblemHtml (L720)"
+      - "renderStickerIconHtml (L732)"
+      - "getWatercolorEmojiRegex (L744)"
+      - "_replaceWatercolorSeg (L752)"
+      - "renderWatercolorTextHtml (L762)"
+      - "renderWatercolorHtmlSafe (L773)"
+      - "resolveModalTitleIcon (L782)"
+      - "getAvatarInnerHtml (L801)"
+      - "cloneDefaultState (L824)"
+      - "migrateSave (L827)"
+      - "loadState (L884)"
+      - "qHash (L901)"
       - "... +132 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 9891
-    size_kb: 589.1
-    top_level_function_count: 123
+    lines: 9947
+    size_kb: 592.7
+    top_level_function_count: 126
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
@@ -158,7 +158,7 @@ script_load_order_and_inventory:
       - "getLeastPlayedSubjects7d (L2222)"
       - "claimGentleSubjectInviteBonus (L2251)"
       - "markDailyAction (L2268)"
-      - "... +93 more functions"
+      - "... +96 more functions"
   - order: 5
     file: "game_party.js"
     lines: 3661
@@ -236,7 +236,7 @@ script_load_order_and_inventory:
   - order: 7
     file: "game_systems.js"
     lines: 6559
-    size_kb: 384.5
+    size_kb: 384.6
     top_level_function_count: 113
     key_functions:
       - "compressImageToBase64 (L16)"

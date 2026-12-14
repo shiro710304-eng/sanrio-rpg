@@ -397,7 +397,7 @@ const ACHIEVEMENTS = [
   { id: "a39", cat: "收集養成", tier: "silver", reward: 250, icon: "🏠", title: "溫馨設計師", desc: "在星星商店購買 5 件以上商品", check: s => ((s.ownedItems || []).length >= 5) },
   { id: "a40", cat: "收集養成", tier: "gold", reward: 500, icon: "🏡", title: "夢幻小屋大師", desc: "買齊星星商店全部 10 件商品", check: s => ((s.ownedItems || []).length >= 10) },
   { id: "a41", cat: "收集養成", tier: "bronze", reward: 100, icon: "💞", title: "星光拍檔", desc: "星光友誼累積達 20 點", check: s => ((s.bondExp || 0) >= 20) },
-  { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "星光友誼累積達 60 點（5 級 滿級）", check: s => ((s.bondExp || 0) >= 60) },
+  { id: "a42", cat: "收集養成", tier: "silver", reward: 250, icon: "💖", title: "靈魂好友", desc: "星光友誼累積達 60 點（5 級）", check: s => ((s.bondExp || 0) >= 60) },
   { id: "a43", cat: "習慣複習", tier: "bronze", reward: 100, icon: "🔮", title: "重溫初體驗", desc: "在重溫道場成功重溫 1 題", check: s => (s.purifiedCount >= 1) },
   { id: "a44", cat: "習慣複習", tier: "silver", reward: 250, icon: "✨", title: "迷霧清道夫", desc: "累計在重溫道場重溫 10 題", check: s => (s.purifiedCount >= 10) },
   { id: "a45", cat: "習慣複習", tier: "gold", reward: 500, icon: "🌟", title: "重溫達人", desc: "累計在重溫道場重溫 30 題", check: s => (s.purifiedCount >= 30) },
@@ -655,7 +655,7 @@ const COTTAGE_THEMES = [
   { id: "bg_star_balcony", name: "🔭 星夜觀星陽台",   shortIcon: "🔭", shortName: "觀星台",   teaName: "✨ 星夜下午茶派對", wishName: "🌠 觀星許願流星籤", price: 0, roomOnly: "room3", img: ASSETS.room_star_balcony, desc: "解鎖 3 號星夜觀星陽台附贈的專屬流星夜景背景！" },
   { id: "bg_camping",      name: "🏕️ 星空露營營地",   shortIcon: "🏕️", shortName: "星空營地", teaName: "🏕️ 營火野餐下午茶", wishName: "🌠 營地許願流星籤", price: 2000, img: "./assets/bg_camping.webp", desc: "夢幻紫藍星空、小帳篷與溫馨木棧板草地營地！" },
   { id: "bg_seaside",      name: "🏖️ 海邊甜點咖啡廳", shortIcon: "🏖️", shortName: "海邊咖啡", teaName: "🏖️ 海風下午茶派對", wishName: "🌠 海濱許願流星籤", price: 2500, img: "./assets/bg_seaside.webp", desc: "陽光閃耀的藍海露台，隨時吹海風吃下午茶！" },
-  { id: "bg_pajama",       name: "🌙 星夜雲朵睡衣派對", shortIcon: "🌙", shortName: "睡衣派對", teaName: "🌙 雲朵睡衣茶會", wishName: "🌠 夢境許願流星籤", price: 0, honorOnly: true, img: ASSETS.honor_bg_pajama, desc: "星夜雲朵與暖黃串燈的夢幻睡衣派對小屋！（榮譽通行證限定，持有 +5% EXP）" },
+  { id: "bg_pajama",       name: "🌙 星夜雲朵睡衣派對", shortIcon: "🌙", shortName: "睡衣派對", teaName: "🌙 雲朵睡衣茶會", wishName: "🌠 夢境許願流星籤", price: 0, honorOnly: true, img: ASSETS.honor_bg_pajama, desc: "星夜雲朵與暖黃串燈的夢幻睡衣派對小屋！（榮譽通行證限定，持有 +5% 經驗）" },
   { id: "bg_sakura",       name: "🌸 櫻花和風茶室",   shortIcon: "🌸", shortName: "櫻花茶室", teaName: "🌸 櫻花和風茶會",   wishName: "🌠 櫻夜許願流星籤", price: 3000, img: "./assets/bg_sakura.webp", desc: "推開和室拉門就是滿開粉紅櫻花與清爽榻榻米！" }
 ];
 
@@ -807,8 +807,8 @@ const PET_EGG_TYPES = {
 // --- COTTAGE_ROOM_DEFS ---
 const COTTAGE_ROOM_DEFS = [
   { id: "room1", icon: "🏠", img: "./assets/images/icon_hub_home.webp", name: "1號客廳",     price: 0,    defaultBg: "bg_default",      desc: "溫馨經典主客廳，自由擺放你最愛的家具與畫作！" },
-  { id: "room2", icon: "🍰", img: "./assets/images/icon_cot_tea.webp", name: "2號甜點吧",   price: 5000, defaultBg: "bg_dessert_cafe", desc: "附贈專屬焦糖甜點吧背景＋「🍰 下午茶派對 (200⭐)」元氣 +10% EXP！" },
-  { id: "room3", icon: "🔭", img: "./assets/images/pokedex5/sky_mini_telescope.webp", price: 8000, defaultBg: "bg_star_balcony", desc: "附贈專屬星夜觀星陽台背景＋「🌠 許願流星籤 (300⭐)」抽幸運籤與禮物！" }
+  { id: "room2", icon: "🍰", img: "./assets/images/icon_cot_tea.webp", name: "2號甜點吧",   price: 5000, defaultBg: "bg_dessert_cafe", desc: "附贈專屬焦糖甜點吧背景＋「🍰 下午茶派對 (200⭐)」元氣 +10% 經驗！" },
+  { id: "room3", icon: "🔭", img: "./assets/images/pokedex5/sky_mini_telescope.webp", name: "3號觀星陽台", price: 8000, defaultBg: "bg_star_balcony", desc: "附贈專屬星夜觀星陽台背景＋「🌠 許願流星籤 (300⭐)」抽幸運籤與禮物！" }
 ];
 
 // --- COTTAGE_WEATHERS ---
