@@ -5517,31 +5517,43 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         const showEn = _dojoMaskMode !== "hideEn" || _dojoPeeked;
         const showZh = _dojoMaskMode !== "hideZh" || _dojoPeeked;
         const canSpeakNow = isSpoken || _dojoHeardThisRender;
-        cardArea = `
-          <div class="p-4 rounded-3xl bg-gradient-to-b from-white to-amber-50/50 border-2 ${isSpoken ? "border-emerald-300" : "border-sky-200"} shadow-sm text-center space-y-3 relative">
+        const _buildSingleFlashcardInnerHtml = () => {
+          const _sIdx = Math.max(0, Math.min(_dojoCardIdx, vocabList.length - 1));
+          const _v = vocabList[_sIdx];
+          const _pSet = new Set((dj.pocket || []).map(p => p.en));
+          const _spSet = new Set(spokenArr);
+          const _saved = _pSet.has(_v.en);
+          const _spoken = _spSet.has(_v.en);
+          const _shEn = _dojoMaskMode !== "hideEn" || _dojoPeeked;
+          const _shZh = _dojoMaskMode !== "hideZh" || _dojoPeeked;
+          const _canSpk = _spoken || _dojoHeardThisRender;
+          return `
+          <div class="p-4 rounded-3xl bg-gradient-to-b from-white to-amber-50/50 border-2 ${_spoken ? "border-emerald-300" : "border-sky-200"} shadow-sm text-center space-y-3 relative">
             <div class="flex items-center justify-between text-[11px] font-black text-stone-500">
-              <span>🃏 第 ${safeIdx + 1} / ${vocabList.length} 張</span>
-              <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket px-2.5 py-0.5 rounded-full border ${isSaved ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-500"}">${isSaved ? "⭐ 已收口袋" : "☆ 收進口袋"}</button>
+              <span>🃏 第 ${_sIdx + 1} / ${vocabList.length} 張</span>
+              <button data-pocket-en="${escapeHtmlSafe(_v.en)}" class="btn-dojo-pocket px-2.5 py-0.5 rounded-full border ${_saved ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-500"}">${_saved ? "⭐ 已收口袋" : "☆ 收進口袋"}</button>
             </div>
             <div id="dojo-card-peek" class="cursor-pointer py-1 space-y-2">
-              <div class="text-6xl flex items-center justify-center min-h-[104px] py-1">${renderWatercolorTextHtml(v.icon || "🔤", "w-24 h-24 sm:w-28 sm:h-28 object-contain inline-block drop-shadow-xs")}</div>
+              <div class="text-6xl flex items-center justify-center min-h-[104px] py-1">${renderWatercolorTextHtml(_v.icon || "🔤", "w-24 h-24 sm:w-28 sm:h-28 object-contain inline-block drop-shadow-xs")}</div>
               <div class="text-2xl sm:text-3xl font-black tracking-wide leading-tight">
-                ${showEn ? renderWordColor(v) : `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-600 text-sm">🎧 先點下面喇叭，點卡片可偷看</span>`}
+                ${_shEn ? renderWordColor(_v) : `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-600 text-sm">🎧 先點下面喇叭，點卡片可偷看</span>`}
               </div>
-              <div class="text-base font-black text-stone-700">${showZh ? escapeHtmlSafe(v.zh) : `<span class="px-3 py-0.5 rounded-xl bg-amber-100 text-amber-800 text-xs">🙈 點卡片一下偷看中文！</span>`}</div>
-              ${showEn ? renderDojoCardPhonics(v) : ""}
+              <div class="text-base font-black text-stone-700">${_shZh ? escapeHtmlSafe(_v.zh) : `<span class="px-3 py-0.5 rounded-xl bg-amber-100 text-amber-800 text-xs">🙈 點卡片一下偷看中文！</span>`}</div>
+              ${_shEn ? renderDojoCardPhonics(_v) : ""}
             </div>
             <div class="flex items-center justify-center gap-2 flex-wrap pt-1">
-              <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.92" data-unlock-spoke="1" class="btn-dojo-say sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 布丁狗示範唸</button>
-              <button data-dojo-say="${escapeHtmlSafe(v.en)}" data-rate="0.48" data-unlock-spoke="1" class="btn-dojo-say sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速唸</button>
-              <button id="btn-dojo-spoke-single" data-dojo-spoke="${escapeHtmlSafe(v.en)}" class="btn-dojo-spoke sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs font-black ${isSpoken ? "bg-[#D6F3E6] border-[#79C7A6] text-[#16543E]" : (canSpeakNow ? "bg-[#FAD9E6] border-[#E49BB2] text-[#7A1F42] animate-pulse" : "bg-stone-100 border-stone-200 text-stone-400")}">${isSpoken ? "🗣️ 已開口 ⭐" : (canSpeakNow ? "🗣️ 我唸完囉！" : "🔒 先聽示範")}</button>
+              <button data-dojo-say="${escapeHtmlSafe(_v.en)}" data-rate="0.92" data-unlock-spoke="1" class="btn-dojo-say sanrio-btn px-3.5 py-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-black">🔊 布丁狗示範唸</button>
+              <button data-dojo-say="${escapeHtmlSafe(_v.en)}" data-rate="0.48" data-unlock-spoke="1" class="btn-dojo-say sanrio-btn px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-black">🐢 慢速唸</button>
+              <button id="btn-dojo-spoke-single" data-dojo-spoke="${escapeHtmlSafe(_v.en)}" class="btn-dojo-spoke sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs font-black ${_spoken ? "bg-[#D6F3E6] border-[#79C7A6] text-[#16543E]" : (_canSpk ? "bg-[#FAD9E6] border-[#E49BB2] text-[#7A1F42] animate-pulse" : "bg-stone-100 border-stone-200 text-stone-400")}">${_spoken ? "🗣️ 已開口 ⭐" : (_canSpk ? "🗣️ 我唸完囉！" : "🔒 先聽示範")}</button>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-amber-100">
               <button id="btn-dojo-prev-card" class="sanrio-btn py-2 rounded-xl bg-white border-2 border-sky-200 text-sky-900 text-xs font-black">⬅️ 上一張</button>
               <button id="btn-dojo-next-card" class="sanrio-btn py-2 rounded-xl bg-[#D7EFFA] border-2 border-[#7DBBE0] text-[#1A5478] text-xs font-black">下一張 ➡️</button>
             </div>
-          </div>
-          `;
+          </div>`;
+        };
+        window._dojoRefreshFlashcardBuilder = _buildSingleFlashcardInnerHtml;
+        cardArea = `<div id="dojo-flashcard-slot">${_buildSingleFlashcardInnerHtml()}</div>`;
       } else {
         if (!window._dojoListFilter) window._dojoListFilter = "all";
         if (!window._dojoListPeekSet) window._dojoListPeekSet = new Set();
@@ -6057,8 +6069,69 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
     const dExtra = document.getElementById("btn-dojo-deck-extra");
     if (dCore) dCore.onclick = () => { SFX.click(); _dojoVocabDeck = "core"; _dojoCardIdx = 0; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
     if (dExtra) dExtra.onclick = () => { SFX.click(); _dojoVocabDeck = "extra"; _dojoCardIdx = 0; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
+    const _rebindDojoFlashcardSlot = () => {
+      const slot = document.getElementById("dojo-flashcard-slot");
+      if (!slot) return;
+      const pk = slot.querySelector("#dojo-card-peek");
+      if (pk) pk.onclick = () => { SFX.click(); _dojoPeeked = !_dojoPeeked; _refreshDojoFlashcardOnly(); };
+      const pv = slot.querySelector("#btn-dojo-prev-card");
+      const nx = slot.querySelector("#btn-dojo-next-card");
+      if (pv) pv.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx - 1 + vocabList.length) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; _refreshDojoFlashcardOnly(); };
+      if (nx) nx.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx + 1) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; _refreshDojoFlashcardOnly(); };
+      slot.querySelectorAll(".btn-dojo-say").forEach(b => b.addEventListener("click", () => {
+        const rate = Number(b.dataset.rate) || 0.92;
+        if (typeof dojoSpeakWord === "function") dojoSpeakWord(b.dataset.dojoSay || "", rate);
+        else if (typeof speakText === "function") speakText(b.dataset.dojoSay || "");
+        if (b.dataset.unlockSpoke === "1" && !_dojoHeardThisRender) {
+          _dojoHeardThisRender = true;
+          const sb = slot.querySelector("#btn-dojo-spoke-single");
+          if (sb && !spokenArr.includes(sb.dataset.dojoSpoke)) {
+            sb.className = "btn-dojo-spoke sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs font-black bg-[#FAD9E6] border-[#E49BB2] text-[#7A1F42] animate-pulse";
+            sb.innerHTML = _dojoWc("🗣️ 我唸完囉！");
+          }
+        }
+      }));
+      slot.querySelectorAll(".btn-dojo-spoke").forEach(b => b.addEventListener("click", () => {
+        const w = b.dataset.dojoSpoke;
+        if (!w) return;
+        if (!spokenArr.includes(w) && !_dojoHeardThisRender) {
+          SFX.click();
+          if (typeof showToast === "function") showToast("先點「布丁狗示範唸」聽一次發音再打卡喔！");
+          return;
+        }
+        if (!spokenArr.includes(w)) {
+          spokenArr.push(w);
+          dj.spokenByUnit[unitKey] = spokenArr;
+          saveState();
+          SFX.win();
+          openEnglishDojoModal(activeSt.stageNum, true);
+        }
+      }));
+      slot.querySelectorAll(".btn-dojo-pocket").forEach(b => b.addEventListener("click", () => {
+        SFX.click();
+        const w = b.dataset.pocketEn;
+        if (!w) return;
+        const existIdx = (dj.pocket || []).findIndex(p => p.en === w);
+        if (existIdx >= 0) dj.pocket.splice(existIdx, 1);
+        else {
+          const found = vocabList.find(x => x.en === w);
+          if (found) dj.pocket.push({ en: found.en, zh: found.zh, phonics: found.phonics || "", icon: found.icon || "🔤", stage: activeSt.stageNum });
+        }
+        saveState();
+        _refreshDojoFlashcardOnly();
+      }));
+    };
+    const _refreshDojoFlashcardOnly = () => {
+      const slot = document.getElementById("dojo-flashcard-slot");
+      if (slot && typeof window._dojoRefreshFlashcardBuilder === "function") {
+        slot.innerHTML = _dojoWc(window._dojoRefreshFlashcardBuilder());
+        _rebindDojoFlashcardSlot();
+      } else {
+        openEnglishDojoModal(activeSt.stageNum, true);
+      }
+    };
     const peekCard = document.getElementById("dojo-card-peek");
-    if (peekCard) peekCard.onclick = () => { SFX.click(); _dojoPeeked = !_dojoPeeked; openEnglishDojoModal(activeSt.stageNum, true); };
+    if (peekCard) peekCard.onclick = () => { SFX.click(); _dojoPeeked = !_dojoPeeked; _refreshDojoFlashcardOnly(); };
 
     const vSingle = document.getElementById("btn-dojo-view-single");
     const vList = document.getElementById("btn-dojo-view-list");
@@ -6073,8 +6146,8 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
 
     const prevBtn = document.getElementById("btn-dojo-prev-card");
     const nextBtn = document.getElementById("btn-dojo-next-card");
-    if (prevBtn) prevBtn.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx - 1 + vocabList.length) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
-    if (nextBtn) nextBtn.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx + 1) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
+    if (prevBtn) prevBtn.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx - 1 + vocabList.length) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; _refreshDojoFlashcardOnly(); };
+    if (nextBtn) nextBtn.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx + 1) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; _refreshDojoFlashcardOnly(); };
 
     const mNone = document.getElementById("btn-dojo-mask-none");
     const mZh = document.getElementById("btn-dojo-mask-zh");

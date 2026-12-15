@@ -5,26 +5,236 @@
 const FIREBASE_RTDB_URL = "https://sanrio-rpg-default-rtdb.asia-southeast1.firebasedatabase.app";
 const COOP_DAILY_REWARD_CAP = 5;
 const TF_DOUBLE_NEG_RE = /何者錯誤|何者正確|何者不|哪一個不|以上皆|何者為非|下列何者無|何者敘述錯誤|何者敘述正確|何者不正確|何者不是/;
+const LOCAL_MODE_LIST = [
+  { id: "tug",       img: "./assets/images/icons/icon_mode_tug.webp",       name: "面對面拔河大作戰", desc: "連擊雙倍拉扯，拉到底就贏！",   accent: "pink",
+    rule: "答對就能把繩子拉向自己，連對 2 題力氣變 2 倍！答錯會被冰凍暫停一下，連錯越多次會凍越久喔（答對就解除）。可選 1 場決勝（6 格）或 3 戰 2 勝（5 格）。獎勵 +30⭐（贏家再 +10⭐）" },
+  { id: "territory", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3 策略奪地戰",   desc: "九宮格答題連線，可搶對手格子", accent: "emerald",
+    rule: "輪流挑格子答題佔地盤，先連成一條線就贏！快連線時會閃光提醒，每人有 2 張搶地券，能挑戰進階題把對手的格子搶過來。獎勵 +40⭐" },
+  { id: "bomb",      img: "./assets/images/icons/icon_mode_bomb.webp",      name: "星光接力傳炸彈",   desc: "答對傳炸彈，合力撐過引信！",   accent: "orange",
+    rule: "兩人合作在引信燒完前答對把炸彈傳給對方！前 4 題有 18 秒熱身，遇到數學題自動多給 10 秒、長題多給 5 秒；全隊有 1 次緊急滅火救援（+8 秒），隊友每輪可加油 2 次（剩 5 秒內可發動危急救援 +1～3 秒）！獎勵 +30⭐／+45 經驗" },
+  { id: "boss",      img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打大魔王",     desc: "聯手集氣放大招，擊破水晶龍！", accent: "purple",
+    rule: "兩個人一起打倒 1,800 血的彩虹水晶龍！答對 1 題扣 200 血，一起連對 4 題會放出合體大絕招扣 450 血；魔王剩一半血時會開護盾，兩人各答對 1 題就能一起打破！獎勵 +40⭐" },
+  { id: "vs",        img: "./assets/images/icons/icon_mode_blitz.webp",     name: "60 秒雙人搶答賽",  desc: "限時搶答，最後 15 秒雙倍計分！", accent: "sky",
+    rule: "60 秒內兩邊同時搶答比高分，連續答對會冒出火焰加分！最後 15 秒大逆轉，答對 1 題直接算 2 分。獎勵 +30⭐（贏家再 +10⭐）" }
+];
 const ONLINE_MODE_LIST = [
-  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3 策略奪地戰", desc: "60秒限時＋搶地券" },
-  { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽", desc: "大布丁即時互拉！" },
-  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非快打 60秒PK", desc: "比分拉鋸＋FEVER" },
-  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "數學心算 60秒PK", desc: "大鍵盤＋5連擊加分" },
-  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打超級魔王", desc: "2,000 體力＋爽感重擊破盾" },
-  { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈", desc: "傳炸彈＋隊友加油+1秒" },
-  { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "知識配對競速賽", desc: "3盤連連看比誰先清空" },
-  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力拼字PK", desc: "8題搶分＋Phonics不卡關" }
+  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3 策略奪地戰", desc: "限時九宮格連線＋搶地券" },
+  { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "即時答題把大布丁拉過來！" },
+  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非快打 60秒PK", desc: "60秒快答對錯，5連對雙倍分" },
+  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "數學心算 60秒PK", desc: "大鍵盤快算＋自動送出＋連對加分" },
+  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打超級魔王", desc: "2,000血水晶龍聯手放大招" },
+  { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",     desc: "答對傳炸彈＋隊友2次驚喜加油" },
+  { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "知識配對競速賽", desc: "3盤連連看比誰先清空！" },
+  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力拼字PK", desc: "聽聲音拼單字，有提示不卡關" }
 ];
 const ONLINE_MODE_TIPS = {
-  territory:  "💡 玩法：60秒內點空地答題佔領，連成一條線就贏！點對手沒上鎖的格子可花搶地券挑戰英雄題搶過來！",
-  tug:        "💡 玩法：快答題把中間巨無霸布丁狗拉向自己！2連擊可 2 倍大力拉，答錯會階梯冰凍 1.5～7 秒（連錯越凍越久，答對歸零）喔～",
-  tf_pk:      "💡 玩法：60秒內快速判斷答案對不對！每 5 連擊觸發 FEVER 時間 +3 秒，看誰答對最多題！",
-  math_pk:    "💡 玩法：60秒心算大對決！用數字鍵盤算出答案，每 5 連擊額外送 +1 神算獎勵分！",
-  boss:       "💡 玩法：兩人合作打倒 2,000 體力彩虹水晶龍！普攻 -200、4連對合體大絕招 -450，半血護盾聯手破盾再炸 -350 體力！",
-  bomb:       "💡 玩法：炸彈傳到你手上時快答對傳給對方！等待的人可以點「📣 加油」幫隊友引信 +1 秒喔！",
-  match_race: "💡 玩法：總共 3 盤（15 組）精簡配對卡！先點左邊再點右邊消除，看誰最快全部清空奪冠！",
-  spell_pk:   "💡 玩法：共 8 題英文聽音與拼字！5 秒內答對得 2 分、一般 1 分；不會可按「💡 自然發音提示」或「⏭️ 略過」絕不卡關！"
+  territory:  "💡 玩法：每回合 60 秒內點空地答題佔領，先連成一條線就贏！快連線時會閃光提醒，點對手沒上鎖的格子可用搶地券挑戰進階題搶過來！",
+  tug:        "💡 玩法：快答題把中間的巨無霸布丁狗拉向自己！連對 2 題力氣變 2 倍，答錯會被冰凍暫停一下，連錯越多次會凍越久喔（答對就解除）！",
+  tf_pk:      "💡 玩法：60 秒內快速判斷答案對不對！每連對 5 題進入 5 秒「星光雙倍」，期間答對 1 題直接得 2 分，時間到一起結算比高分！",
+  math_pk:    "💡 玩法：60 秒心算大對決！用數字鍵盤算出答案（可開「答對自動送出」），每連對 5 題額外多送 +1 分！",
+  boss:       "💡 玩法：兩人合作打倒 2,000 血彩虹水晶龍！答對 1 題扣 200 血、一起連對 4 題放大絕招扣 450 血；半血開護盾時兩人各答對 1 題破盾再炸 350 血！",
+  bomb:       "💡 玩法：炸彈傳到手上時快答對傳給對方！前 4 題有 18 秒熱身，數學題自動 +10 秒、長題 +5 秒；全隊有 1 次緊急滅火（+8 秒），隊友每輪可加油 2 次（剩 5 秒內可觸發危急救援 +1～3 秒）！",
+  match_race: "💡 玩法：總共 3 盤（15 組）配對卡！先點左邊再點右邊消除，配錯會停 1.2 秒，看誰最快全部清空奪冠！",
+  spell_pk:   "💡 玩法：共 8 題英文聽音與拼字！聽力題先點「正常念／慢速念」解鎖選項，5 秒內答對得 2 分、一般 1 分；不會可按「發音提示」或「跳過」不卡關！"
 };
+
+// v6.47.2 Unified safe question HTML renderer for all party & online modes
+function renderPartyQuestionHtml(rawQ) {
+  const cleaned = typeof cleanMiniPrompt === "function" ? cleanMiniPrompt(rawQ) : String(rawQ || "");
+  if (typeof renderSafeQuestionHtml === "function") return renderSafeQuestionHtml(cleaned);
+  return escapeHtmlSafe(cleaned);
+}
+
+// v6.47.2 Kid-friendly Bomb Relay fuse & weighted cheer helpers
+function getBombTurnFuseInfo(passes, q) {
+  const p = Math.max(0, Number(passes) || 0);
+  const base = p < 4 ? 18 : (p < 8 ? 15 : (p < 12 ? 12 : 10));
+  const subj = (q && q.subject) || "";
+  const qLen = (typeof cleanMiniPrompt === "function" ? cleanMiniPrompt((q && q.q) || "") : String((q && q.q) || "")).length;
+  let bonus = 0;
+  let bonusTag = "";
+  if (subj === "數學") {
+    bonus = 10;
+    bonusTag = "🧮 數學思考 +10秒";
+  } else if (qLen >= 18) {
+    bonus = 5;
+    bonusTag = "📖 長題閱讀 +5秒";
+  }
+  return { base, bonus, total: base + bonus, bonusTag };
+}
+
+function rollBombCheerSec(isClutch) {
+  const r = Math.random();
+  if (isClutch) {
+    // 危急救援（剩 <= 5秒）：+1秒 20% / +2秒 45% / +3秒 35%
+    if (r < 0.20) return 1;
+    if (r < 0.65) return 2;
+    return 3;
+  }
+  // 第1次平常加油：+1秒 55% / +2秒 30% / +3秒 15%
+  if (r < 0.55) return 1;
+  if (r < 0.85) return 2;
+  return 3;
+}
+
+// v6.47.2 Unified Party Selectable Avatars (Unlocked Main Heroes + Owned Cottage Mini Pets)
+function getPartySelectableAvatars() {
+  const list = [
+    { id: "purin", name: "布丁狗", img: "./assets/purin.webp", icon: "🍮", isPet: false },
+    { id: "pochacco", name: "帕恰狗", img: "./assets/pochacco.webp", icon: "🐾", isPet: false }
+  ];
+  if (state && state.cinnamonUnlocked) {
+    list.push({ id: "cinnamon", name: "大耳狗", img: "./assets/cinnamon.webp", icon: "☁️", isPet: false });
+  }
+  const ownedIds = (state && Array.isArray(state.ownedMiniPets)) ? state.ownedMiniPets : [];
+  if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS) && ownedIds.length) {
+    ownedIds.forEach(pid => {
+      const pet = MINI_PETS.find(x => x.id === pid);
+      if (!pet) return;
+      const nm = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(pet) : pet.name;
+      list.push({
+        id: pet.id,
+        name: nm,
+        img: pet.portraitImg || pet.img || "./assets/purin.webp",
+        icon: pet.icon || "🐾",
+        emblemImg: pet.emblemImg || "",
+        isPet: true
+      });
+    });
+  }
+  return list;
+}
+
+function resolvePartyAvatar(id) {
+  const key = id || "purin";
+  if (key === "purin") return { id: "purin", name: "布丁狗", img: "./assets/purin.webp", icon: "🍮", isPet: false };
+  if (key === "pochacco") return { id: "pochacco", name: "帕恰狗", img: "./assets/pochacco.webp", icon: "🐾", isPet: false };
+  if (key === "cinnamon") return { id: "cinnamon", name: "大耳狗", img: "./assets/cinnamon.webp", icon: "☁️", isPet: false };
+  if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
+    const pet = MINI_PETS.find(x => x.id === key);
+    if (pet) {
+      const nm = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(pet) : pet.name;
+      return { id: pet.id, name: nm, img: pet.portraitImg || pet.img || "./assets/purin.webp", icon: pet.icon || "🐾", emblemImg: pet.emblemImg || "", isPet: true };
+    }
+  }
+  return { id: "purin", name: "布丁狗", img: "./assets/purin.webp", icon: "🍮", isPet: false };
+}
+
+function isDefaultPartyAvatarName(nm) {
+  const t = String(nm || "").trim();
+  if (!t) return true;
+  if (["布丁狗", "帕恰狗", "大耳狗", "房主", "挑戰者"].includes(t)) return true;
+  if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
+    for (const p of MINI_PETS) {
+      if (t === p.name) return true;
+      if (typeof getMiniPetDisplayName === "function" && t === getMiniPetDisplayName(p)) return true;
+    }
+  }
+  return false;
+}
+
+function showPartyRulePopup(title, ruleText, iconImg) {
+  const prev = document.getElementById("party-inline-overlay");
+  if (prev) prev.remove();
+  const wrap = document.createElement("div");
+  wrap.id = "party-inline-overlay";
+  wrap.className = "fixed inset-0 z-[9999] bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-4";
+  const wc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  wrap.innerHTML = wc(`
+    <div class="w-full max-w-sm rounded-3xl bg-[#FFFDF9] border-2 border-pink-200 shadow-xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          ${iconImg ? `<img src="${iconImg}" alt="" decoding="sync" class="w-8 h-8 object-contain shrink-0" />` : ""}
+          <div class="text-base font-black text-pink-900 truncate">${escapeHtmlSafe(title)}｜玩法說明</div>
+        </div>
+        <button id="party-rule-close-x" type="button" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-black text-sm shrink-0">✕</button>
+      </div>
+      <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(ruleText)}</div>
+      <button id="party-rule-close-ok" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#FAD9E6] border-2 border-[#E49BB2] text-[#7A1F42] font-black text-sm">我知道了！</button>
+    </div>
+  `);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+  wrap.querySelector("#party-rule-close-x").onclick = () => { SFX.click(); wrap.remove(); };
+  wrap.querySelector("#party-rule-close-ok").onclick = () => { SFX.click(); wrap.remove(); };
+}
+
+function showPartyAvatarPicker(currentId, titleText, onPick) {
+  const prev = document.getElementById("party-inline-overlay");
+  if (prev) prev.remove();
+  const avatars = getPartySelectableAvatars();
+  const heroes = avatars.filter(a => !a.isPet);
+  const pets = avatars.filter(a => a.isPet);
+  const wrap = document.createElement("div");
+  wrap.id = "party-inline-overlay";
+  wrap.className = "fixed inset-0 z-[9999] bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-4";
+  const renderGrid = (arr) => arr.map(a => `
+    <button type="button" data-pick-av="${a.id}" class="party-av-pick-btn sanrio-btn p-2 rounded-2xl border-2 flex flex-col items-center gap-1 ${a.id === currentId ? 'bg-pink-50 border-pink-400 ring-2 ring-pink-200' : 'bg-white border-stone-200 hover:bg-amber-50'}">
+      <img src="${a.img}" alt="" decoding="sync" class="w-11 h-11 object-contain sprite-cutout" />
+      <span class="text-xs font-black text-stone-800 truncate max-w-full">${escapeHtmlSafe(a.name)}</span>
+    </button>
+  `).join("");
+  wrap.innerHTML = `
+    <div class="w-full max-w-sm rounded-3xl bg-[#FFFDF9] border-2 border-sky-200 shadow-xl p-4 space-y-3 max-h-[82vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-base font-black text-sky-950">${escapeHtmlSafe(titleText || "選擇出戰角色")}</div>
+        <button id="party-av-close" type="button" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-black text-sm">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-xs font-black text-stone-500">主角小夥伴</div>
+        <div class="grid grid-cols-3 gap-2">${renderGrid(heroes)}</div>
+      </div>
+      ${pets.length ? `
+        <div class="space-y-1.5 pt-1 border-t border-stone-200">
+          <div class="text-xs font-black text-stone-500">已領養的小屋寵物（${pets.length} 隻）</div>
+          <div class="grid grid-cols-3 gap-2">${renderGrid(pets)}</div>
+        </div>` : ""}
+    </div>
+  `;
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+  wrap.querySelector("#party-av-close").onclick = () => { SFX.click(); wrap.remove(); };
+  wrap.querySelectorAll(".party-av-pick-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.click();
+      const picked = resolvePartyAvatar(btn.dataset.pickAv);
+      wrap.remove();
+      if (typeof onPick === "function") onPick(picked);
+    });
+  });
+}
+
+function showOnlinePasswordPrompt(code, nick) {
+  const prev = document.getElementById("party-inline-overlay");
+  if (prev) prev.remove();
+  const wrap = document.createElement("div");
+  wrap.id = "party-inline-overlay";
+  wrap.className = "fixed inset-0 z-[9999] bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-4";
+  wrap.innerHTML = `
+    <div class="w-full max-w-xs rounded-3xl bg-[#FFFDF9] border-2 border-purple-200 shadow-xl p-4 space-y-3 text-center">
+      <div class="text-base font-black text-purple-950">🔒 房號 ${escapeHtmlSafe(code)} 需要密碼</div>
+      <div class="text-xs font-bold text-stone-600">請輸入房主設定的 4 碼房間密碼：</div>
+      <input id="party-pwd-prompt-in" type="tel" inputmode="numeric" maxlength="4" placeholder="輸入 4 碼密碼" class="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-purple-300 text-center text-lg font-black tracking-[0.25em] text-purple-950 outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="party-pwd-cancel" type="button" class="sanrio-btn py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 font-black text-sm">取消</button>
+        <button id="party-pwd-ok" type="button" class="sanrio-btn py-2 rounded-xl bg-purple-100 border-2 border-purple-400 text-purple-950 font-black text-sm">確認加入</button>
+      </div>
+    </div>
+  `;
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+  const inp = wrap.querySelector("#party-pwd-prompt-in");
+  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+  const submit = () => {
+    SFX.click();
+    const val = (inp.value || "").trim();
+    wrap.remove();
+    if (val) joinOnlineRoom(code, nick, val);
+  };
+  wrap.querySelector("#party-pwd-cancel").onclick = () => { SFX.click(); wrap.remove(); };
+  wrap.querySelector("#party-pwd-ok").onclick = submit;
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) submit(); });
+}
 const ONLINE_MODE_MAP = Object.fromEntries(ONLINE_MODE_LIST.map(m => [m.id, `${m.icon} ${m.name}`]));
 
 let coop = null;
@@ -132,10 +342,14 @@ function consumeCoopDailyReward(rawStars) {
 
 function getCoopPrefs() {
   if (!state.coopPrefs || typeof state.coopPrefs !== "object") {
-    state.coopPrefs = { subject: "全五科", p1Name: "布丁狗", p2Name: "帕恰狗", handicap: false, faceToFace: true, tugBo3: false, bombGoal: 12 };
+    state.coopPrefs = { subject: "全五科", p1Name: "布丁狗", p2Name: "帕恰狗", p1Hero: "purin", p2Hero: "pochacco", handicap: false, faceToFace: true, tugBo3: false, bombGoal: 12, localMode: "tug", mathAutoSubmit: true };
   }
   if (typeof state.coopPrefs.tugBo3 !== "boolean") state.coopPrefs.tugBo3 = false;
   if (state.coopPrefs.bombGoal !== 12 && state.coopPrefs.bombGoal !== 18) state.coopPrefs.bombGoal = 12;
+  if (!state.coopPrefs.localMode) state.coopPrefs.localMode = "tug";
+  if (typeof state.coopPrefs.mathAutoSubmit !== "boolean") state.coopPrefs.mathAutoSubmit = true;
+  if (!state.coopPrefs.p1Hero) state.coopPrefs.p1Hero = "purin";
+  if (!state.coopPrefs.p2Hero) state.coopPrefs.p2Hero = "pochacco";
   return state.coopPrefs;
 }
 
@@ -188,7 +402,7 @@ function buildWrongReviewHtml(wrongList) {
       <div class="mt-2 space-y-2 max-h-44 overflow-y-auto pr-1">
         ${wrongList.map((w, i) => `
           <div class="p-2 rounded-xl bg-white border border-purple-100 text-xs space-y-1">
-            <div class="font-black text-stone-800">${i + 1}. ${escapeHtmlSafe(cleanMiniPrompt(w.q))}</div>
+            <div class="font-black text-stone-800">${i + 1}. ${renderPartyQuestionHtml(w.q)}</div>
             <div class="text-emerald-700 font-black">✅ 正解：${escapeHtmlSafe((w.opts && w.opts[w.ans]) || "")}</div>
             ${w.explain ? `<div class="text-stone-600 text-[11px]">💡 ${escapeHtmlSafe(w.explain)}</div>` : ""}
           </div>
@@ -390,279 +604,413 @@ function buildMiniRaceTrackHtml(myName, myVal, oppName, oppVal, maxVal, unitLabe
 
 // ---------- LAUNCHER MODAL ----------
 async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
-  if (typeof ensureAllSubjectBanksLoaded === "function") {
-    const needLoad = typeof STAGES !== "undefined" && Array.isArray(STAGES) && STAGES.some(s => s && (!Array.isArray(s.questions) || s.questions.length === 0));
-    if (needLoad) {
-      showModal("🎮 雙人派對＆連線大廳", `<div class="py-8 text-center space-y-2"><img src="${ASSETS.iconModalGamepad}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout animate-bounce" /><div class="text-sm font-black text-indigo-800">正在載入五科對戰題庫，請稍候…</div></div>`, false, { backToSpecial: true });
-    }
-    await ensureAllSubjectBanksLoaded(CLOUD_GRADE);
-  }
-  cleanupCoopAndOnline();
   const prefs = getCoopPrefs();
-  const quotaLeft = getCoopDailyQuotaLeft();
+  const left = getCoopDailyQuotaLeft();
   const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
-  const myHeroName = state.hero === "cinnamon" ? ((typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友") : (state.hero === "pochacco" ? "帕恰狗" : "布丁狗");
-  const defaultNick = (state.coopOnlineNick || prefs.p1Name || myHeroName).slice(0, 8);
+  const wc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  const myOnlineAv = resolvePartyAvatar(state.coopOnlineHero || state.hero || "purin");
+  const defaultNick = state.coopOnlineNick || myOnlineAv.name;
 
-  const tabHeader = `
-    <div class="grid grid-cols-2 gap-2 pb-2 border-b border-teal-100">
-      <button id="tab-coop-local" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${activeTab === 'local' ? 'bg-teal-100 text-teal-900 border-teal-300 shadow-2xs' : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-50'}"><img src="./assets/images/icons/icon_mode_local_2p.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>同機雙人（5玩法）</span></button>
-      <button id="tab-coop-online" class="sanrio-btn py-2 px-1.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${activeTab === 'online' ? 'bg-indigo-100 text-indigo-900 border-indigo-300 shadow-2xs' : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'}"><img src="./assets/images/icons/icon_mode_online.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>連線對戰（8玩法）</span></button>
+  const renderTabHeader = (tab) => `
+    <div class="grid grid-cols-2 gap-2">
+      <button id="tab-coop-local" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-sm sm:text-base font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_coop.webp" alt="" decoding="sync" class="w-5 h-5 object-contain shrink-0" /><span>同機雙人</span>
+      </button>
+      <button id="tab-coop-online" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-sm sm:text-base font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-5 h-5 object-contain shrink-0" /><span>連線對戰</span>
+      </button>
     </div>
-    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">
-      <span class="truncate inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mono_gift.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="truncate">今日雙人滿星次數（同機＋連線共用）</span></span>
-      <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full ${quotaLeft > 0 ? 'bg-amber-100 border border-amber-300 text-amber-950' : 'bg-stone-200 text-stone-600'}">剩 ${quotaLeft} / ${COOP_DAILY_REWARD_CAP} 場</span>
+    <div class="px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-xs font-black text-amber-900">
+      <span class="truncate inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mono_gift.webp" alt="" decoding="sync" class="w-4 h-4 object-contain shrink-0" /><span>今日滿星額度（同機＋連線共用）</span></span>
+      <span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950">剩 ${left} / ${COOP_DAILY_REWARD_CAP} 場</span>
     </div>`;
 
-  if (activeTab === "local") {
-    showModal("🎮 雙人派對＆親子共玩中心", `
-      <div class="space-y-3">
-        ${tabHeader}
-        <div class="p-3 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5">
-          <div class="space-y-1.5">
-            <div class="text-xs font-black text-teal-900 inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mode_book.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>出題科目</span></div>
-            <div class="grid grid-cols-6 gap-1">
-              ${subjs.map(s => `<button data-cp-subj="${s}" class="cp-subj-btn py-1.5 px-0.5 rounded-full border font-black text-xs text-center whitespace-nowrap ${prefs.subject === s ? 'bg-teal-100 text-teal-900 border-teal-400 shadow-2xs' : 'bg-white text-teal-800 border-teal-200'}">${s}</button>`).join("")}
+  const buildLocalTabHtml = () => {
+    const p1Av = resolvePartyAvatar(prefs.p1Hero || "purin");
+    const p2Av = resolvePartyAvatar(prefs.p2Hero || "pochacco");
+    const selMode = LOCAL_MODE_LIST.some(m => m.id === prefs.localMode) ? prefs.localMode : "tug";
+    const renderLocalSpecBar = (modeId) => {
+      if (modeId === "tug") {
+        return `
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${!prefs.tugBo3 ? 'bg-pink-100 border-pink-400 text-pink-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">⚡ 1 場決勝（6 格）</button>
+            <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${prefs.tugBo3 ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">🏆 3 戰 2 勝（5 格）</button>
+          </div>`;
+      }
+      if (modeId === "bomb") {
+        return `
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${prefs.bombGoal === 12 ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">🌱 輕鬆 12 次</button>
+            <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${prefs.bombGoal === 18 ? 'bg-rose-100 border-rose-400 text-rose-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">🔥 極限 18 次</button>
+          </div>`;
+      }
+      return "";
+    };
+    return wc(`
+      <div class="space-y-2.5">
+        <div class="p-2.5 rounded-2xl bg-teal-50/70 border-2 border-teal-200 space-y-2">
+          <div class="grid grid-cols-6 gap-1">
+            ${subjs.map(s => `<button type="button" data-cp-subj="${s}" class="cp-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${prefs.subject === s ? 'bg-teal-100 text-teal-950 border-teal-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center gap-1.5 bg-white rounded-xl border-2 border-amber-200 px-2 py-1.5 min-w-0">
+              <button type="button" id="cp-p1-hero-btn" title="點擊切換 P1 角色或小屋寵物" class="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-100 border border-amber-300 active:scale-95">
+                <img id="cp-p1-av-img" src="${p1Av.img}" alt="" decoding="sync" class="w-5 h-5 object-contain sprite-cutout" />
+                <span class="text-[11px] font-black text-amber-950">P1</span>
+              </button>
+              <input id="cp-p1-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p1Name)}" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
+            </div>
+            <div class="flex items-center gap-1.5 bg-white rounded-xl border-2 border-sky-200 px-2 py-1.5 min-w-0">
+              <button type="button" id="cp-p2-hero-btn" title="點擊切換 P2 角色或小屋寵物" class="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-sky-100 border border-sky-300 active:scale-95">
+                <img id="cp-p2-av-img" src="${p2Av.img}" alt="" decoding="sync" class="w-5 h-5 object-contain sprite-cutout" />
+                <span class="text-[11px] font-black text-sky-950">P2</span>
+              </button>
+              <input id="cp-p2-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p2Name)}" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-1.5 bg-white rounded-xl border border-amber-200 px-2.5 py-2 min-w-0">
-              ${state.cinnamonUnlocked
-                ? `<button type="button" id="cp-p1-hero-btn" title="切換 P1 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-black text-amber-800 text-xs">${(prefs.p1Hero === "cinnamon" ? "☁️" : (prefs.p1Hero === "pochacco" ? "🐾" : "🍮"))}P1</button>`
-                : `<span class="shrink-0 font-black text-amber-700 text-[13px]">🍮P1</span>`
-              }
-              <input id="cp-p1-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p1Name)}" class="w-full min-w-0 text-[13px] font-bold text-stone-800 outline-none bg-transparent" />
-            </label>
-            <label class="flex items-center gap-1.5 bg-white rounded-xl border border-sky-200 px-2.5 py-2 min-w-0">
-              ${state.cinnamonUnlocked
-                ? `<button type="button" id="cp-p2-hero-btn" title="切換 P2 角色" class="shrink-0 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-black text-sky-800 text-xs">${(prefs.p2Hero === "cinnamon" ? "☁️" : (prefs.p2Hero === "purin" ? "🍮" : "🐾"))}P2</button>`
-                : `<span class="shrink-0 font-black text-sky-700 text-[13px]">🐾P2</span>`
-              }
-              <input id="cp-p2-name" type="text" maxlength="8" value="${escapeHtmlSafe(prefs.p2Name)}" class="w-full min-w-0 text-[13px] font-bold text-stone-800 outline-none bg-transparent" />
-            </label>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="cp-toggle-handicap" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-[12.5px] sm:text-[13px] font-black leading-tight ${prefs.handicap ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">
-              ${prefs.handicap ? '🐣 親子讓分 ON（P2慢1.5秒）' : '🐣 親子讓分 OFF（公平同時）'}
+            <button type="button" id="cp-toggle-handicap" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-[13px] font-black whitespace-nowrap inline-flex items-center justify-center gap-1 ${prefs.handicap ? 'bg-amber-100 border-amber-400 text-amber-950' : 'bg-white border-stone-200 text-stone-700'}">
+              ${prefs.handicap ? '⭐ 親子讓分：開 (1.5秒)' : '✨ 親子讓分：關'}
             </button>
-            <button id="cp-toggle-face" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-[12.5px] sm:text-[13px] font-black leading-tight ${prefs.faceToFace ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">
-              ${prefs.faceToFace ? '🔄 面對面 180° 上下分割' : '👫 並肩左右同向遊玩'}
+            <button type="button" id="cp-toggle-face" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-[13px] font-black whitespace-nowrap inline-flex items-center justify-center gap-1 ${prefs.faceToFace ? 'bg-pink-100 border-pink-400 text-pink-950' : 'bg-sky-100 border-sky-400 text-sky-950'}">
+              ${prefs.faceToFace ? '🎯 面對面 180°' : '🤝 並肩同向'}
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div data-local-mode="tug" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 text-left space-y-2 cursor-pointer">
-            <div class="flex items-start gap-2.5">
-              <img src="./assets/images/icons/icon_mode_tug.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="text-base font-black text-pink-900 leading-tight">面對面拔河大作戰</div>
-                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-900">熱血拔河特效！</span>
+        <div class="grid grid-cols-2 gap-2">
+          ${LOCAL_MODE_LIST.map(m => {
+            const active = selMode === m.id;
+            return `
+              <div data-local-card="${m.id}" class="cp-local-card relative p-2.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${active ? 'bg-teal-50 border-teal-400 ring-2 ring-teal-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-teal-50/40'}">
+                <div class="flex items-center justify-between gap-1">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <img src="${m.img}" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0 pointer-events-none select-none" />
+                    <div class="text-[13px] sm:text-sm font-black text-stone-900 leading-tight truncate">${m.name}</div>
+                  </div>
+                  <button type="button" data-local-rule="${m.id}" title="查看玩法規則" class="cp-local-rule-btn shrink-0 w-6 h-6 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black flex items-center justify-center">?</button>
                 </div>
-                <p class="text-[13px] text-[#44403C] font-bold leading-snug">麻花繩索＋賽末點緊張抖動！2連擊雙倍拉扯、答錯階梯冰凍。${prefs.tugBo3 ? '3戰2勝總獎勵 +50⭐' : '獎勵 +30⭐（勝+10⭐）'}</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 pt-0.5">
-              <button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${!prefs.tugBo3 ? 'bg-pink-100 text-pink-900 border-pink-300 shadow-2xs' : 'bg-white text-pink-800 border-pink-200'}"><img src="./assets/images/icons/icon_mode_blitz.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>1場決勝（6格）</span></button>
-              <button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${prefs.tugBo3 ? 'bg-amber-100 text-amber-950 border-amber-300 shadow-2xs' : 'bg-white text-amber-800 border-amber-200'}"><img src="./assets/images/icons/icon_ui_trophy.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>3戰2勝（5格）</span></button>
-            </div>
+                <div class="text-[11.5px] font-bold text-stone-600 leading-snug">${m.desc}</div>
+              </div>`;
+          }).join("")}
+          <div class="p-2.5 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/60 flex flex-col items-center justify-center text-center gap-0.5 min-h-[76px]">
+            <div class="text-xs font-black text-stone-400">✨ 更多新玩法</div>
+            <div class="text-[11px] font-bold text-stone-400">敬請期待！</div>
           </div>
+        </div>
 
-          <button data-local-mode="territory" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 text-left">
-            <div class="flex items-start gap-2.5">
-              <img src="./assets/images/icons/icon_mode_territory.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="text-base font-black text-emerald-900 leading-tight">3×3 策略奪地戰</div>
-                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900">聽牌警戒！</span>
-                </div>
-                <p class="text-[13px] text-[#44403C] font-bold leading-snug">連成一條線就贏！新增聽牌閃光警戒與蓋章動畫，每人 2 張搶地券挑戰英雄題！+40⭐</p>
-              </div>
-            </div>
-          </button>
+        <div id="cp-local-spec-slot">${renderLocalSpecBar(selMode)}</div>
 
-          <div data-local-mode="bomb" role="button" tabindex="0" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-rose-50 text-left space-y-2 cursor-pointer">
-            <div class="flex items-start gap-2.5">
-              <img src="./assets/images/icons/icon_mode_bomb.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="text-base font-black text-orange-900 leading-tight">星光接力傳炸彈</div>
-                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-900">隊友加油+1秒</span>
-                </div>
-                <p class="text-[13px] text-[#44403C] font-bold leading-snug">心跳加速引信＋隊友加油按鈕！答對傳給對方合力拆彈！獎勵 +30⭐ / +45 經驗</p>
-              </div>
+        <button type="button" id="btn-cp-local-start" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-teal-100 via-emerald-100 to-sky-100 hover:from-teal-200 hover:to-sky-200 border-2 border-teal-400 text-teal-950 font-black text-base shadow-xs">
+          🚀 開始「${LOCAL_MODE_LIST.find(x => x.id === selMode)?.name || "雙人對戰"}」➜
+        </button>
+      </div>
+    `);
+  };
+
+  const buildOnlineTabHtml = (codePrefill) => {
+    const selOnlineMode = state._lastOnlineMode || "territory";
+    const sameQ = state._lastOnlineSameQ !== false;
+    const myAv = resolvePartyAvatar(state.coopOnlineHero || state.hero || "purin");
+    const nickVal = state.coopOnlineNick || myAv.name;
+    return wc(`
+      <div class="space-y-2.5">
+        <div class="p-2.5 rounded-2xl bg-purple-50/70 border-2 border-purple-200 space-y-2">
+          <div class="flex items-center gap-2">
+            <div class="flex-1 flex items-center gap-1.5 bg-white rounded-xl border border-purple-200 px-2 py-1.5 min-w-0">
+              <button type="button" id="ol-av-btn" title="點擊切換角色或小屋寵物" class="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-purple-100 border border-purple-300 active:scale-95">
+                <img id="ol-av-img" src="${myAv.img}" alt="" decoding="sync" class="w-5 h-5 object-contain sprite-cutout" />
+              </button>
+              <span class="shrink-0 text-xs font-black text-purple-900">暱稱</span>
+              <input id="ol-nick" type="text" maxlength="8" value="${escapeHtmlSafe(nickVal)}" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
             </div>
-            <div class="flex items-center gap-1.5 pt-0.5">
-              <button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${prefs.bombGoal === 12 ? 'bg-orange-100 text-orange-900 border-orange-300 shadow-2xs' : 'bg-white text-orange-800 border-orange-200'}"><img src="./assets/images/icons/icon_ui_sprout.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>輕鬆 12 次</span></button>
-              <button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn flex-1 py-1.5 px-2 rounded-xl border text-[13px] sm:text-[13.5px] font-black inline-flex items-center justify-center gap-1 ${prefs.bombGoal === 18 ? 'bg-rose-100 text-rose-900 border-rose-300 shadow-2xs' : 'bg-white text-rose-700 border-rose-200'}"><img src="./assets/images/icons/icon_t_flame.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>極限 18 次</span></button>
-            </div>
+            <button type="button" id="btn-ol-pwd-toggle" class="sanrio-btn shrink-0 px-2.5 py-2 rounded-xl bg-white border border-purple-200 text-purple-900 text-xs font-black whitespace-nowrap">🔒 密碼</button>
           </div>
+          <div id="ol-pwd-row" class="hidden">
+            <label class="flex items-center gap-2 bg-white rounded-xl border border-purple-200 px-3 py-1.5">
+              <span class="shrink-0 text-xs font-black text-purple-900">設定 4 碼房鎖（選填）</span>
+              <input id="ol-pwd" type="tel" inputmode="numeric" maxlength="4" placeholder="留空表示免密碼" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(codePrefill || "")}" placeholder="輸入朋友的 4 碼房號" class="flex-1 min-w-0 box-border px-3 py-2 rounded-xl bg-white border-2 border-emerald-300 text-center text-base font-black tracking-[0.2em] text-emerald-950 outline-none" />
+            <button type="button" id="btn-ol-join" class="sanrio-btn shrink-0 px-4 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-950 font-black text-sm whitespace-nowrap shadow-2xs">加入 ➜</button>
+          </div>
+          <div id="ol-status-msg" class="text-xs font-black text-rose-600 empty:hidden"></div>
+        </div>
 
-          <button data-local-mode="boss" class="cp-local-btn sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 text-left">
-            <div class="flex items-start gap-2.5">
-              <img src="./assets/images/icons/icon_mode_coop_boss.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="text-base font-black text-purple-900 leading-tight">協力打大魔王</div>
-                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900">1,800 體力重擊！</span>
+        <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-purple-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs sm:text-sm font-black text-purple-950 inline-flex items-center gap-1">🏠 自己當房主開新房</span>
+            <button type="button" id="btn-ol-sameq" class="sanrio-btn px-2.5 py-1 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${sameQ ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}">
+              ${sameQ ? '🎯 同題公平對戰' : '📚 跨年級各自出題'}
+            </button>
+          </div>
+          <div class="grid grid-cols-6 gap-1">
+            ${subjs.map(s => `<button type="button" data-ol-subj="${s}" class="ol-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${prefs.subject === s ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${ONLINE_MODE_LIST.map(m => `
+              <div data-ol-mode="${m.id}" class="ol-mode-btn relative p-2 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${selOnlineMode === m.id ? 'bg-purple-100 border-purple-400 ring-2 ring-purple-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-purple-50/40'}">
+                <div class="flex items-center justify-between gap-1">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    ${m.img ? `<img src="${m.img}" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0 pointer-events-none select-none" />` : `<span class="text-lg leading-none">${m.icon}</span>`}
+                    <div class="text-[13px] font-black text-purple-950 leading-tight truncate">${m.name}</div>
+                  </div>
+                  <button type="button" data-ol-rule="${m.id}" title="查看玩法規則" class="ol-rule-btn shrink-0 w-6 h-6 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black flex items-center justify-center">?</button>
                 </div>
-                <p class="text-[13px] text-[#44403C] font-bold leading-snug">高倍率傷害 -200、4連擊「雙人合體大招 -450」＋半血水晶護盾聯手破盾！+40⭐</p>
+                <div class="text-[11px] font-bold text-stone-600 leading-snug">${m.desc}</div>
               </div>
-            </div>
-          </button>
-
-          <button data-local-mode="vs" class="cp-local-btn sanrio-btn sm:col-span-2 p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-indigo-50 text-left flex items-center justify-between gap-2.5">
-            <div class="flex items-start gap-2.5 min-w-0 flex-1">
-              <img src="./assets/images/icons/icon_mode_blitz.webp" alt="" class="w-9 h-9 object-contain shrink-0 mt-0.5 drop-shadow-2xs" />
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <div class="text-base font-black text-sky-900 leading-tight">60 秒雙人搶答賽</div>
-                  <span class="shrink-0 text-[11.5px] sm:text-xs font-black px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900">尾盤 15 秒雙倍！</span>
-                </div>
-                <p class="text-[13px] text-[#44403C] font-bold leading-snug">雙邊同時開放搶答，尾盤 15 秒每題 2 分！連擊火焰加持！獎勵 +30⭐（勝+10⭐）</p>
-              </div>
-            </div>
-            <span class="shrink-0 text-[13.5px] font-black px-3.5 py-2 rounded-xl bg-sky-100 border border-sky-300 text-sky-900">開戰 ➜</span>
+            `).join("")}
+          </div>
+          <button type="button" id="btn-ol-create" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-100 via-pink-100 to-amber-100 hover:from-purple-200 hover:to-amber-200 border-2 border-purple-400 text-purple-950 font-black text-sm sm:text-base shadow-xs inline-flex items-center justify-center gap-1.5">
+            ✨ 建立連線房間（取得 4 碼房號＆LINE 邀請）
           </button>
         </div>
       </div>
-    `, false, { backToSpecial: true });
+    `);
+  };
 
-    document.getElementById("tab-coop-online").addEventListener("click", () => { SFX.click(); openCoopLauncher("online"); });
-    document.querySelectorAll(".cp-subj-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); prefs.subject = b.dataset.cpSubj; saveState(); openCoopLauncher("local"); }));
-    const p1In = document.getElementById("cp-p1-name");
-    const p2In = document.getElementById("cp-p2-name");
+  let curTab = activeTab === "online" ? "online" : "local";
+
+  const bindLocalEvents = (slot) => {
+    const p1In = slot.querySelector("#cp-p1-name");
+    const p2In = slot.querySelector("#cp-p2-name");
     if (p1In) p1In.addEventListener("change", () => { prefs.p1Name = p1In.value.trim() || "布丁狗"; saveState(); });
     if (p2In) p2In.addEventListener("change", () => { prefs.p2Name = p2In.value.trim() || "帕恰狗"; saveState(); });
-    const cycleHero = (cur) => (cur === "purin" ? "pochacco" : (cur === "pochacco" ? "cinnamon" : "purin"));
-    const heroDefName = { purin: "布丁狗", pochacco: "帕恰狗", cinnamon: "大耳狗" };
-    const p1HeroBtn = document.getElementById("cp-p1-hero-btn");
-    if (p1HeroBtn && state.cinnamonUnlocked) {
-      p1HeroBtn.addEventListener("click", (ev) => {
-        ev.preventDefault(); SFX.click();
-        const prev = prefs.p1Hero || "purin";
-        const nxt = cycleHero(prev);
-        prefs.p1Hero = nxt;
-        if (!prefs.p1Name || Object.values(heroDefName).includes(prefs.p1Name)) prefs.p1Name = heroDefName[nxt];
-        saveState(); openCoopLauncher("local");
+
+    slot.querySelectorAll(".cp-subj-btn").forEach(b => b.addEventListener("click", () => {
+      SFX.click();
+      prefs.subject = b.dataset.cpSubj;
+      saveState();
+      slot.querySelectorAll(".cp-subj-btn").forEach(x => {
+        const on = x.dataset.cpSubj === prefs.subject;
+        x.className = `cp-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${on ? 'bg-teal-100 text-teal-950 border-teal-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}`;
       });
-    }
-    const p2HeroBtn = document.getElementById("cp-p2-hero-btn");
-    if (p2HeroBtn && state.cinnamonUnlocked) {
-      p2HeroBtn.addEventListener("click", (ev) => {
-        ev.preventDefault(); SFX.click();
-        const prev = prefs.p2Hero || "pochacco";
-        const nxt = cycleHero(prev);
-        prefs.p2Hero = nxt;
-        if (!prefs.p2Name || Object.values(heroDefName).includes(prefs.p2Name)) prefs.p2Name = heroDefName[nxt];
-        saveState(); openCoopLauncher("local");
+    }));
+
+    const p1Btn = slot.querySelector("#cp-p1-hero-btn");
+    if (p1Btn) p1Btn.addEventListener("click", () => {
+      SFX.click();
+      showPartyAvatarPicker(prefs.p1Hero || "purin", "選擇 P1 出戰角色", (picked) => {
+        prefs.p1Hero = picked.id;
+        if (isDefaultPartyAvatarName(prefs.p1Name)) prefs.p1Name = picked.name;
+        saveState();
+        const imgEl = slot.querySelector("#cp-p1-av-img");
+        if (imgEl) imgEl.src = picked.img;
+        if (p1In) p1In.value = prefs.p1Name;
       });
-    }
-    document.getElementById("cp-toggle-handicap").addEventListener("click", () => { SFX.click(); prefs.handicap = !prefs.handicap; saveState(); openCoopLauncher("local"); });
-    document.getElementById("cp-toggle-face").addEventListener("click", () => { SFX.click(); prefs.faceToFace = !prefs.faceToFace; saveState(); openCoopLauncher("local"); });
-    document.querySelectorAll(".cp-tug-bo3-btn").forEach(b => {
-      b.addEventListener("click", (ev) => {
-        ev.stopPropagation(); SFX.click();
+    });
+
+    const p2Btn = slot.querySelector("#cp-p2-hero-btn");
+    if (p2Btn) p2Btn.addEventListener("click", () => {
+      SFX.click();
+      showPartyAvatarPicker(prefs.p2Hero || "pochacco", "選擇 P2 出戰角色", (picked) => {
+        prefs.p2Hero = picked.id;
+        if (isDefaultPartyAvatarName(prefs.p2Name)) prefs.p2Name = picked.name;
+        saveState();
+        const imgEl = slot.querySelector("#cp-p2-av-img");
+        if (imgEl) imgEl.src = picked.img;
+        if (p2In) p2In.value = prefs.p2Name;
+      });
+    });
+
+    const hcBtn = slot.querySelector("#cp-toggle-handicap");
+    if (hcBtn) hcBtn.addEventListener("click", () => {
+      SFX.click();
+      prefs.handicap = !prefs.handicap;
+      saveState();
+      hcBtn.className = `sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-[13px] font-black whitespace-nowrap inline-flex items-center justify-center gap-1 ${prefs.handicap ? 'bg-amber-100 border-amber-400 text-amber-950' : 'bg-white border-stone-200 text-stone-700'}`;
+      hcBtn.innerHTML = wc(prefs.handicap ? '⭐ 親子讓分：開 (1.5秒)' : '✨ 親子讓分：關');
+    });
+
+    const fcBtn = slot.querySelector("#cp-toggle-face");
+    if (fcBtn) fcBtn.addEventListener("click", () => {
+      SFX.click();
+      prefs.faceToFace = !prefs.faceToFace;
+      saveState();
+      fcBtn.className = `sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-[13px] font-black whitespace-nowrap inline-flex items-center justify-center gap-1 ${prefs.faceToFace ? 'bg-pink-100 border-pink-400 text-pink-950' : 'bg-sky-100 border-sky-400 text-sky-950'}`;
+      fcBtn.innerHTML = wc(prefs.faceToFace ? '🎯 面對面 180°' : '🤝 並肩同向');
+    });
+
+    const bindSpecBtns = () => {
+      slot.querySelectorAll(".cp-tug-bo3-btn").forEach(b => b.addEventListener("click", () => {
+        SFX.click();
         prefs.tugBo3 = (b.dataset.tugBo3 === "1");
-        saveState(); openCoopLauncher("local");
-      });
-    });
-    document.querySelectorAll(".cp-bomb-goal-btn").forEach(b => {
-      b.addEventListener("click", (ev) => {
-        ev.stopPropagation(); SFX.click();
+        saveState();
+        slot.querySelectorAll(".cp-tug-bo3-btn").forEach(x => {
+          const isBo3 = x.dataset.tugBo3 === "1";
+          const on = isBo3 === prefs.tugBo3;
+          x.className = `cp-tug-bo3-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${on ? (isBo3 ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-2xs' : 'bg-pink-100 border-pink-400 text-pink-950 shadow-2xs') : 'bg-white border-stone-200 text-stone-600'}`;
+        });
+      }));
+      slot.querySelectorAll(".cp-bomb-goal-btn").forEach(b => b.addEventListener("click", () => {
+        SFX.click();
         prefs.bombGoal = Number(b.dataset.bombGoal) === 18 ? 18 : 12;
-        saveState(); openCoopLauncher("local");
+        saveState();
+        slot.querySelectorAll(".cp-bomb-goal-btn").forEach(x => {
+          const g = Number(x.dataset.bombGoal);
+          const on = g === prefs.bombGoal;
+          x.className = `cp-bomb-goal-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${on ? (g === 18 ? 'bg-rose-100 border-rose-400 text-rose-950 shadow-2xs' : 'bg-amber-100 border-amber-400 text-amber-950 shadow-2xs') : 'bg-white border-stone-200 text-stone-600'}`;
+        });
+      }));
+    };
+    bindSpecBtns();
+
+    slot.querySelectorAll(".cp-local-rule-btn").forEach(b => b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      SFX.click();
+      const m = LOCAL_MODE_LIST.find(x => x.id === b.dataset.localRule);
+      if (m) showPartyRulePopup(m.name, m.rule, m.img);
+    }));
+
+    slot.querySelectorAll(".cp-local-card").forEach(card => card.addEventListener("click", () => {
+      SFX.click();
+      const mid = card.dataset.localCard;
+      prefs.localMode = mid;
+      saveState();
+      slot.querySelectorAll(".cp-local-card").forEach(c => {
+        const on = c.dataset.localCard === mid;
+        c.className = `cp-local-card relative p-2.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${on ? 'bg-teal-50 border-teal-400 ring-2 ring-teal-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-teal-50/40'}`;
       });
-    });
-    document.querySelectorAll(".cp-local-btn").forEach(b => b.addEventListener("click", () => {
+      const specSlot = slot.querySelector("#cp-local-spec-slot");
+      if (specSlot) {
+        if (mid === "tug") {
+          specSlot.innerHTML = wc(`<div class="grid grid-cols-2 gap-2"><button type="button" data-tug-bo3="0" class="cp-tug-bo3-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${!prefs.tugBo3 ? 'bg-pink-100 border-pink-400 text-pink-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">⚡ 1 場決勝（6 格）</button><button type="button" data-tug-bo3="1" class="cp-tug-bo3-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${prefs.tugBo3 ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">🏆 3 戰 2 勝（5 格）</button></div>`);
+        } else if (mid === "bomb") {
+          specSlot.innerHTML = wc(`<div class="grid grid-cols-2 gap-2"><button type="button" data-bomb-goal="12" class="cp-bomb-goal-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${prefs.bombGoal === 12 ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">🌱 輕鬆 12 次</button><button type="button" data-bomb-goal="18" class="cp-bomb-goal-btn sanrio-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-black ${prefs.bombGoal === 18 ? 'bg-rose-100 border-rose-400 text-rose-950 shadow-2xs' : 'bg-white border-stone-200 text-stone-600'}">🔥 極限 18 次</button></div>`);
+        } else {
+          specSlot.innerHTML = "";
+        }
+        bindSpecBtns();
+      }
+      const startBtn = slot.querySelector("#btn-cp-local-start");
+      const mObj = LOCAL_MODE_LIST.find(x => x.id === mid);
+      if (startBtn && mObj) startBtn.innerHTML = wc(`🚀 開始「${mObj.name}」➜`);
+    }));
+
+    const startBtn = slot.querySelector("#btn-cp-local-start");
+    if (startBtn) startBtn.addEventListener("click", () => {
       SFX.click();
       if (p1In) prefs.p1Name = p1In.value.trim() || "布丁狗";
       if (p2In) prefs.p2Name = p2In.value.trim() || "帕恰狗";
       saveState();
       closeModal(true);
-      startCoopGame(b.dataset.localMode);
-    }));
-    return;
-  }
-
-  // TAB 2: ONLINE MULTIPLAYER LOBBY
-  const selOnlineMode = state._lastOnlineMode || "territory";
-  const sameQ = state._lastOnlineSameQ !== false;
-
-  showModal("🌐 雙手機網路連線對戰大廳", `
-    <div class="space-y-3">
-      ${tabHeader}
-      <div class="p-3 rounded-2xl bg-purple-50/70 border-2 border-purple-200 space-y-2 text-sm">
-        <div class="grid grid-cols-2 gap-2">
-          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-purple-200 px-3 py-2 min-w-0">
-            <span class="shrink-0 font-black text-purple-900">暱稱</span>
-            <input id="ol-nick" type="text" maxlength="8" value="${escapeHtmlSafe(defaultNick)}" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
-          </label>
-          <label class="flex items-center gap-1.5 bg-white rounded-xl border border-purple-200 px-3 py-2 min-w-0">
-            <span class="shrink-0 font-black text-purple-900">密碼</span>
-            <input id="ol-pwd" type="text" maxlength="4" placeholder="選填4碼" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
-          </label>
-        </div>
-        <div id="ol-status-msg" class="text-xs font-black text-rose-600 min-h-[16px]"></div>
-      </div>
-
-      <div class="p-3.5 rounded-2xl bg-emerald-50/80 border-2 border-emerald-200 space-y-2.5">
-        <div class="text-sm font-black text-emerald-950 flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🏠", "w-5 h-5 inline-block object-contain") : "🚪"}<span>加入朋友的房間（輸入 4 碼房號）</span></div>
-        <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(prefillRoomCode)}" placeholder="輸入 4 碼房號（如 5405）" class="w-full min-w-0 box-border px-3 py-2.5 rounded-xl bg-white border-2 border-emerald-300 text-center text-lg sm:text-xl font-black tracking-[0.25em] text-emerald-950 outline-none" />
-        <button id="btn-ol-join" class="sanrio-btn w-full py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-950 font-black text-sm sm:text-base shadow-xs">立即加入房間 ➜</button>
-      </div>
-
-      <div class="p-3.5 rounded-2xl bg-[#FFFDF9] border-2 border-purple-200 space-y-3">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="text-sm font-black text-purple-950 flex items-center gap-1.5">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🏠", "w-5 h-5 inline-block object-contain") : "🏠"}<span>自己當房主開新房（房內可隨時換遊戲＆聊天）</span></span>
-          <button id="btn-ol-sameq" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${sameQ ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}">
-            ${sameQ ? `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🎯", "w-4 h-4 inline-block object-contain") : "🎯"}同題公平對戰（同份題庫）` : `${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("📚", "w-4 h-4 inline-block object-contain") : "📚"}跨年級各自出題（依各自年級）`}
-          </button>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          ${subjs.map(s => `<button data-ol-subj="${s}" class="ol-subj-btn px-3 py-1 rounded-full border-2 font-black text-xs ${prefs.subject === s ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200 hover:bg-purple-50'}">${s}</button>`).join("")}
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          ${ONLINE_MODE_LIST.map(m => `
-            <button data-ol-mode="${m.id}" class="ol-mode-btn sanrio-btn p-2.5 rounded-2xl border-2 text-left flex flex-col gap-1 ${selOnlineMode === m.id ? 'bg-purple-100 border-purple-400 ring-2 ring-purple-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-purple-50'}">
-              <div class="flex items-center gap-2">
-                ${m.img ? `<img src="${m.img}" alt="" class="w-8 h-8 object-contain shrink-0 pointer-events-none select-none" />` : `<span class="text-xl leading-none">${m.icon}</span>`}
-                <div class="text-sm font-black text-purple-950 leading-snug">${m.name}</div>
-              </div>
-              <div class="text-xs font-bold text-stone-600 leading-snug">${m.desc}</div>
-            </button>
-          `).join("")}
-        </div>
-        <button id="btn-ol-create" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-purple-100 via-pink-100 to-amber-100 hover:from-purple-200 hover:to-amber-200 border-2 border-purple-400 text-purple-950 font-black text-sm sm:text-base shadow-xs inline-flex items-center justify-center gap-1.5">
-          ${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("✨", "w-5 h-5 inline-block object-contain") : "✨"}<span>建立連線房間（取得 4 碼房號＆LINE 邀請連結）</span>
-        </button>
-      </div>
-    </div>
-  `, false, { backToSpecial: true });
-
-  document.getElementById("tab-coop-local").addEventListener("click", () => { SFX.click(); openCoopLauncher("local"); });
-  document.querySelectorAll(".ol-subj-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); prefs.subject = b.dataset.olSubj; saveState(); openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); }));
-  document.querySelectorAll(".ol-mode-btn").forEach(b => b.addEventListener("click", () => { SFX.click(); state._lastOnlineMode = b.dataset.olMode; openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); }));
-  document.getElementById("btn-ol-sameq").addEventListener("click", () => { SFX.click(); state._lastOnlineSameQ = !sameQ; openCoopLauncher("online", document.getElementById("ol-join-code")?.value || ""); });
-  document.getElementById("btn-ol-create").addEventListener("click", () => {
-    SFX.click();
-    const nick = (document.getElementById("ol-nick")?.value || "").trim() || defaultNick;
-    const pwd = (document.getElementById("ol-pwd")?.value || "").trim();
-    state.coopOnlineNick = nick; saveState();
-    createOnlineRoom(selOnlineMode, prefs.subject, sameQ, nick, pwd);
-  });
-  const doJoin = () => {
-    SFX.click();
-    const code = (document.getElementById("ol-join-code")?.value || "").replace(/\D/g, "").slice(0, 4);
-    const nick = (document.getElementById("ol-nick")?.value || "").trim() || defaultNick;
-    const pwd = (document.getElementById("ol-pwd")?.value || "").trim();
-    state.coopOnlineNick = nick; saveState();
-    joinOnlineRoom(code, nick, pwd);
+      startCoopGame(prefs.localMode || "tug");
+    });
   };
-  document.getElementById("btn-ol-join").addEventListener("click", doJoin);
-  const joinIn = document.getElementById("ol-join-code");
-  if (joinIn) joinIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) doJoin(); });
+
+  const bindOnlineEvents = (slot) => {
+    const nickIn = slot.querySelector("#ol-nick");
+    const avBtn = slot.querySelector("#ol-av-btn");
+    if (avBtn) avBtn.addEventListener("click", () => {
+      SFX.click();
+      showPartyAvatarPicker(state.coopOnlineHero || state.hero || "purin", "選擇連線出戰角色", (picked) => {
+        state.coopOnlineHero = picked.id;
+        if (!nickIn || isDefaultPartyAvatarName(nickIn.value)) {
+          state.coopOnlineNick = picked.name;
+          if (nickIn) nickIn.value = picked.name;
+        }
+        saveState();
+        const imgEl = slot.querySelector("#ol-av-img");
+        if (imgEl) imgEl.src = picked.img;
+      });
+    });
+
+    const pwdToggle = slot.querySelector("#btn-ol-pwd-toggle");
+    const pwdRow = slot.querySelector("#ol-pwd-row");
+    if (pwdToggle && pwdRow) pwdToggle.addEventListener("click", () => {
+      SFX.click();
+      const hidden = pwdRow.classList.toggle("hidden");
+      pwdToggle.className = `sanrio-btn shrink-0 px-2.5 py-2 rounded-xl border text-xs font-black whitespace-nowrap ${!hidden ? 'bg-purple-100 border-purple-400 text-purple-950' : 'bg-white border-purple-200 text-purple-900'}`;
+    });
+
+    slot.querySelectorAll(".ol-subj-btn").forEach(b => b.addEventListener("click", () => {
+      SFX.click();
+      prefs.subject = b.dataset.olSubj;
+      saveState();
+      slot.querySelectorAll(".ol-subj-btn").forEach(x => {
+        const on = x.dataset.olSubj === prefs.subject;
+        x.className = `ol-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${on ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}`;
+      });
+    }));
+
+    const sameQBtn = slot.querySelector("#btn-ol-sameq");
+    if (sameQBtn) sameQBtn.addEventListener("click", () => {
+      SFX.click();
+      state._lastOnlineSameQ = !(state._lastOnlineSameQ !== false);
+      const on = state._lastOnlineSameQ !== false;
+      sameQBtn.className = `sanrio-btn px-2.5 py-1 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${on ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}`;
+      sameQBtn.innerHTML = wc(on ? '🎯 同題公平對戰' : '📚 跨年級各自出題');
+    });
+
+    slot.querySelectorAll(".ol-rule-btn").forEach(b => b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      SFX.click();
+      const m = ONLINE_MODE_LIST.find(x => x.id === b.dataset.olRule);
+      const tip = (ONLINE_MODE_TIPS[b.dataset.olRule] || "").replace(/^💡\s*玩法：/, "");
+      if (m) showPartyRulePopup(m.name, tip, m.img);
+    }));
+
+    slot.querySelectorAll(".ol-mode-btn").forEach(b => b.addEventListener("click", () => {
+      SFX.click();
+      state._lastOnlineMode = b.dataset.olMode;
+      slot.querySelectorAll(".ol-mode-btn").forEach(x => {
+        const on = x.dataset.olMode === state._lastOnlineMode;
+        x.className = `ol-mode-btn relative p-2 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${on ? 'bg-purple-100 border-purple-400 ring-2 ring-purple-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-purple-50/40'}`;
+      });
+    }));
+
+    const createBtn = slot.querySelector("#btn-ol-create");
+    if (createBtn) createBtn.addEventListener("click", () => {
+      SFX.click();
+      const nick = (nickIn?.value || "").trim() || defaultNick;
+      const pwd = (slot.querySelector("#ol-pwd")?.value || "").trim();
+      state.coopOnlineNick = nick; saveState();
+      createOnlineRoom(state._lastOnlineMode || "territory", prefs.subject, state._lastOnlineSameQ !== false, nick, pwd);
+    });
+
+    const doJoin = () => {
+      SFX.click();
+      const code = (slot.querySelector("#ol-join-code")?.value || "").replace(/\D/g, "").slice(0, 4);
+      const nick = (nickIn?.value || "").trim() || defaultNick;
+      const pwd = (slot.querySelector("#ol-pwd")?.value || "").trim();
+      state.coopOnlineNick = nick; saveState();
+      joinOnlineRoom(code, nick, pwd);
+    };
+    const joinBtn = slot.querySelector("#btn-ol-join");
+    if (joinBtn) joinBtn.addEventListener("click", doJoin);
+    const joinIn = slot.querySelector("#ol-join-code");
+    if (joinIn) joinIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) doJoin(); });
+  };
+
+  const renderTabIntoSlot = (tab, codePrefill = "") => {
+    curTab = tab;
+    const hdrSlot = document.getElementById("coop-lobby-tabhdr");
+    const bodySlot = document.getElementById("coop-lobby-body-slot");
+    const titleEl = document.getElementById("modal-title");
+    if (titleEl) titleEl.innerHTML = wc(tab === "local" ? "🎮 雙人派對＆親子共玩中心" : "🌐 雙手機網路連線對戰大廳");
+    if (hdrSlot) {
+      hdrSlot.innerHTML = renderTabHeader(tab);
+      const tL = hdrSlot.querySelector("#tab-coop-local");
+      const tO = hdrSlot.querySelector("#tab-coop-online");
+      if (tL) tL.addEventListener("click", () => { if (curTab !== "local") { SFX.click(); renderTabIntoSlot("local"); } });
+      if (tO) tO.addEventListener("click", () => { if (curTab !== "online") { SFX.click(); renderTabIntoSlot("online", prefillRoomCode); } });
+    }
+    if (bodySlot) {
+      bodySlot.innerHTML = tab === "local" ? buildLocalTabHtml() : buildOnlineTabHtml(codePrefill);
+      if (tab === "local") bindLocalEvents(bodySlot);
+      else bindOnlineEvents(bodySlot);
+    }
+  };
+
+  showModal(
+    curTab === "local" ? "🎮 雙人派對＆親子共玩中心" : "🌐 雙手機網路連線對戰大廳",
+    `<div class="space-y-2.5"><div id="coop-lobby-tabhdr" class="space-y-2"></div><div id="coop-lobby-body-slot"></div></div>`,
+    false,
+    { backToSpecial: true }
+  );
+  renderTabIntoSlot(curTab, prefillRoomCode);
 }
 
 // =========================================================================
@@ -727,27 +1075,28 @@ function startCoopGame(subMode) {
   bonusTiles[bonusIdxs[1]] = "extra";
 
   const firstTurn = Math.random() < 0.5 ? 1 : 2;
-  const p1Hero = (state.cinnamonUnlocked && prefs.p1Hero) ? prefs.p1Hero : "purin";
-  const p2Hero = (state.cinnamonUnlocked && prefs.p2Hero) ? prefs.p2Hero : "pochacco";
-  const p1Icon = p1Hero === "cinnamon" ? "☁️" : (p1Hero === "pochacco" ? "🐾" : "🍮");
-  const p2Icon = p2Hero === "cinnamon" ? "☁️" : (p2Hero === "purin" ? "🍮" : "🐾");
-  const p1Name = prefs.p1Name || "布丁狗";
-  const p2Name = prefs.p2Name || "帕恰狗";
+  const p1Av = resolvePartyAvatar(prefs.p1Hero || "purin");
+  const p2Av = resolvePartyAvatar(prefs.p2Hero || "pochacco");
+  const p1Icon = p1Av.icon;
+  const p2Icon = p2Av.icon;
+  const p1Name = prefs.p1Name || p1Av.name;
+  const p2Name = prefs.p2Name || p2Av.name;
   const firstName = firstTurn === 1 ? `${p1Icon} ${p1Name}` : `${p2Icon} ${p2Name}`;
 
   const tugBo3 = !!prefs.tugBo3;
   const tugMaxSteps = tugBo3 ? 5 : 6;
   const bombGoal = prefs.bombGoal === 18 ? 18 : 12;
+  const firstBombFuse = subMode === "bomb" ? getBombTurnFuseInfo(0, pool[0]) : { total: 18, bonusTag: "" };
   coop = {
-    subMode, subj: prefs.subject, p1Name, p2Name, p1Icon, p2Icon,
+    subMode, subj: prefs.subject, p1Name, p2Name, p1Icon, p2Icon, p1Hero: p1Av.id, p2Hero: p2Av.id, p1Img: p1Av.img, p2Img: p2Av.img,
     handicap: !!prefs.handicap, faceToFace: !!prefs.faceToFace,
     pool, heroPool, idx: 0, heroIdx: 0,
     p1: 0, p2: 0, p1Streak: 0, p2Streak: 0, teamCombo: 0,
     bossHp: 1800, bossMaxHp: 1800,
     bossShieldActive: false, bossShieldDone: false, bossShieldP1: false, bossShieldP2: false, bossLastHit: null,
     turn: firstTurn, firstTurnBanner: `🎲 隨機抽籤：由 ${firstName} 先攻！`,
-    timeLeft: subMode === "vs" ? 60 : (subMode === "bomb" ? 12 : 0),
-    bombMaxTime: 12, bombPasses: 0, bombGoal, bombCheerUsedPass: -1, bombJustPassed: false,
+    timeLeft: subMode === "vs" ? 60 : (subMode === "bomb" ? firstBombFuse.total : 0),
+    bombMaxTime: firstBombFuse.total, bombBonusTag: firstBombFuse.bonusTag, bombPasses: 0, bombGoal, bombCheerCount: 0, bombExtinguisherUsed: false, bombJustPassed: false,
     ropePos: 0, tugMaxSteps, tugBo3, tugRound: 1, tugWins: { p1: 0, p2: 0 }, lastBurstMsg: "", lastPullDir: 0,
     frozen: { 1: false, 2: false }, freezeLeftMs: { 1: 0, 2: 0 }, wrongStreak: { 1: 0, 2: 0 }, wrongTried: { 1: [], 2: [] }, handicapLockP2: false, _handicapAppliedIdx: -1,
     board: Array(9).fill(0), locks: Array(9).fill(false), bonusTiles, lastClaimedTile: -1,
@@ -998,7 +1347,7 @@ function renderFaceToFaceSplit(feedbackMsg = "") {
           <div class="min-h-[24px] flex items-center justify-center">
             ${frozen ? `<div id="split-freeze-q-p${player}" class="inline-block px-3 py-0.5 rounded-full text-xs font-black shadow-xs ${getFreezeBadgeClass(wsNow)}">${formatFreezeBadgeText(wsNow, coop.freezeLeftMs && coop.freezeLeftMs[player])}</div>` : `<div class="text-[10px] font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '搶答')}</div>`}
           </div>
-          <div class="${dynQSize} font-black text-stone-800 line-clamp-3 mt-0.5">${escapeHtmlSafe(cleanQ)}</div>
+          <div class="${dynQSize} font-black text-stone-800 line-clamp-3 mt-0.5">${renderPartyQuestionHtml(q.q)}</div>
         </div>
         <div class="grid grid-cols-2 gap-1.5 pb-1">
           ${q.shuffledOpts.map((opt, i) => {
@@ -1153,7 +1502,7 @@ function renderCoopState(bannerMsg = "") {
 
   document.getElementById("coop-q-tag").textContent = `${q.subject || "綜合"}｜${q.tag || "挑戰"}`;
   const qEl = document.getElementById("coop-q-text");
-  if (qEl) { qEl.className = `${fc.q} font-black text-stone-800`; qEl.textContent = cleanMiniPrompt(q.q); }
+  if (qEl) { qEl.className = `${fc.q} font-black text-stone-800`; qEl.innerHTML = renderPartyQuestionHtml(q.q); }
   document.getElementById("coop-feedback").textContent = bannerMsg || "";
 
   const labels = ["A", "B", "C", "D"];
@@ -1492,7 +1841,7 @@ function renderTerritoryLocal(msg = "") {
           </span>
           <span class="text-stone-500">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</span>
         </div>
-        <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+        <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
         <div class="grid grid-cols-2 gap-2">
           ${q.shuffledOpts.map((opt, i) => `
             <button data-terr-ans="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-pink-200 hover:bg-pink-50 text-left font-black">${labels[i]}. ${escapeHtmlSafe(opt)}</button>
@@ -1571,6 +1920,31 @@ function renderTerritoryLocal(msg = "") {
   });
 }
 
+function syncLocalBombCheerBtnDom() {
+  const btn = document.getElementById("btn-local-bomb-cheer");
+  if (!btn || !coop) return;
+  const waitName = coop.turn === 1 ? `${coop.p2Icon || '🐾'} ${coop.p2Name}` : `${coop.p1Icon || '🍮'} ${coop.p1Name}`;
+  const cnt = coop.bombCheerCount || 0;
+  const clutchReady = cnt === 1 && coop.timeLeft <= 5;
+  if (cnt === 0) {
+    btn.disabled = false;
+    btn.className = "sanrio-btn w-full py-1.5 rounded-xl text-xs font-black bg-[#D6F3E6] text-[#16543E] shadow-xs";
+    btn.textContent = `📣 ${waitName} 點此加油！（隨機 +1～3 秒）`;
+  } else if (clutchReady) {
+    btn.disabled = false;
+    btn.className = "sanrio-btn w-full py-1.5 rounded-xl text-xs font-black bg-rose-100 border-2 border-rose-400 text-rose-900 shadow-xs animate-pulse";
+    btn.textContent = `🚨 危急救援！${waitName} 再幫隊友加油（高機率 +2～3 秒）！`;
+  } else if (cnt === 1) {
+    btn.disabled = true;
+    btn.className = "sanrio-btn w-full py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500";
+    btn.textContent = "⏳ 剩 5 秒內可發動第 2 次危急救援！";
+  } else {
+    btn.disabled = true;
+    btn.className = "sanrio-btn w-full py-1.5 rounded-xl text-xs font-black bg-stone-200 text-stone-500";
+    btn.textContent = "✅ 本輪 2 次加油都用完囉！";
+  }
+}
+
 function startBombLocalTimer() {
   if (coop.timerId) clearInterval(coop.timerId);
   coop.timerId = setInterval(() => {
@@ -1582,8 +1956,20 @@ function startBombLocalTimer() {
     const bEl = document.getElementById("bomb-fuse-num");
     if (bEl) bEl.textContent = `💣 ${coop.timeLeft} 秒`;
     const fBar = document.getElementById("bomb-fuse-bar");
-    if (fBar) fBar.style.width = `${Math.max(0, Math.round((coop.timeLeft / (coop.bombMaxTime || 12)) * 100))}%`;
-    if (coop.timeLeft <= 0) { SFX.hit(); finishCoopGame("bomb_boom"); }
+    if (fBar) fBar.style.width = `${Math.max(0, Math.min(100, Math.round((coop.timeLeft / (coop.bombMaxTime || 18)) * 100)))}%`;
+    syncLocalBombCheerBtnDom();
+    if (coop.timeLeft <= 0) {
+      if (!coop.bombExtinguisherUsed) {
+        coop.bombExtinguisherUsed = true;
+        coop.timeLeft = 8;
+        coop.bombMaxTime = Math.max(coop.bombMaxTime || 12, 8);
+        SFX.win();
+        renderBombLocal("🧯 緊急滅火救援成功！引信重燃 +8 秒！（剩 0 次救援）");
+        return;
+      }
+      SFX.hit();
+      finishCoopGame("bomb_boom");
+    }
   }, 1000);
 }
 
@@ -1604,26 +1990,29 @@ function renderBombLocal(msg = "") {
   document.getElementById("coop-timer-box").textContent = `💣 ${coop.timeLeft} 秒`;
 
   const beatCls = coop.timeLeft <= 3 ? "bomb-beat-panic" : (coop.timeLeft <= 6 ? "bomb-beat-mid" : "bomb-beat-slow");
-  const canCheerLocal = coop.bombCheerUsedPass !== coop.bombPasses;
   const waitName = coop.turn === 1 ? `${coop.p2Icon || '🐾'} ${coop.p2Name}` : `${coop.p1Icon || '🍮'} ${coop.p1Name}`;
   dyn.innerHTML = `
     <div class="p-3 rounded-2xl border-2 ${urgent ? 'bg-rose-100 border-rose-400' : 'bg-orange-50 border-orange-300'} space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-sm font-black text-orange-950">
+        <div class="flex items-center gap-2 text-sm font-black text-orange-950 min-w-0">
           <span class="text-2xl ${coop.bombJustPassed ? 'bomb-fly-pass' : beatCls}">${coop.timeLeft <= 3 ? '💥' : '💣'}</span>
-          <span>炸彈在 <span class="text-rose-600">${coop.turn === 1 ? (coop.p1Icon || '🍮') + ' ' + escapeHtmlSafe(coop.p1Name) : (coop.p2Icon || '🐾') + ' ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</span>
+          <span class="truncate">炸彈在 <span class="text-rose-600">${coop.turn === 1 ? (coop.p1Icon || '🍮') + ' ' + escapeHtmlSafe(coop.p1Name) : (coop.p2Icon || '🐾') + ' ' + escapeHtmlSafe(coop.p2Name)}</span> 手上！</span>
         </div>
-        <div id="bomb-fuse-num" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] border border-[#EA9AA8] scale-110 animate-pulse' : 'bg-[#FDE2E6] border border-[#EA9AA8]'} text-[#8E2D3D] text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
+        <div class="flex items-center gap-1 shrink-0">
+          ${!coop.bombExtinguisherUsed ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-black">🧯 救援×1</span>` : ""}
+          <div id="bomb-fuse-num" class="px-3 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] border border-[#EA9AA8] scale-110 animate-pulse' : 'bg-[#FDE2E6] border border-[#EA9AA8]'} text-[#8E2D3D] text-lg font-black shadow">💣 ${coop.timeLeft} 秒</div>
+        </div>
       </div>
-      <div class="h-3 rounded-full bg-white overflow-hidden border border-orange-300"><div id="bomb-fuse-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-500" style="width:${fusePct}%"></div></div>
-      <button id="btn-local-bomb-cheer" ${!canCheerLocal ? "disabled" : ""} class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black ${canCheerLocal ? 'bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] shadow-xs' : 'bg-stone-200 text-stone-500'}">
-        ${canCheerLocal ? `📣 ${escapeHtmlSafe(waitName)} 點此加油！（幫引信 +1 秒）` : '✅ 本次傳遞已加油過囉！'}
-      </button>
+      <div class="h-3 rounded-full bg-white overflow-hidden border border-orange-300"><div id="bomb-fuse-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-500" style="width:${Math.min(100, fusePct)}%"></div></div>
+      <button id="btn-local-bomb-cheer" type="button" class="sanrio-btn w-full py-1.5 rounded-xl text-xs font-black"></button>
     </div>
     <div class="p-3.5 rounded-2xl bg-white border-2 border-orange-200 space-y-2.5 text-center">
-      <div class="text-xs font-bold text-orange-700">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '拆彈題')}</div>
-      <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
-      ${msg ? `<div class="text-xs font-black text-rose-600">${escapeHtmlSafe(msg)}</div>` : ""}
+      <div class="flex items-center justify-center gap-1.5 flex-wrap text-xs font-bold text-orange-700">
+        <span>${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '拆彈題')}</span>
+        ${coop.bombBonusTag ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">${coop.bombBonusTag}</span>` : ""}
+      </div>
+      <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
+      <div id="bomb-local-msg" class="text-xs font-black text-rose-600 empty:hidden">${msg ? escapeHtmlSafe(msg) : ""}</div>
       <div class="grid grid-cols-2 gap-2 pt-1">
         ${q.shuffledOpts.map((opt, i) => `
           <button data-bomb-ans="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-amber-50/70 hover:bg-amber-100 border-2 border-amber-300 text-left font-black text-stone-800">${labels[i]}. ${escapeHtmlSafe(opt)}</button>
@@ -1632,14 +2021,28 @@ function renderBombLocal(msg = "") {
     </div>`;
 
   coop.bombJustPassed = false;
+  syncLocalBombCheerBtnDom();
   const lCheerBtn = document.getElementById("btn-local-bomb-cheer");
-  if (lCheerBtn && canCheerLocal) {
+  if (lCheerBtn) {
     lCheerBtn.addEventListener("click", () => {
-      if (!coop || coop.bombCheerUsedPass === coop.bombPasses) return;
-      SFX.petBoop();
-      coop.bombCheerUsedPass = coop.bombPasses;
-      coop.timeLeft = Math.min((coop.bombMaxTime || 12) + 2, coop.timeLeft + 1);
-      renderBombLocal(`📣 ${waitName} 熱血加油！引信 +1 秒！`);
+      if (!coop) return;
+      const cnt = coop.bombCheerCount || 0;
+      const isClutch = cnt === 1 && coop.timeLeft <= 5;
+      if (cnt >= 2 || (cnt === 1 && !isClutch)) return;
+      const addSec = rollBombCheerSec(isClutch);
+      coop.bombCheerCount = cnt + 1;
+      coop.timeLeft += addSec;
+      coop.bombMaxTime = Math.max(coop.bombMaxTime || 18, coop.timeLeft);
+      if (addSec >= 3) SFX.win(); else SFX.petBoop();
+      const bEl = document.getElementById("bomb-fuse-num");
+      if (bEl) bEl.textContent = `💣 ${coop.timeLeft} 秒`;
+      const tb = document.getElementById("coop-timer-box");
+      if (tb) tb.textContent = `💣 ${coop.timeLeft} 秒`;
+      const msgEl = document.getElementById("bomb-local-msg");
+      if (msgEl) msgEl.textContent = isClutch
+        ? `🚨 ${waitName} 危急救援成功！引信 +${addSec} 秒！`
+        : (addSec === 3 ? `🌟 ${waitName} 奇蹟大加油！引信 +3 秒！！` : `📣 ${waitName} 熱血加油！引信 +${addSec} 秒！`);
+      syncLocalBombCheerBtnDom();
     });
   }
   dyn.querySelectorAll("button[data-bomb-ans]").forEach(btn => {
@@ -1652,16 +2055,20 @@ function renderBombLocal(msg = "") {
         coop.bombPasses += 1;
         if (coop.bombPasses >= coop.bombGoal) { spawnPartyConfetti(28); finishCoopGame("bomb_clear"); return; }
         coop.turn = coop.turn === 1 ? 2 : 1;
-        coop.bombMaxTime = Math.max(8, 12 - Math.floor(coop.bombPasses / 3));
-        coop.timeLeft = coop.bombMaxTime;
-        coop.bombJustPassed = true;
         coop.idx += 1;
+        const nextQ = coop.pool[coop.idx % coop.pool.length];
+        const fInfo = getBombTurnFuseInfo(coop.bombPasses, nextQ);
+        coop.bombMaxTime = fInfo.total;
+        coop.bombBonusTag = fInfo.bonusTag;
+        coop.timeLeft = fInfo.total;
+        coop.bombCheerCount = 0;
+        coop.bombJustPassed = true;
         renderBombLocal(`🚀 拋傳成功！剩餘 ${coop.bombGoal - coop.bombPasses} 次拆彈！`);
       } else {
         SFX.hit(); recordCoopWrong(coop.wrongList, q);
-        coop.timeLeft = Math.max(1, coop.timeLeft - 2);
+        coop.timeLeft = Math.max(3, coop.timeLeft - 1);
         coop.idx += 1;
-        renderBombLocal(`❌ 答錯扣 2 秒！（正解：${q.opts[q.ans]}）快看下一題！`);
+        renderBombLocal(`❌ 答錯扣 1 秒！（正解：${q.opts[q.ans]}）快看下一題！`);
       }
     });
   });
@@ -1935,7 +2342,7 @@ async function createOnlineRoom(mode, subject, sameQ, nick, pwd) {
       hostHeartbeat: Date.now(),
       guestUid: "",
       guestHeartbeat: 0,
-      host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.hero || "purin", score: 0, ready: false },
+      host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "purin", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
       guest: null,
       chat: [],
       sticker: null,
@@ -1958,7 +2365,16 @@ async function joinOnlineRoom(code, nick, pwd) {
     if (!data || !data.code) { setOnlineStatusMsg("❌ 找不到這個房號，請確認有沒有打錯喔！"); return; }
     if (Date.now() - (data.createdAt || 0) > 2 * 60 * 60 * 1000) { setOnlineStatusMsg("⚠️ 這個房間已過期，請房主重新建立新房！"); return; }
     const myUid = getOnlineClientId();
-    if (data.pwd && data.pwd !== (pwd || "")) { setOnlineStatusMsg("🔒 房間密碼不正確，請輸入房主設定的密碼！"); return; }
+    if (data.pwd && data.pwd !== (pwd || "")) {
+      if (!pwd) {
+        setOnlineStatusMsg("🔒 這間房有設密碼，請輸入 4 碼密碼！");
+        showOnlinePasswordPrompt(code, nick);
+      } else {
+        setOnlineStatusMsg("🔒 房間密碼不正確，請再確認一次！");
+        showOnlinePasswordPrompt(code, nick);
+      }
+      return;
+    }
     if (data.status !== "waiting") {
       // Scheme A: Same-device / same-nickname seamless reconnect!
       let rejoinRole = null;
@@ -1985,7 +2401,7 @@ async function joinOnlineRoom(code, nick, pwd) {
     const patch = {
       guestUid: myUid,
       guestHeartbeat: Date.now(),
-      guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.hero || "pochacco", score: 0, ready: false },
+      guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "pochacco", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
       status: "readying",
       lastMsg: `🎉 ${nick} 已進房！請雙方按下「我準備好了」！`
     };
@@ -2213,7 +2629,7 @@ function enterOnlineReadyRoom(code, role, data) {
             <div class="text-xs font-black text-stone-500">等待好友加入...</div>
           </div>`;
       }
-      const imgSrc = playerObj.hero === "cinnamon" ? "./assets/cinnamon.webp" : (playerObj.hero === "pochacco" ? "./assets/pochacco.webp" : "./assets/purin.webp");
+      const _pAv = resolvePartyAvatar(playerObj.hero); const imgSrc = _pAv.img;
       const isMe = (isHostCard && role === "host") || (!isHostCard && role === "guest");
       return `
         <div class="p-2.5 rounded-2xl border-2 ${playerObj.ready ? 'border-emerald-400 bg-emerald-50/80' : 'border-indigo-200 bg-white'} text-center space-y-1">
@@ -2314,15 +2730,19 @@ function enterOnlineReadyRoom(code, role, data) {
     });
 
     const swapBtn = document.getElementById("btn-ol-swap-hero");
-    if (swapBtn) swapBtn.addEventListener("click", async () => {
+    if (swapBtn) swapBtn.addEventListener("click", () => {
       SFX.click();
       const curObj = onlineRoom.data[role] || {};
-      const avail = state.cinnamonUnlocked ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"];
-      const nextHero = avail[(avail.indexOf(curObj.hero || "purin") + 1) % avail.length];
-      const patch = { [role]: { ...curObj, hero: nextHero } };
-      onlineRoom.data = { ...onlineRoom.data, ...patch };
-      await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
-      renderReadyUI(onlineRoom.data, true);
+      showPartyAvatarPicker(curObj.hero || "purin", "選擇出戰角色或小屋寵物", async (picked) => {
+        const nextName = isDefaultPartyAvatarName(curObj.name) ? picked.name : curObj.name;
+        state.coopOnlineHero = picked.id;
+        if (isDefaultPartyAvatarName(state.coopOnlineNick)) state.coopOnlineNick = picked.name;
+        saveState();
+        const patch = { [role]: { ...curObj, hero: picked.id, name: nextName } };
+        onlineRoom.data = { ...onlineRoom.data, ...patch };
+        await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+        renderReadyUI(onlineRoom.data, true);
+      });
     });
 
     const resyncBtn = document.getElementById("btn-ol-resync");
@@ -2525,7 +2945,8 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
     localIdx: 0, localCombo: 0, localScore: restoredScore, localWrong: 0,
     terrStealStep: 0, _lastTerrTurn: data.turn || "", heartbeatId: null,
     mathInput: "",
-    localTimeLeft: (data.mode === "tf_pk" || data.mode === "math_pk") ? 60 : (data.mode === "territory" ? 60 : 12),
+    localTimeLeft: (data.mode === "tf_pk" || data.mode === "math_pk") ? 60 : (data.mode === "territory" ? 60 : (data.mode === "bomb" ? getBombTurnFuseInfo(0, pool[0]).total : 12)),
+    bombExtinguisherUsed: false,
     localTurnToken: data.turnToken || 1,
     localFuseToken: data.bombPasses || 0,
     localCheerApplied: 0,
@@ -2600,7 +3021,26 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
       if (tb) tb.textContent = `💣 ${onlineRoom.localTimeLeft} 秒`;
       const fEl = document.getElementById("ol-bomb-fuse");
       if (fEl) fEl.textContent = `💣 ${onlineRoom.localTimeLeft} 秒`;
+      const _olCheerBtn = document.getElementById("btn-ol-cheer");
+      if (_olCheerBtn && onlineRoom.data && onlineRoom.data.turn !== role) {
+        const _d = onlineRoom.data;
+        const _tok = (_d.bombPasses || 0) + 1;
+        const _cnt = (_d.cheerUsedToken === _tok) ? (_d.cheerUsedCount || 1) : 0;
+        if (_cnt === 1 && onlineRoom.localTimeLeft <= 5 && _olCheerBtn.disabled) {
+          _olCheerBtn.disabled = false;
+          _olCheerBtn.className = "sanrio-btn w-full py-2 rounded-xl text-xs font-black bg-rose-100 border-2 border-rose-400 text-rose-900 shadow animate-pulse";
+          _olCheerBtn.textContent = "🚨 危急救援！再幫隊友加油（高機率 +2～3 秒）！";
+        }
+      }
       if (onlineRoom.localTimeLeft <= 0 && onlineRoom.data.turn === role) {
+        if (!onlineRoom.bombExtinguisherUsed && !(onlineRoom.data && onlineRoom.data.bombExtinguisherUsed)) {
+          onlineRoom.bombExtinguisherUsed = true;
+          onlineRoom.localTimeLeft = 8;
+          SFX.win();
+          fbReq("PATCH", `rooms/${code}`, { bombExtinguisherUsed: true, lastMsg: "🧯 緊急滅火救援成功！引信重燃 +8 秒！" }).catch(() => {});
+          renderOnlineArena();
+          return;
+        }
         SFX.hit();
         fbReq("PATCH", `rooms/${code}`, { status: "finished", lastMsg: "💥 炸彈引爆了！" }).catch(() => {});
         finishOnlineMatch("bomb_boom");
@@ -2655,7 +3095,8 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
     if (snap.mode === "bomb") {
       if ((snap.bombPasses || 0) !== onlineRoom.localFuseToken) {
         onlineRoom.localFuseToken = snap.bombPasses || 0;
-        onlineRoom.localTimeLeft = Math.max(8, 12 - Math.floor(onlineRoom.localFuseToken / 3));
+        const _bq = onlineRoom.pool[(snap.qIdx || 0) % onlineRoom.pool.length];
+        onlineRoom.localTimeLeft = getBombTurnFuseInfo(onlineRoom.localFuseToken, _bq).total;
         onlineRoom.localCheerApplied = snap.cheerBonus || 0;
       } else if ((snap.cheerBonus || 0) > onlineRoom.localCheerApplied) {
         onlineRoom.localTimeLeft += (snap.cheerBonus - onlineRoom.localCheerApplied);
@@ -2665,6 +3106,14 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
     }
     onlineRoom.data = snap;
     updateOnlineScoreBanner(snap);
+    if (snap.mode === "spell_pk" && snap.spellSprintStartTs && onlineRoom.spellSprintLeft === null) {
+      onlineRoom.spellSprintLeft = 10;
+    }
+    if (snap.mode === "spell_pk" && snap.host && snap.host.done && snap.guest && snap.guest.done && snap.status !== "finished") {
+      fbReq("PATCH", `rooms/${code}`, { status: "finished" }).catch(() => {});
+      finishOnlineMatch("spell_done");
+      return;
+    }
     if (snap.status === "finished") { finishOnlineMatch("remote_finish"); return; }
     if (snap.mode === "territory" || snap.mode === "tug" || snap.mode === "boss" || snap.mode === "bomb") {
       renderOnlineArena();
@@ -2752,7 +3201,7 @@ function renderOnlineArena() {
       qBoxHtml = `
         <div class="p-3.5 rounded-2xl bg-white border-2 ${onlineRoom.activeTileIsSteal ? 'border-rose-400' : 'border-emerald-400'} space-y-2.5 shadow-sm">
           <div class="text-xs font-black ${onlineRoom.activeTileIsSteal ? 'text-rose-600' : 'text-emerald-700'}">${stepLbl}</div>
-          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
           <div class="grid grid-cols-2 gap-2">
             ${q.shuffledOpts.map((opt, i) => `<button data-ol-terr-ans="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-indigo-200 hover:bg-indigo-50 text-left font-black">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
           </div>
@@ -2912,7 +3361,7 @@ function renderOnlineArena() {
         <div id="ol-tug-freeze-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? ((onlineRoom.wrongStreak || 1) >= 3 ? 'text-indigo-700 animate-pulse' : 'text-blue-700') : 'text-pink-700'}">${onlineRoom.frozen ? `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs || 0)}（請看清楚題目喔！）` : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
           <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
-          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
           <div class="grid grid-cols-2 gap-2">
             ${q.shuffledOpts.map((opt, i) => `<button data-ol-tug="${i}" ${onlineRoom.frozen ? "disabled" : ""} class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-pink-200 hover:bg-pink-50 text-left font-black ${onlineRoom.frozen ? 'opacity-45' : ''}">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
           </div>
@@ -2982,8 +3431,8 @@ function renderOnlineArena() {
     dyn.innerHTML = `
       <div class="space-y-2.5">
         ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
-        <div class="p-4 rounded-2xl bg-white border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-rose-200'} space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
-          <div class="text-xs font-bold text-rose-600">${escapeHtmlSafe(q.subject || '')}｜🔥 連對 ${onlineRoom.localCombo}（滿5連對+3秒）</div>
+        <div class="p-4 rounded-2xl bg-white border-2 ${(onlineRoom.tfDoubleUntil && Date.now() < onlineRoom.tfDoubleUntil) ? 'fever-rainbow-ring' : 'border-rose-200'} space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
+          <div class="text-xs font-bold text-rose-600">${escapeHtmlSafe(q.subject || '')}｜${(onlineRoom.tfDoubleUntil && Date.now() < onlineRoom.tfDoubleUntil) ? `✨ 星光雙倍中！（答對 +2 分）` : `🔥 連對 ${onlineRoom.localCombo}（滿 5 連對開啟 5 秒雙倍！）`}</div>
           <div class="${fc.q} font-black text-stone-800">${fmt.qHtml}</div>
           ${!fmt.inline ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-base font-black text-amber-900">👉 答案：<span class="text-pink-600">${fmt.ansHtml}</span></div>` : ""}
         </div>
@@ -3002,14 +3451,18 @@ function renderOnlineArena() {
       const ok = (pick === isTrue);
       const fb = document.getElementById("ol-tf-fb");
       if (ok) {
-        SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1;
-        let extra = "";
+        const isDoubleNow = !!(onlineRoom.tfDoubleUntil && Date.now() < onlineRoom.tfDoubleUntil);
+        const pts = isDoubleNow ? 2 : 1;
+        SFX.attack(); onlineRoom.localScore += pts; onlineRoom.localCombo += 1;
+        let extra = isDoubleNow ? " ✨星光雙倍 +2分！" : "";
         const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
         if (onlineRoom.localCombo % 5 === 0) {
-          onlineRoom.localTimeLeft += 3; extra = " 🔥FEVER +3秒！"; SFX.win();
-          patch.sticker = { from: myName, text: "🔥 觸發 5連對 FEVER +3秒！", ts: Date.now() };
+          onlineRoom.tfDoubleUntil = Date.now() + 5000;
+          extra = " ✨ 5連對！開啟 5 秒星光雙倍！";
+          SFX.win();
+          patch.sticker = { from: myName, text: "✨ 5連對！開啟 5 秒星光雙倍得分！", ts: Date.now() };
         }
-        if (fb) { fb.className = "text-center text-xs font-black text-emerald-600"; fb.textContent = `🎉 答對！${extra}`; }
+        if (fb) { fb.className = "text-center text-xs font-black text-emerald-600"; fb.textContent = `🎉 答對 +${pts}分！${extra}`; }
         fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
       } else {
         SFX.hit(); onlineRoom.localWrong += 1; onlineRoom.localCombo = 0; recordCoopWrong(onlineRoom.wrongList, q);
@@ -3030,7 +3483,10 @@ function renderOnlineArena() {
       <div class="space-y-2.5 max-w-sm mx-auto">
         ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
         <div class="p-3.5 rounded-2xl bg-sky-50 border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-sky-300'} text-center space-y-1.5">
-          <div class="text-xs font-black text-sky-700">🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連對 ${onlineRoom.localCombo}｜滿5連對+1分）</div>
+          <div class="flex items-center justify-between gap-2 text-xs font-black text-sky-700">
+            <span>🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連對 ${onlineRoom.localCombo}）</span>
+            <button id="btn-ol-math-auto" type="button" class="px-2 py-0.5 rounded-full border text-[11px] font-black ${getCoopPrefs().mathAutoSubmit ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-white border-stone-300 text-stone-600'}">⚡ 自動送出：${getCoopPrefs().mathAutoSubmit ? '開' : '關'}</button>
+          </div>
           <div class="text-3xl font-black text-stone-800">${prob.expr} = <span id="ol-math-val" class="text-pink-600">${onlineRoom.mathInput || "?"}</span></div>
           <div id="ol-math-fb" class="text-xs font-black min-h-[18px]"></div>
         </div>
@@ -3044,6 +3500,15 @@ function renderOnlineArena() {
       </div>`;
     bindQuickStickers(onlineRoom.code, myRole);
 
+    const autoBtn = document.getElementById("btn-ol-math-auto");
+    if (autoBtn) autoBtn.addEventListener("click", () => {
+      SFX.click();
+      const pr = getCoopPrefs();
+      pr.mathAutoSubmit = !pr.mathAutoSubmit;
+      saveState();
+      autoBtn.className = `px-2 py-0.5 rounded-full border text-[11px] font-black ${pr.mathAutoSubmit ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-white border-stone-300 text-stone-600'}`;
+      autoBtn.textContent = `⚡ 自動送出：${pr.mathAutoSubmit ? '開' : '關'}`;
+    });
     dyn.querySelectorAll("button[data-ol-k]").forEach(btn => {
       btn.addEventListener("click", async () => {
         if (!onlineRoom || onlineRoom.locked || onlineRoom.finished) return;
@@ -3073,7 +3538,16 @@ function renderOnlineArena() {
           setTimeout(() => { if (onlineRoom && !onlineRoom.finished) { onlineRoom.locked = false; renderOnlineArena(); } }, ok ? 240 : 620);
           return;
         }
-        if (onlineRoom.mathInput.length < 5) { SFX.click(); onlineRoom.mathInput += k; const vEl = document.getElementById("ol-math-val"); if (vEl) vEl.textContent = onlineRoom.mathInput; }
+        if (onlineRoom.mathInput.length < 5) {
+          SFX.click();
+          onlineRoom.mathInput += k;
+          const vEl = document.getElementById("ol-math-val");
+          if (vEl) vEl.textContent = onlineRoom.mathInput;
+          if (getCoopPrefs().mathAutoSubmit && Number(onlineRoom.mathInput) === prob.ans) {
+            const okBtn = dyn.querySelector('button[data-ol-k="ok"]');
+            if (okBtn) okBtn.click();
+          }
+        }
       });
     });
     return;
@@ -3093,7 +3567,7 @@ function renderOnlineArena() {
         </div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
           <div class="text-xs font-bold text-purple-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
-          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
           <div class="grid grid-cols-2 gap-2">
             ${q.shuffledOpts.map((opt, i) => `<button data-ol-boss="${i}" class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-purple-200 hover:bg-purple-50 text-left font-black">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
           </div>
@@ -3169,22 +3643,35 @@ function renderOnlineArena() {
     const q = onlineRoom.pool[(d.qIdx || 0) % onlineRoom.pool.length];
     const rem = onlineRoom.localTimeLeft;
     const urgent = rem <= 4;
-    const canCheer = !isMyTurn && (d.cheerUsedToken || 0) !== ((d.bombPasses || 0) + 1);
+    const curTokNow = (d.bombPasses || 0) + 1;
+    const cheerCount = (d.cheerUsedToken === curTokNow) ? (d.cheerUsedCount || 1) : 0;
+    const isClutchReady = !isMyTurn && cheerCount === 1 && rem <= 5;
+    const canCheer = !isMyTurn && (cheerCount === 0 || isClutchReady);
+    const bFuseInfo = getBombTurnFuseInfo(d.bombPasses || 0, q);
+    const cheerLabel = cheerCount === 0
+      ? "📣 幫隊友加油！（隨機 +1～3 秒）"
+      : (isClutchReady ? "🚨 危急救援！再幫隊友加油（高機率 +2～3 秒）！" : (cheerCount === 1 ? "⏳ 剩 5 秒內可發動第 2 次危急救援！" : "✅ 本輪 2 次加油都用完囉！"));
     dyn.innerHTML = `
       <div class="space-y-2.5">
         <div class="p-3 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-400 animate-pulse' : 'bg-orange-100 border-orange-400') : 'bg-amber-50 border-amber-200'} space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 text-sm font-black ${isMyTurn ? 'text-rose-800' : 'text-amber-900'}">
+            <div class="flex items-center gap-1.5 text-sm font-black ${isMyTurn ? 'text-rose-800' : 'text-amber-900'} min-w-0">
               <span class="text-xl ${rem <= 3 ? 'bomb-beat-panic' : (rem <= 6 ? 'bomb-beat-mid' : 'bomb-beat-slow')}">${rem <= 3 ? '💥' : '💣'}</span>
-              <span>${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
+              <span class="truncate">${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
             </div>
-            <span id="ol-bomb-fuse" class="px-3.5 py-1 rounded-full ${urgent ? 'bg-[#FDE2E6] border border-[#EA9AA8]' : 'bg-[#FDE2E6] border border-[#EA9AA8]'} text-[#8E2D3D] text-lg font-black">💣 ${rem} 秒</span>
+            <div class="flex items-center gap-1 shrink-0">
+              ${!(d.bombExtinguisherUsed || onlineRoom.bombExtinguisherUsed) ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-black">🧯 救援×1</span>` : ""}
+              <span id="ol-bomb-fuse" class="px-3 py-1 rounded-full bg-[#FDE2E6] border border-[#EA9AA8] text-[#8E2D3D] text-lg font-black">💣 ${rem} 秒</span>
+            </div>
           </div>
-          ${!isMyTurn ? `<button id="btn-ol-cheer" ${!canCheer ? "disabled" : ""} class="sanrio-btn w-full py-2 rounded-xl text-xs font-black ${canCheer ? 'bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] shadow' : 'bg-stone-200 text-stone-500'}">${canCheer ? '📣 幫隊友加油！（點此幫引信 +1 秒）' : '✅ 本回合已幫隊友加油過囉！'}</button>` : ""}
+          ${!isMyTurn ? `<button id="btn-ol-cheer" ${!canCheer ? "disabled" : ""} class="sanrio-btn w-full py-2 rounded-xl text-xs font-black ${isClutchReady ? 'bg-rose-100 border-2 border-rose-400 text-rose-900 shadow animate-pulse' : (canCheer ? 'bg-[#D6F3E6] text-[#16543E] shadow' : 'bg-stone-200 text-stone-500')}">${cheerLabel}</button>` : ""}
         </div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-orange-200 space-y-2.5 text-center">
-          <div class="text-xs font-bold text-orange-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '連線拆彈')}</div>
-          <div class="${fc.q} font-black text-stone-800">${escapeHtmlSafe(cleanMiniPrompt(q.q))}</div>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap text-xs font-bold text-orange-600">
+            <span>${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '連線拆彈')}</span>
+            ${bFuseInfo.bonusTag ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">${bFuseInfo.bonusTag}</span>` : ""}
+          </div>
+          <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
           <div class="grid grid-cols-2 gap-2">
             ${q.shuffledOpts.map((opt, i) => `<button data-ol-bomb="${i}" ${!isMyTurn ? "disabled" : ""} class="sanrio-btn px-2.5 ${fc.opt} rounded-xl border-2 text-left font-black ${isMyTurn ? 'bg-amber-50 border-amber-300 hover:bg-amber-100' : 'bg-stone-100 border-stone-200 opacity-50'}">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
           </div>
@@ -3194,15 +3681,22 @@ function renderOnlineArena() {
     bindQuickStickers(onlineRoom.code, myRole);
 
     const cheerBtn = document.getElementById("btn-ol-cheer");
-    if (cheerBtn && canCheer) cheerBtn.addEventListener("click", async () => {
+    if (cheerBtn) cheerBtn.addEventListener("click", async () => {
+      if (cheerBtn.disabled) return;
+      const liveD = onlineRoom.data || d;
+      const curTok = (liveD.bombPasses || 0) + 1;
+      const curCnt = (liveD.cheerUsedToken === curTok) ? (liveD.cheerUsedCount || 1) : 0;
+      const clutch = curCnt === 1 && onlineRoom.localTimeLeft <= 5;
+      if (curCnt >= 2 || (curCnt === 1 && !clutch)) return;
+      const addSec = rollBombCheerSec(clutch);
       SFX.win();
-      const curTok = (d.bombPasses || 0) + 1;
       const patch = {
-        cheerBonus: (d.cheerBonus || 0) + 1,
+        cheerBonus: (liveD.cheerBonus || 0) + addSec,
         cheerUsedToken: curTok,
-        sticker: { from: myName, text: "📣 幫你加油！引信 +1 秒！", ts: Date.now() }
+        cheerUsedCount: curCnt + 1,
+        sticker: { from: myName, text: clutch ? `🚨 危急救援！引信 +${addSec} 秒！` : (addSec === 3 ? "🌟 奇蹟大加油！引信 +3 秒！" : `📣 幫你加油！引信 +${addSec} 秒！`), ts: Date.now() }
       };
-      onlineRoom.data = { ...d, ...patch };
+      onlineRoom.data = { ...liveD, ...patch };
       await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
       renderOnlineArena();
     });
@@ -3216,8 +3710,9 @@ function renderOnlineArena() {
           SFX.attack(); onlineRoom.localScore += 1;
           const nextPasses = (d.bombPasses || 0) + 1;
           const cleared = nextPasses >= (d.bombGoal || 12);
+          const nextQ = onlineRoom.pool[((d.qIdx || 0) + 1) % onlineRoom.pool.length];
           onlineRoom.localFuseToken = nextPasses;
-          onlineRoom.localTimeLeft = Math.max(8, 12 - Math.floor(nextPasses / 3));
+          onlineRoom.localTimeLeft = getBombTurnFuseInfo(nextPasses, nextQ).total;
           const patch = {
             bombPasses: nextPasses, turn: oppRole, qIdx: (d.qIdx || 0) + 1,
             status: cleared ? "finished" : "playing",
@@ -3229,8 +3724,8 @@ function renderOnlineArena() {
           if (cleared) { finishOnlineMatch("bomb_clear"); return; }
         } else {
           SFX.hit(); recordCoopWrong(onlineRoom.wrongList, q);
-          onlineRoom.localTimeLeft = Math.max(1, onlineRoom.localTimeLeft - 2);
-          await fbReq("PATCH", `rooms/${onlineRoom.code}`, { qIdx: (d.qIdx || 0) + 1, lastMsg: `❌ ${myName} 答錯換題！` }).catch(() => {});
+          onlineRoom.localTimeLeft = Math.max(3, onlineRoom.localTimeLeft - 1);
+          await fbReq("PATCH", `rooms/${onlineRoom.code}`, { qIdx: (d.qIdx || 0) + 1, lastMsg: `❌ ${myName} 答錯扣 1 秒換題！` }).catch(() => {});
         }
         setTimeout(() => { if (onlineRoom) { onlineRoom.locked = false; renderOnlineArena(); } }, 320);
       });
@@ -3350,40 +3845,73 @@ function renderOnlineArena() {
     const headerStrip = `
       ${buildMiniRaceTrackHtml(`第${onlineRoom.spellIdx + 1}/8題・${myName}`, onlineRoom.localScore, oppName, oppScore, 14, "分")}`;
 
+    const _finishMySpellRun = () => {
+      if (!onlineRoom || onlineRoom.finished) return;
+      onlineRoom.mySpellDone = true;
+      const oppObj = (onlineRoom.data && onlineRoom.data[oppRole]) || {};
+      const myObj = (onlineRoom.data && onlineRoom.data[myRole]) || {};
+      if (oppObj.done) {
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...myObj, score: onlineRoom.localScore, done: true }, status: "finished" }).catch(() => {});
+        finishOnlineMatch("spell_done");
+      } else {
+        onlineRoom.spellSprintLeft = 10;
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...myObj, score: onlineRoom.localScore, done: true }, spellSprintStartTs: Date.now(), lastMsg: `⚡ ${myName} 已寫完 8 題！對手進入 10 秒最後衝刺！` }).catch(() => {});
+        renderOnlineArena();
+      }
+    };
+    if (onlineRoom.mySpellDone) {
+      dyn.innerHTML = `
+        <div class="space-y-3 text-center py-6">
+          ${headerStrip}
+          <div class="p-5 rounded-3xl bg-sky-50 border-2 border-sky-200 space-y-2">
+            <div class="text-lg font-black text-sky-950">🎉 你已經寫完 8 題囉！</div>
+            <div class="text-sm font-bold text-stone-600">等待對手完成最後衝刺（最多 ${onlineRoom.spellSprintLeft ?? 10} 秒）就會一起結算！</div>
+          </div>
+          ${buildQuickStickersHtml()}
+        </div>`;
+      bindQuickStickers(onlineRoom.code, myRole);
+      return;
+    }
+
     if (isListenQ) {
+      const spKey = `${d.roundId || 1}_${onlineRoom.spellIdx}`;
+      const heardThis = onlineRoom._heardSpellKey === spKey;
       const distractors = seededShuffle(onlineRoom.spellBank.filter(x => x.w !== item.w), mulberry32((d.seed||1) + onlineRoom.spellIdx * 19)).slice(0, 3);
       const opts = seededShuffle([item, ...distractors], mulberry32((d.seed||1) + onlineRoom.spellIdx * 37));
       dyn.innerHTML = `
         <div class="space-y-2.5">
           ${headerStrip}
           <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 text-center space-y-2">
-            <div class="text-xs font-black text-sky-800">👂 聽力搶分（5秒內答對 +2分，一般 +1分）</div>
+            <div class="text-xs font-black text-sky-800">👂 先聽發音再選答案！（聽完 5 秒內答對 +2 分，一般 +1 分）</div>
             <div class="flex justify-center gap-2">
-              <button id="ol-sp-play" class="sanrio-btn px-4 py-2 rounded-full bg-[#D7EFFA] hover:bg-[#C4E6F7] border-2 border-[#7DBBE0] text-[#1A5478] font-black text-sm shadow-2xs">🔊 正常念</button>
+              <button id="ol-sp-play" class="sanrio-btn px-4 py-2 rounded-full bg-[#D7EFFA] hover:bg-[#C4E6F7] border-2 border-[#7DBBE0] text-[#1A5478] font-black text-sm shadow-2xs ${!heardThis ? 'animate-pulse' : ''}">🔊 正常念</button>
               <button id="ol-sp-slow" class="sanrio-btn px-4 py-2 rounded-full bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-sm shadow-2xs">🐢 慢速念</button>
             </div>
           </div>
-          <div id="ol-sp-fb" class="text-center text-xs font-black min-h-[24px]"></div>
-          <div class="grid grid-cols-2 gap-2">
+          <div id="ol-sp-fb" class="text-center text-xs font-black min-h-[24px]">${!heardThis ? '<span class="text-sky-700">👆 請先點上方「🔊 正常念」或「🐢 慢速念」解鎖選項！</span>' : ''}</div>
+          <div id="ol-sp-opts-grid" class="grid grid-cols-2 gap-2 transition-opacity ${!heardThis ? 'opacity-45 pointer-events-none' : ''}">
             ${opts.map(o => `<button data-ol-lw="${o.w}" class="sanrio-btn p-3 rounded-2xl bg-white border-2 border-violet-200 hover:bg-violet-50 flex flex-col items-center gap-1"><span class="text-2xl">${o.icon}</span><span class="text-sm sm:text-base font-black text-stone-800">${o.zh}</span></button>`).join("")}
           </div>
           ${buildQuickStickersHtml()}
         </div>`;
       bindQuickStickers(onlineRoom.code, myRole);
-      document.getElementById("ol-sp-play").addEventListener("click", () => speakText(item.w.toLowerCase()));
-      document.getElementById("ol-sp-slow").addEventListener("click", () => speakSlow(item.w.toLowerCase()));
-      const spKey = `${d.roundId || 1}_${onlineRoom.spellIdx}`;
-      if (onlineRoom._lastSpokenSpellKey !== spKey) {
-        onlineRoom._lastSpokenSpellKey = spKey;
-        setTimeout(() => {
-          if (!onlineRoom || onlineRoom.finished || onlineRoom._lastSpokenSpellKey !== spKey) return;
-          try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-          speakText(item.w.toLowerCase());
-        }, 180);
-      }
+      const unlockSpellListenOpts = () => {
+        if (onlineRoom._heardSpellKey !== spKey) {
+          onlineRoom._heardSpellKey = spKey;
+          onlineRoom.spellQStartTs = Date.now();
+          const g = document.getElementById("ol-sp-opts-grid");
+          if (g) g.classList.remove("opacity-45", "pointer-events-none");
+          const pBtn = document.getElementById("ol-sp-play");
+          if (pBtn) pBtn.classList.remove("animate-pulse");
+          const fbEl = document.getElementById("ol-sp-fb");
+          if (fbEl) fbEl.innerHTML = '<span class="text-emerald-700">✨ 已解鎖！快選出聽到的單字！</span>';
+        }
+      };
+      document.getElementById("ol-sp-play").addEventListener("click", () => { unlockSpellListenOpts(); speakText(item.w.toLowerCase()); });
+      document.getElementById("ol-sp-slow").addEventListener("click", () => { unlockSpellListenOpts(); speakSlow(item.w.toLowerCase()); });
 
       dyn.querySelectorAll("button[data-ol-lw]").forEach(btn => btn.addEventListener("click", async () => {
-        if (!onlineRoom || onlineRoom.locked) return;
+        if (!onlineRoom || onlineRoom.locked || onlineRoom._heardSpellKey !== spKey) return;
         onlineRoom.locked = true;
         const ok = btn.dataset.olLw === item.w;
         const fb = document.getElementById("ol-sp-fb");
@@ -3397,17 +3925,17 @@ function renderOnlineArena() {
         } else {
           SFX.hit();
           if (!onlineRoom.spellWrongWords.some(x => x.w === item.w)) onlineRoom.spellWrongWords.push(item);
-          if (fb) fb.innerHTML = `<span class="text-rose-600">❌ 正解：${item.w}（${item.zh}）｜${ph.syl}</span>`;
+          if (fb) fb.innerHTML = `<span class="text-rose-600">❌ 正解：${item.w}（${item.zh}）｜${ph.syl}（聽一次正確發音）</span>`;
+          try { speakSlow(item.w.toLowerCase()); } catch (e) {}
         }
         setTimeout(() => {
           if (!onlineRoom) return;
           onlineRoom.locked = false; onlineRoom.spellIdx += 1;
           onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
           if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
-            fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished" }).catch(() => {});
-            finishOnlineMatch("spell_done");
+            _finishMySpellRun();
           } else renderOnlineArena();
-        }, ok ? 700 : 1200);
+        }, ok ? 700 : 2200);
       }));
     } else {
       // Spell Block PK with 3-Layer Anti-Stuck: Hint (syllables) + Skip (0 pts + Phonics) + 25s cap
@@ -3460,8 +3988,7 @@ function renderOnlineArena() {
           onlineRoom.locked = false; onlineRoom.spellIdx += 1; onlineRoom.spellTiles = []; onlineRoom.spellChosen = []; onlineRoom.spellHinted = false;
           onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
           if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
-            fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished" }).catch(() => {});
-            finishOnlineMatch("spell_done");
+            _finishMySpellRun();
           } else renderOnlineArena();
         }, 1500);
       });
@@ -3490,8 +4017,7 @@ function renderOnlineArena() {
               onlineRoom.locked = false; onlineRoom.spellIdx += 1; onlineRoom.spellTiles = []; onlineRoom.spellChosen = []; onlineRoom.spellHinted = false;
               onlineRoom.spellQTimeLeft = 25; onlineRoom.spellQStartTs = Date.now();
               if (onlineRoom.spellIdx >= onlineRoom.spellPool.length) {
-                fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished" }).catch(() => {});
-                finishOnlineMatch("spell_done");
+                _finishMySpellRun();
               } else renderOnlineArena();
             }, 900);
           } else {

@@ -864,7 +864,7 @@ const HERO_EMBLEM_MAP = {
 function renderHeroEmblemHtml(heroId, cls = "w-4 h-4 inline-block object-contain align-[-3px] shrink-0") {
   const src = HERO_EMBLEM_MAP[heroId];
   if (!src) return "";
-  return `<img src="${src}" alt="" loading="lazy" decoding="async" class="${cls} pointer-events-none select-none" />`;
+  return `<img src="${src}" alt="" decoding="sync" class="${cls} pointer-events-none select-none" />`;
 }
 
 function renderPetEmblemHtml(petOrId, cls = "w-4 h-4 inline-block object-contain align-[-3px] shrink-0") {
@@ -874,7 +874,7 @@ function renderPetEmblemHtml(petOrId, cls = "w-4 h-4 inline-block object-contain
   }
   const src = p && p.emblemImg;
   if (src) {
-    return `<img src="${src}" alt="" loading="lazy" decoding="async" class="${cls} pointer-events-none select-none" />`;
+    return `<img src="${src}" alt="" decoding="sync" class="${cls} pointer-events-none select-none" />`;
   }
   return (p && p.icon && typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(p.icon, cls) : ((p && p.icon) ? p.icon : "");
 }
@@ -936,7 +936,7 @@ function renderStickerIconHtml(token, cls = "w-5 h-5 inline-block object-contain
   const src = WATERCOLOR_ICON_MAP[key];
   const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
   if (src) {
-    return `<img src="${src}" alt="" loading="lazy" decoding="async" class="${cls} pointer-events-none select-none" />`;
+    return `<img src="${src}" alt="" decoding="sync" class="${cls} pointer-events-none select-none" />`;
   }
   return `<span>${esc(key)}</span>`;
 }
