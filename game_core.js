@@ -5276,11 +5276,12 @@ function getTowerBossMeta(floor) {
     };
   }
   if (f >= 25) {
+    const scaleCls = f >= 45 ? "tower-boss-t2d" : (f >= 40 ? "tower-boss-t2c" : (f >= 35 ? "tower-boss-t2b" : "tower-boss-t2"));
     return {
       tier: 2,
       name: "👑 星穹鳳凰王",
       img: (typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_king) ? ASSETS.tower_phoenix_king : ASSETS.tower_phoenix,
-      scaleCls: "tower-boss-t2"
+      scaleCls
     };
   }
   return {
@@ -5294,10 +5295,220 @@ function getTowerBossMeta(floor) {
 function applyTowerBossScale(b) {
   const img = document.getElementById("battle-monster-img");
   if (!img) return;
-  img.classList.remove("tower-boss-t1", "tower-boss-t2", "tower-boss-t3");
+  img.classList.remove("tower-boss-t1", "tower-boss-t2", "tower-boss-t2b", "tower-boss-t2c", "tower-boss-t2d", "tower-boss-t3");
   if (!b || b.mode !== "tower" || !b.stage || !b.stage.isBoss) return;
   const f = b.towerDisplayFloor || b.towerFloor || 1;
   img.classList.add(getTowerBossMeta(f).scaleCls);
+}
+
+// v6.47.0 無限塔：動態計算玩家「純角色平 A 基準力」（不含大招、不含鳳凰剋星、不含小夥伴）
+function getTowerPlayerBaseAtk(subj) {
+  try {
+    const curHeroObj = (typeof HEROES !== "undefined" && HEROES[state.hero]) ? HEROES[state.hero] : { bonusSubjects: [] };
+    const isCinnSpecial = (state.hero === "cinnamon");
+    const captainMult = isCinnSpecial ? 1.10 : 1.0;
+    const tb = (typeof getTreasureBonuses === "function") ? getTreasureBonuses(subj && subj !== "ALL" ? subj : "") : { atkBonus: 0, dmgMult: 1 };
+    const tr = (state && state.training) ? state.training : { atkLv: 0 };
+    const cb = (typeof getCollectionBonuses === "function") ? getCollectionBonuses() : { atkBonus: 0 };
+    const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0 };
+    const lvAtk = (typeof getLevelAtkBonus === "function") ? getLevelAtkBonus() : 0;
+    const raw = 25 + (tb.atkBonus || 0) + (cb.atkBonus || 0) + (tr.atkLv || 0) * 3 + lvAtk + (petB.atkBonus || 0);
+    return Math.max(25, Math.round(raw * captainMult * (tb.dmgMult || 1) * (1 + (petB.dmgPct || 0) / 100)));
+  } catch (e) {
+    return 35;
+  }
+}
+
+function getTowerChallengeTier(estAtk) {
+  const a = Number(estAtk) || 35;
+  if (a >= 95) return { tier: 2, label: "頂配星穹王", bonus50Stars: 40, bonus50Exp: 50, bonusMidStars: 10 };
+  if (a >= 60) return { tier: 1, label: "高階星穹王", bonus50Stars: 20, bonus50Exp: 25, bonusMidStars: 5 };
+  return { tier: 0, label: "", bonus50Stars: 0, bonus50Exp: 0, bonusMidStars: 0 };
+}
+
+// v6.47.0 無限塔 4 位小夥伴徽章應援小隊（優先挑選已解鎖小屋寵物，不足由助陣夥伴補齊）
+const TOWER_ALLY_CATALOG = [
+  { id: "pet_hood_dog", name: "戴帽小汪", img: "./assets/images/icons/icon_emblem_dog.webp" },
+  { id: "pet_mint_hamster", name: "薄荷小倉鼠", img: "./assets/images/icons/icon_emblem_mint_hamster.webp" },
+  { id: "pet_chinchilla", name: "薰衣草龍貓", img: "./assets/images/icons/icon_emblem_chinchilla.webp" },
+  { id: "pet_cloud_duck", name: "星光小鴨鴨", img: "./assets/images/icons/icon_emblem_duck.webp" },
+  { id: "pet_star_unicorn", name: "星夜獨角獸", img: "./assets/images/icons/icon_emblem_unicorn.webp" },
+  { id: "pet_pink_hamster", name: "粉紅小倉鼠", img: "./assets/images/icons/icon_emblem_pink_hamster.webp" },
+  { id: "pet_lucky_pony", name: "元寶小馬", img: "./assets/images/icons/icon_emblem_pony.webp" }
+];
+
+function buildTowerAllyRoster() {
+  const owned = (state && Array.isArray(state.miniPets)) ? state.miniPets : [];
+  const picked = [];
+  const usedIds = new Set();
+  owned.forEach(p => {
+    if (picked.length >= 4 || !p || !p.id || usedIds.has(p.id)) return;
+    const cat = TOWER_ALLY_CATALOG.find(c => c.id === p.id);
+    if (!cat) return;
+    const dispName = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : (p.nickname || cat.name);
+    picked.push({ id: cat.id, name: dispName || cat.name, img: cat.img, used: false });
+    usedIds.add(cat.id);
+  });
+  TOWER_ALLY_CATALOG.forEach(cat => {
+    if (picked.length >= 4 || usedIds.has(cat.id)) return;
+    picked.push({ id: cat.id, name: cat.name, img: cat.img, used: false });
+    usedIds.add(cat.id);
+  });
+  return picked;
+}
+
+function getTowerAllyUnlockedCount(floor) {
+  return Math.max(0, Math.min(4, Math.floor((Math.max(1, Number(floor) || 1) - 1) / 10)));
+}
+
+function getTowerActiveAllies(b) {
+  if (!b || b.mode !== "tower" || !Array.isArray(b.towerAllies)) return [];
+  const f = b.towerDisplayFloor || b.towerFloor || 1;
+  const cnt = getTowerAllyUnlockedCount(f);
+  return b.towerAllies.slice(0, cnt);
+}
+
+function closeTowerAllyPopover() {
+  const pop = document.getElementById("tower-ally-popover");
+  if (pop) pop.remove();
+}
+
+function renderTowerAlliesBar(b) {
+  const wrap = document.getElementById("battle-tower-allies");
+  if (!wrap) return;
+  closeTowerAllyPopover();
+  if (!b || b.mode !== "tower") {
+    wrap.classList.add("hidden");
+    wrap.innerHTML = "";
+    return;
+  }
+  if (!Array.isArray(b.towerAllies) || b.towerAllies.length < 4) {
+    b.towerAllies = buildTowerAllyRoster();
+  }
+  const f = b.towerDisplayFloor || b.towerFloor || 1;
+  const unlockedCnt = getTowerAllyUnlockedCount(f);
+  wrap.classList.remove("hidden");
+  const isF50 = f >= 50;
+  const slotsHtml = b.towerAllies.slice(0, 4).map((ally, idx) => {
+    const isUnlocked = idx < unlockedCnt;
+    if (!isUnlocked) {
+      return `<span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-dashed border-[#D6CBE8] bg-white/50 flex items-center justify-center text-[9px] font-black text-[#B3A4CC] select-none" title="抵達第 ${(idx + 1) * 10 + 1} 層加入支援">${(idx + 1) * 10}</span>`;
+    }
+    const isUsed = !!ally.used;
+    const pulseCls = (!isUsed && isF50 && !b.answered) ? "tower-ally-pulse" : "";
+    return `<button type="button" data-ally-idx="${idx}" class="btn-tower-ally relative w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 ${isUsed ? "border-stone-200 bg-stone-100/80 opacity-50 grayscale cursor-default" : "border-[#C7A4E0] bg-[#FFFDF9] hover:scale-110 active:scale-95 cursor-pointer shadow-2xs"} flex items-center justify-center transition-transform ${pulseCls}" title="${ally.name}${isUsed ? "（本趟已支援）" : "（點擊呼叫支援）"}" ${isUsed ? "disabled" : ""}>
+      <img src="${ally.img}" alt="${ally.name}" class="w-5 h-5 sm:w-6 sm:h-6 object-contain pointer-events-none" />
+      ${isUsed ? `<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center leading-none">✓</span>` : ""}
+    </button>`;
+  }).join("");
+  const boostBadge = b.towerAllyBoostActive ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[9.5px] font-black whitespace-nowrap">⚔️合擊待發</span>` : "";
+  wrap.innerHTML = `<span class="text-[10px] font-black text-[#6E5696] shrink-0">應援</span><div class="flex items-center gap-1">${slotsHtml}</div>${boostBadge}`;
+  wrap.querySelectorAll(".btn-tower-ally").forEach(btn => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!battle || battle.mode !== "tower" || battle.answered) return;
+      const idx = Number(btn.getAttribute("data-ally-idx"));
+      openTowerAllyPopover(idx);
+    });
+  });
+}
+
+function openTowerAllyPopover(allyIdx) {
+  closeTowerAllyPopover();
+  if (!battle || battle.mode !== "tower" || battle.answered) return;
+  const wrap = document.getElementById("battle-tower-allies");
+  const ally = battle.towerAllies && battle.towerAllies[allyIdx];
+  if (!wrap || !ally || ally.used) return;
+  if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+
+  const vm = (typeof getBattleVitalMeta === "function") ? getBattleVitalMeta(battle) : { hp: 3, shield: 0, total: 3, hardCap: 8 };
+  const canFifty = !battle.usedFiftyThisQ;
+  const needShield = (vm.shield <= 0 || vm.total <= 3 || !canFifty) && (vm.total < vm.hardCap);
+  const defMode = needShield ? "shield" : (canFifty ? "fifty" : "shield");
+  const defLabel = defMode === "shield" ? "🛡️ 幫補 +1 護盾" : "✂️ 免費刪 2 錯";
+
+  const pop = document.createElement("div");
+  pop.id = "tower-ally-popover";
+  pop.className = "absolute left-0 top-full mt-1.5 z-40 p-2 rounded-2xl bg-[#FFFDF9] border-2 border-[#C7A4E0] shadow-lg min-w-[196px] space-y-1.5";
+  const _wcPop = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : s;
+  pop.innerHTML = `
+    <div class="flex items-center justify-between gap-2 text-[11px] font-black text-[#4E2A70]">
+      <span class="inline-flex items-center gap-1"><img src="${ally.img}" alt="" class="w-4 h-4 object-contain" />${ally.name} 準備好了！</span>
+      <button type="button" id="btn-ally-pop-close" class="text-stone-400 hover:text-stone-600 text-xs px-1">✕</button>
+    </div>
+    <div class="grid grid-cols-1 gap-1.5">
+      <button type="button" id="btn-ally-opt-atk" class="sanrio-btn w-full py-1.5 px-2.5 rounded-xl bg-[#FFF4DC] hover:bg-[#FCE8BE] border border-[#E6C07A] text-[#6E450A] text-xs font-black text-left">${_wcPop("⚔️ 夥伴全力合擊（本題傷害 +80%）")}</button>
+      <button type="button" id="btn-ally-opt-def" class="sanrio-btn w-full py-1.5 px-2.5 rounded-xl bg-[#EBF4FD] hover:bg-[#DCEBFA] border border-[#A6CBEB] text-[#1D5482] text-xs font-black text-left">${_wcPop(defLabel)}</button>
+    </div>
+  `;
+  wrap.appendChild(pop);
+
+  const btnClose = document.getElementById("btn-ally-pop-close");
+  if (btnClose) btnClose.addEventListener("click", (e) => { e.stopPropagation(); closeTowerAllyPopover(); });
+  const btnAtk = document.getElementById("btn-ally-opt-atk");
+  if (btnAtk) btnAtk.addEventListener("click", (e) => { e.stopPropagation(); executeTowerAllyAction(allyIdx, "attack"); });
+  const btnDef = document.getElementById("btn-ally-opt-def");
+  if (btnDef) btnDef.addEventListener("click", (e) => { e.stopPropagation(); executeTowerAllyAction(allyIdx, defMode); });
+}
+
+function executeTowerAllyAction(allyIdx, action) {
+  closeTowerAllyPopover();
+  if (!battle || battle.mode !== "tower" || battle.answered) return;
+  const ally = battle.towerAllies && battle.towerAllies[allyIdx];
+  if (!ally || ally.used) return;
+
+  if (action === "attack") {
+    if (battle.towerAllyBoostActive) {
+      if (typeof showBattleDrama === "function") showBattleDrama(`⚔️ 本題已經有夥伴合擊待發囉！`, "", 1500);
+      return;
+    }
+    ally.used = true;
+    battle.towerAllyBoostActive = true;
+    battle.towerAllyBoostName = ally.name;
+    if (typeof SFX !== "undefined" && SFX.win) SFX.win();
+    if (typeof showBattleDrama === "function") showBattleDrama(`⚔️ ${ally.name} 蓄力完畢！這題答對將發動 +80% 全力合擊！`, "", 2000);
+  } else if (action === "shield") {
+    const vm = (typeof getBattleVitalMeta === "function") ? getBattleVitalMeta(battle) : { total: battle.shields || 0, hardCap: 8 };
+    if (vm.total >= vm.hardCap) {
+      if (typeof showBattleDrama === "function") showBattleDrama(`🛡️ 目前愛心與護盾已經全滿囉，留著之後再用！`, "", 1600);
+      return;
+    }
+    ally.used = true;
+    battle.shields = Math.min(vm.hardCap, (battle.shields || 0) + 1);
+    if (typeof SFX !== "undefined" && SFX.win) SFX.win();
+    if (typeof showBattleDrama === "function") showBattleDrama(`🛡️ ${ally.name} 送上星光點心，替小隊補上 +1 護盾！`, "", 2000);
+  } else if (action === "fifty") {
+    if (battle.usedFiftyThisQ) {
+      if (typeof showBattleDrama === "function") showBattleDrama(`✂️ 這題已經刪過錯選項囉！`, "", 1500);
+      return;
+    }
+    const q = battle.questions && battle.questions[battle.qIndex];
+    const optBtns = Array.from(document.querySelectorAll("#q-options button:not([disabled])"));
+    const wrongBtns = optBtns.filter(b => Number(b.dataset.idx) !== (q ? q.ans : -1));
+    if (wrongBtns.length < 1) return;
+    ally.used = true;
+    battle.usedFiftyThisQ = true;
+    for (let i = wrongBtns.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongBtns[i], wrongBtns[j]] = [wrongBtns[j], wrongBtns[i]];
+    }
+    wrongBtns.slice(0, 2).forEach(b => {
+      b.disabled = true;
+      b.classList.add("opacity-30", "line-through", "pointer-events-none");
+    });
+    if (typeof SFX !== "undefined" && SFX.win) SFX.win();
+    if (typeof showBattleDrama === "function") showBattleDrama(`✂️ ${ally.name} 拿出星光放大鏡，免費幫你刪掉 2 個錯選項！`, "", 2000);
+  }
+  if (typeof renderBattleStatus === "function") renderBattleStatus();
+}
+
+// v6.47.0 安全題幹水彩轉換（先跳脫 HTML，確保數學 < > 絕對安全，再轉換 🔊 等水彩圖示）
+function renderSafeQuestionHtml(rawText) {
+  const s = String(rawText == null ? "" : rawText);
+  if (typeof renderWatercolorTextHtml === "function") {
+    return renderWatercolorTextHtml(s, "w-5 h-5 inline-block object-contain align-[-4px] mr-0.5 pointer-events-none");
+  }
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function renderTowerBattleHeaderBadges(b) {
@@ -5463,22 +5674,23 @@ function renderConfidentBetUI() {
   const blockedByHelp = !!(battle.usedHintThisQ || battle.usedFiftyThisQ);
   if (blockedByHelp && !battle.confidentActive) {
     btn.disabled = true;
-    btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-stone-200 bg-stone-100 text-stone-400 text-xs font-black flex items-center justify-center gap-1.5 cursor-not-allowed";
-    btn.innerHTML = "<span>🔥 本題已使用提示／刪錯，下題再喊自信宣言！</span>";
+    btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-stone-200 bg-stone-100 text-stone-400 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-not-allowed";
+    const disTxt = "🔥 本題已使用提示／刪錯，下題再喊自信宣言！";
+    btn.innerHTML = `<span>${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(disTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : disTxt}</span>`;
     return;
   }
   btn.disabled = false;
   if (battle.confidentActive) {
-    btn.className = "sanrio-btn w-full py-2 px-3 rounded-xl border-2 border-[#E398B0] bg-gradient-to-r from-[#FFF0C8] via-[#FCE1EC] to-[#F8D0E0] text-[#6E1F3F] text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-sm";
+    btn.className = "sanrio-btn w-full py-2 px-3 rounded-xl border-2 border-[#E398B0] bg-gradient-to-r from-[#FFF0C8] via-[#FCE1EC] to-[#F8D0E0] text-[#6E1F3F] text-sm sm:text-base font-black flex items-center justify-center gap-1.5 shadow-sm";
     const prophTxt = isCurrentQuestionLucky()
-      ? "👑 已鎖定黃金大預言！答對加碼領雙獎（再點可取消）"
-      : "🔥 已立下自信宣言！這題必勝！（再點可取消）";
+      ? "👑 已鎖定黃金大預言！（再點可取消）"
+      : "🔥 已立下自信宣言！（再點可取消）";
     btn.innerHTML = `<span>${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(prophTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : prophTxt}</span>`;
   } else {
-    btn.className = "sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-[#E8C88A] bg-[#FFF9EB] hover:bg-[#FDF0D5] text-[#6E450A] text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all";
+    btn.className = "sanrio-btn w-full py-2 px-3 rounded-xl border-2 border-[#E8C88A] bg-[#FFF9EB] hover:bg-[#FDF0D5] text-[#6E450A] text-sm sm:text-base font-black flex items-center justify-center gap-1.5 transition-all";
     const idleTxt = isCurrentQuestionLucky()
-      ? "🔥 我超確定！（壓在幸運題觸發「👑 黃金大預言」！）"
-      : "🔥 我超確定！自信宣言（剩 1 次）：答對領 +10⭐・+1 友誼";
+      ? "👑 我超確定！黃金大預言（剩 1 次）"
+      : "🔥 我超確定！自信宣言（剩 1 次）";
     btn.innerHTML = `<span>${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(idleTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : idleTxt}</span>`;
   }
 }
@@ -5712,6 +5924,7 @@ function renderBattleStatus() {
       || (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits === 1);
     arenaEl.classList.toggle("battle-final-aura", !!isFinalMoment);
   }
+  if (typeof renderTowerAlliesBar === "function") renderTowerAlliesBar(battle);
   renderBattleSkills();
 }
 
@@ -5783,7 +5996,8 @@ function renderCurrentQuestion() {
   renderConfidentBetUI();
 
   document.getElementById("q-tag").textContent = q.tag;
-  document.getElementById("q-text").textContent = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(q.q) : q.q;
+  const _qStemTxt = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(q.q) : q.q;
+  document.getElementById("q-text").innerHTML = renderSafeQuestionHtml(_qStemTxt);
   const qTtsBar = document.getElementById("q-tts-bar");
   if (qTtsBar) {
     if (q.ttsWord) {
@@ -6112,24 +6326,56 @@ function handleAnswer(chosenIdx) {
       }
 
       let floorClearedNow = true;
-      let tower50BarrierJustHit = false;
+      let tower50PhaseMsg = "";
+      let towerAllyAssistMsg = "";
+      let tower50GrandFinisher = false;
+      const _activeAlliesNow = (typeof getTowerActiveAllies === "function") ? getTowerActiveAllies(battle) : [];
       if (isBossF) {
-        const extraBossDmg = Math.round(dmg * ((battle.towerBossDmgMult || 1) - 1));
+        const allyPassiveMult = _activeAlliesNow.length * 0.08;
+        const allyBoostMult = battle.towerAllyBoostActive ? 0.80 : 0;
+        const totalExtraMult = Math.max(0, (battle.towerBossDmgMult || 1) - 1) + allyPassiveMult + allyBoostMult;
+        const extraBossDmg = Math.round(dmg * totalExtraMult);
         if (extraBossDmg > 0) battle.monsterHp = Math.max(0, battle.monsterHp - extraBossDmg);
-        battle.towerBossQCount = (battle.towerBossQCount || 0) + 1;
-        // v6.46.6 第 50 層終極鳳凰王半血星穹結界（防第 1 題秒殺，保留決戰儀式感）
-        if (curF >= 50 && !battle.tower50BarrierTriggered) {
-          const halfHp = Math.ceil((battle.monsterMaxHp || 320) * 0.5);
-          if (battle.monsterHp < halfHp) battle.monsterHp = halfHp;
-          battle.tower50BarrierTriggered = true;
-          tower50BarrierJustHit = true;
+        if (battle.towerAllyBoostActive) {
+          towerAllyAssistMsg = `⚔️ ${battle.towerAllyBoostName || "小夥伴"} 發動全力合擊，追加重擊！`;
+          battle.towerAllyBoostActive = false;
+          battle.towerAllyBoostName = "";
+        } else if (_activeAlliesNow.length > 0) {
+          const striker = _activeAlliesNow[(battle.towerBossQCount || 0) % _activeAlliesNow.length];
+          towerAllyAssistMsg = `✨ ${striker.name} 同步合擊追傷 (+${Math.round(allyPassiveMult * 100)}%)！`;
         }
-        if (battle.monsterHp > 0 && battle.towerBossQCount < (battle.towerBossQCap || 2)) {
+        battle.towerBossQCount = (battle.towerBossQCount || 0) + 1;
+        // v6.47.0 第 50 層終極鳳凰王三階段演出（65% 星穹結界 + 小隊應援補盾 / 30% 終極覺醒）
+        if (curF >= 50) {
+          const pNow = battle.tower50Phase || 0;
+          const p1Hp = Math.ceil((battle.monsterMaxHp || 560) * 0.65);
+          const p2Hp = Math.ceil((battle.monsterMaxHp || 560) * 0.30);
+          if (pNow < 1 && battle.monsterHp <= p1Hp) {
+            battle.monsterHp = p1Hp;
+            battle.tower50Phase = 1;
+            battle.tower50BarrierTriggered = true;
+            const vm50 = (typeof getBattleVitalMeta === "function") ? getBattleVitalMeta(battle) : { total: battle.shields || 0, hardCap: 8 };
+            let shBonusTxt = "";
+            if (vm50.total < vm50.hardCap) {
+              battle.shields = Math.min(vm50.hardCap, (battle.shields || 0) + 1);
+              shBonusTxt = " 小隊應援補上 +1🛡️！";
+            }
+            tower50PhaseMsg = `👑 終極鳳凰王展開星穹結界（65%）！${shBonusTxt}`;
+          } else if (pNow < 2 && battle.monsterHp <= p2Hp) {
+            battle.monsterHp = p2Hp;
+            battle.tower50Phase = 2;
+            tower50PhaseMsg = "🌟 終極鳳凰王進入終極覺醒（30%）！發動最後衝刺！";
+          }
+        }
+        const qCap = battle.towerBossQCap || (curF >= 50 ? 8 : (curF >= 25 ? 3 : 2));
+        if (battle.monsterHp > 0 && battle.towerBossQCount < qCap) {
           floorClearedNow = false;
         } else {
           battle.monsterHp = 0;
         }
       } else {
+        battle.towerAllyBoostActive = false;
+        battle.towerAllyBoostName = "";
         battle.monsterHp = 0;
       }
 
@@ -6139,17 +6385,28 @@ function handleAnswer(chosenIdx) {
         battle.towerDisplayFloor = clearedF;
         if (isBossF) {
           const isF50 = clearedF >= 50;
+          const isMidBoss = clearedF >= 25 && clearedF < 50;
+          const isBounty = !!(battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty");
+          const chTier = getTowerChallengeTier(battle.towerEstAtk || getTowerPlayerBaseAtk(battle.towerSubj));
           const bStars = isF50
-            ? ((battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty") ? 150 : 100)
-            : ((battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty") ? 60 : 30);
-          const bExp = isF50 ? 100 : 50;
-          battle.towerBossStars = (battle.towerBossStars || 0) + bStars;
-          battle.towerBossExp = (battle.towerBossExp || 0) + bExp;
+            ? (isBounty ? 240 : 180)
+            : (isMidBoss ? (isBounty ? 90 : 45) : (isBounty ? 60 : 30));
+          const bExp = isF50 ? 200 : (isMidBoss ? 75 : 50);
+          const extraChalStars = isF50 ? chTier.bonus50Stars : (isMidBoss ? chTier.bonusMidStars : 0);
+          const extraChalExp = isF50 ? chTier.bonus50Exp : 0;
+          battle.towerBossStars = (battle.towerBossStars || 0) + bStars + extraChalStars;
+          battle.towerBossExp = (battle.towerBossExp || 0) + bExp + extraChalExp;
+          if (extraChalStars > 0) {
+            battle.towerChallengeBonusStars = (battle.towerChallengeBonusStars || 0) + extraChalStars;
+            battle.towerChallengeTierLabel = chTier.label;
+          }
           if (isF50) {
-            if (typeof addPetEggProgress === "function") addPetEggProgress(2);
+            tower50GrandFinisher = true;
+            if (typeof addPetEggProgress === "function") addPetEggProgress(3);
             if (typeof grantRandomBattleItem === "function") {
-              const drop = grantRandomBattleItem();
-              battle.tower50DropLabel = drop ? drop.label : "";
+              const drops = [grantRandomBattleItem(), grantRandomBattleItem()].filter(Boolean);
+              battle.tower50DropLabels = drops.map(d => d.label);
+              battle.tower50DropLabel = battle.tower50DropLabels.join(" ＋ ");
             }
           }
           battle._towerJustBeatBoss = clearedF;
@@ -6181,8 +6438,14 @@ function handleAnswer(chosenIdx) {
     if (battle.mode === "tower" && q && q._towerWrongDrill) {
       funRewardTags.push("✨ 易錯破盾！你把之前卡關的題目攻破啦！");
     }
-    if (typeof tower50BarrierJustHit !== "undefined" && tower50BarrierJustHit) {
-      funRewardTags.push("👑 終極鳳凰王展開星河結界（鎖血 50%）！再答對即可擊破！");
+    if (typeof towerAllyAssistMsg !== "undefined" && towerAllyAssistMsg) {
+      funRewardTags.push(towerAllyAssistMsg);
+    }
+    if (typeof tower50PhaseMsg !== "undefined" && tower50PhaseMsg) {
+      funRewardTags.push(tower50PhaseMsg);
+    }
+    if (typeof tower50GrandFinisher !== "undefined" && tower50GrandFinisher) {
+      funRewardTags.push("✨ 布丁狗小隊與 4 位小夥伴使出星穹總攻擊！終極鳳凰王被感化啦！");
     }
     if (wasLuckyQ) {
       if (battle.mode === "tower") {
@@ -6315,8 +6578,34 @@ function handleAnswer(chosenIdx) {
       } else if (isHeroHard) {
         battle.shields = Math.max(0, battle.shields - 2);
       } else if (battle.mode === "tower") {
-        const towerDmgSh = (battle.towerFloor || 1) >= 26 ? 2 : 1;
-        battle.shields = Math.max(0, battle.shields - towerDmgSh);
+        const curWrongF = battle.towerFloor || 1;
+        let towerDmgSh = curWrongF >= 26 ? 2 : 1;
+        // 50F 終極覺醒（30% 階段）減壓：單次最多扣 1 格
+        if (curWrongF >= 50 && (battle.tower50Phase || 0) >= 2) towerDmgSh = 1;
+        // 若要吃高塔雙倍傷害且尚有未支援的小夥伴，自動跳出來擋掉一半傷害
+        if (towerDmgSh >= 2) {
+          const activeAlliesW = (typeof getTowerActiveAllies === "function") ? getTowerActiveAllies(battle) : [];
+          const guardAlly = activeAlliesW.find(a => !a.used);
+          if (guardAlly) {
+            guardAlly.used = true;
+            towerDmgSh = 1;
+            battle._towerAllyGuardMsg = `🛡️ ${guardAlly.name} 衝出來幫你擋下一半傷害（只扣 1 格）！`;
+          }
+        }
+        const nextSh = battle.shields - towerDmgSh;
+        if (nextSh <= 0 && !battle.towerGutsUsed) {
+          battle.shields = 1;
+          battle.towerGutsUsed = true;
+          battle._towerGutsJustTriggered = true;
+          const arenaGuts = document.getElementById("battle-arena-grid");
+          if (arenaGuts) {
+            arenaGuts.classList.remove("tower-guts-flash");
+            void arenaGuts.offsetWidth;
+            arenaGuts.classList.add("tower-guts-flash");
+          }
+        } else {
+          battle.shields = Math.max(0, nextSh);
+        }
       } else {
         battle.shields = Math.max(1, battle.shields - 1);
       }
@@ -6360,6 +6649,13 @@ function handleAnswer(chosenIdx) {
         ];
         wrongHeroTxt = midLines[Math.floor(Math.random() * midLines.length)];
       }
+    } else if (battle && battle.mode === "tower" && battle._towerGutsJustTriggered) {
+      battle._towerGutsJustTriggered = false;
+      battle._towerAllyGuardMsg = "";
+      wrongHeroTxt = "✨ 友情奇蹟！布丁狗小隊擋下致命一擊，鎖住最後 1 格愛心！";
+    } else if (battle && battle.mode === "tower" && battle._towerAllyGuardMsg) {
+      wrongHeroTxt = battle._towerAllyGuardMsg;
+      battle._towerAllyGuardMsg = "";
     } else if (isHeroHard) {
       wrongHeroTxt = battle.shields <= 0 ? "😵 生命歸零了！" : "💥 英雄怪重擊！好痛 (-2)";
     } else {

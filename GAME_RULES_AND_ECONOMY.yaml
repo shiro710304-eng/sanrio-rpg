@@ -1,10 +1,10 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 7 支核心 JS 檔稽核並同步校驗至 v6.46.7 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經全 7 支核心 JS 檔稽核並同步校驗至 v6.47.0 實碼之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.46.7"
+  version: "v6.47.0"
   audited_at: "2026-12-14"
   coverage:
     game_data.js: "L1-L2267 (100%)"
@@ -338,3 +338,22 @@ ui_color_policy:
     exp: "高友誼定位（bondExp）：每日高友誼前 3 局 ⭐ +25💕 / ⭐⭐ +35💕 / ⭐⭐⭐ +50💕；第 4 局起保底 +8💕；首通印章額外 ⭐ +50💕 / ⭐⭐ +80💕 / ⭐⭐⭐ +120💕；當日首局加贈 +2🥚 孵蛋進度（addPetEggProgress(2)）"
     daily_or_cap: "每日獨立高友誼前 3 局（state.enPlayground.dailyPlays，依 getTodayStr() 重置）；另有零通膨趣味稱號（金耳朵店長／彩虹建築師）"
     source: "game_en_playground.js"
+
+# v6.47.0 Starlight Tower Overhaul & UI Polish (2026-12-15)
+tower_v6_47_0_overhaul:
+  boss_question_caps: { f5_20: 2, f25_45: 3, f50: 8 }
+  dynamic_boss_hp_formula: "based on getTowerPlayerBaseAtk (pure normal-attack baseline, excluding ult/bossSlayer/allies): f5_20=max(120,2.2x), f25_45=max(240,3.4x), f50=max(560,8.0x)"
+  f50_three_phase_barriers:
+    phase_1_65pct: "Starlight Barrier locks at 65% HP + squad cheers +1 shield"
+    phase_2_30pct: "Ultimate Awakening locks at 30% HP + reduces tower wrong-answer damage to 1"
+  tower_ally_support:
+    max_allies: 4
+    unlock_floors: [11, 21, 31, 41]
+    elevator_sync: true
+    passive_boss_bonus: "+8% per unlocked ally (max +32%)"
+    shared_active_or_autoguard_uses: "1 use per ally per run: tap emblem for 2-choice (+80% combo strike OR smart +1 shield / free 50-50), OR auto-blocks high-tower x2 damage down to 1"
+  main_squad_guts: "1x per run fatal-hit survival lock at 1 HP with golden-pink flash animation"
+  upgraded_boss_rewards:
+    f25_45: "+45 stars (bounty +90), +75 EXP"
+    f50: "+180 stars (bounty +240), +200 EXP, +3 pet egg progress, 2x random battle item drops (overflow +50 stars each), summit run star cap 750"
+    veteran_challenge_bonus: "estAtk>=60: +20 stars/+25 EXP at 50F (+5 mid); estAtk>=95: +40 stars/+50 EXP at 50F (+10 mid)"

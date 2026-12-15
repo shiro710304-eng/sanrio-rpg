@@ -1480,32 +1480,55 @@ body[data-font-scale="xl"] #cottage-companion-quiz-host #zhp-fb {
 .tower-king-aura {
   position: absolute;
   left: 50%;
-  bottom: 4px;
+  bottom: 8px;
   transform: translateX(-50%);
-  width: 156px;
-  height: 132px;
+  width: 204px;
+  height: 154px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(254, 240, 178, 0.78) 0%, rgba(226, 206, 250, 0.45) 48%, rgba(226, 206, 250, 0) 74%);
+  background: radial-gradient(circle, rgba(255, 236, 179, 0.56) 0%, rgba(216, 180, 254, 0.30) 52%, rgba(255, 255, 255, 0) 76%);
   pointer-events: none;
   animation: towerKingAuraPulse 3.2s ease-in-out infinite;
+  z-index: 1;
 }
 .tower-king-ground-shadow {
   position: absolute;
   left: 50%;
-  bottom: 2px;
+  bottom: 1px;
   transform: translateX(-50%);
-  width: 112px;
-  height: 14px;
+  width: 148px;
+  height: 16px;
   border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(78, 48, 108, 0.32) 0%, rgba(78, 48, 108, 0) 72%);
+  background: radial-gradient(ellipse at center, rgba(78, 48, 108, 0.34) 0%, rgba(78, 48, 108, 0) 72%);
   pointer-events: none;
 }
 #battle-monster-img.tower-boss-t1 { transform: scale(1); }
 #battle-monster-img.tower-boss-t2 { transform: scale(1.14); transform-origin: bottom center; }
+#battle-monster-img.tower-boss-t2b { transform: scale(1.20); transform-origin: bottom center; }
+#battle-monster-img.tower-boss-t2c { transform: scale(1.26); transform-origin: bottom center; }
+#battle-monster-img.tower-boss-t2d {
+  transform: scale(1.33);
+  transform-origin: bottom center;
+  filter: drop-shadow(0 0 8px rgba(216, 180, 254, 0.45));
+}
 #battle-monster-img.tower-boss-t3 {
-  transform: scale(1.34);
-  transform-origin: center center;
-  filter: drop-shadow(0 0 12px rgba(212, 168, 250, 0.65)) drop-shadow(0 4px 8px rgba(105, 68, 145, 0.22));
+  transform: scale(1.52);
+  transform-origin: 55% 60%;
+  filter: drop-shadow(0 0 14px rgba(212, 168, 250, 0.72)) drop-shadow(0 4px 10px rgba(105, 68, 145, 0.25));
+}
+@keyframes towerAllyBreath {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 155, 240, 0.55); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgba(246, 200, 118, 0.42); transform: scale(1.06); }
+}
+.tower-ally-pulse {
+  animation: towerAllyBreath 2.1s ease-in-out infinite;
+}
+@keyframes towerGutsFlash {
+  0% { box-shadow: inset 0 0 0 0 rgba(251, 191, 36, 0), 0 0 0 0 rgba(244, 114, 182, 0); }
+  30% { box-shadow: inset 0 0 32px 6px rgba(251, 191, 36, 0.55), 0 0 22px 4px rgba(244, 114, 182, 0.45); }
+  100% { box-shadow: inset 0 0 0 0 rgba(251, 191, 36, 0), 0 0 0 0 rgba(244, 114, 182, 0); }
+}
+.tower-guts-flash {
+  animation: towerGutsFlash 1.15s ease-out;
 }
 body[data-font-scale="lg"] #pg-blocks-shell .btn-bl-pick,
 body[data-font-scale="lg"] #pg-blocks-shell .btn-bl-remove {

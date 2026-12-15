@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.46.6" />
+  <link rel="stylesheet" href="./styles.css?v=6.47.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -283,7 +283,7 @@
             </button>
             <div class="flex items-center gap-1.5 min-w-0">
               <span id="battle-stage-badge" class="inline-block px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-pink-100 text-pink-700 border border-pink-300 truncate">國語關卡</span>
-              <span id="battle-progress-text" class="text-[11px] sm:text-xs font-black bg-white/90 px-2.5 py-0.5 rounded-full border border-stone-200 whitespace-nowrap shrink-0">第 1 / 6 題</span>
+              <span id="battle-progress-text" class="text-xs sm:text-sm font-black bg-white/95 px-3 py-0.5 rounded-full border-2 border-[#DCD5F2] text-[#4C2A6A] whitespace-nowrap shrink-0 shadow-2xs">第 1 / 6 題</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button id="btn-battle-local-font" type="button" class="sanrio-btn bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-full px-2.5 py-1 text-[11px] sm:text-xs font-black whitespace-nowrap" title="暫時放大題目與選項字體（不影響預設）">A+</button>
@@ -317,6 +317,7 @@
                 <span id="battle-shield-text" class="inline-flex items-center gap-1 shrink-0 whitespace-nowrap"></span>
               </div>
               <div id="battle-shields" class="flex items-center gap-1.5 text-xs sm:text-base leading-none">❤️❤️❤️</div>
+              <div id="battle-tower-allies" class="hidden flex items-center gap-1.5 mt-1.5 relative"></div>
             </div>
 
             <div class="relative w-full h-36 sm:h-48 overflow-visible">
@@ -407,8 +408,8 @@
           </div>
 
           <div id="battle-confident-bar" class="hidden mb-2.5">
-            <button id="btn-confident-bet" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-xl border-2 border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-900 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all">
-              <span>🔥 我超確定！自信宣言（剩 1 次）：答對領 +10⭐・+1 友誼</span>
+            <button id="btn-confident-bet" type="button" class="sanrio-btn w-full py-2 px-3 rounded-xl border-2 border-[#E8C88A] bg-[#FFF9EB] hover:bg-[#FDF0D5] text-[#6E450A] text-sm sm:text-base font-black flex items-center justify-center gap-1.5 transition-all">
+              <span>🔥 我超確定！自信宣言（剩 1 次）</span>
             </button>
           </div>
 
@@ -525,16 +526,16 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.46.6"></script>
-  <script src="./game_core.js?v=6.46.6"></script>
-  <script src="./game_cottage.js?v=6.46.6"></script>
-  <script src="./game_party.js?v=6.46.6"></script>
-  <script src="./game_study.js?v=6.46.6"></script>
-  <script src="./game_systems.js?v=6.46.6"></script>
+  <script src="./game_data.js?v=6.47.0"></script>
+  <script src="./game_core.js?v=6.47.0"></script>
+  <script src="./game_cottage.js?v=6.47.0"></script>
+  <script src="./game_party.js?v=6.47.0"></script>
+  <script src="./game_study.js?v=6.47.0"></script>
+  <script src="./game_systems.js?v=6.47.0"></script>
 
-  <script src="./english_arcade.js?v=6.46.6">
+  <script src="./english_arcade.js?v=6.47.0">
   </script>
-  <script src="./game_en_playground.js?v=6.46.6"></script>
+  <script src="./game_en_playground.js?v=6.47.0"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>
 </html>

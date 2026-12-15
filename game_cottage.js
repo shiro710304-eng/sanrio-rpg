@@ -8699,9 +8699,13 @@ const TOWER_POSITIVE_BLESSINGS = [
   { id: "bossSlayer", icon: "⚔️", title: "鳳凰剋星", desc: "本輪對小鳳凰王傷害 +40%，輕鬆秒殺塔王！" }
 ];
 
-function getTowerFloorHp(floor, zoneMod) {
+function getTowerFloorHp(floor, zoneMod, estAtk) {
   if (floor % 5 !== 0) return 20;
-  const base = floor >= 50 ? 320 : (floor <= 20 ? 120 : 200);
+  const atk = Number(estAtk) || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk("") : 35);
+  let base;
+  if (floor >= 50) base = Math.max(560, Math.round(atk * 8.0));
+  else if (floor >= 25) base = Math.max(240, Math.round(atk * 3.4));
+  else base = Math.max(120, Math.round(atk * 2.2));
   return (zoneMod && zoneMod.id === "bossBounty") ? Math.round(base * 1.2) : base;
 }
 
@@ -8916,20 +8920,20 @@ async function startTowerMode() {
     </div>
   `;
 
-  const _msClaimedCnt = TOWER_MILESTONES.filter(m => (state.towerMilestonesClaimed || []).includes(m.floors)).length;
+  const _msClaimedCnt = TOWER_MILESTONES.filter(m => (state.towerMilestonesClaimed || []).includes(m.floor)).length;
   showModal("星光無限塔｜挑戰入口", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-2.5">
       <!-- Tier 1: Storybook Clear Panoramic Hero + Attached Status Strip -->
       <div class="rounded-2xl border-2 border-[#DCD5F2] overflow-hidden shadow-2xs bg-[#FFFDF9]">
-        <div class="relative w-full h-44 sm:h-52 overflow-hidden">
+        <div class="relative w-full h-48 sm:h-56 overflow-hidden">
           <img src="./assets/images/starlight_tower_bg.webp" alt="星光無限塔" class="w-full h-full object-cover object-center" />
           <div class="tower-king-aura"></div>
           <div class="tower-king-ground-shadow"></div>
-          <img src="./assets/tower_phoenix_king.webp" class="w-32 h-32 sm:w-40 sm:h-40 object-contain sprite-cutout drop-shadow-md absolute left-1/2 bottom-0 -translate-x-1/2 pointer-events-none z-[2]" alt="星穹鳳凰王" />
+          <img src="./assets/tower_phoenix_king.webp" class="w-44 h-44 sm:w-52 sm:h-52 object-contain sprite-cutout drop-shadow-md absolute left-1/2 -bottom-1 -translate-x-1/2 pointer-events-none z-[2]" alt="星穹鳳凰王" />
           <details class="absolute top-2 right-2 z-10">
             <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-[#FFFDF9]/95 hover:bg-purple-50 border border-[#D8C7EE] text-[11px] font-black text-[#553B82] shadow-sm select-none text-right">規則 ▾</summary>
             <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-md w-[178px]">
-              <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星</div>
+              <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星（登頂 750）</div>
               <div>⏸️ 隨時暫存・0 層不扣票</div>
               <div>🎫 週一刷新・未用寄信箱</div>
             </div>
@@ -9054,17 +9058,28 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   const initZoneMod = safeStart > 10 ? rollTowerZoneMod(safeStart) : null;
   const initBarrier = (initZoneMod && initZoneMod.id === "shieldZone") ? 1 : 0;
   const isBossStart = (safeStart % 5 === 0);
-  const initHp = getTowerFloorHp(safeStart, initZoneMod);
+  const initEstAtk = (typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(subjFilter) : 35;
+  const initHp = getTowerFloorHp(safeStart, initZoneMod, initEstAtk);
+  const initAllies = (typeof buildTowerAllyRoster === "function") ? buildTowerAllyRoster() : [];
 
   battle = {
     mode: "tower",
     subjectDmgMult: tb.dmgMult || 1,
+    towerEstAtk: initEstAtk,
     towerFloor: safeStart,
     towerDisplayFloor: safeStart,
     tower50UsedSubjs: (safeStart >= 50 && firstQ && firstQ._subj) ? [firstQ._subj] : [],
     tower50BarrierTriggered: false,
+    tower50Phase: 0,
     tower50MercyGiven: false,
     tower50DropLabel: "",
+    tower50DropLabels: [],
+    towerChallengeBonusStars: 0,
+    towerChallengeTierLabel: "",
+    towerAllies: initAllies,
+    towerAllyBoostActive: false,
+    towerAllyBoostName: "",
+    towerGutsUsed: false,
     towerStartFloor: safeStart,
     towerSubj: subjFilter,
     towerRewarded: rewarded,
@@ -9084,12 +9099,12 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     towerZoneIdx: initZoneIdx,
     towerZoneBarrierLeft: initBarrier,
     towerBossQCount: 0,
-    towerBossQCap: isBossStart ? (safeStart >= 50 ? 3 : 2) : 1,
+    towerBossQCap: isBossStart ? (safeStart >= 50 ? 8 : (safeStart >= 25 ? 3 : 2)) : 1,
     towerBlessings: [],
     stage: {
       id: "TOWER",
       subject: subjFilter === "ALL" ? "跨科" : subjFilter,
-      name: `星光無限塔｜第 ${safeStart} 層${subjFilter !== "ALL" ? `（${subjFilter}）` : ""}`,
+      name: `無限塔${isBossStart ? (safeStart >= 50 ? "（👑終極塔王）" : "（👑塔王）") : (subjFilter !== "ALL" ? `（${subjFilter}）` : "")}`,
       monsterName: isBossStart ? getTowerBossMeta(safeStart).name : "星塵齒輪小守衛",
       monsterImg: isBossStart ? getTowerBossMeta(safeStart).img : ASSETS.tower_guard,
       isBoss: isBossStart
@@ -9175,6 +9190,12 @@ function pauseTowerRun(reason = "eyecare") {
     towerZoneBarrierLeft: battle.towerZoneBarrierLeft || 0,
     towerBossQCount: battle.towerBossQCount || 0,
     towerBossQCap: battle.towerBossQCap || 1,
+    towerEstAtk: battle.towerEstAtk || 35,
+    tower50Phase: battle.tower50Phase || 0,
+    towerAllies: Array.isArray(battle.towerAllies) ? battle.towerAllies.map(a => ({ id: a.id, name: a.name, img: a.img, used: !!a.used })) : [],
+    towerGutsUsed: !!battle.towerGutsUsed,
+    towerChallengeBonusStars: battle.towerChallengeBonusStars || 0,
+    towerChallengeTierLabel: battle.towerChallengeTierLabel || "",
     monsterHp: battle.monsterHp || 20,
     monsterMaxHp: battle.monsterMaxHp || 20,
     towerConfidentZone: battle.towerConfidentZone,
@@ -9221,20 +9242,31 @@ function resumeTowerRun() {
   const isBossF = (curF % 5 === 0);
   const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet);
   const keepHp = !!sr.lockedQuestion || !!sr.keepBossHpOnResume;
-  const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod)) : getTowerFloorHp(curF, sr.towerZoneMod);
+  const resEstAtk = sr.towerEstAtk || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(subjFilter) : 35);
+  const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk)) : getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk);
   const curHp = keepHp ? Math.max(1, sr.monsterHp || maxHp) : maxHp;
+  const defBossCap = isBossF ? (curF >= 50 ? 8 : (curF >= 25 ? 3 : 2)) : 1;
 
   const tbResume = getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter);
   battle = {
     mode: "tower",
     subjectDmgMult: tbResume.dmgMult || 1,
+    towerEstAtk: resEstAtk,
     towerFloor: curF,
     towerDisplayFloor: curF,
     towerResumedBanner: true,
     tower50UsedSubjs: [],
-    tower50BarrierTriggered: !!(curF >= 50 && keepHp && curHp <= Math.ceil(maxHp * 0.5)),
+    tower50BarrierTriggered: !!(curF >= 50 && keepHp && ((sr.tower50Phase || 0) >= 1 || curHp <= Math.ceil(maxHp * 0.65))),
+    tower50Phase: (curF >= 50 && keepHp) ? (sr.tower50Phase || (curHp <= Math.ceil(maxHp * 0.30) ? 2 : (curHp <= Math.ceil(maxHp * 0.65) ? 1 : 0))) : 0,
     tower50MercyGiven: curF >= 50,
     tower50DropLabel: "",
+    tower50DropLabels: [],
+    towerChallengeBonusStars: sr.towerChallengeBonusStars || 0,
+    towerChallengeTierLabel: sr.towerChallengeTierLabel || "",
+    towerAllies: (Array.isArray(sr.towerAllies) && sr.towerAllies.length >= 4) ? sr.towerAllies.map(a => ({ id: a.id, name: a.name, img: a.img, used: !!a.used })) : ((typeof buildTowerAllyRoster === "function") ? buildTowerAllyRoster() : []),
+    towerAllyBoostActive: false,
+    towerAllyBoostName: "",
+    towerGutsUsed: !!sr.towerGutsUsed,
     towerStartFloor: sr.towerStartFloor || 1,
     towerSubj: subjFilter,
     towerRewarded: !!sr.towerRewarded,
@@ -9254,13 +9286,13 @@ function resumeTowerRun() {
     towerZoneIdx: sr.towerZoneIdx || 0,
     towerZoneBarrierLeft: sr.towerZoneBarrierLeft || 0,
     towerBossQCount: keepHp ? (sr.towerBossQCount || 0) : 0,
-    towerBossQCap: keepHp ? (sr.towerBossQCap || (isBossF ? (curF >= 50 ? 3 : 2) : 1)) : (isBossF ? (curF >= 50 ? 3 : 2) : 1),
+    towerBossQCap: keepHp ? (sr.towerBossQCap || defBossCap) : defBossCap,
     towerBlessings: Array.isArray(sr.towerBlessings) ? sr.towerBlessings.slice() : [],
     towerConfidentZone: sr.towerConfidentZone,
     stage: {
       id: "TOWER",
       subject: subjFilter === "ALL" ? "跨科" : subjFilter,
-      name: `星光無限塔｜第 ${curF} 層${isBossF ? "（👑塔王）" : ""}`,
+      name: `無限塔${isBossF ? (curF >= 50 ? "（👑終極塔王）" : "（👑塔王）") : (subjFilter !== "ALL" ? `（${subjFilter}）` : "")}`,
       monsterName: isBossF ? getTowerBossMeta(curF).name : "星塵齒輪小守衛",
       monsterImg: isBossF ? getTowerBossMeta(curF).img : ASSETS.tower_guard,
       isBoss: isBossF
@@ -9333,11 +9365,17 @@ function advanceTowerToNextFloor(keepBossHp = false) {
     battle.towerZoneIdx = zoneIdx;
     battle.towerZoneMod = rollTowerZoneMod(nextF);
     battle.towerZoneBarrierLeft = (battle.towerZoneMod && battle.towerZoneMod.id === "shieldZone") ? 1 : 0;
+    const newAllyCnt = (typeof getTowerAllyUnlockedCount === "function") ? getTowerAllyUnlockedCount(nextF) : 0;
+    if (newAllyCnt >= 1 && newAllyCnt <= 4 && Array.isArray(battle.towerAllies) && battle.towerAllies[newAllyCnt - 1]) {
+      const joined = battle.towerAllies[newAllyCnt - 1];
+      if (typeof showBattleDrama === "function") showBattleDrama(`🐾 ${joined.name} 跑來加入應援小隊啦！（${newAllyCnt}/4 位）`, "", 2200);
+    }
   }
   battle.towerDisplayFloor = nextF;
   if (nextF >= 50 && !keepBossHp) {
     battle.tower50UsedSubjs = [];
     battle.tower50BarrierTriggered = false;
+    battle.tower50Phase = 0;
     if ((battle.shields || 0) <= 1 && !battle.tower50MercyGiven) {
       battle.shields = Math.min(getBattleVitalMeta(battle).hardCap, (battle.shields || 0) + 1);
       battle.tower50MercyGiven = true;
@@ -9352,17 +9390,17 @@ function advanceTowerToNextFloor(keepBossHp = false) {
   battle.questions.push(nextQ);
   battle.qIndex = battle.questions.length - 1;
   if (!keepBossHp) {
-    const hp = getTowerFloorHp(nextF, battle.towerZoneMod);
+    const hp = getTowerFloorHp(nextF, battle.towerZoneMod, battle.towerEstAtk);
     battle.monsterMaxHp = hp;
     battle.monsterHp = hp;
     battle.towerBossQCount = 0;
-    battle.towerBossQCap = isBossF ? (nextF >= 50 ? 3 : 2) : 1;
+    battle.towerBossQCap = isBossF ? (nextF >= 50 ? 8 : (nextF >= 25 ? 3 : 2)) : 1;
   }
   const _bossMeta = isBossF ? getTowerBossMeta(nextF) : null;
   battle.stage.isBoss = isBossF;
   battle.stage.monsterName = isBossF ? _bossMeta.name : "星塵齒輪小守衛";
   battle.stage.monsterImg = isBossF ? _bossMeta.img : ASSETS.tower_guard;
-  battle.stage.name = `星光無限塔｜第 ${nextF} 層${isBossF ? (nextF >= 50 ? "（👑終極塔王）" : "（👑塔王）") : ""}`;
+  battle.stage.name = `無限塔${isBossF ? (nextF >= 50 ? "（👑終極塔王）" : "（👑塔王）") : (battle.towerSubj !== "ALL" ? `（${battle.towerSubj}）` : "")}`;
   const _wcAdv = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
   document.getElementById("battle-stage-title").innerHTML = _wcAdv(battle.stage.name);
   document.getElementById("battle-monster-name").innerHTML = _wcAdv(battle.stage.monsterName);
@@ -9400,10 +9438,10 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
       ${bannerHtml}
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         ${picks.map(c => `
-          <button data-bless-id="${c.id}" class="btn-pick-bless sanrio-btn p-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:from-purple-100 text-center space-y-1">
-            <div class="flex justify-center text-3xl">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(c.icon, "w-10 h-10 inline-block object-contain") : c.icon}</div>
-            <div class="text-sm font-black text-purple-900">${c.title}</div>
-            <div class="text-[11px] font-bold text-stone-600">${c.desc}</div>
+          <button data-bless-id="${c.id}" class="btn-pick-bless sanrio-btn p-3.5 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:from-purple-100 text-center space-y-1.5">
+            <div class="flex justify-center text-3xl">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(c.icon, "w-11 h-11 inline-block object-contain") : c.icon}</div>
+            <div class="text-lg sm:text-xl font-black text-purple-900 leading-tight">${c.title}</div>
+            <div class="text-sm sm:text-base font-bold text-stone-700 leading-snug">${c.desc}</div>
           </button>
         `).join("")}
       </div>
@@ -9522,7 +9560,7 @@ function finishTowerBattle(reason = "defeat") {
     const baseRun = Math.round(actualCleared * 6 * (1 + (battle.towerStarMultPct || 0) / 100)) + (battle.towerBossStars || 0) + (battle.towerBonusStars || 0);
     const cashoutBonus = (reason === "cashout" && actualCleared >= 5) ? 20 : 0;
     const riskAdjusted = reason === "defeat" ? Math.round(baseRun * 0.8) : (baseRun + cashoutBonus);
-    const runStarCap = reason === "summit" ? 600 : TOWER_STAR_CAP;
+    const runStarCap = reason === "summit" ? 750 : TOWER_STAR_CAP;
     const cappedRunStars = Math.min(runStarCap, riskAdjusted);
     earnedStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(cappedRunStars) : cappedRunStars;
     const totalExp = actualCleared * 10 + (battle.towerBossExp || 0) + (battle.towerBonusExp || 0);
@@ -9557,7 +9595,8 @@ function finishTowerBattle(reason = "defeat") {
     <div class="text-center space-y-3 py-1">
       ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: _twBadge }) : `<img src="${_twBadge}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
       <div class="text-base font-black text-indigo-900">本次抵達：第 ${absCleared} 層${isNewRecord ? " ✨破紀錄！" : ""}</div>
-      ${reason === "summit" ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900">👑 終極鳳凰王登頂加碼：孵蛋進度 +2${battle.tower50DropLabel ? `・星穹羽毛禮 ${battle.tower50DropLabel}` : ""}！</div>` : ""}
+      ${reason === "summit" ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 leading-relaxed">👑 終極鳳凰王登頂加碼：孵蛋進度 +3${battle.tower50DropLabel ? `・星穹羽毛禮 ${battle.tower50DropLabel}` : ""}！</div>` : ""}
+      ${(battle.towerChallengeBonusStars || 0) > 0 ? `<div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-black text-purple-900">✨ 強敵挑戰加碼（${battle.towerChallengeTierLabel || "高階星穹王"}）：+${battle.towerChallengeBonusStars} ⭐！</div>` : ""}
       ${elevSummary ? `<div class="text-[11px] font-bold text-indigo-600">${elevSummary}</div>` : ""}
       <p class="text-xs font-bold text-stone-600 leading-relaxed">${subMsgMap[reason] || ""}</p>
       <div class="grid grid-cols-2 gap-2 text-xs font-black">
@@ -9568,7 +9607,7 @@ function finishTowerBattle(reason = "defeat") {
       ${newWeeklyMs.length ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-xs font-black text-sky-900">📈 達成本週累計里程碑：${newWeeklyMs.map(m => `${m.icon}${m.floors}層(+${m.stars}⭐・🥚+${m.eggStep})`).join("、")}！</div>` : ""}
       ${summitTitleUnlocked ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-400 text-xs font-black text-amber-950">👑 首次登頂 50 層榮耀！解鎖稱號「🗼 登頂星塔的」並寄出紀念賀信至小信箱！</div>` : ""}
       ${newMilestones.length ? `<div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-black text-emerald-800">🎁 領取首次登層大寶箱：${newMilestones.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐)`).join("、")}！</div>` : ""}
-      ${battle.towerBlessings.length ? `<div class="text-[11px] font-bold text-purple-700">🃏 本輪祝福：${battle.towerBlessings.join("・")}</div>` : ""}
+      ${battle.towerBlessings.length ? `<div class="space-y-1"><div class="text-[11px] font-black text-purple-800">🃏 本輪祝福</div><div class="flex flex-wrap items-center justify-center gap-1.5">${battle.towerBlessings.map(b => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F3ECFC] border border-[#D8C6F2] text-[11px] font-bold text-[#553482]">${b}</span>`).join("")}</div></div>` : ""}
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="btn-tw-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🗼 再挑戰一次</button>
         <button id="btn-tw-map" class="sanrio-btn py-2.5 rounded-2xl bg-[#F5F2EE] hover:bg-[#EAE5DF] border-2 border-[#DCD5CC] text-stone-700 font-black text-sm">🗺️ 返回地圖</button>
