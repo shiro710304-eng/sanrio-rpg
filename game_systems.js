@@ -5172,19 +5172,26 @@ function buildCottageWeatherOverlayHtml() {
 }
 
 function buildCottageRoomExtrasHtml() {
-  const rid = state.activeRoomId || "room1";
   const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const wishedToday = state.lastWishDate === today;
-  let roomActionBtn = "";
+  const unlockedRooms = Array.isArray(state.unlockedRooms) ? state.unlockedRooms : ["room1"];
+  const hasRoom2 = unlockedRooms.includes("room2");
+  const hasRoom3 = unlockedRooms.includes("room3");
   const cbRm = getCollectionBonuses();
   const teaCost = cbRm.teaPartyDiscount ? 150 : 200;
   const wishCost = cbRm.wishDiscount ? 200 : 300;
-  if (rid === "room2") {
-    roomActionBtn = `<button id="btn-room-teaparty" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-950 text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1">${renderStickerIconHtml("🍰", "w-4 h-4 object-contain")}<span>${state.teaPartyBuff ? "元氣+10%EXP生效中!" : `${getThemeMetaForBg(state.activeBg || "bg_default").teaName.replace(/^\S+\s*/, "")} (${teaCost}⭐)`}</span></button>`;
-  } else if (rid === "room3") {
-    roomActionBtn = `<button id="btn-room-wishstar" class="sanrio-btn py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-100 to-purple-100 border-2 border-indigo-300 text-indigo-950 text-sm sm:text-[15px] font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1.5">${renderStickerIconHtml("🌠", "w-5 h-5 object-contain")}<span>${wishedToday ? "今日已許願完成" : `${getThemeMetaForBg(state.activeBg || "bg_default").wishName.replace(/^\S+\s*/, "")} (${wishCost}⭐)`}</span></button>`;
-  } else {
-    roomActionBtn = `<button id="btn-cottage-weather-bar" class="sanrio-btn py-2 px-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-900 text-xs font-black whitespace-nowrap inline-flex items-center justify-center gap-1">${renderStickerIconHtml("🔮", "w-4 h-4 object-contain")}<span>天氣魔法球</span></button>`;
+  const themeMeta = getThemeMetaForBg(state.activeBg || "bg_default");
+  const teaLbl = state.teaPartyBuff ? "元氣+10%生效中!" : `${themeMeta.teaName.replace(/^\S+\s*/, "")} (${teaCost}⭐)`;
+  const wishLbl = wishedToday ? "今日已許願" : `${themeMeta.wishName.replace(/^\S+\s*/, "")} (${wishCost}⭐)`;
+  const teaBtnHtml = `<button id="btn-room-teaparty" type="button" class="sanrio-btn w-full py-2 px-2 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-950 text-xs sm:text-[13px] font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1 min-w-0">${renderStickerIconHtml("🍰", "w-4 h-4 object-contain shrink-0")}<span class="truncate">${teaLbl}</span></button>`;
+  const wishBtnHtml = `<button id="btn-room-wishstar" type="button" class="sanrio-btn w-full py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-100 to-purple-100 border-2 border-indigo-300 text-indigo-950 text-xs sm:text-[13px] font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1 min-w-0">${renderStickerIconHtml("🌠", "w-4 h-4 object-contain shrink-0")}<span class="truncate">${wishLbl}</span></button>`;
+  let roomActionBarHtml = "";
+  if (hasRoom2 && hasRoom3) {
+    roomActionBarHtml = `<div class="grid grid-cols-2 gap-1.5">${teaBtnHtml}${wishBtnHtml}</div>`;
+  } else if (hasRoom2) {
+    roomActionBarHtml = `<div class="flex">${teaBtnHtml}</div>`;
+  } else if (hasRoom3) {
+    roomActionBarHtml = `<div class="flex">${wishBtnHtml}</div>`;
   }
   let workshopHtml = "";
   const hasFurnInRoom = (state.placedFurniture || []).length > 0;
@@ -5230,12 +5237,12 @@ function buildCottageRoomExtrasHtml() {
     }
   }
 
-  const showRoomSpecial = (rid === "room2" || rid === "room3");
+  const showRoomSpecial = !!roomActionBarHtml;
   const showWorkshop = !state.furnitureLocked && !!workshopHtml;
   if (!showRoomSpecial && !showWorkshop) return "";
   return `
     <div class="space-y-1.5">
-      ${showRoomSpecial ? `<div class="flex">${roomActionBtn.replace('py-2 px-2.5', 'w-full py-2 px-3')}</div>` : ""}
+      ${showRoomSpecial ? roomActionBarHtml : ""}
       ${showWorkshop ? workshopHtml : ""}
     </div>
   `;
@@ -6200,7 +6207,8 @@ function bindCottageRoomAndExtrasEvents() {
         { story: "窗外微風吹動粉彩三角旗，小汪乖乖坐在軟墊椅上露出大大的微笑，草莓小貓咪與小鴨鴨也舉起迷你茶杯一起慶祝今天的努力！", note: "小汪的小紙條：汪！今天的點心派對一百分，期待下次再一起開茶會！" }
       ];
       const tPick = teaStories[Math.floor(Math.random() * teaStories.length)];
-      showModal("甜點吧下午茶派對", `
+      const _teaModalTitle = (typeof getThemeMetaForBg === "function") ? getThemeMetaForBg(state.activeBg || "bg_default").teaName.replace(/^\S+\s*/, "") : "甜點吧下午茶派對";
+      showModal(_teaModalTitle, `
         <div class="space-y-3 py-1">
           <div class="rounded-2xl overflow-hidden border-2 border-[#EED3B1] bg-[#FFFDF7] shadow-xs">
             <img src="${teaArt}" alt="下午茶派對" class="w-full h-auto object-cover block" />
@@ -6403,7 +6411,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.47.2";
+const APP_VERSION = "v6.47.3";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

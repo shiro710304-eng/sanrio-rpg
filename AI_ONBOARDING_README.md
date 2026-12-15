@@ -1,4 +1,4 @@
-# 🤖 協力 AI 開發對齊指南（Sanrio Elementary RPG `v6.47.2`）
+# 🤖 協力 AI 開發對齊指南（Sanrio Elementary RPG `v6.47.3`）
 
 本整合包為《布丁狗＆帕恰狗的知識大冒險》專案之**最小完整對齊套件**。任何新開的 AI 對話或協力 AI，**不需要一次上傳 1.6 MB 的 JS 原始碼**，只需讀完以下 3 份核心文件即可精準理解專案哲學、程式架構、跨檔相依與全站經濟數值。
 
@@ -57,3 +57,10 @@
 - **局部 DOM 更新原則（v6.47.1 起永久生效）**：彈窗／頁面內子控制互動禁止重呼外層 `open*Modal()` 重建整份 `innerHTML`，須透過獨立局部容器（如 `#dojo-body-slot`）僅更新變動區，避免整頁水彩圖示閃爍。
 
 - **v6.47.2 永久規則補充（iOS 小圖防閃）**：所有內嵌水彩小圖示（`renderStickerIconHtml` / `renderHeroEmblemHtml` / `renderPetEmblemHtml`）一律使用 `decoding="sync"`、禁掛 `loading="lazy" decoding="async"`；單字卡翻頁類微互動必須切到卡片專屬內層 slot（如 `#dojo-flashcard-slot`）。
+
+## v6.47.3（2026-12-16）即時修復＋日常介面精修
+- **連線題庫預載與防空白修復 (`game_party.js`)**：`openCoopLauncher`、`enterOnlineReadyRoom` 背景預載 `ensureAllSubjectBanksLoaded`，`startCoopGame` 與 `startOnlineMatch` 改為 `async` 並 `await` 題庫載入；修正連線「知識配對競速賽」牌面全空與「接力傳炸彈」房客端空白問題，並補上 `buildCoopPool` / `matchBoards` 兜底題庫與 `renderOnlineArena` `catch` 防護。
+- **雙人／連線寵物選角修復 (`game_party.js`)**：`getPartySelectableAvatars()` 修正支援物件格式 `state.ownedMiniPets`（`{ petId: level }`），已擁有的萌寵小夥伴皆可正常選為出戰頭像。
+- **小屋滿版＋共用房間功能條＋展示櫃 100% 上限 (`game_cottage.js`, `game_systems.js`, `styles.css`)**：`showModal` 新增 `fullScreen: true`（手機版 `100dvh`/`100vw` 含 iOS 安全區域）；解鎖第 2 間全房間解鎖滿版下午茶條，解鎖第 3 間全房間收斂為左右並排「下午茶｜星光許願」（每日各 1 次全小屋共用，隨房間主題切換名稱）；星光展示櫃滿等萌寵進度上限鎖定 `100%` 並拿掉 `/ 6`。
+- **成語小助手情境收合 (`game_study.js`)**：8 張寫作情境卡預設收合為 1 條局部展開列，讓「布丁狗今天推薦的成語」直接露在首屏。
+- **每日＆每週委託、戰鬥萌寵應援、記憶小鬧鐘 (`game_cottage.js`, `game_core.js`, `game_study.js`)**：銀寶箱灰字精簡單行不換行；每週委託全區水彩化並將 `淨化` 改為 `重溫`；移除戰鬥萌寵應援名字前多餘原生 emoji；記憶小鬧鐘暖身答題選項改為 `2×2` 網格並水彩化等級／唸題圖示。

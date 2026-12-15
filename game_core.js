@@ -6462,7 +6462,8 @@ function handleAnswer(chosenIdx) {
         state.stars += ponyStars;
         extraTxt = `，元寶閃閃蹄再撒出 +${ponyStars} ⭐！`;
       }
-      petAssistHtml = `<div class="mt-1.5 p-2 rounded-xl bg-gradient-to-r from-pink-100 to-amber-100 border border-pink-300 flex items-center gap-2 text-xs font-black text-pink-900"><img referrerpolicy="no-referrer" src="${ap.img}" class="w-9 h-9 object-contain sprite-cutout shrink-0" alt="${aName}" /><div>${ap.icon} <strong>${aName} (${ap.lv} 級)</strong> 蹦出來應援追擊！造成 <strong>-${aDmg}</strong> 傷害${extraTxt}</div></div>`;
+      const _extraWc = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(extraTxt, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0") : extraTxt;
+      petAssistHtml = `<div class="mt-1.5 p-2 rounded-xl bg-gradient-to-r from-pink-100 to-amber-100 border border-pink-300 flex items-center gap-2 text-xs font-black text-pink-900"><img referrerpolicy="no-referrer" src="${ap.img}" class="w-9 h-9 object-contain sprite-cutout shrink-0" alt="${aName}" /><div><strong>${aName} (${ap.lv} 級)</strong> 蹦出來應援追擊！造成 <strong>-${aDmg}</strong> 傷害${_extraWc}</div></div>`;
     }
     battle._lastPhaseMsg = phaseEventMsg;
     battle._lastEggExtra = eggExtra;

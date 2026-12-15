@@ -86,7 +86,12 @@ function getPartySelectableAvatars() {
   if (state && state.cinnamonUnlocked) {
     list.push({ id: "cinnamon", name: "大耳狗", img: "./assets/cinnamon.webp", icon: "☁️", isPet: false });
   }
-  const ownedIds = (state && Array.isArray(state.ownedMiniPets)) ? state.ownedMiniPets : [];
+  const _rawOwnedPets = state && state.ownedMiniPets;
+  const ownedIds = Array.isArray(_rawOwnedPets)
+    ? _rawOwnedPets
+    : (_rawOwnedPets && typeof _rawOwnedPets === "object"
+        ? Object.keys(_rawOwnedPets).filter(id => Number(_rawOwnedPets[id]) > 0)
+        : []);
   if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS) && ownedIds.length) {
     ownedIds.forEach(pid => {
       const pet = MINI_PETS.find(x => x.id === pid);
@@ -446,7 +451,9 @@ function isVersionNeutralForCoop(q) {
   return true;
 }
 function buildCoopPool(subj, opts = {}) {
-  const srcStages = (!subj || subj === "全五科") ? STAGES : STAGES.filter(s => s.subject === subj);
+  const _isAllSubj = !subj || subj === "全五科" || subj === "全科";
+  let srcStages = _isAllSubj ? STAGES : STAGES.filter(s => s.subject === subj);
+  if (!srcStages.length) srcStages = STAGES;
   const tierFilter = opts.tier || null;
   const rng = opts.rng || Math.random;
   let raw = [];
@@ -466,6 +473,19 @@ function buildCoopPool(subj, opts = {}) {
     const listenStemRe = /🔊|點喇叭|聽英文|聽延伸單字|聽聽看|慢速聽/;
     const cleanOnes = raw.filter(q => !isDoubleNegativeQuestion(q.q) && !listenStemRe.test(String(q.q || "")));
     if (cleanOnes.length >= 10) raw = cleanOnes;
+  }
+  if (!raw.length) {
+    // Fallback: collect from all loaded STAGES or synthesize seeded math questions so pool is never empty
+    raw = (Array.isArray(STAGES) ? STAGES : []).flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, stageTier: s.tier || "normal" })));
+  }
+  if (!raw.length) {
+    const _gNum = (typeof getGradeMeta === "function" && typeof CLOUD_GRADE === "string") ? getGradeMeta(CLOUD_GRADE).num : 2;
+    for (let _i = 0; _i < 16; _i++) {
+      const _p = genSeededMathProblem(rng, _gNum);
+      const _ans = Number(_p.ans);
+      const _opts = [String(_ans), String(_ans + 1), String(Math.max(0, _ans - 1)), String(_ans + 2)];
+      raw.push({ q: `${_p.expr} = ?`, opts: _opts, ans: 0, subject: "數學", tag: "心算快答", stageTier: "normal" });
+    }
   }
   return seededShuffle(raw, rng).map(q => prepareQuestionSeeded(q, rng));
 }
@@ -604,6 +624,9 @@ function buildMiniRaceTrackHtml(myName, myVal, oppName, oppVal, maxVal, unitLabe
 
 // ---------- LAUNCHER MODAL ----------
 async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
+  if (typeof ensureAllSubjectBanksLoaded === "function" && typeof CLOUD_GRADE === "string") {
+    ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {});
+  }
   const prefs = getCoopPrefs();
   const left = getCoopDailyQuotaLeft();
   const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
@@ -1061,9 +1084,12 @@ function runLocalCoopCountdown(isSplit, subtitle, onGo) {
   });
 }
 
-function startCoopGame(subMode) {
+async function startCoopGame(subMode) {
   cleanupCoopAndOnline();
   syncCoopFontBtnLabel();
+  if (typeof ensureAllSubjectBanksLoaded === "function" && typeof CLOUD_GRADE === "string") {
+    await ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {});
+  }
   const prefs = getCoopPrefs();
   const shortOnly = (subMode === "tug" || (subMode === "vs" && prefs.faceToFace));
   const pool = buildCoopPool(prefs.subject, { shortOnly });
@@ -2581,6 +2607,10 @@ function bindMiniChatBox(code, role, initialChat) {
 // --- READY ROOM (Auto-Arbitration + Local 3-2-1 + Live Game Switcher + Room Chat) ---
 function enterOnlineReadyRoom(code, role, data) {
   cleanupCoopAndOnline();
+  if (typeof ensureAllSubjectBanksLoaded === "function") {
+    if (typeof CLOUD_GRADE === "string") ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {});
+    if (data && data.sameQ && data.grade && data.grade !== CLOUD_GRADE) ensureAllSubjectBanksLoaded(data.grade).catch(() => {});
+  }
   onlineRoom = {
     code, role, data,
     es: null, pollId: null, timerId: null, cdTimerId: null, freezeTimer: null,
@@ -2904,11 +2934,20 @@ function buildLiveScoreTugHtml(myName, myScore, oppName, oppScore, timeLeft) {
 }
 
 let _activeOnlineMatchKey = "";
-function startOnlineMatch(code, role, data, isReconnect = false) {
+let _startingOnlineMatchKey = "";
+async function startOnlineMatch(code, role, data, isReconnect = false) {
   const roundKey = `${code}_${data.roundId || 1}`;
-  if (!isReconnect && onlineRoom && onlineRoom.started && onlineRoom._matchKey === roundKey && !onlineRoom.finished) {
+  if (!isReconnect && ((onlineRoom && onlineRoom.started && onlineRoom._matchKey === roundKey && !onlineRoom.finished) || _startingOnlineMatchKey === roundKey)) {
     return; // Prevent duplicate startOnlineMatch race condition!
   }
+  _startingOnlineMatchKey = roundKey;
+  if (typeof ensureAllSubjectBanksLoaded === "function") {
+    const _loadTasks = [];
+    if (typeof CLOUD_GRADE === "string") _loadTasks.push(ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {}));
+    if (data && data.sameQ && data.grade && data.grade !== CLOUD_GRADE) _loadTasks.push(ensureAllSubjectBanksLoaded(data.grade).catch(() => {}));
+    if (_loadTasks.length) await Promise.all(_loadTasks);
+  }
+  if (_startingOnlineMatchKey === roundKey) _startingOnlineMatchKey = "";
   _activeOnlineMatchKey = roundKey;
   syncCoopFontBtnLabel();
   if (onlineRoom) {
@@ -2928,7 +2967,27 @@ function startOnlineMatch(code, role, data, isReconnect = false) {
   const mathGradeNum = (typeof getGradeMeta === "function") ? getGradeMeta(data.sameQ ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE).num : 3;
   const mathPool = Array.from({ length: 80 }, () => genSeededMathProblem(mathRng, mathGradeNum));
   // Build 3-board match race pool (15 pairs) & 8-word English PK pool
-  const matchBoards = [0, 1, 2].map(bIdx => buildCleanMatchPairs(data.subject === "數學" ? "全科" : data.subject, mulberry32(useSeed + 500 + bIdx * 17)));
+  const matchBoards = [0, 1, 2].map(bIdx => {
+    const _mRng = mulberry32(useSeed + 500 + bIdx * 17);
+    let _bd = buildCleanMatchPairs(data.subject === "數學" ? "全科" : data.subject, _mRng);
+    if (!_bd || !Array.isArray(_bd.pairs) || _bd.pairs.length < 5) {
+      _bd = buildCleanMatchPairs("全科", mulberry32(useSeed + 600 + bIdx * 19));
+    }
+    if (!_bd || !Array.isArray(_bd.pairs) || _bd.pairs.length < 5) {
+      const _fbPairs = [];
+      const _usedAns = new Set();
+      const _fRng = mulberry32(useSeed + 700 + bIdx * 23);
+      for (let _k = 0; _k < 30 && _fbPairs.length < 5; _k++) {
+        const _mp = genSeededMathProblem(_fRng, mathGradeNum);
+        const _r = String(_mp.ans);
+        if (_usedAns.has(_r)) continue;
+        _usedAns.add(_r);
+        _fbPairs.push({ id: _fbPairs.length, left: _mp.expr, right: _r, subject: "數學" });
+      }
+      _bd = { pairs: _fbPairs, rightOrder: seededShuffle([..._fbPairs], _fRng) };
+    }
+    return _bd;
+  });
   const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
   const spGrade = data.sameQ ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE;
   const spellBank = spellMap[spGrade] || SPELL_BANK_G4;
@@ -3640,7 +3699,11 @@ function renderOnlineArena() {
 
   // --- ONLINE MODE 6: BOMB RELAY (Local-Arrival Fuse + Partner Cheer +1s) ---
   if (d.mode === "bomb") {
-    const q = onlineRoom.pool[(d.qIdx || 0) % onlineRoom.pool.length];
+    if (!Array.isArray(onlineRoom.pool) || !onlineRoom.pool.length) {
+      onlineRoom.pool = buildCoopPool(d.subject || "全五科", { rng: mulberry32((d.seed || 1234) + 1) });
+    }
+    const q = onlineRoom.pool[(d.qIdx || 0) % Math.max(1, onlineRoom.pool.length)];
+    if (!q) return;
     const rem = onlineRoom.localTimeLeft;
     const urgent = rem <= 4;
     const curTokNow = (d.bombPasses || 0) + 1;
@@ -4029,6 +4092,11 @@ function renderOnlineArena() {
       }));
     }
   }
+  } catch (err) {
+    console.error("[OnlineArena] render error:", err);
+    if (dyn && !dyn.innerHTML.trim()) {
+      dyn.innerHTML = `<div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center space-y-2"><div class="text-sm font-black text-amber-900">題目載入中，請點下方重新整理！</div><button type="button" onclick="renderOnlineArena()" class="sanrio-btn px-4 py-2 rounded-xl bg-white border-2 border-amber-400 text-amber-900 text-xs font-black">重新載入畫面</button></div>`;
+    }
   } finally {
     _olWatercolorizeEl(dyn);
   }

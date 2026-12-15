@@ -2026,8 +2026,11 @@ async function openZhHelperModal(opts = {}) {
           <div class="space-y-3">
             ${scopeToggleHtml}
             <div class="space-y-1.5">
-              <div class="text-xs font-black text-[#7A4A0A]">寫作文想找哪種成語？直接點情境免打字：</div>
-              <div class="grid grid-cols-2 gap-2">
+              <button id="btn-toggle-idiom-cats" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#FFF5DC] border-2 border-[#E8CE96] flex items-center justify-between gap-2 text-left shadow-2xs">
+                <span class="text-xs font-black text-[#7A4A0A] inline-flex items-center gap-1.5 min-w-0">${zhWcImg("icon_mode_scroll.webp", "", "w-4 h-4 object-contain shrink-0")}<span class="truncate">寫作文找成語（8 種情境免打字）</span></span>
+                <span id="idiom-cats-chevron" class="text-[11px] font-black text-amber-700 shrink-0 whitespace-nowrap">${window._idiomCatsOpen ? "收起 ▴" : "展開 ▾"}</span>
+              </button>
+              <div id="idiom-cats-panel" class="${window._idiomCatsOpen ? "" : "hidden"} grid grid-cols-2 gap-2 pt-0.5">
                 ${IDIOM_CATS.map(c => `
                   <button type="button" data-idiom-cat="${escapeHtmlSafe(c.key)}" class="btn-idiom-cat sanrio-btn p-2.5 rounded-2xl border-2 ${c.cardCls} text-left flex items-center gap-2 shadow-xs">
                     ${zhWcImg(c.icon, c.key, "w-8 h-8 object-contain shrink-0")}
@@ -2355,6 +2358,15 @@ async function openZhHelperModal(opts = {}) {
     if (btnOnlyP) btnOnlyP.onclick = () => { SFX.click(); onlyPoly = !onlyPoly; pickedCharObj = null; renderHelper(); };
 
     // Idiom & common word pickers + History stack pop
+    const btnToggleIdiomCats = document.getElementById("btn-toggle-idiom-cats");
+    if (btnToggleIdiomCats) btnToggleIdiomCats.onclick = () => {
+      SFX.click();
+      window._idiomCatsOpen = !window._idiomCatsOpen;
+      const pnl = document.getElementById("idiom-cats-panel");
+      const chv = document.getElementById("idiom-cats-chevron");
+      if (pnl) pnl.classList.toggle("hidden", !window._idiomCatsOpen);
+      if (chv) chv.textContent = window._idiomCatsOpen ? "收起 ▴" : "展開 ▾";
+    };
     const btnIdiomRoll = document.getElementById("btn-idiom-roll");
     if (btnIdiomRoll) btnIdiomRoll.onclick = () => { SFX.click(); dailyIdiomIdx = Math.floor(Math.random() * Math.max(1, corePoolForDaily().length)); renderHelper(); };
     const btnIdiomPop = document.getElementById("btn-idiom-pop");
@@ -9469,22 +9481,22 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-full bg-[#EAE0FA] text-[#4C2A78] text-[10px] font-black border border-[#B99BE2]">${_v69Esc(item.subject || "綜合")}</span>
-              <span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${b.lvCls}">${b.lvText}</span>
-              ${isHot ? `<span class="px-2 py-0.5 rounded-full bg-[#FFE4D1] text-[#853C12] text-[10px] font-black border border-[#EAAC82]">🔥 易錯</span>` : ""}
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-black inline-flex items-center gap-0.5 ${b.lvCls}">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(b.lvText, "w-3.5 h-3.5 inline-block object-contain shrink-0") : b.lvText}</span>
+              ${isHot ? `<span class="px-2 py-0.5 rounded-full bg-[#FFE4D1] text-[#853C12] text-[10px] font-black border border-[#EAAC82] inline-flex items-center gap-0.5">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🔥 易錯", "w-3.5 h-3.5 inline-block object-contain shrink-0") : "🔥 易錯"}</span>` : ""}
             </div>
-            <button id="ma-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">🔊 唸題</button>
+            <button id="ma-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black inline-flex items-center gap-1">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🔊 唸題", "w-3.5 h-3.5 inline-block object-contain shrink-0") : "🔊 唸題"}</button>
           </div>
           <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
           ${buildListeningAudioBarHtml(ttsWord, "ma-q")}
         </div>
 
-        <div class="grid grid-cols-1 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           ${(item.opts || []).map((o, oi) => {
             const optText = _v69HeroText(o);
-            const isShortOpt = String(optText || "").trim().length <= 2;
+            const isShortOpt = String(optText || "").trim().length <= 4;
             return `
-            <button type="button" data-ma-oi="${oi}" class="ma-opt-btn sanrio-btn text-left px-3.5 py-2.5 rounded-2xl border-2 border-purple-200 bg-white hover:bg-purple-50 ${isShortOpt ? "text-base sm:text-lg" : "text-xs sm:text-sm"} font-black text-stone-800">
-              <span class="inline-block w-6 text-xs sm:text-sm text-purple-600">${["A", "B", "C", "D"][oi] || (oi + 1)}.</span>${_v69Esc(optText)}
+            <button type="button" data-ma-oi="${oi}" class="ma-opt-btn sanrio-btn text-left px-3 py-2.5 rounded-2xl border-2 border-purple-200 bg-white hover:bg-purple-50 ${isShortOpt ? "text-sm sm:text-base" : "text-xs sm:text-sm"} font-black text-stone-800 leading-snug flex items-start gap-1.5">
+              <span class="shrink-0 text-xs sm:text-sm text-purple-600">${["A", "B", "C", "D"][oi] || (oi + 1)}.</span><span class="min-w-0 flex-1 break-words">${_v69Esc(optText)}</span>
             </button>`;
           }).join("")}
         </div>

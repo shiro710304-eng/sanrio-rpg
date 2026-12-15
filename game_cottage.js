@@ -169,9 +169,11 @@ function showModal(title, html, showStarPill = false, opts = {}) {
       backSpBtn.classList.add("hidden");
     }
   }
+  const isFullScreen = !!(opts && opts.fullScreen);
   const ov = document.getElementById("modal-overlay");
   const card = document.getElementById("modal-card");
   if (ov) {
+    ov.classList.toggle("modal-fullscreen-mobile", isFullScreen);
     ov.classList.toggle("bg-black/55", !useSoftBackdrop);
     ov.classList.toggle("bg-gradient-to-b", useSoftBackdrop);
     ov.classList.toggle("from-pink-100", useSoftBackdrop);
@@ -1649,7 +1651,7 @@ function openStarHubModal() {
       </div>
       ${(typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(contentHtml) : contentHtml}
     </div>
-  `, true, { closeLabel: "🗺️ 返回地圖", hideFontBtn: true });
+  `, true, { fullScreen: true, closeLabel: "🗺️ 返回地圖", hideFontBtn: true });
 
   bindHomeHubBar();
   document.querySelectorAll(".hub-tab-btn").forEach(btn => {
@@ -2490,7 +2492,7 @@ function getWeeklyThemePool() {
       sub: `全對零失誤 2 次(${Math.min(2, perfN)}/2) 或 重溫 5 題(${Math.min(5, purN)}/5)`,
       cur: (perfN >= 2 || purN >= 5) ? 1 : 0, goal: 1,
       progRatio: Math.min(1, Math.max(perfN / 2, purN / 5)),
-      progText: (purN / 5) >= (perfN / 2) ? `淨化 ${Math.min(5, purN)}/5` : `零失誤 ${Math.min(2, perfN)}/2`
+      progText: (purN / 5) >= (perfN / 2) ? `重溫 ${Math.min(5, purN)}/5` : `零失誤 ${Math.min(2, perfN)}/2`
     },
     {
       key: "arcade", badge: "🎮 遊樂場派對週",
@@ -2631,7 +2633,7 @@ function openDailyModal(forcedTab = null) {
   if (curTab === "today") {
     const chests = [
       { score: 50,  need: 2, img: "./assets/images/icons/icon_chest_bronze.webp", label: "銅寶箱",   desc: isWeekend ? "+40⭐・今日蓋章" : "+40⭐" },
-      { score: 75,  need: 3, img: "./assets/images/icons/icon_chest_silver.webp", label: "銀寶箱",   desc: isWeekend ? "+60⭐・孵蛋 +2" : "+60⭐・孵蛋 +2・蓋章" },
+      { score: 75,  need: 3, img: "./assets/images/icons/icon_chest_silver.webp", label: "銀寶箱",   desc: isWeekend ? "+60⭐・蛋+2" : "+60⭐・蛋+2・蓋章" },
       { score: 100, need: 4, img: "./assets/images/icons/icon_chest_gold.webp",   label: "金皇冠箱", desc: "+80⭐・+100 經驗" }
     ];
     const _wcDq = (s, cls) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, cls || "w-3.5 h-3.5 inline-block object-contain align-[-2px]") : s;
@@ -2646,7 +2648,7 @@ function openDailyModal(forcedTab = null) {
           class="dq-chest-btn sanrio-btn pt-2 pb-2 px-1.5 rounded-2xl border-2 text-center transition-all flex flex-col items-center justify-between ${claimed ? "bg-emerald-50/90 border-emerald-300" : (unlocked ? "bg-gradient-to-b from-amber-100 via-yellow-50 to-rose-100 border-amber-400 shadow-md dq-chest-glow" : "bg-white border-stone-200")}">
           <div class="my-0.5 flex items-center justify-center">${chestVisual}</div>
           <div class="text-xs font-black ${unlocked && !claimed ? "text-amber-900" : "text-stone-800"}">${c.label}</div>
-          <div class="text-[10px] font-bold leading-tight mt-0.5 ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已入袋" : (unlocked ? "✨ 點此開箱！" : _wcDq(c.desc, "w-3 h-3 inline-block object-contain align-[-2px]"))}</div>
+          <div class="text-[10px] font-bold leading-tight mt-0.5 whitespace-nowrap ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已入袋" : (unlocked ? "✨ 點此開箱！" : _wcDq(c.desc, "w-3 h-3 inline-block object-contain align-[-2px]"))}</div>
         </button>`;
     }).join("");
 
@@ -2819,6 +2821,7 @@ function openDailyModal(forcedTab = null) {
         </div>
         ${weeklyHtml}
       </div>`;
+    if (typeof renderWatercolorHtmlSafe === "function") bodyHtml = renderWatercolorHtmlSafe(bodyHtml, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0");
   }
 
   showModal("📖 冒險手冊｜每日＆每週委託", `
@@ -2836,7 +2839,7 @@ function openDailyModal(forcedTab = null) {
       </div>
 
       <div class="relative w-full rounded-2xl overflow-hidden border-2 shadow-sm" style="border-color:${boardMeta.corkBorder};aspect-ratio:21/9;background-image:url('${boardMeta.img}');background-size:100% 100%;">
-        <button id="btn-cycle-bulletin" class="sanrio-btn absolute top-2 right-2 z-20 px-2 py-0.5 rounded-full bg-white/95 border border-amber-400 text-[10px] font-black text-amber-900 shadow-xs">🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}</button>
+        <button id="btn-cycle-bulletin" class="sanrio-btn absolute top-2 right-2 z-20 px-2 py-0.5 rounded-full bg-white/95 border border-amber-400 text-[10px] font-black text-amber-900 shadow-xs inline-flex items-center gap-0.5">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}`, "w-3 h-3 inline-block object-contain shrink-0") : `🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}`}</button>
         <div class="absolute inset-0 flex items-center justify-center gap-2.5 px-[13%] py-2">
           ${bannerLeftHtml}
           <div class="min-w-0 flex-1 text-left">${bannerRightHtml}</div>
@@ -5864,7 +5867,7 @@ function openShopAndCottageModal() {
       </div>
       </div>
     </div>
-  `, true, { closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-card-header"); if (mh) mh.classList.remove("hidden"); const mb = document.getElementById("modal-body"); if (mb) mb.style.padding = ""; if (typeof showCottageHandoverToast === "function") showCottageHandoverToast(""); } });
+  `, true, { fullScreen: true, closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-card-header"); if (mh) mh.classList.remove("hidden"); const mb = document.getElementById("modal-body"); if (mb) mb.style.padding = ""; if (typeof showCottageHandoverToast === "function") showCottageHandoverToast(""); } });
 
   window._cottageCompanionQuizActive = false;
   const btnCotZh = document.getElementById("btn-cottage-zh-helper");
@@ -10031,8 +10034,8 @@ function openShowcaseCabinetModal() {
     : "";
   inspectMap.pet = {
     title: "👑 滿等萌寵小夥伴",
-    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} / 6 隻萌寵達到 5 級滿等（${topPetName}等）！` : "目前 0 / 6 隻（把萌寵照顧到 5 級就會登上展示櫃喔！）",
-    pct: Math.round((maxPetCnt / 6) * 100),
+    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} 隻萌寵達到 5 級滿等（${topPetName}等）！` : "目前 0 隻（把萌寵照顧到 5 級就會登上展示櫃喔！）",
+    pct: Math.min(100, Math.round((maxPetCnt / 6) * 100)),
     barCls: "from-pink-400 to-rose-400"
   };
   inspectMap.tea = {
