@@ -5011,7 +5011,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
     const b = getDojoTreeBadge(activeGrade, st.id);
     const active = st.id === activeSt.id;
     return `<button data-dojo-unit="${st.stageNum}" class="dojo-unit-btn sanrio-btn px-1.5 py-1.5 rounded-xl border-2 text-center leading-tight ${active ? "bg-[#D7EFFA] border-[#7DBBE0] text-[#1A5478] shadow-sm" : "bg-white border-sky-200 text-sky-900 hover:bg-sky-50"}">
-      <div class="text-[10px] font-black ${active ? "text-sky-100" : "text-sky-600"}">${b.icon} 第 ${st.stageNum} 關</div>
+      <div class="text-[10px] font-black ${active ? "text-[#1A5478]" : "text-sky-600"}">${b.icon} 第 ${st.stageNum} 關</div>
       <div class="text-[11px] font-black truncate mt-0.5">${escapeHtmlSafe(st.short)}</div>
     </button>`;
   }).join("");
@@ -5524,7 +5524,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
               <button data-pocket-en="${escapeHtmlSafe(v.en)}" class="btn-dojo-pocket px-2.5 py-0.5 rounded-full border ${isSaved ? "bg-[#FDECC8] border-[#E5B85B] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-500"}">${isSaved ? "⭐ 已收口袋" : "☆ 收進口袋"}</button>
             </div>
             <div id="dojo-card-peek" class="cursor-pointer py-1 space-y-2">
-              <div class="text-5xl flex items-center justify-center min-h-[56px]">${renderWatercolorTextHtml(v.icon || "🔤", "w-14 h-14 object-contain inline-block drop-shadow-xs")}</div>
+              <div class="text-6xl flex items-center justify-center min-h-[104px] py-1">${renderWatercolorTextHtml(v.icon || "🔤", "w-24 h-24 sm:w-28 sm:h-28 object-contain inline-block drop-shadow-xs")}</div>
               <div class="text-2xl sm:text-3xl font-black tracking-wide leading-tight">
                 ${showEn ? renderWordColor(v) : `<span class="px-3 py-1 rounded-xl bg-stone-200 text-stone-600 text-sm">🎧 先點下面喇叭，點卡片可偷看</span>`}
               </div>
@@ -5763,7 +5763,9 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       <button id="btn-dojo-mode-dex1000" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black transition-all ${isDex1000Tab ? "bg-gradient-to-r from-[#FDECC8] to-[#F5C5D9] text-[#7A4A0A] shadow-xs" : "bg-white text-amber-900 hover:bg-amber-50"}">📘 1000單字圖鑑＋小吃</button>
     </div>`;
 
-  showModal(modalHeaderTitle, `
+  const _dojoModalBodyEl = document.getElementById("modal-body");
+  const _dojoSavedScrollTop = (keepStep && _dojoModalBodyEl) ? _dojoModalBodyEl.scrollTop : 0;
+  showModal(modalHeaderTitle, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-2.5">
       ${!isDex1000Tab ? `
         <div class="relative rounded-2xl overflow-hidden border-2 border-sky-200 shadow-xs">
@@ -5786,7 +5788,11 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         <span class="text-xs font-black text-[#B6416E] shrink-0 whitespace-nowrap">出發 ➜</span>
       </button>
     </div>
-  `, false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
+  `), false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
+  if (keepStep && _dojoSavedScrollTop > 0) {
+    const _mbNow = document.getElementById("modal-body");
+    if (_mbNow) { _mbNow.scrollTop = _dojoSavedScrollTop; if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { _mbNow.scrollTop = _dojoSavedScrollTop; }); }
+  }
   const _dojoPgBtn = document.getElementById("btn-dojo-to-playground");
   if (_dojoPgBtn) _dojoPgBtn.addEventListener("click", () => { SFX.click(); _dojoPortalGrade = ""; if (typeof openEnglishPlaygroundHub === "function") openEnglishPlaygroundHub(); });
 
@@ -6059,8 +6065,8 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
 
     const prevBtn = document.getElementById("btn-dojo-prev-card");
     const nextBtn = document.getElementById("btn-dojo-next-card");
-    if (prevBtn) prevBtn.onclick = () => { SFX.click(); _dojoCardIdx = (_dojoCardIdx - 1 + vocabList.length) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
-    if (nextBtn) nextBtn.onclick = () => { SFX.click(); _dojoCardIdx = (_dojoCardIdx + 1) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
+    if (prevBtn) prevBtn.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx - 1 + vocabList.length) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
+    if (nextBtn) nextBtn.onclick = () => { if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio(); SFX.click(); _dojoCardIdx = (_dojoCardIdx + 1) % vocabList.length; _dojoPeeked = false; _dojoHeardThisRender = false; openEnglishDojoModal(activeSt.stageNum, true); };
 
     const mNone = document.getElementById("btn-dojo-mask-none");
     const mZh = document.getElementById("btn-dojo-mask-zh");

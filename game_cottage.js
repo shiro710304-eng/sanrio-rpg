@@ -5756,12 +5756,17 @@ function openShopAndCottageModal() {
         const ownedFurnStrip = SHOP_ITEMS.filter(it => it.type === "furniture" && (state.ownedItems || []).includes(it.id));
         if (!ownedFurnStrip.length) return "";
         return `
-          <div class="px-2 py-1.5 rounded-xl bg-[#FFF9EE] border border-amber-200">
-            <div class="text-[10.5px] font-black text-amber-900 mb-1">⚡ 快速擺放列（點一下立即放進小屋或收起）</div>
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" style="scrollbar-width:thin;">
+          <div class="px-2.5 py-2 rounded-2xl bg-[#FFF9EE] border-2 border-[#ECD5A6] shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="text-xs font-black text-amber-900 truncate">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml("⚡ 快速擺放列（點一下放進或收起）", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : "⚡ 快速擺放列（點一下放進或收起）"}</div>
+              <button id="btn-quick-lock-furn" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-[#EAE0FA] hover:bg-[#DDD0F7] border border-[#B99BE2] text-[#4C2A78] text-[11px] font-black inline-flex items-center gap-1 shadow-2xs whitespace-nowrap">
+                <img src="./assets/images/icons/icon_ui_lock.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>完成並鎖定</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto pb-1" style="scrollbar-width:thin;">
               ${ownedFurnStrip.map(it => {
                 const pl = (state.placedFurniture || []).includes(it.id);
-                return `<button type="button" data-quick-furn="${it.id}" class="quick-furn-btn sanrio-btn shrink-0 px-2 py-1 rounded-xl border text-[10.5px] font-black inline-flex items-center gap-1 ${pl ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-white border-pink-200 text-stone-700"}"><img src="${it.img}" alt="" class="w-5 h-5 object-contain shrink-0" /><span>${pl ? "✓" : "+"}</span></button>`;
+                return `<button type="button" data-quick-furn="${it.id}" title="${escapeHtmlSafe(it.name || "")}" class="quick-furn-btn sanrio-btn relative shrink-0 w-14 h-14 rounded-2xl border-2 flex items-center justify-center transition-all ${pl ? "bg-[#E6F7EE] border-[#79C7A6] shadow-2xs" : "bg-white border-pink-200 hover:bg-pink-50/60"}"><img src="${it.img}" alt="${escapeHtmlSafe(it.name || "")}" class="w-10 h-10 object-contain shrink-0 pointer-events-none" /><span class="absolute -top-1 -right-1 w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center border shadow-2xs ${pl ? "bg-[#C7EEDB] border-[#66B994] text-[#16543E]" : "bg-[#FFF0F6] border-[#E7B5C8] text-[#8E2A4A]"}">${pl ? "✓" : "+"}</span></button>`;
               }).join("")}
             </div>
           </div>`;
@@ -5826,10 +5831,13 @@ function openShopAndCottageModal() {
         </div>
       </div>
       <div class="rounded-2xl border-2 border-pink-200/90 bg-white/90 overflow-hidden">
-        <button id="btn-toggle-cottage-decor" type="button" class="w-full px-3 py-2.5 bg-gradient-to-r from-pink-50/90 via-white to-amber-50/90 flex items-center justify-between gap-2 text-left">
-          <span class="text-sm font-black text-pink-800 inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_cot_sofa.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>佈置小屋・換角色與家具</span></span>
-          <span id="cottage-decor-arrow" class="text-sm font-black text-pink-500 shrink-0">${cottageDecorOpen ? "收合 ▴" : "展開 ▾"}</span>
-        </button>
+        <div class="w-full px-2.5 py-2 bg-gradient-to-r from-pink-50/90 via-white to-amber-50/90 flex items-center justify-between gap-1.5">
+          <button id="btn-toggle-cottage-decor" type="button" class="flex-1 min-w-0 py-0.5 px-0.5 flex items-center justify-between gap-1.5 text-left">
+            <span class="text-sm font-black text-pink-800 inline-flex items-center gap-1.5 truncate"><img src="./assets/images/icons/icon_cot_sofa.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span class="truncate">佈置小屋・換角色與家具</span></span>
+            <span id="cottage-decor-arrow" class="text-sm font-black text-pink-500 shrink-0 whitespace-nowrap">${cottageDecorOpen ? "收合 ▴" : "展開 ▾"}</span>
+          </button>
+          ${furnLocked ? `<button id="btn-quick-unlock-furn" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-[#FFF4D6] hover:bg-[#FDE8B4] border border-[#E3C17A] text-[#6E3B09] text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap shadow-2xs"><img src="./assets/images/icons/icon_ui_lock.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>解鎖擺放</span></button>` : ""}
+        </div>
         <div id="cottage-decor-panel" class="${cottageDecorOpen ? "" : "hidden"} p-2.5 pt-2 border-t border-pink-100 space-y-2.5">
           <div class="grid grid-cols-3 gap-1.5">${shopTabsHtml}</div>
           <div class="space-y-2">${shopTab === "bg" ? bgThemesHtml : (shopTab === "bag" ? bagHtml : itemsHtml)}</div>
@@ -6275,6 +6283,27 @@ function openShopAndCottageModal() {
       openShopAndCottageModal();
     });
   });
+
+  const quickLockFurnBtn = document.getElementById("btn-quick-lock-furn");
+  if (quickLockFurnBtn) {
+    quickLockFurnBtn.addEventListener("click", () => {
+      SFX.click();
+      state.furnitureLocked = true;
+      selectedFurnId = null;
+      saveState();
+      openShopAndCottageModal();
+    });
+  }
+  const quickUnlockFurnBtn = document.getElementById("btn-quick-unlock-furn");
+  if (quickUnlockFurnBtn) {
+    quickUnlockFurnBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SFX.click();
+      state.furnitureLocked = false;
+      saveState();
+      openShopAndCottageModal();
+    });
+  }
 
   const decorToggleBtn = document.getElementById("btn-toggle-cottage-decor");
   if (decorToggleBtn) {
