@@ -5053,7 +5053,11 @@ async function startStage(stageId) {
 
   applyAutoCaptainForContext(st.subject, "stage");
   activateSubjectLoadout(st.subject);
-  const maxHp = isFinalBoss ? 720 : (st.tier === "hero" ? 480 : (st.tier === "elite" ? 320 : 180));
+  const _baseStageHp = isFinalBoss ? 720 : (st.tier === "hero" ? 480 : (st.tier === "elite" ? 320 : 180));
+  const _estStageAtk = (typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(st.subject) : 45;
+  const maxHp = isFinalBoss
+    ? Math.max(_baseStageHp, Math.min(1600, Math.round(_estStageAtk * 7.2)))
+    : (st.tier === "hero" ? Math.max(_baseStageHp, Math.min(960, Math.round(_estStageAtk * 4.5))) : _baseStageHp);
   const tb = getTreasureBonuses(st.subject);
   const cb = getCollectionBonuses();
   const pochaccoShieldBonus = (state.hero === "pochacco" && (st.subject === "數學" || st.subject === "自然")) ? 1 : 0;
@@ -5091,6 +5095,10 @@ async function startStage(stageId) {
     luckyPrizeType: Math.random() < 0.55 ? "stars" : "egg",
     confidentUsed: false,
     confidentActive: false,
+    stageAllies: (typeof buildStageAllyRoster === "function") ? buildStageAllyRoster() : [],
+    stageAllyBoostActive: false,
+    stageAllyBoostName: "",
+    stageGutsUsed: false,
     bonusStars: 0,
     bonusEgg: 0,
     bonusBond: 0,
@@ -5338,23 +5346,48 @@ const TOWER_ALLY_CATALOG = [
 ];
 
 function buildTowerAllyRoster() {
-  const owned = (state && Array.isArray(state.miniPets)) ? state.miniPets : [];
+  const activeIds = (state && Array.isArray(state.activeMiniPets)) ? state.activeMiniPets : [];
+  const ownedMap = (state && state.ownedMiniPets && typeof state.ownedMiniPets === "object") ? state.ownedMiniPets : {};
+  const orderedIds = [];
+  activeIds.forEach(id => { if (id && (ownedMap[id] || 0) > 0 && !orderedIds.includes(id)) orderedIds.push(id); });
+  Object.keys(ownedMap).forEach(id => { if ((ownedMap[id] || 0) > 0 && !orderedIds.includes(id)) orderedIds.push(id); });
   const picked = [];
   const usedIds = new Set();
-  owned.forEach(p => {
-    if (picked.length >= 4 || !p || !p.id || usedIds.has(p.id)) return;
-    const cat = TOWER_ALLY_CATALOG.find(c => c.id === p.id);
-    if (!cat) return;
-    const dispName = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : (p.nickname || cat.name);
-    picked.push({ id: cat.id, name: dispName || cat.name, img: cat.img, used: false });
-    usedIds.add(cat.id);
+  orderedIds.forEach(id => {
+    if (picked.length >= 4 || usedIds.has(id)) return;
+    const cat = TOWER_ALLY_CATALOG.find(c => c.id === id);
+    const petObj = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(p => p.id === id) : null;
+    if (!cat && !petObj) return;
+    const dispName = (petObj && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(petObj) : (cat ? cat.name : petObj.name);
+    const img = (petObj && petObj.emblemImg) ? petObj.emblemImg : (cat ? cat.img : "");
+    picked.push({ id, name: dispName, img, lv: ownedMap[id] || 1, used: false });
+    usedIds.add(id);
   });
   TOWER_ALLY_CATALOG.forEach(cat => {
     if (picked.length >= 4 || usedIds.has(cat.id)) return;
-    picked.push({ id: cat.id, name: cat.name, img: cat.img, used: false });
+    const petObj = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(p => p.id === cat.id) : null;
+    const dispName = (petObj && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(petObj) : cat.name;
+    picked.push({ id: cat.id, name: dispName, img: cat.img, lv: 1, used: false });
     usedIds.add(cat.id);
   });
   return picked;
+}
+
+function buildStageAllyRoster() {
+  const activeIds = (state && Array.isArray(state.activeMiniPets)) ? state.activeMiniPets : [];
+  const ownedMap = (state && state.ownedMiniPets && typeof state.ownedMiniPets === "object") ? state.ownedMiniPets : {};
+  const list = [];
+  activeIds.slice(0, 2).forEach(id => {
+    const lv = ownedMap[id] || 0;
+    if (lv <= 0) return;
+    const petObj = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(p => p.id === id) : null;
+    const cat = TOWER_ALLY_CATALOG.find(c => c.id === id);
+    if (!petObj && !cat) return;
+    const dispName = (petObj && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(petObj) : (cat ? cat.name : "小夥伴");
+    const img = (petObj && petObj.emblemImg) ? petObj.emblemImg : (cat ? cat.img : "");
+    list.push({ id, name: dispName, img, lv, used: false });
+  });
+  return list;
 }
 
 function getTowerAllyUnlockedCount(floor) {
@@ -5368,16 +5401,75 @@ function getTowerActiveAllies(b) {
   return b.towerAllies.slice(0, cnt);
 }
 
+let _allyPopOutsideHandler = null;
 function closeTowerAllyPopover() {
   const pop = document.getElementById("tower-ally-popover");
   if (pop) pop.remove();
+  if (_allyPopOutsideHandler) {
+    document.removeEventListener("click", _allyPopOutsideHandler);
+    _allyPopOutsideHandler = null;
+  }
 }
 
 function renderTowerAlliesBar(b) {
   const wrap = document.getElementById("battle-tower-allies");
   if (!wrap) return;
   closeTowerAllyPopover();
-  if (!b || b.mode !== "tower") {
+  if (!b) {
+    wrap.classList.add("hidden");
+    wrap.innerHTML = "";
+    return;
+  }
+  // v6.47.1 主線關卡同步顯示 1~2 隻小屋出戰小夥伴徽章；第 7-9 關開放 1 次智慧應援
+  if (b.mode === "stage") {
+    const sAllies = Array.isArray(b.stageAllies) ? b.stageAllies : [];
+    if (sAllies.length === 0) {
+      wrap.classList.add("hidden");
+      wrap.innerHTML = "";
+      return;
+    }
+    wrap.classList.remove("hidden");
+    const canStageAssist = !!(b.isFinalBoss || (b.stage && b.stage.tier === "hero"));
+    const isComboGlow = (b.combo || 0) >= 2 && !b.answered;
+    const slotsHtml = sAllies.map((ally, idx) => {
+      const isUsed = !!ally.used;
+      const interactive = canStageAssist && !isUsed;
+      const pulseCls = ((interactive && !b.answered) || (!canStageAssist && ally.lv >= 3 && isComboGlow)) ? "tower-ally-pulse" : "";
+      return `<button type="button" data-stage-ally-idx="${idx}" class="btn-stage-ally relative w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 ${isUsed ? "border-stone-200 bg-stone-100/80 opacity-50 grayscale cursor-default" : (interactive ? "border-[#E0A96D] bg-[#FFFDF9] hover:scale-110 active:scale-95 cursor-pointer shadow-2xs" : "border-[#E9D5F5] bg-[#FFFDF9] cursor-default")} flex items-center justify-center transition-transform ${pulseCls}" title="${ally.name} Lv.${ally.lv}${canStageAssist ? (isUsed ? "（本場已支援）" : "（點擊呼叫強敵支援）") : "（小屋出戰夥伴）"}" ${interactive ? "" : "disabled"}>
+        <img src="${ally.img}" alt="${ally.name}" class="w-5 h-5 sm:w-6 sm:h-6 object-contain pointer-events-none" />
+        ${isUsed ? `<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center leading-none">✓</span>` : ""}
+      </button>`;
+    }).join("");
+    const boostBadge = b.stageAllyBoostActive
+      ? `<button type="button" id="btn-cancel-ally-boost" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap cursor-pointer" title="點擊可取消合擊並退回次數">⚔️合擊待發 ✕</button>`
+      : "";
+    wrap.innerHTML = `<span class="text-[10px] font-black text-[#6E5696] shrink-0">${canStageAssist ? "強敵應援" : "同行夥伴"}</span><div class="flex items-center gap-1">${slotsHtml}</div>${boostBadge}`;
+    wrap.querySelectorAll(".btn-stage-ally").forEach(btn => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!battle || battle.mode !== "stage" || battle.answered) return;
+        const idx = Number(btn.getAttribute("data-stage-ally-idx"));
+        openTowerAllyPopover(idx, "stage");
+      });
+    });
+    const cancelBtn = document.getElementById("btn-cancel-ally-boost");
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!battle || battle.answered) return;
+        const usedA = (battle.stageAllies || []).find(a => a.id === battle.stageAllyBoostId);
+        if (usedA) usedA.used = false;
+        battle.stageAllyBoostActive = false;
+        battle.stageAllyBoostName = "";
+        battle.stageAllyBoostId = "";
+        if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+        renderTowerAlliesBar(battle);
+      });
+    }
+    return;
+  }
+
+  if (b.mode !== "tower") {
     wrap.classList.add("hidden");
     wrap.innerHTML = "";
     return;
@@ -5385,6 +5477,11 @@ function renderTowerAlliesBar(b) {
   if (!Array.isArray(b.towerAllies) || b.towerAllies.length < 4) {
     b.towerAllies = buildTowerAllyRoster();
   }
+  // 確保舊暫存續關也能同步最新寵物自訂名字
+  b.towerAllies.forEach(a => {
+    const petObj = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(p => p.id === a.id) : null;
+    if (petObj && typeof getMiniPetDisplayName === "function") a.name = getMiniPetDisplayName(petObj);
+  });
   const f = b.towerDisplayFloor || b.towerFloor || 1;
   const unlockedCnt = getTowerAllyUnlockedCount(f);
   wrap.classList.remove("hidden");
@@ -5401,23 +5498,40 @@ function renderTowerAlliesBar(b) {
       ${isUsed ? `<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center leading-none">✓</span>` : ""}
     </button>`;
   }).join("");
-  const boostBadge = b.towerAllyBoostActive ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[9.5px] font-black whitespace-nowrap">⚔️合擊待發</span>` : "";
+  const boostBadge = b.towerAllyBoostActive
+    ? `<button type="button" id="btn-cancel-ally-boost" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[10px] font-black whitespace-nowrap cursor-pointer" title="點擊可取消合擊並退回次數">⚔️合擊待發 ✕</button>`
+    : "";
   wrap.innerHTML = `<span class="text-[10px] font-black text-[#6E5696] shrink-0">應援</span><div class="flex items-center gap-1">${slotsHtml}</div>${boostBadge}`;
   wrap.querySelectorAll(".btn-tower-ally").forEach(btn => {
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (!battle || battle.mode !== "tower" || battle.answered) return;
       const idx = Number(btn.getAttribute("data-ally-idx"));
-      openTowerAllyPopover(idx);
+      openTowerAllyPopover(idx, "tower");
     });
   });
+  const cancelBtn = document.getElementById("btn-cancel-ally-boost");
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!battle || battle.answered) return;
+      const usedA = (battle.towerAllies || []).find(a => a.id === battle.towerAllyBoostId);
+      if (usedA) usedA.used = false;
+      battle.towerAllyBoostActive = false;
+      battle.towerAllyBoostName = "";
+      battle.towerAllyBoostId = "";
+      if (typeof SFX !== "undefined" && SFX.click) SFX.click();
+      renderTowerAlliesBar(battle);
+    });
+  }
 }
 
-function openTowerAllyPopover(allyIdx) {
+function openTowerAllyPopover(allyIdx, mode = "tower") {
   closeTowerAllyPopover();
-  if (!battle || battle.mode !== "tower" || battle.answered) return;
+  if (!battle || battle.answered) return;
   const wrap = document.getElementById("battle-tower-allies");
-  const ally = battle.towerAllies && battle.towerAllies[allyIdx];
+  const list = mode === "stage" ? battle.stageAllies : battle.towerAllies;
+  const ally = list && list[allyIdx];
   if (!wrap || !ally || ally.used) return;
   if (typeof SFX !== "undefined" && SFX.click) SFX.click();
 
@@ -5429,57 +5543,74 @@ function openTowerAllyPopover(allyIdx) {
 
   const pop = document.createElement("div");
   pop.id = "tower-ally-popover";
-  pop.className = "absolute left-0 top-full mt-1.5 z-40 p-2 rounded-2xl bg-[#FFFDF9] border-2 border-[#C7A4E0] shadow-lg min-w-[196px] space-y-1.5";
-  const _wcPop = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : s;
+  pop.className = "absolute left-0 top-full mt-2 z-40 p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#C7A4E0] shadow-xl min-w-[268px] max-w-[300px] space-y-2";
+  const _wcPop = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-1") : s;
   pop.innerHTML = `
-    <div class="flex items-center justify-between gap-2 text-[11px] font-black text-[#4E2A70]">
-      <span class="inline-flex items-center gap-1"><img src="${ally.img}" alt="" class="w-4 h-4 object-contain" />${ally.name} 準備好了！</span>
-      <button type="button" id="btn-ally-pop-close" class="text-stone-400 hover:text-stone-600 text-xs px-1">✕</button>
+    <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-[#4E2A70]">
+      <span class="inline-flex items-center gap-1.5"><img src="${ally.img}" alt="" class="w-5 h-5 object-contain" />${ally.name} 準備好了！</span>
+      <button type="button" id="btn-ally-pop-close" class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-black flex items-center justify-center">✕</button>
     </div>
-    <div class="grid grid-cols-1 gap-1.5">
-      <button type="button" id="btn-ally-opt-atk" class="sanrio-btn w-full py-1.5 px-2.5 rounded-xl bg-[#FFF4DC] hover:bg-[#FCE8BE] border border-[#E6C07A] text-[#6E450A] text-xs font-black text-left">${_wcPop("⚔️ 夥伴全力合擊（本題傷害 +80%）")}</button>
-      <button type="button" id="btn-ally-opt-def" class="sanrio-btn w-full py-1.5 px-2.5 rounded-xl bg-[#EBF4FD] hover:bg-[#DCEBFA] border border-[#A6CBEB] text-[#1D5482] text-xs font-black text-left">${_wcPop(defLabel)}</button>
+    <div class="grid grid-cols-1 gap-2">
+      <button type="button" id="btn-ally-opt-atk" class="sanrio-btn w-full py-2.5 px-3 rounded-xl bg-[#FFF4DC] hover:bg-[#FCE8BE] border-2 border-[#E6C07A] text-[#6E450A] text-sm font-black text-left">${_wcPop("⚔️ 夥伴全力合擊（本題傷害 +80%）")}</button>
+      <button type="button" id="btn-ally-opt-def" class="sanrio-btn w-full py-2.5 px-3 rounded-xl bg-[#EBF4FD] hover:bg-[#DCEBFA] border-2 border-[#A6CBEB] text-[#1D5482] text-sm font-black text-left">${_wcPop(defLabel)}</button>
+      <button type="button" id="btn-ally-opt-cancel" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-600 text-xs font-black text-center">先不用（關閉）</button>
     </div>
   `;
   wrap.appendChild(pop);
 
   const btnClose = document.getElementById("btn-ally-pop-close");
   if (btnClose) btnClose.addEventListener("click", (e) => { e.stopPropagation(); closeTowerAllyPopover(); });
+  const btnCancel = document.getElementById("btn-ally-opt-cancel");
+  if (btnCancel) btnCancel.addEventListener("click", (e) => { e.stopPropagation(); closeTowerAllyPopover(); });
   const btnAtk = document.getElementById("btn-ally-opt-atk");
-  if (btnAtk) btnAtk.addEventListener("click", (e) => { e.stopPropagation(); executeTowerAllyAction(allyIdx, "attack"); });
+  if (btnAtk) btnAtk.addEventListener("click", (e) => { e.stopPropagation(); executeTowerAllyAction(allyIdx, "attack", mode); });
   const btnDef = document.getElementById("btn-ally-opt-def");
-  if (btnDef) btnDef.addEventListener("click", (e) => { e.stopPropagation(); executeTowerAllyAction(allyIdx, defMode); });
+  if (btnDef) btnDef.addEventListener("click", (e) => { e.stopPropagation(); executeTowerAllyAction(allyIdx, defMode, mode); });
+
+  setTimeout(() => {
+    _allyPopOutsideHandler = (ev) => {
+      const pEl = document.getElementById("tower-ally-popover");
+      if (pEl && !pEl.contains(ev.target)) closeTowerAllyPopover();
+    };
+    document.addEventListener("click", _allyPopOutsideHandler);
+  }, 10);
 }
 
-function executeTowerAllyAction(allyIdx, action) {
+function executeTowerAllyAction(allyIdx, action, mode = "tower") {
   closeTowerAllyPopover();
-  if (!battle || battle.mode !== "tower" || battle.answered) return;
-  const ally = battle.towerAllies && battle.towerAllies[allyIdx];
+  if (!battle || battle.answered) return;
+  const list = mode === "stage" ? battle.stageAllies : battle.towerAllies;
+  const ally = list && list[allyIdx];
   if (!ally || ally.used) return;
+  const isStage = mode === "stage";
+  const boostFlag = isStage ? "stageAllyBoostActive" : "towerAllyBoostActive";
+  const boostName = isStage ? "stageAllyBoostName" : "towerAllyBoostName";
+  const boostId = isStage ? "stageAllyBoostId" : "towerAllyBoostId";
 
   if (action === "attack") {
-    if (battle.towerAllyBoostActive) {
-      if (typeof showBattleDrama === "function") showBattleDrama(`⚔️ 本題已經有夥伴合擊待發囉！`, "", 1500);
+    if (battle[boostFlag]) {
+      if (typeof showBattleDrama === "function") showBattleDrama(`⚔️ 本題已經有夥伴合擊待發囉！`, "", 2200);
       return;
     }
     ally.used = true;
-    battle.towerAllyBoostActive = true;
-    battle.towerAllyBoostName = ally.name;
+    battle[boostFlag] = true;
+    battle[boostName] = ally.name;
+    battle[boostId] = ally.id;
     if (typeof SFX !== "undefined" && SFX.win) SFX.win();
-    if (typeof showBattleDrama === "function") showBattleDrama(`⚔️ ${ally.name} 蓄力完畢！這題答對將發動 +80% 全力合擊！`, "", 2000);
+    if (typeof showBattleDrama === "function") showBattleDrama(`⚔️ ${ally.name} 蓄力完畢！這題答對將發動 +80% 全力合擊！`, "", 5000);
   } else if (action === "shield") {
     const vm = (typeof getBattleVitalMeta === "function") ? getBattleVitalMeta(battle) : { total: battle.shields || 0, hardCap: 8 };
     if (vm.total >= vm.hardCap) {
-      if (typeof showBattleDrama === "function") showBattleDrama(`🛡️ 目前愛心與護盾已經全滿囉，留著之後再用！`, "", 1600);
+      if (typeof showBattleDrama === "function") showBattleDrama(`🛡️ 目前愛心與護盾已經全滿囉，留著之後再用！`, "", 2400);
       return;
     }
     ally.used = true;
     battle.shields = Math.min(vm.hardCap, (battle.shields || 0) + 1);
     if (typeof SFX !== "undefined" && SFX.win) SFX.win();
-    if (typeof showBattleDrama === "function") showBattleDrama(`🛡️ ${ally.name} 送上星光點心，替小隊補上 +1 護盾！`, "", 2000);
+    if (typeof showBattleDrama === "function") showBattleDrama(`🛡️ ${ally.name} 送上星光點心，替小隊補上 +1 護盾！`, "", 5000);
   } else if (action === "fifty") {
     if (battle.usedFiftyThisQ) {
-      if (typeof showBattleDrama === "function") showBattleDrama(`✂️ 這題已經刪過錯選項囉！`, "", 1500);
+      if (typeof showBattleDrama === "function") showBattleDrama(`✂️ 這題已經刪過錯選項囉！`, "", 2200);
       return;
     }
     const q = battle.questions && battle.questions[battle.qIndex];
@@ -5488,27 +5619,52 @@ function executeTowerAllyAction(allyIdx, action) {
     if (wrongBtns.length < 1) return;
     ally.used = true;
     battle.usedFiftyThisQ = true;
-    for (let i = wrongBtns.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [wrongBtns[i], wrongBtns[j]] = [wrongBtns[j], wrongBtns[i]];
-    }
-    wrongBtns.slice(0, 2).forEach(b => {
-      b.disabled = true;
-      b.classList.add("opacity-30", "line-through", "pointer-events-none");
+    wrongBtns.sort(() => Math.random() - 0.5).slice(0, Math.min(2, wrongBtns.length)).forEach(btn => {
+      btn.disabled = true;
+      btn.classList.add("opacity-25", "line-through", "pointer-events-none");
     });
     if (typeof SFX !== "undefined" && SFX.win) SFX.win();
-    if (typeof showBattleDrama === "function") showBattleDrama(`✂️ ${ally.name} 拿出星光放大鏡，免費幫你刪掉 2 個錯選項！`, "", 2000);
+    if (typeof showBattleDrama === "function") showBattleDrama(`✂️ ${ally.name} 揮出幸運小剪刀，幫你刪掉 2 個錯選項！`, "", 5000);
   }
-  if (typeof renderBattleStatus === "function") renderBattleStatus();
+  renderBattleStatus();
+  renderTowerAlliesBar(battle);
 }
 
-// v6.47.0 安全題幹水彩轉換（先跳脫 HTML，確保數學 < > 絕對安全，再轉換 🔊 等水彩圖示）
+// v6.47.1 友情守護 5 秒金色特寫橫幅（點擊可提早關閉）
+function showHeroGutsSpotlight(msg) {
+  const arena = document.getElementById("battle-arena-grid");
+  if (!arena) return;
+  const old = document.getElementById("battle-guts-spotlight");
+  if (old) old.remove();
+  arena.classList.remove("tower-guts-flash");
+  void arena.offsetWidth;
+  arena.classList.add("tower-guts-flash");
+  const el = document.createElement("div");
+  el.id = "battle-guts-spotlight";
+  el.className = "battle-guts-spotlight";
+  const _wcG = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-5 h-5 inline-block object-contain align-[-4px] mr-1") : s;
+  el.innerHTML = `<div class="battle-guts-card"><div class="text-sm sm:text-base font-black text-amber-950 leading-snug">${_wcG(msg)}</div><div class="text-[10.5px] font-bold text-amber-800/80 mt-0.5">（點擊可提前關閉）</div></div>`;
+  el.addEventListener("click", () => { if (el.parentNode) el.remove(); });
+  arena.appendChild(el);
+  setTimeout(() => { if (el && el.parentNode) el.remove(); }, 5000);
+}
+
+// v6.47.1 安全題幹水彩轉換 ＋ 英文發音挖空單字卡（去「」、統一長底線、強制不斷行）
 function renderSafeQuestionHtml(rawText) {
   const s = String(rawText == null ? "" : rawText);
-  if (typeof renderWatercolorTextHtml === "function") {
-    return renderWatercolorTextHtml(s, "w-5 h-5 inline-block object-contain align-[-4px] mr-0.5 pointer-events-none");
-  }
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  let html = (typeof renderWatercolorTextHtml === "function")
+    ? renderWatercolorTextHtml(s, "w-5 h-5 inline-block object-contain align-[-4px] mr-0.5 pointer-events-none")
+    : s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  // 將「__ead」「bla__」「__ bottle of water」這類英文發音挖空詞去除中文「」改單字膠囊＋統一長底線＋整字不斷行
+  html = html.replace(/「([A-Za-z0-9_.'\-\s]*_+[A-Za-z0-9_.'\-\s]*)」/g, (m, inner) => {
+    const tokens = inner.trim().split(/\s+/).map(tok => {
+      if (!tok.includes("_")) return `<span class="whitespace-nowrap">${tok}</span>`;
+      const parts = tok.replace(/_+/g, '<span class="en-phonics-blank" aria-label="空格"></span>');
+      return `<span class="inline-flex items-baseline whitespace-nowrap">${parts}</span>`;
+    });
+    return `<span class="en-phonics-pill">${tokens.join(" ")}</span>`;
+  });
+  return html;
 }
 
 function renderTowerBattleHeaderBadges(b) {
@@ -5535,6 +5691,14 @@ function renderTowerBattleHeaderBadges(b) {
     if (f >= 50) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: "👑 終極決戰・星穹結界" });
     if (b.towerNewRecordFloor && b.towerNewRecordFloor > 0) {
       pills.push({ cls: "bg-pink-50 text-pink-800 border-pink-300", txt: `<span class="px-1 py-0.2 rounded bg-purple-200 text-purple-900 text-[9px] font-black mr-1">NEW</span>破紀錄中（第 ${b.towerNewRecordFloor} 層）` });
+    }
+    if (typeof computeTowerRunRewardPreview === "function") {
+      const _liveRw = computeTowerRunRewardPreview(b, "progress");
+      const _starTxt = `${_liveRw.isPractice ? "⭐ 練功" : "⭐ 本輪"} +${_liveRw.stars}${_liveRw.isMax ? " MAX" : ""}`;
+      const _starCls = _liveRw.isMax
+        ? "bg-gradient-to-r from-amber-200 to-yellow-100 text-amber-950 border-amber-400 shadow-2xs"
+        : "bg-amber-50 text-amber-900 border-amber-300";
+      pills.push({ cls: _starCls, txt: _starTxt });
     }
     if (pills.length > 0) {
       tagBar.innerHTML = pills.map(p => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-black border whitespace-nowrap ${p.cls}">${_wc(p.txt)}</span>`).join("");
@@ -6158,6 +6322,13 @@ function handleAnswer(chosenIdx) {
     }
 
     let phaseEventMsg = "";
+    if (battle.mode === "stage" && battle.stageAllyBoostActive) {
+      dmg = Math.round(dmg * 1.8);
+      battle._stageAllyBoostFiredName = battle.stageAllyBoostName || "小夥伴";
+      battle.stageAllyBoostActive = false;
+      battle.stageAllyBoostName = "";
+      battle.stageAllyBoostId = "";
+    }
     if (battle.isFinalBoss && battle.bossPhase === 2 && battle.bossShieldHits > 0) {
       battle.bossShieldHits -= 1;
       if (battle.bossShieldHits === 0) {
@@ -6338,8 +6509,10 @@ function handleAnswer(chosenIdx) {
         if (extraBossDmg > 0) battle.monsterHp = Math.max(0, battle.monsterHp - extraBossDmg);
         if (battle.towerAllyBoostActive) {
           towerAllyAssistMsg = `⚔️ ${battle.towerAllyBoostName || "小夥伴"} 發動全力合擊，追加重擊！`;
+          battle._lastAllyReportBadge = towerAllyAssistMsg;
           battle.towerAllyBoostActive = false;
           battle.towerAllyBoostName = "";
+          battle.towerAllyBoostId = "";
         } else if (_activeAlliesNow.length > 0) {
           const striker = _activeAlliesNow[(battle.towerBossQCount || 0) % _activeAlliesNow.length];
           towerAllyAssistMsg = `✨ ${striker.name} 同步合擊追傷 (+${Math.round(allyPassiveMult * 100)}%)！`;
@@ -6573,15 +6746,25 @@ function handleAnswer(chosenIdx) {
         if (prevVitals >= 2 && nextVitals === 0) {
           nextVitals = 1;
           bossGutsSaved = true;
+          battle._lastGutsReportBadge = "💛 友情守護發動！原本致命重擊被擋下，死守最後 1 顆愛心！";
+          showHeroGutsSpotlight("💛 友情守護！布丁狗小隊咬牙扛住大魔王重擊，死守最後 1 顆愛心！");
         }
         battle.shields = nextVitals;
       } else if (isHeroHard) {
-        battle.shields = Math.max(0, battle.shields - 2);
+        let heroDmg = 2;
+        const nextHSh = battle.shields - heroDmg;
+        if (nextHSh <= 0 && !battle.stageGutsUsed) {
+          battle.shields = 1;
+          battle.stageGutsUsed = true;
+          battle._stageGutsJustTriggered = true;
+          showHeroGutsSpotlight("💛 友情守護！主角團齊心擋下致命一擊，死守最後 1 顆愛心！");
+        } else {
+          battle.shields = Math.max(0, nextHSh);
+        }
       } else if (battle.mode === "tower") {
         const curWrongF = battle.towerFloor || 1;
         let towerDmgSh = curWrongF >= 26 ? 2 : 1;
-        // 50F 終極覺醒（30% 階段）減壓：單次最多扣 1 格
-        if (curWrongF >= 50 && (battle.tower50Phase || 0) >= 2) towerDmgSh = 1;
+        // v6.47.1：50F 終極塔王全程維持真傷害 ×2（取消偷降成 1 滴）
         // 若要吃高塔雙倍傷害且尚有未支援的小夥伴，自動跳出來擋掉一半傷害
         if (towerDmgSh >= 2) {
           const activeAlliesW = (typeof getTowerActiveAllies === "function") ? getTowerActiveAllies(battle) : [];
@@ -6590,6 +6773,7 @@ function handleAnswer(chosenIdx) {
             guardAlly.used = true;
             towerDmgSh = 1;
             battle._towerAllyGuardMsg = `🛡️ ${guardAlly.name} 衝出來幫你擋下一半傷害（只扣 1 格）！`;
+            battle._lastAllyReportBadge = battle._towerAllyGuardMsg;
           }
         }
         const nextSh = battle.shields - towerDmgSh;
@@ -6597,12 +6781,8 @@ function handleAnswer(chosenIdx) {
           battle.shields = 1;
           battle.towerGutsUsed = true;
           battle._towerGutsJustTriggered = true;
-          const arenaGuts = document.getElementById("battle-arena-grid");
-          if (arenaGuts) {
-            arenaGuts.classList.remove("tower-guts-flash");
-            void arenaGuts.offsetWidth;
-            arenaGuts.classList.add("tower-guts-flash");
-          }
+          battle._lastGutsReportBadge = "💛 友情守護發動！原本致命一擊被擋下，死守最後 1 顆愛心！";
+          showHeroGutsSpotlight("💛 友情奇蹟！布丁狗小隊咬牙擋下致命一擊，死守最後 1 顆愛心！");
         } else {
           battle.shields = Math.max(0, nextSh);
         }
@@ -6662,7 +6842,8 @@ function handleAnswer(chosenIdx) {
       wrongHeroTxt = battle._lastWrongHadShield ? pickDramaLine("shieldBlock") : pickDramaLine("wrong");
     }
     const wrongMonTxt = wasConfident ? pickDramaLine("m_betFail") : pickDramaLine("m_taunt");
-    showBattleDrama(wrongHeroTxt, wrongMonTxt, 2200, false);
+    const _wrongDramaMs = (battle && (battle._lastGutsReportBadge || battle._lastAllyReportBadge || battle._stageGutsJustTriggered)) ? 5000 : 2400;
+    showBattleDrama(wrongHeroTxt, wrongMonTxt, _wrongDramaMs, false);
 
     if (battle.stage && battle.stage.subject && state.subjectStats && state.subjectStats[battle.stage.subject]) {
       state.subjectStats[battle.stage.subject].ng += 1;
@@ -6777,6 +6958,33 @@ function handleAnswer(chosenIdx) {
     }
   }
 
+  // v6.47.1 在下方答題解析卡常駐友情鎖血／小夥伴戰報徽章，直到按下繼續
+  if (fbText && battle) {
+    if (battle._lastGutsReportBadge || battle._stageGutsJustTriggered) {
+      const gMsg = battle._lastGutsReportBadge || "💛 友情守護發動！原本致命一擊被擋下，死守最後 1 顆愛心！";
+      const gDiv = document.createElement("div");
+      gDiv.className = "mt-2 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-amber-400 text-amber-950 text-xs font-black shadow-2xs";
+      gDiv.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(gMsg, "w-4 h-4 inline-block object-contain align-[-3px] mr-1") : gMsg;
+      fbText.prepend(gDiv);
+      battle._lastGutsReportBadge = "";
+      battle._stageGutsJustTriggered = false;
+    }
+    const aMsg = battle._lastAllyReportBadge
+      || (battle._towerAllyBoostFiredName ? `⚔️ ${battle._towerAllyBoostFiredName} 發動全力合擊（本題傷害 +80%）！` : "")
+      || (battle._stageAllyBoostFiredName ? `⚔️ ${battle._stageAllyBoostFiredName} 發動全力合擊（本題傷害 +80%）！` : "");
+    if (aMsg) {
+      const aDiv = document.createElement("div");
+      aDiv.className = "mt-2 px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-300 text-purple-900 text-xs font-black";
+      aDiv.innerHTML = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(aMsg, "w-4 h-4 inline-block object-contain align-[-3px] mr-1") : aMsg;
+      fbText.prepend(aDiv);
+      battle._lastAllyReportBadge = "";
+      battle._towerAllyBoostFiredName = "";
+      battle._stageAllyBoostFiredName = "";
+    }
+  }
+  if (battle && battle.mode === "tower" && typeof renderTowerBattleHeaderBadges === "function") {
+    renderTowerBattleHeaderBadges(battle);
+  }
   saveState();
   renderHUD();
   renderBattleStatus();
@@ -6788,8 +6996,10 @@ function handleAnswer(chosenIdx) {
   const isTowerEyeDone = (battle.mode === "tower" && battle.towerStartTs && (Date.now() - battle.towerStartTs) >= TOWER_EYECARE_MS);
   const isTowerBless = (battle.mode === "tower" && !battle.lastWrong && (battle._towerJustBeatBoss || 0) > 0);
   const isLast = battle.qIndex >= battle.questions.length - 1 || battle.monsterHp <= 0;
+  const _isTowerBossAlive = (battle.mode === "tower" && (battle.towerFloor || 1) % 5 === 0 && battle.monsterHp > 0 && !isTowerDefeat && !isTowerSummit && !isTowerBless);
+  const _bossLabel = (battle.towerFloor || 1) >= 50 ? "終極塔王" : "塔王";
   const finalNextLabel = battle.mode === "tower"
-    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (battle._towerBossContinue ? `⚔️ 追擊小鳳凰王（剩 ${battle.monsterHp} 體力）➜` : (battle.lastWrong ? `重戰第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
+    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (_isTowerBossAlive ? `⚔️ 繼續追擊${_bossLabel}（剩 ${battle.monsterHp} 體力）➜` : (battle.lastWrong ? `繼續第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
     : (isHeroDefeat ? "查看挑戰結果 💔" : (isLast ? "查看冒險結算 🏆" : "下一題 ➜"));
   if (battleExplainLockTimer) { clearInterval(battleExplainLockTimer); battleExplainLockTimer = null; }
   if (!isCorrect && (battle.mode === "stage" || battle.mode === "dungeon")) {

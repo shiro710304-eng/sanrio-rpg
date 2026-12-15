@@ -4665,7 +4665,11 @@ function getAllOwnedWallArts() {
   if (typeof SPECIAL_PET_WALL_ARTS !== "undefined" && state && state.ownedMiniPets) {
     SPECIAL_PET_WALL_ARTS.forEach(pa => {
       if ((state.ownedMiniPets[pa.petId] || 0) > 0) {
-        list.push({ id: pa.id, title: pa.title, emblemImg: pa.emblemImg || "", rarity: pa.rarity, img: pa.img, story: pa.story });
+        const petObj = (typeof MINI_PETS !== "undefined") ? MINI_PETS.find(p => p.id === pa.petId) : null;
+        const petNm = (petObj && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(petObj) : (petObj ? petObj.name : "小夥伴");
+        const dynTitle = String(pa.title || "").replace(/\{name\}/g, petNm);
+        const dynStory = String(pa.story || "").replace(/\{name\}/g, petNm);
+        list.push({ id: pa.id, petId: pa.petId, title: dynTitle, emblemImg: pa.emblemImg || "", rarity: pa.rarity, img: pa.img, story: dynStory });
       }
     });
   }
@@ -5178,7 +5182,7 @@ function buildCottageRoomExtrasHtml() {
   if (rid === "room2") {
     roomActionBtn = `<button id="btn-room-teaparty" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-950 text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1">${renderStickerIconHtml("🍰", "w-4 h-4 object-contain")}<span>${state.teaPartyBuff ? "元氣+10%EXP生效中!" : `${getThemeMetaForBg(state.activeBg || "bg_default").teaName.replace(/^\S+\s*/, "")} (${teaCost}⭐)`}</span></button>`;
   } else if (rid === "room3") {
-    roomActionBtn = `<button id="btn-room-wishstar" class="sanrio-btn py-2 px-2.5 rounded-xl bg-gradient-to-r from-indigo-100 to-purple-100 border-2 border-indigo-300 text-indigo-950 text-xs font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1">${renderStickerIconHtml("🌠", "w-4 h-4 object-contain")}<span>${wishedToday ? "今日已許願完成" : `${getThemeMetaForBg(state.activeBg || "bg_default").wishName.replace(/^\S+\s*/, "")} (${wishCost}⭐)`}</span></button>`;
+    roomActionBtn = `<button id="btn-room-wishstar" class="sanrio-btn py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-100 to-purple-100 border-2 border-indigo-300 text-indigo-950 text-sm sm:text-[15px] font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1.5">${renderStickerIconHtml("🌠", "w-5 h-5 object-contain")}<span>${wishedToday ? "今日已許願完成" : `${getThemeMetaForBg(state.activeBg || "bg_default").wishName.replace(/^\S+\s*/, "")} (${wishCost}⭐)`}</span></button>`;
   } else {
     roomActionBtn = `<button id="btn-cottage-weather-bar" class="sanrio-btn py-2 px-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-900 text-xs font-black whitespace-nowrap inline-flex items-center justify-center gap-1">${renderStickerIconHtml("🔮", "w-4 h-4 object-contain")}<span>天氣魔法球</span></button>`;
   }
@@ -6399,7 +6403,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.47.0";
+const APP_VERSION = "v6.47.1";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

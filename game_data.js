@@ -794,10 +794,14 @@ const MINI_PETS = [
 
 // --- SPECIAL_PET_WALL_ARTS (免費解鎖的小屋萌寵紀念掛畫) ---
 const SPECIAL_PET_WALL_ARTS = [
-  { id: "wall_pet_dog", petId: "pet_hood_dog", emblemImg: "./assets/images/icons/icon_emblem_dog.webp", title: "大不點的幸運時光", rarity: "紀念", img: ASSETS.pet_dog_portrait, story: "戴著毛絨大狗帽的小汪，坐在幸運四葉草與小肉球光點中，隨時準備陪你一起出發冒險！" },
-  { id: "wall_pet_mint", petId: "pet_mint_hamster", emblemImg: "./assets/images/icons/icon_emblem_mint_hamster.webp", title: "倉倉妹的星光小確幸", rarity: "紀念", img: ASSETS.pet_hamster_mint_portrait, story: "雙手緊緊捧著發光小星星的薄荷緞帶小倉鼠，臉頰紅通通的模樣最療癒了！" },
-  { id: "wall_pet_pink", petId: "pet_pink_hamster", emblemImg: "./assets/images/icons/icon_emblem_pink_hamster.webp", title: "粉紅愛心小倉鼠的祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的粉紅愛心小倉鼠，循著妹妹的星星香氣來到小屋作客囉！" },
-  { id: "wall_pet_pony", petId: "pet_lucky_pony", emblemImg: "./assets/images/icons/icon_emblem_pony.webp", title: "奶油元寶小馬的福氣時光", rarity: "紀念", img: ASSETS.pet_lucky_pony_portrait, story: "背著閃亮金元寶與古銅錢馬鞍的奶油元寶小馬，伴隨點點星光來到小屋守護你的每一份努力！" }
+  { id: "wall_pet_dog", petId: "pet_hood_dog", emblemImg: "./assets/images/icons/icon_emblem_dog.webp", title: "{name}的幸運時光", rarity: "紀念", img: ASSETS.pet_dog_portrait, story: "暖暖毛絨大狗帽下的{name}，坐在幸運四葉草與小肉球光點中，隨時準備陪你一起出發冒險！" },
+  { id: "wall_pet_mint", petId: "pet_mint_hamster", emblemImg: "./assets/images/icons/icon_emblem_mint_hamster.webp", title: "{name}的星光小確幸", rarity: "紀念", img: ASSETS.pet_hamster_mint_portrait, story: "雙手緊緊捧著發光小星星的{name}，臉頰紅通通的模樣最療癒了！" },
+  { id: "wall_pet_chinchilla", petId: "pet_chinchilla", emblemImg: "./assets/images/icons/icon_emblem_chinchilla.webp", title: "{name}的暖心午茶時光", rarity: "紀念", img: ASSETS.pet_chinchilla_portrait, story: "戴著貝雷帽、圍著奶油針織圍巾的{name}，蓬鬆大尾巴散發溫柔星塵，安靜陪你開心讀書！" },
+  { id: "wall_pet_berry_cat", petId: "pet_berry_cat", emblemImg: "./assets/images/icons/icon_t_strawberry.webp", title: "{name}的幸運鈴鐺", rarity: "紀念", img: ASSETS.pet_berry_cat_portrait, story: "戴著小帽、頸掛金鈴鐺的{name}，每次叮噹作響都為你招來滿滿好運與驚喜寶物！" },
+  { id: "wall_pet_cloud_duck", petId: "pet_cloud_duck", emblemImg: "./assets/images/icons/icon_emblem_duck.webp", title: "{name}的元氣應援", rarity: "紀念", img: ASSETS.pet_cloud_duck_portrait, story: "圍著天藍領巾的{name}，總是開心拍拍翅膀為你加油，是小屋裡最有活力的啦啦隊長！" },
+  { id: "wall_pet_star_unicorn", petId: "pet_star_unicorn", emblemImg: "./assets/images/icons/icon_emblem_unicorn.webp", title: "{name}的星夜奇蹟", rarity: "紀念", img: ASSETS.pet_star_unicorn_portrait, story: "披著星夜藍披風、高舉發光魔杖的{name}，用夢幻星光守護你征服每一場大冒險！" },
+  { id: "wall_pet_pink", petId: "pet_pink_hamster", emblemImg: "./assets/images/icons/icon_emblem_pink_hamster.webp", title: "{name}的祝福", rarity: "紀念", img: ASSETS.pet_pink_hamster_portrait, story: "頭戴冬青小葉、手捧愛心的{name}，循著妹妹的星星香氣來到小屋作客，把滿滿祝福送給你！" },
+  { id: "wall_pet_pony", petId: "pet_lucky_pony", emblemImg: "./assets/images/icons/icon_emblem_pony.webp", title: "{name}的福氣時光", rarity: "紀念", img: ASSETS.pet_lucky_pony_portrait, story: "背著閃亮金元寶與古銅錢馬鞍的{name}，伴隨點點星光來到小屋守護你的每一份努力！" }
 ];
 
 // --- PET_EGG_TYPES ---

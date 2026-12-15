@@ -1381,8 +1381,8 @@ function openStarHubModal() {
         : { label: a.rarity, badgeCls: rarityStyle[a.rarity] || "" };
       return `
         <div class="p-2.5 rounded-2xl border-2 ${isWall ? "border-[#E59BB5] bg-[#FFF5F9]" : "border-pink-200 bg-white"} space-y-1.5">
-          <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-pink-100 cursor-pointer art-zoom-btn" data-art-id="${a.id}">
-            <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${a.img}" alt="${a.title}" class="w-full h-full object-cover" />
+          <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-pink-100 cursor-pointer art-zoom-btn ${a.rarity === "紀念" ? "bg-[#FFFDF9]" : ""}" data-art-id="${a.id}">
+            <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${a.img}" alt="${a.title}" class="w-full h-full ${a.rarity === "紀念" ? "object-contain p-1" : "object-cover"}" />
             <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-black ${aRar.badgeCls}">${aRar.label}</span>
           </div>
           <div class="text-xs font-black text-stone-800 truncate">${typeof renderWallArtTitleHtml === "function" ? renderWallArtTitleHtml(a) : a.title}</div>
@@ -2630,23 +2630,23 @@ function openDailyModal(forcedTab = null) {
   let bodyHtml = "";
   if (curTab === "today") {
     const chests = [
-      { score: 50,  req: "完成 2 個", img: "./assets/images/icons/icon_chest_bronze.webp", label: "銅寶箱",   desc: isWeekend ? "+40⭐・今日蓋章" : "+40⭐" },
-      { score: 75,  req: "完成 3 個", img: "./assets/images/icons/icon_chest_silver.webp", label: "銀寶箱",   desc: isWeekend ? "+60⭐・孵蛋 +2" : "+60⭐・孵蛋 +2・蓋章" },
-      { score: 100, req: "完成 4 個", img: "./assets/images/icons/icon_chest_gold.webp",   label: "金皇冠箱", desc: "+80⭐・+100 經驗" }
+      { score: 50,  need: 2, img: "./assets/images/icons/icon_chest_bronze.webp", label: "銅寶箱",   desc: isWeekend ? "+40⭐・今日蓋章" : "+40⭐" },
+      { score: 75,  need: 3, img: "./assets/images/icons/icon_chest_silver.webp", label: "銀寶箱",   desc: isWeekend ? "+60⭐・孵蛋 +2" : "+60⭐・孵蛋 +2・蓋章" },
+      { score: 100, need: 4, img: "./assets/images/icons/icon_chest_gold.webp",   label: "金皇冠箱", desc: "+80⭐・+100 經驗" }
     ];
+    const _wcDq = (s, cls) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, cls || "w-3.5 h-3.5 inline-block object-contain align-[-2px]") : s;
     const chestsHtml = chests.map(c => {
       const unlocked = activityScore >= c.score;
       const claimed = d.claimedChests.includes(c.score);
       const chestVisual = claimed
-        ? (typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("✅", "w-9 h-9 mx-auto object-contain") : "✅")
-        : `<img src="${c.img}" alt="${c.label}" class="w-10 h-10 mx-auto object-contain drop-shadow-2xs" />`;
+        ? `<div class="relative inline-flex items-center justify-center"><img src="${c.img}" alt="${c.label}" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto object-contain opacity-55 grayscale-[30%]" /><span class="absolute -bottom-0.5 -right-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9.5px] font-black shadow-xs">✓ 已領</span></div>`
+        : `<img src="${c.img}" alt="${c.label}" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto object-contain ${unlocked ? "drop-shadow-[0_0_10px_rgba(251,191,36,0.85)] scale-105" : "drop-shadow-2xs opacity-90"} transition-transform" />`;
       return `
         <button data-chest-score="${c.score}" ${(!unlocked || claimed) ? "disabled" : ""}
-          class="dq-chest-btn sanrio-btn p-2 rounded-2xl border-2 text-center transition-all ${claimed ? "bg-emerald-50 border-emerald-300 opacity-80" : (unlocked ? "bg-gradient-to-br from-amber-100 to-rose-100 border-amber-400 shadow-sm animate-pulse" : "bg-white border-stone-200 opacity-85")}">
-          <div class="text-[10px] font-black text-amber-800">${c.req}</div>
-          <div class="my-1 flex items-center justify-center">${chestVisual}</div>
-          <div class="text-[11px] font-black text-stone-800">${c.label}</div>
-          <div class="text-[10px] font-bold leading-tight mt-0.5 ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已領取" : (unlocked ? "點此開箱!" : (typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(c.desc, "w-3 h-3 inline-block object-contain align-[-2px]") : c.desc))}</div>
+          class="dq-chest-btn sanrio-btn pt-2 pb-2 px-1.5 rounded-2xl border-2 text-center transition-all flex flex-col items-center justify-between ${claimed ? "bg-emerald-50/90 border-emerald-300" : (unlocked ? "bg-gradient-to-b from-amber-100 via-yellow-50 to-rose-100 border-amber-400 shadow-md dq-chest-glow" : "bg-white border-stone-200")}">
+          <div class="my-0.5 flex items-center justify-center">${chestVisual}</div>
+          <div class="text-xs font-black ${unlocked && !claimed ? "text-amber-900" : "text-stone-800"}">${c.label}</div>
+          <div class="text-[10px] font-bold leading-tight mt-0.5 ${unlocked && !claimed ? "text-rose-600" : "text-stone-500"}">${claimed ? "已入袋" : (unlocked ? "✨ 點此開箱！" : _wcDq(c.desc, "w-3 h-3 inline-block object-contain align-[-2px]"))}</div>
         </button>`;
     }).join("");
 
@@ -2676,14 +2676,13 @@ function openDailyModal(forcedTab = null) {
         ? `<button data-dq-claim="${t.id}" class="dq-claim-btn sanrio-btn px-3 py-2 rounded-xl bg-gradient-to-r from-[#FAD9E6] to-[#F6C4D8] text-[#6E1F3F] border border-[#DF8EAA] text-xs font-black whitespace-nowrap shadow animate-pulse">🎁 領取</button>`
         : `<button data-dq-go="${t.go}" class="dq-go-btn sanrio-btn px-2.5 py-2 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-300 text-pink-700 text-xs font-black whitespace-nowrap">前往 ➜</button>`;
       return `
-        <div class="relative pt-4 pb-2.5 pr-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-amber-50 border-amber-400 shadow-sm" : "bg-white border-amber-200/80 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
+        <div class="relative py-2.5 pr-2.5 pl-3.5 rounded-2xl border-2 ${done ? "bg-amber-50 border-amber-400 shadow-sm" : "bg-white border-amber-200/80 shadow-xs"} flex items-center justify-between gap-2 overflow-hidden">
           <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${t.accent};"></div>
-          <div class="absolute top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full border border-amber-900/35 shadow-2xs" style="background:${t.accent};"></div>
           <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-2" style="background:${t.avBg};border-color:${t.accent};">
             <img src="${getAvatarUrl(t.hero)}" class="w-9 h-9 object-contain" alt="委託小夥伴" />
           </div>
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug">${t.name}</div>
+            <div class="text-xs sm:text-sm font-black text-stone-800 leading-snug">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(t.name, "w-4 h-4 inline-block object-contain align-[-3px] mx-0.5") : t.name}</div>
             <div class="flex items-center gap-2">
               <div class="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden border border-stone-200">
                 <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${done ? "#10b981" : t.accent};"></div>
@@ -2699,14 +2698,32 @@ function openDailyModal(forcedTab = null) {
         </div>`;
     }).join("");
 
+    const _dqNextHint = doneCount >= 4
+      ? "🎉 今日 4/4 全制霸・三寶箱全解鎖！"
+      : (doneCount === 3
+          ? "👑 再完成 1 個就能開金皇冠箱 (+80⭐)！"
+          : (doneCount === 2
+              ? (isWeekend ? "✨ 再 1 個開銀寶箱 (+60⭐・孵蛋+2)！" : "🐾 再 1 個開銀寶箱＋蓋今日印章！")
+              : (doneCount === 1
+                  ? (isWeekend ? "🎁 再 1 個開銅寶箱＋蓋今日印章！" : "🎁 再 1 個就能開銅寶箱 (+40⭐)！")
+                  : (isWeekend ? "🎉 週末完成 2 個就開銅寶箱＋蓋章！" : "🐾 再解 2 個開銅寶箱・3 個蓋章！"))));
+    const _dqTrackPct = doneCount <= 0 ? 0 : (doneCount === 1 ? 10 : (doneCount === 2 ? 22 : (doneCount === 3 ? 55 : 100)));
+    const _dqNodesHtml = [
+      { need: 2, pos: "16.6%", reached: doneCount >= 2 },
+      { need: 3, pos: "50%",   reached: doneCount >= 3 },
+      { need: 4, pos: "83.3%", reached: doneCount >= 4 }
+    ].map(n => `<span style="left:${n.pos};" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 text-[10px] font-black flex items-center justify-center shadow-2xs transition-all ${n.reached ? "bg-amber-400 border-white text-white scale-110" : "bg-white border-amber-300 text-amber-700"}">${n.reached ? "✓" : n.need}</span>`).join("");
     bodyHtml = `
       <div class="p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300 space-y-2 shadow-xs">
-        <div class="flex items-center justify-between gap-1 text-xs font-black">
-          <span class="text-amber-900">⭐ 今日完成 ${doneCount} / 4 個任務</span>
-          <span class="text-[10px] px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${isWeekend ? "bg-pink-100 text-pink-700" : "bg-sky-100 text-sky-800"}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！", "w-3.5 h-3.5 inline-block object-contain shrink-0") : (isWeekend ? "🎉 週末 2 個就蓋章！" : "🐾 完成 3 個就蓋章！")}</span>
+        <div class="flex items-center justify-between gap-1 text-xs font-black flex-wrap">
+          <span class="text-amber-900">${_wcDq(`⭐ 今日完成 ${doneCount} / 4 個任務`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
+          <span class="text-[10.5px] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${doneCount >= 4 ? "bg-emerald-100 text-emerald-800" : (isWeekend ? "bg-pink-100 text-pink-700" : "bg-sky-100 text-sky-800")}">${_wcDq(_dqNextHint, "w-3.5 h-3.5 inline-block object-contain shrink-0")}</span>
         </div>
-        <div class="w-full h-2.5 rounded-full bg-amber-50 border border-amber-200 overflow-hidden">
-          <div class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-[#FAD4DC] transition-all" style="width:${activityScore}%;"></div>
+        <div class="pt-1.5 pb-1">
+          <div class="relative w-full h-3 rounded-full bg-amber-50 border border-amber-200 overflow-visible">
+            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 via-pink-400 to-amber-300 transition-all duration-500" style="width:${_dqTrackPct}%;"></div>
+            ${_dqNodesHtml}
+          </div>
         </div>
         <div class="grid grid-cols-3 gap-1.5">${chestsHtml}</div>
       </div>
@@ -4836,7 +4853,9 @@ function startCottageWalk(leadDelay = 700, partnerDelay = 2100, thirdDelay = 140
             const bub = document.getElementById("cottage-pet-bubble");
             if (bub && bub.classList.contains("hidden") && !cottagePolaroidMode && !window._cottageCompanionQuizActive && (!window._cottageLastUserInteractAt || (Date.now() - window._cottageLastUserInteractAt) > 6000)) {
               const greetLines = [
-                `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}老大！剛才我也有幫忙加油喔！`,
+                pid === "pet_hood_dog"
+                  ? `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}，剛才我也有幫忙加油喔！`
+                  : `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}老大！剛才我也有幫忙加油喔！`,
                 `${pObj ? pObj.icon : "🐾"} ${pNm}開心地跑來跟${hNm}磨蹭打招呼～`,
                 `${pObj ? pObj.icon : "🐾"} ${pNm}：${hNm}！待會一起吃點心好不好？`
               ];
@@ -8675,7 +8694,9 @@ function openMailboxModal(opts = {}) {
 const TOWER_WEEKLY_TICKETS = 3;
 const TOWER_DAILY_TICKETS = TOWER_WEEKLY_TICKETS; // backward-compatible alias
 const TOWER_MAX_FLOOR = 50;
-const TOWER_STAR_CAP = 500;
+const TOWER_STAR_CAP = 650;
+const TOWER_SUMMIT_STAR_CAP = 850;
+const TOWER_PRACTICE_RATE = 0.2;
 const TOWER_ROLLOVER_STARS = 30;
 const TOWER_ROLLOVER_EXP = 20;
 const TOWER_ELEVATOR_FLOORS = [1, 11, 21, 31, 41];
@@ -8933,7 +8954,7 @@ async function startTowerMode() {
           <details class="absolute top-2 right-2 z-10">
             <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-[#FFFDF9]/95 hover:bg-purple-50 border border-[#D8C7EE] text-[11px] font-black text-[#553B82] shadow-sm select-none text-right">規則 ▾</summary>
             <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-md w-[178px]">
-              <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星（登頂 750）</div>
+              <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星（登頂 ${TOWER_SUMMIT_STAR_CAP}・練功 20%）</div>
               <div>⏸️ 隨時暫存・0 層不扣票</div>
               <div>🎫 週一刷新・未用寄信箱</div>
             </div>
@@ -8948,7 +8969,7 @@ async function startTowerMode() {
               ${bf > TOWER_MAX_FLOOR ? `<span class="px-1.5 py-0.5 rounded-full bg-[#F5EEFD] border border-[#D4BEEF] text-[#5B3B8C] text-[10px] font-black">傳奇 ${bf} 層</span>` : ""}
             </div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black ${leftTickets > 0 ? "bg-[#FFF8E6] text-[#7A4B0E] border border-[#E8CC8C]" : "bg-stone-100/90 text-stone-600 border border-stone-200"}">
-              ${leftTickets > 0 ? `🎫 本週門票 ${leftTickets}/${TOWER_WEEKLY_TICKETS}` : "🎫 門票已用完（純練功）"}
+              ${leftTickets > 0 ? `🎫 本週門票 ${leftTickets}/${TOWER_WEEKLY_TICKETS}` : "🎫 門票已用完（練功 20%）"}
             </span>
           </div>
           ${leftTickets > 0 && (tw.runs || 0) === 0 ? `<div class="px-2.5 py-1 rounded-xl bg-[#FFF8E6] border border-[#ECD39B] text-[11.5px] font-black text-[#7A4B0E] text-center">🍱 布丁狗應援便當：本週首場免費送 +1 🛡️ 護盾</div>` : ""}
@@ -9482,6 +9503,40 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
   }
 }
 
+function getTowerCollectionBonusPcts(subjFilter) {
+  const tb = (typeof getTreasureBonuses === "function") ? getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter) : { starPct: 0, milestone: null };
+  const cb = (typeof getCollectionBonuses === "function") ? getCollectionBonuses() : { starPct: 0, expPct: 0, cinnamonSpecialStarPct: 0 };
+  const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { starPct: 0, expPct: 0 };
+  const bondB = (typeof getBondInfo === "function") ? getBondInfo((state && state.bondExp) || 0) : { starPct: 0 };
+  const starPct = (tb.starPct || 0) + (cb.starPct || 0) + (cb.cinnamonSpecialStarPct || 0) + (petB.starPct || 0) + (bondB.starPct || 0);
+  const msExpPct = (tb.milestone && tb.milestone.expPct) ? tb.milestone.expPct : 0;
+  const expPct = (cb.expPct || 0) + msExpPct + (petB.expPct || 0);
+  return { starPct, expPct };
+}
+
+function computeTowerRunRewardPreview(b, reason = "progress") {
+  if (!b || b.mode !== "tower") return { stars: 0, exp: 0, cap: TOWER_STAR_CAP, isPractice: false, isMax: false };
+  const actualCleared = Math.max(0, (b.towerFloor || 1) - (b.towerStartFloor || 1));
+  const isPractice = b.towerRewarded === false;
+  const rawCap = (reason === "summit" || (b.towerFloor || 1) >= TOWER_MAX_FLOOR) ? TOWER_SUMMIT_STAR_CAP : TOWER_STAR_CAP;
+  const cap = isPractice ? Math.round(rawCap * TOWER_PRACTICE_RATE) : rawCap;
+  if (actualCleared <= 0 && !(b.towerBossStars > 0) && !(b.towerBonusStars > 0)) {
+    return { stars: 0, exp: 0, cap, isPractice, isMax: false };
+  }
+  const col = getTowerCollectionBonusPcts(b.towerSubj || "ALL");
+  // 方案 A：收藏加成僅套用在過層基礎星，塔王賞金維持定額，避免中途撞上限
+  const floorMult = 1 + ((b.towerStarMultPct || 0) + col.starPct) / 100;
+  const baseRun = Math.round(actualCleared * 6 * floorMult) + (b.towerBossStars || 0) + (b.towerBonusStars || 0);
+  const cashoutBonus = (reason === "cashout" && actualCleared >= 5) ? 20 : 0;
+  const riskAdjusted = reason === "defeat" ? Math.round(baseRun * 0.8) : (baseRun + cashoutBonus);
+  const scaledStars = isPractice ? Math.round(riskAdjusted * TOWER_PRACTICE_RATE) : riskAdjusted;
+  const cappedStars = Math.min(cap, scaledStars);
+  const finalStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(cappedStars) : cappedStars;
+  const rawExp = Math.round(actualCleared * 10 * (1 + col.expPct / 100)) + (b.towerBossExp || 0) + (b.towerBonusExp || 0);
+  const finalExp = isPractice ? Math.round(rawExp * TOWER_PRACTICE_RATE) : rawExp;
+  return { stars: finalStars, exp: finalExp, cap, isPractice, isMax: scaledStars >= cap && cap > 0 };
+}
+
 function finishTowerBattle(reason = "defeat") {
   if (!battle || battle.finished) return;
   if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
@@ -9553,19 +9608,23 @@ function finishTowerBattle(reason = "defeat") {
     }
   }
 
-  // 扣票與星星／EXP 嚴格以實際通過層數 actualCleared 計算，杜絕電梯套利
+  // 扣票與星星／EXP 嚴格以實際通過層數 actualCleared 計算，杜絕電梯套利（v6.47.1 方案 A + 練功 20% 微量獎勵）
+  const _twPreview = computeTowerRunRewardPreview(battle, reason);
   if (battle.towerRewarded && actualCleared >= 1 && (twNow.runs || 0) < TOWER_WEEKLY_TICKETS) {
     twNow.runs = (twNow.runs || 0) + 1;
     ticketConsumed = true;
-    const baseRun = Math.round(actualCleared * 6 * (1 + (battle.towerStarMultPct || 0) / 100)) + (battle.towerBossStars || 0) + (battle.towerBonusStars || 0);
-    const cashoutBonus = (reason === "cashout" && actualCleared >= 5) ? 20 : 0;
-    const riskAdjusted = reason === "defeat" ? Math.round(baseRun * 0.8) : (baseRun + cashoutBonus);
-    const runStarCap = reason === "summit" ? 750 : TOWER_STAR_CAP;
-    const cappedRunStars = Math.min(runStarCap, riskAdjusted);
-    earnedStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(cappedRunStars) : cappedRunStars;
-    const totalExp = actualCleared * 10 + (battle.towerBossExp || 0) + (battle.towerBonusExp || 0);
-    const expRes = grantExp(totalExp);
+    earnedStars = _twPreview.stars;
+    const expRes = grantExp(_twPreview.exp);
     expAdded = expRes.added;
+  } else if (!battle.towerRewarded && actualCleared >= 1) {
+    earnedStars = _twPreview.stars;
+    const expRes = grantExp(_twPreview.exp);
+    expAdded = expRes.added;
+  }
+  // v6.47.1 無限塔實爬滿 5 層或擊敗任一塔王，同步計入每日委託「過關任意場」進度
+  if ((actualCleared >= 5 || (battle.towerBossStars || 0) > 0) && typeof ensureDailyQuestState === "function") {
+    const _dqT = ensureDailyQuestState();
+    _dqT.stageClears = (_dqT.stageClears || 0) + 1;
   }
 
   state.towerSavedRun = null;
@@ -9603,7 +9662,7 @@ function finishTowerBattle(reason = "defeat") {
         <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">本輪獲得星星</div><div class="text-base text-amber-600">+${earnedStars + msStars + wkMsStars} ⭐</div></div>
         <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">本輪獲得經驗</div><div class="text-base text-pink-600">+${expAdded} 經驗</div></div>
       </div>
-      ${!battle.towerRewarded ? `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-600">📚 本週 ${TOWER_WEEKLY_TICKETS} 張有獎門票已用完，本場為純練功／刷紀錄模式（仍累計本週過層）。</div>` : (actualCleared === 0 ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">🎫 本場尚未突破樓層，門票沒有扣除，放心再挑戰一次吧！</div>` : (ticketConsumed ? `<div class="text-[11px] font-bold text-stone-500">🎫 已消耗 1 張本週有獎門票（剩餘 ${Math.max(0, TOWER_WEEKLY_TICKETS - (twNow.runs || 0))} / ${TOWER_WEEKLY_TICKETS} 張）</div>` : ""))}
+      ${!battle.towerRewarded ? `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-600">🌱 練功模式（本週 ${TOWER_WEEKLY_TICKETS} 張有獎門票已用完）：本輪獲得 20% 練習獎勵（上限 ${Math.round((reason === "summit" ? TOWER_SUMMIT_STAR_CAP : TOWER_STAR_CAP) * TOWER_PRACTICE_RATE)}⭐），並照常累計本週過層！</div>` : (actualCleared === 0 ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">🎫 本場尚未突破樓層，門票沒有扣除，放心再挑戰一次吧！</div>` : (ticketConsumed ? `<div class="text-[11px] font-bold text-stone-500">🎫 已消耗 1 張本週有獎門票（剩餘 ${Math.max(0, TOWER_WEEKLY_TICKETS - (twNow.runs || 0))} / ${TOWER_WEEKLY_TICKETS} 張）</div>` : ""))}
       ${newWeeklyMs.length ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-xs font-black text-sky-900">📈 達成本週累計里程碑：${newWeeklyMs.map(m => `${m.icon}${m.floors}層(+${m.stars}⭐・🥚+${m.eggStep})`).join("、")}！</div>` : ""}
       ${summitTitleUnlocked ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-400 text-xs font-black text-amber-950">👑 首次登頂 50 層榮耀！解鎖稱號「🗼 登頂星塔的」並寄出紀念賀信至小信箱！</div>` : ""}
       ${newMilestones.length ? `<div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-black text-emerald-800">🎁 領取首次登層大寶箱：${newMilestones.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐)`).join("、")}！</div>` : ""}

@@ -287,12 +287,12 @@ function openRadarAndBackupModal() {
         </svg>
         <div class="px-3 py-2.5 rounded-xl bg-white/90 border border-pink-200 text-xs text-stone-700 space-y-2">
           <div>
-            <div class="font-black text-pink-700 leading-snug">🌸 粉紅實線・答對題數</div>
-            <div class="font-bold text-stone-600 leading-snug">這科答對越多題，範圍越大！</div>
+            <div class="font-black text-pink-700 leading-snug">🌸 粉紅實線・地圖 9 關答對數</div>
+            <div class="font-bold text-stone-600 leading-snug">地圖上這科 1～9 關答對越多題，範圍越大！</div>
           </div>
           <div class="pt-1.5 border-t border-pink-100">
-            <div class="font-black text-sky-700 leading-snug">⭐ 藍色虛線・關卡星星</div>
-            <div class="font-bold text-stone-600 leading-snug">拿到越多關卡星星，線條越滿！</div>
+            <div class="font-black text-sky-700 leading-snug">⭐ 藍色虛線・地圖 9 關星星</div>
+            <div class="font-bold text-stone-600 leading-snug">地圖上這科 1～9 關拿越多顆星，線條越滿！</div>
           </div>
         </div>
         <div class="grid grid-cols-5 gap-1">${rateRows}</div>
@@ -5763,35 +5763,43 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       <button id="btn-dojo-mode-dex1000" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black transition-all ${isDex1000Tab ? "bg-gradient-to-r from-[#FDECC8] to-[#F5C5D9] text-[#7A4A0A] shadow-xs" : "bg-white text-amber-900 hover:bg-amber-50"}">📘 1000單字圖鑑＋小吃</button>
     </div>`;
 
-  const _dojoModalBodyEl = document.getElementById("modal-body");
-  const _dojoSavedScrollTop = (keepStep && _dojoModalBodyEl) ? _dojoModalBodyEl.scrollTop : 0;
-  showModal(modalHeaderTitle, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
-    <div class="space-y-2.5">
-      ${!isDex1000Tab ? `
-        <div class="relative rounded-2xl overflow-hidden border-2 border-sky-200 shadow-xs">
-          <img loading="lazy" decoding="async" src="./assets/english_dojo_banner.webp" alt="星光英文練功房" class="w-full aspect-[21/9] object-cover" />
-          <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-white/95 border border-sky-200 text-[11px] font-black text-sky-900 whitespace-nowrap shadow-xs">
-            🌱 今日元氣獎剩餘 ${remDaily}/2 次（+15⭐・+1🥚）
+  const _dojoWc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  const _dojoModeKey = isDex1000Tab ? "dex" : `lessons_${activeSt ? activeSt.stageNum : "pocket"}_${_dojoPortalGrade || ""}`;
+  const _existingDojoSlot = keepStep ? document.getElementById("dojo-body-slot") : null;
+  if (_existingDojoSlot && _existingDojoSlot.dataset.dojoMode === _dojoModeKey) {
+    // v6.47.1 局部 DOM 更新原則：只替換單字圖卡／口袋／圖鑑內容區，絕不重繪外層彈窗與圖示
+    _existingDojoSlot.innerHTML = _dojoWc(bodyHtml);
+  } else {
+    const _dojoModalBodyEl = document.getElementById("modal-body");
+    const _dojoSavedScrollTop = (keepStep && _dojoModalBodyEl) ? _dojoModalBodyEl.scrollTop : 0;
+    showModal(modalHeaderTitle, _dojoWc(`
+      <div class="space-y-2.5">
+        ${!isDex1000Tab ? `
+          <div class="relative rounded-2xl overflow-hidden border-2 border-sky-200 shadow-xs">
+            <img loading="lazy" decoding="async" src="./assets/english_dojo_banner.webp" alt="星光英文練功房" class="w-full aspect-[21/9] object-cover" />
+            <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-white/95 border border-sky-200 text-[11px] font-black text-sky-900 whitespace-nowrap shadow-xs">
+              🌱 今日元氣獎剩餘 ${remDaily}/2 次（+15⭐・+1🥚）
+            </div>
+          </div>` : ""}
+        ${dexModeBar}
+        ${!isDex1000Tab ? `${portalBar}<div class="grid grid-cols-3 gap-1.5">${unitPills}</div>` : ""}
+        <div id="dojo-body-slot" data-dojo-mode="${_dojoModeKey}">${bodyHtml}</div>
+        <button id="btn-dojo-to-playground" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl border-2 border-[#F4C4D8] bg-gradient-to-r from-[#FFF6FA] via-[#FFFDF9] to-[#FFF8EA] hover:from-[#FDECF4] hover:to-[#FEF1D8] flex items-center justify-between gap-2 shadow-2xs">
+          <div class="flex items-center gap-2 text-left min-w-0">
+            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-8 h-8 object-contain shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs font-black text-[#7A2044] truncate">玩累了換口味？去英文趣味遊樂場</div>
+              <div class="text-[10px] font-bold text-stone-600 truncate">甜點屋點餐＆句子積木，陪小夥伴賺高友誼</div>
+            </div>
           </div>
-        </div>` : ""}
-      ${dexModeBar}
-      ${!isDex1000Tab ? `${portalBar}<div class="grid grid-cols-3 gap-1.5">${unitPills}</div>` : ""}
-      ${bodyHtml}
-      <button id="btn-dojo-to-playground" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl border-2 border-[#F4C4D8] bg-gradient-to-r from-[#FFF6FA] via-[#FFFDF9] to-[#FFF8EA] hover:from-[#FDECF4] hover:to-[#FEF1D8] flex items-center justify-between gap-2 shadow-2xs">
-        <div class="flex items-center gap-2 text-left min-w-0">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-8 h-8 object-contain shrink-0" />
-          <div class="min-w-0">
-            <div class="text-xs font-black text-[#7A2044] truncate">玩累了換口味？去英文趣味遊樂場</div>
-            <div class="text-[10px] font-bold text-stone-600 truncate">甜點屋點餐＆句子積木，陪小夥伴賺高友誼</div>
-          </div>
-        </div>
-        <span class="text-xs font-black text-[#B6416E] shrink-0 whitespace-nowrap">出發 ➜</span>
-      </button>
-    </div>
-  `), false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
-  if (keepStep && _dojoSavedScrollTop > 0) {
-    const _mbNow = document.getElementById("modal-body");
-    if (_mbNow) { _mbNow.scrollTop = _dojoSavedScrollTop; if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { _mbNow.scrollTop = _dojoSavedScrollTop; }); }
+          <span class="text-xs font-black text-[#B6416E] shrink-0 whitespace-nowrap">出發 ➜</span>
+        </button>
+      </div>
+    `), false, { closeLabel: "← 挑戰", focusBackdrop: true, onClose: () => { _dojoPortalGrade = ""; openSpecialHubModal(); }, extraBtn: { label: "🏡 回小屋", onClick: () => { _dojoPortalGrade = ""; openShopAndCottageModal(); } } });
+    if (keepStep && _dojoSavedScrollTop > 0) {
+      const _mbNow = document.getElementById("modal-body");
+      if (_mbNow) { _mbNow.scrollTop = _dojoSavedScrollTop; if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { _mbNow.scrollTop = _dojoSavedScrollTop; }); }
+    }
   }
   const _dojoPgBtn = document.getElementById("btn-dojo-to-playground");
   if (_dojoPgBtn) _dojoPgBtn.addEventListener("click", () => { SFX.click(); _dojoPortalGrade = ""; if (typeof openEnglishPlaygroundHub === "function") openEnglishPlaygroundHub(); });
