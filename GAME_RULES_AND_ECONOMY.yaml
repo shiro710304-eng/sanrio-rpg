@@ -1,18 +1,18 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 9 支核心遊戲 JS 檔稽核並同步校驗至 v6.49.1 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經全 9 支核心遊戲 JS 檔稽核並同步校驗至 v6.49.2 實碼之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.49.1"
-  app_cache: "sanrio-rpg-app-v6-49-1"
-  audited_at: "2026-12-16"
+  version: "v6.49.2"
+  app_cache: "sanrio-rpg-app-v6-49-2"
+  audited_at: "2026-12-17"
   question_bank_total: 10799
   coverage:
     game_data.js: "L1-L1382 (100%)"
     game_core.js: "L1-L7689 (100%)"
     game_cottage.js: "L1-L10208 (100%)"
-    game_secret_base.js: "L1-L1586 (100%)"
+    game_secret_base.js: "v6.49.2 (100%)"
     game_party.js: "L1-L4588 (100%)"
     game_study.js: "L1-L17955 (100%)"
     game_systems.js: "L1-L6593 (100%)"
@@ -372,14 +372,20 @@ v6_48_0_rules:
     tf_pk_streak: "5-streak triggers 5s starlight 2x score window (replaces +3s time extension)"
     bomb_fuse_ladder: "18s -> 15s -> 12s -> 10s; math +10s, long question (>=18 chars) +5s, 1x emergency +8s, wrong -1s (min floor 3s)"
 
-# v6.49.1 Secret Base Unlocks & Zero-Inflation Activities (2026-12-16)
-secret_base_v6_49_1:
+# v6.49.2 Secret Base Unlocks, Independent Wandering & Zero-Inflation Activities (2026-12-17)
+secret_base_v6_49_2:
   module: "game_secret_base.js"
+  ui_mode: "fullScreen: true, hideFontBtn: true, 100% watercolor icons (zero native emoji)"
   unlock_conditions_strict_and:
     base_1_treehouse: "ownedPets >= 4"
     base_2_garden: "bondLevel >= 8 AND ownedPets >= 6"
     base_3_cloud: "bondLevel >= 15 AND ownedPets >= 8"
+  wandering_and_actions:
+    concurrent_walkers: "4-5 asynchronous independent timers + breathing idle + SB_NATIVE_FACE facing fix (Lucky Pony)"
+    special_micro_actions: "per-buddy CSS actions (Purin doze, Pochacco hop, Cinnamon float-spin, Hood Dog foodie wiggle, Hamster sisters munch, etc.) + click-only TTS idle chatter"
   activities:
     cooldown: "none (free edutainment play)"
     economy_impact: "0 stars / 0 EXP (zero inflation; pure companionship & English immersion)"
-    modes: ["萌寵小劇場", "萌寵大賽跑", "英文接龍小火車", "基地躲貓貓 (方案A)", "拍立得大合照"]
+    race_rules: "max 4 racers, ~35% calmer pace, top/bottom spectators with non-blocking cheer bubbles, staggered natural walk-in & seamless walk-off"
+    hide_and_seek_rules: "Scheme 1 clue-based hunt with 4 frameless transparent watercolor floor props (3 hiders + 1 harmless empty surprise decoy) and warm all-buddy celebration finale"
+    modes: ["萌寵小劇場", "萌寵大賽跑", "英文接龍小火車", "基地躲貓貓 (方案一)", "拍立得大合照"]
