@@ -1,10 +1,11 @@
 // ============================================================
-// game_secret_base.js — v6.49.0
+// game_secret_base.js — v6.49.1
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
-// 2) Standalone 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
-//    - Independent Nameplate & Furniture Layout per Base
-//    - 6~11 Scaled Buddies in 2 Staggered Depth Rows
-//    - 4 No-Cooldown Edutainment Party Modes + Polaroid Group Photo
+// 2) Standalone Full-Bleed 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
+//    - Strict AND Unlock Conditions (4 pets / Lv.8+6 pets / Lv.15+8 pets)
+//    - Free Wandering Buddies (6~11 scaled heroes & pets)
+//    - Top-Center Theatre Bubble, Smooth Walk-In Race w/ Solid Inward Bubbles,
+//      Looping Oval Word-Chain Train (2.5s relay), & Scheme-A Cloud-Poof Hide-and-Seek
 // ============================================================
 
 const NAMEPLATE_CLASSIC_ICONS = [
@@ -42,14 +43,13 @@ const SECRET_BASE_DEFS = [
     img: "./assets/images/bg_base_treehouse.webp",
     fallbackBg: "linear-gradient(180deg, #E8F5E0 0%, #F7E8C8 55%, #E7C99B 100%)",
     particleType: "sunbeam",
-    unlockText: "擁有 4 隻以上小屋寵物",
+    unlockText: "寵物收集滿 4 隻",
     shortLock: "4 隻寵物",
     themeAccent: "#7A4B1E",
-    pillBg: "bg-[#FFF5E2] border-[#E3BE85] text-[#6E4014]",
-    hideSpots: [
-      { id: "spot_slide", left: 17, bottom: 38, label: "木頭溜滑梯後方" },
-      { id: "spot_window", left: 50, bottom: 52, label: "花環圓窗下" },
-      { id: "spot_root", left: 79, bottom: 34, label: "樹根小洞裡" }
+    hideProps: [
+      { emoji: "🧺", label: "編織小籃子", bg: "from-[#FFF6E5] to-[#F7E0B5] border-[#D8A866]" },
+      { emoji: "🪴", label: "蓬鬆小盆栽", bg: "from-[#EEF9EC] to-[#D1EDD0] border-[#82BE86]" },
+      { emoji: "🎁", label: "秘密木頭箱", bg: "from-[#FFF1E6] to-[#F7D5BA] border-[#D4976C]" }
     ]
   },
   {
@@ -60,14 +60,13 @@ const SECRET_BASE_DEFS = [
     img: "./assets/images/bg_base_garden.webp",
     fallbackBg: "linear-gradient(180deg, #E4F5FC 0%, #FBEBF0 48%, #CBE5B5 100%)",
     particleType: "petals",
-    unlockText: "星光友誼 Lv.8 或擁有 6 隻寵物",
-    shortLock: "友誼Lv.8 / 6寵",
+    unlockText: "星光友誼達 Lv.8 且寵物滿 6 隻",
+    shortLock: "友誼Lv.8＋6寵",
     themeAccent: "#9E2A4F",
-    pillBg: "bg-[#FFF0F5] border-[#EAA5BE] text-[#8A2246]",
-    hideSpots: [
-      { id: "spot_teepee", left: 18, bottom: 44, label: "蕾絲小帳篷裡" },
-      { id: "spot_fence", left: 48, bottom: 50, label: "草莓籬笆後面" },
-      { id: "spot_mailbox", left: 86, bottom: 42, label: "花園小信箱旁" }
+    hideProps: [
+      { emoji: "🌿", label: "草莓小草叢", bg: "from-[#EEF9E8] to-[#CBEAC0] border-[#7DBE74]" },
+      { emoji: "🧺", label: "野餐小提籃", bg: "from-[#FFF5EB] to-[#F8DFC2] border-[#DDA874]" },
+      { emoji: "💐", label: "香香大花叢", bg: "from-[#FFF0F6] to-[#FAD4E6] border-[#E498B8]" }
     ]
   },
   {
@@ -78,14 +77,13 @@ const SECRET_BASE_DEFS = [
     img: "./assets/images/bg_base_cloud.webp",
     fallbackBg: "linear-gradient(180deg, #D5EEFF 0%, #FBE7F3 48%, #F6E6CE 100%)",
     particleType: "starlight",
-    unlockText: "星光友誼 Lv.15 或擁有 8 隻寵物",
-    shortLock: "友誼Lv.15 / 8寵",
+    unlockText: "星光友誼達 Lv.15 且寵物滿 8 隻",
+    shortLock: "友誼Lv.15＋8寵",
     themeAccent: "#2A5488",
-    pillBg: "bg-[#EEF7FF] border-[#9EC8EE] text-[#214D7D]",
-    hideSpots: [
-      { id: "spot_cloud_l", left: 19, bottom: 44, label: "左邊棉花雲後面" },
-      { id: "spot_rail", left: 48, bottom: 48, label: "星星欄杆後方" },
-      { id: "spot_canopy", left: 79, bottom: 42, label: "蕾絲星星紗帳裡" }
+    hideProps: [
+      { emoji: "☁️", label: "蓬蓬棉花雲", bg: "from-[#FFFFFF] to-[#E6F4FF] border-[#9EC8EE]" },
+      { emoji: "⭐", label: "星星大抱枕", bg: "from-[#FFFBE6] to-[#FDEBB2] border-[#E4BF64]" },
+      { emoji: "🎀", label: "雲朵禮物盒", bg: "from-[#FFF0F7] to-[#F9D6EA] border-[#E29AC2]" }
     ]
   }
 ];
@@ -205,7 +203,7 @@ function openNameplateIconPickerModal(opts = {}) {
   });
 }
 
-// ---------- Secret Base State & Progression ----------
+// ---------- Secret Base State & Strict AND Progression ----------
 function ensureSecretBaseState() {
   if (!state || typeof state !== "object") return { activeBaseId: "base_treehouse", bases: {} };
   if (!state.secretBases || typeof state.secretBases !== "object") {
@@ -238,13 +236,13 @@ function getSecretBaseProgress() {
     let progressHint = "";
     if (def.id === "base_treehouse") {
       unlocked = ownedPetCount >= 4;
-      progressHint = unlocked ? "已解鎖" : `目前寵物 ${ownedPetCount}/4`;
+      progressHint = unlocked ? "已解鎖" : `寵物 ${ownedPetCount}/4`;
     } else if (def.id === "base_garden") {
-      unlocked = bondLv >= 8 || ownedPetCount >= 6;
-      progressHint = unlocked ? "已解鎖" : `友誼 Lv.${bondLv}/8 或 寵物 ${ownedPetCount}/6`;
+      unlocked = bondLv >= 8 && ownedPetCount >= 6;
+      progressHint = unlocked ? "已解鎖" : `友誼 Lv.${bondLv}/8・寵物 ${ownedPetCount}/6`;
     } else if (def.id === "base_cloud") {
-      unlocked = bondLv >= 15 || ownedPetCount >= 8;
-      progressHint = unlocked ? "已解鎖" : `友誼 Lv.${bondLv}/15 或 寵物 ${ownedPetCount}/8`;
+      unlocked = bondLv >= 15 && ownedPetCount >= 8;
+      progressHint = unlocked ? "已解鎖" : `友誼 Lv.${bondLv}/15・寵物 ${ownedPetCount}/8`;
     }
     return { def, unlocked, progressHint };
   });
@@ -324,30 +322,33 @@ function getSecretBaseBuddies() {
   return buddies;
 }
 
-// Compute 2 staggered depth rows on the lower 52%~55% open floor
+// Generate natural relaxed scatter positions across the lower 50% open floor (no rigid 2 rows)
 function computeSecretBaseSlots(count) {
-  const backCount = Math.floor(count / 2);
-  const frontCount = count - backCount;
   const slots = [];
-  const spreadRow = (n, bottomBase, zBase, scale, jitterY) => {
-    if (n <= 0) return;
-    const minX = n >= 5 ? 9 : 14;
-    const maxX = n >= 5 ? 81 : 76;
-    for (let i = 0; i < n; i++) {
-      const t = n === 1 ? 0.5 : i / (n - 1);
-      const left = Math.round(minX + (maxX - minX) * t);
-      const bottom = bottomBase + ((i % 2 === 0) ? 0 : jitterY);
-      slots.push({ left, bottom, z: zBase - (bottom - bottomBase), scale, face: left > 50 ? -1 : 1 });
+  for (let i = 0; i < count; i++) {
+    let best = null;
+    for (let tries = 0; tries < 28; tries++) {
+      const left = Math.round(9 + Math.random() * 72);
+      const bottom = Math.round(6 + Math.random() * 31);
+      const tooClose = slots.some(s => Math.hypot(s.left - left, (s.bottom - bottom) * 1.45) < 16);
+      best = {
+        left,
+        bottom,
+        z: 54 - bottom,
+        scale: bottom > 24 ? 0.92 : 1.0,
+        face: Math.random() < 0.5 ? 1 : -1
+      };
+      if (!tooClose) break;
     }
-  };
-  spreadRow(backCount, 24, 34, 0.92, 3);
-  spreadRow(frontCount, 6, 46, 1.0, 4);
+    slots.push(best);
+  }
   return slots;
 }
 
-// ---------- Runtime Controller & Activity Cleanup ----------
+// ---------- Runtime Controller & Free Wandering Engine ----------
 let _sbRuntime = {
   timers: [],
+  wanderTimer: null,
   rafId: null,
   mode: "idle", // idle | theatre | race | train | hide
   decorMode: false,
@@ -356,11 +357,57 @@ let _sbRuntime = {
   draftIcon: "",
   activeBaseId: "base_treehouse",
   buddies: [],
-  slots: [],
-  bubbleQueue: []
+  posMap: {} // uid -> { left, bottom, face }
 };
 
+function stopSecretBaseWander() {
+  if (_sbRuntime.wanderTimer) {
+    clearTimeout(_sbRuntime.wanderTimer);
+    _sbRuntime.wanderTimer = null;
+  }
+}
+
+function startSecretBaseWander() {
+  stopSecretBaseWander();
+  if (_sbRuntime.mode !== "idle" || _sbRuntime.decorMode || _sbRuntime.polaroidMode) return;
+  const stage = document.getElementById("secret-base-stage");
+  if (!stage) return;
+
+  const scheduleNext = () => {
+    _sbRuntime.wanderTimer = setTimeout(() => {
+      if (_sbRuntime.mode !== "idle" || _sbRuntime.decorMode || _sbRuntime.polaroidMode) return;
+      const stg = document.getElementById("secret-base-stage");
+      if (!stg) return;
+      const pool = _sbRuntime.buddies;
+      if (!pool.length) return;
+      // Pick 1~2 buddies to stroll calmly
+      const movers = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.45 ? 2 : 1);
+      movers.forEach(b => {
+        const el = stg.querySelector(`[data-sb-uid="${b.uid}"]`);
+        if (!el) return;
+        const cur = _sbRuntime.posMap[b.uid] || { left: 45, bottom: 16, face: 1 };
+        const nextL = Math.round(9 + Math.random() * 72);
+        const nextB = b.isFly ? Math.round(16 + Math.random() * 24) : Math.round(6 + Math.random() * 31);
+        const dist = Math.hypot(nextL - cur.left, nextB - cur.bottom);
+        const durMs = Math.max(1100, Math.min(2600, Math.round(dist * 38)));
+        const face = nextL >= cur.left ? 1 : -1;
+        _sbRuntime.posMap[b.uid] = { left: nextL, bottom: nextB, face };
+
+        el.style.transition = `left ${durMs}ms ease-in-out, bottom ${durMs}ms ease-in-out, opacity 0.35s ease`;
+        el.style.left = `${nextL}%`;
+        el.style.bottom = `${nextB}%`;
+        el.style.zIndex = String(54 - nextB);
+        const inner = el.querySelector(".sb-buddy-inner");
+        if (inner) inner.style.transform = `scaleX(${face})`;
+      });
+      scheduleNext();
+    }, 2400 + Math.floor(Math.random() * 1700));
+  };
+  scheduleNext();
+}
+
 function stopSecretBaseActivities() {
+  stopSecretBaseWander();
   _sbRuntime.timers.forEach(id => clearTimeout(id));
   _sbRuntime.timers = [];
   if (_sbRuntime.rafId) {
@@ -370,12 +417,22 @@ function stopSecretBaseActivities() {
   _sbRuntime.mode = "idle";
   const stage = document.getElementById("secret-base-stage");
   if (stage) {
-    stage.querySelectorAll(".sb-fx-layer, .sb-bubble-node, .sb-race-track-fx, .sb-train-card, .sb-hide-spot").forEach(el => el.remove());
+    stage.querySelectorAll(".sb-fx-layer, .sb-bubble-node, .sb-race-track-fx, .sb-train-card, .sb-hide-prop, .sb-poof-cloud").forEach(el => el.remove());
+    stage.querySelectorAll(".sb-buddy-node").forEach(el => {
+      el.style.opacity = "1";
+      el.style.transform = "";
+      el.classList.remove("sb-hop-fast", "sb-racing-waddle", "sb-boost-glow", "sb-speaker-glow", "sb-pop-out");
+    });
   }
   const banner = document.getElementById("sb-activity-banner");
   if (banner) {
     banner.classList.add("hidden");
     banner.innerHTML = "";
+  }
+  const thBub = document.getElementById("sb-theatre-bubble");
+  if (thBub) {
+    thBub.classList.add("hidden");
+    thBub.innerHTML = "";
   }
 }
 
@@ -385,14 +442,43 @@ function _sbLater(fn, ms) {
   return id;
 }
 
-// Show speech bubble anchored to a buddy (max 2 visible simultaneously)
-function showSecretBaseBubble(uid, htmlText, durationMs = 3200, speakEnText = "") {
+// Smoothly walk a buddy from current position to target with distance-based duration
+function walkBuddyTo(uid, targetL, targetB, opts = {}) {
+  const stage = document.getElementById("secret-base-stage");
+  if (!stage) return 0;
+  const el = stage.querySelector(`[data-sb-uid="${uid}"]`);
+  if (!el) return 0;
+  const curL = parseFloat(el.style.left || "45");
+  const curB = parseFloat(el.style.bottom || "16");
+  const dist = Math.hypot(targetL - curL, targetB - curB);
+  const minMs = opts.minMs || 1300;
+  const maxMs = opts.maxMs || 2200;
+  const durMs = Math.max(minMs, Math.min(maxMs, Math.round(dist * 34)));
+  const moveFace = targetL >= curL ? 1 : -1;
+
+  el.style.transition = `left ${durMs}ms ease-in-out, bottom ${durMs}ms ease-in-out, opacity 0.35s ease`;
+  el.style.left = `${targetL}%`;
+  el.style.bottom = `${targetB}%`;
+  el.style.zIndex = String(opts.zIndex != null ? opts.zIndex : (54 - Math.round(targetB)));
+  const inner = el.querySelector(".sb-buddy-inner");
+  if (inner) inner.style.transform = `scaleX(${moveFace})`;
+
+  _sbRuntime.posMap[uid] = { left: targetL, bottom: targetB, face: opts.endFace != null ? opts.endFace : moveFace };
+  if (opts.endFace != null && opts.endFace !== moveFace) {
+    _sbLater(() => {
+      if (inner) inner.style.transform = `scaleX(${opts.endFace})`;
+    }, durMs + 30);
+  }
+  return durMs;
+}
+
+// Solid-white speech bubble that extends INWARD on left/right edges (max 2 visible)
+function showSecretBaseBubble(uid, htmlText, durationMs = 3000, speakEnText = "") {
   const stage = document.getElementById("secret-base-stage");
   if (!stage) return;
   const buddyEl = stage.querySelector(`[data-sb-uid="${uid}"]`);
   if (!buddyEl) return;
 
-  // Enforce max 2 bubbles visible simultaneously
   const existing = Array.from(stage.querySelectorAll(".sb-bubble-node"));
   while (existing.length >= 2) {
     const oldest = existing.shift();
@@ -401,16 +487,33 @@ function showSecretBaseBubble(uid, htmlText, durationMs = 3200, speakEnText = ""
 
   const leftPct = parseFloat(buddyEl.style.left || "50");
   const bottomPct = parseFloat(buddyEl.style.bottom || "20");
-  const clampedLeft = Math.max(16, Math.min(84, leftPct + 5));
-  const topBottom = Math.min(78, bottomPct + 18);
+  const topBottom = Math.min(76, bottomPct + 16);
 
   const bub = document.createElement("div");
-  bub.className = "sb-bubble-node absolute z-[72] bg-white/96 border-2 border-pink-300 rounded-2xl px-2.5 py-1 text-[11px] sm:text-xs font-black text-pink-900 shadow-md max-w-[66%] leading-snug text-center transition-opacity duration-300";
-  bub.style.left = `${clampedLeft}%`;
+  bub.className = "sb-bubble-node absolute z-[72] bg-white border-2 border-pink-400 rounded-2xl px-2.5 py-1 text-[11px] sm:text-xs font-black text-pink-900 shadow-lg max-w-[68%] leading-snug transition-opacity duration-300";
+  bub.style.backgroundColor = "#ffffff";
   bub.style.bottom = `${topBottom}%`;
-  bub.style.transform = "translateX(-50%)";
+
+  // Extend inward so edge bubbles never clip or stack awkwardly
+  if (leftPct < 32) {
+    bub.style.left = `${Math.max(3, leftPct)}%`;
+    bub.style.right = "auto";
+    bub.style.transform = "none";
+    bub.style.textAlign = "left";
+  } else if (leftPct > 65) {
+    bub.style.left = "auto";
+    bub.style.right = `${Math.max(3, 100 - leftPct - 12)}%`;
+    bub.style.transform = "none";
+    bub.style.textAlign = "right";
+  } else {
+    bub.style.left = `${leftPct + 5}%`;
+    bub.style.right = "auto";
+    bub.style.transform = "translateX(-50%)";
+    bub.style.textAlign = "center";
+  }
+
   bub.innerHTML = speakEnText
-    ? `<span class="inline-flex items-center gap-1 flex-wrap justify-center"><span>${htmlText}</span><button type="button" data-sb-speak="${_sbEsc(speakEnText)}" class="sb-speak-btn inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] shrink-0" title="聽英文發音">🔊</button></span>`
+    ? `<span class="inline-flex items-center gap-1 flex-wrap"><span>${htmlText}</span><button type="button" data-sb-speak="${_sbEsc(speakEnText)}" class="sb-speak-btn inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] shrink-0" title="聽英文發音">🔊</button></span>`
     : htmlText;
   if (!speakEnText) bub.classList.add("pointer-events-none");
 
@@ -426,40 +529,55 @@ function showSecretBaseBubble(uid, htmlText, durationMs = 3200, speakEnText = ""
   }
   _sbLater(() => {
     bub.style.opacity = "0";
-    _sbLater(() => bub.remove(), 320);
+    _sbLater(() => bub.remove(), 300);
   }, durationMs);
 }
 
-function setSecretBaseBanner(html, accentCls = "bg-white/95 border-pink-300 text-pink-800") {
+// Top-center solid bubble for Theatre & Announcements (matches Cottage top bubble)
+function showSecretBaseTopBubble(speakerName, text, speakEnText = "") {
+  const thBub = document.getElementById("sb-theatre-bubble");
+  if (!thBub) return;
+  const speakBtn = speakEnText
+    ? `<button type="button" id="btn-sb-top-speak" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black ml-1 shrink-0" title="聽英文發音">🔊</button>`
+    : "";
+  thBub.innerHTML = `<span class="inline-flex items-center flex-wrap justify-center gap-1"><span class="px-2 py-0.5 rounded-full bg-[#FCE5F0] border border-[#E5A7BE] text-[#7A1F42] text-[11px] font-black shrink-0">${_sbEsc(speakerName)}</span><span class="text-stone-800">${_sbEsc(text)}</span>${speakBtn}</span>`;
+  thBub.classList.remove("hidden");
+  if (speakEnText) {
+    const sp = document.getElementById("btn-sb-top-speak");
+    if (sp) sp.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (typeof speakText === "function") speakText(speakEnText, "en-US", 0.92);
+    });
+  }
+}
+
+function setSecretBaseBanner(html, accentCls = "bg-white border-pink-300 text-pink-800") {
   const banner = document.getElementById("sb-activity-banner");
   if (!banner) return;
   banner.className = `absolute top-2 left-1/2 -translate-x-1/2 z-[74] px-3 py-1 rounded-full border-2 shadow-md text-xs sm:text-sm font-black whitespace-nowrap max-w-[92%] truncate ${accentCls}`;
+  banner.style.backgroundColor = "";
   banner.innerHTML = html;
   banner.classList.remove("hidden");
 }
 
-function restoreSecretBaseFormation() {
+function resumeCozySecretBase() {
+  stopSecretBaseActivities();
   const stage = document.getElementById("secret-base-stage");
-  if (!stage) return;
-  _sbRuntime.buddies.forEach((b, i) => {
-    const el = stage.querySelector(`[data-sb-uid="${b.uid}"]`);
-    const slot = _sbRuntime.slots[i];
-    if (!el || !slot) return;
-    el.style.transition = "left 0.65s ease, bottom 0.65s ease, opacity 0.4s ease, transform 0.4s ease";
-    el.style.left = `${slot.left}%`;
-    el.style.bottom = `${slot.bottom}%`;
-    el.style.zIndex = String(slot.z);
-    el.style.opacity = "1";
-    el.classList.remove("sb-hop-fast", "sb-racing-waddle", "sb-boost-glow");
-    const inner = el.querySelector(".sb-buddy-inner");
-    if (inner) inner.style.transform = `scaleX(${slot.face})`;
-  });
+  if (stage) {
+    const slots = computeSecretBaseSlots(_sbRuntime.buddies.length);
+    _sbRuntime.buddies.forEach((b, i) => {
+      const s = slots[i];
+      if (s) walkBuddyTo(b.uid, s.left, s.bottom, { minMs: 900, maxMs: 1500, endFace: s.face });
+    });
+  }
+  _sbLater(() => {
+    if (_sbRuntime.mode === "idle") startSecretBaseWander();
+  }, 1600);
 }
 
-// ---------- Activity 1: 💬 萌寵小劇場 ----------
+// ---------- Activity 1: 💬 萌寵小劇場 (Top-Center Bubble + Speaker Hop) ----------
 function startSecretBaseTheatre() {
   stopSecretBaseActivities();
-  restoreSecretBaseFormation();
   _sbRuntime.mode = "theatre";
   if (typeof SFX !== "undefined") SFX.click();
 
@@ -472,7 +590,7 @@ function startSecretBaseTheatre() {
   const scriptsByBase = {
     base_treehouse: [
       [
-        { who: a, text: "陽光從圓圓窗戶照進來，好暖和呀！", en: "" },
+        { who: a, text: "陽光從圓圓窗戶照進來，樹洞好暖和呀！", en: "" },
         { who: b, text: "Good morning! 我們一起去溜木頭溜滑梯吧！", en: "Good morning!" },
         { who: c, text: "耶～樹洞裡還有好多松果小秘密喔！", en: "" }
       ],
@@ -510,30 +628,35 @@ function startSecretBaseTheatre() {
 
   const pool = scriptsByBase[baseId] || scriptsByBase.base_treehouse;
   const lines = pool[Math.floor(Math.random() * pool.length)];
-  setSecretBaseBanner(_sbWc("💬 萌寵小劇場開演囉！"), "bg-[#FFF2F8] border-pink-300 text-pink-800");
 
   lines.forEach((line, idx) => {
     _sbLater(() => {
+      if (_sbRuntime.mode !== "theatre") return;
       const stage = document.getElementById("secret-base-stage");
-      const el = stage && stage.querySelector(`[data-sb-uid="${line.who.uid}"]`);
-      if (el) {
-        el.classList.add("sb-hop-fast");
-        _sbLater(() => el.classList.remove("sb-hop-fast"), 900);
+      if (stage) {
+        stage.querySelectorAll(".sb-buddy-node").forEach(n => n.classList.remove("sb-hop-fast", "sb-speaker-glow"));
+        const el = stage.querySelector(`[data-sb-uid="${line.who.uid}"]`);
+        if (el) {
+          el.classList.add("sb-hop-fast", "sb-speaker-glow");
+          _sbLater(() => el.classList.remove("sb-hop-fast"), 1200);
+        }
       }
       if (typeof SFX !== "undefined") SFX.click();
-      showSecretBaseBubble(line.who.uid, `<span class="text-pink-600">${_sbEsc(line.who.shortName)}：</span>${_sbEsc(line.text)}`, 3300, line.en);
-    }, idx * 2900 + 250);
+      showSecretBaseTopBubble(line.who.name, line.text, line.en);
+    }, idx * 3200 + 180);
   });
 
   _sbLater(() => {
     if (_sbRuntime.mode === "theatre") {
-      setSecretBaseBanner(_sbWc("✨ 小劇場謝幕！再點一次看新故事"), "bg-amber-50 border-amber-300 text-amber-900");
+      const stage = document.getElementById("secret-base-stage");
+      if (stage) stage.querySelectorAll(".sb-buddy-node").forEach(n => n.classList.remove("sb-hop-fast", "sb-speaker-glow"));
       _sbRuntime.mode = "idle";
+      startSecretBaseWander();
     }
-  }, lines.length * 2900 + 1800);
+  }, lines.length * 3200 + 2000);
 }
 
-// ---------- Activity 2: 🏃 萌寵大賽跑 (13~15s, 3-Act Pacing, Right-to-Left) ----------
+// ---------- Activity 2: 🏃 萌寵大賽跑 (Smooth Walk-In + Solid Inward Bubbles) ----------
 function startSecretBaseRace() {
   stopSecretBaseActivities();
   _sbRuntime.mode = "race";
@@ -543,91 +666,82 @@ function startSecretBaseRace() {
   if (!stage) return;
   const buddies = _sbRuntime.buddies;
   const total = buddies.length;
-  // Dynamic racer count: 6-7 -> 3, 8-9 -> 4, 10-11 -> 5
   const racerCount = total >= 10 ? 5 : (total >= 8 ? 4 : Math.min(3, total));
   const shuffled = [...buddies].sort(() => Math.random() - 0.5);
   const racers = shuffled.slice(0, racerCount);
   const spectators = shuffled.slice(racerCount);
 
-  // Add finish line & lane markers
+  // Add finish line & soft track lane lines
   const trackFx = document.createElement("div");
-  trackFx.className = "sb-race-track-fx absolute inset-0 pointer-events-none z-[18]";
+  trackFx.className = "sb-race-track-fx absolute inset-0 pointer-events-none z-[16]";
   trackFx.innerHTML = `
-    <div class="absolute left-[10%] bottom-[8%] h-[40%] w-2.5 rounded-full opacity-85" style="background:repeating-linear-gradient(180deg,#fff 0 6px,#f472b6 6px 12px);border:1px solid rgba(236,72,153,0.45);"></div>
-    <div class="absolute left-[6.5%] bottom-[49%] px-1.5 py-0.5 rounded-full bg-white/95 border border-pink-300 text-[10px] font-black text-pink-700 shadow-2xs">🏁 終點</div>
+    <div class="absolute left-[10%] bottom-[7%] h-[40%] w-2.5 rounded-full opacity-90" style="background:repeating-linear-gradient(180deg,#fff 0 6px,#f472b6 6px 12px);border:1px solid rgba(236,72,153,0.45);"></div>
+    <div class="absolute left-[5.5%] bottom-[48%] px-2 py-0.5 rounded-full bg-white border border-pink-300 text-[10px] font-black text-pink-700 shadow-xs">🏁 終點</div>
   `;
   stage.appendChild(trackFx);
 
-  // Assign lanes (bottom % from 11% to 38%)
   const laneBottoms = racerCount === 3
     ? [12, 23, 34]
     : (racerCount === 4 ? [10, 19, 28, 37] : [9, 16, 23, 30, 37]);
 
-  // Position racers on the right (84%) facing left
+  // Phase 0: Smooth distance-based walk-in (1.5s ~ 2.2s)
+  setSecretBaseBanner("🏁 小夥伴正在走向起跑線...", "bg-white border-amber-300 text-amber-900");
+  let maxWalkMs = 1500;
   const racerState = racers.map((r, i) => {
-    const el = stage.querySelector(`[data-sb-uid="${r.uid}"]`);
     const b = laneBottoms[i];
-    if (el) {
-      el.style.transition = "left 0.45s ease, bottom 0.45s ease";
-      el.style.left = "83%";
-      el.style.bottom = `${b}%`;
-      el.style.zIndex = String(52 - Math.round(b));
-      const inner = el.querySelector(".sb-buddy-inner");
-      if (inner) inner.style.transform = "scaleX(-1)";
-    }
+    const el = stage.querySelector(`[data-sb-uid="${r.uid}"]`);
+    const dur = walkBuddyTo(r.uid, 83, b, { minMs: 1450, maxMs: 2250, zIndex: 52 - Math.round(b), endFace: -1 });
+    if (dur > maxWalkMs) maxWalkMs = dur;
     return {
       buddy: r,
       el,
       laneBottom: b,
       x: 83,
-      baseSpeed: 5.8 + Math.random() * 1.4, // % per second
+      baseSpeed: 6.0 + Math.random() * 1.3,
       pausedUntil: 0,
       boostUntil: 0
     };
   });
 
-  // Position spectators on top & bottom sidelines
   spectators.forEach((sp, i) => {
-    const el = stage.querySelector(`[data-sb-uid="${sp.uid}"]`);
-    if (!el) return;
     const isTop = i % 2 === 0;
     const idxInRow = Math.floor(i / 2);
-    const leftPos = Math.min(82, 22 + idxInRow * 22);
-    el.style.transition = "left 0.5s ease, bottom 0.5s ease";
-    el.style.left = `${leftPos}%`;
-    el.style.bottom = isTop ? "46%" : "2%";
-    el.style.zIndex = isTop ? "22" : "60";
-    const inner = el.querySelector(".sb-buddy-inner");
-    if (inner) inner.style.transform = "scaleX(1)";
+    const leftPos = Math.min(78, 22 + idxInRow * 21);
+    const dur = walkBuddyTo(sp.uid, leftPos, isTop ? 45 : 2, { minMs: 1300, maxMs: 2100, zIndex: isTop ? 20 : 60, endFace: 1 });
+    if (dur > maxWalkMs) maxWalkMs = dur;
   });
 
   const cheers = [
-    { txt: "Go! Go! Go! 加油！", en: "Go! Go! Go!" },
-    { txt: "You can do it! 衝呀！", en: "You can do it!" },
-    { txt: "Keep going! 快到終點了！", en: "Keep going!" },
-    { txt: "Way to go! 跑得好快！", en: "Way to go!" }
+    "Go! Go! Go! 加油！",
+    "You can do it! 衝呀！",
+    "Keep going! 快到終點了！",
+    "Way to go! 跑得好快！"
   ];
 
-  // Act 1: Countdown (0 ~ 2.0s)
-  setSecretBaseBanner("🏁 Ready...", "bg-amber-50 border-amber-300 text-amber-900");
-  _sbLater(() => setSecretBaseBanner("🏁 Ready... Set...", "bg-pink-50 border-pink-300 text-pink-800"), 750);
+  // Act 1: Countdown right after everyone calmly reaches the starting line
+  const cdStart = maxWalkMs + 220;
+  _sbLater(() => {
+    if (_sbRuntime.mode !== "race") return;
+    setSecretBaseBanner("🏁 Ready...", "bg-white border-amber-300 text-amber-900");
+  }, cdStart);
+  _sbLater(() => {
+    if (_sbRuntime.mode !== "race") return;
+    setSecretBaseBanner("🏁 Ready... Set...", "bg-white border-pink-300 text-pink-800");
+  }, cdStart + 700);
   _sbLater(() => {
     if (_sbRuntime.mode !== "race") return;
     if (typeof SFX !== "undefined") SFX.win();
-    setSecretBaseBanner("🚀 GO! 萌寵大賽跑開始！", "bg-[#FFF0C8] border-amber-400 text-amber-950");
+    setSecretBaseBanner("🚀 GO! 萌寵大賽跑開始！", "bg-[#FFF3CC] border-amber-400 text-amber-950");
 
-    // Disable CSS left transition for smooth RAF animation
     racerState.forEach(rs => {
       if (rs.el) {
-        rs.el.style.transition = "bottom 0.25s ease";
+        rs.el.style.transition = "none";
         rs.el.classList.add("sb-racing-waddle");
       }
     });
 
-    // Sideline cheer #1
     if (spectators.length) {
-      const ch = cheers[Math.floor(Math.random() * cheers.length)];
-      showSecretBaseBubble(spectators[0].uid, ch.txt, 2400);
+      showSecretBaseBubble(spectators[0].uid, cheers[Math.floor(Math.random() * cheers.length)], 2400);
     }
 
     const startTs = performance.now();
@@ -640,34 +754,31 @@ function startSecretBaseRace() {
 
     const tick = (now) => {
       if (_sbRuntime.mode !== "race" || finished) return;
-      const dt = Math.min(0.08, (now - lastTs) / 1000);
+      const dt = Math.min(0.06, (now - lastTs) / 1000);
       lastTs = now;
       const elapsed = (now - startTs) / 1000;
 
-      // Act 2 (~3.2s): Funny mid-race event on a random racer
-      if (!funnyDone && elapsed >= 3.2) {
+      // Act 2 (~3.0s): Mid-race funny event
+      if (!funnyDone && elapsed >= 3.0) {
         funnyDone = true;
         const victim = racerState[Math.floor(Math.random() * racerState.length)];
         victim.pausedUntil = now + 1150;
-        const funnyLines = ["哎呀！踩到小花停一下！", "等等！被香氣吸引住了～", "哇！跳起來閃過小雲朵！"];
-        showSecretBaseBubble(victim.buddy.uid, funnyLines[Math.floor(Math.random() * funnyLines.length)], 2000);
+        const funnyLines = ["哎呀！停下來聞小花一下～", "等等！差點被蝴蝶吸引走了！", "哇！跳起來閃過小草葉！"];
+        showSecretBaseBubble(victim.buddy.uid, funnyLines[Math.floor(Math.random() * funnyLines.length)], 2100);
       }
 
-      // Mid-race sideline cheer #2 (~5.4s)
-      if (!cheer2Done && elapsed >= 5.4 && spectators.length) {
+      if (!cheer2Done && elapsed >= 5.0 && spectators.length) {
         cheer2Done = true;
         const sp = spectators[Math.floor(Math.random() * spectators.length)];
-        const ch = cheers[(Math.floor(Math.random() * cheers.length) + 1) % cheers.length];
-        showSecretBaseBubble(sp.uid, ch.txt, 2200);
+        showSecretBaseBubble(sp.uid, cheers[(Math.floor(Math.random() * cheers.length) + 1) % cheers.length], 2200);
       }
 
-      // Act 3 (~6.2s): Falling 🌟 星星加速帶 on the trailing racer's lane for 1.5s boost & overtake!
-      if (!boostDone && elapsed >= 6.2) {
+      // Act 3 (~5.8s): Falling 🌟 星星加速帶 on trailing lane for 1.7s overtake!
+      if (!boostDone && elapsed >= 5.8) {
         boostDone = true;
-        // Trailing racer has the largest x (furthest from left finish line)
         const trailer = [...racerState].sort((a, b) => b.x - a.x)[0];
         if (trailer) {
-          trailer.boostUntil = now + 1700;
+          trailer.boostUntil = now + 1750;
           if (trailer.el) trailer.el.classList.add("sb-boost-glow");
           const pad = document.createElement("div");
           pad.className = "sb-fx-layer absolute z-[19] px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-200 border border-amber-400 text-[10px] font-black text-amber-950 shadow animate-bounce pointer-events-none";
@@ -675,22 +786,27 @@ function startSecretBaseRace() {
           pad.style.bottom = `${trailer.laneBottom}%`;
           pad.textContent = "🌟 星星加速帶!";
           stage.appendChild(pad);
-          _sbLater(() => pad.remove(), 1750);
-          setSecretBaseBanner(`🌟 星星加速帶降臨！${trailer.buddy.shortName} 逆轉衝刺！`, "bg-gradient-to-r from-[#FFF4C8] to-[#FCE2EE] border-amber-400 text-amber-950");
+          _sbLater(() => pad.remove(), 1800);
+          setSecretBaseBanner(`🌟 星星加速帶降臨！${trailer.buddy.shortName} 逆轉衝刺！`, "bg-[#FFF3CC] border-amber-400 text-amber-950");
           showSecretBaseBubble(trailer.buddy.uid, "Super Star Boost! 衝呀！", 1900);
         }
       }
 
-      // Update positions
       let winner = null;
       racerState.forEach(rs => {
-        let spd = rs.baseSpeed + Math.sin(elapsed * 3.1 + rs.laneBottom) * 0.9;
-        if (now < rs.pausedUntil) spd = 0.4;
+        // Natural stride speed curve
+        let spd = rs.baseSpeed + Math.sin(elapsed * 2.6 + rs.laneBottom) * 0.85;
+        if (now < rs.pausedUntil) spd = 0.5;
         else if (now < rs.boostUntil) spd = 16.5;
         else if (rs.el) rs.el.classList.remove("sb-boost-glow");
 
         rs.x = Math.max(finishX, rs.x - spd * dt);
-        if (rs.el) rs.el.style.left = `${rs.x.toFixed(2)}%`;
+        if (rs.el) {
+          rs.el.style.left = `${rs.x.toFixed(2)}%`;
+          // Subtle natural bounce synced to progress
+          const bounceY = now < rs.pausedUntil ? 0 : Math.abs(Math.sin(elapsed * (now < rs.boostUntil ? 16 : 10) + rs.laneBottom)) * 1.4;
+          rs.el.style.bottom = `${(rs.laneBottom + bounceY).toFixed(2)}%`;
+        }
         if (rs.x <= finishX && !winner) winner = rs;
       });
 
@@ -698,7 +814,10 @@ function startSecretBaseRace() {
         finished = true;
         if (!winner) winner = [...racerState].sort((a, b) => a.x - b.x)[0];
         racerState.forEach(rs => {
-          if (rs.el) rs.el.classList.remove("sb-racing-waddle", "sb-boost-glow");
+          if (rs.el) {
+            rs.el.classList.remove("sb-racing-waddle", "sb-boost-glow");
+            rs.el.style.bottom = `${rs.laneBottom}%`;
+          }
         });
         if (winner && winner.el) {
           winner.el.classList.add("sb-hop-fast");
@@ -709,26 +828,22 @@ function startSecretBaseRace() {
         }
         if (typeof SFX !== "undefined") SFX.win();
         if (typeof confetti === "function") confetti({ particleCount: 55, spread: 68, origin: { y: 0.48 } });
-        setSecretBaseBanner(`👑 Bravo! 冠軍是 ${winner.buddy.shortName}！`, "bg-gradient-to-r from-[#FFF0C2] to-[#FAD9E6] border-[#DF8EAA] text-[#7A2044]");
-        showSecretBaseBubble(winner.buddy.uid, "Yay! Bravo! 謝謝大家幫我加油！", 2800);
+        setSecretBaseBanner(`👑 Bravo! 冠軍是 ${winner.buddy.shortName}！`, "bg-[#FFF0F6] border-pink-400 text-[#7A2044]");
+        showSecretBaseBubble(winner.buddy.uid, "Yay! Bravo! 謝謝大家加油！", 2600);
 
-        // Return to cozy formation after celebration (~14.5s total)
         _sbLater(() => {
-          if (_sbRuntime.mode === "race") {
-            stopSecretBaseActivities();
-            restoreSecretBaseFormation();
-          }
-        }, 3200);
+          if (_sbRuntime.mode === "race") resumeCozySecretBase();
+        }, 3000);
         return;
       }
 
       _sbRuntime.rafId = requestAnimationFrame(tick);
     };
     _sbRuntime.rafId = requestAnimationFrame(tick);
-  }, 1600);
+  }, cdStart + 1450);
 }
 
-// ---------- Activity 3: 🚂 英文接龍小火車 (Linked to SPELL_BANK) ----------
+// ---------- Activity 3: 🚂 英文接龍小火車 (Line Up 2.2s -> Slow Oval Loop -> 2.5s Relay Call) ----------
 function buildEnglishWordChain(chainLen = 5) {
   const grade = (typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE : "G4";
   const gradeOrderMap = {
@@ -775,7 +890,6 @@ function buildEnglishWordChain(chainLen = 5) {
     ].slice(0, chainLen);
   }
 
-  // Try up to 24 random starts from primaryPool (or fullPool) to find a full clean chain
   const starts = (primaryPool.length ? primaryPool : fullPool).slice().sort(() => Math.random() - 0.5);
   let bestChain = [];
   for (let attempt = 0; attempt < Math.min(24, starts.length); attempt++) {
@@ -807,71 +921,124 @@ function startSecretBaseWordTrain() {
   const stage = document.getElementById("secret-base-stage");
   if (!stage) return;
   const buddies = _sbRuntime.buddies;
-  const trainLen = Math.min(6, Math.max(4, Math.min(5, buddies.length)));
+  const trainLen = Math.min(5, Math.max(4, buddies.length));
   const chain = buildEnglishWordChain(trainLen);
   const trainBuddies = buddies.slice(0, chain.length);
   const spectators = buddies.slice(chain.length);
 
-  // Arrange train buddies in a neat 2-row S-curve or single row across the open floor
-  const n = trainBuddies.length;
+  // Oval track geometry on the lower open floor
+  const cx = 44, cy = 22, rx = 33, ry = 13;
+  const angleStep = 0.62;
+  const startTheta = Math.PI * 0.85; // start near bottom-left moving gently
+
+  // Phase 1: Calmly walk into line formation (2.0 ~ 2.5s)
+  setSecretBaseBanner("🚂 小夥伴正在排隊集合，火車快開動囉！", "bg-white border-amber-300 text-amber-950");
+  let maxLineUpMs = 2000;
   trainBuddies.forEach((b, i) => {
-    const el = stage.querySelector(`[data-sb-uid="${b.uid}"]`);
-    if (!el) return;
-    const wordObj = chain[i];
-    const wUp = String(wordObj.w || "").toUpperCase();
-    const firstCh = wUp.slice(0, 1);
-    const midCh = wUp.length > 2 ? wUp.slice(1, -1) : "";
-    const lastCh = wUp.length > 1 ? wUp.slice(-1) : "";
-
-    const minX = 7;
-    const maxX = 81;
-    const leftPct = n === 1 ? 45 : Math.round(minX + (maxX - minX) * (i / (n - 1)));
-    const bottomPct = (i % 2 === 0) ? 14 : 26;
-
-    el.style.transition = "left 0.6s ease, bottom 0.6s ease";
-    el.style.left = `${leftPct}%`;
-    el.style.bottom = `${bottomPct}%`;
-    el.style.zIndex = String(50 - bottomPct);
-    const inner = el.querySelector(".sb-buddy-inner");
-    if (inner) inner.style.transform = "scaleX(1)";
-
-    // Attach tappable word card above each carriage buddy
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "sb-train-card absolute -top-9 left-1/2 -translate-x-1/2 z-[70] px-2 py-0.5 rounded-xl bg-white/96 hover:bg-amber-50 border-2 border-amber-300 shadow-md text-center whitespace-nowrap active:scale-95 transition-transform";
-    card.innerHTML = `
-      <div class="text-[11px] sm:text-xs font-black tracking-wide leading-tight">
-        <span class="text-rose-600 underline decoration-2">${_sbEsc(firstCh)}</span><span class="text-stone-800">${_sbEsc(midCh)}</span><span class="text-sky-600 underline decoration-2">${_sbEsc(lastCh)}</span>
-      </div>
-      <div class="text-[9.5px] font-bold text-stone-500 leading-tight">${_sbEsc(wordObj.zh || "")} 🔊</div>
-    `;
-    card.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (typeof speakText === "function") speakText(wordObj.w, "en-US", 0.9);
-      el.classList.add("sb-hop-fast");
-      _sbLater(() => el.classList.remove("sb-hop-fast"), 700);
-    });
-    el.appendChild(card);
+    const th = startTheta - i * angleStep;
+    const tx = cx + rx * Math.cos(th);
+    const ty = cy + ry * Math.sin(th);
+    const dur = walkBuddyTo(b.uid, tx, ty, { minMs: 1800, maxMs: 2450, zIndex: 54 - Math.round(ty) });
+    if (dur > maxLineUpMs) maxLineUpMs = dur;
   });
-
-  // Spectators wave from top edge
   spectators.forEach((sp, i) => {
-    const el = stage.querySelector(`[data-sb-uid="${sp.uid}"]`);
-    if (!el) return;
-    el.style.transition = "left 0.5s ease, bottom 0.5s ease";
-    el.style.left = `${14 + i * 16}%`;
-    el.style.bottom = "44%";
-    el.style.zIndex = "22";
+    walkBuddyTo(sp.uid, 16 + i * 16, 44, { minMs: 1400, maxMs: 2100, zIndex: 20, endFace: 1 });
   });
 
-  const gradeLbl = (typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE.replace("G", "") + "年級" : "";
-  setSecretBaseBanner(_sbWc(`🚂 英文接龍小火車（${gradeLbl}）點字卡聽發音！`), "bg-[#FFF7E2] border-amber-300 text-amber-950");
+  // Phase 2: Slow oval chugging loop + Phase 3: Relay word-calling every 2.5s
+  _sbLater(() => {
+    if (_sbRuntime.mode !== "train") return;
+    if (typeof SFX !== "undefined") SFX.win();
+    const gradeLbl = (typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE.replace("G", "") + "年級" : "";
+    setSecretBaseBanner(`🚂 嗚嗚～英文接龍火車開動！（${gradeLbl}）`, "bg-[#FFF7E2] border-amber-400 text-amber-950");
+
+    const els = trainBuddies.map(b => stage.querySelector(`[data-sb-uid="${b.uid}"]`));
+    els.forEach(el => {
+      if (el) el.style.transition = "none";
+    });
+
+    const loopStart = performance.now();
+    const speedRad = 0.27; // calm, gentle loop speed
+    const revealedSet = new Set();
+    const calledWords = [];
+
+    // Schedule each carriage to call out its word every 2.5s
+    chain.forEach((wordObj, idx) => {
+      _sbLater(() => {
+        if (_sbRuntime.mode !== "train") return;
+        const el = els[idx];
+        const b = trainBuddies[idx];
+        if (!el || !b) return;
+        revealedSet.add(idx);
+        calledWords.push(wordObj.w.toUpperCase());
+
+        const wUp = String(wordObj.w || "").toUpperCase();
+        const firstCh = wUp.slice(0, 1);
+        const midCh = wUp.length > 2 ? wUp.slice(1, -1) : "";
+        const lastCh = wUp.length > 1 ? wUp.slice(-1) : "";
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "sb-train-card absolute -top-10 left-1/2 -translate-x-1/2 z-[72] px-2 py-0.5 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-400 shadow-md text-center whitespace-nowrap active:scale-95 transition-transform";
+        card.style.backgroundColor = "#ffffff";
+        card.innerHTML = `
+          <div class="text-[11px] sm:text-xs font-black tracking-wide leading-tight">
+            <span class="text-rose-600 underline decoration-2">${_sbEsc(firstCh)}</span><span class="text-stone-800">${_sbEsc(midCh)}</span><span class="text-sky-600 underline decoration-2">${_sbEsc(lastCh)}</span>
+          </div>
+          <div class="text-[9.5px] font-bold text-stone-600 leading-tight">${_sbEsc(wordObj.zh || "")} 🔊</div>
+        `;
+        card.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (typeof speakText === "function") speakText(wordObj.w, "en-US", 0.9);
+          el.classList.add("sb-hop-fast");
+          _sbLater(() => el.classList.remove("sb-hop-fast"), 700);
+        });
+        el.appendChild(card);
+        el.classList.add("sb-hop-fast");
+        _sbLater(() => el.classList.remove("sb-hop-fast"), 900);
+        if (typeof SFX !== "undefined") SFX.click();
+
+        setSecretBaseBanner(`🚂 ${calledWords.join(" → ")}`, "bg-[#FFF7E2] border-amber-400 text-amber-950");
+      }, idx * 2500 + 400);
+    });
+
+    const totalRunMs = chain.length * 2500 + 2200;
+    const tickTrain = (now) => {
+      if (_sbRuntime.mode !== "train") return;
+      const elapsed = now - loopStart;
+      const tSec = elapsed / 1000;
+
+      trainBuddies.forEach((b, i) => {
+        const el = els[i];
+        if (!el) return;
+        const th = startTheta + tSec * speedRad - i * angleStep;
+        const x = cx + rx * Math.cos(th);
+        const y = cy + ry * Math.sin(th);
+        // Derivative of cos(th) is -sin(th): determines horizontal facing direction
+        const vx = -rx * Math.sin(th);
+        const face = vx >= 0 ? 1 : -1;
+        el.style.left = `${x.toFixed(2)}%`;
+        el.style.bottom = `${y.toFixed(2)}%`;
+        el.style.zIndex = String(56 - Math.round(y));
+        const inner = el.querySelector(".sb-buddy-inner");
+        if (inner) inner.style.transform = `scaleX(${face})`;
+      });
+
+      if (elapsed < totalRunMs) {
+        _sbRuntime.rafId = requestAnimationFrame(tickTrain);
+      } else {
+        // Gentle stop so kids can tap any carriage card to practice pronunciation
+        setSecretBaseBanner(`🚂 接龍完成！點任一張單字卡聽發音 🔊`, "bg-white border-emerald-400 text-emerald-800");
+        _sbRuntime.rafId = null;
+      }
+    };
+    _sbRuntime.rafId = requestAnimationFrame(tickTrain);
+  }, maxLineUpMs + 200);
 }
 
-// ---------- Activity 4: 🙈 基地躲貓貓 ----------
+// ---------- Activity 4: 🙈 基地躲貓貓 (Scheme A: Cloud Poof + 3 Wiggling Themed Props) ----------
 function startSecretBaseHideAndSeek() {
   stopSecretBaseActivities();
-  restoreSecretBaseFormation();
   _sbRuntime.mode = "hide";
   if (typeof SFX !== "undefined") SFX.click();
 
@@ -879,65 +1046,104 @@ function startSecretBaseHideAndSeek() {
   if (!stage) return;
   const def = SECRET_BASE_DEFS.find(d => d.id === _sbRuntime.activeBaseId) || SECRET_BASE_DEFS[0];
   const buddies = _sbRuntime.buddies;
-  const hiders = [...buddies].sort(() => Math.random() - 0.5).slice(0, Math.min(3, def.hideSpots.length, buddies.length));
+  const hiders = [...buddies].sort(() => Math.random() - 0.5).slice(0, Math.min(3, buddies.length));
   const foundSet = new Set();
 
-  const peekQuotes = [
-    { txt: "Peek-a-boo! 找到我囉！", en: "Peek-a-boo!" },
-    { txt: "You found me! 好眼力喔！", en: "You found me!" },
-    { txt: "哈哈～一舉兩得，既好玩又開心！", en: "" },
-    { txt: "Surprise! 被你發現秘密角落了！", en: "Surprise!" }
-  ];
+  setSecretBaseBanner("✨ 3、2、1… 噗！小夥伴變身躲起來囉！", "bg-white border-pink-300 text-pink-800");
 
-  hiders.forEach((h, idx) => {
-    const spot = def.hideSpots[idx];
+  // Step 1: Spawn pastel starlight cloud poofs right where the 3 hiders stand
+  hiders.forEach((h) => {
     const el = stage.querySelector(`[data-sb-uid="${h.uid}"]`);
-    if (el) {
-      el.style.transition = "opacity 0.35s ease";
-      el.style.opacity = "0";
-      el.style.left = `${Math.max(8, Math.min(82, spot.left - 5))}%`;
-      el.style.bottom = `${Math.max(8, spot.bottom - 14)}%`;
-    }
-    const marker = document.createElement("button");
-    marker.type = "button";
-    marker.className = "sb-hide-spot absolute z-[68] px-2.5 py-1 rounded-full bg-white/95 hover:bg-pink-50 border-2 border-pink-300 shadow-md text-xs font-black text-pink-700 animate-bounce active:scale-95";
-    marker.style.left = `${spot.left}%`;
-    marker.style.bottom = `${spot.bottom}%`;
-    marker.style.transform = "translateX(-50%)";
-    marker.innerHTML = `✨ 好像有人躲在這...`;
-    marker.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (foundSet.has(h.uid)) return;
-      foundSet.add(h.uid);
-      marker.remove();
-      if (typeof SFX !== "undefined") SFX.win();
-      if (el) {
-        el.style.opacity = "1";
-        el.classList.add("sb-hop-fast");
-        _sbLater(() => el.classList.remove("sb-hop-fast"), 900);
-      }
-      const q = peekQuotes[idx % peekQuotes.length];
-      showSecretBaseBubble(h.uid, `<span class="text-pink-600">${_sbEsc(h.shortName)}：</span>${_sbEsc(q.txt)}`, 3000, q.en);
-      if (foundSet.size >= hiders.length) {
-        if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
-        setSecretBaseBanner("🎉 全部找到囉！你是最棒的尋寶王！", "bg-gradient-to-r from-[#FFF0C2] to-[#FAD9E6] border-[#DF8EAA] text-[#7A2044]");
-        _sbLater(() => {
-          if (_sbRuntime.mode === "hide") {
-            _sbRuntime.mode = "idle";
-            restoreSecretBaseFormation();
-          }
-        }, 2800);
-      } else {
-        setSecretBaseBanner(`🙈 找到 ${foundSet.size}/${hiders.length} 位小夥伴！繼續找找看～`, "bg-pink-50 border-pink-300 text-pink-800");
-      }
-    });
-    stage.appendChild(marker);
+    if (!el) return;
+    const curL = parseFloat(el.style.left || "45");
+    const curB = parseFloat(el.style.bottom || "18");
+
+    const poof = document.createElement("div");
+    poof.className = "sb-poof-cloud absolute z-[69] pointer-events-none flex items-center justify-center";
+    poof.style.left = `${curL}%`;
+    poof.style.bottom = `${curB}%`;
+    poof.innerHTML = `<div class="px-2.5 py-1.5 rounded-full bg-white border-2 border-pink-200 shadow-md text-base sm:text-lg font-black">☁️✨</div>`;
+    stage.appendChild(poof);
+
+    el.style.transition = "opacity 0.45s ease, transform 0.45s ease";
+    el.style.opacity = "0";
+    el.style.transform = "scale(0.35)";
+    _sbLater(() => poof.remove(), 750);
   });
 
-  setSecretBaseBanner(`🙈 基地躲貓貓！有 ${hiders.length} 位小夥伴躲起來了，點閃亮處找出來！`, "bg-[#FFF2F8] border-pink-300 text-pink-800");
+  // Step 2 (0.72s): Spawn 3 themed wiggling hiding props at randomized floor positions
+  _sbLater(() => {
+    if (_sbRuntime.mode !== "hide") return;
+    const propsPool = (def.hideProps || SECRET_BASE_DEFS[0].hideProps).slice().sort(() => Math.random() - 0.5);
+    // 3 well-separated randomized zones (left / center / right) on the open floor
+    const zones = [
+      { left: 16 + Math.floor(Math.random() * 10), bottom: 10 + Math.floor(Math.random() * 18) },
+      { left: 45 + Math.floor(Math.random() * 10), bottom: 14 + Math.floor(Math.random() * 18) },
+      { left: 73 + Math.floor(Math.random() * 10), bottom: 10 + Math.floor(Math.random() * 18) }
+    ].sort(() => Math.random() - 0.5);
+
+    const peekQuotes = [
+      { txt: "Peek-a-boo! 被你發現囉！", en: "Peek-a-boo!" },
+      { txt: "You found me! 好厲害喔！", en: "You found me!" },
+      { txt: "Surprise! 這裡超好躲的說～", en: "Surprise!" }
+    ];
+
+    hiders.forEach((h, idx) => {
+      const spot = zones[idx];
+      const prop = propsPool[idx % propsPool.length];
+      const el = stage.querySelector(`[data-sb-uid="${h.uid}"]`);
+      if (el) {
+        el.style.transition = "none";
+        el.style.left = `${Math.max(6, Math.min(82, spot.left - 5))}%`;
+        el.style.bottom = `${spot.bottom}%`;
+        el.style.zIndex = String(56 - spot.bottom);
+      }
+
+      const propBtn = document.createElement("button");
+      propBtn.type = "button";
+      propBtn.className = `sb-hide-prop sb-prop-wiggle absolute z-[68] flex flex-col items-center justify-center px-3 py-2 rounded-2xl bg-gradient-to-b ${prop.bg} border-2 shadow-lg active:scale-95 transition-transform`;
+      propBtn.style.left = `${spot.left}%`;
+      propBtn.style.bottom = `${spot.bottom}%`;
+      propBtn.style.transform = "translateX(-50%)";
+      propBtn.style.animationDelay = `${idx * 0.45}s`;
+      propBtn.innerHTML = `
+        <span class="absolute -top-2.5 right-0 px-1.5 py-0.5 rounded-full bg-white border border-pink-300 text-[9.5px] font-black text-pink-600 shadow-2xs">👀 沙沙...</span>
+        <span class="text-2xl sm:text-3xl leading-none drop-shadow-xs">${prop.emoji}</span>
+        <span class="text-[10px] font-black text-stone-700 mt-0.5 whitespace-nowrap">${_sbEsc(prop.label)}</span>
+      `;
+      propBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (foundSet.has(h.uid)) return;
+        foundSet.add(h.uid);
+        propBtn.remove();
+        if (typeof SFX !== "undefined") SFX.win();
+        if (el) {
+          el.style.transition = "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)";
+          el.style.opacity = "1";
+          el.style.transform = "scale(1)";
+          el.classList.add("sb-hop-fast");
+          _sbLater(() => el.classList.remove("sb-hop-fast"), 1000);
+        }
+        const q = peekQuotes[idx % peekQuotes.length];
+        showSecretBaseTopBubble(h.name, q.txt, q.en);
+        if (foundSet.size >= hiders.length) {
+          if (typeof confetti === "function") confetti({ particleCount: 48, spread: 62, origin: { y: 0.5 } });
+          setSecretBaseBanner("🎉 全部找到囉！你是最棒的尋寶王！", "bg-[#FFF0F6] border-pink-400 text-[#7A2044]");
+          _sbLater(() => {
+            if (_sbRuntime.mode === "hide") resumeCozySecretBase();
+          }, 2800);
+        } else {
+          setSecretBaseBanner(`🙈 找到 ${foundSet.size}/${hiders.length} 位！點還在晃動的遮蔽物找找看～`, "bg-white border-pink-300 text-pink-800");
+        }
+      });
+      stage.appendChild(propBtn);
+    });
+
+    setSecretBaseBanner(`🙈 躲好囉！快點會晃動的躲藏處找出 ${hiders.length} 位小夥伴！`, "bg-white border-pink-300 text-pink-800");
+  }, 720);
 }
 
-// ---------- Secret Base Furniture & Ambient Particles ----------
+// ---------- Secret Base Ambient Particles ----------
 function buildSecretBaseParticlesHtml(type) {
   if (type === "sunbeam") {
     return `<div class="sb-ambient-layer sb-ambient-sunbeam absolute inset-0 pointer-events-none z-[6]">
@@ -954,7 +1160,7 @@ function buildSecretBaseParticlesHtml(type) {
   </div>`;
 }
 
-// ---------- Open Standalone Secret Base Modal ----------
+// ---------- Open Standalone Full-Bleed Secret Base Modal ----------
 function openSecretBaseModal(requestedBaseId = "") {
   stopSecretBaseActivities();
   const sb = ensureSecretBaseState();
@@ -980,7 +1186,7 @@ function openSecretBaseModal(requestedBaseId = "") {
     showModal("🌳 萌寵秘密基地", `
       <div class="space-y-3">
         <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#FFF4E0] via-[#FFF0F6] to-[#EDF7FF] border-2 border-pink-200 text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">
-          收集 4 隻小屋寵物，就能開啟超寬敞的 4:3 專屬秘密基地！所有英雄與寵物夥伴都會在這裡集合玩大賽跑、英文接龍小火車和躲貓貓喔！
+          收集 4 隻小屋寵物，就能開啟超寬敞的 4:3 專屬秘密基地！所有英雄與寵物夥伴都會在這裡自由散步，還能玩大賽跑、英文接龍小火車和躲貓貓喔！
         </div>
         <div class="space-y-2">${cardsHtml}</div>
         <div class="flex justify-end pt-1">
@@ -993,7 +1199,6 @@ function openSecretBaseModal(requestedBaseId = "") {
     return;
   }
 
-  // Resolve target base (must be unlocked)
   let targetId = requestedBaseId || sb.activeBaseId || prog.unlockedIds[0];
   if (!prog.unlockedIds.includes(targetId)) targetId = prog.unlockedIds[0];
   sb.activeBaseId = targetId;
@@ -1006,7 +1211,11 @@ function openSecretBaseModal(requestedBaseId = "") {
   const buddies = getSecretBaseBuddies();
   const slots = computeSecretBaseSlots(buddies.length);
   _sbRuntime.buddies = buddies;
-  _sbRuntime.slots = slots;
+  _sbRuntime.posMap = {};
+  buddies.forEach((b, i) => {
+    const s = slots[i] || { left: 45, bottom: 16, face: 1 };
+    _sbRuntime.posMap[b.uid] = { left: s.left, bottom: s.bottom, face: s.face };
+  });
 
   // Placed furniture for this base
   const furnCatalog = (typeof SHOP_ITEMS !== "undefined" && Array.isArray(SHOP_ITEMS))
@@ -1026,7 +1235,6 @@ function openSecretBaseModal(requestedBaseId = "") {
     `;
   }).join("");
 
-  // Buddies HTML (scaled down ~75%-82% for 6~11 buddies on 4:3 stage)
   const buddiesHtml = buddies.map((b, i) => {
     const slot = slots[i] || { left: 45, bottom: 15, z: 40, scale: 1, face: 1 };
     const baseWidth = b.kind === "hero" ? 15.2 : 10.6;
@@ -1046,13 +1254,13 @@ function openSecretBaseModal(requestedBaseId = "") {
     `;
   }).join("");
 
-  // Destination switcher pills (3 compact pills)
-  const switcherPillsHtml = prog.details.map(d => {
+  // Full-bleed attached destination tabs (mirroring Cottage room tabs)
+  const switcherTabsHtml = prog.details.map(d => {
     const isAct = d.def.id === targetId;
     return `
-      <button type="button" data-sb-switch="${d.def.id}" class="sb-switch-pill sanrio-btn flex-1 min-w-0 px-2 py-1.5 rounded-2xl border-2 text-[11px] sm:text-xs font-black inline-flex items-center justify-center gap-1 transition-all ${isAct ? "bg-[#FCE6F0] border-[#DF84A8] text-[#7A1F42] shadow-xs" : (d.unlocked ? "bg-white hover:bg-pink-50/70 border-pink-200 text-stone-700" : "bg-stone-100/90 border-stone-200 text-stone-400")}">
-        ${d.unlocked ? _sbIcon(d.def.defaultIcon, "w-4 h-4 object-contain shrink-0") : _sbIcon("🔒", "w-3.5 h-3.5 object-contain shrink-0")}
-        <span class="truncate">${_sbEsc(d.def.shortName)}</span>
+      <button type="button" data-sb-switch="${d.def.id}" class="sb-switch-pill border-2 border-b-0 rounded-t-2xl text-center whitespace-nowrap font-black inline-flex items-center justify-center transition-all ${isAct ? "cottage-room-tab-active gap-1.5 px-2.5 py-1.5 -mt-1 bg-[#FCEBF2] text-[#7D2B4C] border-[#E5A7BE] border-t-[3px] border-t-[#DF87A8] text-xs sm:text-[13px] shadow-xs" : (d.unlocked ? "cottage-room-tab-idle gap-1 px-1.5 py-1 bg-[#FFFDF9] text-[#8A5A6C] border-[#F0D6DF] text-[11px] sm:text-xs opacity-90 hover:opacity-100" : "cottage-room-tab-idle gap-1 px-1.5 py-1 bg-[#FFFBF0] text-amber-800/80 border-[#EBD8B5] text-[11px] sm:text-xs opacity-80")}">
+        ${d.unlocked ? _sbIcon(d.def.defaultIcon, isAct ? "w-5 h-5 object-contain shrink-0" : "w-4 h-4 object-contain shrink-0") : _sbIcon("🔒", "w-3.5 h-3.5 object-contain shrink-0")}
+        <span class="${isAct ? "whitespace-nowrap" : "truncate"}">${_sbEsc(d.def.shortName)}</span>
       </button>
     `;
   }).join("");
@@ -1099,32 +1307,31 @@ function openSecretBaseModal(requestedBaseId = "") {
   const todayFmt = (typeof getTodayStr === "function") ? getTodayStr().replace(/-/g, "/") : "";
 
   showModal("🌳 萌寵秘密基地", `
-    <div class="space-y-2.5">
-      <!-- Dedicated Full-Width Nameplate Header -->
-      <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-[#FFF5F9] via-[#FFF9EE] to-[#F0F8FF] shadow-2xs">
-        <button id="btn-sb-back-cottage" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-xl bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-xs font-black whitespace-nowrap shrink-0">← 回小屋</button>
-        <div class="flex items-center gap-1.5 min-w-0">
-          ${_sbIcon(disp.icon, "w-7 h-7 object-contain shrink-0")}
+    <div class="space-y-2">
+      <!-- Slim Top Control Bar -->
+      <div class="flex items-center justify-between gap-1.5 px-1">
+        <button id="btn-sb-back-cottage" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-xs font-black whitespace-nowrap shrink-0 shadow-2xs">← 回小屋</button>
+        <div class="flex items-center gap-1 min-w-0">
+          ${_sbIcon(disp.icon, "w-6 h-6 object-contain shrink-0")}
           <span class="text-sm sm:text-base font-black text-pink-900 truncate">${_sbEsc(disp.name)}</span>
-          <button id="btn-sb-open-rename" type="button" title="自訂基地門牌" class="sanrio-btn w-7 h-7 rounded-full bg-white hover:bg-pink-50 border border-pink-200 flex items-center justify-center shrink-0">${_sbIcon("✏️", "w-3.5 h-3.5 object-contain")}</button>
+          <button id="btn-sb-open-rename" type="button" title="自訂基地門牌" class="sanrio-btn w-6 h-6 rounded-full bg-white hover:bg-pink-50 border border-pink-200 flex items-center justify-center shrink-0">${_sbIcon("✏️", "w-3.5 h-3.5 object-contain")}</button>
         </div>
-        <button id="btn-sb-toggle-decor" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 border ${_sbRuntime.decorMode ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900"}">${_sbRuntime.decorMode ? "✓ 完成" : "🛋️ 佈置"}</button>
+        <button id="btn-sb-toggle-decor" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap shrink-0 border shadow-2xs ${_sbRuntime.decorMode ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900"}">${_sbRuntime.decorMode ? "✓ 完成" : "🛋️ 佈置"}</button>
       </div>
 
       ${renameDrawerHtml}
 
-      <!-- 3 Destination Switcher Pills -->
-      <div class="flex items-center gap-1.5 ${_sbRuntime.polaroidMode ? "hidden" : ""}">
-        ${switcherPillsHtml}
-      </div>
-
-      <!-- 4:3 Secret Base Stage -->
+      <!-- Full-Bleed Cottage-Style Stage Container -->
       <div class="-mx-3 sm:-mx-5">
+        <div class="${_sbRuntime.polaroidMode ? "hidden" : "flex"} items-end gap-1 px-1.5 sm:px-2 pt-1 relative z-[3] -mb-[1px]">
+          ${switcherTabsHtml}
+        </div>
         <div id="sb-polaroid-shell" class="relative ${_sbRuntime.polaroidMode ? "cottage-polaroid-on" : ""}">
           <div id="secret-base-stage" class="relative w-full secret-base-stage-43 overflow-hidden ${_sbRuntime.polaroidMode ? "rounded-xl border border-pink-200" : "border-y-2 border-pink-300"} select-none" style="background:${def.fallbackBg};">
             <img referrerpolicy="no-referrer" src="${def.img}" alt="${_sbEsc(disp.name)}" class="w-full h-full object-cover object-bottom pointer-events-none" onerror="this.style.opacity='0'" />
             ${buildSecretBaseParticlesHtml(def.particleType)}
             <div id="sb-activity-banner" class="hidden"></div>
+            <div id="sb-theatre-bubble" class="hidden absolute top-11 left-1/2 -translate-x-1/2 z-[75] bg-white border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm font-black text-pink-700 shadow-lg w-max max-w-[92%] text-center leading-snug break-words" style="background-color:#ffffff;"></div>
             ${placedFurnHtml}
             ${buddiesHtml}
             <button id="btn-sb-polaroid" type="button" title="${_sbRuntime.polaroidMode ? "退出大合照模式" : "全體大合照拍立得"}" class="cottage-corner-icon absolute top-2 right-2 z-[76]">${_sbRuntime.polaroidMode ? "✕" : _sbIcon("📸", "w-6 h-6 object-contain pointer-events-none")}</button>
@@ -1155,7 +1362,7 @@ function openSecretBaseModal(requestedBaseId = "") {
       </div>
 
       <div class="text-center text-[11px] font-bold text-stone-500 ${_sbRuntime.polaroidMode ? "hidden" : ""}">
-        目前有 <span class="font-black text-pink-700">${buddies.length}</span> 位夥伴在基地集合中・所有互動皆免費不限次數，點夥伴也能打招呼喔！
+        目前有 <span class="font-black text-pink-700">${buddies.length}</span> 位夥伴在基地自由散步中・點夥伴也能打招呼喔！
       </div>
     </div>
   `, false, {
@@ -1167,6 +1374,11 @@ function openSecretBaseModal(requestedBaseId = "") {
       _sbRuntime.draftIcon = "";
     }
   });
+
+  // Start natural free wandering
+  if (!_sbRuntime.decorMode && !_sbRuntime.polaroidMode) {
+    startSecretBaseWander();
+  }
 
   // Bind Header & Navigation
   const backBtn = document.getElementById("btn-sb-back-cottage");
@@ -1280,7 +1492,6 @@ function openSecretBaseModal(requestedBaseId = "") {
     });
   });
 
-  // Drag placed furniture in decor mode
   if (_sbRuntime.decorMode) {
     const stageEl = document.getElementById("secret-base-stage");
     stageEl && stageEl.querySelectorAll(".sb-furn-item").forEach(itemEl => {
@@ -1308,7 +1519,7 @@ function openSecretBaseModal(requestedBaseId = "") {
     });
   }
 
-  // Destination switcher pills
+  // Destination switcher tabs
   document.querySelectorAll(".sb-switch-pill").forEach(btn => {
     btn.addEventListener("click", () => {
       const nextId = btn.getAttribute("data-sb-switch");
@@ -1316,7 +1527,7 @@ function openSecretBaseModal(requestedBaseId = "") {
       const info = prog.details.find(d => d.def.id === nextId);
       if (info && !info.unlocked) {
         if (typeof SFX !== "undefined") SFX.click();
-        setSecretBaseBanner(`🔒 ${info.def.defaultName}：${info.def.unlockText}（${info.progressHint}）`, "bg-amber-50 border-amber-300 text-amber-900");
+        setSecretBaseBanner(`🔒 ${info.def.defaultName}：${info.def.unlockText}（${info.progressHint}）`, "bg-white border-amber-400 text-amber-900");
         return;
       }
       if (typeof SFX !== "undefined") SFX.win();
@@ -1339,12 +1550,12 @@ function openSecretBaseModal(requestedBaseId = "") {
     });
   }
 
-  // Buddy tap-to-greet (in idle mode)
+  // Buddy tap-to-greet (uses clean top bubble in idle mode)
   const tapGreetings = [
     { txt: "Hi! 今天一起加油喔！", en: "Hi!" },
-    { txt: "在秘密基地玩好開心呀～", en: "" },
+    { txt: "在秘密基地自由散步好開心呀～", en: "" },
     { txt: "You're awesome! 小主人最棒了！", en: "You're awesome!" },
-    { txt: "摸摸我～我們來玩大賽跑吧！", en: "" }
+    { txt: "摸摸我～我們來玩大賽跑或躲貓貓吧！", en: "" }
   ];
   const stageNode = document.getElementById("secret-base-stage");
   if (stageNode) {
@@ -1356,9 +1567,9 @@ function openSecretBaseModal(requestedBaseId = "") {
         if (!b) return;
         if (typeof SFX !== "undefined") SFX.click();
         el.classList.add("sb-hop-fast");
-        _sbLater(() => el.classList.remove("sb-hop-fast"), 700);
+        _sbLater(() => el.classList.remove("sb-hop-fast"), 750);
         const g = tapGreetings[Math.floor(Math.random() * tapGreetings.length)];
-        showSecretBaseBubble(uid, `<span class="text-pink-600">${_sbEsc(b.shortName)}：</span>${_sbEsc(g.txt)}`, 2600, g.en);
+        showSecretBaseTopBubble(b.name, g.txt, g.en);
       });
     });
   }
