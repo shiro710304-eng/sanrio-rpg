@@ -22,10 +22,12 @@ CORE_JS_LOAD_ORDER = [
     "game_data.js",
     "game_core.js",
     "game_cottage.js",
+    "game_secret_base.js",
     "game_party.js",
     "game_study.js",
     "game_systems.js",
     "english_arcade.js",
+    "game_en_playground.js",
 ]
 
 SHARED_GLOBALS = [
