@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.3 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
+// game_secret_base.js — v6.49.4 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
@@ -35,9 +35,9 @@ const NAMEPLATE_PET_ICON_MAP = [
   { token: "pet_pony",       petId: "pet_lucky_pony",   shortName: "元寶小馬" }
 ];
 
-// Native sprite facing direction: 1 = faces right by default, -1 = faces left by default
+// Native sprite facing direction: -1 = faces left by default (heroes & most pets), 1 = faces right by default
 const SB_NATIVE_FACE = {
-  pet_lucky_pony: -1
+  pet_lucky_pony: 1
 };
 
 const SECRET_BASE_DEFS = [
@@ -2035,7 +2035,7 @@ function getBuddyNativeFace(buddyOrUid) {
   } else if (buddyOrUid && typeof buddyOrUid === "object") {
     key = buddyOrUid.petId || buddyOrUid.heroId || "";
   }
-  return SB_NATIVE_FACE[key] != null ? SB_NATIVE_FACE[key] : 1;
+  return SB_NATIVE_FACE[key] != null ? SB_NATIVE_FACE[key] : -1;
 }
 
 function getBuddyScaleX(buddyOrUid, moveDir) {
@@ -2627,8 +2627,10 @@ function showSecretBaseBubble(uid, rawText, durationMs = 3000, speakEnText = "",
   }
 
   const bodyHtml = _sbWc(rawText, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
-  bub.innerHTML = speakEnText
-    ? `<span class="inline-flex items-center gap-1 flex-wrap"><span>${bodyHtml}</span><button type="button" data-sb-speak="${_sbEsc(speakEnText)}" class="sb-speak-btn inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 shrink-0" title="聽英文發音">${_sbIcon("🔊", "w-3.5 h-3.5 object-contain")}</button></span>`
+  const cleanEn = String(speakEnText || "").trim();
+  const hasEnInText = cleanEn && String(rawText || "").toLowerCase().includes(cleanEn.replace(/[.!?…]+$/, "").toLowerCase());
+  bub.innerHTML = cleanEn
+    ? `<span class="inline-flex items-center gap-1 flex-wrap"><span>${bodyHtml}</span><button type="button" data-sb-speak="${_sbEsc(cleanEn)}" class="sb-speak-btn inline-flex items-center justify-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-black shrink-0" title="聽英文發音">${_sbIcon("🔊", "w-3.5 h-3.5 object-contain")}${hasEnInText ? "" : `<span>${_sbEsc(cleanEn)}</span>`}</button></span>`
     : bodyHtml;
   if (!speakEnText) bub.classList.add("pointer-events-none");
 
@@ -2651,8 +2653,10 @@ function showSecretBaseBubble(uid, rawText, durationMs = 3000, speakEnText = "",
 function showSecretBaseTopBubble(speakerName, text, speakEnText = "") {
   const thBub = document.getElementById("sb-theatre-bubble");
   if (!thBub) return;
-  const speakBtn = speakEnText
-    ? `<button type="button" id="btn-sb-top-speak" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black ml-1 shrink-0" title="聽英文發音">${_sbIcon("🔊", "w-3.5 h-3.5 object-contain")}</button>`
+  const cleanEn = String(speakEnText || "").trim();
+  const hasEnInText = cleanEn && String(text || "").toLowerCase().includes(cleanEn.replace(/[.!?…]+$/, "").toLowerCase());
+  const speakBtn = cleanEn
+    ? `<button type="button" id="btn-sb-top-speak" class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black ml-1 shrink-0" title="聽英文發音">${_sbIcon("🔊", "w-3.5 h-3.5 object-contain")}${hasEnInText ? "" : `<span>${_sbEsc(cleanEn)}</span>`}</button>`
     : "";
   thBub.innerHTML = `<span class="inline-flex items-center flex-wrap justify-center gap-1"><span class="px-2 py-0.5 rounded-full bg-[#FCE5F0] border border-[#E5A7BE] text-[#7A1F42] text-[11px] font-black shrink-0 inline-flex items-center gap-0.5">${_sbWc(speakerName, "w-3.5 h-3.5 inline-block object-contain shrink-0")}</span><span class="text-stone-800">${_sbWc(text, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</span>${speakBtn}</span>`;
   thBub.classList.remove("hidden");
@@ -2796,7 +2800,7 @@ function startSecretBaseRace() {
   `;
   stage.appendChild(trackFx);
 
-  const laneBottoms = racerCount <= 3 ? [18, 27, 36] : [16, 23, 30, 37];
+  const laneBottoms = racerCount <= 3 ? [17, 26, 35] : [15, 22, 29, 36];
 
   setSecretBaseBanner("🏁 小夥伴正在走向起跑線...", "bg-white border-amber-300 text-amber-900");
   let maxWalkMs = 1800;
@@ -2808,7 +2812,7 @@ function startSecretBaseRace() {
       minMs: 1300,
       maxMs: 2400,
       speedFactor: 46,
-      zIndex: 52 - Math.round(b),
+      zIndex: 60 - Math.round(b),
       endFace: -1
     });
     if (dur > maxWalkMs) maxWalkMs = dur;
@@ -2829,13 +2833,13 @@ function startSecretBaseRace() {
     const isTop = i % 2 === 0;
     const idxInRow = Math.floor(i / 2);
     const leftPos = Math.min(78, 18 + idxInRow * 19);
-    const targetB = isTop ? 46 : 2;
+    const targetB = isTop ? 47 : 2;
     const dur = walkBuddyTo(sp.uid, leftPos, targetB, {
       delayMs: (i + 1) * 90,
       minMs: 1200,
       maxMs: 2200,
       speedFactor: 46,
-      zIndex: isTop ? 18 : 62,
+      zIndex: isTop ? 14 : 62,
       endFace: 1
     });
     if (dur > maxWalkMs) maxWalkMs = dur;

@@ -4,31 +4,31 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.49.2"
-  generated_at: "2026-12-17 03:06"
+  app_version: "v6.49.4"
+  generated_at: "2026-12-17 03:56"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-49-2"
+  app_cache: "sanrio-rpg-app-v6-49-4"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.49.2"
+    - "./styles.css?v=6.49.4"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.49.2"
-    - "./game_core.js?v=6.49.2"
-    - "./game_cottage.js?v=6.49.2"
-    - "./game_secret_base.js?v=6.49.2"
-    - "./game_party.js?v=6.49.2"
-    - "./game_study.js?v=6.49.2"
-    - "./game_systems.js?v=6.49.2"
-    - "./english_arcade.js?v=6.49.2"
-    - "./game_en_playground.js?v=6.49.2"
+    - "./game_data.js?v=6.49.4"
+    - "./game_core.js?v=6.49.4"
+    - "./game_cottage.js?v=6.49.4"
+    - "./game_secret_base.js?v=6.49.4"
+    - "./game_party.js?v=6.49.4"
+    - "./game_study.js?v=6.49.4"
+    - "./game_systems.js?v=6.49.4"
+    - "./english_arcade.js?v=6.49.4"
+    - "./game_en_playground.js?v=6.49.4"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -125,8 +125,8 @@ script_load_order_and_inventory:
       - "... +149 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 10208
-    size_kb: 623.6
+    lines: 10213
+    size_kb: 614.0
     top_level_function_count: 128
     key_functions:
       - "syncOverlayScrollLock (L12)"
@@ -162,41 +162,41 @@ script_load_order_and_inventory:
       - "... +98 more functions"
   - order: 5
     file: "game_secret_base.js"
-    lines: 1959
-    size_kb: 90.6
-    top_level_function_count: 33
+    lines: 4006
+    size_kb: 146.7
+    top_level_function_count: 36
     key_functions:
       - "_sbEnsureDynamicStyles (L112)"
       - "_sbEsc (L210)"
       - "_sbWc (L215)"
       - "_sbIcon (L220)"
-      - "getBuddyNativeFace (L225)"
-      - "getBuddyScaleX (L236)"
-      - "openNameplateIconPickerModal (L243)"
-      - "ensureSecretBaseState (L343)"
-      - "getSecretBaseProgress (L365)"
-      - "getSecretBaseDisplay (L396)"
-      - "buildSecretBaseBannerHtml (L409)"
-      - "getSecretBaseBuddies (L428)"
-      - "computeSecretBaseSlots (L464)"
-      - "stopSecretBaseWander (L503)"
-      - "triggerBuddySpecialAction (L525)"
-      - "getBuddyChatterLine (L559)"
-      - "startSecretBaseChatter (L609)"
-      - "startSecretBaseWander (L631)"
-      - "stopSecretBaseActivities (L708)"
-      - "_sbLater (L738)"
-      - "walkBuddyTo (L744)"
-      - "showSecretBaseBubble (L784)"
-      - "showSecretBaseTopBubble (L845)"
-      - "setSecretBaseBanner (L862)"
-      - "resumeCozySecretBase (L871)"
-      - "startSecretBaseTheatre (L891)"
-      - "startSecretBaseRace (L971)"
-      - "buildEnglishWordChain (L1174)"
-      - "startSecretBaseWordTrain (L1243)"
-      - "getHideClueForBuddy (L1376)"
-      - "... +3 more functions"
+      - "getSecretBasePetDisplayName (L225)"
+      - "resolveSecretBaseText (L236)"
+      - "getBuddyNativeFace (L2030)"
+      - "getBuddyScaleX (L2041)"
+      - "openNameplateIconPickerModal (L2048)"
+      - "ensureSecretBaseState (L2148)"
+      - "getSecretBaseProgress (L2170)"
+      - "getSecretBaseDisplay (L2201)"
+      - "buildSecretBaseBannerHtml (L2214)"
+      - "getSecretBaseBuddies (L2233)"
+      - "computeSecretBaseSlots (L2269)"
+      - "stopSecretBaseWander (L2309)"
+      - "triggerBuddySpecialAction (L2331)"
+      - "getBuddyChatterLine (L2365)"
+      - "startSecretBaseChatter (L2415)"
+      - "startSecretBaseWander (L2437)"
+      - "stopSecretBaseActivities (L2514)"
+      - "_sbLater (L2544)"
+      - "walkBuddyTo (L2550)"
+      - "showSecretBaseBubble (L2590)"
+      - "showSecretBaseTopBubble (L2653)"
+      - "setSecretBaseBanner (L2672)"
+      - "resumeCozySecretBase (L2681)"
+      - "startSecretBaseTheatre (L2701)"
+      - "startSecretBaseRace (L2782)"
+      - "buildEnglishWordChain (L2985)"
+      - "... +6 more functions"
   - order: 6
     file: "game_party.js"
     lines: 4588
@@ -335,9 +335,10 @@ cross_file_call_graph:
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, bindCottageRoomAndExtrasEvents, buildCottageRoomExtrasHtml, buildCottageRoomTabsHtml, buildCottageWeatherOverlayHtml, claimPetWalkGift, ensureAllSubjectBanksLoaded, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getActiveRoomWallArtPos, getAllOwnedWallArts, getComposedTitleText, getGradeMeta, getHeroSkinImg, getMaxActiveMiniPets, getMiniPetDisplayName, loadActiveRoomIntoLegacyState, openArtGalleryModal, openArtSlideshowModal, openHonorPassModal, openPetEggModal, openRandomWallArtModal, renderWallArtTitleHtml, resolveWallArtObj, saveLegacyStateIntoActiveRoom, setActiveRoomWallArt, setActiveRoomWallArtPos, stopVocabRadio, switchActiveGrade, syncLuckyPonyVisitor, syncPinkHamsterSister]
   "game_secret_base.js":
     calls_game_core_js: [getBondInfo, renderHeroLayersHtml, renderStickerIconHtml, renderWatercolorTextHtml, saveState]
-    calls_game_cottage_js: [getTodayStr, openShopAndCottageModal, showModal, speakText]
+    calls_game_cottage_js: [drawPolaroidWeatherParticles, getTodayStr, openShopAndCottageModal, openShowcaseCabinetModal, showModal, speakText]
     calls_game_party_js: [escapeHtmlSafe]
-    calls_game_systems_js: [getMiniPetDisplayName]
+    calls_game_study_js: [resolveHeroStoryText]
+    calls_game_systems_js: [getComposedTitleText, getMiniPetDisplayName]
   "game_party.js":
     calls_game_core_js: [backToMap, getWatercolorEmojiRegex, grantExp, renderHUD, renderHeroEmblemHtml, renderSafeQuestionHtml, renderStickerIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, saveState, shuffle, spawnPartyConfetti]
     calls_game_cottage_js: [claimGentleSubjectInviteBonus, closeModal, getTodayStr, recordRecentSubjectPlay, showModal, speakText]
