@@ -5584,27 +5584,26 @@ function openShopAndCottageModal() {
   const roomSignCardHtml = signUnlocked ? `
     <div class="p-3 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-pink-50/90 to-amber-50/80 space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-black text-pink-900 truncate inline-flex items-center gap-1">✏️ 秘密門牌・${renderStickerIconHtml(curRoomDisp.icon, "w-4 h-4 object-contain")} ${escapeHtmlSafe(curRoomDisp.name)}</span>
+        <span class="text-xs font-black text-pink-900 truncate inline-flex items-center gap-1">${renderStickerIconHtml("✏️", "w-4 h-4 object-contain shrink-0")} 秘密門牌・${renderStickerIconHtml(curRoomDisp.icon, "w-4 h-4 object-contain shrink-0")} ${escapeHtmlSafe(curRoomDisp.name)}</span>
         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">✓ 免費改名</span>
       </div>
-      <div class="flex flex-wrap gap-1">
-        ${ROOM_SIGN_ICONS.filter(ic => (ic !== "pet_dog" || (state.ownedMiniPets && state.ownedMiniPets.pet_hood_dog > 0)) && (ic !== "pet_mint" || (state.ownedMiniPets && state.ownedMiniPets.pet_mint_hamster > 0)) && (ic !== "pet_pink" || (state.ownedMiniPets && state.ownedMiniPets.pet_pink_hamster > 0))).map(ic => `
-          <button type="button" data-sign-icon="${ic}" class="room-sign-icon-btn w-8 h-8 rounded-lg flex items-center justify-center border-2 ${pickedSignIcon === ic ? "bg-pink-100 border-pink-400 shadow-2xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}">${renderStickerIconHtml(ic, "w-5 h-5 object-contain")}</button>
-        `).join("")}
-      </div>
       <div class="flex items-center gap-1.5">
-        <input id="input-room-sign-name" type="text" maxlength="7" value="${(curSignObj.text || "").replace(/"/g, "&quot;")}" placeholder="輸入 1~7 字基地名（留空跟隨場景）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
-        <button id="btn-save-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black shrink-0">💾 套用</button>
-        ${curRoomDisp.isCustom ? `<button id="btn-reset-room-sign" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原跟隨場景名">🔄</button>` : ""}
+        <button id="btn-open-room-sign-picker" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-300 inline-flex items-center gap-1 shrink-0 shadow-2xs" title="開啟大圖示選擇器">
+          <span id="room-sign-picked-thumb" class="inline-flex items-center justify-center shrink-0">${renderStickerIconHtml(pickedSignIcon, "w-6 h-6 object-contain")}</span>
+          <span class="text-[11px] font-black text-pink-800 whitespace-nowrap">換圖樣 ▾</span>
+        </button>
+        <input id="input-room-sign-name" type="text" maxlength="7" value="${(curSignObj.text || "").replace(/"/g, "&quot;")}" placeholder="1~7 字基地名（留空跟隨場景）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
+        <button id="btn-save-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black inline-flex items-center gap-1 shrink-0">${renderStickerIconHtml("💾", "w-3.5 h-3.5 object-contain shrink-0")}<span>套用</span></button>
+        ${curRoomDisp.isCustom ? `<button id="btn-reset-room-sign" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原跟隨場景名">${renderStickerIconHtml("🔄", "w-3.5 h-3.5 object-contain")}</button>` : ""}
       </div>
     </div>
   ` : `
     <div class="p-3 rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50/90 to-pink-50/70 flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="text-xs font-black text-amber-900">✏️ 秘密門牌・${curRoomDisp.icon} ${curRoomDisp.name}</div>
+        <div class="text-xs font-black text-amber-900 inline-flex items-center gap-1">${renderStickerIconHtml("✏️", "w-4 h-4 object-contain shrink-0")} 秘密門牌・${renderStickerIconHtml(curRoomDisp.icon, "w-4 h-4 object-contain shrink-0")} ${escapeHtmlSafe(curRoomDisp.name)}</div>
         <div class="text-[11px] text-stone-600">解鎖一次，3 間基地永久免費自訂可愛名字與圖示！</div>
       </div>
-      <button id="btn-unlock-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl ${(state.stars || 0) >= ROOM_SIGN_UNLOCK_COST ? "bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A]" : "bg-stone-200 text-stone-500"} text-xs font-black shrink-0">⭐ ${ROOM_SIGN_UNLOCK_COST} 解鎖</button>
+      <button id="btn-unlock-room-sign" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl ${(state.stars || 0) >= ROOM_SIGN_UNLOCK_COST ? "bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A]" : "bg-stone-200 text-stone-500"} text-xs font-black inline-flex items-center gap-1 shrink-0">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 object-contain shrink-0")}<span>${ROOM_SIGN_UNLOCK_COST} 解鎖</span></button>
     </div>
   `;
   const isBgOwned = (bg) => ownedBgs.includes(bg.id) || (bg.price === 0 && !bg.honorOnly && !bg.roomOnly);
@@ -5849,6 +5848,7 @@ function openShopAndCottageModal() {
         <span class="inline-flex items-center gap-1.5 text-sm font-black text-[#7C3E4F]"><img src="./assets/images/icon_cot_tea.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>特別下午茶館</span></span>
         <span class="text-sm font-black text-amber-700">${(state.afternoonTeaCollected || []).length}/${state.cinnamonUnlocked ? 18 : 12} 篇 ▸</span>
       </button>
+      ${typeof buildSecretBaseBannerHtml === "function" ? buildSecretBaseBannerHtml() : ""}
 
       <div id="btn-toggle-cottage-bonus" class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-[13.5px] sm:text-sm font-bold text-stone-700 cursor-pointer select-none">
         <div class="flex items-center justify-between gap-2">
@@ -6824,6 +6824,13 @@ function openShopAndCottageModal() {
       openAfternoonTeaModal(true, "");
     });
   }
+  const secretBaseBtn = document.getElementById("btn-cottage-secret-base");
+  if (secretBaseBtn) {
+    secretBaseBtn.addEventListener("click", () => {
+      SFX.click();
+      if (typeof openSecretBaseModal === "function") openSecretBaseModal();
+    });
+  }
   const goWardrobeBtn = document.getElementById("btn-cottage-to-wardrobe");
   if (goWardrobeBtn) {
     goWardrobeBtn.addEventListener("click", () => {
@@ -6934,16 +6941,29 @@ function openShopAndCottageModal() {
       openShopAndCottageModal();
     });
   }
-  document.querySelectorAll(".room-sign-icon-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
+  const openRoomSignPickerBtn = document.getElementById("btn-open-room-sign-picker");
+  if (openRoomSignPickerBtn) {
+    openRoomSignPickerBtn.addEventListener("click", () => {
       SFX.click();
-      window._draftRoomSignIcon = btn.getAttribute("data-sign-icon") || "🏠";
-      document.querySelectorAll(".room-sign-icon-btn").forEach(b => {
-        const on = b === btn;
-        b.className = `room-sign-icon-btn w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${on ? "bg-[#FAD9E6] border-[#E49BB2] shadow-xs scale-105" : "bg-white border-pink-200 hover:bg-pink-50"}`;
-      });
+      const ridNow = state.activeRoomId || "room1";
+      const curDisp = getRoomTabDisplay(ridNow);
+      const inp = document.getElementById("input-room-sign-name");
+      const curTok = window._draftRoomSignIcon || (state.cottageRoomNames && state.cottageRoomNames[ridNow] && state.cottageRoomNames[ridNow].icon) || curDisp.icon || "🏠";
+      if (typeof openNameplateIconPickerModal === "function") {
+        openNameplateIconPickerModal({
+          title: "選擇小屋秘密門牌圖樣",
+          currentIcon: curTok,
+          previewText: (inp && inp.value.trim()) || curDisp.name,
+          fallbackName: curDisp.name,
+          onSelect: (tok) => {
+            window._draftRoomSignIcon = tok;
+            const thumbEl = document.getElementById("room-sign-picked-thumb");
+            if (thumbEl) thumbEl.innerHTML = renderStickerIconHtml(tok, "w-6 h-6 object-contain");
+          }
+        });
+      }
     });
-  });
+  }
   const saveSignBtn = document.getElementById("btn-save-room-sign");
   if (saveSignBtn) {
     saveSignBtn.addEventListener("click", () => {

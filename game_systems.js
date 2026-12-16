@@ -5108,17 +5108,19 @@ function buildCottageRoomTabsHtml() {
   const cur = state.activeRoomId || "room1";
   const shortNames = { room1: "溫馨小屋", room2: "甜點吧", room3: "觀星台" };
   return `
-    <div class="flex items-end gap-1 px-1.5 sm:px-2 pt-1 relative z-[3] -mb-[1px]">
+    <div class="cottage-room-tabs-row flex items-end gap-1 px-1.5 sm:px-2 pt-1.5 relative z-[3] -mb-[1px]">
       ${COTTAGE_ROOM_DEFS.map(rm => {
         const unlocked = state.unlockedRooms.includes(rm.id);
         const active = cur === rm.id;
         const disp = getRoomTabDisplay(rm.id);
         const shownName = unlocked ? String(disp.name || "") : String(shortNames[rm.id] || rm.name || "");
-        const adaptCls = (typeof getAdaptiveFontClass === "function") ? getAdaptiveFontClass(shownName, "roomTab") : "text-[11px] sm:text-xs";
-        const iconHtml = unlocked ? renderStickerIconHtml(disp.icon, "w-3.5 h-3.5 sm:w-4 sm:h-4 inline-block object-contain shrink-0") : renderStickerIconHtml("🔒", "w-3.5 h-3.5 sm:w-4 sm:h-4 inline-block object-contain shrink-0");
+        const iconCls = active
+          ? "w-6 h-6 sm:w-[26px] sm:h-[26px] inline-block object-contain shrink-0"
+          : "w-[18px] h-[18px] inline-block object-contain shrink-0";
+        const iconHtml = unlocked ? renderStickerIconHtml(disp.icon, iconCls) : renderStickerIconHtml("🔒", iconCls);
         return `
-          <button data-pick-room="${rm.id}" class="pick-room-btn flex-1 min-w-0 border-2 border-b-0 rounded-t-xl px-1 text-center whitespace-nowrap font-black inline-flex items-center justify-center gap-0.5 transition-all ${adaptCls} ${active ? "bg-[#FCEBF2] text-[#7D2B4C] border-[#E5A7BE] border-t-[3px] border-t-[#DF87A8] py-2 -mt-1 shadow-xs" : (unlocked ? "bg-[#FFFDF9] text-[#8A5A6C] border-[#F0D6DF] py-1 opacity-90 hover:opacity-100" : "bg-[#FFFBF0] text-amber-800/90 border-[#EBD8B5] py-1 opacity-85")}">
-            ${iconHtml}<span class="truncate">${escapeHtmlSafe(shownName)}</span>
+          <button data-pick-room="${rm.id}" class="pick-room-btn border-2 border-b-0 rounded-t-2xl text-center whitespace-nowrap font-black inline-flex items-center justify-center transition-all ${active ? "cottage-room-tab-active gap-1.5 px-2.5 py-2 -mt-1 bg-[#FCEBF2] text-[#7D2B4C] border-[#E5A7BE] border-t-[3px] border-t-[#DF87A8] text-xs sm:text-[13px] shadow-xs" : (unlocked ? "cottage-room-tab-idle gap-1 px-1.5 py-1.5 bg-[#FFFDF9] text-[#8A5A6C] border-[#F0D6DF] text-[11px] sm:text-xs opacity-90 hover:opacity-100" : "cottage-room-tab-idle gap-1 px-1.5 py-1.5 bg-[#FFFBF0] text-amber-800/90 border-[#EBD8B5] text-[11px] sm:text-xs opacity-85")}">
+            ${iconHtml}<span class="${active ? "whitespace-nowrap" : "truncate"}">${escapeHtmlSafe(shownName)}</span>
           </button>
         `;
       }).join("")}
@@ -6428,7 +6430,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.48.0";
+const APP_VERSION = "v6.49.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

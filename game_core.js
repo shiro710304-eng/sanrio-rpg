@@ -593,6 +593,11 @@ const WATERCOLOR_ICON_MAP = {
   "pet_dog": "./assets/images/pets/pet_dog_head.webp",
   "pet_mint": "./assets/images/pets/pet_hamster_mint_head.webp",
   "pet_pink": "./assets/images/pets/pet_pink_hamster_head.webp",
+  "pet_chinchilla": "./assets/images/icons/icon_emblem_chinchilla.webp",
+  "pet_berry": "./assets/images/pets/pet_berry_cat_portrait.webp",
+  "pet_duck": "./assets/images/icons/icon_emblem_duck.webp",
+  "pet_unicorn": "./assets/images/icons/icon_emblem_unicorn.webp",
+  "pet_pony": "./assets/images/icons/icon_emblem_pony.webp",
   // v6.29.3 New Universal & Online Mode Icons
   "🎉": "./assets/images/icons/icon_ui_party_popper.webp",
   "🎊": "./assets/images/icons/icon_ui_party_popper.webp",
@@ -982,7 +987,7 @@ function renderWatercolorHtmlSafe(htmlStr, iconCls = "w-[18px] h-[18px] inline-b
 
 function resolveModalTitleIcon(titleStr) {
   const raw = String(titleStr || "").trim();
-  const m = raw.match(/^(pet_dog|pet_mint|pet_pink|\S+)\s+(.*)$/);
+  const m = raw.match(/^(pet_dog|pet_mint|pet_pink|pet_chinchilla|pet_berry|pet_duck|pet_unicorn|pet_pony|\S+)\s+(.*)$/);
   if (m) {
     const tok = m[1];
     const hit = WATERCOLOR_ICON_MAP[tok] || WATERCOLOR_ICON_MAP[tok.replace(/\uFE0F/g, "")];
