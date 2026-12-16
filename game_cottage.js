@@ -2370,16 +2370,26 @@ function applyDailyStampReward(isCrownUpgrade = false) {
     d.stampedDates.push(today);
     if (!w.activeDays.includes(today)) w.activeDays.push(today);
     const totalStamps = d.stampedDates.length;
+    const dayInCycle = ((totalStamps - 1) % 7) + 1;
     msgs.push(isCrownUpgrade ? "👑 今日皇冠印章已蓋！" : "🐾 今日乖寶寶印章已蓋！");
-    if (totalStamps % 7 === 5) {
+    if (dayInCycle === 5) {
       state.stars += 100; sumStars += 100;
       msgs.push("🎉 集點第 5 天加贈 +100 ⭐！");
-    }
-    if (totalStamps % 7 === 0) {
-      state.stars += 250; sumStars += 250;
-      if (typeof addPetEggProgress === "function") { addPetEggProgress(5); sumEgg += 5; }
-      if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem += 1; }
-      msgs.push("🎊 7 天全勤大禮包：+250 ⭐、孵蛋 +5、隨機道具！");
+    } else if (dayInCycle === 7) {
+      const recent7 = d.stampedDates.slice(-7);
+      const crownsInCycle = recent7.filter(dt => (d.crownDates || []).includes(dt)).length;
+      const isDeluxe = crownsInCycle >= 3;
+      const giftStars = isDeluxe ? 300 : 200;
+      const giftEggs = isDeluxe ? 4 : 3;
+      const giftItems = isDeluxe ? 2 : 1;
+      state.stars += giftStars; sumStars += giftStars;
+      if (typeof addPetEggProgress === "function") { addPetEggProgress(giftEggs); sumEgg += giftEggs; }
+      for (let gi = 0; gi < giftItems; gi++) { if (typeof grantRandomBattleItem === "function") { grantRandomBattleItem(); gotItem += 1; } }
+      msgs.push(isDeluxe ? `👑 皇冠豪華大禮包：+${giftStars} ⭐、孵蛋 +${giftEggs}、隨機道具 ×${giftItems}！` : `🎁 7 天星光大禮包：+${giftStars} ⭐、孵蛋 +${giftEggs}、隨機道具！`);
+    } else {
+      state.stars += 20; sumStars += 20;
+      if (typeof addPetEggProgress === "function") { addPetEggProgress(1); sumEgg += 1; }
+      msgs.push("✨ 每日蓋章小確幸：+20 ⭐、孵蛋 +1！");
     }
   }
   return { sumStars, sumEgg, gotItem, msgs };
@@ -2623,6 +2633,7 @@ function openDailyModal(forcedTab = null) {
       <div class="text-xs sm:text-sm font-black text-indigo-800 leading-snug mt-0.5">已累積 ${stampCount} 個乖寶寶印章！</div>
       <div class="text-[11px] font-bold text-stone-600 leading-snug">${stampTip}</div>`;
   }
+  if (typeof renderWatercolorHtmlSafe === "function") bannerRightHtml = renderWatercolorHtmlSafe(bannerRightHtml, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0");
 
   const oneClickBannerHtml = window._lastDailyClaimSummary
     ? `<div class="p-2.5 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-900 text-center">${escapeHtmlSafe(window._lastDailyClaimSummary)}</div>`
@@ -2666,7 +2677,7 @@ function openDailyModal(forcedTab = null) {
           <div class="px-3 py-2 rounded-xl bg-emerald-50/90 border-2 border-emerald-200 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <img src="${getAvatarUrl(t.hero)}" class="w-6 h-6 object-contain shrink-0 opacity-85" alt="hero" />
-              <span class="text-xs font-black text-emerald-900 truncate">✅ ${t.name}</span>
+              <span class="text-xs font-black text-emerald-900 truncate inline-flex items-center gap-1">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`✅ ${t.name}`, "w-3.5 h-3.5 inline-block object-contain shrink-0") : `✅ ${t.name}`}</span>
             </div>
             <span class="px-2 py-0.5 rounded-lg bg-[#D6F0E4] text-[#1E5D46] border border-[#7BC2A4] text-[10px] font-black shrink-0">已領</span>
           </div>`;
@@ -2734,33 +2745,57 @@ function openDailyModal(forcedTab = null) {
     const avP7 = (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) ? ASSETS.avatarPurin : "./assets/avatar_purin.webp";
     const avPo7 = (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) ? ASSETS.avatarPochacco : "./assets/avatar_pochacco.webp";
     const avC7 = (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) ? ASSETS.avatarCinnamon : "./assets/avatar_cinnamon.webp";
+    const needTodayTasks = isWeekend ? 2 : 3;
+    const canManualStampNow = doneCount >= needTodayTasks && !d.stampedDates.includes(d.date);
+    const curCycleStart = Math.floor(stampCount / 7) * 7;
+    const curCycleDates = d.stampedDates.slice(curCycleStart);
+    const crownsThisCycle = curCycleDates.filter(dt => (d.crownDates || []).includes(dt)).length;
+    const deluxeActive = crownsThisCycle >= 3;
     const themeStamps = [
-      { icon: "🍮", img: avP7, round: true, lbl: "布丁" },
-      { icon: "🐾", img: avPo7, round: true, lbl: "帕恰" },
-      { icon: state.cinnamonUnlocked ? "☁️" : "⭐", img: state.cinnamonUnlocked ? avC7 : "./assets/images/icons/icon_mono_sparkle.webp", round: !!state.cinnamonUnlocked, lbl: state.cinnamonUnlocked ? "大耳" : "星星" },
-      { icon: "🎀", img: "", lbl: "蝴蝶" },
-      { icon: "💰", img: "./assets/images/icons/icon_mono_sparkle.webp", lbl: "100⭐" },
-      { icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", lbl: "彩虹" },
-      { icon: "🎁", img: "./assets/images/icons/icon_mono_gift.webp", lbl: "大禮包" }
+      { img: avP7, round: true, day: "第1天", lbl: "布丁章", rew: "+20⭐・蛋+1" },
+      { img: avPo7, round: true, day: "第2天", lbl: "帕恰章", rew: "+20⭐・蛋+1" },
+      { img: state.cinnamonUnlocked ? avC7 : "./assets/images/icons/icon_mono_sparkle.webp", round: !!state.cinnamonUnlocked, day: "第3天", lbl: state.cinnamonUnlocked ? "大耳章" : "星光章", rew: "+20⭐・蛋+1" },
+      { img: "./assets/images/icons/icon_cot_ribbon.webp", round: false, day: "第4天", lbl: "蝴蝶章", rew: "+20⭐・蛋+1" },
+      { img: "./assets/images/icons/icon_mono_gift.webp", round: false, day: "第5天", lbl: "驚喜禮", rew: "+100⭐", bonus: true },
+      { img: "./assets/images/icons/icon_mono_rainbow.webp", round: false, day: "第6天", lbl: "彩虹章", rew: "+20⭐・蛋+1" },
+      { img: "./assets/images/icons/icon_mono_gift.webp", round: false, day: "第7天", lbl: deluxeActive ? "皇冠豪華禮包" : "星光大禮包", rew: deluxeActive ? "+300⭐・蛋+4・道具×2" : "+200⭐・蛋+3・道具×1", grand: true }
     ];
-    const todayCrown = d.stampedDates.includes(d.date) && d.crownDates.includes(d.date);
-    const stampsHtml = themeStamps.map((ts, i) => {
+    const renderStampCell = (ts, i) => {
       const filled = i < cyclePos;
-      const isCrownDay = filled && i === (cyclePos - 1) && todayCrown;
-      const isBonus = (i === 4 || i === 6);
-      const stampVisual = isCrownDay
-        ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="皇冠章" class="w-6 h-6 mx-auto object-contain" />`
-        : (filled
-            ? (ts.img ? `<img src="${ts.img}" alt="${ts.lbl}" class="w-6 h-6 mx-auto ${ts.round ? "rounded-full object-cover border border-white shadow-2xs" : "object-contain"}" />` : ts.icon)
-            : (isBonus
-                ? `<img src="./assets/images/icons/icon_mono_gift.webp" alt="禮物" class="w-5 h-5 mx-auto object-contain opacity-85" />`
-                : `<span class="text-xs font-black text-stone-400">${i + 1}</span>`));
-      return `
-        <div class="p-1 rounded-xl border-2 text-center flex flex-col items-center justify-center min-h-[46px] ${isCrownDay ? "bg-gradient-to-b from-yellow-100 to-amber-200 border-amber-400 shadow-2xs" : (filled ? "bg-amber-100 border-amber-300" : (isBonus ? "bg-rose-50 border-rose-200" : "bg-stone-50 border-stone-200"))}">
-          <div class="h-6 flex items-center justify-center leading-none">${stampVisual}</div>
-          <div class="text-[9px] font-black mt-0.5 ${filled || isBonus ? "text-amber-900" : "text-stone-400"}">${ts.lbl}</div>
-        </div>`;
-    }).join("");
+      const isNextReady = canManualStampNow && i === cyclePos;
+      const slotDate = filled ? curCycleDates[i] : "";
+      const isCrownSlot = !!(slotDate && (d.crownDates || []).includes(slotDate));
+      const circleCls = filled
+        ? "w-10 h-10 rounded-full bg-gradient-to-br from-amber-50 to-pink-100 border-2 border-pink-400 flex items-center justify-center relative stamp-circle-stamped"
+        : (isNextReady
+            ? "w-10 h-10 rounded-full bg-amber-100 border-2 border-amber-500 flex items-center justify-center relative"
+            : "w-10 h-10 rounded-full bg-white/80 border-2 border-dashed border-stone-300 flex items-center justify-center relative");
+      const imgCls = filled
+        ? `w-8 h-8 ${ts.round ? "rounded-full object-cover" : "object-contain"}`
+        : (isNextReady
+            ? `w-8 h-8 ${ts.round ? "rounded-full object-cover" : "object-contain"}`
+            : `w-7 h-7 ${ts.round ? "rounded-full object-cover" : "object-contain"} opacity-35 grayscale-[45%]`);
+      const crownPin = isCrownSlot ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="皇冠" class="w-4 h-4 object-contain absolute -top-1.5 -right-1.5 drop-shadow-xs" />` : "";
+      const tagAttr = isNextReady ? `id="btn-stamp-today-cell" type="button"` : "";
+      const tagOpen = isNextReady ? `<button ${tagAttr}` : `<div`;
+      const tagClose = isNextReady ? `</button>` : `</div>`;
+      if (ts.grand) {
+        return `${tagOpen} class="col-span-2 p-2 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all ${isNextReady ? "sanrio-btn bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-100 border-amber-400 stamp-slot-ready cursor-pointer" : (filled ? "bg-gradient-to-r from-amber-100 to-rose-100 border-amber-400" : "bg-gradient-to-r from-rose-50/90 via-amber-50/80 to-yellow-50/90 border-amber-300")}">
+          <div class="${circleCls} shrink-0"><img src="${ts.img}" decoding="sync" alt="${ts.lbl}" class="${imgCls}" />${crownPin}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1"><span class="text-[10px] font-black text-amber-700">${ts.day}</span><span class="text-xs font-black text-rose-800 truncate">${ts.lbl}</span></div>
+            <div class="text-[10px] font-bold text-amber-900 leading-tight mt-0.5">${isNextReady ? "✨ 點我蓋章領大禮！" : ts.rew}</div>
+          </div>
+        ${tagClose}`;
+      }
+      return `${tagOpen} class="p-1.5 rounded-2xl border-2 text-center flex flex-col items-center justify-center gap-0.5 transition-all ${isNextReady ? "sanrio-btn bg-gradient-to-b from-amber-100 to-rose-50 border-amber-400 stamp-slot-ready cursor-pointer" : (filled ? "bg-amber-50/95 border-amber-300" : (ts.bonus ? "bg-rose-50/80 border-rose-200" : "bg-[#FFFDF9] border-stone-200"))}">
+        <div class="text-[9.5px] font-black ${filled || isNextReady ? "text-amber-800" : "text-stone-400"}">${ts.day}</div>
+        <div class="${circleCls}"><img src="${ts.img}" decoding="sync" alt="${ts.lbl}" class="${imgCls}" />${crownPin}</div>
+        <div class="text-[9.5px] font-black leading-tight ${isNextReady ? "text-rose-600" : (filled || ts.bonus ? "text-amber-900" : "text-stone-500")}">${isNextReady ? "點我蓋章!" : ts.rew}</div>
+      ${tagClose}`;
+    };
+    const stampsTopHtml = themeStamps.slice(0, 4).map((ts, i) => renderStampCell(ts, i)).join("");
+    const stampsBotHtml = themeStamps.slice(4).map((ts, i) => renderStampCell(ts, i + 4)).join("");
 
     const sortedWeekly = [...weeklyList].sort((a, b) => {
       const ra = (w.claimed || []).includes(a.id) ? 0 : (a.cur >= a.goal ? 2 : 1);
@@ -2806,13 +2841,17 @@ function openDailyModal(forcedTab = null) {
     }).join("");
 
     bodyHtml = `
-      <div class="p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300 space-y-2 shadow-xs">
+      <div class="p-3 rounded-2xl bg-gradient-to-b from-[#FFFDF7] to-[#FFF8EC] border-2 border-amber-300 space-y-2 shadow-xs">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs sm:text-sm font-black text-amber-900">🐾 7 日乖寶寶集點簿</span>
+          <span class="text-xs sm:text-sm font-black text-amber-900">🐾 7 日乖寶寶印章本</span>
           <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-900">累計 ${stampCount} 天不歸零</span>
         </div>
-        <div class="grid grid-cols-7 gap-1">${stampsHtml}</div>
-        <div class="text-[10px] font-bold text-stone-500 text-center">平日 3 任務蓋章｜週末 2 任務蓋章｜4 任務升級👑皇冠章</div>
+        <div class="grid grid-cols-4 gap-1.5">${stampsTopHtml}</div>
+        <div class="grid grid-cols-4 gap-1.5">${stampsBotHtml}</div>
+        <div class="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
+          <span class="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[10px] font-bold text-stone-600">平日 3 任務／週末 2 任務即可蓋章</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">👑 本輪皇冠章 ${crownsThisCycle}/3（滿 3 升級豪華禮包）</span>
+        </div>
       </div>
       <div class="space-y-2">
         <div class="flex items-center justify-between px-1 text-xs font-black text-purple-900">
@@ -2936,6 +2975,17 @@ function openDailyModal(forcedTab = null) {
       d.rerollSeed = (d.rerollSeed || 0) + 1;
       saveState();
       openDailyModal("today");
+    });
+  }
+  const manualStampBtn = document.getElementById("btn-stamp-today-cell");
+  if (manualStampBtn) {
+    manualStampBtn.addEventListener("click", () => {
+      SFX.win();
+      const stRes = applyDailyStampReward(doneCount >= 4);
+      if (typeof confetti === "function") confetti({ particleCount: 55, spread: 68, origin: { y: 0.55 } });
+      window._lastDailyClaimSummary = stRes.msgs.join(" ");
+      saveState(); renderHUD();
+      openDailyModal("weekly");
     });
   }
   const wRerollBtn = document.getElementById("btn-wq-reroll");

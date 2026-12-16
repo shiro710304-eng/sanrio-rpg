@@ -1590,13 +1590,21 @@ function triggerEyeRestModal(notifyRoomCode = "") {
   let rem = lockSec;
 
   const roomToNotify = notifyRoomCode || _lastOnlineRoomCode;
-  if (roomToNotify && lockSec > 0 && typeof fbReq === "function") {
+  const _eyeRestRoomCode = roomToNotify || "";
+  if (_eyeRestRoomCode && lockSec > 0 && typeof fbReq === "function") {
     const nick = (state && state.coopOnlineNick) || "布丁狗";
-    fbReq("PATCH", `rooms/${roomToNotify}`, {
+    fbReq("PATCH", `rooms/${_eyeRestRoomCode}`, {
+      restUntil: Date.now() + lockSec * 1000,
+      restNick: nick,
       restNotice: `🌿 ${nick} 正在護眼休息中（${lockSec} 秒），休息完再一起玩喔！`
     }).catch(() => {});
     _lastOnlineRoomCode = "";
   }
+  const _clearRemoteEyeRest = () => {
+    if (_eyeRestRoomCode && typeof fbReq === "function") {
+      fbReq("PATCH", `rooms/${_eyeRestRoomCode}`, { restUntil: 0, restNotice: "", restNick: "" }).catch(() => {});
+    }
+  };
 
   const _eyeIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
   const _eyeDoneSubHtml = `<span class="inline-flex items-center justify-center gap-1">${_eyeIc("🎉", "w-4 h-4 inline-block object-contain shrink-0")}<span>眼睛充飽電囉！</span></span>`;
@@ -1632,6 +1640,7 @@ function triggerEyeRestModal(notifyRoomCode = "") {
         clearInterval(_eyeRestLockTimer);
         _eyeRestLockTimer = null;
         modalLockedClose = false;
+        _clearRemoteEyeRest();
         playEyeRestCompleteChime();
         if (btn) {
           btn.disabled = false;
@@ -1659,6 +1668,7 @@ function triggerEyeRestModal(notifyRoomCode = "") {
       _eyeRestModalOpen = false;
       eyeActiveElapsedSec = 0;
       eyeRestPending = false;
+      _clearRemoteEyeRest();
       closeModal(true);
     });
   }
@@ -1966,11 +1976,17 @@ document.addEventListener("DOMContentLoaded", function () {
         SFX.click();
         if (onlineRoom && onlineRoom.code && onlineRoom.data) {
           const me = onlineRoom.data[onlineRoom.role] || { name: "對方" };
-          fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "finished", lastMsg: `🚪 ${me.name} 已主動離開房間，結束本局` }).catch(() => {});
+          if (onlineRoom.role === "host") {
+            fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "closed", closedBy: "host", closedByName: me.name || "房主", lastMsg: `房主 ${me.name} 已離開房間` }).catch(() => {});
+          } else {
+            fbReq("PATCH", `rooms/${onlineRoom.code}`, { guest: null, guestUid: "", status: "waiting", guestLeftInMatch: true, guestLeftName: me.name || "好友", guestLeftTs: Date.now(), lastMsg: `${me.name} 已中途離開房間` }).catch(() => {});
+          }
         }
+        if (typeof cleanupCoopAndOnline === "function") cleanupCoopAndOnline();
         closeModal(true);
         backToMap();
-        openSpecialHubModal();
+        if (typeof openCoopLauncher === "function") openCoopLauncher("online");
+        else openSpecialHubModal();
       });
       return;
     }
@@ -1993,7 +2009,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (isSplitMode) setSplitBlurPaused(true);
     const timeHint = (coop.subMode === "vs" || coop.subMode === "bomb")
       ? `目前計時已暫停（剩餘 ${coop.timeLeft} 秒），畫面已遮罩保護公平性。`
-      : "對戰已暫停，確定要結束這場雙人遊戲並回到特別挑戰嗎？";
+      : "對戰已暫停，確定要結束這場雙人遊戲並回到雙人大廳嗎？";
     showModal("⏸️ 對戰暫停中", `
       <div class="text-center space-y-3 py-1">
         <img src="${ASSETS.iconModalGamepad}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
@@ -2001,7 +2017,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <p class="text-xs font-bold text-stone-500">若只是不小心點到，按「繼續對戰」就會立刻恢復喔！</p>
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button id="coop-pause-resume" class="sanrio-btn py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] font-black text-sm border border-[#79C7A6]">▶️ 繼續對戰</button>
-          <button id="coop-pause-exit" class="sanrio-btn py-2.5 rounded-2xl bg-[#FDE2E6] hover:bg-[#FDE2E6] text-[#8E2D3D] font-black text-sm border border-[#EA9AA8]">← 回特別挑戰</button>
+          <button id="coop-pause-exit" class="sanrio-btn py-2.5 rounded-2xl bg-[#FDE2E6] hover:bg-[#FDE2E6] text-[#8E2D3D] font-black text-sm border border-[#EA9AA8]">← 回到大廳</button>
         </div>
       </div>
     `, false, { lockClose: true });
@@ -2019,7 +2035,8 @@ document.addEventListener("DOMContentLoaded", function () {
       closeModal(true);
       if (typeof cleanupCoopAndOnline === "function") cleanupCoopAndOnline();
       backToMap();
-      openSpecialHubModal();
+      if (typeof openCoopLauncher === "function") openCoopLauncher("local");
+      else openSpecialHubModal();
     });
   };
   document.getElementById("btn-coop-back").addEventListener("click", () => {
@@ -6411,7 +6428,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.47.3";
+const APP_VERSION = "v6.48.0";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

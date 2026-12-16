@@ -13120,10 +13120,11 @@ function openPlantFloristGame(onDone = null) {
     if (served >= 3 && typeof confetti === "function") confetti({ particleCount: 60, spread: 68, origin: { y: 0.55 } });
     const restHost = currentGuest || guests[0];
     const rank = getFloristRank(served);
-    ov.innerHTML = `
+    const _flrWc = (s) => (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
+    ov.innerHTML = _flrWc(`
       <div class="w-[92vw] max-w-[380px] rounded-3xl border-4 border-emerald-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-300 overflow-hidden"><img loading="lazy" decoding="async" src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
-        <div class="inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-black ${rank.cls}">${rank.badge}</div>
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-300 overflow-hidden"><img decoding="sync" src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
+        <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-black ${rank.cls}">${rank.badge}</div>
         <div class="text-lg font-black text-emerald-950">☕ 陽光溫室花坊休息囉！</div>
         <div class="text-sm font-bold text-stone-700 leading-relaxed">
           ${served > 0
@@ -13132,13 +13133,13 @@ function openPlantFloristGame(onDone = null) {
         </div>
         ${shelfItems.length ? `
           <div class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-2xl bg-[#F5E6D0] border border-[#D4A97A]">
-            ${shelfItems.map(it => `<div class="w-11 h-11 rounded-xl bg-[#FFFDF7] border border-emerald-300 p-1 flex items-center justify-center"><img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" /></div>`).join("")}
+            ${shelfItems.map(it => `<div class="w-11 h-11 rounded-xl bg-[#FFFDF7] border border-emerald-300 p-1 flex items-center justify-center"><img decoding="sync" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" /></div>`).join("")}
           </div>` : ""}
         <div class="space-y-2 pt-1">
           <button id="btn-flr-goto-box" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm shadow-xs">🎁 帶著靈感去手作花草木禮盒 →</button>
           <button id="btn-flr-finish" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 font-black text-xs">📚 回到四季花草植物</button>
         </div>
-      </div>`;
+      </div>`);
     ov.onclick = (ev) => { if (ev.target === ov) closeGame(); };
     ov.querySelector("#btn-flr-finish").onclick = () => { SFX.click(); closeGame(); };
     ov.querySelector("#btn-flr-goto-box").onclick = () => {

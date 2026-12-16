@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.47.3" />
+  <link rel="stylesheet" href="./styles.css?v=6.48.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -437,40 +437,44 @@
     <section id="view-coop" class="hidden space-y-3">
       <!-- Classic / Side-by-Side Card -->
       <div id="coop-classic-card" class="sanrio-card p-3 sm:p-5 bg-gradient-to-br from-teal-50 via-white to-pink-50 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <button id="btn-coop-back" class="sanrio-btn bg-white border-2 border-teal-200 hover:bg-teal-50 rounded-full px-3 py-1 text-xs sm:text-sm font-black text-teal-900">
-            ← 挑戰
+        <div class="flex items-center justify-between gap-1.5">
+          <button id="btn-coop-back" class="sanrio-btn bg-white border-2 border-teal-200 hover:bg-teal-50 rounded-full px-2.5 py-1 text-xs font-black text-teal-900 whitespace-nowrap shrink-0">
+            ← 大廳
           </button>
-          <div class="text-center">
-            <span id="coop-mode-badge" class="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800 border border-teal-300">🎮 同機雙人派對</span>
-            <h2 id="coop-title" class="text-base sm:text-xl font-black text-stone-800 mt-0.5">雙人協力打大魔王</h2>
+          <div class="text-center min-w-0 flex-1">
+            <span id="coop-mode-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 max-w-full truncate">同機雙人派對</span>
+            <h2 id="coop-title" class="text-sm sm:text-lg font-black text-stone-800 mt-0.5 truncate">雙人協力打大魔王</h2>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btn-coop-font" class="sanrio-btn bg-white border-2 border-pink-200 hover:bg-pink-50 rounded-full px-2.5 py-1 text-xs font-black text-pink-700">🔤 大字</button>
-            <div id="coop-timer-box" class="text-xs sm:text-sm font-black bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full">
+          <div class="flex items-center gap-1 shrink-0">
+            <div id="coop-timer-box" class="text-xs font-black bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap">
               ⏱️ 準備中
             </div>
+            <button id="btn-coop-font" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0" title="切換對戰字級">A+</button>
           </div>
         </div>
 
-        <!-- Shared Boss / Scoreboard -->
-        <div id="coop-stage-banner" class="grid grid-cols-3 items-center gap-2 p-3 rounded-2xl bg-white/85 border-2 border-pink-100">
-          <div class="text-center">
-            <img src="./assets/purin.webp" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto object-contain sprite-cutout" alt="P1 布丁狗" />
-            <div id="coop-p1-name" class="text-xs font-black text-amber-800 truncate">🍮 P1 布丁狗</div>
-            <div id="coop-p1-score" class="text-sm sm:text-base font-black text-pink-600">0 分</div>
+        <!-- Shared Boss / Scoreboard (auto-compacts in non-boss modes) -->
+        <div id="coop-stage-banner" class="grid grid-cols-3 items-center gap-2 p-2.5 rounded-2xl bg-white/85 border-2 border-pink-100">
+          <div class="coop-p-col text-center min-w-0">
+            <img id="coop-p1-img" src="./assets/purin.webp" decoding="sync" class="coop-p-av w-14 h-14 sm:w-16 sm:h-16 mx-auto object-contain sprite-cutout" alt="P1" />
+            <div class="coop-p-meta min-w-0">
+              <div id="coop-p1-name" class="text-xs font-black text-amber-800 truncate">P1 布丁狗</div>
+              <div id="coop-p1-score" class="text-sm sm:text-base font-black text-pink-600 leading-tight">0 分</div>
+            </div>
           </div>
-          <div class="text-center space-y-1">
-            <img id="coop-boss-img" src="./assets/dragon.webp" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain sprite-cutout" alt="雙人魔王" />
-            <div id="coop-center-label" class="text-xs font-black text-purple-700">大魔王體力 180/180</div>
-            <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+          <div id="coop-boss-col" class="text-center space-y-1 min-w-0">
+            <img id="coop-boss-img" src="./assets/dragon.webp" decoding="sync" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain sprite-cutout" alt="雙人魔王" />
+            <div id="coop-center-label" class="text-[11px] sm:text-xs font-black text-purple-700 leading-tight">大魔王體力 180/180</div>
+            <div id="coop-boss-bar-wrap" class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
               <div id="coop-boss-bar" class="h-full bg-gradient-to-r from-purple-400 to-[#F5C5D9] transition-all" style="width:100%"></div>
             </div>
           </div>
-          <div class="text-center">
-            <img src="./assets/pochacco.webp" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto object-contain sprite-cutout" alt="P2 帕恰狗" />
-            <div id="coop-p2-name" class="text-xs font-black text-sky-800 truncate">🐾 P2 帕恰狗</div>
-            <div id="coop-p2-score" class="text-sm sm:text-base font-black text-sky-600">0 分</div>
+          <div class="coop-p-col coop-p-col-right text-center min-w-0">
+            <img id="coop-p2-img" src="./assets/pochacco.webp" decoding="sync" class="coop-p-av w-14 h-14 sm:w-16 sm:h-16 mx-auto object-contain sprite-cutout" alt="P2" />
+            <div class="coop-p-meta min-w-0">
+              <div id="coop-p2-name" class="text-xs font-black text-sky-800 truncate">P2 帕恰狗</div>
+              <div id="coop-p2-score" class="text-sm sm:text-base font-black text-sky-600 leading-tight">0 分</div>
+            </div>
           </div>
         </div>
 
@@ -526,16 +530,16 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.47.3"></script>
-  <script src="./game_core.js?v=6.47.3"></script>
-  <script src="./game_cottage.js?v=6.47.3"></script>
-  <script src="./game_party.js?v=6.47.3"></script>
-  <script src="./game_study.js?v=6.47.3"></script>
-  <script src="./game_systems.js?v=6.47.3"></script>
+  <script src="./game_data.js?v=6.48.0"></script>
+  <script src="./game_core.js?v=6.48.0"></script>
+  <script src="./game_cottage.js?v=6.48.0"></script>
+  <script src="./game_party.js?v=6.48.0"></script>
+  <script src="./game_study.js?v=6.48.0"></script>
+  <script src="./game_systems.js?v=6.48.0"></script>
 
-  <script src="./english_arcade.js?v=6.47.3">
+  <script src="./english_arcade.js?v=6.48.0">
   </script>
-  <script src="./game_en_playground.js?v=6.47.3"></script>
+  <script src="./game_en_playground.js?v=6.48.0"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>
 </html>
