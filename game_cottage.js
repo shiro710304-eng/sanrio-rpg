@@ -6426,7 +6426,8 @@ function openShopAndCottageModal() {
 
       try {
         const W = 1080, PAD = 32, CAP_H = 84;
-        const imgW = W - PAD * 2, imgH = Math.round(imgW * 2 / 3); // 3:2
+        const is43 = recipe.aspect === "4:3" || String(recipe.bgId || "").startsWith("base_");
+      const imgW = W - PAD * 2, imgH = is43 ? Math.round(imgW * 3 / 4) : Math.round(imgW * 2 / 3); // 3:2
         const H = PAD + imgH + CAP_H;
         const cvs = document.createElement("canvas");
         cvs.width = W; cvs.height = H;
@@ -9766,6 +9767,10 @@ function getShowcaseHeroImg(heroId, skinKey) {
 }
 
 function getShowcaseBgObj(bgId) {
+  if (typeof SECRET_BASE_DEFS !== "undefined" && Array.isArray(SECRET_BASE_DEFS)) {
+    const sbDef = SECRET_BASE_DEFS.find(b => b.id === bgId);
+    if (sbDef) return { id: sbDef.id, name: sbDef.defaultName, img: sbDef.img };
+  }
   const list = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES))
     ? COTTAGE_THEMES
     : ((typeof COTTAGE_BG_THEMES !== "undefined" && Array.isArray(COTTAGE_BG_THEMES)) ? COTTAGE_BG_THEMES : []);

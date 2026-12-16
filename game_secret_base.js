@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.2
+// game_secret_base.js — v6.49.3 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
@@ -222,6 +222,1811 @@ function _sbIcon(token, cls = "w-5 h-5 inline-block object-contain shrink-0") {
   return `<span>${_sbEsc(token)}</span>`;
 }
 
+function getSecretBasePetDisplayName(petId, fallbackName = "") {
+  if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
+    const p = MINI_PETS.find(x => x.id === petId);
+    if (p) {
+      if (typeof getMiniPetDisplayName === "function") return getMiniPetDisplayName(p);
+      return p.name || fallbackName;
+    }
+  }
+  return fallbackName || "小夥伴";
+}
+
+function resolveSecretBaseText(raw) {
+  let out = String(raw || "");
+  out = out.replace(/\{\{(pet_[a-z_]+)\}\}/g, (_, pid) => getSecretBasePetDisplayName(pid));
+  if (typeof resolveHeroStoryText === "function") out = resolveHeroStoryText(out);
+  return out;
+}
+
+const SECRET_BASE_THEATRE_SCRIPTS = [
+  {
+    "id": "th_daily_01",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "預備——起！從樹幹滑梯溜下來，風吹在臉上好涼快！",
+        "en": "Whee! So fast!"
+      },
+      {
+        "slot": "any2",
+        "text": "換我換我！這次我要挑戰閉著眼睛滑下去！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "小心喔，下面鋪了厚厚的軟葉子墊，超安全的！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_02",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "快看樹根旁邊！有一顆圓滾滾、亮晶晶的大松果！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "我們把松果收集起來，排成一朵小花的形狀吧！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "等小主人回來的時候，一定會誇獎我們很厲害！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_03",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "哈欠～午後的陽光透過樹葉灑進來，好想睡午覺喔……",
+        "en": "Sleepy time..."
+      },
+      {
+        "slot": "any2",
+        "text": "把苔蘚小枕頭拍鬆一點，我們一起窩在樹洞裡休息吧。",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "晚安，夢裡也要一起去森林裡散步喔……呼嚕……",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_04",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "叩叩叩！請問有人在家嗎？小精靈送包裹來囉！",
+        "en": "Knock, knock!"
+      },
+      {
+        "slot": "any2",
+        "text": "哈哈，原來是拿著橡果假裝郵差，差點被騙到了！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_05",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "爬上樹屋最高的瞭望台，連遠處的小河都看得一清二楚！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "那邊有兩隻小鳥正在樹枝上唱歌呢，好好聽喔！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_06",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們在樹洞牆壁上畫一張「秘密基地藏寶圖」好不好？",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "好主意！用樹枝當畫筆，把點心櫃的位置標上大大的星星！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_07",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "樹洞的木地板好溫暖，光著小腳丫走來走去真舒服！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "我們來玩「輕輕走」比賽，看誰走過去樹葉不會沙沙響！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_08",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "把收集到的漂亮落葉夾在書本裡，做成森林書籤送給大家！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "這片葉子的形狀好像一顆小愛心，太可愛了吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_09",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "樹洞窗邊的風鈴叮叮噹噹響起來了，好像森林在唱歡迎歌！",
+        "en": "Listen to the wind!"
+      },
+      {
+        "slot": "any2",
+        "text": "這串松果風鈴是我們一起串起來的，聲音真清脆！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_10",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "大家快來猜猜看，我手心裡握著幾顆圓圓的小橡果？",
+        "en": "Guess how many!"
+      },
+      {
+        "slot": "any2",
+        "text": "我猜三顆！猜對的話，等一下點心時間多分享一塊餅乾！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_daily_11",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們在樹洞門口鋪一排小石頭當作迎賓小路好不好？",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "好呀！這樣小主人一走進森林，就能順著石頭路找到我們！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_01",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "哇！這顆草莓又紅又大，看起來好像紅寶石喔！",
+        "en": "So sweet!"
+      },
+      {
+        "slot": "any2",
+        "text": "輕輕轉一下就採下來了，放進我們的小竹籃裡吧！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "採滿一籃之後，就可以做成香噴噴的草莓果醬囉！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_02",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "格子野餐墊鋪好囉！今天有草莓三明治和花果茶！",
+        "en": "Tea time!"
+      },
+      {
+        "slot": "any2",
+        "text": "我還帶了小餅乾！大家一起乾杯，享受快樂的野餐茶會！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "配著花香吃點心，感覺每一口都變甜了呢！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_03",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "快看！有一隻黃色的小蝴蝶停在我的鼻尖上啦！",
+        "en": "Look, a butterfly!"
+      },
+      {
+        "slot": "any2",
+        "text": "噓——別動，牠好像把你當成一朵會走路的大花朵了！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "飛走囉！我們輕輕跟著牠，看看牠要飛去哪裡！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_04",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "拿著小灑水壺幫草莓苗澆澆水，要快快長大喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "水珠在陽光下閃閃發光，好像灑了一地的小鑽石！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_05",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們用掉落的小白花編一個花環，戴在頭上一定很可愛！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "戴好囉！大家現在都是草莓花園的小王子和小公主！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_06",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "深呼吸——空氣裡滿滿都是甜甜的草莓和青草香！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "在花叢裡打個滾，心情馬上變得跟晴天一樣燦爛！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_07",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們來比一比，誰今天找到的草莓葉片上有最多小水滴！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "這片有五顆亮晶晶的小水滴，好像一排小星星！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_08",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "幫花園裡的小椅子鋪上粉紅坐墊，等小主人來坐坐！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "再擺上一杯冰涼的草莓牛奶，下午茶時光準備完成！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_09",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "快看葉子底下！有一隻背上有小圓點的小瓢蟲在散步呢！",
+        "en": "Look, a ladybug!"
+      },
+      {
+        "slot": "any2",
+        "text": "不要嚇到牠喔，小瓢蟲是幫草莓花園保護葉子的好朋友！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_10",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我把剛洗好的小草莓排成笑臉的形狀，看起來超可愛！",
+        "en": "Big smile!"
+      },
+      {
+        "slot": "any2",
+        "text": "哇，好像一張甜甜的草莓笑臉，讓人看了心情好好！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_daily_11",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "微風吹過草莓田，小花朵都跟著節奏輕輕點頭跳舞！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "我們也手牽手轉個圈，一起加入花園舞會吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_01",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "紅、橙、黃、綠、藍、靛、紫！浮島旁邊出現雙層彩虹了！",
+        "en": "Rainbow!"
+      },
+      {
+        "slot": "any2",
+        "text": "好想踩在彩虹橋上面，一路溜到雲朵的另一端喔！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "快把這個漂亮的畫面記下來，等一下分享給小主人看！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_02",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "嘿咻嘿咻！這朵棉花雲軟綿綿的，還可以滾成大雪球耶！",
+        "en": "So fluffy!"
+      },
+      {
+        "slot": "any2",
+        "text": "我們把它捏成小兔子的形狀吧，再幫它加上兩隻長耳朵！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "跳進雲朵堆裡面，彈起來的感覺好像在坐彈簧床！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_03",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "快看天空！有一顆流星拖著亮晶晶的尾巴飛過去了！",
+        "en": "Make a wish!"
+      },
+      {
+        "slot": "any2",
+        "text": "趕快閉上眼睛許願！我希望小主人每天都開開心心的！",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "在雲端浮島看星星，感覺伸手就能摸到銀河呢！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_04",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "有一陣風吹過來，我們坐的這朵小雲正在慢慢飄移喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "哇，下面經過了一座像城堡一樣的大積雨雲，好壯觀！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_05",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "把小紙飛機從浮島邊緣射出去，看看它能飛多遠！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "它乘著氣流越飛越高，帶著我們的祝福飛向天空啦！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_06",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "夕陽把整片雲海染成草莓牛奶的粉紅色了，好夢幻！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "像不像一大碗甜甜的棉花糖冰淇淋？真想咬一口！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_07",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們在雲端浮島盪星星鞦韆吧，一盪就飛到半空中！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "抓緊囉，微風輕輕推著鞦韆，好像在雲端跳舞一樣！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_08",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "今天的天空好藍好乾淨，連小鳥都在雲朵旁邊唱歌！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "把快樂的心情裝進小星星罐子裡，隨時都能拿出來分享！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_09",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "快看左邊那朵雲！長得好像一隻正在打哈欠的胖胖小熊！",
+        "en": "Look at that cloud!"
+      },
+      {
+        "slot": "any2",
+        "text": "右邊那朵也很像一艘小帆船，正在藍藍的天空大海裡航行！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_10",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們把小星光燈籠掛在浮島欄杆上，傍晚就會亮晶晶的喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "暖暖的燈光就像小燈塔一樣，陪著小主人安心回家！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_daily_11",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "輕輕踩在軟綿綿的雲朵步道上，每一步都會冒出小星光！",
+        "en": "Step by step!"
+      },
+      {
+        "slot": "any2",
+        "text": "好像在彈一首會發光的音樂，叮叮咚咚真好聽！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_01",
+    "base": "any",
+    "require": [
+      "pet_hood_dog"
+    ],
+    "lines": [
+      {
+        "slot": "pet_hood_dog",
+        "text": "（吸吸鼻子）嗶嗶！我的美食雷達感應到附近有剛出爐的點心！",
+        "en": "Yummy smell!"
+      },
+      {
+        "slot": "any1",
+        "text": "{{pet_hood_dog}}好厲害，連藏在籃子最底下的餅乾都能聞出來！",
+        "en": ""
+      },
+      {
+        "slot": "pet_hood_dog",
+        "text": "嘿嘿，好東西當然要大家一起分享，一人一半感情不會散！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_02",
+    "base": "any",
+    "require": [
+      "pet_mint_hamster",
+      "pet_pink_hamster"
+    ],
+    "lines": [
+      {
+        "slot": "pet_mint_hamster",
+        "text": "{{pet_pink_hamster}}你看，我把今天最甜的葵花籽偷偷留給你囉！",
+        "en": "For you!"
+      },
+      {
+        "slot": "pet_pink_hamster",
+        "text": "謝謝{{pet_mint_hamster}}！我也把小草莓乾分你一半，我們一起分享！",
+        "en": ""
+      },
+      {
+        "slot": "any1",
+        "text": "你們兩個一起分享點心的樣子，真是太暖心了！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_03",
+    "base": "any",
+    "require": [
+      "hero_purin"
+    ],
+    "lines": [
+      {
+        "slot": "hero_purin",
+        "text": "吃飽飽之後，最幸福的事情就是找個軟綿綿的地方睡午覺了～",
+        "en": "Nap time!"
+      },
+      {
+        "slot": "any1",
+        "text": "布丁狗連戴著貝雷帽打瞌睡的樣子都好療癒喔！",
+        "en": ""
+      },
+      {
+        "slot": "hero_purin",
+        "text": "呼嚕……夢裡面有超大顆的焦糖布丁……Zzz……",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_04",
+    "base": "any",
+    "require": [
+      "pet_chinchilla"
+    ],
+    "lines": [
+      {
+        "slot": "pet_chinchilla",
+        "text": "我的毛毛是不是像雲朵一樣蓬鬆？摸起來超舒服的喔！",
+        "en": "So soft!"
+      },
+      {
+        "slot": "any1",
+        "text": "{{pet_chinchilla}}的尾巴圓圓蓬蓬的，好像一顆小毛球！",
+        "en": ""
+      },
+      {
+        "slot": "pet_chinchilla",
+        "text": "等一下我們一起去滾軟綿綿的墊子吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_05",
+    "base": "any",
+    "require": [
+      "pet_berry_cat"
+    ],
+    "lines": [
+      {
+        "slot": "pet_berry_cat",
+        "text": "喵～今天我挑了最香甜的草莓，要做成草莓小點心！",
+        "en": "Sweet berry!"
+      },
+      {
+        "slot": "any1",
+        "text": "{{pet_berry_cat}}好細心，連擺盤都像小花朵一樣漂亮！",
+        "en": ""
+      },
+      {
+        "slot": "pet_berry_cat",
+        "text": "大家快來坐好，一起品嚐甜甜的下午茶吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_06",
+    "base": "any",
+    "require": [
+      "pet_cloud_duck"
+    ],
+    "lines": [
+      {
+        "slot": "pet_cloud_duck",
+        "text": "嘎嘎～我今天在天邊看到好亮的小星星，像在跟我們眨眼！",
+        "en": "Twinkle star!"
+      },
+      {
+        "slot": "any1",
+        "text": "{{pet_cloud_duck}}每次分享天空的故事，都讓人覺得好放鬆！",
+        "en": ""
+      },
+      {
+        "slot": "pet_cloud_duck",
+        "text": "我們一起抬頭看看天空，找找看哪顆星星最亮吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_07",
+    "base": "any",
+    "require": [
+      "pet_star_unicorn"
+    ],
+    "lines": [
+      {
+        "slot": "pet_star_unicorn",
+        "text": "蹄聲輕輕踏過的地方，就會灑下一點點亮晶晶的星光喔！",
+        "en": "Starlight!"
+      },
+      {
+        "slot": "any1",
+        "text": "{{pet_star_unicorn}}走過來的樣子好像童話故事裡的小精靈！",
+        "en": ""
+      },
+      {
+        "slot": "pet_star_unicorn",
+        "text": "願今天的冒險也像星光一樣閃閃發亮！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_08",
+    "base": "any",
+    "require": [
+      "pet_lucky_pony"
+    ],
+    "lines": [
+      {
+        "slot": "pet_lucky_pony",
+        "text": "今天也是充滿好運氣的一天！大家一起開開心心往前走！",
+        "en": "Good luck!"
+      },
+      {
+        "slot": "any1",
+        "text": "{{pet_lucky_pony}}一出現，感覺大家的笑容都變多了！",
+        "en": ""
+      },
+      {
+        "slot": "pet_lucky_pony",
+        "text": "我們把好運氣分給小主人，祝今天一切順利！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_09",
+    "base": "any",
+    "require": [
+      "pet_berry_cat",
+      "pet_pink_hamster"
+    ],
+    "lines": [
+      {
+        "slot": "pet_berry_cat",
+        "text": "{{pet_pink_hamster}}，我剛採了一顆最甜的小草莓，要一起分享嗎？",
+        "en": "Share with you!"
+      },
+      {
+        "slot": "pet_pink_hamster",
+        "text": "太好啦！我剛好帶著小叉子和粉紅盤子，我們一起開茶會！",
+        "en": ""
+      },
+      {
+        "slot": "any1",
+        "text": "粉紅搭檔一湊在一起，連空氣都變成甜甜的草莓香味了！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_10",
+    "base": "any",
+    "require": [
+      "pet_cloud_duck",
+      "pet_star_unicorn"
+    ],
+    "lines": [
+      {
+        "slot": "pet_cloud_duck",
+        "text": "{{pet_star_unicorn}}你看，今晚的星星比昨天還要閃亮呢！",
+        "en": "So bright!"
+      },
+      {
+        "slot": "pet_star_unicorn",
+        "text": "因為大家都這麼認真探索，星光也跟著一起開心發亮呀！",
+        "en": ""
+      },
+      {
+        "slot": "any1",
+        "text": "有{{pet_cloud_duck}}和{{pet_star_unicorn}}在，感覺隨時都能看到流星雨！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_11",
+    "base": "any",
+    "require": [
+      "pet_chinchilla",
+      "pet_mint_hamster"
+    ],
+    "lines": [
+      {
+        "slot": "pet_chinchilla",
+        "text": "{{pet_mint_hamster}}，你口袋裡是不是又偷偷藏了香香的小點心？",
+        "en": ""
+      },
+      {
+        "slot": "pet_mint_hamster",
+        "text": "嘿嘿，被{{pet_chinchilla}}發現了！是薄荷葉形狀的小餅乾，分你一塊！",
+        "en": "Here you go!"
+      },
+      {
+        "slot": "any1",
+        "text": "清爽又香甜的小餅乾，配上一杯花草茶剛剛好！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_12",
+    "base": "any",
+    "require": [
+      "pet_lucky_pony",
+      "pet_hood_dog"
+    ],
+    "lines": [
+      {
+        "slot": "pet_lucky_pony",
+        "text": "{{pet_hood_dog}}，今天我們一起去基地周圍散步尋寶吧！",
+        "en": "Let's explore!"
+      },
+      {
+        "slot": "pet_hood_dog",
+        "text": "沒問題！我的鼻子負責找點心，{{pet_lucky_pony}}負責帶來好運氣！",
+        "en": ""
+      },
+      {
+        "slot": "any1",
+        "text": "有這對好搭檔帶路，今天一定會有超棒的新發現！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_13",
+    "base": "any",
+    "require": [
+      "hero_pochacco",
+      "pet_lucky_pony"
+    ],
+    "lines": [
+      {
+        "slot": "hero_pochacco",
+        "text": "{{pet_lucky_pony}}，我們來比一場友善的慢跑接力賽怎麼樣？",
+        "en": "Ready, go!"
+      },
+      {
+        "slot": "pet_lucky_pony",
+        "text": "好呀！不比誰最快，比誰的笑容最燦爛！",
+        "en": ""
+      },
+      {
+        "slot": "any1",
+        "text": "看著帕恰狗和{{pet_lucky_pony}}一起奔跑，整座基地都充滿朝氣！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "egg_char_14",
+    "base": "any",
+    "require": [
+      "hero_purin",
+      "pet_chinchilla"
+    ],
+    "lines": [
+      {
+        "slot": "hero_purin",
+        "text": "{{pet_chinchilla}}的尾巴好蓬鬆喔，靠在旁邊午睡一定超舒服……",
+        "en": "So cozy..."
+      },
+      {
+        "slot": "pet_chinchilla",
+        "text": "布丁狗想休息的話，隨時都可以靠過來一起打個小盹喔！",
+        "en": ""
+      },
+      {
+        "slot": "any1",
+        "text": "軟綿綿的午睡組合誕生了，連微風都變輕柔了呢！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_edu_01",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？大樹樹幹裡一圈一圈的「年輪」，就像大樹的日記，可以算出它幾歲喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "大樹真是太神奇了！一起用英文跟森林說聲你好吧：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Look at the big green tree!（看那棵大大的綠樹！）",
+        "en": "Look at the big green tree!"
+      }
+    ]
+  },
+  {
+    "id": "th_edu_02",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：松鼠在秋天會把松果埋進土裡存起來，忘記挖出來的松果，春天就會長成小樹苗喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "原來小松鼠還是森林裡的小小種樹幫手呢！這句英文學起來：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "I can help you!（我可以幫你的忙！）",
+        "en": "I can help you!"
+      }
+    ]
+  },
+  {
+    "id": "th_edu_03",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "為什麼樹葉到了秋天會變黃或變紅呢？因為天氣變冷，葉子裡的綠色色素減少，原本的黃色和紅色就露出來囉！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "就像幫森林換上新衣服一樣！我們一起唸唸看：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "The leaves are yellow and red.（樹葉是黃色和紅色的。）",
+        "en": "The leaves are yellow and red."
+      }
+    ]
+  },
+  {
+    "id": "th_edu_04",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：貓頭鷹的脖子非常靈活，頭可以轉動將近一圈，這樣不用轉身就能看到身後的動靜喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "哇，好厲害的本領！點點喇叭聽聽看這句英文怎麼說：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "That is so cool!（那真是太酷了！）",
+        "en": "That is so cool!"
+      }
+    ]
+  },
+  {
+    "id": "th_edu_05",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：森林裡的樹葉在白天會吸收陽光和空氣，幫我們製造清新的空氣，讓大家呼吸更順暢喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "愛護樹木就是愛護我們的生活環境！一起唸這句英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Fresh air is so nice!（新鮮空氣真舒服！）",
+        "en": "Fresh air is so nice!"
+      }
+    ]
+  },
+  {
+    "id": "th_edu_06",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？啄木鳥用尖尖的嘴啄樹幹的時候，一秒鐘可以啄好幾下，是在幫大樹找躲在裡面的小蟲子喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "啄木鳥真是大樹的好醫生呢！這句英文一起說說看：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Good job, little bird!（做得好，小鳥！）",
+        "en": "Good job, little bird!"
+      }
+    ]
+  },
+  {
+    "id": "th_edu_07",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：有些樹木到了冬天會把葉子落光光，這樣可以減少水分蒸發，安心度過冷冷的冬天喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "大樹真懂得保護自己！一起用英文關心小夥伴吧：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Keep warm and take care!（要注意保暖和照顧自己喔！）",
+        "en": "Keep warm and take care!"
+      }
+    ]
+  },
+  {
+    "id": "th_edu_08",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？森林裡的小螞蟻會用頭上的「觸角」互相碰一碰，就像在跟同伴打招呼、分享食物在哪裡喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "小螞蟻真團結！遇到朋友時也來唸這句英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Nice to see you!（很高興見到你！）",
+        "en": "Nice to see you!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_01",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：草莓表面那一顆顆黃色的小點點，其實才是草莓真正的「種子」和果實喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "原來我們平時吃的草莓有這麼多小秘密！這句英文超實用：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Strawberries are sweet and yummy!（草莓又甜又好吃！）",
+        "en": "Strawberries are sweet and yummy!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_02",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？蝴蝶是用「腳」來嚐味道的喔！只要停在花朵或葉子上，就能知道好不好吃！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "大自然真的處處充滿驚喜！跟著一起唸這句英文吧：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "It is a beautiful day!（今天真是美好的一天！）",
+        "en": "It is a beautiful day!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_03",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：小蜜蜂採花蜜的時候，身上會沾滿花粉，幫花朵傳粉，這樣果園才會結出又大又甜的水果喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "小蜜蜂真是勤勞的好朋友！遇到幫忙要記得說：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Thank you very much!（非常謝謝你！）",
+        "en": "Thank you very much!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_04",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "為什麼剛下過雨後，花園裡的泥土聞起來香香的？因為雨滴打在泥土上，把植物和土壤裡的清新氣味帶到空氣中囉！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "一起深呼吸感受好心情，順便學一句日常英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Let's have a picnic!（我們一起去野餐吧！）",
+        "en": "Let's have a picnic!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_05",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：植物需要陽光、空氣和水才能健康長大，所以我們澆水的時候不能太多也不能太少喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "照顧花草就像照顧小夥伴一樣需要耐心！一起唸唸看：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Water the flowers gently.（輕輕幫花朵澆水。）",
+        "en": "Water the flowers gently."
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_06",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？有些花朵到了晚上會把花瓣合起來，好像在睡覺一樣，等早上太陽出來才會慢慢打開喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "花朵也有自己的作息時間呢！這句英文一起學：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Good morning, little flowers!（早安，小花朵們！）",
+        "en": "Good morning, little flowers!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_07",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：蔬果有紅、黃、綠、紫等不同顏色，每天均衡吃各種顏色的蔬果，身體才會更有活力喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "吃得營養又健康，天天都精神飽滿！一起唸這句英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Fruits and veggies are good for you!（水果和蔬菜對你很有益！）",
+        "en": "Fruits and veggies are good for you!"
+      }
+    ]
+  },
+  {
+    "id": "sb_edu_08",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？在野餐或吃點心之前，用肥皂仔細把手洗乾淨，可以趕走看不見的小細菌，吃得更安心喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "養成洗手好習慣超重要！點點喇叭聽聽這句英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Wash your hands before eating!（吃東西前要先洗手！）",
+        "en": "Wash your hands before eating!"
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_01",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：天上的雲其實不是棉花糖，而是由無數個超級小的「小水滴」和「小冰晶」聚在一起變成的喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "原來白雲是水寶寶變的魔術！這句英文一起聽聽看：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "The clouds are white and soft.（雲朵又白又軟。）",
+        "en": "The clouds are white and soft."
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_02",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道彩虹為什麼總是在雨過天晴時出現嗎？因為太陽光穿過空氣中的小水滴，折射出七種漂亮的顏色！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "雨後看到彩虹真的好幸運！一起唸出這句英文吧：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Look! A rainbow in the sky!（看！天空有一道彩虹！）",
+        "en": "Look! A rainbow in the sky!"
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_03",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：月亮其實自己不會發光喔！我們晚上看到亮晶晶的月光，是因為月亮像鏡子一樣反射了太陽的光芒！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "晚上的星空藏著好多科學小奧秘！睡前可以說這句英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Good night, sweet dreams!（晚安，祝你好夢！）",
+        "en": "Good night, sweet dreams!"
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_04",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "為什麼閃電和打雷同時發生，我們卻總是先看到閃電、才聽到雷聲呢？因為「光」跑得比「聲音」快很多喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "又學到一個超棒的科學知識了！為自己拍拍手：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "You are so smart!（你真聰明！）",
+        "en": "You are so smart!"
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_05",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：風其實是空氣在流動喔！有時候輕輕吹像微風，有時候跑得快一點，就能把蒲公英種子帶到遠方！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "感受微風吹過臉頰的感覺，一起唸這句英文：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "The wind is blowing gently.（微風輕輕吹拂。）",
+        "en": "The wind is blowing gently."
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_06",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？太陽其實是一顆非常巨大的恆星，地球繞著它轉一圈剛好是一年，讓四季輪流出現喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "宇宙的運行真是太奇妙了！這句英文一起說說看：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "I love exploring the sky!（我喜歡探索天空！）",
+        "en": "I love exploring the sky!"
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_07",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "生活小知識：地球外面包著一層厚厚的「大氣層」，就像一件隱形的保護外套，幫我們擋住太空中的小碎石和強光喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "地球就像一個溫暖的家！一起唸出這句英文吧：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "We love our beautiful Earth!（我們愛我們美麗的地球！）",
+        "en": "We love our beautiful Earth!"
+      }
+    ]
+  },
+  {
+    "id": "cl_edu_08",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "你知道嗎？早晨草地或葉子上亮晶晶的小「露水」，是晚上空氣變涼時，空氣裡的水蒸氣凝結變成的喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "大自然的水循環真是太奇妙了！這句英文一起學起來：",
+        "en": ""
+      },
+      {
+        "slot": "any3",
+        "text": "Nature is full of wonders!（大自然充滿了奇蹟！）",
+        "en": "Nature is full of wonders!"
+      }
+    ]
+  },
+  {
+    "id": "th_extra_01",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "下午的陽光灑在樹屋地板上，光影跳起舞來了！",
+        "en": "Sunny afternoon!"
+      },
+      {
+        "slot": "any2",
+        "text": "我們一起把小墊子排成一圈，聽森林微風說故事吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_extra_02",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "今天在樹屋門口發現一朵小小的黃色野花，好精神喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "我們好好照顧它，讓樹洞周圍越來越熱鬧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_extra_03",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "把今天收集的松果和樹葉分類放好，桌面變得很整齊！",
+        "en": "Tidy and neat!"
+      },
+      {
+        "slot": "any2",
+        "text": "等小主人回來，就能一眼看到我們的小收藏了！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_extra_04",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "樹梢上的小鳥好像在跟我們打招呼，啾啾叫得好開心！",
+        "en": "Tweet, tweet!"
+      },
+      {
+        "slot": "any2",
+        "text": "我們也揮揮手回應牠，祝牠今天飛得自由自在！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_extra_05",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "在樹洞裡畫一本「快樂冒險小冊子」，記錄每一天的微笑！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "翻開每一頁都是滿滿的溫暖回憶呢！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "th_extra_06",
+    "base": "base_treehouse",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "傍晚的森林好安靜好溫柔，我們一起準備收心休息囉。",
+        "en": "Peaceful evening."
+      },
+      {
+        "slot": "any2",
+        "text": "明天也要帶著好奇心，一起快樂探索新事物喔！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_extra_01",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "草莓花園裡的微風帶著甜甜果香，連走路都輕飄飄的！",
+        "en": "Sweet breeze!"
+      },
+      {
+        "slot": "any2",
+        "text": "我們一起坐在花叢邊，分享今天的好心情吧！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_extra_02",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "快看這顆草莓的葉子像小皇冠一樣，好特別喔！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "一定是每天吸收充足陽光和露水才長得這麼漂亮！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_extra_03",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們用小杯子裝滿清涼的果汁，替大家補充水分！",
+        "en": "Drink some water!"
+      },
+      {
+        "slot": "any2",
+        "text": "喝完水精神更好，等一下繼續開心地玩！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_extra_04",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "小蝴蝶在花朵之間飛來飛去，好像在跳華爾滋一樣！",
+        "en": "Dance with me!"
+      },
+      {
+        "slot": "any2",
+        "text": "我們也輕輕轉一圈，享受花園裡的美好時光！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_extra_05",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "幫野餐籃蓋上漂亮的格子布，點心都被照顧得好好的！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "等小主人一起來野餐時，就能馬上享用囉！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "sb_extra_06",
+    "base": "base_garden",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "今天的草莓花園充滿笑聲，每朵花都開得更燦爛了！",
+        "en": "Happy garden!"
+      },
+      {
+        "slot": "any2",
+        "text": "把這份甜甜的快樂，一起送給正在努力的小主人！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_extra_01",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "雲端浮島的微風輕輕吹過，好像在幫我們搧涼風呢！",
+        "en": "Cloud breeze!"
+      },
+      {
+        "slot": "any2",
+        "text": "躺在軟綿綿的雲朵上，看著天空發呆也好舒服！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_extra_02",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "我們一起數數看，遠方有幾朵像小羊一樣的雲朵？",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "一朵、兩朵、三朵……好像一群溫柔的小白羊在散步！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_extra_03",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "把小星星貼紙貼在雲朵欄杆上，晚上看起來更閃亮了！",
+        "en": "Shiny stars!"
+      },
+      {
+        "slot": "any2",
+        "text": "每一顆小星星都代表一個溫柔的祝福喔！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_extra_04",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "今天的天空畫布好美，雲朵們排成一道溫柔的波浪！",
+        "en": ""
+      },
+      {
+        "slot": "any2",
+        "text": "好像在天空大海裡乘風破浪一樣，太有趣了！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_extra_05",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "在雲端浮島做幾個深呼吸，把煩惱都交給風帶走吧！",
+        "en": "Breathe in, smile!"
+      },
+      {
+        "slot": "any2",
+        "text": "呼——吸——現在心裡變得好輕盈好快樂！",
+        "en": ""
+      }
+    ]
+  },
+  {
+    "id": "cl_extra_06",
+    "base": "base_cloud",
+    "require": [],
+    "lines": [
+      {
+        "slot": "any1",
+        "text": "夜空慢慢亮起星光，雲端浮島變成最溫柔的星空小站！",
+        "en": "Starry sky!"
+      },
+      {
+        "slot": "any2",
+        "text": "陪著小主人一起充電休息，明天再出發去冒險吧！",
+        "en": ""
+      }
+    ]
+  }
+];
+
+
 function getBuddyNativeFace(buddyOrUid) {
   let key = "";
   if (typeof buddyOrUid === "string") {
@@ -299,7 +2104,7 @@ function openNameplateIconPickerModal(opts = {}) {
           </div>
           ${ownedPets.length ? `
             <div class="grid grid-cols-4 gap-2">
-              ${ownedPets.map(p => renderTile(p.token, p.shortName, picked === p.token)).join("")}
+              ${ownedPets.map(p => renderTile(p.token, getSecretBasePetDisplayName(p.petId, p.shortName), picked === p.token)).join("")}
             </div>
           ` : `
             <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs font-bold text-amber-900 text-center">
@@ -497,7 +2302,8 @@ let _sbRuntime = {
   draftIcon: "",
   activeBaseId: "base_treehouse",
   buddies: [],
-  posMap: {} // uid -> { left, bottom, face }
+  posMap: {}, // uid -> { left, bottom, face }
+  recentTheatreIds: []
 };
 
 function stopSecretBaseWander() {
@@ -887,7 +2693,7 @@ function resumeCozySecretBase() {
   }, 400);
 }
 
-// ---------- Activity 1: 💬 萌寵小劇場 ----------
+// ---------- Activity 1: 💬 萌寵小劇場 (89 Scripts + 20-ID Dedup + Dynamic Pet Nicknames) ----------
 function startSecretBaseTheatre() {
   stopSecretBaseActivities();
   _sbRuntime.mode = "theatre";
@@ -895,53 +2701,54 @@ function startSecretBaseTheatre() {
 
   const buddies = _sbRuntime.buddies;
   if (buddies.length < 2) return;
-  const picks = [...buddies].sort(() => Math.random() - 0.5).slice(0, Math.min(3, buddies.length));
-  const [a, b, c] = [picks[0], picks[1], picks[2] || picks[0]];
   const baseId = _sbRuntime.activeBaseId;
 
-  const scriptsByBase = {
-    base_treehouse: [
-      [
-        { who: a, text: "陽光從圓圓窗戶照進來，樹洞好暖和呀！", en: "" },
-        { who: b, text: "Good morning! 我們一起去溜木頭溜滑梯吧！", en: "Good morning!" },
-        { who: c, text: "耶～樹洞裡還有好多松果小秘密喔！", en: "" }
-      ],
-      [
-        { who: a, text: "小知識時間！你知道樹幹的「年輪」一圈大約代表一年嗎？", en: "" },
-        { who: b, text: "Wow, so cool! 那我們的大樹洞一定超有智慧！", en: "Wow, so cool!" },
-        { who: c, text: "跟小主人一起讀書，我們也越來越聰明囉！", en: "" }
-      ]
-    ],
-    base_garden: [
-      [
-        { who: a, text: "聞到香香的草莓味了！蕾絲帳篷裡面好舒服～", en: "" },
-        { who: b, text: "Let's have a picnic! 大家一起來野餐吧！", en: "Let's have a picnic!" },
-        { who: c, text: "信箱裡好像有小主人寄來的加油信喔！", en: "" }
-      ],
-      [
-        { who: a, text: "小知識時間！草莓表面一顆顆像芝麻的小點，其實才是真正的果實喔！", en: "" },
-        { who: b, text: "Really? That's amazing! 我以為那是種子呢！", en: "Really? That's amazing!" },
-        { who: c, text: "下次吃草莓的時候，我要仔細數一數！", en: "" }
-      ]
-    ],
-    base_cloud: [
-      [
-        { who: a, text: "哇～站在雲端浮島上，彩虹就在我們旁邊耶！", en: "" },
-        { who: b, text: "You did a great job! 謝謝小主人帶我們飛這麼高！", en: "You did a great job!" },
-        { who: c, text: "軟綿綿的雲朵好像棉花糖，好想滾一圈喔～", en: "" }
-      ],
-      [
-        { who: a, text: "小知識時間！彩虹的七種顏色由外到內是「紅橙黃綠藍靛紫」喔！", en: "" },
-        { who: b, text: "Look at the rainbow! 每一道顏色都閃閃發亮！", en: "Look at the rainbow!" },
-        { who: c, text: "我們要把幸運彩虹送給認真學習的小主人！", en: "" }
-      ]
-    ]
-  };
+  const findBuddyByKey = (key) => buddies.find(b => b.uid === key || b.petId === key);
+  const eligible = SECRET_BASE_THEATRE_SCRIPTS.filter(sc => {
+    if (sc.base !== baseId && sc.base !== "any") return false;
+    const reqs = Array.isArray(sc.require) ? sc.require : [];
+    return reqs.every(rk => !!findBuddyByKey(rk));
+  });
+  if (!eligible.length) {
+    resumeCozySecretBase();
+    return;
+  }
 
-  const pool = scriptsByBase[baseId] || scriptsByBase.base_treehouse;
-  const lines = pool[Math.floor(Math.random() * pool.length)];
+  const recent = Array.isArray(_sbRuntime.recentTheatreIds) ? _sbRuntime.recentTheatreIds : [];
+  const fresh = eligible.filter(sc => !recent.includes(sc.id));
+  const pool = fresh.length ? fresh : eligible;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
 
-  lines.forEach((line, idx) => {
+  recent.push(chosen.id);
+  while (recent.length > 20) recent.shift();
+  _sbRuntime.recentTheatreIds = recent;
+
+  // Bind required slots first, then assign any1/any2/any3 to distinct shuffled remaining buddies
+  const slotMap = {};
+  const usedUids = new Set();
+  (chosen.require || []).forEach(rk => {
+    const b = findBuddyByKey(rk);
+    if (b) {
+      slotMap[rk] = b;
+      usedUids.add(b.uid);
+    }
+  });
+  const remaining = buddies.filter(b => !usedUids.has(b.uid)).sort(() => Math.random() - 0.5);
+  const fallbackPool = buddies.slice().sort(() => Math.random() - 0.5);
+  ["any1", "any2", "any3"].forEach((ak, idx) => {
+    slotMap[ak] = remaining[idx] || fallbackPool[idx % fallbackPool.length];
+  });
+
+  const resolvedLines = (chosen.lines || []).map(ln => {
+    const speaker = slotMap[ln.slot] || findBuddyByKey(ln.slot) || buddies[0];
+    return {
+      who: speaker,
+      text: resolveSecretBaseText(ln.text || ""),
+      en: ln.en || ""
+    };
+  });
+
+  resolvedLines.forEach((line, idx) => {
     _sbLater(() => {
       if (_sbRuntime.mode !== "theatre") return;
       const stage = document.getElementById("secret-base-stage");
@@ -955,7 +2762,7 @@ function startSecretBaseTheatre() {
       }
       if (typeof SFX !== "undefined") SFX.click();
       showSecretBaseTopBubble(line.who.name, line.text, line.en);
-    }, idx * 3200 + 180);
+    }, idx * 3400 + 180);
   });
 
   _sbLater(() => {
@@ -964,7 +2771,7 @@ function startSecretBaseTheatre() {
       if (stage) stage.querySelectorAll(".sb-buddy-node").forEach(n => n.classList.remove("sb-hop-fast", "sb-speaker-glow"));
       resumeCozySecretBase();
     }
-  }, lines.length * 3200 + 2000);
+  }, resolvedLines.length * 3400 + 2200);
 }
 
 // ---------- Activity 2: 🏁 萌寵大賽跑 ----------
@@ -1544,6 +3351,248 @@ function buildSecretBaseParticlesHtml(type) {
   </div>`;
 }
 
+// ---------- Live Freeze Polaroid Snapshot (Download + Share + Starlight Showcase Cabinet) ----------
+function captureSecretBasePolaroid(targetId) {
+  const stage = document.getElementById("secret-base-stage");
+  if (!stage) return;
+  const disp = getSecretBaseDisplay(targetId);
+  const def = disp.def;
+  const sRect = stage.getBoundingClientRect();
+  if (sRect.width <= 0 || sRect.height <= 0) return;
+
+  // 1. Freeze exact live positions and collect drawables BEFORE stopping timers
+  const W = 1080, PAD = 32, CAP_H = 84;
+  const imgW = W - PAD * 2, imgH = Math.round(imgW * 3 / 4); // 4:3 exact aspect
+  const H = PAD + imgH + CAP_H;
+  const scaleX = imgW / Math.max(1, sRect.width);
+  const scaleY = imgH / Math.max(1, sRect.height);
+
+  const drawables = [];
+  stage.querySelectorAll(".sb-furn-item, .sb-buddy-node").forEach(node => {
+    const cs = getComputedStyle(node);
+    if (parseFloat(cs.opacity || "1") <= 0.05) return;
+    const z = parseInt(cs.zIndex, 10) || 10;
+    const flipEl = node.querySelector(".sb-buddy-flip");
+    const inlineTf = flipEl ? (flipEl.style.transform || "") : "";
+    const compTf = flipEl ? (getComputedStyle(flipEl).transform || "") : "";
+    const flipped = inlineTf.includes("scaleX(-1)") || /^matrix\(\s*-/.test(compTf);
+    node.querySelectorAll("img").forEach(im => {
+      if (im.closest(".sb-micro-badge, .sb-train-card, .sb-bubble-node")) return;
+      if (!im.complete || im.naturalWidth === 0) return;
+      const ir = im.getBoundingClientRect();
+      if (ir.width <= 0 || ir.height <= 0) return;
+      drawables.push({ z, im, ir, flipped });
+    });
+  });
+  drawables.sort((a, b) => a.z - b.z);
+
+  // Grab background image element
+  const bgImg = stage.querySelector(":scope > img");
+
+  // Now pause stage timers cleanly
+  stopSecretBaseActivities();
+  if (typeof SFX !== "undefined") SFX.win();
+  if (typeof confetti === "function") confetti({ particleCount: 42, spread: 60, origin: { y: 0.45 } });
+
+  const cvs = document.createElement("canvas");
+  cvs.width = W; cvs.height = H;
+  const ctx = cvs.getContext("2d");
+
+  // White Polaroid frame + soft pink border
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#fbcfe8";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  // Rounded inner clip
+  const r = 24, sx = PAD, sy = PAD;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(sx + r, sy);
+  ctx.lineTo(sx + imgW - r, sy);
+  ctx.quadraticCurveTo(sx + imgW, sy, sx + imgW, sy + r);
+  ctx.lineTo(sx + imgW, sy + imgH - r);
+  ctx.quadraticCurveTo(sx + imgW, sy + imgH, sx + imgW - r, sy + imgH);
+  ctx.lineTo(sx + r, sy + imgH);
+  ctx.quadraticCurveTo(sx, sy + imgH, sx, sy + imgH - r);
+  ctx.lineTo(sx, sy + r);
+  ctx.quadraticCurveTo(sx, sy, sx + r, sy);
+  ctx.closePath();
+  ctx.clip();
+
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    const bw = bgImg.naturalWidth, bh = bgImg.naturalHeight;
+    const coverScale = Math.max(imgW / bw, imgH / bh);
+    const dw = bw * coverScale, dh = bh * coverScale;
+    const dx = sx - (dw - imgW) * 0.5;
+    const dy = sy - (dh - imgH) * 1.0;
+    ctx.drawImage(bgImg, dx, dy, dw, dh);
+  } else {
+    ctx.fillStyle = "#fffbeb";
+    ctx.fillRect(sx, sy, imgW, imgH);
+  }
+
+  const _relSrc = (im) => {
+    const raw = (im && im.getAttribute && im.getAttribute("src")) || (im && im.src) || "";
+    if (!raw) return "";
+    try {
+      const u = new URL(raw, window.location.href);
+      if (u.origin === window.location.origin) {
+        const idxA = u.pathname.indexOf("/assets/");
+        if (idxA >= 0) return "." + u.pathname.slice(idxA) + (u.search || "");
+      }
+    } catch (_) {}
+    return raw;
+  };
+  const _r3 = (n) => Math.round(n * 1000) / 1000;
+  const _capturedLayers = [];
+
+  drawables.forEach(d => {
+    const x = sx + (d.ir.left - sRect.left) * scaleX;
+    const y = sy + (d.ir.top - sRect.top) * scaleY;
+    const w = d.ir.width * scaleX;
+    const h = d.ir.height * scaleY;
+    const ratio = Math.min(w / d.im.naturalWidth, h / d.im.naturalHeight);
+    const dw = d.im.naturalWidth * ratio, dh = d.im.naturalHeight * ratio;
+    const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+    ctx.save();
+    if (d.flipped) {
+      ctx.translate(dx + dw / 2, dy + dh / 2);
+      ctx.scale(-1, 1);
+      ctx.drawImage(d.im, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      ctx.drawImage(d.im, dx, dy, dw, dh);
+    }
+    ctx.restore();
+    const dSrc = _relSrc(d.im);
+    if (dSrc) {
+      _capturedLayers.push([dSrc, _r3((dx - sx) / imgW), _r3((dy - sy) / imgH), _r3(dw / imgW), _r3(dh / imgH), d.flipped ? 1 : 0, 0]);
+    }
+  });
+
+  // Subtle ambient particles matching base theme
+  const weatherKey = def.particleType === "petals" ? "sakura" : (def.particleType === "starlight" ? "firefly" : "none");
+  if (weatherKey !== "none" && typeof drawPolaroidWeatherParticles === "function") {
+    drawPolaroidWeatherParticles(ctx, weatherKey, PAD, imgW, imgH);
+  }
+  ctx.restore();
+
+  // Footer caption
+  const titleTxt = (typeof getComposedTitleText === "function") ? getComposedTitleText() : "知識小冒險家";
+  const capLeft = `${disp.name}・${titleTxt}`;
+  const todayStr = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const capRight = todayStr.replace(/-/g, "/");
+  ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
+  ctx.fillStyle = "#9d174d";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
+  ctx.fillStyle = "#ec4899";
+  ctx.textAlign = "right";
+  ctx.fillText(capRight, W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);
+
+  let dataUrl = "";
+  try { dataUrl = cvs.toDataURL("image/png"); } catch (e) { dataUrl = ""; }
+  const fileName = `sanrio_secret_base_${todayStr.replace(/-/g, "")}.png`;
+  if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
+  const savedCnt = state.showcasePhotos.length;
+
+  const polaroidRecipe = {
+    id: "ph_" + Date.now().toString(36),
+    bgId: targetId,
+    aspect: "4:3",
+    roomName: disp.name,
+    weather: weatherKey,
+    capLeft,
+    capRight,
+    skin: (state && state.activeSkin) || "default",
+    layers: _capturedLayers,
+    heroes: [],
+    pets: []
+  };
+
+  showModal("📷 秘密基地拍立得完成！", `
+    <div class="space-y-3 text-center">
+      ${dataUrl ? `<img src="${dataUrl}" alt="秘密基地拍立得" class="w-full rounded-2xl border-2 border-pink-200 shadow-md" />` : `<div class="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs font-bold text-amber-900">拍立得合成失敗，請再試一次喔！</div>`}
+      <div class="grid grid-cols-2 gap-2">
+        <a id="btn-sb-dl-polaroid" href="${dataUrl}" download="${fileName}" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-900 text-xs sm:text-sm font-black shadow-2xs text-center inline-flex items-center justify-center gap-1">${_sbIcon("📷", "w-4 h-4 object-contain")}<span>下載照片</span></a>
+        <button id="btn-sb-share-polaroid" type="button" class="sanrio-btn py-2.5 px-3 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs sm:text-sm font-black shadow-2xs inline-flex items-center justify-center gap-1">${_sbIcon("🎁", "w-4 h-4 object-contain")}<span>分享給爸媽</span></button>
+      </div>
+      <button id="btn-sb-save-showcase" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-black shadow-2xs inline-flex items-center justify-center gap-1">${_sbIcon("✨", "w-4 h-4 object-contain")}<span>放進星光展示櫃（${savedCnt} / 6 張）</span></button>
+      <div id="sb-showcase-save-fb" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1.5"></div>
+      <div class="text-[11px] font-bold text-stone-500 inline-flex items-center justify-center gap-1">${_sbIcon("💡", "w-4 h-4 object-contain")}<span>iPhone 也可以直接「長按上方照片」存到相簿喔！</span></div>
+    </div>
+  `, false, {
+    closeLabel: "← 回秘密基地",
+    hideFontBtn: true,
+    onClose: () => openSecretBaseModal(targetId)
+  });
+
+  const saveScBtn = document.getElementById("btn-sb-save-showcase");
+  const saveScFb = document.getElementById("sb-showcase-save-fb");
+  if (saveScBtn) {
+    let _savedToCabinet = false;
+    saveScBtn.addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.click();
+      if (_savedToCabinet) {
+        if (typeof openShowcaseCabinetModal === "function") openShowcaseCabinetModal();
+        return;
+      }
+      if (!Array.isArray(state.showcasePhotos)) state.showcasePhotos = [];
+      if (state.showcasePhotos.length < 6) {
+        state.showcasePhotos.push(polaroidRecipe);
+        if (typeof saveState === "function") saveState();
+        _savedToCabinet = true;
+        if (typeof SFX !== "undefined") SFX.win();
+        saveScBtn.innerHTML = `${_sbIcon("✅", "w-4 h-4 object-contain")}<span>已收藏進展示櫃（${state.showcasePhotos.length} / 6）・點我去逛展示櫃 →</span>`;
+        saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-[#D6F3E6] text-[#16543E] text-xs sm:text-sm font-black shadow border border-[#79C7A6] inline-flex items-center justify-center gap-1";
+      } else if (saveScFb) {
+        saveScFb.classList.remove("hidden");
+        saveScFb.innerHTML = `
+          <div>展示櫃已放滿 6 張拍立得囉！要替換掉最舊的第 1 張，還是先去展示櫃整理？</div>
+          <div class="flex gap-2 justify-center">
+            <button id="btn-sb-sc-replace" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black inline-flex items-center gap-1">${_sbIcon("🔄", "w-3.5 h-3.5 object-contain")}<span>替換最舊的</span></button>
+            <button id="btn-sb-sc-organize" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-black inline-flex items-center gap-1">${_sbIcon("🏆", "w-3.5 h-3.5 object-contain")}<span>去展示櫃整理</span></button>
+          </div>`;
+        const repBtn = document.getElementById("btn-sb-sc-replace");
+        const orgBtn = document.getElementById("btn-sb-sc-organize");
+        if (repBtn) repBtn.onclick = () => {
+          state.showcasePhotos.shift();
+          state.showcasePhotos.push(polaroidRecipe);
+          if (typeof saveState === "function") saveState();
+          _savedToCabinet = true;
+          if (typeof SFX !== "undefined") SFX.win();
+          saveScFb.classList.add("hidden");
+          saveScBtn.innerHTML = `${_sbIcon("✅", "w-4 h-4 object-contain")}<span>已替換收藏進展示櫃（6 / 6）・點我去逛展示櫃 →</span>`;
+          saveScBtn.className = "sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-[#D6F3E6] text-[#16543E] text-xs sm:text-sm font-black shadow border border-[#79C7A6] inline-flex items-center justify-center gap-1";
+        };
+        if (orgBtn) orgBtn.onclick = () => {
+          if (typeof SFX !== "undefined") SFX.click();
+          if (typeof openShowcaseCabinetModal === "function") openShowcaseCabinetModal();
+        };
+      }
+    });
+  }
+
+  const shBtn = document.getElementById("btn-sb-share-polaroid");
+  if (shBtn) {
+    shBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: `我的秘密基地｜${disp.name}`, files: [file] });
+          return;
+        }
+      } catch (_) {}
+      const dl = document.getElementById("btn-sb-dl-polaroid");
+      if (dl) dl.click();
+    });
+  }
+}
+
 // ---------- Open Full-Screen Secret Base Modal ----------
 function openSecretBaseModal(requestedBaseId = "") {
   _sbEnsureDynamicStyles();
@@ -1922,13 +3971,7 @@ function openSecretBaseModal(requestedBaseId = "") {
   const polaroidBtn = document.getElementById("btn-sb-polaroid");
   if (polaroidBtn) {
     polaroidBtn.addEventListener("click", () => {
-      if (typeof SFX !== "undefined") SFX.click();
-      _sbRuntime.polaroidMode = !_sbRuntime.polaroidMode;
-      _sbRuntime.decorMode = false;
-      openSecretBaseModal(targetId);
-      if (_sbRuntime.polaroidMode && typeof confetti === "function") {
-        confetti({ particleCount: 28, spread: 50, origin: { y: 0.45 } });
-      }
+      captureSecretBasePolaroid(targetId);
     });
   }
 
