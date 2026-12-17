@@ -53,10 +53,10 @@ const SECRET_BASE_DEFS = [
     shortLock: "4 隻寵物",
     themeAccent: "#7A4B1E",
     hideProps: [
-      { token: "🧺", label: "編織小籃子" },
-      { token: "🪴", label: "蓬鬆小盆栽" },
-      { token: "📦", label: "秘密木頭箱" },
-      { token: "🍮", label: "大布丁抱枕" }
+      { token: "🧺", label: "小籃子" },
+      { token: "🪴", label: "小盆栽" },
+      { token: "📦", label: "紙箱" },
+      { token: "🍮", label: "大布丁" }
     ],
     emptySurprises: [
       { icon: "🍀", text: "咦～這裡藏著一片幸運四葉草！再找找看喔！" },
@@ -75,10 +75,10 @@ const SECRET_BASE_DEFS = [
     shortLock: "友誼Lv.8＋6寵",
     themeAccent: "#9E2A4F",
     hideProps: [
-      { token: "🌿", label: "草莓小草叢" },
-      { token: "🧺", label: "野餐小提籃" },
-      { token: "🌼", label: "香香大花叢" },
-      { token: "🍓", label: "大草莓籃子" }
+      { token: "🌿", label: "小草叢" },
+      { token: "🧺", label: "小提籃" },
+      { token: "🌼", label: "小花叢" },
+      { token: "🍓", label: "小草莓" }
     ],
     emptySurprises: [
       { icon: "🌸", text: "哇～發現一朵香噴噴的小花！再找找其他地方吧！" },
@@ -97,10 +97,10 @@ const SECRET_BASE_DEFS = [
     shortLock: "友誼Lv.15＋8寵",
     themeAccent: "#2A5488",
     hideProps: [
-      { token: "☁️", label: "蓬蓬棉花雲" },
-      { token: "⭐", label: "星星大抱枕" },
-      { token: "🎁", label: "雲朵禮物盒" },
-      { token: "🌙", label: "彎彎月亮枕" }
+      { token: "☁️", label: "小雲朵" },
+      { token: "⭐", label: "小星星" },
+      { token: "🎁", label: "小禮物盒" },
+      { token: "🌙", label: "小月亮" }
     ],
     emptySurprises: [
       { icon: "🍬", text: "閃亮亮～這裡藏著一把星光糖果，夥伴在別的地方喔！" },
@@ -4026,18 +4026,18 @@ function openSecretBaseModal(requestedBaseId = "") {
       ${decorStripHtml}
 
       <!-- 4 Interactive Edutainment Party Buttons (No Cooldown, 100% Watercolor) -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 ${_sbRuntime.polaroidMode ? "hidden" : ""}">
-        <button id="btn-sb-theatre" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-b from-[#FFF5F9] to-[#FCE6F0] hover:from-[#FFEBF3] hover:to-[#FAD4E6] border-2 border-[#EAA8C2] text-[#7A1F42] flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-black shadow-2xs">
-          ${_sbIcon("💬", "w-5 h-5 object-contain shrink-0")}<span>萌寵小劇場</span>
+      <div class="grid grid-cols-2 gap-2.5 ${_sbRuntime.polaroidMode ? "hidden" : ""}">
+        <button id="btn-sb-theatre" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl bg-gradient-to-b from-[#FFF5F9] to-[#FCE6F0] hover:from-[#FFEBF3] hover:to-[#FAD4E6] border-2 border-[#EAA8C2] text-[#7A1F42] flex items-center justify-center gap-2 text-sm sm:text-base font-black shadow-xs">
+          ${_sbIcon("💬", "w-6 h-6 object-contain shrink-0")}<span>萌寵小劇場</span>
         </button>
-        <button id="btn-sb-race" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-b from-[#FFF8E6] to-[#FDEAC2] hover:from-[#FFF1CE] hover:to-[#FBDF9F] border-2 border-[#E4BA68] text-[#6E4008] flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-black shadow-2xs">
-          ${_sbIcon("🏁", "w-5 h-5 object-contain shrink-0")}<span>萌寵大賽跑</span>
+        <button id="btn-sb-race" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl bg-gradient-to-b from-[#FFF8E6] to-[#FDEAC2] hover:from-[#FFF1CE] hover:to-[#FBDF9F] border-2 border-[#E4BA68] text-[#6E4008] flex items-center justify-center gap-2 text-sm sm:text-base font-black shadow-xs">
+          ${_sbIcon("🏁", "w-6 h-6 object-contain shrink-0")}<span>萌寵大賽跑</span>
         </button>
-        <button id="btn-sb-train" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-b from-[#EFF8FF] to-[#D9EEFF] hover:from-[#E2F2FF] hover:to-[#C8E6FF] border-2 border-[#98C5EA] text-[#1D4E7C] flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-black shadow-2xs">
-          ${_sbIcon("🚂", "w-5 h-5 object-contain shrink-0")}<span>英文接龍火車</span>
+        <button id="btn-sb-train" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl bg-gradient-to-b from-[#EFF8FF] to-[#D9EEFF] hover:from-[#E2F2FF] hover:to-[#C8E6FF] border-2 border-[#98C5EA] text-[#1D4E7C] flex items-center justify-center gap-2 text-sm sm:text-base font-black shadow-xs">
+          ${_sbIcon("🚂", "w-6 h-6 object-contain shrink-0")}<span>英文接龍火車</span>
         </button>
-        <button id="btn-sb-hide" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-b from-[#F1FAF3] to-[#DAF2E1] hover:from-[#E4F6E9] hover:to-[#C7EBD2] border-2 border-[#8ECDA4] text-[#1E5C39] flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-black shadow-2xs">
-          ${_sbIcon("🙈", "w-5 h-5 object-contain shrink-0")}<span>基地躲貓貓</span>
+        <button id="btn-sb-hide" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl bg-gradient-to-b from-[#F1FAF3] to-[#DAF2E1] hover:from-[#E4F6E9] hover:to-[#C7EBD2] border-2 border-[#8ECDA4] text-[#1E5C39] flex items-center justify-center gap-2 text-sm sm:text-base font-black shadow-xs">
+          ${_sbIcon("🙈", "w-6 h-6 object-contain shrink-0")}<span>基地躲貓貓</span>
         </button>
       </div>
 

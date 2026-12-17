@@ -4,31 +4,31 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.49.4"
-  generated_at: "2026-12-17 03:56"
+  app_version: "v6.49.10"
+  generated_at: "2026-12-17 23:56"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-49-4"
+  app_cache: "sanrio-rpg-app-v6-49-10"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.49.4"
+    - "./styles.css?v=6.49.10"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.49.4"
-    - "./game_core.js?v=6.49.4"
-    - "./game_cottage.js?v=6.49.4"
-    - "./game_secret_base.js?v=6.49.4"
-    - "./game_party.js?v=6.49.4"
-    - "./game_study.js?v=6.49.4"
-    - "./game_systems.js?v=6.49.4"
-    - "./english_arcade.js?v=6.49.4"
-    - "./game_en_playground.js?v=6.49.4"
+    - "./game_data.js?v=6.49.10"
+    - "./game_core.js?v=6.49.10"
+    - "./game_cottage.js?v=6.49.10"
+    - "./game_secret_base.js?v=6.49.10"
+    - "./game_party.js?v=6.49.10"
+    - "./game_study.js?v=6.49.10"
+    - "./game_systems.js?v=6.49.10"
+    - "./english_arcade.js?v=6.49.10"
+    - "./game_en_playground.js?v=6.49.10"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -162,9 +162,9 @@ script_load_order_and_inventory:
       - "... +98 more functions"
   - order: 5
     file: "game_secret_base.js"
-    lines: 4006
-    size_kb: 146.7
-    top_level_function_count: 36
+    lines: 4319
+    size_kb: 163.4
+    top_level_function_count: 37
     key_functions:
       - "_sbEnsureDynamicStyles (L112)"
       - "_sbEsc (L210)"
@@ -172,35 +172,35 @@ script_load_order_and_inventory:
       - "_sbIcon (L220)"
       - "getSecretBasePetDisplayName (L225)"
       - "resolveSecretBaseText (L236)"
-      - "getBuddyNativeFace (L2030)"
-      - "getBuddyScaleX (L2041)"
-      - "openNameplateIconPickerModal (L2048)"
-      - "ensureSecretBaseState (L2148)"
-      - "getSecretBaseProgress (L2170)"
-      - "getSecretBaseDisplay (L2201)"
-      - "buildSecretBaseBannerHtml (L2214)"
-      - "getSecretBaseBuddies (L2233)"
-      - "computeSecretBaseSlots (L2269)"
-      - "stopSecretBaseWander (L2309)"
-      - "triggerBuddySpecialAction (L2331)"
-      - "getBuddyChatterLine (L2365)"
-      - "startSecretBaseChatter (L2415)"
-      - "startSecretBaseWander (L2437)"
-      - "stopSecretBaseActivities (L2514)"
-      - "_sbLater (L2544)"
-      - "walkBuddyTo (L2550)"
-      - "showSecretBaseBubble (L2590)"
-      - "showSecretBaseTopBubble (L2653)"
-      - "setSecretBaseBanner (L2672)"
-      - "resumeCozySecretBase (L2681)"
-      - "startSecretBaseTheatre (L2701)"
-      - "startSecretBaseRace (L2782)"
-      - "buildEnglishWordChain (L2985)"
-      - "... +6 more functions"
+      - "getBuddyAvatarHtml (L243)"
+      - "getBuddyNativeFace (L2047)"
+      - "getBuddyScaleX (L2058)"
+      - "openNameplateIconPickerModal (L2065)"
+      - "ensureSecretBaseState (L2165)"
+      - "getSecretBaseProgress (L2187)"
+      - "getSecretBaseDisplay (L2218)"
+      - "buildSecretBaseBannerHtml (L2231)"
+      - "getSecretBaseBuddies (L2250)"
+      - "computeSecretBaseSlots (L2291)"
+      - "stopSecretBaseWander (L2333)"
+      - "triggerBuddySpecialAction (L2355)"
+      - "getBuddyChatterLine (L2389)"
+      - "startSecretBaseChatter (L2439)"
+      - "startSecretBaseWander (L2461)"
+      - "stopSecretBaseActivities (L2538)"
+      - "_sbLater (L2570)"
+      - "walkBuddyTo (L2576)"
+      - "showSecretBaseBubble (L2616)"
+      - "showSecretBaseTopBubble (L2679)"
+      - "setSecretBaseBanner (L2698)"
+      - "resumeCozySecretBase (L2707)"
+      - "startSecretBaseTheatre (L2727)"
+      - "startSecretBaseRace (L2808)"
+      - "... +7 more functions"
   - order: 6
     file: "game_party.js"
     lines: 4588
-    size_kb: 267.9
+    size_kb: 268.0
     top_level_function_count: 84
     key_functions:
       - "renderPartyQuestionHtml (L42)"
@@ -380,7 +380,7 @@ shared_globals_map:
   _battleLocalFontStep: [game_systems.js]
 
 css_tokens:
-  file: "styles.css" # 1779 lines
+  file: "styles.css" # 1789 lines
   custom_properties: [--brown-ink, --device-scale, --local-scale, --read-scale]
 
 high_coupling_dom_anchors:
