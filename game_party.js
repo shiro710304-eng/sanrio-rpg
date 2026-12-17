@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.9.1)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
@@ -800,16 +800,16 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
 
   const renderTabHeader = (tab) => `
     <div class="grid grid-cols-2 gap-2">
-      <button id="tab-coop-local" type="button" class="sanrio-btn py-3 px-2.5 rounded-2xl border-2 text-base sm:text-lg font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
-        <img src="./assets/images/icons/icon_mode_tug.webp" alt="" decoding="sync" class="w-6 h-6 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_coop_boss.webp';" /><span>同機雙人</span>
+      <button id="tab-coop-local" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl border-2 text-lg sm:text-xl font-black whitespace-nowrap inline-flex items-center justify-center gap-2 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_tug.webp" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_coop_boss.webp';" /><span>同機雙人</span>
       </button>
-      <button id="tab-coop-online" type="button" class="sanrio-btn py-3 px-2.5 rounded-2xl border-2 text-base sm:text-lg font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
-        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-6 h-6 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_blitz.webp';" /><span>連線對戰</span>
+      <button id="tab-coop-online" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl border-2 text-lg sm:text-xl font-black whitespace-nowrap inline-flex items-center justify-center gap-2 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_blitz.webp';" /><span>連線對戰</span>
       </button>
     </div>
-    <div class="px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-xs font-black text-amber-900">
-      <span class="truncate inline-flex items-center gap-1"><img src="./assets/images/icons/icon_mono_gift.webp" alt="" decoding="sync" class="w-4 h-4 object-contain shrink-0" /><span>今日滿星額度（同機＋連線共用）</span></span>
-      <span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950">剩 ${left} / ${COOP_DAILY_REWARD_CAP} 場</span>
+    <div class="px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-amber-900">
+      <span class="truncate inline-flex items-center gap-1.5"><img src="./assets/images/icons/icon_mono_gift.webp" alt="" decoding="sync" class="w-4 h-4 object-contain shrink-0" /><span>今日滿星額度（同機＋連線共用）</span></span>
+      <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs sm:text-sm">剩 ${left} / ${COOP_DAILY_REWARD_CAP} 場</span>
     </div>`;
 
   const buildLocalTabHtml = () => {
@@ -837,7 +837,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
       <div class="space-y-2.5">
         <div class="p-2.5 rounded-2xl bg-teal-50/70 border-2 border-teal-200 space-y-2">
           <div class="grid grid-cols-6 gap-1">
-            ${subjs.map(s => `<button type="button" data-cp-subj="${s}" class="cp-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${prefs.subject === s ? 'bg-teal-100 text-teal-950 border-teal-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+            ${subjs.map(s => `<button type="button" data-cp-subj="${s}" class="cp-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-[13px] text-center whitespace-nowrap ${prefs.subject === s ? 'bg-teal-100 text-teal-950 border-teal-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="flex items-center gap-1.5 bg-white rounded-xl border-2 border-amber-200 px-2 py-1.5 min-w-0">
@@ -873,16 +873,16 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
                 <div class="flex items-center justify-between gap-1">
                   <div class="flex items-center gap-1.5 min-w-0">
                     <img src="${m.img}" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0 pointer-events-none select-none" />
-                    <div class="text-[13px] sm:text-sm font-black text-stone-900 leading-tight truncate">${m.name}</div>
+                    <div class="text-sm sm:text-[15px] font-black text-stone-900 leading-tight truncate">${m.name}</div>
                   </div>
                   <button type="button" data-local-rule="${m.id}" title="查看玩法規則" class="cp-local-rule-btn shrink-0 w-6 h-6 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black flex items-center justify-center">?</button>
                 </div>
-                <div class="text-[11.5px] font-bold text-stone-600 leading-snug">${m.desc}</div>
+                <div class="text-xs sm:text-[13px] font-bold text-stone-600 leading-snug">${m.desc}</div>
               </div>`;
           }).join("")}
-          <div class="p-2.5 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/60 flex flex-col items-center justify-center text-center gap-0.5 min-h-[76px]">
-            <div class="text-xs font-black text-stone-400">✨ 更多新玩法</div>
-            <div class="text-[11px] font-bold text-stone-400">敬請期待！</div>
+          <div class="p-2.5 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/70 flex flex-col items-center justify-center text-center gap-1 min-h-[76px]">
+            <div class="text-sm font-black text-stone-500">✨ 更多新玩法</div>
+            <div class="text-xs font-bold text-stone-400">敬請期待！</div>
           </div>
         </div>
 
@@ -934,7 +934,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
             </button>
           </div>
           <div class="grid grid-cols-6 gap-1">
-            ${subjs.map(s => `<button type="button" data-ol-subj="${s}" class="ol-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${prefs.subject === s ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
+            ${subjs.map(s => `<button type="button" data-ol-subj="${s}" class="ol-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-[13px] text-center whitespace-nowrap ${prefs.subject === s ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             ${ONLINE_MODE_LIST.map(m => `
@@ -942,11 +942,11 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
                 <div class="flex items-center justify-between gap-1">
                   <div class="flex items-center gap-1.5 min-w-0">
                     ${m.img ? `<img src="${m.img}" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0 pointer-events-none select-none" />` : `<span class="text-lg leading-none">${m.icon}</span>`}
-                    <div class="text-[13px] font-black text-purple-950 leading-tight truncate">${m.name}</div>
+                    <div class="text-sm font-black text-purple-950 leading-tight truncate">${m.name}</div>
                   </div>
                   <button type="button" data-ol-rule="${m.id}" title="查看玩法規則" class="ol-rule-btn shrink-0 w-6 h-6 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black flex items-center justify-center">?</button>
                 </div>
-                <div class="text-[11px] font-bold text-stone-600 leading-snug">${m.desc}</div>
+                <div class="text-xs font-bold text-stone-600 leading-snug">${m.desc}</div>
               </div>
             `).join("")}
           </div>

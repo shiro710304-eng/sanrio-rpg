@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.6 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
+// game_secret_base.js — v6.49.7 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
