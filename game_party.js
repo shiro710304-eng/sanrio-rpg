@@ -6,26 +6,26 @@ const FIREBASE_RTDB_URL = "https://sanrio-rpg-default-rtdb.asia-southeast1.fireb
 const COOP_DAILY_REWARD_CAP = 5;
 const TF_DOUBLE_NEG_RE = /何者錯誤|何者正確|何者不|哪一個不|以上皆|何者為非|下列何者無|何者敘述錯誤|何者敘述正確|何者不正確|何者不是/;
 const LOCAL_MODE_LIST = [
-  { id: "tug",       img: "./assets/images/icons/icon_mode_tug.webp",       name: "面對面拔河大作戰", desc: "連擊雙倍拉扯，拉到底就贏！",   accent: "pink",
+  { id: "tug",       img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽", desc: "連擊雙倍拉扯，拉到底就贏！",   accent: "pink",
     rule: "答對就能把繩子拉向自己，連對 2 題力氣變 2 倍！答錯會被冰凍暫停一下，連錯越多次會凍越久喔（答對就解除）。可選 1 場決勝（6 格）或 3 戰 2 勝（5 格）。獎勵 +30⭐（贏家再 +10⭐）" },
-  { id: "territory", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3 策略奪地戰",   desc: "九宮格答題連線，可搶對手格子", accent: "emerald",
+  { id: "territory", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰",   desc: "九宮格答題連線，可搶對手格子", accent: "emerald",
     rule: "輪流挑格子答題佔地盤，先連成一條線就贏！快連線時會閃光提醒，每人有 2 張搶地券，能挑戰進階題把對手的格子搶過來。獎勵 +40⭐" },
-  { id: "bomb",      img: "./assets/images/icons/icon_mode_bomb.webp",      name: "星光接力傳炸彈",   desc: "答對傳炸彈，合力撐過引信！",   accent: "orange",
+  { id: "bomb",      img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",   desc: "答對傳炸彈，合力撐過引信！",   accent: "orange",
     rule: "兩人合作在引信燒完前答對把炸彈傳給對方！前 4 題有 18 秒熱身，遇到數學題自動多給 10 秒、長題多給 5 秒；全隊有 1 次緊急滅火救援（+8 秒），隊友每輪可加油 2 次（剩 5 秒內可發動危急救援 +1～3 秒）！獎勵 +30⭐／+45 經驗" },
-  { id: "boss",      img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打大魔王",     desc: "聯手集氣放大招，擊破水晶龍！", accent: "purple",
+  { id: "boss",      img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王",     desc: "聯手集氣放大招，擊破水晶龍！", accent: "purple",
     rule: "兩個人一起打倒 1,800 血的彩虹水晶龍！答對 1 題扣 200 血，一起連對 4 題會放出合體大絕招扣 450 血；魔王剩一半血時會開護盾，兩人各答對 1 題就能一起打破！獎勵 +40⭐" },
-  { id: "vs",        img: "./assets/images/icons/icon_mode_blitz.webp",     name: "60 秒雙人搶答賽",  desc: "限時搶答，最後 15 秒雙倍計分！", accent: "sky",
+  { id: "vs",        img: "./assets/images/icons/icon_mode_blitz.webp",     name: "60秒是非問答",  desc: "限時搶答，最後 15 秒雙倍計分！", accent: "sky",
     rule: "60 秒內兩邊同時搶答比高分，連續答對會冒出火焰加分！最後 15 秒大逆轉，答對 1 題直接算 2 分。獎勵 +30⭐（贏家再 +10⭐）" }
 ];
 const ONLINE_MODE_LIST = [
-  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3 策略奪地戰", desc: "限時九宮格連線＋搶地券" },
+  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰", desc: "限時九宮格連線＋搶地券" },
   { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "即時答題把大布丁拉過來！" },
   { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非快打 60秒PK", desc: "60秒快答對錯，5連對雙倍分" },
-  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "數學心算 60秒PK", desc: "大鍵盤快算＋自動送出＋連對加分" },
-  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "協力打超級魔王", desc: "2,000血水晶龍聯手放大招" },
+  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "60秒心算對決", desc: "大鍵盤快算＋自動送出＋連對加分" },
+  { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王", desc: "2,000血水晶龍聯手放大招" },
   { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",     desc: "答對傳炸彈＋隊友2次驚喜加油" },
-  { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "知識配對競速賽", desc: "3盤連連看比誰先清空！" },
-  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力拼字PK", desc: "聽聲音拼單字，有提示不卡關" }
+  { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "配對競速賽", desc: "3盤連連看比誰先清空！" },
+  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力對決", desc: "聽聲音拼單字，有提示不卡關" }
 ];
 const ONLINE_MODE_TIPS = {
   territory:  "💡 玩法：每回合 60 秒內點空地答題佔領，先連成一條線就贏！快連線時會閃光提醒，點對手沒上鎖的格子可用搶地券挑戰進階題搶過來！",
@@ -800,11 +800,11 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
 
   const renderTabHeader = (tab) => `
     <div class="grid grid-cols-2 gap-2">
-      <button id="tab-coop-local" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl border-2 text-lg sm:text-xl font-black whitespace-nowrap inline-flex items-center justify-center gap-2 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
-        <img src="./assets/images/icons/icon_mode_tug.webp" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_coop_boss.webp';" /><span>同機雙人</span>
+      <button id="tab-coop-local" type="button" class="sanrio-btn py-3 px-2 rounded-2xl border-2 text-xl sm:text-2xl font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_tug.webp" alt="" decoding="sync" class="w-6 h-6 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_coop_boss.webp';" /><span>同機雙人</span>
       </button>
-      <button id="tab-coop-online" type="button" class="sanrio-btn py-3.5 px-3 rounded-2xl border-2 text-lg sm:text-xl font-black whitespace-nowrap inline-flex items-center justify-center gap-2 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
-        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-7 h-7 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_blitz.webp';" /><span>連線對戰</span>
+      <button id="tab-coop-online" type="button" class="sanrio-btn py-3 px-2 rounded-2xl border-2 text-xl sm:text-2xl font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-6 h-6 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_blitz.webp';" /><span>連線對戰</span>
       </button>
     </div>
     <div class="px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-amber-900">
@@ -1310,7 +1310,7 @@ async function startCoopGame(subMode) {
   if (p1Z) p1Z.textContent = `${p1Icon} ${coop.p1Name} 作答區`;
   if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
 
-  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 面對面拔河大作戰", territory: "🏁 3×3 策略奪地戰", bomb: "💣 星光接力傳炸彈", boss: "🤝 協力打大魔王（1,800 體力）", vs: "⚡ 60 秒雙人搶答賽" };
+  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 星光拔河賽", territory: "🏁 3×3奪地戰", bomb: "💣 接力傳炸彈", boss: "🤝 合作打魔王（1,800 體力）", vs: "⚡ 60秒是非問答" };
   const _wcP = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : s;
   document.getElementById("coop-title").innerHTML = _wcP(titles[subMode] || "雙人派對");
   document.getElementById("coop-mode-badge").innerHTML = _wcP(`🎮 同機雙人｜${coop.subj}`);
@@ -2958,7 +2958,7 @@ function enterOnlineReadyRoom(code, role, data) {
             <div class="text-xs font-black text-pink-700">🎉 雙方都準備好了！本機同步倒數...</div>
             <div id="ol-cd-num" class="text-6xl font-black text-pink-600">3</div>
           </div>
-          <button id="btn-ol-leave" class="sanrio-btn w-full py-2 rounded-xl bg-stone-100 border border-stone-300 text-stone-600 text-xs font-black">🚪 取消並離開房間</button>` : `
+          <div class="text-xs font-bold text-stone-500 py-1">⏳ 倒數即將開戰，請勿關閉視窗喔！</div>` : `
           <div class="space-y-2">
             <button id="btn-ol-ready-toggle" ${!bothIn ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-2xs border-2 ${!bothIn ? 'bg-stone-100 border-stone-200 text-stone-500' : (myReady ? 'bg-[#FFF0C8] hover:bg-[#FDE4A6] border-[#E5B869] text-[#7A4A0A]' : 'bg-[#D9F3E6] hover:bg-[#C6EBDA] border-[#8CCFB0] text-[#1A593F]')}">
               ${!bothIn ? '⏳ 等待好友進房後即可按準備...' : (myReady ? '✅ 已準備好！（點此取消準備）' : '✋ 我準備好了！')}

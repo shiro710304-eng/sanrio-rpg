@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.7 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
+// game_secret_base.js — v6.49.8 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
@@ -2874,14 +2874,14 @@ function startSecretBaseRace() {
     cheerStrip.id = "sb-race-cheer-strip";
     stage.insertAdjacentElement("afterend", cheerStrip);
   }
-  cheerStrip.className = "mt-0 px-2.5 py-1.5 rounded-b-2xl bg-gradient-to-r from-[#FFF9EB] via-[#FFF2F7] to-[#EEF8FF] border-x-2 border-b-2 border-pink-300 flex items-center justify-between gap-2 shadow-2xs";
+  cheerStrip.className = "mt-0 px-2.5 py-2 rounded-b-2xl bg-gradient-to-r from-[#FFF9EB] via-[#FFF2F7] to-[#EEF8FF] border-x-2 border-b-2 border-pink-300 space-y-1.5 shadow-2xs";
   cheerStrip.innerHTML = `
-    <span class="text-[11px] font-black text-pink-800 shrink-0">${_sbWc("📣 點頭像加油！", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
-    <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+    <div class="text-center text-sm sm:text-base font-black text-pink-800 flex items-center justify-center gap-1">${_sbWc("📣 點頭像加油！", "w-5 h-5 inline-block object-contain align-[-3px] mr-0.5")}</div>
+    <div class="grid grid-cols-2 gap-2">
       ${racerState.map((rs, ri) => `
-        <button type="button" data-cheer-ri="${ri}" class="sb-cheer-btn sanrio-btn shrink-0 px-2 py-1 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 flex items-center gap-1 shadow-2xs active:scale-95 transition-transform" title="幫${_sbEsc(rs.buddy.shortName)}加油！">
-          ${getBuddyAvatarHtml(rs.buddy, "w-5 h-5 shrink-0")}
-          <span class="text-[10.5px] font-black text-stone-800 whitespace-nowrap">${_sbEsc(rs.buddy.shortName)}</span>
+        <button type="button" data-cheer-ri="${ri}" class="sb-cheer-btn sanrio-btn p-2 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 flex flex-col items-center justify-center gap-1 shadow-2xs active:scale-95 transition-transform" title="幫${_sbEsc(rs.buddy.shortName)}加油！">
+          ${getBuddyAvatarHtml(rs.buddy, "w-11 h-11 sm:w-12 sm:h-12 shrink-0")}
+          <span class="text-xs sm:text-sm font-black text-stone-800 whitespace-nowrap">${_sbEsc(rs.buddy.shortName)}</span>
         </button>
       `).join("")}
     </div>
@@ -2895,7 +2895,7 @@ function startSecretBaseRace() {
       const target = racerState[ri];
       if (!target) return;
       if (typeof SFX !== "undefined") SFX.click();
-      target.cheerUntil = performance.now() + 1450;
+      target.cheerUntil = performance.now() + 1850;
       const cheerCalls = [
         `小主人幫 ${target.buddy.shortName} 加油！衝呀～`,
         `小主人幫 ${target.buddy.shortName} 加油！Go, go, go!`,
@@ -3319,23 +3319,14 @@ function startSecretBaseWordTrain() {
 }
 
 // ---------- Activity 4: 🙈 基地躲貓貓 (2 Rounds + Buddy Clue + Avatar Guess Picker) ----------
-function getHideClueForBuddy(buddy, helperBuddy = null) {
+function getHideClueForBuddy(buddy, helperBuddy = null, spotName = "", zoneLeft = 50) {
   const helperPrefix = helperBuddy ? `${helperBuddy.shortName}說：` : "線索：";
-  const clueMap = {
-    hero_purin:       `${helperPrefix}有人戴著可愛貝雷帽，躲起來偷偷打瞌睡囉！`,
-    hero_pochacco:    `${helperPrefix}聽見有人開心地在裡面原地小跳步！`,
-    hero_cinnamon:    `${helperPrefix}軟綿綿像雲朵一樣的夥伴躲在哪裡呢？`,
-    pet_hood_dog:     `${helperPrefix}好像聞到有人偷偷帶著點心躲起來喔！`,
-    pet_pink_hamster: `${helperPrefix}聽見喀滋喀滋啃小餅乾的聲音喔！`,
-    pet_mint_hamster: `${helperPrefix}有一隻軟呼呼的薄荷色小夥伴藏在裡面！`,
-    pet_star_unicorn: `${helperPrefix}有閃閃發亮的星光從躲藏處透出來囉！`,
-    pet_lucky_pony:   `${helperPrefix}聽見噠噠噠的小蹄子聲，是誰躲在裡面呢？`,
-    pet_cloud_duck:   `${helperPrefix}聽見輕輕的呱呱聲，快找找看！`,
-    pet_berry_cat:    `${helperPrefix}聞到甜甜的草莓香氣，還有輕輕的喵喵聲～`,
-    pet_chinchilla:   `${helperPrefix}圓滾滾的灰色小毛球藏在其中一個角落喔！`
-  };
-  const key = buddy.kind === "hero" ? buddy.uid : (buddy.petId || buddy.uid);
-  return clueMap[key] || `${helperPrefix}快找找看，${buddy.shortName} 躲在哪裡呢？`;
+  const side = zoneLeft < 35 ? "左邊" : (zoneLeft > 65 ? "右邊" : "中間");
+  const templates = [
+    `${helperPrefix}${buddy.shortName}好像躲在靠${side}的角落附近喔！快去${side}找找看～`,
+    spotName ? `${helperPrefix}${buddy.shortName}就藏在「${spotName}」旁邊，好像還聽得到輕輕的動靜呢！` : `${helperPrefix}快找找看，${buddy.shortName} 躲在哪裡呢？`
+  ];
+  return templates[Math.floor(Math.random() * templates.length)];
 }
 
 function startSecretBaseHideAndSeek() {
