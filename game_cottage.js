@@ -5644,6 +5644,7 @@ function openShopAndCottageModal() {
 
   const roomTabsHtml = (typeof buildCottageRoomTabsHtml === "function") ? buildCottageRoomTabsHtml() : "";
   const weatherOverlayHtml = (typeof buildCottageWeatherOverlayHtml === "function") ? buildCottageWeatherOverlayHtml() : "";
+  const cottageFurnWorkshopHtml = (typeof buildCottageFurnWorkshopHtml === "function") ? buildCottageFurnWorkshopHtml() : "";
   const cottageRoomExtrasHtml = (typeof buildCottageRoomExtrasHtml === "function") ? buildCottageRoomExtrasHtml() : "";
   const curRoomId = state.activeRoomId || "room1";
 
@@ -5823,6 +5824,7 @@ function openShopAndCottageModal() {
         </button>
       </div>
 
+      ${(!cottagePolaroidMode && cottageFurnWorkshopHtml) ? cottageFurnWorkshopHtml : ""}
       ${(!furnLocked && !cottagePolaroidMode && shopTab === "room") ? (() => {
         const ownedFurnStrip = SHOP_ITEMS.filter(it => it.type === "furniture" && (state.ownedItems || []).includes(it.id));
         if (!ownedFurnStrip.length) return "";

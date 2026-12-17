@@ -5190,6 +5190,39 @@ function buildCottageWeatherOverlayHtml() {
   return `<div class="cottage-weather-ambient cwa-${wid}"></div><div class="cottage-weather-back">${back}</div><div class="cottage-weather-front">${front}</div>`;
 }
 
+function buildCottageFurnWorkshopHtml() {
+  if (state.furnitureLocked) return "";
+  const hasFurnInRoom = (state.placedFurniture || []).length > 0;
+  if (!hasFurnInRoom) return "";
+  const selItem = selectedFurnId ? SHOP_ITEMS.find(x => x.id === selectedFurnId) : null;
+  const isSelPlaced = !!(selItem && (state.placedFurniture || []).includes(selItem.id));
+  if (!isSelPlaced) return "";
+  if (!state.furnWorkshopOwned) {
+    return `
+      <div class="p-2 rounded-xl bg-[#F4FAFE] border-2 border-[#BBD9EC] flex items-center justify-between gap-2">
+        <span class="text-[11px] font-black text-[#184E73] truncate">已選取「${selItem.name}」・點畫面可移位</span>
+        <button id="btn-fw-stow" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-[#FCE8EE] border border-[#E5A7BE] text-[#8A2B4C] text-xs font-black inline-flex items-center gap-1 shrink-0"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>收起</span></button>
+      </div>
+    `;
+  }
+  const cPos = getFurnCoords(selItem);
+  const pct = Math.round((cPos.scale || 1) * 100);
+  return `
+    <div class="p-2 rounded-xl bg-[#F4FAFE] border-2 border-[#BBD9EC] space-y-1.5">
+      <div class="flex items-center justify-between text-[11px] font-black text-[#184E73]">
+        <span class="truncate">🔧 調整「${selItem.name}」（${pct}%）</span>
+        <button id="btn-fw-reset" type="button" class="text-[10.5px] underline text-stone-500 shrink-0 ml-2">↺ 重設大小</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button id="btn-fw-smaller" type="button" class="sanrio-btn py-1.5 rounded-lg bg-white border border-[#9ECAEB] text-[#184E73] text-xs font-black">－ 縮小</button>
+        <button id="btn-fw-bigger" type="button" class="sanrio-btn py-1.5 rounded-lg bg-white border border-[#9ECAEB] text-[#184E73] text-xs font-black">＋ 放大</button>
+        <button id="btn-fw-flip" type="button" class="sanrio-btn py-1.5 rounded-lg bg-[#E4F2FC] hover:bg-[#D5EAFA] border border-[#9ECAEB] text-[#184E73] text-xs font-black">⇄ 翻轉</button>
+        <button id="btn-fw-stow" type="button" class="sanrio-btn py-1.5 rounded-lg bg-[#FCE8EE] hover:bg-[#F9D6E1] border border-[#E5A7BE] text-[#8A2B4C] text-xs font-black inline-flex items-center justify-center gap-0.5"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>收起</span></button>
+      </div>
+    </div>
+  `;
+}
+
 function buildCottageRoomExtrasHtml() {
   const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const wishedToday = state.lastWishDate === today;
@@ -5212,57 +5245,24 @@ function buildCottageRoomExtrasHtml() {
   } else if (hasRoom3) {
     roomActionBarHtml = `<div class="flex">${wishBtnHtml}</div>`;
   }
-  let workshopHtml = "";
+  let unlockWorkshopHtml = "";
   const hasFurnInRoom = (state.placedFurniture || []).length > 0;
-  if (hasFurnInRoom) {
-    const selItem = selectedFurnId ? SHOP_ITEMS.find(x => x.id === selectedFurnId) : null;
-    const isSelPlaced = !!(selItem && (state.placedFurniture || []).includes(selItem.id));
-    if (!state.furnWorkshopOwned) {
-      workshopHtml = `
-        <div class="space-y-1.5">
-          ${isSelPlaced ? `
-            <div class="p-2 rounded-xl bg-[#F4FAFE] border-2 border-[#BBD9EC] flex items-center justify-between gap-2">
-              <span class="text-[11px] font-black text-[#184E73] truncate">已選取「${selItem.name}」・點畫面可移位</span>
-              <button id="btn-fw-stow" type="button" class="sanrio-btn px-2.5 py-1 rounded-lg bg-[#FCE8EE] border border-[#E5A7BE] text-[#8A2B4C] text-xs font-black inline-flex items-center gap-1 shrink-0"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>收起</span></button>
-            </div>
-          ` : ""}
-          <button id="btn-buy-furn-workshop" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 hover:from-amber-200 border-2 border-amber-300 text-amber-950 text-xs font-black flex items-center justify-between gap-2">
-            <span>🔧 解鎖家具「縮放＆左右翻轉」工坊</span>
-            <span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 whitespace-nowrap shrink-0">⭐ 2,500</span>
-          </button>
-        </div>
-      `;
-    } else {
-      if (isSelPlaced) {
-        const cPos = getFurnCoords(selItem);
-        const pct = Math.round((cPos.scale || 1) * 100);
-        workshopHtml = `
-          <div class="p-2 rounded-xl bg-[#F4FAFE] border-2 border-[#BBD9EC] space-y-1.5">
-            <div class="flex items-center justify-between text-[11px] font-black text-[#184E73]">
-              <span class="truncate">🔧 調整「${selItem.name}」（${pct}%）</span>
-              <button id="btn-fw-reset" type="button" class="text-[10.5px] underline text-stone-500 shrink-0 ml-2">↺ 重設大小</button>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button id="btn-fw-smaller" type="button" class="sanrio-btn py-1.5 rounded-lg bg-white border border-[#9ECAEB] text-[#184E73] text-xs font-black">➖ 縮小</button>
-              <button id="btn-fw-bigger" type="button" class="sanrio-btn py-1.5 rounded-lg bg-white border border-[#9ECAEB] text-[#184E73] text-xs font-black">➕ 放大</button>
-              <button id="btn-fw-flip" type="button" class="sanrio-btn py-1.5 rounded-lg bg-[#E4F2FC] hover:bg-[#D5EAFA] border border-[#9ECAEB] text-[#184E73] text-xs font-black">↔️ 翻轉</button>
-              <button id="btn-fw-stow" type="button" class="sanrio-btn py-1.5 rounded-lg bg-[#FCE8EE] hover:bg-[#F9D6E1] border border-[#E5A7BE] text-[#8A2B4C] text-xs font-black inline-flex items-center justify-center gap-0.5"><img src="./assets/images/icons/icon_cot_bag.webp" alt="" class="w-3.5 h-3.5 object-contain" /><span>收起</span></button>
-            </div>
-          </div>
-        `;
-      } else {
-        workshopHtml = `<div class="text-[11px] font-bold text-center text-[#184E73] bg-[#F4FAFE] border border-[#BBD9EC] rounded-xl py-1 px-2">🔧 佈置工坊已啟用：輕點小屋裡的任一件家具即可縮放、翻轉或一鍵收起！</div>`;
-      }
-    }
+  if (!state.furnitureLocked && hasFurnInRoom && !state.furnWorkshopOwned) {
+    unlockWorkshopHtml = `
+      <button id="btn-buy-furn-workshop" class="sanrio-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 hover:from-amber-200 border-2 border-amber-300 text-amber-950 text-xs font-black flex items-center justify-between gap-2">
+        <span>🔧 解鎖家具「縮放＆左右翻轉」工坊</span>
+        <span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 whitespace-nowrap shrink-0">⭐ 2,500</span>
+      </button>
+    `;
   }
 
   const showRoomSpecial = !!roomActionBarHtml;
-  const showWorkshop = !state.furnitureLocked && !!workshopHtml;
-  if (!showRoomSpecial && !showWorkshop) return "";
+  const showUnlock = !!unlockWorkshopHtml;
+  if (!showRoomSpecial && !showUnlock) return "";
   return `
     <div class="space-y-1.5">
       ${showRoomSpecial ? roomActionBarHtml : ""}
-      ${showWorkshop ? workshopHtml : ""}
+      ${showUnlock ? unlockWorkshopHtml : ""}
     </div>
   `;
 }
@@ -6430,7 +6430,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.49.10";
+const APP_VERSION = "v6.49.12";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
