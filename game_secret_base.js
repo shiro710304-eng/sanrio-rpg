@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.4 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
+// game_secret_base.js — v6.49.5 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
@@ -238,6 +238,23 @@ function resolveSecretBaseText(raw) {
   out = out.replace(/\{\{(pet_[a-z_]+)\}\}/g, (_, pid) => getSecretBasePetDisplayName(pid));
   if (typeof resolveHeroStoryText === "function") out = resolveHeroStoryText(out);
   return out;
+}
+
+function getBuddyAvatarHtml(buddy, cls = "w-7 h-7 object-contain") {
+  if (!buddy) return _sbIcon("🐾", cls);
+  if (buddy.kind === "hero") {
+    const map = {
+      purin: "./assets/avatar_purin.webp",
+      pochacco: "./assets/avatar_pochacco.webp",
+      cinnamon: "./assets/avatar_cinnamon.webp"
+    };
+    const src = map[buddy.heroId] || "./assets/avatar_purin.webp";
+    return `<img referrerpolicy="no-referrer" src="${src}" alt="${_sbEsc(buddy.name || "")}" class="${cls} rounded-full object-cover bg-white" />`;
+  }
+  if (buddy.img) {
+    return `<img referrerpolicy="no-referrer" src="${buddy.img}" alt="${_sbEsc(buddy.name || "")}" class="${cls} object-contain" />`;
+  }
+  return _sbIcon("🐾", cls);
 }
 
 const SECRET_BASE_THEATRE_SCRIPTS = [
@@ -2523,6 +2540,8 @@ function stopSecretBaseActivities() {
   const stage = document.getElementById("secret-base-stage");
   if (stage) {
     stage.querySelectorAll(".sb-fx-layer, .sb-bubble-node, .sb-race-track-fx, .sb-train-card, .sb-hide-prop, .sb-poof-cloud, .sb-micro-badge").forEach(el => el.remove());
+    const chStrip = document.getElementById("sb-race-cheer-strip");
+    if (chStrip) chStrip.remove();
     stage.querySelectorAll(".sb-buddy-node").forEach(el => {
       el.style.opacity = "1";
       el.style.transform = "";
@@ -2672,8 +2691,8 @@ function showSecretBaseTopBubble(speakerName, text, speakEnText = "") {
 function setSecretBaseBanner(text, accentCls = "bg-white border-pink-300 text-pink-800") {
   const banner = document.getElementById("sb-activity-banner");
   if (!banner) return;
-  banner.className = `absolute top-2 left-1/2 -translate-x-1/2 z-[74] px-3 py-1 rounded-full border-2 shadow-md text-xs sm:text-sm font-black whitespace-nowrap max-w-[92%] truncate ${accentCls}`;
-  banner.style.backgroundColor = "";
+  banner.className = `absolute top-2 left-1/2 -translate-x-1/2 z-[74] px-3 py-1 rounded-2xl border-2 shadow-md text-[11px] sm:text-xs font-black max-w-[94%] text-center leading-snug break-words ${accentCls}`;
+  banner.style.backgroundColor = "#ffffff";
   banner.innerHTML = _sbWc(text, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
   banner.classList.remove("hidden");
 }
@@ -2778,7 +2797,7 @@ function startSecretBaseTheatre() {
   }, resolvedLines.length * 3400 + 2200);
 }
 
-// ---------- Activity 2: 🏁 萌寵大賽跑 ----------
+// ---------- Activity 2: 🏁 萌寵大賽跑 (1~3 Random Boosts + Bottom Cheer Strip) ----------
 function startSecretBaseRace() {
   stopSecretBaseActivities();
   _sbRuntime.mode = "race";
@@ -2821,9 +2840,10 @@ function startSecretBaseRace() {
       el,
       laneBottom: b,
       x: 82,
-      baseSpeed: 4.1 + Math.random() * 0.9,
+      baseSpeed: 4.0 + Math.random() * 1.15,
       pausedUntil: 0,
-      boostUntil: 0
+      boostUntil: 0,
+      cheerUntil: 0
     };
   });
 
@@ -2847,6 +2867,54 @@ function startSecretBaseRace() {
     else bottomSpectators.push(sp);
   });
 
+  // Build non-intrusive cheer strip right below stage (top edge flush with stage bottom)
+  let cheerStrip = document.getElementById("sb-race-cheer-strip");
+  if (!cheerStrip) {
+    cheerStrip = document.createElement("div");
+    cheerStrip.id = "sb-race-cheer-strip";
+    stage.insertAdjacentElement("afterend", cheerStrip);
+  }
+  cheerStrip.className = "mt-0 px-2.5 py-1.5 rounded-b-2xl bg-gradient-to-r from-[#FFF9EB] via-[#FFF2F7] to-[#EEF8FF] border-x-2 border-b-2 border-pink-300 flex items-center justify-between gap-2 shadow-2xs";
+  cheerStrip.innerHTML = `
+    <span class="text-[11px] font-black text-pink-800 shrink-0">${_sbWc("📣 點頭像加油！", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
+    <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+      ${racerState.map((rs, ri) => `
+        <button type="button" data-cheer-ri="${ri}" class="sb-cheer-btn sanrio-btn shrink-0 px-2 py-1 rounded-full bg-white hover:bg-amber-50 border-2 border-amber-300 flex items-center gap-1 shadow-2xs active:scale-95 transition-transform" title="幫${_sbEsc(rs.buddy.shortName)}加油！">
+          ${getBuddyAvatarHtml(rs.buddy, "w-5 h-5 shrink-0")}
+          <span class="text-[10.5px] font-black text-stone-800 whitespace-nowrap">${_sbEsc(rs.buddy.shortName)}</span>
+        </button>
+      `).join("")}
+    </div>
+  `;
+
+  cheerStrip.querySelectorAll(".sb-cheer-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (_sbRuntime.mode !== "race") return;
+      const ri = Number(btn.getAttribute("data-cheer-ri"));
+      const target = racerState[ri];
+      if (!target) return;
+      if (typeof SFX !== "undefined") SFX.click();
+      target.cheerUntil = performance.now() + 1450;
+      const cheerCalls = [
+        `小主人幫 ${target.buddy.shortName} 加油！衝呀～`,
+        `小主人幫 ${target.buddy.shortName} 加油！Go, go, go!`,
+        `小主人幫 ${target.buddy.shortName} 加油！最棒囉！`
+      ];
+      const msg = cheerCalls[Math.floor(Math.random() * cheerCalls.length)];
+      showSecretBaseTopBubble(target.buddy.shortName, msg, "");
+      if (target.el) {
+        target.el.classList.add("sb-hop-fast");
+        _sbLater(() => target.el && target.el.classList.remove("sb-hop-fast"), 700);
+        const hr = document.createElement("span");
+        hr.className = "sb-micro-badge";
+        hr.innerHTML = _sbIcon("💖", "w-5 h-5 object-contain");
+        target.el.appendChild(hr);
+        _sbLater(() => hr.remove(), 1400);
+      }
+    });
+  });
+
   const cheers = [
     "Go! Go! Go! 加油！",
     "You can do it! 衝呀！",
@@ -2857,6 +2925,24 @@ function startSecretBaseRace() {
   const showSpectatorCheer = (sp, text) => {
     const isTop = topSpectators.some(x => x.uid === sp.uid);
     showSecretBaseBubble(sp.uid, text, 2400, "", { bottomOverride: isTop ? 60 : 2 });
+  };
+
+  // Plan 1~3 random mid-race boost triggers (weighted slightly toward trailing runners)
+  const boostCount = 1 + Math.floor(Math.random() * 3); // 1, 2, or 3
+  const boostTimes = [4.5, 7.6, 10.6].slice(0, boostCount).map(t => t + (Math.random() * 0.9 - 0.45));
+  let boostIdx = 0;
+
+  const pickWeightedRacer = () => {
+    // Larger x means further from finish (x=11), i.e., currently trailing
+    const ranked = [...racerState].sort((a, b) => b.x - a.x);
+    const weights = ranked.map((_, idx) => Math.max(1, (ranked.length - idx) * 2.2));
+    const total = weights.reduce((s, w) => s + w, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < ranked.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return ranked[i];
+    }
+    return ranked[0];
   };
 
   const cdStart = maxWalkMs + 280;
@@ -2871,7 +2957,7 @@ function startSecretBaseRace() {
   _sbLater(() => {
     if (_sbRuntime.mode !== "race") return;
     if (typeof SFX !== "undefined") SFX.win();
-    setSecretBaseBanner("🚀 GO! 萌寵大賽跑開始！", "bg-[#FFF3CC] border-amber-400 text-amber-950");
+    setSecretBaseBanner(`🚀 GO! 賽跑開始（本場 ${boostCount} 次加速帶）`, "bg-[#FFF3CC] border-amber-400 text-amber-950");
 
     racerState.forEach(rs => {
       if (rs.el) {
@@ -2889,7 +2975,6 @@ function startSecretBaseRace() {
     const startTs = performance.now();
     let lastTs = startTs;
     let funnyDone = false;
-    let boostDone = false;
     let cheer2Done = false;
     let finished = false;
     const finishX = 11;
@@ -2900,44 +2985,47 @@ function startSecretBaseRace() {
       lastTs = now;
       const elapsed = (now - startTs) / 1000;
 
-      if (!funnyDone && elapsed >= 4.2) {
+      if (!funnyDone && elapsed >= 3.2) {
         funnyDone = true;
         const victim = racerState[Math.floor(Math.random() * racerState.length)];
-        victim.pausedUntil = now + 1350;
+        victim.pausedUntil = now + 1150;
         const funnyLines = ["哎呀！停下來聞小花一下～", "等等！差點被蝴蝶吸引走了！", "哇！跳起來閃過小草葉！"];
-        showSecretBaseBubble(victim.buddy.uid, funnyLines[Math.floor(Math.random() * funnyLines.length)], 2200);
+        showSecretBaseBubble(victim.buddy.uid, funnyLines[Math.floor(Math.random() * funnyLines.length)], 2000);
       }
 
-      if (!cheer2Done && elapsed >= 6.8 && spectators.length) {
+      if (!cheer2Done && elapsed >= 6.2 && spectators.length) {
         cheer2Done = true;
         const sp = spectators[Math.floor(Math.random() * spectators.length)];
         showSpectatorCheer(sp, cheers[(Math.floor(Math.random() * cheers.length) + 1) % cheers.length]);
       }
 
-      if (!boostDone && elapsed >= 8.2) {
-        boostDone = true;
-        const trailer = [...racerState].sort((a, b) => b.x - a.x)[0];
-        if (trailer) {
-          trailer.boostUntil = now + 2100;
-          if (trailer.el) trailer.el.classList.add("sb-boost-glow");
+      if (boostIdx < boostTimes.length && elapsed >= boostTimes[boostIdx]) {
+        boostIdx += 1;
+        const chosenRacer = pickWeightedRacer();
+        if (chosenRacer && chosenRacer.x > finishX + 6) {
+          chosenRacer.boostUntil = now + 1850;
+          if (chosenRacer.el) chosenRacer.el.classList.add("sb-boost-glow");
+          const padX = Math.max(18, Math.min(76, chosenRacer.x - 6));
           const pad = document.createElement("div");
           pad.className = "sb-fx-layer absolute z-[19] px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-200 border border-amber-400 text-[10px] font-black text-amber-950 shadow animate-bounce pointer-events-none inline-flex items-center gap-0.5";
-          pad.style.left = `${Math.max(18, trailer.x - 8)}%`;
-          pad.style.bottom = `${trailer.laneBottom}%`;
+          pad.style.left = `${padX}%`;
+          pad.style.bottom = `${chosenRacer.laneBottom}%`;
           pad.innerHTML = `${_sbIcon("🌟", "w-3.5 h-3.5 object-contain")}<span>星星加速帶!</span>`;
           stage.appendChild(pad);
-          _sbLater(() => pad.remove(), 2100);
-          setSecretBaseBanner(`🌟 星星加速帶降臨！${trailer.buddy.shortName} 逆轉衝刺！`, "bg-[#FFF3CC] border-amber-400 text-amber-950");
-          showSecretBaseBubble(trailer.buddy.uid, "Super Star Boost! 衝呀！", 2000);
+          _sbLater(() => pad.remove(), 1850);
+          setSecretBaseBanner(`🌟 第 ${boostIdx}/${boostCount} 次加速帶！${chosenRacer.buddy.shortName} 衝刺！`, "bg-[#FFF3CC] border-amber-400 text-amber-950");
+          showSecretBaseBubble(chosenRacer.buddy.uid, "Star Boost! 衝呀！", 1800);
         }
       }
 
       let winner = null;
       racerState.forEach(rs => {
         let spd = rs.baseSpeed + Math.sin(elapsed * 2.1 + rs.laneBottom) * 0.6;
-        if (now < rs.pausedUntil) spd = 0.4;
-        else if (now < rs.boostUntil) spd = 11.4;
+        if (now < rs.pausedUntil) spd = 0.5;
+        else if (now < rs.boostUntil) spd = 10.6;
         else if (rs.el) rs.el.classList.remove("sb-boost-glow");
+
+        if (now < rs.cheerUntil) spd += 1.45;
 
         rs.x = Math.max(finishX, rs.x - spd * dt);
         if (rs.el) {
@@ -2981,17 +3069,16 @@ function startSecretBaseRace() {
   }, cdStart + 1550);
 }
 
-// ---------- Activity 3: 🚂 英文接龍小火車 ----------
-function buildEnglishWordChain(chainLen = 5) {
-  const grade = (typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE : "G4";
-  const gradeOrderMap = {
-    G1: ["G1", "G2", "G3"],
-    G2: ["G2", "G1", "G3"],
-    G3: ["G3", "G2", "G4"],
-    G4: ["G4", "G3", "G5"],
-    G5: ["G5", "G4", "G6"],
-    G6: ["G6", "G5", "G4"]
-  };
+// ---------- Activity 3: 🚂 英文接龍小火車 (Major->G1 Pool + Last 2 Relaxed + 5~8 Cars) ----------
+function buildEnglishWordChain(targetLen = 6) {
+  const gradeOrder = ["G1", "G2", "G3", "G4", "G5", "G6"];
+  const majorCode = (typeof state !== "undefined" && state && state.majorGrade)
+    ? state.majorGrade
+    : ((typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE : "G4");
+  const curCode = (typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE : majorCode;
+  const startIdx = Math.max(0, gradeOrder.indexOf(majorCode));
+  const majorDownOrder = gradeOrder.slice(0, startIdx + 1).reverse();
+
   const bankMap = {
     G1: typeof SPELL_BANK_G1 !== "undefined" ? SPELL_BANK_G1 : [],
     G2: typeof SPELL_BANK_G2 !== "undefined" ? SPELL_BANK_G2 : [],
@@ -3000,54 +3087,78 @@ function buildEnglishWordChain(chainLen = 5) {
     G5: typeof SPELL_BANK_G5 !== "undefined" ? SPELL_BANK_G5 : [],
     G6: typeof SPELL_BANK_G6 !== "undefined" ? SPELL_BANK_G6 : []
   };
-  const primary = (bankMap[grade] || []).filter(x => x && x.w && /^[A-Za-z]+$/.test(x.w));
-  const fallbackAll = (gradeOrderMap[grade] || ["G3", "G4", "G2", "G5", "G1", "G6"])
-    .flatMap(g => bankMap[g] || [])
-    .concat(Object.values(bankMap).flat())
-    .filter(x => x && x.w && /^[A-Za-z]+$/.test(x.w));
+
+  const isCleanWord = (it) => {
+    if (!it || !it.w) return false;
+    const wStr = String(it.w).trim();
+    return /^[A-Za-z]{2,14}$/.test(wStr);
+  };
 
   const dedup = (arr) => {
     const seen = new Set();
     return arr.filter(it => {
-      const k = it.w.toUpperCase();
+      const k = String(it.w).trim().toUpperCase();
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
     });
   };
-  const primaryPool = dedup(primary);
-  const fullPool = dedup(fallbackAll);
 
-  if (!fullPool.length) {
-    return [
-      { w: "APPLE", zh: "蘋果" },
-      { w: "EGG", zh: "雞蛋" },
-      { w: "GIRL", zh: "女孩" },
-      { w: "LION", zh: "獅子" },
-      { w: "NOSE", zh: "鼻子" }
-    ].slice(0, chainLen);
-  }
+  const curPool = dedup((bankMap[curCode] || []).filter(isCleanWord));
+  const majorDownPool = dedup(majorDownOrder.flatMap(g => (bankMap[g] || []).filter(isCleanWord)));
+  const allPool = dedup(Object.values(bankMap).flat().filter(isCleanWord));
+  const primaryPool = majorDownPool.length ? majorDownPool : (curPool.length ? curPool : allPool);
+  const fullPool = allPool.length ? allPool : [
+    { w: "APPLE", zh: "蘋果" }, { w: "ELEPHANT", zh: "大象" }, { w: "TIGER", zh: "老虎" },
+    { w: "RABBIT", zh: "兔子" }, { w: "TRAIN", zh: "火車" }, { w: "NOSE", zh: "鼻子" },
+    { w: "EAGLE", zh: "老鷹" }, { w: "SUN", zh: "太陽" }
+  ];
 
-  const starts = (primaryPool.length ? primaryPool : fullPool).slice().sort(() => Math.random() - 0.5);
+  const starts = (curPool.length ? curPool : primaryPool).slice().sort(() => Math.random() - 0.5);
   let bestChain = [];
-  for (let attempt = 0; attempt < Math.min(24, starts.length); attempt++) {
-    const chain = [starts[attempt]];
-    const used = new Set([starts[attempt].w.toUpperCase()]);
-    for (let step = 1; step < chainLen; step++) {
+
+  for (let attempt = 0; attempt < Math.min(36, Math.max(1, starts.length)); attempt++) {
+    const first = starts[attempt] || fullPool[0];
+    const chain = [{ ...first, linked: true }];
+    const used = new Set([String(first.w).toUpperCase()]);
+
+    for (let step = 1; step < targetLen; step++) {
+      const isTailRelaxed = step >= Math.max(1, targetLen - 2);
       const prev = chain[chain.length - 1].w.toUpperCase();
       const needChar = prev[prev.length - 1];
-      let candidates = primaryPool.filter(it => !used.has(it.w.toUpperCase()) && it.w.toUpperCase().startsWith(needChar));
-      if (!candidates.length) {
-        candidates = fullPool.filter(it => !used.has(it.w.toUpperCase()) && it.w.toUpperCase().startsWith(needChar));
+
+      let cands = primaryPool.filter(it => !used.has(it.w.toUpperCase()) && it.w.toUpperCase().startsWith(needChar));
+      if (!cands.length) {
+        cands = fullPool.filter(it => !used.has(it.w.toUpperCase()) && it.w.toUpperCase().startsWith(needChar));
       }
-      if (!candidates.length) break;
-      const pick = candidates[Math.floor(Math.random() * candidates.length)];
-      chain.push(pick);
-      used.add(pick.w.toUpperCase());
+
+      if (cands.length) {
+        const pick = cands[Math.floor(Math.random() * cands.length)];
+        chain.push({ ...pick, linked: true });
+        used.add(pick.w.toUpperCase());
+      } else if (isTailRelaxed) {
+        // Last 2 cars allowed to pull unlinked word from major-downward or full pool
+        const relaxPool = primaryPool.filter(it => !used.has(it.w.toUpperCase()));
+        const relaxFallback = relaxPool.length ? relaxPool : fullPool.filter(it => !used.has(it.w.toUpperCase()));
+        if (!relaxFallback.length) break;
+        const pick = relaxFallback[Math.floor(Math.random() * relaxFallback.length)];
+        chain.push({ ...pick, linked: false });
+        used.add(pick.w.toUpperCase());
+      } else {
+        // Earlier car couldn't match tail letter: jump directly to relaxed mode so train still reaches 5~8 cars
+        const relaxPool = primaryPool.filter(it => !used.has(it.w.toUpperCase()));
+        const relaxFallback = relaxPool.length ? relaxPool : fullPool.filter(it => !used.has(it.w.toUpperCase()));
+        if (!relaxFallback.length) break;
+        const pick = relaxFallback[Math.floor(Math.random() * relaxFallback.length)];
+        chain.push({ ...pick, linked: false });
+        used.add(pick.w.toUpperCase());
+      }
     }
+
     if (chain.length > bestChain.length) bestChain = chain;
-    if (bestChain.length >= chainLen) break;
+    if (bestChain.length >= targetLen) break;
   }
+
   return bestChain;
 }
 
@@ -3059,37 +3170,50 @@ function startSecretBaseWordTrain() {
   const stage = document.getElementById("secret-base-stage");
   if (!stage) return;
   const buddies = _sbRuntime.buddies;
-  const trainLen = Math.min(5, Math.max(4, buddies.length));
-  const chain = buildEnglishWordChain(trainLen);
-  const trainBuddies = buddies.slice(0, chain.length);
-  const spectators = buddies.slice(chain.length);
+  const maxByBuddies = Math.min(8, Math.max(5, buddies.length));
+  const desiredLen = 5 + Math.floor(Math.random() * 4); // 5~8 cars
+  const chain = buildEnglishWordChain(Math.min(8, desiredLen));
+  const actualLen = Math.min(chain.length, maxByBuddies);
+  const trainChain = chain.slice(0, actualLen);
 
-  const cx = 44, cy = 22, rx = 33, ry = 13;
-  const angleStep = 0.62;
+  // Assign train cars to buddies (cycle if needed, though buddies typically has 6~11 members)
+  const trainBuddies = [];
+  for (let i = 0; i < actualLen; i++) {
+    trainBuddies.push(buddies[i % buddies.length]);
+  }
+  const trainUidSet = new Set(trainBuddies.map(b => b.uid));
+  const spectators = buddies.filter(b => !trainUidSet.has(b.uid));
+
+  const cx = 44, cy = 22, rx = 31, ry = 12.5;
+  const angleStep = actualLen >= 7 ? 0.56 : (actualLen === 6 ? 0.64 : 0.72);
   const startTheta = Math.PI * 0.85;
 
-  setSecretBaseBanner("🚂 小夥伴正在排隊集合，火車快開動囉！", "bg-white border-amber-300 text-amber-950");
+  const majorLbl = (typeof state !== "undefined" && state && state.majorGrade)
+    ? state.majorGrade.replace("G", "") + "年級↓"
+    : "全學年";
+  setSecretBaseBanner(`🚂 集合中（${actualLen} 節・${majorLbl}）`, "bg-white border-amber-300 text-amber-950");
+
   let maxLineUpMs = 2000;
   trainBuddies.forEach((b, i) => {
     const th = startTheta - i * angleStep;
-    const tx = cx + rx * Math.cos(th);
-    const ty = cy + ry * Math.sin(th);
+    const tx = Math.max(10, Math.min(76, cx + rx * Math.cos(th)));
+    const ty = Math.max(7, Math.min(35, cy + ry * Math.sin(th)));
     const dur = walkBuddyTo(b.uid, tx, ty, {
-      delayMs: i * 110,
-      minMs: 1500,
-      maxMs: 2450,
+      delayMs: i * 95,
+      minMs: 1400,
+      maxMs: 2400,
       speedFactor: 48,
       zIndex: 54 - Math.round(ty)
     });
     if (dur > maxLineUpMs) maxLineUpMs = dur;
   });
   spectators.forEach((sp, i) => {
-    walkBuddyTo(sp.uid, 16 + i * 16, 44, {
-      delayMs: i * 90,
-      minMs: 1300,
-      maxMs: 2100,
+    walkBuddyTo(sp.uid, 16 + (i % 4) * 16, 46, {
+      delayMs: i * 80,
+      minMs: 1200,
+      maxMs: 2000,
       speedFactor: 46,
-      zIndex: 20,
+      zIndex: 14,
       endFace: 1
     });
   });
@@ -3097,8 +3221,7 @@ function startSecretBaseWordTrain() {
   _sbLater(() => {
     if (_sbRuntime.mode !== "train") return;
     if (typeof SFX !== "undefined") SFX.win();
-    const gradeLbl = (typeof CLOUD_GRADE !== "undefined" && CLOUD_GRADE) ? CLOUD_GRADE.replace("G", "") + "年級" : "";
-    setSecretBaseBanner(`🚂 嗚嗚～英文接龍火車開動！（${gradeLbl}）`, "bg-[#FFF7E2] border-amber-400 text-amber-950");
+    setSecretBaseBanner(`🚂 接龍火車開動！（共 ${actualLen} 節）`, "bg-[#FFF7E2] border-amber-400 text-amber-950");
 
     const els = trainBuddies.map(b => stage.querySelector(`[data-sb-uid="${b.uid}"]`));
     els.forEach(el => {
@@ -3109,31 +3232,31 @@ function startSecretBaseWordTrain() {
     });
 
     const loopStart = performance.now();
-    const speedRad = 0.25;
+    const speedRad = 0.24;
     const calledWords = [];
 
-    chain.forEach((wordObj, idx) => {
+    trainChain.forEach((wordObj, idx) => {
       _sbLater(() => {
         if (_sbRuntime.mode !== "train") return;
         const el = els[idx];
         const b = trainBuddies[idx];
         if (!el || !b) return;
-        calledWords.push(wordObj.w.toUpperCase());
-
         const wUp = String(wordObj.w || "").toUpperCase();
+        calledWords.push(wUp);
+
         const firstCh = wUp.slice(0, 1);
         const midCh = wUp.length > 2 ? wUp.slice(1, -1) : "";
         const lastCh = wUp.length > 1 ? wUp.slice(-1) : "";
 
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "sb-train-card absolute -top-10 left-1/2 -translate-x-1/2 z-[72] px-2 py-0.5 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-400 shadow-md text-center whitespace-nowrap active:scale-95 transition-transform";
+        card.className = "sb-train-card absolute -top-9 left-1/2 -translate-x-1/2 z-[72] px-1.5 py-0.5 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-400 shadow-md text-center whitespace-nowrap active:scale-95 transition-transform";
         card.style.backgroundColor = "#ffffff";
         card.innerHTML = `
-          <div class="text-[11px] sm:text-xs font-black tracking-wide leading-tight">
+          <div class="text-[10.5px] sm:text-xs font-black tracking-wide leading-tight">
             <span class="text-rose-600 underline decoration-2">${_sbEsc(firstCh)}</span><span class="text-stone-800">${_sbEsc(midCh)}</span><span class="text-sky-600 underline decoration-2">${_sbEsc(lastCh)}</span>
           </div>
-          <div class="text-[9.5px] font-bold text-stone-600 leading-tight inline-flex items-center justify-center gap-0.5">${_sbEsc(wordObj.zh || "")}${_sbIcon("🔊", "w-3 h-3 object-contain")}</div>
+          <div class="text-[9px] font-bold text-stone-600 leading-tight inline-flex items-center justify-center gap-0.5">${_sbEsc(wordObj.zh || "")}${_sbIcon("🔊", "w-3 h-3 object-contain")}</div>
         `;
         card.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -3146,11 +3269,16 @@ function startSecretBaseWordTrain() {
         _sbLater(() => el.classList.remove("sb-hop-fast"), 900);
         if (typeof SFX !== "undefined") SFX.click();
 
-        setSecretBaseBanner(`🚂 ${calledWords.join(" → ")}`, "bg-[#FFF7E2] border-amber-400 text-amber-950");
-      }, idx * 2500 + 400);
+        // Keep top banner compact so long trains never get cut off
+        const tailPreview = calledWords.length > 4
+          ? `…${calledWords.slice(-4).join("→")}`
+          : calledWords.join("→");
+        const breakNote = wordObj.linked === false ? "（新起頭）" : "";
+        setSecretBaseBanner(`🚂 ${idx + 1}/${actualLen} ${tailPreview}${breakNote}`, "bg-[#FFF7E2] border-amber-400 text-amber-950");
+      }, idx * 2350 + 350);
     });
 
-    const totalRunMs = chain.length * 2500 + 2200;
+    const totalRunMs = actualLen * 2350 + 2200;
     const tickTrain = (now) => {
       if (_sbRuntime.mode !== "train") return;
       const elapsed = now - loopStart;
@@ -3160,13 +3288,20 @@ function startSecretBaseWordTrain() {
         const el = els[i];
         if (!el) return;
         const th = startTheta + tSec * speedRad - i * angleStep;
-        const x = cx + rx * Math.cos(th);
-        const y = cy + ry * Math.sin(th);
+        const x = Math.max(9, Math.min(77, cx + rx * Math.cos(th)));
+        const y = Math.max(7, Math.min(35, cy + ry * Math.sin(th)));
         const vx = -rx * Math.sin(th);
         const moveDir = vx >= 0 ? 1 : -1;
         el.style.left = `${x.toFixed(2)}%`;
         el.style.bottom = `${y.toFixed(2)}%`;
         el.style.zIndex = String(56 - Math.round(y));
+
+        // Offset card slightly inward/upward when near right edge so it stays clear
+        const cardEl = el.querySelector(".sb-train-card");
+        if (cardEl) {
+          cardEl.style.transform = x > 64 ? "translate(-78%, -4px)" : "translate(-50%, 0)";
+        }
+
         const flip = el.querySelector(".sb-buddy-flip");
         if (flip) flip.style.transform = `scaleX(${getBuddyScaleX(b, moveDir)})`;
       });
@@ -3175,7 +3310,7 @@ function startSecretBaseWordTrain() {
         _sbRuntime.rafId = requestAnimationFrame(tickTrain);
       } else {
         els.forEach(el => { if (el) el.classList.remove("sb-walking"); });
-        setSecretBaseBanner(`🚂 接龍完成！點任一張單字卡聽發音 🔊`, "bg-white border-emerald-400 text-emerald-800");
+        setSecretBaseBanner(`🚂 ${actualLen} 節接龍完成！點單字卡聽發音 🔊`, "bg-white border-emerald-400 text-emerald-800");
         _sbRuntime.rafId = null;
       }
     };
@@ -3183,23 +3318,24 @@ function startSecretBaseWordTrain() {
   }, maxLineUpMs + 240);
 }
 
-// ---------- Activity 4: 🙈 基地躲貓貓 ----------
-function getHideClueForBuddy(buddy) {
+// ---------- Activity 4: 🙈 基地躲貓貓 (2 Rounds + Buddy Clue + Avatar Guess Picker) ----------
+function getHideClueForBuddy(buddy, helperBuddy = null) {
+  const helperPrefix = helperBuddy ? `${helperBuddy.shortName}說：` : "線索：";
   const clueMap = {
-    hero_purin:       "線索：有人戴著可愛貝雷帽，躲起來偷偷打瞌睡囉！",
-    hero_pochacco:    "線索：聽見有人開心地在裡面原地小跳步！",
-    hero_cinnamon:    "線索：軟綿綿像雲朵一樣的夥伴躲在哪裡呢？",
-    pet_hood_dog:     "線索：好像聞到有人偷偷帶著 pudding 躲起來喔！",
-    pet_pink_hamster: "線索：聽見喀滋喀滋啃小餅乾的聲音喔！",
-    pet_mint_hamster: "線索：有一隻軟呼呼的薄荷色小夥伴藏在裡面！",
-    pet_star_unicorn: "線索：有閃閃發亮的星光從躲藏處透出來囉！",
-    pet_lucky_pony:   "線索：聽見噠噠噠的小蹄子聲，是誰躲在裡面呢？",
-    pet_cloud_duck:   "線索：聽見輕輕的呱呱聲，快找找看！",
-    pet_berry_cat:    "線索：聞到甜甜的草莓香氣，還有輕輕的喵喵聲～",
-    pet_chinchilla:   "線索：圓滾滾的灰色小毛球藏在其中一個角落喔！"
+    hero_purin:       `${helperPrefix}有人戴著可愛貝雷帽，躲起來偷偷打瞌睡囉！`,
+    hero_pochacco:    `${helperPrefix}聽見有人開心地在裡面原地小跳步！`,
+    hero_cinnamon:    `${helperPrefix}軟綿綿像雲朵一樣的夥伴躲在哪裡呢？`,
+    pet_hood_dog:     `${helperPrefix}好像聞到有人偷偷帶著點心躲起來喔！`,
+    pet_pink_hamster: `${helperPrefix}聽見喀滋喀滋啃小餅乾的聲音喔！`,
+    pet_mint_hamster: `${helperPrefix}有一隻軟呼呼的薄荷色小夥伴藏在裡面！`,
+    pet_star_unicorn: `${helperPrefix}有閃閃發亮的星光從躲藏處透出來囉！`,
+    pet_lucky_pony:   `${helperPrefix}聽見噠噠噠的小蹄子聲，是誰躲在裡面呢？`,
+    pet_cloud_duck:   `${helperPrefix}聽見輕輕的呱呱聲，快找找看！`,
+    pet_berry_cat:    `${helperPrefix}聞到甜甜的草莓香氣，還有輕輕的喵喵聲～`,
+    pet_chinchilla:   `${helperPrefix}圓滾滾的灰色小毛球藏在其中一個角落喔！`
   };
   const key = buddy.kind === "hero" ? buddy.uid : (buddy.petId || buddy.uid);
-  return clueMap[key] || `線索：快找找看，${buddy.shortName} 躲在哪裡呢？`;
+  return clueMap[key] || `${helperPrefix}快找找看，${buddy.shortName} 躲在哪裡呢？`;
 }
 
 function startSecretBaseHideAndSeek() {
@@ -3211,98 +3347,67 @@ function startSecretBaseHideAndSeek() {
   if (!stage) return;
   const def = SECRET_BASE_DEFS.find(d => d.id === _sbRuntime.activeBaseId) || SECRET_BASE_DEFS[0];
   const buddies = _sbRuntime.buddies;
-  const hiders = [...buddies].sort(() => Math.random() - 0.5).slice(0, Math.min(3, buddies.length));
-  const foundSet = new Set();
+  let roundNum = 1;
+  const totalRounds = 2;
 
-  setSecretBaseBanner("✨ 3、2、1… 噗！小夥伴變身躲起來囉！", "bg-white border-pink-300 text-pink-800");
-
-  hiders.forEach((h) => {
-    const el = stage.querySelector(`[data-sb-uid="${h.uid}"]`);
-    if (!el) return;
-    const curL = parseFloat(el.style.left || "45");
-    const curB = parseFloat(el.style.bottom || "18");
-
-    const poof = document.createElement("div");
-    poof.className = "sb-poof-cloud absolute z-[69] pointer-events-none flex items-center justify-center";
-    poof.style.left = `${curL}%`;
-    poof.style.bottom = `${curB}%`;
-    poof.innerHTML = `<div class="px-2.5 py-1.5 rounded-full bg-white border-2 border-pink-200 shadow-md inline-flex items-center gap-0.5">${_sbIcon("☁️", "w-5 h-5 object-contain")}${_sbIcon("✨", "w-4 h-4 object-contain")}</div>`;
-    stage.appendChild(poof);
-
-    el.style.transition = "opacity 0.45s ease, transform 0.45s ease";
-    el.style.opacity = "0";
-    el.style.transform = "scale(0.35)";
-    _sbLater(() => poof.remove(), 750);
-  });
-
-  _sbLater(() => {
+  const runHideRound = (currentRound) => {
     if (_sbRuntime.mode !== "hide") return;
-    const propsPool = (def.hideProps || SECRET_BASE_DEFS[0].hideProps).slice().sort(() => Math.random() - 0.5);
-    const zones = [
-      { left: 15 + Math.floor(Math.random() * 8), bottom: 10 + Math.floor(Math.random() * 14) },
-      { left: 37 + Math.floor(Math.random() * 8), bottom: 18 + Math.floor(Math.random() * 14) },
-      { left: 59 + Math.floor(Math.random() * 8), bottom: 11 + Math.floor(Math.random() * 15) },
-      { left: 79 + Math.floor(Math.random() * 7), bottom: 16 + Math.floor(Math.random() * 14) }
-    ].sort(() => Math.random() - 0.5);
+    stage.querySelectorAll(".sb-hide-prop, .sb-poof-cloud").forEach(el => el.remove());
 
-    const peekQuotes = [
-      { txt: "Peek-a-boo! 被你發現囉！", en: "Peek-a-boo!" },
-      { txt: "You found me! 好厲害喔！", en: "You found me!" },
-      { txt: "Surprise! 這裡超好躲的說～", en: "Surprise!" }
-    ];
+    const shuffled = [...buddies].sort(() => Math.random() - 0.5);
+    const hiders = shuffled.slice(0, Math.min(3, buddies.length));
+    const nonHiders = shuffled.slice(hiders.length);
+    const helperBuddy = nonHiders[0] || shuffled.find(b => !hiders.some(h => h.uid === b.uid)) || buddies[0];
+    const foundSet = new Set();
 
-    const updateClueBanner = () => {
-      const remaining = hiders.filter(h => !foundSet.has(h.uid));
-      if (!remaining.length) return;
-      const clue = getHideClueForBuddy(remaining[0]);
-      setSecretBaseBanner(`🙈 找到 ${foundSet.size}/${hiders.length}・${clue}`, "bg-white border-pink-300 text-pink-800");
-    };
+    setSecretBaseBanner(`✨ 第${currentRound}/${totalRounds}回合・小夥伴躲起來囉！`, "bg-white border-pink-300 text-pink-800");
 
-    const totalProps = Math.min(4, hiders.length + 1);
-    for (let idx = 0; idx < totalProps; idx++) {
-      const spot = zones[idx];
-      const prop = propsPool[idx % propsPool.length];
-      const h = idx < hiders.length ? hiders[idx] : null;
-      const el = h ? stage.querySelector(`[data-sb-uid="${h.uid}"]`) : null;
+    hiders.forEach((h) => {
+      const el = stage.querySelector(`[data-sb-uid="${h.uid}"]`);
+      if (!el) return;
+      const curL = parseFloat(el.style.left || "45");
+      const curB = parseFloat(el.style.bottom || "18");
 
-      if (el) {
-        el.style.transition = "none";
-        el.style.left = `${Math.max(6, Math.min(82, spot.left - 5))}%`;
-        el.style.bottom = `${spot.bottom}%`;
-        el.style.zIndex = String(56 - spot.bottom);
-      }
+      const poof = document.createElement("div");
+      poof.className = "sb-poof-cloud absolute z-[69] pointer-events-none flex items-center justify-center";
+      poof.style.left = `${curL}%`;
+      poof.style.bottom = `${curB}%`;
+      poof.innerHTML = `<div class="px-2.5 py-1.5 rounded-full bg-white border-2 border-pink-200 shadow-md inline-flex items-center gap-0.5">${_sbIcon("☁️", "w-5 h-5 object-contain")}${_sbIcon("✨", "w-4 h-4 object-contain")}</div>`;
+      stage.appendChild(poof);
 
-      const propBtn = document.createElement("button");
-      propBtn.type = "button";
-      propBtn.setAttribute("aria-label", prop.label);
-      propBtn.className = "sb-hide-prop sb-prop-frameless absolute z-[68] p-1 cursor-pointer select-none active:scale-90 transition-transform";
-      propBtn.style.left = `${spot.left}%`;
-      propBtn.style.bottom = `${spot.bottom}%`;
-      propBtn.style.animationDelay = `${idx * 0.55}s`;
-      propBtn.innerHTML = `
-        <div class="relative flex flex-col items-center justify-center">
-          <div class="cottage-ground-shadow" style="width:76%;bottom:-2px;"></div>
-          <span class="relative z-[2] drop-shadow-[0_4px_6px_rgba(92,61,46,0.28)]">${_sbIcon(prop.token, "w-14 h-14 sm:w-16 sm:h-16 object-contain pointer-events-none")}</span>
-        </div>
-      `;
+      el.style.transition = "opacity 0.45s ease, transform 0.45s ease";
+      el.style.opacity = "0";
+      el.style.transform = "scale(0.35)";
+      _sbLater(() => poof.remove(), 750);
+    });
 
-      propBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!h) {
-          if (typeof SFX !== "undefined") SFX.click();
-          const surprises = def.emptySurprises || SECRET_BASE_DEFS[0].emptySurprises;
-          const sp = surprises[Math.floor(Math.random() * surprises.length)];
-          propBtn.style.transition = "opacity 0.3s ease, transform 0.3s ease";
-          propBtn.style.opacity = "0";
-          propBtn.style.transform = "translateX(-50%) scale(0.5)";
-          _sbLater(() => propBtn.remove(), 320);
-          showSecretBaseTopBubble(`${sp.icon} 發現小彩蛋`, sp.text, "");
-          return;
-        }
+    _sbLater(() => {
+      if (_sbRuntime.mode !== "hide") return;
+      const propsPool = (def.hideProps || SECRET_BASE_DEFS[0].hideProps).slice().sort(() => Math.random() - 0.5);
+      const zones = [
+        { left: 15 + Math.floor(Math.random() * 8), bottom: 10 + Math.floor(Math.random() * 14) },
+        { left: 37 + Math.floor(Math.random() * 8), bottom: 18 + Math.floor(Math.random() * 14) },
+        { left: 59 + Math.floor(Math.random() * 8), bottom: 11 + Math.floor(Math.random() * 15) },
+        { left: 79 + Math.floor(Math.random() * 7), bottom: 16 + Math.floor(Math.random() * 14) }
+      ].sort(() => Math.random() - 0.5);
 
-        if (foundSet.has(h.uid)) return;
+      const peekQuotes = [
+        { txt: "Peek-a-boo! 被你猜中啦！", en: "Peek-a-boo!" },
+        { txt: "You found me! 好厲害喔！", en: "You found me!" },
+        { txt: "Surprise! 這裡超好躲的說～", en: "Surprise!" }
+      ];
+
+      const updateClueBanner = () => {
+        const remaining = hiders.filter(h => !foundSet.has(h.uid));
+        if (!remaining.length) return;
+        const clue = getHideClueForBuddy(remaining[0], helperBuddy);
+        setSecretBaseBanner(`R${currentRound}・${foundSet.size}/${hiders.length}｜${clue}`, "bg-white border-pink-300 text-pink-800");
+      };
+
+      const revealHiderAtProp = (h, el, propBtn, propIdx) => {
+        if (!h || foundSet.has(h.uid)) return;
         foundSet.add(h.uid);
-        propBtn.remove();
+        if (propBtn && propBtn.parentNode) propBtn.remove();
         if (typeof SFX !== "undefined") SFX.win();
 
         if (el) {
@@ -3313,7 +3418,7 @@ function startSecretBaseHideAndSeek() {
           _sbLater(() => el.classList.remove("sb-hop-fast"), 1000);
         }
 
-        const q = peekQuotes[idx % peekQuotes.length];
+        const q = peekQuotes[propIdx % peekQuotes.length];
         showSecretBaseTopBubble(h.name, q.txt, q.en);
 
         if (foundSet.size >= hiders.length) {
@@ -3323,19 +3428,135 @@ function startSecretBaseHideAndSeek() {
             n.classList.add("sb-hop-fast");
             _sbLater(() => n.classList.remove("sb-hop-fast"), 1200);
           });
-          setSecretBaseBanner("🎉 全部找到囉！大家擊掌歡呼～", "bg-[#FFF0F6] border-pink-400 text-[#7A2044]");
-          _sbLater(() => {
-            if (_sbRuntime.mode === "hide") resumeCozySecretBase();
-          }, 2800);
+          if (currentRound < totalRounds) {
+            setSecretBaseBanner(`🎉 第${currentRound}回合完成！準備第${currentRound + 1}回合～`, "bg-[#FFF0F6] border-pink-400 text-[#7A2044]");
+            _sbLater(() => {
+              if (_sbRuntime.mode === "hide") runHideRound(currentRound + 1);
+            }, 1900);
+          } else {
+            setSecretBaseBanner("🎉 兩回合全找到囉！大家擊掌歡呼～", "bg-[#FFF0F6] border-pink-400 text-[#7A2044]");
+            _sbLater(() => {
+              if (_sbRuntime.mode === "hide") resumeCozySecretBase();
+            }, 2600);
+          }
         } else {
           updateClueBanner();
         }
-      });
-      stage.appendChild(propBtn);
-    }
+      };
 
-    updateClueBanner();
-  }, 720);
+      const openAvatarGuessMenu = (h, el, propBtn, propIdx) => {
+        const thBub = document.getElementById("sb-theatre-bubble");
+        if (!thBub) {
+          revealHiderAtProp(h, el, propBtn, propIdx);
+          return;
+        }
+        const choiceBtns = hiders.map(cand => {
+          const alreadyFound = foundSet.has(cand.uid);
+          return `
+            <button type="button" data-guess-uid="${_sbEsc(cand.uid)}" ${alreadyFound ? "disabled" : ""} class="sb-guess-cand sanrio-btn px-2 py-1 rounded-xl border-2 text-[11px] font-black inline-flex items-center gap-1 ${alreadyFound ? "bg-emerald-50 border-emerald-200 text-emerald-700 opacity-60" : "bg-white hover:bg-pink-50 border-pink-300 text-stone-800"}">
+              ${getBuddyAvatarHtml(cand, "w-5 h-5 shrink-0")}
+              <span>${_sbEsc(cand.shortName)}</span>
+            </button>
+          `;
+        }).join("");
+
+        thBub.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-black text-pink-800">
+              <span>${_sbWc("🤔 猜猜誰躲在這裡？", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
+              <button type="button" id="btn-sb-guess-peek" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[10px] font-black">直接掀開</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-1.5">${choiceBtns}</div>
+          </div>
+        `;
+        thBub.classList.remove("hidden");
+
+        thBub.querySelectorAll(".sb-guess-cand").forEach(gb => {
+          gb.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const pickedUid = gb.getAttribute("data-guess-uid");
+            if (pickedUid === h.uid) {
+              thBub.classList.add("hidden");
+              thBub.innerHTML = "";
+              revealHiderAtProp(h, el, propBtn, propIdx);
+            } else {
+              if (typeof SFX !== "undefined") SFX.click();
+              const wrongCand = hiders.find(x => x.uid === pickedUid);
+              const wName = wrongCand ? wrongCand.shortName : "這位夥伴";
+              showSecretBaseTopBubble("💡 提示", `這裡不是 ${wName} 喔！再對照上面的線索猜猜看～`, "");
+              if (propBtn) {
+                propBtn.classList.add("animate-bounce");
+                _sbLater(() => propBtn.classList.remove("animate-bounce"), 650);
+              }
+            }
+          });
+        });
+
+        const peekBtn = thBub.querySelector("#btn-sb-guess-peek");
+        if (peekBtn) {
+          peekBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            thBub.classList.add("hidden");
+            thBub.innerHTML = "";
+            revealHiderAtProp(h, el, propBtn, propIdx);
+          });
+        }
+      };
+
+      const totalProps = Math.min(4, hiders.length + 1);
+      for (let idx = 0; idx < totalProps; idx++) {
+        const spot = zones[idx];
+        const prop = propsPool[idx % propsPool.length];
+        const h = idx < hiders.length ? hiders[idx] : null;
+        const el = h ? stage.querySelector(`[data-sb-uid="${h.uid}"]`) : null;
+
+        if (el) {
+          el.style.transition = "none";
+          el.style.left = `${Math.max(6, Math.min(82, spot.left - 5))}%`;
+          el.style.bottom = `${spot.bottom}%`;
+          el.style.zIndex = String(56 - spot.bottom);
+        }
+
+        const propBtn = document.createElement("button");
+        propBtn.type = "button";
+        propBtn.setAttribute("aria-label", prop.label);
+        propBtn.className = "sb-hide-prop sb-prop-frameless absolute z-[68] p-1 cursor-pointer select-none active:scale-90 transition-transform";
+        propBtn.style.left = `${spot.left}%`;
+        propBtn.style.bottom = `${spot.bottom}%`;
+        propBtn.style.animationDelay = `${idx * 0.55}s`;
+        propBtn.innerHTML = `
+          <div class="relative flex flex-col items-center justify-center">
+            <div class="cottage-ground-shadow" style="width:76%;bottom:-2px;"></div>
+            <span class="relative z-[2] drop-shadow-[0_4px_6px_rgba(92,61,46,0.28)]">${_sbIcon(prop.token, "w-14 h-14 sm:w-16 sm:h-16 object-contain pointer-events-none")}</span>
+          </div>
+        `;
+
+        propBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!h) {
+            if (typeof SFX !== "undefined") SFX.click();
+            const surprises = def.emptySurprises || SECRET_BASE_DEFS[0].emptySurprises;
+            const sp = surprises[Math.floor(Math.random() * surprises.length)];
+            propBtn.style.transition = "opacity 0.3s ease, transform 0.3s ease";
+            propBtn.style.opacity = "0";
+            propBtn.style.transform = "translateX(-50%) scale(0.5)";
+            _sbLater(() => propBtn.remove(), 320);
+            showSecretBaseTopBubble(`${sp.icon} 發現小彩蛋`, sp.text, "");
+            return;
+          }
+
+          if (foundSet.has(h.uid)) return;
+          if (typeof SFX !== "undefined") SFX.click();
+          openAvatarGuessMenu(h, el, propBtn, idx);
+        });
+        stage.appendChild(propBtn);
+      }
+
+      updateClueBanner();
+    }, 720);
+  };
+
+  runHideRound(roundNum);
 }
 
 // ---------- Secret Base Ambient Particles ----------
