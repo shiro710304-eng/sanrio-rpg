@@ -800,11 +800,11 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
 
   const renderTabHeader = (tab) => `
     <div class="grid grid-cols-2 gap-2">
-      <button id="tab-coop-local" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-sm sm:text-base font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
-        <img src="./assets/images/icons/icon_mode_coop.webp" alt="" decoding="sync" class="w-5 h-5 object-contain shrink-0" /><span>同機雙人</span>
+      <button id="tab-coop-local" type="button" class="sanrio-btn py-3 px-2.5 rounded-2xl border-2 text-base sm:text-lg font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'local' ? 'bg-teal-100 border-teal-400 text-teal-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_tug.webp" alt="" decoding="sync" class="w-6 h-6 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_coop_boss.webp';" /><span>同機雙人</span>
       </button>
-      <button id="tab-coop-online" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl border-2 text-sm sm:text-base font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
-        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-5 h-5 object-contain shrink-0" /><span>連線對戰</span>
+      <button id="tab-coop-online" type="button" class="sanrio-btn py-3 px-2.5 rounded-2xl border-2 text-base sm:text-lg font-black whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${tab === 'online' ? 'bg-indigo-100 border-indigo-400 text-indigo-950 shadow-xs' : 'bg-white border-stone-200 text-stone-600'}">
+        <img src="./assets/images/icons/icon_mode_online.webp" alt="" decoding="sync" class="w-6 h-6 object-contain shrink-0" onerror="this.onerror=null;this.src='./assets/images/icons/icon_mode_blitz.webp';" /><span>連線對戰</span>
       </button>
     </div>
     <div class="px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2 text-xs font-black text-amber-900">
