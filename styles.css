@@ -556,7 +556,6 @@ body[data-font-scale="xl"] #modal-body .dex-hub-play-btn {
 #modal-body .grid-cols-5 div,
 #modal-body .grid-cols-3 button:not(.dex-hub-play-btn):not(.dex-filter-pill):not(.cottage-subtab-btn),
 #modal-body .guide-tab-btn,
-#tab-coop-local, #tab-coop-online,
 #btn-cottage-to-egg, #btn-cottage-to-wardrobe,
 .cottage-quick-skin,
 .map-node-label {
@@ -1776,4 +1775,15 @@ body[data-font-scale="xl"] #pg-blocks-shell .pg-bl-prompt-zh { font-size: 1.35re
 }
 .sb-poof-cloud {
   animation: sbPoofCloud 0.72s ease-out forwards;
+}
+
+/* v6.49.9 Main Coop Tabs: Fixed Large Font Size */
+#tab-coop-local, #tab-coop-online {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+@media (min-width: 640px) {
+  #tab-coop-local, #tab-coop-online {
+    font-size: 1.375rem;
+  }
 }

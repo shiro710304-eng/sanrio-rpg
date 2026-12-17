@@ -2255,12 +2255,17 @@ function getSecretBaseBuddies() {
     const hObj = (typeof HEROES !== "undefined" && HEROES[hid])
       ? HEROES[hid]
       : { name: hid === "purin" ? "布丁狗" : (hid === "pochacco" ? "帕恰狗" : "雲朵好友") };
+    const cleanHeroName = hid === "purin"
+      ? "布丁狗"
+      : (hid === "pochacco"
+          ? "帕恰狗"
+          : ((state && state.cinnamonUnlocked) ? "大耳狗" : "雲朵好友"));
     buddies.push({
       uid: `hero_${hid}`,
       kind: "hero",
       heroId: hid,
-      name: hObj.name,
-      shortName: hObj.name,
+      name: cleanHeroName,
+      shortName: cleanHeroName,
       isFly: hid === "cinnamon"
     });
   });
@@ -2274,7 +2279,7 @@ function getSecretBaseBuddies() {
       kind: "pet",
       petId: pet.id,
       name: dName,
-      shortName: dName.length > 5 ? dName.slice(0, 5) : dName,
+      shortName: dName,
       img: pet.img,
       lv: Math.min(5, ownedMap[pet.id] || 1)
     });
@@ -2314,6 +2319,8 @@ let _sbRuntime = {
   rafId: null,
   mode: "idle", // idle | theatre | race | train | hide
   decorMode: false,
+  hideBuddies: false,
+  selectedFurnId: "",
   polaroidMode: false,
   renameOpen: false,
   draftIcon: "",
@@ -3323,8 +3330,12 @@ function getHideClueForBuddy(buddy, helperBuddy = null, spotName = "", zoneLeft 
   const helperPrefix = helperBuddy ? `${helperBuddy.shortName}說：` : "線索：";
   const side = zoneLeft < 35 ? "左邊" : (zoneLeft > 65 ? "右邊" : "中間");
   const templates = [
-    `${helperPrefix}${buddy.shortName}好像躲在靠${side}的角落附近喔！快去${side}找找看～`,
-    spotName ? `${helperPrefix}${buddy.shortName}就藏在「${spotName}」旁邊，好像還聽得到輕輕的動靜呢！` : `${helperPrefix}快找找看，${buddy.shortName} 躲在哪裡呢？`
+    side === "中間"
+      ? `${helperPrefix}${buddy.shortName}好像躲在中間一帶喔！快去中間找找看～`
+      : `${helperPrefix}${buddy.shortName}好像躲在靠${side}喔！快去${side}找找看～`,
+    spotName
+      ? `${helperPrefix}${buddy.shortName}就藏在「${spotName}」旁邊，好像還聽得到輕輕的動靜呢！`
+      : `${helperPrefix}快找找看，${buddy.shortName} 躲在哪裡呢？`
   ];
   return templates[Math.floor(Math.random() * templates.length)];
 }
@@ -3388,10 +3399,13 @@ function startSecretBaseHideAndSeek() {
         { txt: "Surprise! 這裡超好躲的說～", en: "Surprise!" }
       ];
 
+      const hiderSpots = {};
       const updateClueBanner = () => {
         const remaining = hiders.filter(h => !foundSet.has(h.uid));
         if (!remaining.length) return;
-        const clue = getHideClueForBuddy(remaining[0], helperBuddy);
+        const target = remaining[0];
+        const info = hiderSpots[target.uid] || { label: "", left: 50 };
+        const clue = getHideClueForBuddy(target, helperBuddy, info.label, info.left);
         setSecretBaseBanner(`R${currentRound}・${foundSet.size}/${hiders.length}｜${clue}`, "bg-white border-pink-300 text-pink-800");
       };
 
@@ -3499,6 +3513,7 @@ function startSecretBaseHideAndSeek() {
         const spot = zones[idx];
         const prop = propsPool[idx % propsPool.length];
         const h = idx < hiders.length ? hiders[idx] : null;
+        if (h) hiderSpots[h.uid] = { label: prop.label || "", left: spot.left };
         const el = h ? stage.querySelector(`[data-sb-uid="${h.uid}"]`) : null;
 
         if (el) {
@@ -3873,12 +3888,16 @@ function openSecretBaseModal(requestedBaseId = "") {
   const placedFurnHtml = placedIds.map((fid, idx) => {
     const it = furnCatalog.find(f => f.id === fid);
     if (!it) return "";
-    const pos = (baseRec.furniturePos && baseRec.furniturePos[fid]) || { left: 16 + (idx % 5) * 15, bottom: 18 + (idx % 2) * 14 };
+    const pos = (baseRec.furniturePos && baseRec.furniturePos[fid]) || { left: 16 + (idx % 5) * 15, bottom: 18 + (idx % 2) * 14, scale: 1, flipX: false };
     const wPct = Math.max(9, Math.min(20, (it.wPct || 14) * 0.85));
+    const fScale = Math.max(0.65, Math.min(1.5, Number(pos.scale) || 1));
+    const fFlip = pos.flipX ? -1 : 1;
+    const isSel = _sbRuntime.decorMode && _sbRuntime.selectedFurnId === fid;
+    const z = Math.max(10, 44 - Math.round(pos.bottom || 18)) + (isSel ? 20 : 0);
     return `
-      <div data-sb-furn="${_sbEsc(fid)}" class="sb-furn-item absolute select-none ${_sbRuntime.decorMode ? "cursor-grab active:cursor-grabbing ring-2 ring-amber-300/90 rounded-xl bg-white/25" : "pointer-events-none"}"
-           style="left:${pos.left}%; bottom:${pos.bottom}%; width:${wPct}%; z-index:${Math.max(10, 44 - Math.round(pos.bottom))}; touch-action:none;">
-        <img referrerpolicy="no-referrer" src="${it.img}" alt="${_sbEsc(it.name || "")}" class="w-full h-auto object-contain pointer-events-none drop-shadow-sm" />
+      <div data-sb-furn="${_sbEsc(fid)}" class="sb-furn-item absolute select-none ${_sbRuntime.decorMode ? "cursor-grab active:cursor-grabbing rounded-xl bg-white/25 " + (isSel ? "ring-2 ring-pink-400" : "ring-1 ring-amber-300/80") : "pointer-events-none"}"
+           style="left:${pos.left}%; bottom:${pos.bottom}%; width:${wPct}%; z-index:${z}; touch-action:none;">
+        <img referrerpolicy="no-referrer" src="${it.img}" alt="${_sbEsc(it.name || "")}" class="w-full h-auto object-contain pointer-events-none drop-shadow-sm" style="transform:scale(${(fScale * fFlip).toFixed(2)}, ${fScale.toFixed(2)});transform-origin:bottom center;" />
       </div>
     `;
   }).join("");
@@ -3893,7 +3912,7 @@ function openSecretBaseModal(requestedBaseId = "") {
       : `<img referrerpolicy="no-referrer" src="${b.img}" alt="${_sbEsc(b.name)}" class="w-full h-auto object-contain sprite-cutout ${b.lv >= 5 ? "drop-shadow-[0_0_8px_rgba(244,114,182,0.85)]" : ""}" />`;
     return `
       <div data-sb-uid="${_sbEsc(b.uid)}" title="${_sbEsc(b.name)}（點我互動！）"
-           class="sb-buddy-node absolute cursor-pointer select-none ${b.kind === "hero" ? "aspect-square" : ""}"
+           class="sb-buddy-node absolute cursor-pointer select-none ${b.kind === "hero" ? "aspect-square" : ""} ${(_sbRuntime.decorMode && _sbRuntime.hideBuddies) ? "opacity-0 pointer-events-none" : ""}"
            style="left:${slot.left}%; bottom:${slot.bottom}%; width:${wPct}%; z-index:${slot.z};">
         <div class="${b.isFly ? "cottage-fly-shadow" : "cottage-ground-shadow"}"></div>
         <div class="sb-buddy-flip relative w-full h-full" style="transform:scaleX(${scaleX});">
@@ -3936,10 +3955,21 @@ function openSecretBaseModal(requestedBaseId = "") {
 
   const decorStripHtml = (_sbRuntime.decorMode && !_sbRuntime.polaroidMode) ? `
     <div class="px-2.5 py-2 rounded-2xl bg-[#FFF9EE] border-2 border-[#ECD5A6] shadow-2xs space-y-1.5">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-black text-amber-900">${_sbWc("🛋️ 點家具放進基地，在畫面裡可拖曳位置！")}</span>
-        <button id="btn-sb-decor-done" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EAE0FA] border border-[#B99BE2] text-[#4C2A78] text-[11px] font-black shrink-0">✓ 完成佈置</button>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-xs font-black text-amber-900">${_sbWc("🛋️ 點家具放進基地，可拖曳與調整大小！")}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-sb-toggle-hide-buddies" type="button" class="sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${_sbRuntime.hideBuddies ? "bg-sky-100 border-sky-300 text-sky-900" : "bg-white border-pink-200 text-pink-800"}">${_sbRuntime.hideBuddies ? "👀 顯示夥伴" : "🙈 隱藏夥伴"}</button>
+          <button id="btn-sb-decor-done" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EAE0FA] border border-[#B99BE2] text-[#4C2A78] text-[11px] font-black">✓ 完成佈置</button>
+        </div>
       </div>
+      ${(_sbRuntime.selectedFurnId && placedIds.includes(_sbRuntime.selectedFurnId)) ? `
+        <div class="flex items-center justify-center gap-1.5 pt-1 border-t border-[#ECD5A6]/60">
+          <button id="btn-sb-furn-smaller" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">－ 縮小</button>
+          <button id="btn-sb-furn-bigger" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">＋ 放大</button>
+          <button id="btn-sb-furn-flip" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">⇄ 翻轉</button>
+          <button id="btn-sb-furn-remove" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black">✕ 收起</button>
+        </div>
+      ` : ""}
       ${furnCatalog.length ? `
         <div class="flex items-center gap-2 overflow-x-auto pb-1" style="scrollbar-width:thin;">
           ${furnCatalog.map(it => {
@@ -4119,9 +4149,39 @@ function openSecretBaseModal(requestedBaseId = "") {
     decorDone.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
       _sbRuntime.decorMode = false;
+      _sbRuntime.hideBuddies = false;
+      _sbRuntime.selectedFurnId = "";
       openSecretBaseModal(targetId);
     });
   }
+  const hideBuddiesBtn = document.getElementById("btn-sb-toggle-hide-buddies");
+  if (hideBuddiesBtn) {
+    hideBuddiesBtn.addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.click();
+      _sbRuntime.hideBuddies = !_sbRuntime.hideBuddies;
+      openSecretBaseModal(targetId);
+    });
+  }
+  const _sbMutateFurn = (fn) => {
+    const fid = _sbRuntime.selectedFurnId;
+    if (!fid || !baseRec.furniturePos[fid]) return;
+    if (typeof SFX !== "undefined") SFX.click();
+    fn(baseRec.furniturePos[fid], fid);
+    if (typeof saveState === "function") saveState();
+    openSecretBaseModal(targetId);
+  };
+  const bSm = document.getElementById("btn-sb-furn-smaller");
+  if (bSm) bSm.addEventListener("click", () => _sbMutateFurn(p => { p.scale = Math.max(0.65, Number(((Number(p.scale) || 1) - 0.12).toFixed(2))); }));
+  const bBg = document.getElementById("btn-sb-furn-bigger");
+  if (bBg) bBg.addEventListener("click", () => _sbMutateFurn(p => { p.scale = Math.min(1.5, Number(((Number(p.scale) || 1) + 0.12).toFixed(2))); }));
+  const bFl = document.getElementById("btn-sb-furn-flip");
+  if (bFl) bFl.addEventListener("click", () => _sbMutateFurn(p => { p.flipX = !p.flipX; }));
+  const bRm = document.getElementById("btn-sb-furn-remove");
+  if (bRm) bRm.addEventListener("click", () => _sbMutateFurn((p, fid) => {
+    const i = baseRec.placedFurniture.indexOf(fid);
+    if (i >= 0) baseRec.placedFurniture.splice(i, 1);
+    _sbRuntime.selectedFurnId = "";
+  }));
   document.querySelectorAll(".sb-furn-toggle").forEach(btn => {
     btn.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
@@ -4147,6 +4207,12 @@ function openSecretBaseModal(requestedBaseId = "") {
       itemEl.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         const fid = itemEl.getAttribute("data-sb-furn");
+        if (_sbRuntime.selectedFurnId !== fid) {
+          _sbRuntime.selectedFurnId = fid;
+          if (!baseRec.furniturePos[fid]) baseRec.furniturePos[fid] = { left: 24, bottom: 18, scale: 1, flipX: false };
+          openSecretBaseModal(targetId);
+          return;
+        }
         const rect = stageEl.getBoundingClientRect();
         itemEl.setPointerCapture && itemEl.setPointerCapture(e.pointerId);
         const onMove = (ev) => {
@@ -4155,7 +4221,7 @@ function openSecretBaseModal(requestedBaseId = "") {
           itemEl.style.left = `${lp.toFixed(1)}%`;
           itemEl.style.bottom = `${bp.toFixed(1)}%`;
           itemEl.style.zIndex = String(Math.max(10, 44 - Math.round(bp)));
-          baseRec.furniturePos[fid] = { left: Math.round(lp), bottom: Math.round(bp) };
+          baseRec.furniturePos[fid] = Object.assign({}, baseRec.furniturePos[fid], { left: Math.round(lp), bottom: Math.round(bp) });
         };
         const onUp = () => {
           window.removeEventListener("pointermove", onMove);
@@ -4194,15 +4260,50 @@ function openSecretBaseModal(requestedBaseId = "") {
   const stageNode = document.getElementById("secret-base-stage");
   if (stageNode) {
     stageNode.querySelectorAll(".sb-buddy-node").forEach(el => {
-      el.addEventListener("click", () => {
-        if (_sbRuntime.mode !== "idle" || _sbRuntime.decorMode) return;
+      el.addEventListener("pointerdown", (e) => {
         const uid = el.getAttribute("data-sb-uid");
         const b = buddies.find(x => x.uid === uid);
         if (!b) return;
-        if (typeof SFX !== "undefined") SFX.click();
-        triggerBuddySpecialAction(b, el);
-        const line = getBuddyChatterLine(b);
-        showSecretBaseTopBubble(b.name, line.txt, line.en);
+        // Race & word-train lock dragging completely
+        if (_sbRuntime.mode === "race" || _sbRuntime.mode === "train") return;
+        // Theatre & hide-and-seek show gentle reminder bubble when trying to grab
+        if (_sbRuntime.mode === "theatre" || _sbRuntime.mode === "hide") {
+          if (typeof SFX !== "undefined") SFX.click();
+          showSecretBaseTopBubble(b.shortName, "在小夥伴的秘密基地～我們安靜陪伴不要打擾他們唷！", "");
+          return;
+        }
+        if (_sbRuntime.decorMode) return;
+        const rect = stageNode.getBoundingClientRect();
+        let moved = false;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        el.setPointerCapture && el.setPointerCapture(e.pointerId);
+        const onMove = (ev) => {
+          if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+          moved = true;
+          el.style.transition = "none";
+          const lp = Math.max(4, Math.min(86, ((ev.clientX - rect.left) / rect.width) * 100 - 6));
+          const bp = Math.max(4, Math.min(54, ((rect.bottom - ev.clientY) / rect.height) * 100 - 4));
+          el.style.left = `${lp.toFixed(1)}%`;
+          el.style.bottom = `${bp.toFixed(1)}%`;
+          el.style.zIndex = String(Math.max(12, 58 - Math.round(bp)));
+          _sbRuntime.posMap[uid] = Object.assign({}, _sbRuntime.posMap[uid], { left: Math.round(lp), bottom: Math.round(bp) });
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          if (!moved) {
+            if (typeof SFX !== "undefined") SFX.click();
+            triggerBuddySpecialAction(b, el);
+            const line = getBuddyChatterLine(b);
+            showSecretBaseTopBubble(b.shortName, line.txt, line.en);
+          } else {
+            el.classList.add("sb-hop-fast");
+            _sbLater(() => el && el.classList.remove("sb-hop-fast"), 420);
+          }
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
       });
     });
   }

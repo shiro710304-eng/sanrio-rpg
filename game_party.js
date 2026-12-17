@@ -20,7 +20,7 @@ const LOCAL_MODE_LIST = [
 const ONLINE_MODE_LIST = [
   { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰", desc: "限時九宮格連線＋搶地券" },
   { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "即時答題把大布丁拉過來！" },
-  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非快打 60秒PK", desc: "60秒快答對錯，5連對雙倍分" },
+  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "60秒是非問答", desc: "60秒快答對錯，5連對雙倍分" },
   { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "60秒心算對決", desc: "大鍵盤快算＋自動送出＋連對加分" },
   { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王", desc: "2,000血水晶龍聯手放大招" },
   { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",     desc: "答對傳炸彈＋隊友2次驚喜加油" },
