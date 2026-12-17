@@ -14,18 +14,18 @@ const LOCAL_MODE_LIST = [
     rule: "兩人合作在引信燒完前答對把炸彈傳給對方！前 4 題有 18 秒熱身，遇到數學題自動多給 10 秒、長題多給 5 秒；全隊有 1 次緊急滅火救援（+8 秒），隊友每輪可加油 2 次（剩 5 秒內可發動危急救援 +1～3 秒）！獎勵 +30⭐／+45 經驗" },
   { id: "boss",      img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王",     desc: "聯手集氣放大招，擊破水晶龍！", accent: "purple",
     rule: "兩個人一起打倒 1,800 血的彩虹水晶龍！答對 1 題扣 200 血，一起連對 4 題會放出合體大絕招扣 450 血；魔王剩一半血時會開護盾，兩人各答對 1 題就能一起打破！獎勵 +40⭐" },
-  { id: "vs",        img: "./assets/images/icons/icon_mode_blitz.webp",     name: "60秒是非問答",  desc: "限時搶答，最後 15 秒雙倍計分！", accent: "sky",
+  { id: "vs",        img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非搶答",  desc: "60秒限時搶答，最後 15 秒雙倍計分！", accent: "sky",
     rule: "60 秒內兩邊同時搶答比高分，連續答對會冒出火焰加分！最後 15 秒大逆轉，答對 1 題直接算 2 分。獎勵 +30⭐（贏家再 +10⭐）" }
 ];
 const ONLINE_MODE_LIST = [
   { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰", desc: "限時九宮格連線＋搶地券" },
   { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "即時答題把大布丁拉過來！" },
-  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "60秒是非問答", desc: "60秒快答對錯，5連對雙倍分" },
-  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "60秒心算對決", desc: "大鍵盤快算＋自動送出＋連對加分" },
+  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非搶答", desc: "60秒快答對錯，5連對雙倍分" },
+  { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "心算對決", desc: "60秒大鍵盤快算＋自動送出＋連對加分" },
   { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王", desc: "2,000血水晶龍聯手放大招" },
   { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",     desc: "答對傳炸彈＋隊友2次驚喜加油" },
   { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "配對競速賽", desc: "3盤連連看比誰先清空！" },
-  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "英文聽力對決", desc: "聽聲音拼單字，有提示不卡關" }
+  { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "聽力大對決", desc: "聽聲音拼英文單字，有提示不卡關" }
 ];
 const ONLINE_MODE_TIPS = {
   territory:  "💡 玩法：每回合 60 秒內點空地答題佔領，先連成一條線就贏！快連線時會閃光提醒，點對手沒上鎖的格子可用搶地券挑戰進階題搶過來！",
@@ -951,7 +951,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
             `).join("")}
           </div>
           <button type="button" id="btn-ol-create" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-purple-100 via-pink-100 to-amber-100 hover:from-purple-200 hover:to-amber-200 border-2 border-purple-400 text-purple-950 font-black text-sm sm:text-base shadow-xs inline-flex items-center justify-center gap-1.5">
-            ✨ 建立連線房間（取得 4 碼房號＆LINE 邀請）
+            建立連線房間 →
           </button>
         </div>
       </div>
@@ -1310,7 +1310,7 @@ async function startCoopGame(subMode) {
   if (p1Z) p1Z.textContent = `${p1Icon} ${coop.p1Name} 作答區`;
   if (p2Z) p2Z.textContent = `${p2Icon} ${coop.p2Name} 作答區`;
 
-  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 星光拔河賽", territory: "🏁 3×3奪地戰", bomb: "💣 接力傳炸彈", boss: "🤝 合作打魔王（1,800 體力）", vs: "⚡ 60秒是非問答" };
+  const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 星光拔河賽", territory: "🏁 3×3奪地戰", bomb: "💣 接力傳炸彈", boss: "🤝 合作打魔王（1,800 體力）", vs: "⚡ 是非搶答" };
   const _wcP = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : s;
   document.getElementById("coop-title").innerHTML = _wcP(titles[subMode] || "雙人派對");
   document.getElementById("coop-mode-badge").innerHTML = _wcP(`🎮 同機雙人｜${coop.subj}`);

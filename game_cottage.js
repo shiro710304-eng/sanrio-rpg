@@ -6426,8 +6426,7 @@ function openShopAndCottageModal() {
 
       try {
         const W = 1080, PAD = 32, CAP_H = 84;
-        const is43 = recipe.aspect === "4:3" || String(recipe.bgId || "").startsWith("base_");
-      const imgW = W - PAD * 2, imgH = is43 ? Math.round(imgW * 3 / 4) : Math.round(imgW * 2 / 3); // 3:2
+        const imgW = W - PAD * 2, imgH = Math.round(imgW * 2 / 3); // 3:2
         const H = PAD + imgH + CAP_H;
         const cvs = document.createElement("canvas");
         cvs.width = W; cvs.height = H;
@@ -9854,7 +9853,9 @@ function renderPolaroidFromRecipe(recipe) {
       }))
     ]).then(([bgImg, layerImgs, heroImgs, petImgs]) => {
       const W = 1080, PAD = 32, CAP_H = 84;
-      const imgW = W - PAD * 2, imgH = Math.round(imgW * 2 / 3);
+      const is11 = recipe.aspect === "1:1";
+      const is43 = !is11 && (recipe.aspect === "4:3" || String(recipe.bgId || "").startsWith("base_"));
+      const imgW = W - PAD * 2, imgH = is11 ? imgW : (is43 ? Math.round(imgW * 3 / 4) : Math.round(imgW * 2 / 3));
       const H = PAD + imgH + CAP_H;
       const cvs = document.createElement("canvas");
       cvs.width = W; cvs.height = H;
@@ -9976,7 +9977,7 @@ function openShowcasePhotoLightbox(idx) {
 
   showModal(`📷 回憶拍立得 #${idx + 1}`, `
     <div class="space-y-3 text-center">
-      <div id="sc-photo-stage" class="w-full aspect-[3/2.25] rounded-2xl border-2 border-pink-200 bg-pink-50/60 flex items-center justify-center text-xs font-black text-pink-700">✨ 正在沖洗高畫質拍立得…</div>
+      <div id="sc-photo-stage" class="w-full ${recipe.aspect === "1:1" ? "aspect-square" : "aspect-[3/2.25]"} rounded-2xl border-2 border-pink-200 bg-pink-50/60 flex items-center justify-center text-xs font-black text-pink-700">✨ 正在沖洗高畫質拍立得…</div>
       <div class="grid grid-cols-2 gap-2">
         <a id="btn-sc-photo-dl" href="#" download="sanrio_showcase_${idx + 1}.png" class="sanrio-btn py-2 px-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FAD4DC] text-[#7A1F42] text-xs font-black shadow text-center opacity-50 pointer-events-none border border-[#E49BB2]">💾 下載照片</a>
         <button id="btn-sc-photo-del" type="button" class="sanrio-btn py-2 px-3 rounded-2xl bg-stone-100 hover:bg-rose-50 border border-stone-200 text-stone-600 text-xs font-black">🗑️ 移出展示櫃</button>

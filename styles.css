@@ -1695,7 +1695,7 @@ body[data-font-scale="xl"] #pg-blocks-shell .pg-bl-prompt-zh { font-size: 1.35re
 }
 
 .secret-base-stage-43 {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
 }
 @keyframes sbIdleBob {
   0%, 100% { transform: translateY(0); }

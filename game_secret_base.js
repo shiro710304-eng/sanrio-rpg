@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.8 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
+// game_secret_base.js — v6.49.11 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
@@ -46,7 +46,7 @@ const SECRET_BASE_DEFS = [
     defaultIcon: "🌳",
     defaultName: "陽光樹洞基地",
     shortName: "樹洞基地",
-    img: "./assets/images/bg_base_treehouse.webp",
+    img: "./assets/images/bg_base_treehouse.webp?v=6.49.11",
     fallbackBg: "linear-gradient(180deg, #E8F5E0 0%, #F7E8C8 55%, #E7C99B 100%)",
     particleType: "sunbeam",
     unlockText: "寵物收集滿 4 隻",
@@ -68,7 +68,7 @@ const SECRET_BASE_DEFS = [
     defaultIcon: "🍓",
     defaultName: "草莓花園帳篷",
     shortName: "草莓花園",
-    img: "./assets/images/bg_base_garden.webp",
+    img: "./assets/images/bg_base_garden.webp?v=6.49.11",
     fallbackBg: "linear-gradient(180deg, #E4F5FC 0%, #FBEBF0 48%, #CBE5B5 100%)",
     particleType: "petals",
     unlockText: "星光友誼達 Lv.8 且寵物滿 6 隻",
@@ -90,7 +90,7 @@ const SECRET_BASE_DEFS = [
     defaultIcon: "🌈",
     defaultName: "雲端彩虹浮島",
     shortName: "雲端浮島",
-    img: "./assets/images/bg_base_cloud.webp",
+    img: "./assets/images/bg_base_cloud.webp?v=6.49.11",
     fallbackBg: "linear-gradient(180deg, #D5EEFF 0%, #FBE7F3 48%, #F6E6CE 100%)",
     particleType: "starlight",
     unlockText: "星光友誼達 Lv.15 且寵物滿 8 隻",
@@ -2294,13 +2294,13 @@ function computeSecretBaseSlots(count) {
     let best = null;
     for (let tries = 0; tries < 28; tries++) {
       const left = Math.round(9 + Math.random() * 72);
-      const bottom = Math.round(6 + Math.random() * 31);
-      const tooClose = slots.some(s => Math.hypot(s.left - left, (s.bottom - bottom) * 1.45) < 16);
+      const bottom = Math.round(6 + Math.random() * 42);
+      const tooClose = slots.some(s => Math.hypot(s.left - left, (s.bottom - bottom) * 1.25) < 16);
       best = {
         left,
         bottom,
-        z: 54 - bottom,
-        scale: bottom > 24 ? 0.92 : 1.0,
+        z: 62 - bottom,
+        scale: bottom > 32 ? 0.90 : 1.0,
         face: Math.random() < 0.5 ? 1 : -1
       };
       if (!tooClose) break;
@@ -2342,6 +2342,10 @@ function stopSecretBaseWander() {
   }
   const stage = document.getElementById("secret-base-stage");
   if (stage) {
+    stage.querySelectorAll(".sb-furn-item").forEach(el => {
+      el.style.opacity = "";
+      el.style.visibility = "";
+    });
     stage.querySelectorAll(".sb-buddy-node").forEach(el => {
       el.classList.remove(
         "sb-walking", "sb-act-doze", "sb-act-hop", "sb-act-float-spin",
@@ -2486,7 +2490,7 @@ function startSecretBaseWander() {
         let nextB = cur.bottom;
         for (let tries = 0; tries < 8; tries++) {
           const candL = Math.round(8 + Math.random() * 72);
-          const candB = b.isFly ? Math.round(16 + Math.random() * 22) : Math.round(6 + Math.random() * 30);
+          const candB = b.isFly ? Math.round(18 + Math.random() * 30) : Math.round(6 + Math.random() * 42);
           const d = Math.hypot(candL - cur.left, candB - cur.bottom);
           if (d >= 12 && d <= 48) {
             nextL = candL;
@@ -2818,17 +2822,22 @@ function startSecretBaseRace() {
   const racers = shuffled.slice(0, racerCount);
   const spectators = shuffled.slice(racerCount);
 
+  stage.querySelectorAll(".sb-furn-item").forEach(el => {
+    el.style.opacity = "0";
+    el.style.visibility = "hidden";
+  });
+
   const trackFx = document.createElement("div");
   trackFx.className = "sb-race-track-fx absolute inset-0 pointer-events-none z-[16]";
   trackFx.innerHTML = `
-    <div class="absolute left-[10%] bottom-[13%] h-[32%] w-2.5 rounded-full opacity-90" style="background:repeating-linear-gradient(180deg,#fff 0 6px,#f472b6 6px 12px);border:1px solid rgba(236,72,153,0.45);"></div>
-    <div class="absolute left-[5.5%] bottom-[46%] px-2 py-0.5 rounded-full bg-white border border-pink-300 text-[10px] font-black text-pink-700 shadow-xs inline-flex items-center gap-0.5">${_sbIcon("🏁", "w-3.5 h-3.5 object-contain")}<span>終點</span></div>
+    <div class="absolute left-[10%] bottom-[11%] h-[38%] w-2.5 rounded-full opacity-90" style="background:repeating-linear-gradient(180deg,#fff 0 6px,#f472b6 6px 12px);border:1px solid rgba(236,72,153,0.45);"></div>
+    <div class="absolute left-[5.5%] bottom-[51%] px-2 py-0.5 rounded-full bg-white border border-pink-300 text-[10px] font-black text-pink-700 shadow-xs inline-flex items-center gap-0.5">${_sbIcon("🏁", "w-3.5 h-3.5 object-contain")}<span>終點</span></div>
   `;
   stage.appendChild(trackFx);
 
-  const laneBottoms = racerCount <= 3 ? [17, 26, 35] : [15, 22, 29, 36];
+  const laneBottoms = racerCount <= 3 ? [16, 28, 40] : [13, 23, 33, 43];
 
-  setSecretBaseBanner("🏁 小夥伴正在走向起跑線...", "bg-white border-amber-300 text-amber-900");
+  setSecretBaseBanner("✨ 場地清空囉，準備開跑！", "bg-white border-amber-300 text-amber-900");
   let maxWalkMs = 1800;
   const racerState = racers.map((r, i) => {
     const b = laneBottoms[i];
@@ -2860,7 +2869,7 @@ function startSecretBaseRace() {
     const isTop = i % 2 === 0;
     const idxInRow = Math.floor(i / 2);
     const leftPos = Math.min(78, 18 + idxInRow * 19);
-    const targetB = isTop ? 47 : 2;
+    const targetB = isTop ? 53 : 2;
     const dur = walkBuddyTo(sp.uid, leftPos, targetB, {
       delayMs: (i + 1) * 90,
       minMs: 1200,
@@ -3191,20 +3200,25 @@ function startSecretBaseWordTrain() {
   const trainUidSet = new Set(trainBuddies.map(b => b.uid));
   const spectators = buddies.filter(b => !trainUidSet.has(b.uid));
 
-  const cx = 44, cy = 22, rx = 31, ry = 12.5;
+  stage.querySelectorAll(".sb-furn-item").forEach(el => {
+    el.style.opacity = "0";
+    el.style.visibility = "hidden";
+  });
+
+  const cx = 44, cy = 27, rx = 31, ry = 15.5;
   const angleStep = actualLen >= 7 ? 0.56 : (actualLen === 6 ? 0.64 : 0.72);
   const startTheta = Math.PI * 0.85;
 
   const majorLbl = (typeof state !== "undefined" && state && state.majorGrade)
     ? state.majorGrade.replace("G", "") + "年級↓"
     : "全學年";
-  setSecretBaseBanner(`🚂 集合中（${actualLen} 節・${majorLbl}）`, "bg-white border-amber-300 text-amber-950");
+  setSecretBaseBanner(`🚂 場地清空囉，小火車準備出發！（${actualLen} 節・${majorLbl}）`, "bg-white border-amber-300 text-amber-950");
 
   let maxLineUpMs = 2000;
   trainBuddies.forEach((b, i) => {
     const th = startTheta - i * angleStep;
     const tx = Math.max(10, Math.min(76, cx + rx * Math.cos(th)));
-    const ty = Math.max(7, Math.min(35, cy + ry * Math.sin(th)));
+    const ty = Math.max(7, Math.min(46, cy + ry * Math.sin(th)));
     const dur = walkBuddyTo(b.uid, tx, ty, {
       delayMs: i * 95,
       minMs: 1400,
@@ -3215,7 +3229,7 @@ function startSecretBaseWordTrain() {
     if (dur > maxLineUpMs) maxLineUpMs = dur;
   });
   spectators.forEach((sp, i) => {
-    walkBuddyTo(sp.uid, 16 + (i % 4) * 16, 46, {
+    walkBuddyTo(sp.uid, 16 + (i % 4) * 16, 54, {
       delayMs: i * 80,
       minMs: 1200,
       maxMs: 2000,
@@ -3296,7 +3310,7 @@ function startSecretBaseWordTrain() {
         if (!el) return;
         const th = startTheta + tSec * speedRad - i * angleStep;
         const x = Math.max(9, Math.min(77, cx + rx * Math.cos(th)));
-        const y = Math.max(7, Math.min(35, cy + ry * Math.sin(th)));
+        const y = Math.max(7, Math.min(46, cy + ry * Math.sin(th)));
         const vx = -rx * Math.sin(th);
         const moveDir = vx >= 0 ? 1 : -1;
         el.style.left = `${x.toFixed(2)}%`;
@@ -3387,10 +3401,10 @@ function startSecretBaseHideAndSeek() {
       if (_sbRuntime.mode !== "hide") return;
       const propsPool = (def.hideProps || SECRET_BASE_DEFS[0].hideProps).slice().sort(() => Math.random() - 0.5);
       const zones = [
-        { left: 15 + Math.floor(Math.random() * 8), bottom: 10 + Math.floor(Math.random() * 14) },
-        { left: 37 + Math.floor(Math.random() * 8), bottom: 18 + Math.floor(Math.random() * 14) },
-        { left: 59 + Math.floor(Math.random() * 8), bottom: 11 + Math.floor(Math.random() * 15) },
-        { left: 79 + Math.floor(Math.random() * 7), bottom: 16 + Math.floor(Math.random() * 14) }
+        { left: 15 + Math.floor(Math.random() * 8), bottom: 12 + Math.floor(Math.random() * 20) },
+        { left: 37 + Math.floor(Math.random() * 8), bottom: 22 + Math.floor(Math.random() * 18) },
+        { left: 59 + Math.floor(Math.random() * 8), bottom: 13 + Math.floor(Math.random() * 20) },
+        { left: 79 + Math.floor(Math.random() * 7), bottom: 18 + Math.floor(Math.random() * 20) }
       ].sort(() => Math.random() - 0.5);
 
       const peekQuotes = [
@@ -3593,7 +3607,7 @@ function captureSecretBasePolaroid(targetId) {
 
   // 1. Freeze exact live positions and collect drawables BEFORE stopping timers
   const W = 1080, PAD = 32, CAP_H = 84;
-  const imgW = W - PAD * 2, imgH = Math.round(imgW * 3 / 4); // 4:3 exact aspect
+  const imgW = W - PAD * 2, imgH = imgW; // 1:1 exact aspect
   const H = PAD + imgH + CAP_H;
   const scaleX = imgW / Math.max(1, sRect.width);
   const scaleY = imgH / Math.max(1, sRect.height);
@@ -3732,7 +3746,7 @@ function captureSecretBasePolaroid(targetId) {
   const polaroidRecipe = {
     id: "ph_" + Date.now().toString(36),
     bgId: targetId,
-    aspect: "4:3",
+    aspect: "1:1",
     roomName: disp.name,
     weather: weatherKey,
     capLeft,
@@ -3850,7 +3864,7 @@ function openSecretBaseModal(requestedBaseId = "") {
     showModal("🌳 萌寵秘密基地", `
       <div class="space-y-3">
         <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#FFF4E0] via-[#FFF0F6] to-[#EDF7FF] border-2 border-pink-200 text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">
-          收集 4 隻小屋寵物，就能開啟超寬敞的 4:3 專屬秘密基地！所有英雄與寵物夥伴都會在這裡自由散步，還能玩大賽跑、英文接龍小火車和躲貓貓喔！
+          收集 4 隻小屋寵物，就能開啟超寬敞的專屬秘密基地！所有英雄與寵物夥伴都會在這裡自由散步，還能玩大賽跑、英文接龍小火車和躲貓貓喔！
         </div>
         <div class="space-y-2">${cardsHtml}</div>
         <div class="flex justify-end pt-1">
@@ -4059,6 +4073,55 @@ function openSecretBaseModal(requestedBaseId = "") {
 
   if (!_sbRuntime.decorMode && !_sbRuntime.polaroidMode) {
     startSecretBaseWander();
+  }
+
+  // First-time Welcome Guide (Scheme A, 100% Watercolor Icons)
+  if (typeof state !== "undefined" && state && !state.secretBaseOnboarded && !document.getElementById("sb-welcome-overlay")) {
+    const hasCinnW = !!state.cinnamonUnlocked;
+    const welcomeText = "歡迎來到我們的秘密基地！把小狗夥伴跟可愛寵物全都找來一起玩吧！";
+    const ov = document.createElement("div");
+    ov.id = "sb-welcome-overlay";
+    ov.className = "fixed inset-0 z-[145] bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-4";
+    ov.innerHTML = `
+      <div class="w-full max-w-sm rounded-3xl bg-[#FFFDF9] border-2 border-pink-300 shadow-2xl p-4 space-y-3 text-center">
+        <div class="flex items-end justify-center gap-2.5 pt-1">
+          <div class="w-16 h-16 rounded-full bg-amber-50 border-2 border-amber-300 p-1 overflow-hidden shadow-xs"><img src="./assets/avatar_purin.webp" alt="布丁狗" class="w-full h-full object-contain" /></div>
+          <div class="w-16 h-16 rounded-full bg-sky-50 border-2 border-sky-300 p-1 overflow-hidden shadow-xs"><img src="./assets/avatar_pochacco.webp" alt="帕恰狗" class="w-full h-full object-contain" /></div>
+          ${hasCinnW ? `<div class="w-16 h-16 rounded-full bg-indigo-50 border-2 border-indigo-200 p-1 overflow-hidden shadow-xs"><img src="./assets/avatar_cinnamon.webp" alt="大耳狗" class="w-full h-full object-contain" /></div>` : ""}
+        </div>
+        <div class="text-base font-black text-pink-800 inline-flex items-center justify-center gap-1.5">${_sbIcon("🌳", "w-5 h-5 object-contain")}<span>歡迎來到我們的秘密基地！</span></div>
+        <div class="space-y-2 text-left text-xs sm:text-sm font-bold text-stone-700">
+          <div class="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200 flex items-start gap-2">
+            ${_sbIcon("🎮", "w-5 h-5 object-contain shrink-0 mt-0.5")}
+            <div><span class="font-black text-amber-900">一起玩：</span>把小狗夥伴跟可愛寵物全都找來一起玩！想玩小劇場、賽跑、接龍火車還是躲貓貓，隨時都能開玩喔～</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-pink-50/80 border border-pink-200 flex items-start gap-2">
+            ${_sbIcon("🛋️", "w-5 h-5 object-contain shrink-0 mt-0.5")}
+            <div><span class="font-black text-pink-900">佈置：</span>點喜歡的家具就能擺上來，用手拉一拉換位子，還能變大、變小或左右轉一轉！</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-start gap-2">
+            ${_sbIcon("🐾", "w-5 h-5 object-contain shrink-0 mt-0.5")}
+            <div><span class="font-black text-sky-900">找夥伴：</span>點點我們就會跟你打招呼；玩有些遊戲時，我們會乖乖陪著你，或先把場地收整齊讓你看得更清楚！</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btn-sb-welcome-speak" type="button" class="sanrio-btn px-3 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 text-xs font-black inline-flex items-center justify-center gap-1 shrink-0">${_sbIcon("🔊", "w-4 h-4 object-contain")}<span>唸給我聽</span></button>
+          <button id="btn-sb-welcome-go" type="button" class="sanrio-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FCE8C8] hover:from-[#F6C5D9] hover:to-[#FADCA8] border-2 border-[#E298B3] text-[#7A1F42] text-sm font-black shadow-xs">太棒了，我們開始玩！</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    const finishWelcome = () => {
+      if (typeof SFX !== "undefined") SFX.win();
+      state.secretBaseOnboarded = true;
+      if (typeof saveState === "function") saveState();
+      ov.remove();
+    };
+    ov.querySelector("#btn-sb-welcome-go").addEventListener("click", finishWelcome);
+    ov.querySelector("#btn-sb-welcome-speak").addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.click();
+      if (typeof speakText === "function") speakText(welcomeText);
+    });
   }
 
   const backBtn = document.getElementById("btn-sb-back-cottage");
