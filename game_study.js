@@ -12070,8 +12070,8 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button id="btn-cos-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">🔊 唸</button>
-              <button id="btn-cos-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
+              <button id="btn-cos-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸</button>
+              <button id="btn-cos-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black shadow-xs whitespace-nowrap">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🐢","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🐢"}慢</button>
             </div>
           </div>
 
@@ -12085,7 +12085,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
           <div class="p-2.5 rounded-2xl bg-white border-2 border-purple-200/80 text-left space-y-1">
             <div class="flex items-center justify-between gap-2">
               <div class="text-[11px] font-black text-purple-800">💡 文化小故事</div>
-              <button id="btn-cos-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-[11px] font-black shadow-2xs whitespace-nowrap">🔊 唸中文</button>
+              <button id="btn-cos-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-[11px] font-black shadow-2xs whitespace-nowrap">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸中文</button>
             </div>
             <div class="dex-detail-prose font-bold text-stone-700">${escapeHtmlSafe(item.note)}</div>
           </div>
@@ -12098,8 +12098,8 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
                 <div class="text-xs font-bold text-stone-500 leading-snug">${escapeHtmlSafe(item.phraseZh || "")}</div>
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
-                <button id="btn-cos-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black flex items-center justify-center shadow-xs border border-[#7DBBE0]" title="正常唸例句">🔊</button>
-                <button id="btn-cos-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
+                <button id="btn-cos-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black flex items-center justify-center shadow-xs border border-[#7DBBE0]" title="正常唸例句">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 object-contain"):"🔊"}</button>
+                <button id="btn-cos-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🐢","w-4 h-4 object-contain"):"🐢"}</button>
               </div>
             </div>` : ""}
 
@@ -12718,8 +12718,8 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button id="btn-plt-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">🔊 唸</button>
-              <button id="btn-plt-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black shadow-xs whitespace-nowrap">🐢 慢</button>
+              <button id="btn-plt-say" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸</button>
+              <button id="btn-plt-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black shadow-xs whitespace-nowrap">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🐢","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🐢"}慢</button>
             </div>
           </div>
 
@@ -12736,7 +12736,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
           <div class="p-2.5 rounded-2xl bg-white border-2 border-emerald-200/80 text-left space-y-1">
             <div class="flex items-center justify-between gap-2">
               <div class="text-[11px] font-black text-emerald-800">💡 植物小秘密</div>
-              <button id="btn-plt-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-[11px] font-black shadow-2xs whitespace-nowrap">🔊 唸中文</button>
+              <button id="btn-plt-note-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 text-[11px] font-black shadow-2xs whitespace-nowrap">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸中文</button>
             </div>
             <div class="dex-detail-prose font-bold text-stone-700">${escapeHtmlSafe(item.note)}</div>
           </div>
@@ -12761,8 +12761,8 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
                 <div class="text-xs font-bold text-stone-500 leading-snug">${escapeHtmlSafe(item.phraseZh || "")}</div>
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
-                <button id="btn-plt-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black flex items-center justify-center shadow-xs border border-[#7DBBE0]" title="正常唸例句">🔊</button>
-                <button id="btn-plt-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">🐢</button>
+                <button id="btn-plt-phrase-say" type="button" class="sanrio-btn w-10 h-9 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black flex items-center justify-center shadow-xs border border-[#7DBBE0]" title="正常唸例句">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 object-contain"):"🔊"}</button>
+                <button id="btn-plt-phrase-slow" type="button" class="sanrio-btn w-10 h-8 rounded-full bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black flex items-center justify-center shadow-xs" title="慢速唸例句">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🐢","w-4 h-4 object-contain"):"🐢"}</button>
               </div>
             </div>` : ""}
 
@@ -14338,8 +14338,8 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
               <div class="dex-detail-zh font-bold text-stone-500">${escapeHtmlSafe(item.en)}</div>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
-              <button id="btn-ani-say-zh" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-[#D4F0EA] hover:bg-[#D4F0EA] text-[#145549] text-xs font-black shadow-xs whitespace-nowrap border border-[#7AC2B4]">🔊 聽小故事（中文）</button>
-              <button id="btn-ani-say-en" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">🔊 英文名稱</button>
+              <button id="btn-ani-say-zh" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-[#D4F0EA] hover:bg-[#D4F0EA] text-[#145549] text-xs font-black shadow-xs whitespace-nowrap border border-[#7AC2B4]">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}聽小故事（中文）</button>
+              <button id="btn-ani-say-en" type="button" class="sanrio-btn py-1.5 px-2.5 rounded-full bg-[#D7EFFA] hover:bg-[#D7EFFA] text-[#1A5478] text-xs font-black shadow-xs whitespace-nowrap border border-[#7DBBE0]">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}英文名稱</button>
             </div>
           </div>
 
@@ -14348,7 +14348,7 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
               <span class="shrink-0">📍</span>
               <span><strong class="font-black">台灣常見地點：</strong>${escapeHtmlSafe(item.spotHint)}（${escapeHtmlSafe(item.dayNightLabel)}）</span>
             </div>
-            <button id="btn-ani-say-spot" type="button" title="唸地點" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-sky-300 text-sky-800 text-[10px] font-black">🔊</button>
+            <button id="btn-ani-say-spot" type="button" title="唸地點" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-sky-300 text-sky-800 text-[10px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 object-contain"):"🔊"}</button>
           </div>
 
           <div class="p-3 rounded-2xl bg-white border-2 border-amber-100 dex-detail-prose font-bold text-stone-700">
@@ -14358,13 +14358,13 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
           ${item.nightWhisper ? `
             <div class="p-2.5 rounded-2xl ${nightGlow ? "bg-indigo-950 text-amber-100 border-2 border-amber-400" : "bg-indigo-50 text-indigo-950 border border-indigo-200"} text-xs font-bold leading-relaxed flex items-start justify-between gap-2">
               <span class="min-w-0">${escapeHtmlSafe(item.nightWhisper)}</span>
-              <button id="btn-ani-say-night" type="button" title="唸夜行悄悄話" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white/90 border border-indigo-300 text-indigo-900 text-[10px] font-black">🔊</button>
+              <button id="btn-ani-say-night" type="button" title="唸夜行悄悄話" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white/90 border border-indigo-300 text-indigo-900 text-[10px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 object-contain"):"🔊"}</button>
             </div>` : ""}
 
           <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-950 leading-relaxed">
             <div class="flex items-center justify-between gap-2 mb-0.5">
               <span class="font-black text-emerald-800">🤝 溫柔相處守則</span>
-              <button id="btn-ani-say-rule" type="button" title="唸溫柔相處守則" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-emerald-300 text-emerald-800 text-[10px] font-black">🔊 點我唸</button>
+              <button id="btn-ani-say-rule" type="button" title="唸溫柔相處守則" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-emerald-300 text-emerald-800 text-[10px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}點我唸</button>
             </div>
             <div>${escapeHtmlSafe(item.gentleRule)}</div>
           </div>
@@ -14508,7 +14508,7 @@ function openPokedexQuickZoomModal(opts) {
         <div class="p-3 rounded-2xl bg-white border border-stone-200/90 space-y-2 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-black text-teal-900">📖 生態與知識小故事</span>
-            <button id="btn-pzoom-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r ${btnGrad} border border-pink-300 text-[#5B2142] text-[11px] font-black shadow-2xs">🔊 唸故事給我聽</button>
+            <button id="btn-pzoom-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r ${btnGrad} border border-pink-300 text-[#5B2142] text-[11px] font-black shadow-2xs">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸故事給我聽</button>
           </div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">${escapeHtmlSafe(opts.story || "")}</p>
           ${opts.ruleText ? `
@@ -14519,7 +14519,7 @@ function openPokedexQuickZoomModal(opts) {
       ` : `
         <div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-center space-y-2">
           <div class="text-xs font-black text-amber-950">🔒 ${escapeHtmlSafe(opts.unlockHint || "平安送回家後，就能解鎖完整小故事喔！✨")}</div>
-          <button id="btn-pzoom-say-name" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-black shadow-2xs">🔊 唸名字</button>
+          <button id="btn-pzoom-say-name" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-black shadow-2xs">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸名字</button>
         </div>
       `}
 
@@ -14743,7 +14743,7 @@ function openAnimalHabitatGame(onBack = null) {
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="${habFontStep === 2 ? "text-[17px] sm:text-lg" : (habFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button id="btn-hab-say-fb" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-teal-300 text-teal-900 text-[11px] font-black">🔊 唸給我聽</button>
+                <button id="btn-hab-say-fb" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-teal-300 text-teal-900 text-[11px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸給我聽</button>
                 ${solved ? `<span class="text-[11px] font-black text-emerald-700">✨ 已平安到家！</span>` : ""}
               </div>
             </div>
@@ -15061,7 +15061,7 @@ function openAnimalDetectiveGame(onBack = null) {
           <div class="p-3 rounded-2xl bg-[#EFF9F3] border-2 border-[#84C9A8] space-y-2 shrink-0">
             <div class="flex items-center justify-between gap-2">
               <span class="text-sm font-black text-[#1E5D46]">🎉 破案成功！就是「${escapeHtmlSafe(target.zh)}」${maxClue === 1 ? "（🌟 神探直覺！）" : ""}</span>
-              <button id="btn-det-say-solved" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#84C9A8] text-[#1E5D46] text-xs font-black">🔊 聽牠說</button>
+              <button id="btn-det-say-solved" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#84C9A8] text-[#1E5D46] text-xs font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}聽牠說</button>
             </div>
             <p class="text-sm font-bold text-[#1D4E3B] leading-relaxed">${escapeHtmlSafe(target.caseSolved)}</p>
             <div class="flex gap-2">
@@ -15083,7 +15083,7 @@ function openAnimalDetectiveGame(onBack = null) {
                     </button>`;
                 }).join("")}
               </div>
-              <button id="btn-det-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black">🔊 唸線索</button>
+              <button id="btn-det-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸線索</button>
             </div>
 
             <div class="px-3 py-2.5 rounded-xl bg-white border-l-4 border-[#DF9B52] shadow-2xs">
@@ -15514,7 +15514,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
           <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sm font-bold text-sky-950 leading-relaxed space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-black text-sky-800">🔎 比一比小秘密</span>
-              <button id="btn-sky-say-cmp" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-sky-300 text-sky-800 text-xs font-black shrink-0">🔊 點我唸</button>
+              <button id="btn-sky-say-cmp" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-sky-300 text-sky-800 text-xs font-black shrink-0">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}點我唸</button>
             </div>
             <div>${escapeHtmlSafe(item.compareTip)}</div>
           </div>
@@ -15522,7 +15522,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
           <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-950 leading-relaxed space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-black text-emerald-800">🛡️ 抬頭與安全叮嚀</span>
-              <button id="btn-sky-say-rule" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-emerald-800 text-xs font-black shrink-0">🔊 點我唸</button>
+              <button id="btn-sky-say-rule" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-emerald-800 text-xs font-black shrink-0">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}點我唸</button>
             </div>
             <div>${escapeHtmlSafe(item.skyRule)}</div>
           </div>
@@ -15530,7 +15530,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
           ${item.nightWhisper ? `
             <div class="p-3 rounded-2xl ${nightGlow ? "bg-indigo-950 text-amber-100 border-2 border-amber-400" : "bg-indigo-50 text-indigo-950 border border-indigo-200"} text-sm font-bold leading-relaxed flex items-start justify-between gap-2">
               <span class="min-w-0">🌙 ${escapeHtmlSafe(item.nightWhisper)}</span>
-              <button id="btn-sky-say-night" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white/95 border border-indigo-300 text-indigo-900 text-xs font-black">🔊</button>
+              <button id="btn-sky-say-night" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white/95 border border-indigo-300 text-indigo-900 text-xs font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 object-contain"):"🔊"}</button>
             </div>` : ""}
 
           ${!quizPanelOpen ? `
@@ -15777,7 +15777,7 @@ function openSkyWeatherAnchorGame(onDone) {
               「${escapeHtmlSafe(c.broadcastScript)}」
             </div>
             <div class="flex items-center justify-between gap-2">
-              <button id="btn-wtr-say-script" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">🔊 聽${escapeHtmlSafe(buddy.name)}示範播報</button>
+              <button id="btn-wtr-say-script" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}聽${escapeHtmlSafe(buddy.name)}示範播報</button>
               <button id="btn-wtr-parent-clap" type="button" class="sanrio-btn px-3 py-1.5 rounded-full ${readToParentDone ? "bg-[#FAD9E6] text-[#7A1F42]" : "bg-pink-100 text-pink-800 border border-pink-300"} text-xs font-black">${readToParentDone ? "💗 播報完成 ✓" : "💗 我唸給爸媽聽了"}</button>
             </div>
           </div>
@@ -15827,10 +15827,10 @@ function openSkyWeatherAnchorGame(onDone) {
           </div>
           <div class="flex items-center justify-between gap-2 pt-1 border-t border-sky-200/70">
             <span class="text-[11px] font-black text-teal-800">🎒 背包已裝：${picked.length} / 2 樣</span>
-            <button id="btn-wtr-say-q" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">🔊 唸題目</button>
+            <button id="btn-wtr-say-q" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸題目</button>
           </div>
         </div>
-        ${hintMsg ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 leading-relaxed flex items-center justify-between gap-2"><span>💡 ${escapeHtmlSafe(hintMsg)}</span><button id="btn-wtr-say-hint" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px]">🔊</button></div>` : ""}
+        ${hintMsg ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 leading-relaxed flex items-center justify-between gap-2"><span>💡 ${escapeHtmlSafe(hintMsg)}</span><button id="btn-wtr-say-hint" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px]">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 object-contain"):"🔊"}</button></div>` : ""}
         <div class="grid grid-cols-2 gap-2">
           ${curGearChoices.map(g => {
             const sel = picked.includes(g.id);
@@ -16020,7 +16020,7 @@ function openSkyTelescopeGame(onDone) {
           <div class="p-3 rounded-2xl bg-[#EFF9F3] border-2 border-[#84C9A8] space-y-2 shrink-0">
             <div class="flex items-center justify-between gap-2">
               <span class="text-sm font-black text-[#1E5D46]">✨ 對焦成功！就是「${escapeHtmlSafe(target.zh)}」${maxClue === 1 ? "（🌟 星光神眼！）" : ""}</span>
-              <button id="btn-tel-say-solved" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#84C9A8] text-[#1E5D46] text-xs font-black">🔊 聽介紹</button>
+              <button id="btn-tel-say-solved" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#84C9A8] text-[#1E5D46] text-xs font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}聽介紹</button>
             </div>
             <p class="text-sm font-bold text-[#1D4E3B] leading-relaxed">${escapeHtmlSafe(target.caseSolved || target.story)}</p>
             <div class="flex gap-2">
@@ -16042,7 +16042,7 @@ function openSkyTelescopeGame(onDone) {
                     </button>`;
                 }).join("")}
               </div>
-              <button id="btn-tel-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-white border border-[#C7BFE8] text-[#3E2F73] text-[11px] font-black">🔊 唸線索</button>
+              <button id="btn-tel-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-white border border-[#C7BFE8] text-[#3E2F73] text-[11px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸線索</button>
             </div>
 
             <div class="px-3 py-2.5 rounded-xl bg-white border-l-4 border-[#9B8CD6] shadow-2xs">
@@ -16332,7 +16332,7 @@ function openSkyAltitudeGame(onDone) {
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="${altFontStep === 2 ? "text-[17px] sm:text-lg" : (altFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button id="btn-alt-say-fb" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸給我聽</button>
+                <button id="btn-alt-say-fb" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🔊","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🔊"}唸給我聽</button>
                 ${solved ? `<span class="text-[11px] font-black text-emerald-700">✨ 已平安送達！</span>` : ""}
               </div>
             </div>
@@ -16633,7 +16633,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center justify-center" title="正常唸例句"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="唸例句" class="w-4 h-4 object-contain" /></button>
-            <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs" title="慢速唸例句">🐢</button>
+            <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs" title="慢速唸例句">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🐢","w-4 h-4 object-contain"):"🐢"}</button>
           </div>
         </div>
 

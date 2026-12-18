@@ -1,4 +1,4 @@
-// ====== v6.50.0: SANRIO ENGLISH FUN PLAYGROUND (英文趣味遊樂場｜5大玩法全開放) ======
+// ====== v6.50.1: SANRIO ENGLISH FUN PLAYGROUND (英文趣味遊樂場｜字級與兒童口語微調) ======
 // Positioning: Low-Star, High-Friendship ("陪小夥伴一起玩") interactive English games.
 // v6.46.3: Near-fullscreen gameMode/focusBackdrop, dynamic procedural Bakery Order Generator (12 items x multi-template),
 //          fixed Bakery bounce centering & cream pill backdrop & 1-screen solved CTA,
@@ -1466,7 +1466,7 @@
             <div class="p-2 rounded-xl bg-[#FFF8E7] border border-[#EAD4A5] flex items-center justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <span class="inline-block px-1.5 py-0.2 rounded-full bg-white border border-[#E5C687] text-[10px] font-black text-[#7A4A0A] mr-1">線索 ${ci + 1}</span>
-                <span class="pg-gw-clue text-xs sm:text-sm font-black text-stone-800 leading-snug">${_esc(c)}</span>
+                <span class="pg-gw-clue text-[15px] sm:text-base font-black text-stone-800 leading-snug">${_esc(c)}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" data-gw-say="${ci}" class="btn-gw-say sanrio-btn px-2 py-1 rounded-xl bg-white hover:bg-amber-50 border border-[#E5C687] text-[#7A4A0A] text-[11px] font-black inline-flex items-center gap-0.5" title="正常朗讀">${_wc("🔊", "w-3.5 h-3.5 inline-block object-contain")}</button>
@@ -1476,7 +1476,7 @@
           `).join("")}
         </div>
         ${canRevealMore ? `
-          <button id="btn-gw-more-clue" type="button" class="sanrio-btn w-full py-1.5 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E3BE74] text-[#7A4A0A] text-xs font-black">
+          <button id="btn-gw-more-clue" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E3BE74] text-[#7A4A0A] text-sm font-black">
             ${_wc(`🔍 翻開第 ${st.revealedClues + 1} 句線索`)}
           </button>
         ` : ""}
@@ -1525,7 +1525,7 @@
             : "bg-[#FFFDF9] hover:bg-[#FFF8E7] border-[#E8C98A] text-stone-800 shadow-2xs");
         return `
           <div class="rounded-2xl border-2 p-1.5 flex items-center gap-1.5 transition-all ${cardCls}">
-            <button type="button" data-gw-pick="${_esc(opt.key)}" ${(st.solved || isWrong) ? "disabled" : ""} class="btn-gw-pick flex-1 min-w-0 py-2 px-2 text-left rounded-xl font-black text-sm sm:text-base leading-tight truncate">
+            <button type="button" data-gw-pick="${_esc(opt.key)}" ${(st.solved || isWrong) ? "disabled" : ""} class="btn-gw-pick flex-1 min-w-0 py-2 px-2 text-left rounded-xl font-black text-base sm:text-lg leading-tight truncate">
               ${_esc(opt.word)}${isAns ? ` <span class="text-xs font-bold text-emerald-700">(${_esc(opt.zh)})</span>` : ""}
             </button>
             <button type="button" data-gw-opt-say="${_esc(opt.word)}" class="btn-gw-opt-say sanrio-btn shrink-0 w-8 h-8 rounded-xl bg-white/90 hover:bg-sky-50 border border-sky-200 flex items-center justify-center" title="聽單字發音">
@@ -1562,7 +1562,7 @@
           st.totalWrong += 1;
           if (st.revealedClues < q.clues.length) {
             st.revealedClues += 1;
-            st.feedback = `💡 差一點點！小夥伴幫你翻開第 ${st.revealedClues} 句線索，再推理看看喔～`;
+            st.feedback = `💡 差一點點！小夥伴幫你翻開第 ${st.revealedClues} 句線索，再猜猜看喔～`;
           } else {
             st.feedback = `💡 不是這個喔！再聽一次上面的線索找找看吧～`;
           }
@@ -1578,7 +1578,7 @@
         const isLast = st.idx + 1 >= st.list.length;
         ctaBox.innerHTML = `
           <button id="btn-gw-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#FFF3CC] hover:from-[#C3ECDA] hover:to-[#FDE7A8] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm sm:text-base shadow-xs">
-            ${isLast ? _wc("🎉 結算偵探推理獎勵！") : "下一道謎題 ➜"}
+            ${isLast ? _wc("🎉 領取小偵探獎勵！") : "下一道謎題 ➜"}
           </button>
         `;
         const nb = document.getElementById("btn-gw-next");
@@ -1626,12 +1626,12 @@
     "食物與飲品": { label: "食物飲品", en: "food", exp: (w) => `${w} is not food.` },
     "地點與交通": { label: "交通地點", en: "a place or vehicle", exp: (w) => `${w} is not a place or vehicle.` },
     "家庭與人物": { label: "家人人物", en: "a person", exp: (w) => `${w} is not a person.` },
-    "服飾與物品": { label: "服飾物品", en: "clothing", exp: (w) => `${w} is not clothing.` },
+    "服飾與物品": { label: "穿戴或隨身物品", en: "something you wear or carry", exp: (w) => `${w} is not something you wear or carry.` },
     "顏色與形狀": { label: "顏色形狀", en: "a color or shape", exp: (w) => `${w} is not a color or shape.` },
     "自然與天氣": { label: "自然天氣", en: "nature", exp: (w) => `${w} is not nature.` },
     "數字與順序": { label: "數字", en: "a number", exp: (w) => `${w} is not a number.` }
   };
-  const ODD_EXCLUDE_WORDS = new Set(["ride", "drive", "arrive", "send", "visit", "drink", "eat", "bite", "order", "taste", "grow", "count", "cook", "read", "write", "check", "ask", "borrow", "copy", "finish", "forget", "know", "learn", "lend", "pass", "prepare", "remember", "repeat", "spell", "study", "teach", "understand", "work", "color", "bat", "orange", "watch", "farm", "pet", "animal", "food", "fruit", "meat", "meal", "snack", "menu", "weather", "shape", "size", "space", "number", "name", "age", "people", "person", "family", "world", "place", "country", "traffic", "trip"]);
+  const ODD_EXCLUDE_WORDS = new Set(["ride", "drive", "arrive", "send", "visit", "drink", "eat", "bite", "order", "taste", "grow", "count", "cook", "read", "write", "check", "ask", "borrow", "copy", "finish", "forget", "know", "learn", "lend", "pass", "prepare", "remember", "repeat", "spell", "study", "teach", "understand", "work", "color", "bat", "orange", "watch", "farm", "pet", "animal", "food", "fruit", "meat", "meal", "snack", "menu", "weather", "shape", "size", "space", "number", "name", "age", "people", "person", "family", "world", "place", "country", "traffic", "trip", "any", "some", "someone", "everyone", "nobody", "each", "every", "pair", "piece", "more", "most", "many", "much", "enough", "half", "last", "only", "another", "both", "stranger", "a few", "a little", "a lot"]);
 
   // Curated zero-controversy attribute sets for Tier 3 (and mixed into Tier 2)
   const ODD_CURATED_SETS = [
@@ -1775,7 +1775,7 @@
         </div>
 
         <!-- Lower #FFFDF9 Operation Area -->
-        <div id="odd-prompt-bar" class="px-3 py-2 rounded-2xl bg-[#F3FBF6] border border-[#B5E2CA] text-center text-xs sm:text-sm font-black text-[#16543E]"></div>
+        <div id="odd-prompt-bar" class="px-3 py-2 rounded-2xl bg-[#F3FBF6] border border-[#B5E2CA] text-center text-sm sm:text-[15px] font-black text-[#16543E]"></div>
         <div id="odd-grid-box" class="grid grid-cols-2 gap-2"></div>
         <div id="odd-explain-box" class="hidden"></div>
         <div id="odd-cta-box" class="pt-0.5"></div>
@@ -1850,7 +1850,7 @@
     if (prBar) {
       prBar.innerHTML = st.solved
         ? _wc(`🎉 抓到臥底「${spyObj.word}」囉！`)
-        : _wc("🔎 4 個單字裡有 1 個不同類，找出誰是臥底吧！");
+        : _wc("🔎 4 個單字裡有 1 個和大家不一樣，找出誰是臥底吧！");
     }
 
     // 4. 2x2 Cards
@@ -1873,8 +1873,8 @@
               <button type="button" data-odd-pick="${_esc(c.key)}" ${(st.solved || isWrong) ? "disabled" : ""} class="btn-odd-pick flex-1 min-w-0 py-1.5 px-1 text-left flex items-center gap-1.5">
                 ${showIcon ? `<span class="text-xl leading-none shrink-0">${_renderWordIcon(c.icon, "w-6 h-6 object-contain")}</span>` : ""}
                 <div class="min-w-0">
-                  <div class="pg-odd-word text-sm sm:text-base font-black leading-tight truncate">${_esc(c.word)}</div>
-                  ${(st.solved || isWrong) ? `<div class="text-[11px] font-bold text-stone-500 truncate">${_esc(c.zh)}</div>` : ""}
+                  <div class="pg-odd-word text-base sm:text-lg font-black leading-tight truncate">${_esc(c.word)}</div>
+                  ${(st.solved || isWrong) ? `<div class="text-[13px] font-bold text-stone-500 truncate">${_esc(c.zh)}</div>` : ""}
                 </div>
               </button>
               <button type="button" data-odd-say="${_esc(c.key)}" data-odd-word="${_esc(c.word)}" class="btn-odd-say sanrio-btn shrink-0 w-8 h-8 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 flex items-center justify-center" title="聽單字發音">
@@ -1924,8 +1924,8 @@
         expBox.className = "p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-center justify-between gap-2";
         expBox.innerHTML = `
           <div class="min-w-0 flex-1 text-left">
-            <div class="text-xs sm:text-sm font-black text-emerald-950 leading-snug">${_esc(q.expEn)}</div>
-            <div class="text-[11.5px] font-bold text-emerald-800 mt-0.5">${_esc(q.expZh)}</div>
+            <div class="text-sm sm:text-[15px] font-black text-emerald-950 leading-snug">${_esc(q.expEn)}</div>
+            <div class="text-[13px] font-bold text-emerald-800 mt-0.5">${_esc(q.expZh)}</div>
           </div>
           <button id="btn-odd-exp-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black inline-flex items-center gap-1">
             ${_wc("🔊 聽解釋", "w-3.5 h-3.5 inline-block object-contain")}
@@ -1946,7 +1946,7 @@
         const isLast = st.idx + 1 >= st.list.length;
         ctaBox.innerHTML = `
           <button id="btn-odd-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#D7EFFA] hover:from-[#C3ECDA] hover:to-[#C2E5F7] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm sm:text-base shadow-xs">
-            ${isLast ? _wc("🎉 結算火眼金睛獎勵！") : "下一題 ➜"}
+            ${isLast ? _wc("🎉 領取小隊長獎勵！") : "下一題 ➜"}
           </button>
         `;
         const nb = document.getElementById("btn-odd-next");
@@ -2134,7 +2134,7 @@
     const head = w.charAt(0);
     const mid = w.slice(1, -1);
     const tail = w.charAt(w.length - 1);
-    return `${highlightHead ? `<span class="px-0.5 rounded bg-sky-100 text-sky-800 underline decoration-2">${_esc(head)}</span>` : _esc(head)}${_esc(mid)}${highlightTail ? `<span class="px-0.5 rounded bg-rose-100 text-rose-700 underline decoration-2">${_esc(tail)}</span>` : _esc(tail)}`;
+    return `${highlightHead ? `<span class="rounded bg-sky-100 text-sky-800 underline decoration-2">${_esc(head)}</span>` : _esc(head)}${_esc(mid)}${highlightTail ? `<span class="rounded bg-rose-100 text-rose-700 underline decoration-2">${_esc(tail)}</span>` : _esc(tail)}`;
   }
 
   function updateWordChainDom() {
@@ -2195,7 +2195,7 @@
         const prevFmt = _formatHighlightedWord(prevCar.word, curCount > 1, true);
         tBox.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="text-xs sm:text-sm font-black text-[#7A2044] leading-snug">
+            <div class="text-[15px] sm:text-base font-black text-[#7A2044] leading-snug">
               上一節：<span class="px-1.5 py-0.5 rounded-lg bg-[#FFF5F8] border border-[#F0B8CC] text-stone-800">${prevFmt}</span>
               <span class="text-xs font-bold text-stone-500">(${_esc(prevCar.zh)})</span>
             </div>
@@ -2203,10 +2203,10 @@
               ${_wc("🔊 聽上一節", "w-3.5 h-3.5 inline-block object-contain")}
             </button>
           </div>
-          <div class="text-xs font-bold text-stone-700">
+          <div class="text-[13.5px] sm:text-sm font-bold text-stone-700">
             ${st.stepCategory
-              ? _wc(`🎯 找出以「${needLetter}」開頭、且屬於【${st.stepCategory}】的車廂！`)
-              : _wc(`🔊 點聽下面車廂的發音，找出以「${needLetter}」開頭的下一節！`)}
+              ? _wc(`🎯 找出「${needLetter}」開頭、而且是【${st.stepCategory}】的車廂！`)
+              : _wc(`🔊 聽聽下面的聲音，找出「${needLetter}」開頭的車廂！`)}
           </div>
         `;
         const ps = document.getElementById("btn-wc-prev-say");
@@ -2246,12 +2246,12 @@
             : "bg-[#FFFDF9] hover:bg-[#FFF5F8] border-[#F0B8CC] text-stone-800 shadow-2xs";
           return `
             <div class="rounded-2xl border-2 p-2 flex sm:flex-col items-center justify-between gap-2 transition-all ${cardCls}">
-              <button type="button" data-wc-say="${_esc(cand.word)}" class="btn-wc-say sanrio-btn px-3 py-2 rounded-xl bg-[#D7EFFA] hover:bg-[#C3E6F7] border border-[#7DBBE0] text-[#1A5478] text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 shrink-0 sm:w-full">
+              <button type="button" data-wc-say="${_esc(cand.word)}" class="btn-wc-say sanrio-btn px-3 py-2 rounded-xl bg-[#D7EFFA] hover:bg-[#C3E6F7] border border-[#7DBBE0] text-[#1A5478] text-sm sm:text-[15px] font-black inline-flex items-center justify-center gap-1 shrink-0 sm:w-full">
                 ${_wc("🔊 聽發音", "w-4 h-4 inline-block object-contain")}
               </button>
-              <button type="button" data-wc-pick="${_esc(cand.key)}" ${isWrong ? "disabled" : ""} class="btn-wc-pick flex-1 sm:w-full py-2 px-2.5 rounded-xl bg-white/90 hover:bg-[#FCE4EC] border border-[#EBBBC9] text-center font-black text-xs sm:text-sm flex items-center justify-center gap-1.5">
+              <button type="button" data-wc-pick="${_esc(cand.key)}" ${isWrong ? "disabled" : ""} class="btn-wc-pick flex-1 sm:w-full py-2 px-2.5 rounded-xl bg-white/90 hover:bg-[#FCE4EC] border border-[#EBBBC9] text-center font-black text-sm sm:text-[15px] flex items-center justify-center gap-1.5">
                 ${showIcon ? `<span class="text-xl leading-none">${_renderWordIcon(cand.icon, "w-6 h-6 object-contain")}</span>` : ""}
-                <span class="truncate">${isRevealed ? `${_esc(cand.word)} (${_esc(cand.zh)})` : (st.tier === 1 ? `車廂 ${ci + 1}・扣上！` : `選車廂 ${ci + 1}`)}</span>
+                <span class="truncate">${isRevealed ? `${_esc(cand.word)} (${_esc(cand.zh)})` : `扣上車廂 ${ci + 1}`}</span>
               </button>
             </div>
           `;
@@ -2270,9 +2270,11 @@
           if (pk === st.stepAnswer.key) {
             if (typeof SFX !== "undefined") SFX.win();
             st.cars.push(st.stepAnswer);
-            st.feedback = `✅ 扣上「${st.stepAnswer.word}」（${st.stepAnswer.zh}）！`;
             if (st.cars.length < WC_TARGET_CARS) {
+              st.feedback = `✅ 扣上「${st.stepAnswer.word}」（${st.stepAnswer.zh}）！`;
               _buildChainStep(st);
+            } else {
+              st.feedback = "";
             }
             updateWordChainDom();
           } else {
@@ -2320,11 +2322,11 @@
         });
       } else {
         rescueBox.innerHTML = `
-          <button id="btn-wc-hint" type="button" ${st.stepHintUsed ? "disabled" : ""} class="sanrio-btn flex-1 py-2 px-2.5 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#7A4A0A] text-xs font-black ${st.stepHintUsed ? "opacity-50" : ""}">
-            ${_wc("💡 提示排除 1 個")}
+          <button id="btn-wc-hint" type="button" ${st.stepHintUsed ? "disabled" : ""} class="sanrio-btn flex-1 py-2 px-2.5 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#7A4A0A] text-[13.5px] font-black ${st.stepHintUsed ? "opacity-50" : ""}">
+            ${_wc("💡 幫我刪掉 1 個錯的")}
           </button>
-          <button id="btn-wc-transfer" type="button" class="sanrio-btn flex-1 py-2 px-2.5 rounded-2xl bg-white hover:bg-sky-50 border-2 border-[#98C5EA] text-[#1D4E7C] text-xs font-black">
-            ${_wc("🔄 換一節新車廂接續")}
+          <button id="btn-wc-transfer" type="button" class="sanrio-btn flex-1 py-2 px-2.5 rounded-2xl bg-white hover:bg-sky-50 border-2 border-[#98C5EA] text-[#1D4E7C] text-[13.5px] font-black">
+            ${_wc("🔄 換一節新車廂")}
           </button>
         `;
         const hb = document.getElementById("btn-wc-hint");

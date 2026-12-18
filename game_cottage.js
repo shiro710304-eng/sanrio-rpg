@@ -5803,7 +5803,7 @@ function openShopAndCottageModal() {
         ${(() => {
           const allPetsOwned = (typeof MINI_PETS !== "undefined") && Object.keys((state && state.ownedMiniPets) || {}).length >= MINI_PETS.length;
           const showPetIcon = allPetsOwned && !eggNow;
-          const shortLbl = showPetIcon ? "寵物" : (eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 4) || "寵物蛋");
+          const shortLbl = showPetIcon ? "寵物" : (eggBtnLabel.replace(/^🥚\s*/, "").replace(/^✨\s*/, "").slice(0, 6) || "寵物蛋");
           return `
         <button id="btn-cottage-to-egg" type="button" class="sanrio-btn py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 leading-tight ${eggBtnCls.includes("animate-") ? "bg-gradient-to-b from-[#FFF4D6] to-[#FDE4B8] border-2 border-[#E3AD54] text-[#5C3406] shadow-xs animate-pulse" : "bg-[#FFFDF9] hover:bg-amber-50/70 border-2 border-[#E6C792] text-[#5E3810]"}">
           <img src="./assets/images/icon_cot_pet.webp" alt="" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />

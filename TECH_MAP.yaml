@@ -4,31 +4,31 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.49.12"
-  generated_at: "2026-12-18 07:54"
+  app_version: "v6.50.1"
+  generated_at: "2026-12-19 01:16"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-49-12"
+  app_cache: "sanrio-rpg-app-v6-50-1"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.49.12"
+    - "./styles.css?v=6.50.1"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.49.12"
-    - "./game_core.js?v=6.49.12"
-    - "./game_cottage.js?v=6.49.12"
-    - "./game_secret_base.js?v=6.49.12"
-    - "./game_party.js?v=6.49.12"
-    - "./game_study.js?v=6.49.12"
-    - "./game_systems.js?v=6.49.12"
-    - "./english_arcade.js?v=6.49.12"
-    - "./game_en_playground.js?v=6.49.12"
+    - "./game_data.js?v=6.50.1"
+    - "./game_core.js?v=6.50.1"
+    - "./game_cottage.js?v=6.50.1"
+    - "./game_secret_base.js?v=6.50.1"
+    - "./game_party.js?v=6.50.1"
+    - "./game_study.js?v=6.50.1"
+    - "./game_systems.js?v=6.50.1"
+    - "./english_arcade.js?v=6.50.1"
+    - "./game_en_playground.js?v=6.50.1"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -237,7 +237,7 @@ script_load_order_and_inventory:
   - order: 7
     file: "game_study.js"
     lines: 17955
-    size_kb: 1140.1
+    size_kb: 1143.8
     top_level_function_count: 155
     key_functions:
       - "getHomeHubBar (L7)"
@@ -315,8 +315,8 @@ script_load_order_and_inventory:
     top_level_function_count: 0
   - order: 10
     file: "game_en_playground.js"
-    lines: 1132
-    size_kb: 67.2
+    lines: 2438
+    size_kb: 135.7
     top_level_function_count: 0
 
 cross_file_call_graph:
@@ -362,9 +362,9 @@ cross_file_call_graph:
     calls_game_systems_js: [ensureVocabDecks, getGradeMeta, maybeTriggerPendingEyeRest, openVocabDojoHub, speakVocabEn]
   "game_en_playground.js":
     calls_game_core_js: [getBondInfo, renderHUD, renderVictoryStageBannerHtml, renderWatercolorTextHtml, saveState, stopAllTtsAndAudio]
-    calls_game_cottage_js: [getTodayStr, markDailyAction, openShopAndCottageModal, showModal, speakText]
-    calls_game_study_js: [openSpecialHubModal]
-    calls_game_systems_js: [addPetEggProgress]
+    calls_game_cottage_js: [getTodayStr, markDailyAction, openShopAndCottageModal, showModal, speakText, stopAllSpeechAndAudio]
+    calls_game_study_js: [openSpecialHubModal, resolveHeroStoryText]
+    calls_game_systems_js: [addPetEggProgress, loadEnVocab1000Bank]
 
 shared_globals_map:
   APP_VERSION: [game_study.js, game_systems.js]
@@ -380,7 +380,7 @@ shared_globals_map:
   _battleLocalFontStep: [game_systems.js]
 
 css_tokens:
-  file: "styles.css" # 1789 lines
+  file: "styles.css" # 1814 lines
   custom_properties: [--brown-ink, --device-scale, --local-scale, --read-scale]
 
 high_coupling_dom_anchors:
