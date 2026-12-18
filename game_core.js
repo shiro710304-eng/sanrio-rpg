@@ -5695,7 +5695,7 @@ function renderTowerBattleHeaderBadges(b) {
     if (f >= 26) pills.push({ cls: "bg-rose-50 text-rose-700 border-rose-200", txt: "⚠️ 高塔傷害×2" });
     if (f >= 50) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: "👑 終極決戰・星穹結界" });
     if (b.towerNewRecordFloor && b.towerNewRecordFloor > 0) {
-      pills.push({ cls: "bg-pink-50 text-pink-800 border-pink-300", txt: `<span class="px-1 py-0.2 rounded bg-purple-200 text-purple-900 text-[9px] font-black mr-1">NEW</span>破紀錄中（第 ${b.towerNewRecordFloor} 層）` });
+      pills.push({ cls: "bg-pink-50 text-pink-800 border-pink-300", isHtml: true, txt: `<span class="px-1 py-0.2 rounded bg-purple-200 text-purple-900 text-[9px] font-black mr-1">NEW</span>破紀錄中（第 ${b.towerNewRecordFloor} 層）` });
     }
     if (typeof computeTowerRunRewardPreview === "function") {
       const _liveRw = computeTowerRunRewardPreview(b, "progress");
@@ -5706,7 +5706,7 @@ function renderTowerBattleHeaderBadges(b) {
       pills.push({ cls: _starCls, txt: _starTxt });
     }
     if (pills.length > 0) {
-      tagBar.innerHTML = pills.map(p => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-black border whitespace-nowrap ${p.cls}">${_wc(p.txt)}</span>`).join("");
+      tagBar.innerHTML = pills.map(p => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-black border whitespace-nowrap ${p.cls}">${p.isHtml ? p.txt : _wc(p.txt)}</span>`).join("");
       tagBar.classList.remove("hidden");
     } else {
       tagBar.innerHTML = "";
