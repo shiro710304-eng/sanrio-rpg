@@ -3107,12 +3107,13 @@ function openCinnamonAwakenModal() {
   ];
   const renderAwaken = () => {
     const st = stages[Math.min(taps, 2)];
+    const wcAw = (txt, cls) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(txt, cls) : txt;
     showModal("✨ 天空的雲朵在發光！", `
       <div class="text-center space-y-4 py-2">
-        <p class="text-sm sm:text-base font-black text-pink-800 leading-relaxed">${st.sub}</p>
-        <button id="btn-tap-mystery-cloud" type="button" class="sanrio-btn mx-auto w-44 h-44 rounded-full bg-gradient-to-br ${st.cls} border-4 shadow-xl flex flex-col items-center justify-center gap-1 cinn-ready-glow">
-          <span class="text-5xl leading-none select-none">${st.icon}</span>
-          <span class="text-xs font-black text-sky-900 bg-white/85 px-3 py-0.5 rounded-full">👆 輕點呼喚 (${taps}/3)</span>
+        <p class="text-sm sm:text-base font-black text-pink-800 leading-relaxed">${wcAw(st.sub, "w-5 h-5 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}</p>
+        <button id="btn-tap-mystery-cloud" type="button" class="sanrio-btn mx-auto w-44 h-44 rounded-full bg-gradient-to-br ${st.cls} border-4 shadow-xl flex flex-col items-center justify-center gap-2 cinn-ready-glow">
+          <span class="flex items-center justify-center gap-1 leading-none select-none">${wcAw(st.icon, "w-11 h-11 inline-block object-contain")}</span>
+          <span class="inline-flex items-center gap-0.5 text-xs font-black text-sky-900 bg-white/85 px-3 py-0.5 rounded-full">${wcAw(`👆 輕點呼喚 (${taps}/3)`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0")}</span>
         </button>
         <div class="text-xs font-bold text-stone-500">達成隱藏奇蹟條件囉！親手喚醒神祕夥伴吧！</div>
       </div>
