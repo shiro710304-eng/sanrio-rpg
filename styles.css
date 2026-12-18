@@ -1787,3 +1787,28 @@ body[data-font-scale="xl"] #pg-blocks-shell .pg-bl-prompt-zh { font-size: 1.35re
     font-size: 1.375rem;
   }
 }
+
+/* v6.50.0 English Playground Phase 2/3: Card Shake & Local A+ Scaling */
+@keyframes pgCardShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotate(-1.5deg); }
+  45% { transform: translateX(5px) rotate(1.5deg); }
+  70% { transform: translateX(-3px) rotate(-0.8deg); }
+}
+.pg-card-shake {
+  animation: pgCardShake 0.42s ease-in-out;
+}
+body[data-font-scale="lg"] #pg-guess-shell .pg-gw-clue,
+body[data-font-scale="lg"] #pg-odd-shell .pg-odd-word,
+#modal-card[data-local-font="lg"] #pg-guess-shell .pg-gw-clue,
+#modal-card[data-local-font="lg"] #pg-odd-shell .pg-odd-word {
+  font-size: 1.12rem !important;
+  line-height: 1.45 !important;
+}
+body[data-font-scale="xl"] #pg-guess-shell .pg-gw-clue,
+body[data-font-scale="xl"] #pg-odd-shell .pg-odd-word,
+#modal-card[data-local-font="xl"] #pg-guess-shell .pg-gw-clue,
+#modal-card[data-local-font="xl"] #pg-odd-shell .pg-odd-word {
+  font-size: 1.24rem !important;
+  line-height: 1.48 !important;
+}

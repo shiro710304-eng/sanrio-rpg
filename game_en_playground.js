@@ -1,4 +1,4 @@
-// ====== v6.46.3: SANRIO ENGLISH FUN PLAYGROUND (英文趣味遊樂場) ======
+// ====== v6.50.0: SANRIO ENGLISH FUN PLAYGROUND (英文趣味遊樂場｜5大玩法全開放) ======
 // Positioning: Low-Star, High-Friendship ("陪小夥伴一起玩") interactive English games.
 // v6.46.3: Near-fullscreen gameMode/focusBackdrop, dynamic procedural Bakery Order Generator (12 items x multi-template),
 //          fixed Bakery bounce centering & cream pill backdrop & 1-screen solved CTA,
@@ -60,12 +60,12 @@
   }
 
   function ensureEnPlaygroundState() {
-    if (!state || typeof state !== "object") return { dailyDate: _todayStr(), dailyPlays: 0, stamps: { bakery: {}, blocks: {} }, badges: {}, totalClears: 0 };
+    if (!state || typeof state !== "object") return { dailyDate: _todayStr(), dailyPlays: 0, stamps: { bakery: {}, blocks: {}, guessWho: {}, oddOne: {}, wordChain: {} }, badges: {}, totalClears: 0 };
     if (!state.enPlayground || typeof state.enPlayground !== "object") {
       state.enPlayground = {
         dailyDate: _todayStr(),
         dailyPlays: 0,
-        stamps: { bakery: {}, blocks: {} },
+        stamps: { bakery: {}, blocks: {}, guessWho: {}, oddOne: {}, wordChain: {} },
         badges: {},
         totalClears: 0
       };
@@ -79,6 +79,10 @@
     if (!pg.stamps || typeof pg.stamps !== "object") pg.stamps = { bakery: {}, blocks: {} };
     if (!pg.stamps.bakery) pg.stamps.bakery = {};
     if (!pg.stamps.blocks) pg.stamps.blocks = {};
+    if (!pg.stamps.guessWho) pg.stamps.guessWho = {};
+    if (!pg.stamps.oddOne) pg.stamps.oddOne = {};
+    if (!pg.stamps.wordChain) pg.stamps.wordChain = {};
+    if (!Array.isArray(pg.solvedGuessWho)) pg.solvedGuessWho = [];
     if (!pg.badges || typeof pg.badges !== "object") pg.badges = {};
     if (typeof pg.totalClears !== "number") pg.totalClears = 0;
     return pg;
@@ -175,9 +179,10 @@
     const pg = ensureEnPlaygroundState();
     const remHigh = Math.max(0, PG_DAILY_HIGH_LIMIT - pg.dailyPlays);
     const bInfo = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { lv: 1, title: "初見小鄰居" };
-    const totalStamps =
-      [1, 2, 3].filter(t => pg.stamps.bakery && pg.stamps.bakery[t]).length +
-      [1, 2, 3].filter(t => pg.stamps.blocks && pg.stamps.blocks[t]).length;
+    const totalStamps = ["bakery", "blocks", "guessWho", "oddOne", "wordChain"].reduce(
+      (sum, gk) => sum + [1, 2, 3].filter(t => pg.stamps[gk] && pg.stamps[gk][t]).length,
+      0
+    );
 
     const bodyHtml = `
       <div class="space-y-3">
@@ -194,10 +199,13 @@
               </span>
             </div>
             <div class="text-[11px] font-bold text-stone-600 flex items-center justify-between gap-2 flex-wrap">
-              <span>${_wc(`⭐ 集章進度 ${totalStamps}/6・首局送孵蛋 +${PG_FIRST_EGG_BONUS}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
-              <span class="inline-flex items-center gap-1">
-                ${pg.badges.goldEar ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">👂 金耳朵店長</span>` : ""}
-                ${pg.badges.rainbowBuilder ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 text-[10px] font-black">🌈 彩虹建築師</span>` : ""}
+              <span>${_wc(`⭐ 集章進度 ${totalStamps}/15・首局送孵蛋 +${PG_FIRST_EGG_BONUS}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</span>
+              <span class="inline-flex items-center gap-1 flex-wrap">
+                ${pg.badges.goldEar ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black inline-flex items-center">${_wc("👂 金耳朵店長", "w-3.5 h-3.5 inline-block object-contain mr-0.5")}</span>` : ""}
+                ${pg.badges.rainbowBuilder ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-900 text-[10px] font-black inline-flex items-center">${_wc("🌈 彩虹建築師", "w-3.5 h-3.5 inline-block object-contain mr-0.5")}</span>` : ""}
+                ${pg.badges.detective ? `<span class="px-2 py-0.5 rounded-full bg-[#FFF3CC] border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black inline-flex items-center">${_wc("🔍 星光小偵探", "w-3.5 h-3.5 inline-block object-contain mr-0.5")}</span>` : ""}
+                ${pg.badges.eagleEye ? `<span class="px-2 py-0.5 rounded-full bg-[#D6F3E6] border border-[#79C7A6] text-[#16543E] text-[10px] font-black inline-flex items-center">${_wc("🎯 火眼金睛小隊長", "w-3.5 h-3.5 inline-block object-contain mr-0.5")}</span>` : ""}
+                ${pg.badges.trainMaster ? `<span class="px-2 py-0.5 rounded-full bg-[#FCE4EC] border border-[#E49BB2] text-[#7A2044] text-[10px] font-black inline-flex items-center">${_wc("🚂 星光列車長", "w-3.5 h-3.5 inline-block object-contain mr-0.5")}</span>` : ""}
               </span>
             </div>
           </div>
@@ -238,26 +246,55 @@
           </button>
         </div>
 
-        <!-- Upcoming Phase 2 & 3 Teasers -->
-        <div class="space-y-1.5">
-          <div class="text-[11px] font-black text-stone-500 px-1">${_wc("✨ 即將開幕的新設施預告", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")}</div>
-          <div class="grid grid-cols-3 gap-1.5 text-center">
-            <div class="p-2 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-0.5 opacity-85">
-              <div class="text-xs font-black text-stone-700">${_wc("💡 猜猜我是誰", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div>
-              <div class="text-[10px] font-bold text-stone-500">英英線索推論</div>
-              <span class="inline-block px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[9.5px] font-black">即將開幕</span>
+        <!-- Phase 2 & 3 Newly Opened Games -->
+        <div class="space-y-2.5">
+          <button id="btn-pg-guess" type="button" class="sanrio-btn w-full rounded-2xl border-2 border-[#E8C98A] bg-gradient-to-br from-[#FFFDF5] to-[#FFF6E0] hover:from-[#FFF8E5] hover:to-[#FFEDC2] overflow-hidden text-left shadow-2xs">
+            <div class="flex items-stretch gap-2.5 p-2.5">
+              <img src="${PG_BANNER_GUESS}" alt="猜猜我是誰" class="w-24 h-20 sm:w-28 sm:h-22 rounded-xl object-cover border border-[#E6C782] shrink-0" />
+              <div class="min-w-0 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-sm sm:text-base font-black text-[#7A4A0A] truncate">${_wc("🔍 猜猜我是誰")}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#FFF0C2] text-[#7A4A0A] text-[10px] font-black shrink-0">開始 ➜</span>
+                  </div>
+                  <div class="text-[11.5px] font-bold text-stone-600 mt-0.5 leading-snug">當星光小偵探！逐句聽懂英文線索，越早推理出答案星越多！</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 mt-1.5">${renderStampsInline(pg.stamps.guessWho)}</div>
+              </div>
             </div>
-            <div class="p-2 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-0.5 opacity-85">
-              <div class="text-xs font-black text-stone-700">${_wc("🔎 誰是臥底", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div>
-              <div class="text-[10px] font-bold text-stone-500">單字語意分類</div>
-              <span class="inline-block px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[9.5px] font-black">即將開幕</span>
+          </button>
+
+          <button id="btn-pg-odd" type="button" class="sanrio-btn w-full rounded-2xl border-2 border-[#9ED4B8] bg-gradient-to-br from-[#F3FBF6] to-[#EAF7F2] hover:from-[#E6F7EE] hover:to-[#DCF2E8] overflow-hidden text-left shadow-2xs">
+            <div class="flex items-stretch gap-2.5 p-2.5">
+              <img src="${PG_BANNER_ODD}" alt="誰是臥底" class="w-24 h-20 sm:w-28 sm:h-22 rounded-xl object-cover border border-[#96D0B2] shrink-0" />
+              <div class="min-w-0 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-sm sm:text-base font-black text-[#16543E] truncate">${_wc("🔎 誰是臥底")}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#D6F3E6] text-[#16543E] text-[10px] font-black shrink-0">開始 ➜</span>
+                  </div>
+                  <div class="text-[11.5px] font-bold text-stone-600 mt-0.5 leading-snug">花園圓桌小偵查！從 4 個英文單字中揪出不同類別的臥底！</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 mt-1.5">${renderStampsInline(pg.stamps.oddOne)}</div>
+              </div>
             </div>
-            <div class="p-2 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-0.5 opacity-85">
-              <div class="text-xs font-black text-stone-700">${_wc("🚂 接龍火車", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div>
-              <div class="text-[10px] font-bold text-stone-500">布丁狗字首尾</div>
-              <span class="inline-block px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[9.5px] font-black">籌備中</span>
+          </button>
+
+          <button id="btn-pg-chain" type="button" class="sanrio-btn w-full rounded-2xl border-2 border-[#F0B8CC] bg-gradient-to-br from-[#FFF5F8] to-[#F2F8FF] hover:from-[#FFEBF2] hover:to-[#E5F2FF] overflow-hidden text-left shadow-2xs">
+            <div class="flex items-stretch gap-2.5 p-2.5">
+              <img src="${PG_BANNER_CHAIN}" alt="接龍火車" class="w-24 h-20 sm:w-28 sm:h-22 rounded-xl object-cover border border-[#EAB4C8] shrink-0" />
+              <div class="min-w-0 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-sm sm:text-base font-black text-[#7A2044] truncate">${_wc("🚂 接龍火車")}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#FAD9E6] text-[#7A2044] text-[10px] font-black shrink-0">開始 ➜</span>
+                  </div>
+                  <div class="text-[11.5px] font-bold text-stone-600 mt-0.5 leading-snug">星光車站發車！聽發音找字首尾相接的車廂，拼好 5 節出發！</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 mt-1.5">${renderStampsInline(pg.stamps.wordChain)}</div>
+              </div>
             </div>
-          </div>
+          </button>
         </div>
       </div>
     `;
@@ -274,6 +311,12 @@
     if (b1) b1.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); openBakeryOrderGame(getDefaultEnPlaygroundTier()); });
     const b2 = document.getElementById("btn-pg-blocks");
     if (b2) b2.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); openSentenceBlocksGame(getDefaultEnPlaygroundTier()); });
+    const b3 = document.getElementById("btn-pg-guess");
+    if (b3) b3.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); openGuessWhoGame(getDefaultEnPlaygroundTier()); });
+    const b4 = document.getElementById("btn-pg-odd");
+    if (b4) b4.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); openOddOneOutGame(getDefaultEnPlaygroundTier()); });
+    const b5 = document.getElementById("btn-pg-chain");
+    if (b5) b5.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); openWordChainGame(getDefaultEnPlaygroundTier()); });
   }
 
   // ====== 2. GAME 1: BAKERY ENGLISH ORDER BATTLE (甜點屋英文點餐大作戰・動態點單生成器) ======
@@ -1058,6 +1101,1263 @@
     });
   }
 
+
+  // ====== 3.5 SHARED VOCAB LOADER & HELPERS (Phase 2/3) ======
+  function _stopAudioSafe() {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+    else if (typeof stopAllSpeechAndAudio === "function") stopAllSpeechAndAudio();
+    else if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  }
+
+  function _resolveCin(s) {
+    return (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(s) : String(s || "").replace(/\{\{CIN_ZH\}\}/g, "神秘好友").replace(/\{\{CIN_EN\}\}/g, "friend");
+  }
+
+  function _getVocabList() {
+    if (!Array.isArray(window.SANRIO_EN_VOCAB_1000)) return [];
+    return window.SANRIO_EN_VOCAB_1000
+      .filter(x => Array.isArray(x) && x[0] && x[1] && x[2] && Number(x[3]) <= 2)
+      .map(x => ({
+        word: String(x[0]).trim(),
+        key: String(x[0]).trim().toLowerCase(),
+        zh: String(x[1]).trim(),
+        cat: String(x[2]).trim(),
+        level: Number(x[3]) || 1,
+        icon: String(x[4] || "")
+      }));
+  }
+
+  function _ensureVocabReady(title, onReady) {
+    const existing = _getVocabList();
+    if (existing.length > 0) {
+      onReady(existing);
+      return;
+    }
+    showModal(title, `
+      <div class="py-10 text-center space-y-3">
+        <div class="text-sm font-black text-[#7A2044]">${_wc("✨ 正在準備英文單字小卡片…")}</div>
+        <div class="text-xs font-bold text-stone-500">請稍候一下下喔！</div>
+      </div>
+    `, false, {
+      gameMode: true,
+      focusBackdrop: true,
+      backLabel: "← 遊樂場",
+      onBack: () => { _stopAudioSafe(); openEnglishPlaygroundHub(); }
+    });
+    if (typeof loadEnVocab1000Bank === "function") {
+      loadEnVocab1000Bank().then(() => {
+        const loaded = _getVocabList();
+        if (loaded.length > 0) onReady(loaded);
+        else {
+          showModal(title, `
+            <div class="py-8 text-center space-y-3">
+              <div class="text-sm font-black text-rose-700">${_wc("⚠️ 單字庫暫時沒載入成功，請檢查網路再試一次！")}</div>
+              <button id="btn-pg-vocab-retry" type="button" class="sanrio-btn px-5 py-2 rounded-2xl bg-[#FAD9E6] border-2 border-[#DF8EAA] text-[#7A2044] text-sm font-black">重新載入</button>
+            </div>
+          `, false, {
+            gameMode: true,
+            focusBackdrop: true,
+            backLabel: "← 遊樂場",
+            onBack: () => { _stopAudioSafe(); openEnglishPlaygroundHub(); }
+          });
+          const rb = document.getElementById("btn-pg-vocab-retry");
+          if (rb) rb.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); _ensureVocabReady(title, onReady); });
+        }
+      });
+    }
+  }
+
+  function _renderWordIcon(iconStr, cls = "w-6 h-6 inline-block object-contain") {
+    if (!iconStr) return "";
+    if (typeof renderWatercolorTextHtml === "function") return renderWatercolorTextHtml(iconStr, cls);
+    return _esc(iconStr);
+  }
+
+  // ====== 4. GAME 3: GUESS WHO (猜猜我是誰・英英線索推論) ======
+  const PG_BANNER_GUESS = "./assets/images/en_guess_who_banner.webp";
+
+  const GUESS_WHO_CURATED = {
+    1: [
+      { word: "apple", clues: ["I am a sweet red fruit.", "You can eat me for a snack."] },
+      { word: "banana", clues: ["I am a long yellow fruit.", "Monkeys love to eat me."] },
+      { word: "dog", clues: ["I am a cute pet.", "I say woof and wag my tail."] },
+      { word: "cat", clues: ["I am a soft little pet.", "I say meow and love fish."] },
+      { word: "sun", clues: ["I am big and bright in the sky.", "I make the day warm."] },
+      { word: "bus", clues: ["I am a big car with many seats.", "Kids take me to school."] },
+      { word: "bird", clues: ["I have two wings and feathers.", "I can fly high in the sky."] },
+      { word: "fish", clues: ["I live in the water.", "I can swim very fast."] },
+      { word: "milk", clues: ["I am a white drink.", "You can drink me for breakfast."] },
+      { word: "cake", clues: ["I am soft and very sweet.", "People eat me on a birthday."] },
+      { word: "frog", clues: ["I am small and green.", "I can jump and swim in water."] },
+      { word: "book", clues: ["I have many paper pages.", "You can read fun stories in me."] }
+    ],
+    2: [
+      { word: "elephant", clues: ["I am a huge gray animal.", "I have two very big ears.", "I use my long nose to drink water."] },
+      { word: "giraffe", clues: ["I am a very tall animal.", "I have brown spots on my body.", "My long neck helps me eat high leaves."] },
+      { word: "library", clues: ["I am a very quiet place.", "There are many shelves inside me.", "You can borrow books here for free."] },
+      { word: "umbrella", clues: ["You hold me in your hand.", "You open me when the sky is gray.", "I keep you dry on rainy days."] },
+      { word: "rabbit", clues: ["I am a soft furry animal.", "I have two very long ears.", "I like to hop and eat carrots."] },
+      { word: "train", clues: ["I am very long and fast.", "I run on steel tracks.", "People wait for me at a station."] },
+      { word: "pizza", clues: ["I am round and hot.", "I have cheese and tomato on top.", "Friends like to share slices of me."] },
+      { word: "clock", clues: ["I have numbers from one to twelve.", "I have hands that move around.", "I help you know what time it is."] },
+      { word: "panda", clues: ["I am a cute black and white bear.", "I live in the bamboo forest.", "I love eating green bamboo every day."] },
+      { word: "rainbow", clues: ["I appear in the sky after rain.", "I look like a big colorful bridge.", "I have seven bright colors."] },
+      { word: "bakery", clues: ["I am a warm shop on the street.", "I smell like sweet butter and sugar.", "You can buy fresh bread and cakes here."] },
+      { word: "turtle", clues: ["I walk very slowly on land.", "I can also swim in the water.", "I carry a hard house on my back."] }
+    ],
+    3: [
+      { word: "hospital", clues: ["I am an important building in a city.", "I stay open day and night.", "Doctors and nurses help sick people here."] },
+      { word: "dictionary", clues: ["I am a thick book on your desk.", "My words are listed from A to Z.", "You check me to learn what a new word means."] },
+      { word: "kangaroo", clues: ["I live in a sunny land far away.", "I have very strong back legs to jump.", "I carry my baby in a front pocket."] },
+      { word: "museum", clues: ["I am a quiet place for visitors.", "You can see old art and history inside.", "Students often take a school trip to me."] },
+      { word: "watermelon", clues: ["I am heavy, round, and green outside.", "Inside, I am bright red and juicy.", "People love eating me on hot summer days."] },
+      { word: "airport", clues: ["I am a huge and busy place.", "Travelers bring suitcases here.", "Airplanes take off and land here every day."] },
+      { word: "fireman", clues: ["I wear a strong helmet and heavy coat.", "I ride a loud red truck to help people.", "I use water to stop dangerous fires."] },
+      { word: "refrigerator", alias: "fridge", clues: ["I stand quietly in the kitchen.", "It is always very cold inside me.", "I keep milk, fruit, and food fresh."] },
+      { word: "typhoon", clues: ["I usually come in summer or autumn.", "I bring very strong winds and heavy rain.", "People stay safely indoors when I arrive."] },
+      { word: "backpack", alias: "bag", clues: ["You carry me to school every morning.", "I hold your books, pens, and water bottle.", "You can put me on your shoulders or hold me."] },
+      { word: "supermarket", clues: ["I am a bright store with many aisles.", "You push a shopping cart inside me.", "Families buy fruit, snacks, and drinks here."] },
+      { word: "koala", clues: ["I am a sleepy gray animal.", "I spend almost all day up in trees.", "I love eating fresh green tree leaves."] }
+    ]
+  };
+
+  const GW_CAT_EN = {
+    "動物世界": { en: "an animal", hint: "a living creature" },
+    "食物與飲品": { en: "a food or drink", hint: "something you can eat or drink" },
+    "地點與交通": { en: "a place or vehicle", hint: "something about going places" },
+    "家庭與人物": { en: "a person or family member", hint: "someone you may know" },
+    "家庭與居家": { en: "something at home", hint: "a thing or room in a house" },
+    "服飾與物品": { en: "something you wear or use", hint: "an everyday item" },
+    "職業與學習": { en: "about school or jobs", hint: "something for learning or working" },
+    "自然與天氣": { en: "in nature or weather", hint: "something you see outside" },
+    "顏色與形狀": { en: "a color or shape", hint: "something you see in art" },
+    "休閒與運動": { en: "a fun hobby or sport", hint: "something you do for fun" }
+  };
+
+  const _gwSessionRecent = [];
+  let _gwState = null;
+
+  function _safeClueCheck(clues, ansWord) {
+    const root = ansWord.toLowerCase().replace(/[^a-z]/g, "");
+    if (!root) return true;
+    return clues.every(c => !c.toLowerCase().includes(root));
+  }
+
+  function _buildDynamicGuessItem(entry, tier, vocab) {
+    const catMeta = GW_CAT_EN[entry.cat] || { en: "an everyday word", hint: "a common English word" };
+    const cleanW = entry.word.replace(/[^A-Za-z]/g, "");
+    const firstL = cleanW.charAt(0).toUpperCase();
+    const lastL = cleanW.charAt(cleanW.length - 1).toUpperCase();
+    const len = cleanW.length;
+
+    let clues = [];
+    if (tier === 1) {
+      clues = [
+        `I am ${catMeta.en}.`,
+        `My name starts with "${firstL}" and has ${len} letters.`
+      ];
+    } else if (tier === 2) {
+      clues = [
+        `I am ${catMeta.en}.`,
+        `You can think of ${catMeta.hint}.`,
+        `My English word starts with "${firstL}" and has ${len} letters.`
+      ];
+    } else {
+      clues = [
+        `Think about ${catMeta.hint}.`,
+        `My word has ${len} letters and ends with "${lastL}".`,
+        `I am ${catMeta.en} starting with the letter "${firstL}".`
+      ];
+    }
+
+    // Pick 3 distractors from same category first, then same level
+    const sameCat = _shuffle(vocab.filter(v => v.key !== entry.key && v.cat === entry.cat && /^[A-Za-z ]{2,16}$/.test(v.word)));
+    const otherCat = _shuffle(vocab.filter(v => v.key !== entry.key && v.cat !== entry.cat && /^[A-Za-z ]{2,16}$/.test(v.word)));
+    const dist = [];
+    for (const cand of [...sameCat, ...otherCat]) {
+      if (dist.length >= 3) break;
+      if (!dist.some(d => d.key === cand.key)) dist.push(cand);
+    }
+    return {
+      answer: entry,
+      clues,
+      options: _shuffle([entry, ...dist]),
+      isDynamic: true
+    };
+  }
+
+  function _generateGuessWhoRound(tier, vocab) {
+    const pg = ensureEnPlaygroundState();
+    const solvedSet = new Set(pg.solvedGuessWho || []);
+    const recentSet = new Set(_gwSessionRecent.slice(-15));
+    const vMap = Object.fromEntries(vocab.map(v => [v.key, v]));
+
+    // 1. Pick 3 curated riddles (prioritize unsolved & not recent)
+    const curatedPool = (GUESS_WHO_CURATED[tier] || GUESS_WHO_CURATED[2])
+      .map(c => {
+        const lookupKey = (c.alias || c.word).toLowerCase();
+        const vEntry = vMap[lookupKey] || vMap[c.word.toLowerCase()];
+        if (!vEntry) return null;
+        return { answer: vEntry, clues: c.clues, isDynamic: false };
+      })
+      .filter(Boolean);
+
+    const sortPriority = (arr) => {
+      const a1 = _shuffle(arr.filter(x => !solvedSet.has(x.answer.key) && !recentSet.has(x.answer.key)));
+      const a2 = _shuffle(arr.filter(x => !solvedSet.has(x.answer.key) && recentSet.has(x.answer.key)));
+      const a3 = _shuffle(arr.filter(x => solvedSet.has(x.answer.key) && !recentSet.has(x.answer.key)));
+      const a4 = _shuffle(arr.filter(x => solvedSet.has(x.answer.key) && recentSet.has(x.answer.key)));
+      return [...a1, ...a2, ...a3, ...a4];
+    };
+
+    const pickedCurated = sortPriority(curatedPool).slice(0, 3).map(item => {
+      const sameCat = _shuffle(vocab.filter(v => v.key !== item.answer.key && v.cat === item.answer.cat && /^[A-Za-z ]{2,16}$/.test(v.word)));
+      const otherCat = _shuffle(vocab.filter(v => v.key !== item.answer.key && v.cat !== item.answer.cat && /^[A-Za-z ]{2,16}$/.test(v.word)));
+      const dist = [...sameCat, ...otherCat].slice(0, 3);
+      return { ...item, options: _shuffle([item.answer, ...dist]) };
+    });
+
+    const usedKeys = new Set(pickedCurated.map(x => x.answer.key));
+
+    // 2. Pick 2 dynamic vocab items from concrete categories
+    const dynCats = Object.keys(GW_CAT_EN);
+    const dynCandidates = vocab.filter(v =>
+      !usedKeys.has(v.key) &&
+      dynCats.includes(v.cat) &&
+      /^[A-Za-z]{3,12}$/.test(v.word) &&
+      (tier === 1 ? v.level === 1 : true)
+    );
+    const dynOrdered = sortPriority(dynCandidates.map(v => ({ answer: v }))).map(x => x.answer);
+    const pickedDyn = [];
+    for (const v of dynOrdered) {
+      if (pickedDyn.length >= 2) break;
+      const item = _buildDynamicGuessItem(v, tier, vocab);
+      if (_safeClueCheck(item.clues, v.word)) {
+        pickedDyn.push(item);
+        usedKeys.add(v.key);
+      }
+    }
+
+    const round = _shuffle([...pickedCurated, ...pickedDyn]).slice(0, 5);
+    round.forEach(r => {
+      _gwSessionRecent.push(r.answer.key);
+      if (_gwSessionRecent.length > 30) _gwSessionRecent.shift();
+    });
+    return round;
+  }
+
+  function openGuessWhoGame(tier) {
+    const t = [1, 2, 3].includes(Number(tier)) ? Number(tier) : getDefaultEnPlaygroundTier();
+    _ensureVocabReady("🔍 猜猜我是誰", (vocab) => {
+      const list = _generateGuessWhoRound(t, vocab);
+      _gwState = {
+        tier: t,
+        idx: 0,
+        list,
+        revealedClues: 1,
+        wrongKeys: [],
+        solved: false,
+        starsEarned: 0,
+        totalStars: 0,
+        totalWrong: 0,
+        finished: false,
+        feedback: ""
+      };
+      renderGuessWhoShell();
+    });
+  }
+
+  function renderGuessWhoShell() {
+    if (!_gwState) return;
+    const st = _gwState;
+    const innerHtml = `
+      <div id="pg-guess-shell" class="space-y-2.5">
+        ${renderTierSelectorHtml(st.tier, "btn-gw-tier")}
+        <div class="flex items-center gap-2 px-0.5">
+          <div id="gw-progress-bar" class="grid grid-cols-5 gap-1.5 flex-1"></div>
+          <span id="gw-progress-txt" class="text-[11px] font-black text-[#7A4A0A] shrink-0"></span>
+        </div>
+
+        <!-- Upper 16:9 Stage: Detective Tent Desk -->
+        <div class="rounded-2xl border-2 border-[#E8C98A] overflow-hidden shadow-2xs bg-[#FFFDF5]">
+          <div class="relative w-full aspect-[16/9] max-h-[188px] overflow-hidden select-none">
+            <img src="${PG_BANNER_GUESS}" alt="猜猜我是誰偵探書桌" class="w-full h-full object-cover object-center pointer-events-none" />
+            <div id="gw-stage-desk" class="absolute left-1/2 bottom-2 -translate-x-1/2 w-[54%] max-w-[230px] flex justify-center pointer-events-none"></div>
+          </div>
+        </div>
+
+        <!-- Lower #FFFDF9 Operation Area -->
+        <div id="gw-clues-box" class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#EAD4A5] space-y-2"></div>
+        <div id="gw-feedback-box" class="hidden"></div>
+        <div id="gw-options-box" class="grid grid-cols-2 gap-2"></div>
+        <div id="gw-cta-box" class="pt-0.5"></div>
+      </div>
+    `;
+
+    showModal("🔍 猜猜我是誰", innerHtml, false, {
+      gameMode: true,
+      focusBackdrop: true,
+      backLabel: "← 遊樂場",
+      onBack: () => { _stopAudioSafe(); _gwState = null; openEnglishPlaygroundHub(); }
+    });
+
+    document.querySelectorAll(".btn-gw-tier").forEach(b => b.addEventListener("click", () => {
+      const nt = Number(b.dataset.pgTier);
+      if (nt !== st.tier) { _stopAudioSafe(); if (typeof SFX !== "undefined") SFX.click(); openGuessWhoGame(nt); }
+    }));
+
+    updateGuessWhoDom();
+  }
+
+  function updateGuessWhoDom() {
+    if (!_gwState) return;
+    const st = _gwState;
+    const q = st.list[st.idx];
+    if (!q) return;
+
+    // 1. Progress bar
+    const pBar = document.getElementById("gw-progress-bar");
+    if (pBar) {
+      pBar.innerHTML = st.list.map((_, i) => {
+        const done = i < st.idx || (i === st.idx && st.solved);
+        const cur = i === st.idx && !st.solved;
+        return `<div class="h-2 rounded-full transition-all ${done ? "bg-amber-400" : (cur ? "bg-amber-300 animate-pulse" : "bg-amber-100")}"></div>`;
+      }).join("");
+    }
+    const pTxt = document.getElementById("gw-progress-txt");
+    if (pTxt) pTxt.textContent = `第 ${st.idx + 1} / ${st.list.length} 題`;
+
+    // 2. Stage desk center focal overlay (local update only)
+    const desk = document.getElementById("gw-stage-desk");
+    if (desk) {
+      if (st.solved) {
+        const starIcons = "⭐".repeat(st.starsEarned || 1);
+        desk.innerHTML = `
+          <div class="px-3 py-1.5 rounded-2xl bg-[#FFFDF9]/95 border-2 border-[#E5B85B] shadow-md text-center flex items-center gap-2 animate-bounce">
+            <span class="text-2xl leading-none shrink-0">${_renderWordIcon(q.answer.icon, "w-7 h-7 object-contain")}</span>
+            <div class="text-left min-w-0">
+              <div class="text-xs sm:text-sm font-black text-[#7A4A0A] leading-tight truncate">${_esc(q.answer.word)}</div>
+              <div class="text-[10.5px] font-bold text-stone-600 leading-tight truncate">${_esc(q.answer.zh)} ${_wc(starIcons, "w-3 h-3 inline-block object-contain align-[-1px]")}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        desk.innerHTML = `
+          <div class="px-3 py-1 rounded-2xl bg-[#FFFDF9]/92 border-2 border-[#E5C687] shadow-sm inline-flex items-center gap-1.5">
+            ${_wc("❓", "w-5 h-5 object-contain shrink-0")}
+            <span class="text-xs font-black text-[#7A4A0A] whitespace-nowrap">線索 ${st.revealedClues} / ${q.clues.length}</span>
+          </div>
+        `;
+      }
+    }
+
+    // 3. Clues box
+    const cluesBox = document.getElementById("gw-clues-box");
+    if (cluesBox) {
+      const shownClues = q.clues.slice(0, st.revealedClues);
+      const canRevealMore = !st.solved && st.revealedClues < q.clues.length;
+      cluesBox.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-black text-[#7A4A0A]">${_wc("💡 偵探線索筆記")}</span>
+          <span class="text-[10.5px] font-bold text-stone-500">越早猜對星越多！</span>
+        </div>
+        <div class="space-y-1.5">
+          ${shownClues.map((c, ci) => `
+            <div class="p-2 rounded-xl bg-[#FFF8E7] border border-[#EAD4A5] flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <span class="inline-block px-1.5 py-0.2 rounded-full bg-white border border-[#E5C687] text-[10px] font-black text-[#7A4A0A] mr-1">線索 ${ci + 1}</span>
+                <span class="pg-gw-clue text-xs sm:text-sm font-black text-stone-800 leading-snug">${_esc(c)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-gw-say="${ci}" class="btn-gw-say sanrio-btn px-2 py-1 rounded-xl bg-white hover:bg-amber-50 border border-[#E5C687] text-[#7A4A0A] text-[11px] font-black inline-flex items-center gap-0.5" title="正常朗讀">${_wc("🔊", "w-3.5 h-3.5 inline-block object-contain")}</button>
+                <button type="button" data-gw-slow="${ci}" class="btn-gw-slow sanrio-btn px-2 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-black inline-flex items-center gap-0.5" title="慢速朗讀">${_wc("🐢", "w-3.5 h-3.5 inline-block object-contain")}</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        ${canRevealMore ? `
+          <button id="btn-gw-more-clue" type="button" class="sanrio-btn w-full py-1.5 rounded-xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border border-[#E3BE74] text-[#7A4A0A] text-xs font-black">
+            ${_wc(`🔍 翻開第 ${st.revealedClues + 1} 句線索`)}
+          </button>
+        ` : ""}
+      `;
+
+      cluesBox.querySelectorAll(".btn-gw-say").forEach(b => b.addEventListener("click", () => {
+        const ci = Number(b.dataset.gwSay);
+        if (q.clues[ci]) _speakEn(q.clues[ci], 0.92);
+      }));
+      cluesBox.querySelectorAll(".btn-gw-slow").forEach(b => b.addEventListener("click", () => {
+        const ci = Number(b.dataset.gwSlow);
+        if (q.clues[ci]) _speakEn(q.clues[ci], 0.68);
+      }));
+      const moreBtn = document.getElementById("btn-gw-more-clue");
+      if (moreBtn) moreBtn.addEventListener("click", () => {
+        if (typeof SFX !== "undefined") SFX.click();
+        st.revealedClues = Math.min(q.clues.length, st.revealedClues + 1);
+        updateGuessWhoDom();
+      });
+    }
+
+    // 4. Feedback box
+    const fbBox = document.getElementById("gw-feedback-box");
+    if (fbBox) {
+      if (st.feedback) {
+        fbBox.className = st.solved
+          ? "p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-black text-center"
+          : "p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black text-center";
+        fbBox.innerHTML = _wc(st.feedback, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5");
+      } else {
+        fbBox.className = "hidden";
+        fbBox.innerHTML = "";
+      }
+    }
+
+    // 5. Options 2x2 grid (pure English word + mini speaker button)
+    const optBox = document.getElementById("gw-options-box");
+    if (optBox) {
+      optBox.innerHTML = q.options.map((opt) => {
+        const isWrong = st.wrongKeys.includes(opt.key);
+        const isAns = st.solved && opt.key === q.answer.key;
+        const cardCls = isAns
+          ? "bg-emerald-50 border-emerald-400 text-emerald-900 ring-2 ring-emerald-200"
+          : (isWrong
+            ? "bg-stone-100 border-stone-200 text-stone-400 opacity-55"
+            : "bg-[#FFFDF9] hover:bg-[#FFF8E7] border-[#E8C98A] text-stone-800 shadow-2xs");
+        return `
+          <div class="rounded-2xl border-2 p-1.5 flex items-center gap-1.5 transition-all ${cardCls}">
+            <button type="button" data-gw-pick="${_esc(opt.key)}" ${(st.solved || isWrong) ? "disabled" : ""} class="btn-gw-pick flex-1 min-w-0 py-2 px-2 text-left rounded-xl font-black text-sm sm:text-base leading-tight truncate">
+              ${_esc(opt.word)}${isAns ? ` <span class="text-xs font-bold text-emerald-700">(${_esc(opt.zh)})</span>` : ""}
+            </button>
+            <button type="button" data-gw-opt-say="${_esc(opt.word)}" class="btn-gw-opt-say sanrio-btn shrink-0 w-8 h-8 rounded-xl bg-white/90 hover:bg-sky-50 border border-sky-200 flex items-center justify-center" title="聽單字發音">
+              ${_wc("🔊", "w-4 h-4 object-contain")}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      optBox.querySelectorAll(".btn-gw-opt-say").forEach(b => b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        _speakEn(b.dataset.gwOptSay, 0.92);
+      }));
+      optBox.querySelectorAll(".btn-gw-pick").forEach(b => b.addEventListener("click", () => {
+        if (st.solved) return;
+        const pickedKey = b.dataset.gwPick;
+        if (st.wrongKeys.includes(pickedKey)) return;
+        if (pickedKey === q.answer.key) {
+          if (typeof SFX !== "undefined") SFX.win();
+          st.solved = true;
+          st.starsEarned = Math.max(1, 4 - st.revealedClues);
+          st.totalStars += st.starsEarned;
+          st.feedback = `🎉 猜對囉！答案就是 ${q.answer.word}（${q.answer.zh}）！`;
+          const pg = ensureEnPlaygroundState();
+          if (!Array.isArray(pg.solvedGuessWho)) pg.solvedGuessWho = [];
+          if (!pg.solvedGuessWho.includes(q.answer.key)) {
+            pg.solvedGuessWho.push(q.answer.key);
+            if (typeof saveState === "function") saveState();
+          }
+          updateGuessWhoDom();
+        } else {
+          if (typeof SFX !== "undefined") SFX.wrong();
+          st.wrongKeys.push(pickedKey);
+          st.totalWrong += 1;
+          if (st.revealedClues < q.clues.length) {
+            st.revealedClues += 1;
+            st.feedback = `💡 差一點點！小夥伴幫你翻開第 ${st.revealedClues} 句線索，再推理看看喔～`;
+          } else {
+            st.feedback = `💡 不是這個喔！再聽一次上面的線索找找看吧～`;
+          }
+          updateGuessWhoDom();
+        }
+      }));
+    }
+
+    // 6. CTA button
+    const ctaBox = document.getElementById("gw-cta-box");
+    if (ctaBox) {
+      if (st.solved) {
+        const isLast = st.idx + 1 >= st.list.length;
+        ctaBox.innerHTML = `
+          <button id="btn-gw-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#FFF3CC] hover:from-[#C3ECDA] hover:to-[#FDE7A8] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm sm:text-base shadow-xs">
+            ${isLast ? _wc("🎉 結算偵探推理獎勵！") : "下一道謎題 ➜"}
+          </button>
+        `;
+        const nb = document.getElementById("btn-gw-next");
+        if (nb) nb.addEventListener("click", () => {
+          _stopAudioSafe();
+          if (typeof SFX !== "undefined") SFX.click();
+          if (st.idx + 1 >= st.list.length) {
+            if (st.finished) return;
+            st.finished = true;
+            const badgeKey = (st.totalStars >= 12 || st.totalWrong === 0) ? "detective" : null;
+            const notes = st.list.map(it => ({ en: `${it.answer.word} — ${it.clues[0]}`, zh: `${it.answer.zh}（${it.answer.cat}）` }));
+            const tierNow = st.tier;
+            _gwState = null;
+            renderEnPlaygroundVictory({
+              gameKey: "guessWho",
+              gameTitle: "猜猜我是誰",
+              tier: tierNow,
+              badgeKey,
+              badgeLabel: "🔍 星光小偵探",
+              notes,
+              onReplay: () => openGuessWhoGame(tierNow)
+            });
+          } else {
+            st.idx += 1;
+            st.revealedClues = 1;
+            st.wrongKeys = [];
+            st.solved = false;
+            st.starsEarned = 0;
+            st.feedback = "";
+            updateGuessWhoDom();
+          }
+        });
+      } else {
+        ctaBox.innerHTML = "";
+      }
+    }
+  }
+
+  // ====== 5. GAME 4: ODD ONE OUT (誰是臥底・單字語意分類) ======
+  const PG_BANNER_ODD = "./assets/images/en_odd_one_out_banner.webp";
+
+  // High-purity concrete categories for Tier 1 & 2 (verbs excluded)
+  const ODD_SAFE_CATS = {
+    "動物世界": { label: "動物", en: "an animal", exp: (w) => `${w} is not an animal.` },
+    "食物與飲品": { label: "食物飲品", en: "food", exp: (w) => `${w} is not food.` },
+    "地點與交通": { label: "交通地點", en: "a place or vehicle", exp: (w) => `${w} is not a place or vehicle.` },
+    "家庭與人物": { label: "家人人物", en: "a person", exp: (w) => `${w} is not a person.` },
+    "服飾與物品": { label: "服飾物品", en: "clothing", exp: (w) => `${w} is not clothing.` },
+    "顏色與形狀": { label: "顏色形狀", en: "a color or shape", exp: (w) => `${w} is not a color or shape.` },
+    "自然與天氣": { label: "自然天氣", en: "nature", exp: (w) => `${w} is not nature.` },
+    "數字與順序": { label: "數字", en: "a number", exp: (w) => `${w} is not a number.` }
+  };
+  const ODD_EXCLUDE_WORDS = new Set(["ride", "drive", "arrive", "send", "visit", "drink", "eat", "bite", "order", "taste", "grow", "count", "cook", "read", "write", "check", "ask", "borrow", "copy", "finish", "forget", "know", "learn", "lend", "pass", "prepare", "remember", "repeat", "spell", "study", "teach", "understand", "work", "color", "bat", "orange", "watch", "farm", "pet", "animal", "food", "fruit", "meat", "meal", "snack", "menu", "weather", "shape", "size", "space", "number", "name", "age", "people", "person", "family", "world", "place", "country", "traffic", "trip"]);
+
+  // Curated zero-controversy attribute sets for Tier 3 (and mixed into Tier 2)
+  const ODD_CURATED_SETS = [
+    { groupLabel: "飲料", groupEn: "a drink", group: ["milk", "juice", "water", "tea", "coffee", "soda"], spyPool: ["bread", "cake", "pizza", "rice", "cookie", "apple"], expEn: "Only this one is food, not a drink!", expZh: "其他三個都是飲料，只有它是固體食物！" },
+    { groupLabel: "水果", groupEn: "a fruit", group: ["apple", "banana", "grape", "peach", "pear", "mango", "lemon", "strawberry", "watermelon", "pineapple"], spyPool: ["pizza", "hamburger", "noodles", "bread", "cheese", "steak"], expEn: "The other three are all sweet fruits!", expZh: "其他三個都是水果，只有它不是水果喔！" },
+    { groupLabel: "會飛的", groupEn: "something that flies", group: ["bird", "bee", "airplane", "kite"], spyPool: ["dog", "fish", "turtle", "frog", "elephant", "bear"], expEn: "The other three can fly in the sky!", expZh: "其他三個都能飛上天空，只有它不會飛！" },
+    { groupLabel: "交通工具", groupEn: "a vehicle", group: ["bus", "car", "bike", "train", "taxi", "boat", "ship", "truck", "airplane", "scooter"], spyPool: ["park", "zoo", "library", "hospital", "school", "bakery"], expEn: "The other three are vehicles for travel!", expZh: "其他三個都是交通工具，只有它是地點！" },
+    { groupLabel: "地點場所", groupEn: "a place", group: ["park", "zoo", "school", "library", "hospital", "hotel", "museum", "bakery", "bookstore", "supermarket"], spyPool: ["bus", "train", "bike", "taxi", "car", "boat"], expEn: "The other three are places to visit!", expZh: "其他三個都是地點，只有它是交通工具！" },
+    { groupLabel: "球類運動", groupEn: "a ball sport", group: ["basketball", "baseball", "soccer", "tennis", "volleyball", "badminton", "dodgeball"], spyPool: ["swim", "dance", "sing", "draw", "paint", "skate"], expEn: "The other three are ball or racket sports!", expZh: "其他三個都是球類運動，只有它不是！" },
+    { groupLabel: "顏色", groupEn: "a color", group: ["red", "blue", "yellow", "green", "pink", "purple", "black", "white", "brown", "gray"], spyPool: ["circle", "square", "triangle", "diamond", "rectangle"], expEn: "The other three are colors, not shapes!", expZh: "其他三個都是顏色，只有它是形狀！" },
+    { groupLabel: "形狀", groupEn: "a shape", group: ["circle", "square", "triangle", "diamond", "rectangle"], spyPool: ["red", "blue", "yellow", "green", "pink", "purple"], expEn: "The other three are shapes, not colors!", expZh: "其他三個都是形狀，只有它是顏色！" },
+    { groupLabel: "文具用品", groupEn: "school supplies", group: ["book", "pen", "pencil", "eraser", "ruler", "crayon", "marker", "notebook", "scissors", "glue"], spyPool: ["doctor", "nurse", "teacher", "farmer", "driver", "singer"], expEn: "The other three are things for school!", expZh: "其他三個都是文具用品，只有它是職業！" },
+    { groupLabel: "職業人物", groupEn: "a job", group: ["doctor", "nurse", "teacher", "farmer", "driver", "singer", "writer", "policeman", "fireman", "mailman"], spyPool: ["pencil", "eraser", "ruler", "book", "desk", "chair"], expEn: "The other three are jobs people do!", expZh: "其他三個都是職業，只有它是物品！" },
+    { groupLabel: "穿在身上的服飾", groupEn: "clothing", group: ["hat", "dress", "shirt", "skirt", "pants", "shorts", "shoes", "boots", "socks"], spyPool: ["bed", "chair", "desk", "sofa", "table", "lamp"], expEn: "You can wear the other three!", expZh: "其他三個都可以穿戴在身上，只有它是家具！" },
+    { groupLabel: "家裡家具家電", groupEn: "home furniture", group: ["bed", "chair", "desk", "sofa", "table", "lamp", "fridge", "fan"], spyPool: ["sun", "moon", "star", "cloud", "rain", "snow"], expEn: "The other three are things inside a home!", expZh: "其他三個都是家裡的家具家電，只有它在天空！" },
+    { groupLabel: "水裡或兩棲動物", groupEn: "a water animal", group: ["fish", "frog", "turtle", "duck"], spyPool: ["lion", "tiger", "giraffe", "elephant", "zebra", "monkey"], expEn: "The other three love swimming in water!", expZh: "其他三個都愛在水裡游泳，只有它是草原動物！" },
+    { groupLabel: "身體部位", groupEn: "a body part", group: ["ear", "eye", "foot", "hair", "hand", "head", "leg", "mouth", "nose"], spyPool: ["hat", "shoes", "socks", "glasses", "shirt", "dress"], expEn: "The other three are parts of your body!", expZh: "其他三個都是身體部位，只有它是穿戴物！" },
+    { groupLabel: "天空自然現象", groupEn: "in the sky", group: ["sun", "moon", "star", "cloud", "rain", "snow", "rainbow"], spyPool: ["tree", "flower", "grass", "river", "lake", "mountain"], expEn: "You see the other three up in the sky!", expZh: "其他三個都在天空中，只有它在地面上！" },
+    { groupLabel: "家庭成員", groupEn: "a family member", group: ["father", "mother", "brother", "sister", "grandfather", "grandmother", "uncle", "aunt", "cousin"], spyPool: ["teacher", "doctor", "nurse", "driver", "policeman", "singer"], expEn: "The other three are family members!", expZh: "其他三個都是家人，只有它是職業！" }
+  ];
+
+  let _oddState = null;
+
+  function _generateOddOneRound(tier, vocab) {
+    const vMap = Object.fromEntries(vocab.map(v => [v.key, v]));
+    const round = [];
+
+    if (tier === 3) {
+      const pickedSets = _shuffle(ODD_CURATED_SETS).slice(0, 5);
+      pickedSets.forEach(cs => {
+        const gObjs = _shuffle(cs.group.map(w => vMap[w]).filter(Boolean)).slice(0, 3);
+        const spyObj = _shuffle(cs.spyPool.map(w => vMap[w]).filter(Boolean))[0];
+        if (gObjs.length === 3 && spyObj) {
+          round.push({
+            cards: _shuffle([...gObjs, spyObj]),
+            spyKey: spyObj.key,
+            groupLabel: cs.groupLabel,
+            groupEn: cs.groupEn,
+            expEn: cs.expEn,
+            expZh: cs.expZh
+          });
+        }
+      });
+    } else {
+      const safeCatKeys = Object.keys(ODD_SAFE_CATS);
+      const byCat = {};
+      safeCatKeys.forEach(c => {
+        byCat[c] = vocab.filter(v =>
+          v.cat === c &&
+          !ODD_EXCLUDE_WORDS.has(v.key) &&
+          /^[A-Za-z]{2,12}$/.test(v.word) &&
+          (tier === 1 ? v.level === 1 : true)
+        );
+      });
+      const validCats = safeCatKeys.filter(c => (byCat[c] || []).length >= 3);
+
+      // Tier 2 mixes 2 curated life sub-groups + 3 dynamic cross-category sets
+      if (tier === 2) {
+        const subSets = _shuffle(ODD_CURATED_SETS.slice(0, 8)).slice(0, 2);
+        subSets.forEach(cs => {
+          const gObjs = _shuffle(cs.group.map(w => vMap[w]).filter(Boolean)).slice(0, 3);
+          const spyObj = _shuffle(cs.spyPool.map(w => vMap[w]).filter(Boolean))[0];
+          if (gObjs.length === 3 && spyObj) {
+            round.push({
+              cards: _shuffle([...gObjs, spyObj]),
+              spyKey: spyObj.key,
+              groupLabel: cs.groupLabel,
+              groupEn: cs.groupEn,
+              expEn: cs.expEn,
+              expZh: cs.expZh
+            });
+          }
+        });
+      }
+
+      const chosenCats = _shuffle(validCats);
+      let ci = 0;
+      while (round.length < 5 && ci < chosenCats.length * 2) {
+        const mainCat = chosenCats[ci % chosenCats.length];
+        ci += 1;
+        const otherCats = validCats.filter(c => c !== mainCat);
+        const spyCat = otherCats[Math.floor(Math.random() * otherCats.length)];
+        const gObjs = _shuffle(byCat[mainCat]).slice(0, 3);
+        const spyObj = _shuffle(byCat[spyCat])[0];
+        if (gObjs.length === 3 && spyObj) {
+          const meta = ODD_SAFE_CATS[mainCat];
+          const spyMeta = ODD_SAFE_CATS[spyCat];
+          round.push({
+            cards: _shuffle([...gObjs, spyObj]),
+            spyKey: spyObj.key,
+            groupLabel: meta.label,
+            groupEn: meta.en,
+            expEn: `${_capFirst(spyObj.word)} is ${spyMeta.en}, not ${meta.en}!`,
+            expZh: `其他三個都是【${meta.label}】，只有「${spyObj.zh}」是【${spyMeta.label}】！`
+          });
+        }
+      }
+    }
+    return _shuffle(round).slice(0, 5);
+  }
+
+  function openOddOneOutGame(tier) {
+    const t = [1, 2, 3].includes(Number(tier)) ? Number(tier) : getDefaultEnPlaygroundTier();
+    _ensureVocabReady("🔎 誰是臥底", (vocab) => {
+      const list = _generateOddOneRound(t, vocab);
+      _oddState = {
+        tier: t,
+        idx: 0,
+        list,
+        wrongKeys: [],
+        lastShakeKey: "",
+        listeningKey: "",
+        solved: false,
+        starsEarned: 0,
+        totalStars: 0,
+        totalWrong: 0,
+        finished: false,
+        feedback: ""
+      };
+      renderOddOneShell();
+    });
+  }
+
+  function renderOddOneShell() {
+    if (!_oddState) return;
+    const st = _oddState;
+    const innerHtml = `
+      <div id="pg-odd-shell" class="space-y-2.5">
+        ${renderTierSelectorHtml(st.tier, "btn-odd-tier")}
+        <div class="flex items-center gap-2 px-0.5">
+          <div id="odd-progress-bar" class="grid grid-cols-5 gap-1.5 flex-1"></div>
+          <span id="odd-progress-txt" class="text-[11px] font-black text-[#16543E] shrink-0"></span>
+        </div>
+
+        <!-- Upper 16:9 Stage: Garden Round Table -->
+        <div class="rounded-2xl border-2 border-[#9ED4B8] overflow-hidden shadow-2xs bg-[#F3FBF6]">
+          <div class="relative w-full aspect-[16/9] max-h-[188px] overflow-hidden select-none">
+            <img src="${PG_BANNER_ODD}" alt="誰是臥底花園圓桌" class="w-full h-full object-cover object-center pointer-events-none" />
+            <div id="odd-stage-table" class="absolute left-1/2 bottom-2.5 -translate-x-1/2 w-[56%] max-w-[240px] flex justify-center pointer-events-none"></div>
+          </div>
+        </div>
+
+        <!-- Lower #FFFDF9 Operation Area -->
+        <div id="odd-prompt-bar" class="px-3 py-2 rounded-2xl bg-[#F3FBF6] border border-[#B5E2CA] text-center text-xs sm:text-sm font-black text-[#16543E]"></div>
+        <div id="odd-grid-box" class="grid grid-cols-2 gap-2"></div>
+        <div id="odd-explain-box" class="hidden"></div>
+        <div id="odd-cta-box" class="pt-0.5"></div>
+      </div>
+    `;
+
+    showModal("🔎 誰是臥底", innerHtml, false, {
+      gameMode: true,
+      focusBackdrop: true,
+      backLabel: "← 遊樂場",
+      onBack: () => { _stopAudioSafe(); _oddState = null; openEnglishPlaygroundHub(); }
+    });
+
+    document.querySelectorAll(".btn-odd-tier").forEach(b => b.addEventListener("click", () => {
+      const nt = Number(b.dataset.pgTier);
+      if (nt !== st.tier) { _stopAudioSafe(); if (typeof SFX !== "undefined") SFX.click(); openOddOneOutGame(nt); }
+    }));
+
+    updateOddOneDom();
+  }
+
+  function updateOddOneDom() {
+    if (!_oddState) return;
+    const st = _oddState;
+    const q = st.list[st.idx];
+    if (!q) return;
+    const spyObj = q.cards.find(c => c.key === q.spyKey) || q.cards[0];
+
+    // 1. Progress
+    const pBar = document.getElementById("odd-progress-bar");
+    if (pBar) {
+      pBar.innerHTML = st.list.map((_, i) => {
+        const done = i < st.idx || (i === st.idx && st.solved);
+        const cur = i === st.idx && !st.solved;
+        return `<div class="h-2 rounded-full transition-all ${done ? "bg-emerald-400" : (cur ? "bg-teal-300 animate-pulse" : "bg-emerald-100")}"></div>`;
+      }).join("");
+    }
+    const pTxt = document.getElementById("odd-progress-txt");
+    if (pTxt) pTxt.textContent = `第 ${st.idx + 1} / ${st.list.length} 題`;
+
+    // 2. Stage Round Table Center (4 face-down mini cards -> 1 enlarged spy reveal!)
+    const tbl = document.getElementById("odd-stage-table");
+    if (tbl) {
+      if (st.solved) {
+        const starIcons = "⭐".repeat(st.starsEarned || 1);
+        tbl.innerHTML = `
+          <div class="px-3 py-1.5 rounded-2xl bg-[#FFFDF9]/95 border-2 border-[#79C7A6] shadow-md flex items-center gap-2 animate-bounce">
+            <span class="text-2xl leading-none shrink-0">${_renderWordIcon(spyObj.icon, "w-7 h-7 object-contain")}</span>
+            <div class="text-left min-w-0">
+              <div class="text-xs sm:text-sm font-black text-[#16543E] leading-tight truncate">${_esc(spyObj.word)}</div>
+              <div class="text-[10.5px] font-bold text-stone-600 leading-tight truncate">${_esc(spyObj.zh)} ${_wc(starIcons, "w-3 h-3 inline-block object-contain align-[-1px]")}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        tbl.innerHTML = `
+          <div class="flex items-center justify-center gap-1.5">
+            ${q.cards.map((c, ci) => {
+              const clearedInnocent = st.wrongKeys.includes(c.key);
+              const isHearing = st.listeningKey === c.key;
+              return `<div class="w-9 h-10 rounded-xl border-2 flex items-center justify-center shadow-xs transition-all ${clearedInnocent ? "bg-sky-50/90 border-sky-300 opacity-65" : (isHearing ? "bg-[#FFF3CC] border-[#E5B85B] scale-110" : "bg-[#FFFDF9]/95 border-[#9ED4B8]")}">
+                ${clearedInnocent ? _wc("✅", "w-4 h-4 object-contain") : _wc("❓", "w-4 h-4 object-contain")}
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      }
+    }
+
+    // 3. Prompt bar
+    const prBar = document.getElementById("odd-prompt-bar");
+    if (prBar) {
+      prBar.innerHTML = st.solved
+        ? _wc(`🎉 抓到臥底「${spyObj.word}」囉！`)
+        : _wc("🔎 4 個單字裡有 1 個不同類，找出誰是臥底吧！");
+    }
+
+    // 4. 2x2 Cards
+    const grid = document.getElementById("odd-grid-box");
+    if (grid) {
+      const showIconBeforeSolve = (st.tier === 1);
+      grid.innerHTML = q.cards.map(c => {
+        const isWrong = st.wrongKeys.includes(c.key);
+        const isSpySolved = st.solved && c.key === q.spyKey;
+        const shouldShake = st.lastShakeKey === c.key;
+        const showIcon = showIconBeforeSolve || st.solved || isWrong;
+        const cardCls = isSpySolved
+          ? "bg-emerald-50 border-emerald-400 text-emerald-900 ring-2 ring-emerald-200"
+          : (isWrong
+            ? "bg-sky-50/80 border-sky-200 text-sky-900 opacity-85"
+            : "bg-[#FFFDF9] hover:bg-[#F3FBF6] border-[#B5E2CA] text-stone-800 shadow-2xs");
+        return `
+          <div class="rounded-2xl border-2 p-2 flex flex-col justify-between gap-1.5 transition-all ${cardCls} ${shouldShake ? "pg-card-shake" : ""}">
+            <div class="flex items-center justify-between gap-1">
+              <button type="button" data-odd-pick="${_esc(c.key)}" ${(st.solved || isWrong) ? "disabled" : ""} class="btn-odd-pick flex-1 min-w-0 py-1.5 px-1 text-left flex items-center gap-1.5">
+                ${showIcon ? `<span class="text-xl leading-none shrink-0">${_renderWordIcon(c.icon, "w-6 h-6 object-contain")}</span>` : ""}
+                <div class="min-w-0">
+                  <div class="pg-odd-word text-sm sm:text-base font-black leading-tight truncate">${_esc(c.word)}</div>
+                  ${(st.solved || isWrong) ? `<div class="text-[11px] font-bold text-stone-500 truncate">${_esc(c.zh)}</div>` : ""}
+                </div>
+              </button>
+              <button type="button" data-odd-say="${_esc(c.key)}" data-odd-word="${_esc(c.word)}" class="btn-odd-say sanrio-btn shrink-0 w-8 h-8 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 flex items-center justify-center" title="聽單字發音">
+                ${_wc("🔊", "w-4 h-4 object-contain")}
+              </button>
+            </div>
+            ${isWrong ? `<div class="px-2 py-0.5 rounded-lg bg-white/90 border border-sky-200 text-[10.5px] font-black text-sky-800 leading-snug">我是【${_esc(q.groupLabel)}】的夥伴喔！</div>` : ""}
+            ${isSpySolved ? `<div class="px-2 py-0.5 rounded-lg bg-emerald-100 border border-emerald-300 text-[10.5px] font-black text-emerald-900">${_wc("🎯 抓到臥底！", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".btn-odd-say").forEach(b => b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        st.listeningKey = b.dataset.oddSay;
+        _speakEn(b.dataset.oddWord, 0.92);
+        // Lightly highlight mini card on table without rebuilding grid
+        const tEl = document.getElementById("odd-stage-table");
+        if (tEl && !st.solved) updateOddOneDom();
+      }));
+
+      grid.querySelectorAll(".btn-odd-pick").forEach(b => b.addEventListener("click", () => {
+        if (st.solved) return;
+        const pk = b.dataset.oddPick;
+        if (st.wrongKeys.includes(pk)) return;
+        st.lastShakeKey = "";
+        if (pk === q.spyKey) {
+          if (typeof SFX !== "undefined") SFX.win();
+          st.solved = true;
+          st.starsEarned = Math.max(1, 3 - st.wrongKeys.length);
+          st.totalStars += st.starsEarned;
+          updateOddOneDom();
+        } else {
+          if (typeof SFX !== "undefined") SFX.wrong();
+          st.wrongKeys.push(pk);
+          st.totalWrong += 1;
+          st.lastShakeKey = pk;
+          updateOddOneDom();
+        }
+      }));
+    }
+
+    // 5. Explanation box (placed cleanly in lower #FFFDF9 zone with click-only speaker + manual next)
+    const expBox = document.getElementById("odd-explain-box");
+    if (expBox) {
+      if (st.solved) {
+        expBox.className = "p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-center justify-between gap-2";
+        expBox.innerHTML = `
+          <div class="min-w-0 flex-1 text-left">
+            <div class="text-xs sm:text-sm font-black text-emerald-950 leading-snug">${_esc(q.expEn)}</div>
+            <div class="text-[11.5px] font-bold text-emerald-800 mt-0.5">${_esc(q.expZh)}</div>
+          </div>
+          <button id="btn-odd-exp-say" type="button" class="sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-black inline-flex items-center gap-1">
+            ${_wc("🔊 聽解釋", "w-3.5 h-3.5 inline-block object-contain")}
+          </button>
+        `;
+        const eb = document.getElementById("btn-odd-exp-say");
+        if (eb) eb.addEventListener("click", () => _speakEn(q.expEn, 0.9));
+      } else {
+        expBox.className = "hidden";
+        expBox.innerHTML = "";
+      }
+    }
+
+    // 6. Manual Next CTA
+    const ctaBox = document.getElementById("odd-cta-box");
+    if (ctaBox) {
+      if (st.solved) {
+        const isLast = st.idx + 1 >= st.list.length;
+        ctaBox.innerHTML = `
+          <button id="btn-odd-next" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#D7EFFA] hover:from-[#C3ECDA] hover:to-[#C2E5F7] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm sm:text-base shadow-xs">
+            ${isLast ? _wc("🎉 結算火眼金睛獎勵！") : "下一題 ➜"}
+          </button>
+        `;
+        const nb = document.getElementById("btn-odd-next");
+        if (nb) nb.addEventListener("click", () => {
+          _stopAudioSafe();
+          if (typeof SFX !== "undefined") SFX.click();
+          if (st.idx + 1 >= st.list.length) {
+            if (st.finished) return;
+            st.finished = true;
+            const badgeKey = (st.totalWrong === 0 || st.totalStars >= 13) ? "eagleEye" : null;
+            const notes = st.list.map(it => {
+              const sp = it.cards.find(x => x.key === it.spyKey) || it.cards[0];
+              return { en: `${sp.word} — ${it.expEn}`, zh: it.expZh };
+            });
+            const tierNow = st.tier;
+            _oddState = null;
+            renderEnPlaygroundVictory({
+              gameKey: "oddOne",
+              gameTitle: "誰是臥底",
+              tier: tierNow,
+              badgeKey,
+              badgeLabel: "🎯 火眼金睛小隊長",
+              notes,
+              onReplay: () => openOddOneOutGame(tierNow)
+            });
+          } else {
+            st.idx += 1;
+            st.wrongKeys = [];
+            st.lastShakeKey = "";
+            st.listeningKey = "";
+            st.solved = false;
+            st.starsEarned = 0;
+            updateOddOneDom();
+          }
+        });
+      } else {
+        ctaBox.innerHTML = "";
+      }
+    }
+  }
+
+  // ====== 6. GAME 5: WORD CHAIN TRAIN (接龍火車・字首尾聽辨挑戰) ======
+  const PG_BANNER_CHAIN = "./assets/images/en_word_chain_banner.webp";
+  const WC_TARGET_CARS = 5;
+
+  let _wcState = null;
+
+  function _getChainVocabPool(tier, vocab) {
+    return vocab.filter(v =>
+      /^[A-Za-z]{3,11}$/.test(v.word) &&
+      !v.key.endsWith("x") &&
+      (tier === 1 ? v.level === 1 : true)
+    );
+  }
+
+  function _buildChainStep(st) {
+    const pool = st.pool;
+    const used = new Set(st.cars.map(c => c.key));
+    const prevCar = st.cars[st.cars.length - 1];
+    const needLetter = prevCar.key.slice(-1);
+
+    // Find valid next words starting with needLetter whose tail is also chainable
+    const validNext = _shuffle(pool.filter(v => !used.has(v.key) && v.key.startsWith(needLetter)));
+    if (validNext.length === 0) {
+      // Forest Transfer Station auto-rescue!
+      const fresh = _shuffle(pool.filter(v => !used.has(v.key)))[0];
+      if (!fresh) return false;
+      st.transferNotice = "前方遇到小溪彎道，列車長幫你換了一節星光轉接車廂！";
+      st.cars[st.cars.length - 1] = fresh;
+      return _buildChainStep(st);
+    }
+
+    let answer = validNext[0];
+    let distractors = [];
+    let categoryPrompt = "";
+
+    if (st.tier === 3) {
+      // Dual-condition: try to find 2 words starting with needLetter from DIFFERENT categories!
+      const diffCatSameStart = validNext.find(v => v.key !== answer.key && v.cat !== answer.cat);
+      const otherStart = _shuffle(pool.filter(v => !used.has(v.key) && !v.key.startsWith(needLetter)));
+      if (diffCatSameStart && otherStart.length >= 1) {
+        categoryPrompt = answer.cat;
+        distractors = [diffCatSameStart, otherStart[0]];
+      } else {
+        distractors = otherStart.slice(0, 2);
+      }
+    } else {
+      // Tier 1 & 2: distractors MUST start with different letters so listening identifies the right phonics head!
+      const diffStart = _shuffle(pool.filter(v => !used.has(v.key) && !v.key.startsWith(needLetter)));
+      const pickedLetters = new Set([needLetter]);
+      for (const cand of diffStart) {
+        const fl = cand.key.charAt(0);
+        if (!pickedLetters.has(fl)) {
+          pickedLetters.add(fl);
+          distractors.push(cand);
+        }
+        if (distractors.length >= 2) break;
+      }
+    }
+
+    st.stepAnswer = answer;
+    st.stepCategory = categoryPrompt;
+    st.stepCandidates = _shuffle([answer, ...distractors]);
+    st.stepWrongKeys = [];
+    st.stepHintUsed = false;
+    st.stepEliminatedKey = "";
+    st.stepSolved = false;
+    return true;
+  }
+
+  function openWordChainGame(tier) {
+    const t = [1, 2, 3].includes(Number(tier)) ? Number(tier) : getDefaultEnPlaygroundTier();
+    _ensureVocabReady("🚂 接龍火車", (vocab) => {
+      const pool = _getChainVocabPool(t, vocab);
+      const starterPool = _shuffle(pool.filter(v => v.level === 1));
+      const starter = starterPool[0] || pool[0];
+      _wcState = {
+        tier: t,
+        pool,
+        cars: [starter],
+        stepAnswer: null,
+        stepCategory: "",
+        stepCandidates: [],
+        stepWrongKeys: [],
+        stepHintUsed: false,
+        stepEliminatedKey: "",
+        stepSolved: false,
+        transferNotice: "",
+        usedTransfer: false,
+        totalWrong: 0,
+        finished: false,
+        feedback: ""
+      };
+      _buildChainStep(_wcState);
+      renderWordChainShell();
+    });
+  }
+
+  function renderWordChainShell() {
+    if (!_wcState) return;
+    const st = _wcState;
+    const innerHtml = `
+      <div id="pg-chain-shell" class="space-y-2.5">
+        ${renderTierSelectorHtml(st.tier, "btn-wc-tier")}
+        <div class="flex items-center gap-2 px-0.5">
+          <div id="wc-progress-bar" class="grid grid-cols-5 gap-1.5 flex-1"></div>
+          <span id="wc-progress-txt" class="text-[11px] font-black text-[#7A2044] shrink-0"></span>
+        </div>
+
+        <!-- Upper 16:9 Stage: Starlight Forest Station Platform -->
+        <div class="rounded-2xl border-2 border-[#F0B8CC] overflow-hidden shadow-2xs bg-[#FFF5F8]">
+          <div class="relative w-full aspect-[16/9] max-h-[188px] overflow-hidden select-none">
+            <img src="${PG_BANNER_CHAIN}" alt="接龍火車森林月台" class="w-full h-full object-cover object-center pointer-events-none" />
+            <div id="wc-platform-train" class="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <!-- Lower #FFFDF9 Operation Area -->
+        <div id="wc-target-box" class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#F2C6D6] space-y-1.5"></div>
+        <div id="wc-feedback-box" class="hidden"></div>
+        <div id="wc-candidates-box" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        <div id="wc-rescue-box" class="flex items-center gap-2 pt-0.5"></div>
+      </div>
+    `;
+
+    showModal("🚂 接龍火車", innerHtml, false, {
+      gameMode: true,
+      focusBackdrop: true,
+      backLabel: "← 遊樂場",
+      onBack: () => { _stopAudioSafe(); _wcState = null; openEnglishPlaygroundHub(); }
+    });
+
+    document.querySelectorAll(".btn-wc-tier").forEach(b => b.addEventListener("click", () => {
+      const nt = Number(b.dataset.pgTier);
+      if (nt !== st.tier) { _stopAudioSafe(); if (typeof SFX !== "undefined") SFX.click(); openWordChainGame(nt); }
+    }));
+
+    updateWordChainDom();
+  }
+
+  function _formatHighlightedWord(word, highlightHead, highlightTail) {
+    const w = String(word || "");
+    if (!w) return "";
+    if (w.length === 1) return `<span class="text-rose-600 underline decoration-2">${_esc(w)}</span>`;
+    const head = w.charAt(0);
+    const mid = w.slice(1, -1);
+    const tail = w.charAt(w.length - 1);
+    return `${highlightHead ? `<span class="px-0.5 rounded bg-sky-100 text-sky-800 underline decoration-2">${_esc(head)}</span>` : _esc(head)}${_esc(mid)}${highlightTail ? `<span class="px-0.5 rounded bg-rose-100 text-rose-700 underline decoration-2">${_esc(tail)}</span>` : _esc(tail)}`;
+  }
+
+  function updateWordChainDom() {
+    if (!_wcState) return;
+    const st = _wcState;
+    const curCount = st.cars.length;
+    const allCoupled = curCount >= WC_TARGET_CARS;
+    const prevCar = st.cars[curCount - 1];
+    const needLetter = prevCar ? prevCar.key.slice(-1).toUpperCase() : "";
+
+    // 1. Progress
+    const pBar = document.getElementById("wc-progress-bar");
+    if (pBar) {
+      pBar.innerHTML = Array.from({ length: WC_TARGET_CARS }, (_, i) => {
+        const done = i < curCount;
+        const cur = i === curCount;
+        return `<div class="h-2 rounded-full transition-all ${done ? "bg-pink-400" : (cur ? "bg-sky-300 animate-pulse" : "bg-pink-100")}"></div>`;
+      }).join("");
+    }
+    const pTxt = document.getElementById("wc-progress-txt");
+    if (pTxt) pTxt.textContent = `車廂 ${curCount} / ${WC_TARGET_CARS} 節`;
+
+    // 2. Platform Train Cars (1..5)
+    const plat = document.getElementById("wc-platform-train");
+    if (plat) {
+      plat.innerHTML = Array.from({ length: WC_TARGET_CARS }, (_, i) => {
+        const car = st.cars[i];
+        if (car) {
+          const isLatest = i === curCount - 1;
+          const hlHead = i > 0;
+          const hlTail = isLatest && !allCoupled;
+          return `
+            <div class="px-2 py-1 rounded-xl bg-[#FFFDF9]/95 border-2 ${isLatest ? "border-[#E49BB2] shadow-sm" : "border-[#98C5EA]"} text-center shrink-0 min-w-[54px]">
+              <div class="text-[11px] font-black text-stone-800 leading-tight">${_formatHighlightedWord(car.word, hlHead, hlTail)}</div>
+              <div class="text-[9.5px] font-bold text-stone-500 leading-tight truncate max-w-[66px]">${_esc(car.zh)}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="px-2 py-1 rounded-xl bg-white/70 border-2 border-dashed border-[#E8B8C8] text-center shrink-0 min-w-[44px]">
+            <div class="text-[10px] font-black text-stone-400">第${i + 1}節</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 3. Target prompt box
+    const tBox = document.getElementById("wc-target-box");
+    if (tBox) {
+      if (allCoupled) {
+        tBox.innerHTML = `
+          <div class="text-center space-y-1">
+            <div class="text-sm sm:text-base font-black text-emerald-800">${_wc("🚂 太棒了！5 節接龍小火車全部扣好出發囉！")}</div>
+            <div class="text-xs font-bold text-stone-600">${st.cars.map(c => c.word).join(" → ")}</div>
+          </div>
+        `;
+      } else {
+        const prevFmt = _formatHighlightedWord(prevCar.word, curCount > 1, true);
+        tBox.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs sm:text-sm font-black text-[#7A2044] leading-snug">
+              上一節：<span class="px-1.5 py-0.5 rounded-lg bg-[#FFF5F8] border border-[#F0B8CC] text-stone-800">${prevFmt}</span>
+              <span class="text-xs font-bold text-stone-500">(${_esc(prevCar.zh)})</span>
+            </div>
+            <button id="btn-wc-prev-say" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-black inline-flex items-center gap-1 shrink-0">
+              ${_wc("🔊 聽上一節", "w-3.5 h-3.5 inline-block object-contain")}
+            </button>
+          </div>
+          <div class="text-xs font-bold text-stone-700">
+            ${st.stepCategory
+              ? _wc(`🎯 找出以「${needLetter}」開頭、且屬於【${st.stepCategory}】的車廂！`)
+              : _wc(`🔊 點聽下面車廂的發音，找出以「${needLetter}」開頭的下一節！`)}
+          </div>
+        `;
+        const ps = document.getElementById("btn-wc-prev-say");
+        if (ps) ps.addEventListener("click", () => _speakEn(prevCar.word, 0.9));
+      }
+    }
+
+    // 4. Feedback / Transfer Station box
+    const fbBox = document.getElementById("wc-feedback-box");
+    if (fbBox) {
+      const msg = st.transferNotice || st.feedback;
+      if (msg) {
+        fbBox.className = st.transferNotice
+          ? "p-2 rounded-xl bg-sky-50 border border-sky-300 text-sky-900 text-xs font-black text-center"
+          : (st.stepSolved || allCoupled
+            ? "p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-black text-center"
+            : "p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black text-center");
+        fbBox.innerHTML = _wc(msg, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5");
+      } else {
+        fbBox.className = "hidden";
+        fbBox.innerHTML = "";
+      }
+    }
+
+    // 5. Candidates (3 train cars)
+    const candBox = document.getElementById("wc-candidates-box");
+    if (candBox) {
+      if (allCoupled) {
+        candBox.innerHTML = "";
+      } else {
+        candBox.innerHTML = st.stepCandidates.map((cand, ci) => {
+          const isWrong = st.stepWrongKeys.includes(cand.key) || st.stepEliminatedKey === cand.key;
+          const isRevealed = isWrong;
+          const showIcon = (st.tier === 1) || isRevealed;
+          const cardCls = isWrong
+            ? "bg-stone-100 border-stone-200 text-stone-400 opacity-50"
+            : "bg-[#FFFDF9] hover:bg-[#FFF5F8] border-[#F0B8CC] text-stone-800 shadow-2xs";
+          return `
+            <div class="rounded-2xl border-2 p-2 flex sm:flex-col items-center justify-between gap-2 transition-all ${cardCls}">
+              <button type="button" data-wc-say="${_esc(cand.word)}" class="btn-wc-say sanrio-btn px-3 py-2 rounded-xl bg-[#D7EFFA] hover:bg-[#C3E6F7] border border-[#7DBBE0] text-[#1A5478] text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1 shrink-0 sm:w-full">
+                ${_wc("🔊 聽發音", "w-4 h-4 inline-block object-contain")}
+              </button>
+              <button type="button" data-wc-pick="${_esc(cand.key)}" ${isWrong ? "disabled" : ""} class="btn-wc-pick flex-1 sm:w-full py-2 px-2.5 rounded-xl bg-white/90 hover:bg-[#FCE4EC] border border-[#EBBBC9] text-center font-black text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                ${showIcon ? `<span class="text-xl leading-none">${_renderWordIcon(cand.icon, "w-6 h-6 object-contain")}</span>` : ""}
+                <span class="truncate">${isRevealed ? `${_esc(cand.word)} (${_esc(cand.zh)})` : (st.tier === 1 ? `車廂 ${ci + 1}・扣上！` : `選車廂 ${ci + 1}`)}</span>
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        candBox.querySelectorAll(".btn-wc-say").forEach(b => b.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          _speakEn(b.dataset.wcSay, st.tier === 1 ? 0.82 : 0.9);
+        }));
+
+        candBox.querySelectorAll(".btn-wc-pick").forEach(b => b.addEventListener("click", () => {
+          if (allCoupled) return;
+          const pk = b.dataset.wcPick;
+          if (st.stepWrongKeys.includes(pk) || st.stepEliminatedKey === pk) return;
+          st.transferNotice = "";
+          if (pk === st.stepAnswer.key) {
+            if (typeof SFX !== "undefined") SFX.win();
+            st.cars.push(st.stepAnswer);
+            st.feedback = `✅ 扣上「${st.stepAnswer.word}」（${st.stepAnswer.zh}）！`;
+            if (st.cars.length < WC_TARGET_CARS) {
+              _buildChainStep(st);
+            }
+            updateWordChainDom();
+          } else {
+            if (typeof SFX !== "undefined") SFX.wrong();
+            st.stepWrongKeys.push(pk);
+            st.totalWrong += 1;
+            const pickedObj = st.stepCandidates.find(x => x.key === pk);
+            st.feedback = pickedObj
+              ? `💡 「${pickedObj.word}」是 ${pickedObj.key.charAt(0).toUpperCase()} 開頭喔！我們要找 ${needLetter} 開頭的車廂～`
+              : `💡 再點聽一次看看哪個是 ${needLetter} 開頭喔！`;
+            updateWordChainDom();
+          }
+        }));
+      }
+    }
+
+    // 6. Rescue / Victory CTA
+    const rescueBox = document.getElementById("wc-rescue-box");
+    if (rescueBox) {
+      if (allCoupled) {
+        rescueBox.innerHTML = `
+          <button id="btn-wc-finish" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#D6F3E6] to-[#FAD9E6] hover:from-[#C3ECDA] hover:to-[#F6C8DB] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm sm:text-base shadow-xs">
+            ${_wc("🎉 抵達森林車站・領取列車長獎勵！")}
+          </button>
+        `;
+        const fb = document.getElementById("btn-wc-finish");
+        if (fb) fb.addEventListener("click", () => {
+          _stopAudioSafe();
+          if (typeof SFX !== "undefined") SFX.click();
+          if (st.finished) return;
+          st.finished = true;
+          const badgeKey = (!st.usedTransfer && st.totalWrong <= 1) ? "trainMaster" : null;
+          const notes = st.cars.map(c => ({ en: c.word, zh: `${c.zh}（${c.cat}）` }));
+          const tierNow = st.tier;
+          _wcState = null;
+          renderEnPlaygroundVictory({
+            gameKey: "wordChain",
+            gameTitle: "接龍火車",
+            tier: tierNow,
+            badgeKey,
+            badgeLabel: "🚂 星光列車長",
+            notes,
+            onReplay: () => openWordChainGame(tierNow)
+          });
+        });
+      } else {
+        rescueBox.innerHTML = `
+          <button id="btn-wc-hint" type="button" ${st.stepHintUsed ? "disabled" : ""} class="sanrio-btn flex-1 py-2 px-2.5 rounded-2xl bg-[#FFF3D6] hover:bg-[#FDE8BA] border-2 border-[#E3BE74] text-[#7A4A0A] text-xs font-black ${st.stepHintUsed ? "opacity-50" : ""}">
+            ${_wc("💡 提示排除 1 個")}
+          </button>
+          <button id="btn-wc-transfer" type="button" class="sanrio-btn flex-1 py-2 px-2.5 rounded-2xl bg-white hover:bg-sky-50 border-2 border-[#98C5EA] text-[#1D4E7C] text-xs font-black">
+            ${_wc("🔄 換一節新車廂接續")}
+          </button>
+        `;
+        const hb = document.getElementById("btn-wc-hint");
+        if (hb) hb.addEventListener("click", () => {
+          if (st.stepHintUsed) return;
+          if (typeof SFX !== "undefined") SFX.click();
+          st.stepHintUsed = true;
+          const wrongCand = st.stepCandidates.find(c => c.key !== st.stepAnswer.key && !st.stepWrongKeys.includes(c.key));
+          if (wrongCand) st.stepEliminatedKey = wrongCand.key;
+          st.feedback = `💡 提示：幫你排除 1 個干擾車廂，仔細聽「${needLetter}」開頭的聲音喔！`;
+          _speakEn(st.stepAnswer.word, 0.72);
+          updateWordChainDom();
+        });
+        const tb = document.getElementById("btn-wc-transfer");
+        if (tb) tb.addEventListener("click", () => {
+          _stopAudioSafe();
+          if (typeof SFX !== "undefined") SFX.click();
+          st.usedTransfer = true;
+          const used = new Set(st.cars.map(c => c.key));
+          const fresh = _shuffle(st.pool.filter(v => !used.has(v.key)))[0];
+          if (fresh) {
+            st.cars[st.cars.length - 1] = fresh;
+            st.transferNotice = `🔄 森林轉接站啟動！換成「${fresh.word}」（${fresh.zh}）當新起點囉！`;
+            st.feedback = "";
+            _buildChainStep(st);
+            updateWordChainDom();
+          }
+        });
+      }
+    }
+  }
+
+
   // ====== 4. UNIFIED HIGH-FRIENDSHIP CELEBRATION SCREEN ======
   function renderEnPlaygroundVictory(opts) {
     const res = awardEnPlaygroundCompletion(opts.gameKey, opts.tier, opts.badgeKey);
@@ -1108,10 +2408,11 @@
         </div>
       </div>
     `, false, {
+      lockClose: true,
       closeLabel: "← 遊樂場",
       focusBackdrop: true,
       hideFontBtn: true,
-      onClose: () => openEnglishPlaygroundHub()
+      onClose: () => { _stopAudioSafe(); openEnglishPlaygroundHub(); }
     });
 
     document.querySelectorAll(".btn-pg-note-say").forEach(b => b.addEventListener("click", () => {
@@ -1129,4 +2430,7 @@
   window.openEnglishPlaygroundHub = openEnglishPlaygroundHub;
   window.openBakeryOrderGame = openBakeryOrderGame;
   window.openSentenceBlocksGame = openSentenceBlocksGame;
+  window.openGuessWhoGame = openGuessWhoGame;
+  window.openOddOneOutGame = openOddOneOutGame;
+  window.openWordChainGame = openWordChainGame;
 })();
