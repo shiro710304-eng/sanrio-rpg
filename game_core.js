@@ -2784,8 +2784,9 @@ function renderHUD() {
   }
   const wrongEl = document.getElementById("hud-wrong-count");
   if (wrongEl) {
-    wrongEl.textContent = state.wrongBank.length;
-    wrongEl.classList.toggle("hidden", state.wrongBank.length === 0);
+    const dueWrongN = (typeof getDueWrongEntries === "function") ? getDueWrongEntries().length : (state.wrongBank || []).length;
+    wrongEl.textContent = dueWrongN;
+    wrongEl.classList.toggle("hidden", dueWrongN === 0);
   }
   const begBar = document.getElementById("beginner-guide-bar");
   if (begBar) {

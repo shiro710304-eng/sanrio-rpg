@@ -5309,7 +5309,8 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
     const badge = getDojoTreeBadge(activeGrade, activeSt.id);
     const clears = dj.progress[`${activeGrade}_${activeSt.id}`] || 0;
     const pocketSet = new Set(dj.pocket.map(x => x.en));
-    const spokenSet = new Set(dj.spokenWords || []);
+    const spokenArr = Array.isArray(dj.spokenWords) ? dj.spokenWords : (dj.spokenWords = []);
+    const spokenSet = new Set(spokenArr);
     const unitSpokenCnt = vocabList.filter(v => spokenSet.has(v.en)).length;
     const spokenPct = vocabList.length ? Math.round((unitSpokenCnt / vocabList.length) * 100) : 0;
 
@@ -6113,7 +6114,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         }
         if (!spokenArr.includes(w)) {
           spokenArr.push(w);
-          dj.spokenByUnit[unitKey] = spokenArr;
+          dj.spokenWords = spokenArr;
           saveState();
           SFX.win();
           openEnglishDojoModal(activeSt.stageNum, true);

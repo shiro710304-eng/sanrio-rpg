@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.8"
-  generated_at: "2026-12-19 18:02"
+  app_version: "v6.50.9"
+  generated_at: "2026-12-19 18:14"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-8"
+  app_cache: "sanrio-rpg-app-v6-50-9"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.8"
+    - "./styles.css?v=6.50.9"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.8"
-    - "./game_core.js?v=6.50.8"
-    - "./game_cottage.js?v=6.50.8"
-    - "./game_secret_base.js?v=6.50.8"
-    - "./game_party.js?v=6.50.8"
-    - "./game_study.js?v=6.50.8"
-    - "./game_library.js?v=6.50.8"
-    - "./game_systems.js?v=6.50.8"
-    - "./english_arcade.js?v=6.50.8"
-    - "./game_en_playground.js?v=6.50.8"
+    - "./game_data.js?v=6.50.9"
+    - "./game_core.js?v=6.50.9"
+    - "./game_cottage.js?v=6.50.9"
+    - "./game_secret_base.js?v=6.50.9"
+    - "./game_party.js?v=6.50.9"
+    - "./game_study.js?v=6.50.9"
+    - "./game_library.js?v=6.50.9"
+    - "./game_systems.js?v=6.50.9"
+    - "./english_arcade.js?v=6.50.9"
+    - "./game_en_playground.js?v=6.50.9"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -91,8 +91,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7703
-    size_kb: 424.8
+    lines: 7704
+    size_kb: 424.9
     top_level_function_count: 179
     key_functions:
       - "playTone (L8)"
@@ -128,8 +128,8 @@ script_load_order_and_inventory:
       - "... +149 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 10233
-    size_kb: 614.8
+    lines: 10246
+    size_kb: 615.3
     top_level_function_count: 128
     key_functions:
       - "syncOverlayScrollLock (L12)"
@@ -239,8 +239,8 @@ script_load_order_and_inventory:
       - "... +54 more functions"
   - order: 7
     file: "game_study.js"
-    lines: 11124
-    size_kb: 701.0
+    lines: 11125
+    size_kb: 701.1
     top_level_function_count: 104
     key_functions:
       - "getHomeHubBar (L7)"
@@ -328,7 +328,7 @@ cross_file_call_graph:
   "game_core.js":
     calls_game_cottage_js: [buildTodayDailyQuests, buildWeeklyQuests, checkAndSendMythicClueLetters, claimGentleSubjectInviteBonus, closeModal, computeTowerRunRewardPreview, ensureDaily, fulfillSouvenirWishIfPending, getLeastPlayedSubjects7d, getSouvenirWishPetName, getTodayStr, getUnclaimedAchievements, getUnreadMailboxCount, markCompanionQuestDone, markDailyAction, openShopAndCottageModal, sendMythicUnlockCelebrationLetters, showModal, speakText, syncAchievements, syncDailyProgress]
     calls_game_party_js: [cleanupCoopAndOnline, escapeHtmlSafe]
-    calls_game_study_js: [addOrUpdateWrongBankEntry, ensureEnglishDojoState, findEnglishPocketCandidate, openEnglishDojoModal, resolveAllStageCinPlaceholders, resolveHeroStoryText]
+    calls_game_study_js: [addOrUpdateWrongBankEntry, ensureEnglishDojoState, findEnglishPocketCandidate, getDueWrongEntries, openEnglishDojoModal, resolveAllStageCinPlaceholders, resolveHeroStoryText]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getHeroSkinImg, getMiniPetDisplayName, isReviewMode, maybeTriggerPendingEyeRest, openDungeonHub, renderTitleAndFrameHUD, spawnFrameBattleCelebration, startDungeonBattle, switchActiveGrade, syncActiveGradeIntoBucket, syncHonorUnlocks]
   "game_cottage.js":
     calls_game_core_js: [applyAutoCaptainForContext, applyTowerBossScale, autoEquipSubjectLoadout, backToMap, buildTowerAllyRoster, checkAndUnlockMythicTreasures, clearBattleReadLock, copyLoadoutToOtherSubjects, formatSquadText, formatTreasureText, getAdaptiveFontClass, getBattleVitalMeta, getBondInfo, getCollectionBonuses, getCottageHeroWidthPct, getEquippedIdsForSubject, getHeroEquipObj, getHeroWeaponMode, getMythicUnlockProgress, getPassiveTreasureSummary, getPetRarityMeta, getRoomTabDisplay, getSafeBattleHint, getSubjectMilestoneBonuses, getTowerAllyUnlockedCount, getTowerBossMeta, getTowerPlayerBaseAtk, getTreasureBonuses, getUnlockedTreasureSlots, grantExp, grantRandomBattleItem, isSlotAvoidedBySkin, isStageUnlocked, isTreasureEquippableObj, normalizeLoadoutSubject, openBattleView, openCloudModal, openSubjectStagesModal, prepareQuestion, pushToCloud, renderBattleStatus, renderCurrentQuestion, renderHUD, renderHeroEmblemHtml, renderHeroLayersHtml, renderMap, renderPetEmblemHtml, renderStickerIconHtml, renderTowerBattleHeaderBadges, renderTreasureIconHtml, renderVictoryStageBannerHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, resolveModalTitleIcon, saveState, setBattleMonsterImage, setEquippedIdsForSubject, showBattleDrama, shuffle, startPurifyMode, startStage, stopAllTtsAndAudio, switchWorld, syncEquippedTreasures]

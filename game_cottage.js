@@ -3131,9 +3131,11 @@ function _dispatchSafeTts(u, _isRetry = false) {
     try { ss.resume(); } catch (_) {}
   }
   activeUtterance = u;
-  u.onend = () => { activeUtterance = null; };
-  u.onerror = () => {
-    activeUtterance = null;
+  let started = false;
+  let watchdog = null;
+  const clearWatch = () => { if (watchdog) { clearTimeout(watchdog); watchdog = null; } };
+  const retryWithoutVoice = () => {
+    clearWatch();
     if (!_isRetry && u.voice) {
       try {
         const u2 = new SpeechSynthesisUtterance(u.text);
@@ -3144,6 +3146,17 @@ function _dispatchSafeTts(u, _isRetry = false) {
       } catch (_) {}
     }
   };
+  u.onstart = () => { started = true; clearWatch(); };
+  u.onend = () => { clearWatch(); activeUtterance = null; };
+  u.onerror = () => { activeUtterance = null; retryWithoutVoice(); };
+  if (isAndroid && !_isRetry && u.voice) {
+    watchdog = setTimeout(() => {
+      if (!started && activeUtterance === u) {
+        try { ss.cancel(); } catch (_) {}
+        retryWithoutVoice();
+      }
+    }, 650);
+  }
   if (wasBusy) {
     _ttsDelayTimer = setTimeout(() => {
       _ttsDelayTimer = null;
