@@ -261,6 +261,7 @@ function closeModal(force = false) {
   if (typeof applyModalLocalFont === "function") applyModalLocalFont(0);
   document.getElementById("modal-overlay").classList.add("hidden");
   syncOverlayScrollLock();
+  if (typeof renderHUD === "function") renderHUD();
 }
 
 let dexFilter = "全部";
@@ -2560,7 +2561,7 @@ function openDailyModal(forcedTab = null) {
   const d = state.daily;
   const w = state.weekly;
   const tasks = buildTodayDailyQuests();
-  const doneCount = tasks.filter(t => t.cur >= t.goal).length;
+  const doneCount = tasks.filter(t => t.cur >= t.goal || d.claimedTasks.includes(t.id)).length;
   const activityScore = doneCount * 25;
   const stampCount = d.stampedDates.length;
   const cyclePos = stampCount === 0 ? 0 : (((stampCount - 1) % 7) + 1);
@@ -8926,6 +8927,7 @@ function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, ex
       if (usedSet) usedSet.add(pickW.q);
       const prep = prepareQuestion({ ...pickW, tag: `👑塔王複習・${pickW.tag || pickW.subject || "弱點"}` });
       prep._towerWrongDrill = true;
+            if (!prep.explain) prep.explain = prep.exp || "";
       return prep;
     }
   }

@@ -2982,7 +2982,7 @@ function renderHUD() {
     const dClaimed = Array.isArray(dObj.claimedTasks) ? dObj.claimedTasks : [];
     const dChests = Array.isArray(dObj.claimedChests) ? dObj.claimedChests : [];
     const wClaimed = Array.isArray(wObj.claimed) ? wObj.claimed : [];
-    const dqDone = dqList.filter(t => t.cur >= t.goal).length;
+    const dqDone = dqList.filter(t => t.cur >= t.goal || dClaimed.includes(t.id)).length;
     const dqTaskReady = dqList.filter(t => t.cur >= t.goal && !dClaimed.includes(t.id)).length;
     const dqScore = dqDone * 25;
     const dqChestReady = [50, 75, 100].filter(sc => dqScore >= sc && !dChests.includes(sc)).length;
@@ -5171,13 +5171,15 @@ function applyMonsterVisualEffects(stage, mode = "stage") {
   const partLayer = document.getElementById("monster-particles-layer");
   if (!wrap || !auraLayer || !partLayer) return;
 
+  const _twF = (mode === "tower" && typeof battle !== "undefined" && battle) ? (battle.towerDisplayFloor || battle.towerFloor || 1) : 1;
   const isFinalBoss = stage && (
     (mode === "stage" && (stage.isFinalBoss || Number(stage.stageNum) === 9 || (stage.tier === "hero" && stage.isBoss)))
-    || ((mode === "tower" || mode === "dungeon") && !!stage.isBoss)
+    || (mode === "dungeon" && !!stage.isBoss)
+    || (mode === "tower" && !!stage.isBoss && _twF >= 50)
   );
   const visualTier = isFinalBoss ? "finalBoss"
-    : ((mode === "stage" && stage && stage.tier === "hero") || mode === "dungeon" ? "hero"
-    : ((mode === "stage" && stage && stage.tier === "elite") || mode === "tower" ? "elite" : "normal"));
+    : ((mode === "stage" && stage && stage.tier === "hero") || mode === "dungeon" || (mode === "tower" && stage && stage.isBoss && _twF >= 25) ? "hero"
+    : ((mode === "stage" && stage && stage.tier === "elite") || (mode === "tower" && stage && stage.isBoss) ? "elite" : "normal"));
 
   // 1.6 倍階梯體型（普通 80px → 菁英 96px → 英雄 112px → 魔王 128px；電腦版 112→136→160→184px）
   const sizeClasses = {
@@ -6729,11 +6731,12 @@ function handleAnswer(chosenIdx) {
       }
     }
 
-    battle.lastExplain = q.explain;
+    const _okExpTxt = String(q.explain || q.exp || "").trim() || "答對囉！這題已經順利攻破！";
+    battle.lastExplain = _okExpTxt;
     const phaseBadge = battle._lastPhaseMsg ? `<div class="mt-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 border border-amber-300 text-xs font-black text-amber-900">${battle._lastPhaseMsg}</div>` : "";
     const eggBadge = battle._lastEggExtra ? `<span class="ml-1.5 inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-black">🥚 孵蛋催化 +1</span>` : "";
     fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 space-y-3";
-    fbText.innerHTML = `<div class="font-black text-emerald-700">🎉 答對了！${eggBadge}</div>${battle._lastGearTrigHtml || ""}${phaseBadge}${battle._lastPetAssistHtml || ""}<div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+    fbText.innerHTML = `<div class="font-black text-emerald-700">🎉 答對了！${eggBadge}</div>${battle._lastGearTrigHtml || ""}${phaseBadge}${battle._lastPetAssistHtml || ""}<div class="mt-1 text-stone-800 font-bold">${_okExpTxt}</div>`;
   } else {
     SFX.hit();
     const usedStageBarrier = (battle.mode === "stage" && (battle.firstWrongLeft || 0) > 0);
@@ -6890,13 +6893,14 @@ function handleAnswer(chosenIdx) {
       });
     }
 
-    battle.lastExplain = q.explain;
+    const _ngExpTxt = String(q.explain || q.exp || "").trim() || "沒關係，把正確答案記下來下次就會囉！";
+    battle.lastExplain = _ngExpTxt;
     if (usedBarrier) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-sky-300 bg-sky-50 space-y-3";
-      fbText.innerHTML = `<div class="font-black text-sky-700">🛡️ 首錯守護結界發動！免扣生命與護盾並保留 ${battle.combo} 連擊！</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      fbText.innerHTML = `<div class="font-black text-sky-700">🛡️ 首錯守護結界發動！免扣生命與護盾並保留 ${battle.combo} 連擊！</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     } else if (isFinalBossHit && battle.shields <= 0) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 space-y-3";
-      fbText.innerHTML = `<div class="font-black text-rose-700">🌋 大魔王終極一擊！生命歸零了…</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      fbText.innerHTML = `<div class="font-black text-rose-700">🌋 大魔王終極一擊！生命歸零了…</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     } else if (isFinalBossHit) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-300 bg-amber-50 space-y-3";
       const vmB = getBattleVitalMeta(battle);
@@ -6905,10 +6909,10 @@ function handleAnswer(chosenIdx) {
         : (bossRollDmg === 2
             ? `🍮 呼～狗狗勉強避開要害！只受 2 點傷害（剩 ❤️${vmB.hp}${vmB.shield > 0 ? ` 🛡️${vmB.shield}` : ""}）`
             : `🌋 大魔王重擊！受到 ${bossRollDmg} 點傷害（剩 ❤️${vmB.hp}${vmB.shield > 0 ? ` 🛡️${vmB.shield}` : ""}）`);
-      fbText.innerHTML = `<div class="font-black text-rose-600">${bossFbHead}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      fbText.innerHTML = `<div class="font-black text-rose-600">${bossFbHead}</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     } else if (isHeroHard && battle.shields <= 0) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 space-y-3";
-      fbText.innerHTML = `<div class="font-black text-rose-700">💥 英雄級生命歸零！挑戰失敗…</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      fbText.innerHTML = `<div class="font-black text-rose-700">💥 英雄級生命歸零！挑戰失敗…</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     } else if (isHeroHard) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-300 bg-amber-50 space-y-3";
       fbText.innerHTML = `<div class="font-black text-rose-600">⚠️ 英雄級強襲！受到 2 點傷害（剩餘 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}，歸 0 將戰敗）</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;

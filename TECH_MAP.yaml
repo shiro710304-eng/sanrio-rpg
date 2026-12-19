@@ -4,31 +4,31 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.6"
-  generated_at: "2026-12-19 17:55"
+  app_version: "v6.50.7"
+  generated_at: "2026-12-19 18:00"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-6"
+  app_cache: "sanrio-rpg-app-v6-50-7"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v2"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.6"
+    - "./styles.css?v=6.50.7"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.6"
-    - "./game_core.js?v=6.50.6"
-    - "./game_cottage.js?v=6.50.6"
-    - "./game_secret_base.js?v=6.50.6"
-    - "./game_party.js?v=6.50.6"
-    - "./game_study.js?v=6.50.6"
-    - "./game_systems.js?v=6.50.6"
-    - "./english_arcade.js?v=6.50.6"
-    - "./game_en_playground.js?v=6.50.6"
+    - "./game_data.js?v=6.50.7"
+    - "./game_core.js?v=6.50.7"
+    - "./game_cottage.js?v=6.50.7"
+    - "./game_secret_base.js?v=6.50.7"
+    - "./game_party.js?v=6.50.7"
+    - "./game_study.js?v=6.50.7"
+    - "./game_systems.js?v=6.50.7"
+    - "./english_arcade.js?v=6.50.7"
+    - "./game_en_playground.js?v=6.50.7"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/taiwan_food_pokedex.js?v=6.22.0"
     - "./banks/costumes_pokedex.js?v=6.19.0"
@@ -88,8 +88,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7699
-    size_kb: 424.3
+    lines: 7703
+    size_kb: 424.8
     top_level_function_count: 179
     key_functions:
       - "playTone (L8)"
@@ -125,8 +125,8 @@ script_load_order_and_inventory:
       - "... +149 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 10231
-    size_kb: 614.7
+    lines: 10233
+    size_kb: 614.8
     top_level_function_count: 128
     key_functions:
       - "syncOverlayScrollLock (L12)"
@@ -138,27 +138,27 @@ script_load_order_and_inventory:
       - "stopMathTimer (L223)"
       - "stopMonopolyTimers (L227)"
       - "closeModal (L232)"
-      - "getActiveCaptainVisual (L272)"
-      - "getCaptainEquipComment (L284)"
-      - "autoEquipTreasuresByMode (L346)"
-      - "openMythicZoomLightbox (L368)"
-      - "getTreasureMicroTag (L408)"
-      - "getTreasureRoleLabel (L428)"
-      - "openTreasureDetailModal (L433)"
-      - "openCollectionModal (L533)"
-      - "syncAchievements (L1104)"
-      - "getUnclaimedAchievements (L1117)"
-      - "openAchievementsModal (L1122)"
-      - "ensureParentVouchers (L1261)"
-      - "openStarHubModal (L1300)"
-      - "getTodayStr (L2132)"
-      - "getWeekKey (L2137)"
-      - "ensureDaily (L2145)"
-      - "_getPastLocalDateStrs (L2217)"
-      - "recordRecentSubjectPlay (L2227)"
-      - "getLeastPlayedSubjects7d (L2242)"
-      - "claimGentleSubjectInviteBonus (L2271)"
-      - "markDailyAction (L2288)"
+      - "getActiveCaptainVisual (L273)"
+      - "getCaptainEquipComment (L285)"
+      - "autoEquipTreasuresByMode (L347)"
+      - "openMythicZoomLightbox (L369)"
+      - "getTreasureMicroTag (L409)"
+      - "getTreasureRoleLabel (L429)"
+      - "openTreasureDetailModal (L434)"
+      - "openCollectionModal (L534)"
+      - "syncAchievements (L1105)"
+      - "getUnclaimedAchievements (L1118)"
+      - "openAchievementsModal (L1123)"
+      - "ensureParentVouchers (L1262)"
+      - "openStarHubModal (L1301)"
+      - "getTodayStr (L2133)"
+      - "getWeekKey (L2138)"
+      - "ensureDaily (L2146)"
+      - "_getPastLocalDateStrs (L2218)"
+      - "recordRecentSubjectPlay (L2228)"
+      - "getLeastPlayedSubjects7d (L2243)"
+      - "claimGentleSubjectInviteBonus (L2272)"
+      - "markDailyAction (L2289)"
       - "... +98 more functions"
   - order: 5
     file: "game_secret_base.js"
