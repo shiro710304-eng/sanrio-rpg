@@ -1074,8 +1074,8 @@ function loadZhHelperBank(maxRetries = 3) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/zh_helper.js";
-      s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+      const base = "./banks/zh_helper.js?v=6.50.4";
+      s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (window.SANRIO_ZH_HELPER) resolve(window.SANRIO_ZH_HELPER);
         else {
@@ -1103,8 +1103,8 @@ function loadZhIdiomsExtBank(maxRetries = 2) {
     const tryOnce = () => {
       attempt += 1;
       const s = document.createElement("script");
-      const base = "./banks/zh_idioms_ext.js";
-      s.src = attempt === 1 ? base : `${base}?r=${Date.now()}_${attempt}`;
+      const base = "./banks/zh_idioms_ext.js?v=6.50.4";
+      s.src = attempt === 1 ? base : `${base}&r=${Date.now()}_${attempt}`;
       s.onload = () => {
         if (Array.isArray(window.SANRIO_ZH_IDIOMS_EXT)) resolve(window.SANRIO_ZH_IDIOMS_EXT);
         else resolve([]);
@@ -6430,7 +6430,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.7";
+const APP_VERSION = "v6.50.8";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
