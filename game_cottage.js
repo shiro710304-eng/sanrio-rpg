@@ -3117,24 +3117,39 @@ function _wakeSpeakerForTts() {
     src.start(0);
   } catch (e) {}
 }
-function _dispatchSafeTts(u) {
+function _dispatchSafeTts(u, _isRetry = false) {
   if (_ttsDelayTimer) { clearTimeout(_ttsDelayTimer); _ttsDelayTimer = null; }
-  _wakeSpeakerForTts();
-  const wasBusy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+  if (!isAndroid) _wakeSpeakerForTts();
+  const ss = window.speechSynthesis;
+  const wasBusy = !!(ss.speaking || ss.pending);
   if (wasBusy) {
-    window.speechSynthesis.cancel();
+    try { ss.cancel(); } catch (_) {}
   }
-  try { window.speechSynthesis.resume(); } catch (_) {}
+  if (ss.paused) {
+    try { ss.resume(); } catch (_) {}
+  }
   activeUtterance = u;
   u.onend = () => { activeUtterance = null; };
-  u.onerror = () => { activeUtterance = null; };
+  u.onerror = () => {
+    activeUtterance = null;
+    if (!_isRetry && u.voice) {
+      try {
+        const u2 = new SpeechSynthesisUtterance(u.text);
+        u2.lang = u.lang;
+        u2.rate = u.rate;
+        u2.volume = 1.0;
+        _dispatchSafeTts(u2, true);
+      } catch (_) {}
+    }
+  };
   if (wasBusy) {
     _ttsDelayTimer = setTimeout(() => {
       _ttsDelayTimer = null;
-      try { window.speechSynthesis.speak(u); } catch (e) {}
-    }, 90);
+      try { ss.speak(u); } catch (e) {}
+    }, isAndroid ? 120 : 90);
   } else {
-    window.speechSynthesis.speak(u);
+    try { ss.speak(u); } catch (e) {}
   }
 }
 
@@ -3357,7 +3372,8 @@ function speakText(text, langOverride, rateOverride) {
       const ttsSafeStr = useEnglish
         ? speakStr.replace(/\b([A-Za-z])\.([A-Za-z])\./g, "$1 $2").replace(/\b([A-Za-z])\.([A-Za-z])\b/g, "$1 $2").replace(/\s+/g, " ").trim()
         : speakStr;
-      const finalStr = useEnglish ? (", " + ttsSafeStr) : ttsSafeStr;
+      const isAndroid = /Android/i.test(navigator.userAgent || "");
+      const finalStr = (useEnglish && !isAndroid) ? (", " + ttsSafeStr) : ttsSafeStr;
       const u = new SpeechSynthesisUtterance(finalStr);
       const targetLang = useEnglish ? "en-US" : "zh-TW";
       u.lang = targetLang;
@@ -3370,8 +3386,7 @@ function speakText(text, langOverride, rateOverride) {
       } else {
         u.rate = (typeof rateOverride === "number" && rateOverride > 0) ? rateOverride : 0.95;
       }
-      const isAndroid = /Android/i.test(navigator.userAgent || "");
-      const v = isAndroid ? null : pickBestTtsVoice(targetLang, useEnglish);
+      const v = pickBestTtsVoice(targetLang, useEnglish);
       if (v) u.voice = v;
       u.volume = 1.0;
       _dispatchSafeTts(u);

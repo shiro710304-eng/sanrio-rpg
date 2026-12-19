@@ -3269,9 +3269,12 @@ function markDailyDoubleClaimed(stageId) {
 
 function getStageMasteryInfo(stageId) {
   const st = STAGES.find(s => s.id === stageId);
-  const total = st ? st.questions.length : 40;
-  // 護欄 3：雲端外掛題只進題池不拉高原本拿星門檻
-  const baseTotal = st ? (st.baseQuestionCount || st.questions.length) : 40;
+  const rawTotal = (st && Array.isArray(st.questions)) ? st.questions.length : 0;
+  const rawBase = st ? (st.baseQuestionCount || rawTotal) : 0;
+  const bankLoaded = rawBase > 0;
+  const total = rawTotal > 0 ? rawTotal : 40;
+  // 護欄 3：雲端外掛題只進題池不拉高原本拿星門檻；延遲載入題庫尚未就緒時以 40 題估算，避免 0 題誤判滿星
+  const baseTotal = bankLoaded ? rawBase : 40;
   const arr = (state.stageMastery && state.stageMastery[stageId]) ? state.stageMastery[stageId] : [];
   const count = arr.length;
   const cleared = (state.clearedStages || []).includes(stageId);
@@ -3281,13 +3284,19 @@ function getStageMasteryInfo(stageId) {
   const t3Cap = gNum <= 2 ? 18 : (gNum <= 4 ? 24 : 30);
   const t2 = Math.max(4, Math.min(t2Cap, Math.ceil(baseTotal * 0.5)));
   const t3 = Math.max(6, Math.min(t3Cap, Math.ceil(baseTotal * 0.85)));
-  const hallOfFame = baseTotal >= 50 && count >= 50;
+  const hallOfFame = bankLoaded && baseTotal >= 50 && count >= 50;
   const rawStars = hallOfFame ? 4 : (count >= t3 ? 3 : (count >= t2 ? 2 : (cleared || count >= 6 ? 1 : 0)));
-  // 護欄 1：最高星等永久鎖定，絕不因日後擴充題庫而掉星
+  // 護欄 1：最高星等永久鎖定，絕不因日後擴充題庫而掉星（未載入前不寫入，並自動校正先前因 0 題誤鎖的異常星等）
   if (!state.stageBestStars || typeof state.stageBestStars !== "object") state.stageBestStars = {};
-  const prevBest = Number(state.stageBestStars[stageId] || 0);
+  let prevBest = Number(state.stageBestStars[stageId] || 0);
+  const isBugLocked3 = prevBest >= 3 && count < Math.min(12, t3);
+  const isBugLocked2 = prevBest === 2 && count < Math.min(8, t2);
+  if (isBugLocked3 || isBugLocked2) {
+    prevBest = rawStars;
+    if (bankLoaded) state.stageBestStars[stageId] = rawStars;
+  }
   const stars = Math.max(rawStars, prevBest);
-  if (rawStars > prevBest) state.stageBestStars[stageId] = rawStars;
+  if (bankLoaded && rawStars > prevBest) state.stageBestStars[stageId] = rawStars;
   return { count, total, stars, hallOfFame, t2, t3 };
 }
 

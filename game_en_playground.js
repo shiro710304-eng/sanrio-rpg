@@ -1582,7 +1582,9 @@
           </button>
         `;
         const nb = document.getElementById("btn-gw-next");
-        if (nb) nb.addEventListener("click", () => {
+        if (nb) {
+          requestAnimationFrame(() => { try { nb.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {} });
+          nb.addEventListener("click", () => {
           _stopAudioSafe();
           if (typeof SFX !== "undefined") SFX.click();
           if (st.idx + 1 >= st.list.length) {
@@ -1611,6 +1613,7 @@
             updateGuessWhoDom();
           }
         });
+        }
       } else {
         ctaBox.innerHTML = "";
       }
@@ -1845,12 +1848,16 @@
       }
     }
 
-    // 3. Prompt bar
+    // 3. Prompt bar (hide redundant banner once solved so Next CTA stays cleanly in view)
     const prBar = document.getElementById("odd-prompt-bar");
     if (prBar) {
-      prBar.innerHTML = st.solved
-        ? _wc(`🎉 抓到臥底「${spyObj.word}」囉！`)
-        : _wc("🔎 4 個單字裡有 1 個和大家不一樣，找出誰是臥底吧！");
+      if (st.solved) {
+        prBar.classList.add("hidden");
+        prBar.innerHTML = "";
+      } else {
+        prBar.classList.remove("hidden");
+        prBar.innerHTML = _wc("🔎 4 個單字裡有 1 個和大家不一樣，找出誰是臥底吧！");
+      }
     }
 
     // 4. 2x2 Cards
@@ -1868,7 +1875,7 @@
             ? "bg-sky-50/80 border-sky-200 text-sky-900 opacity-85"
             : "bg-[#FFFDF9] hover:bg-[#F3FBF6] border-[#B5E2CA] text-stone-800 shadow-2xs");
         return `
-          <div class="rounded-2xl border-2 p-2 flex flex-col justify-between gap-1.5 transition-all ${cardCls} ${shouldShake ? "pg-card-shake" : ""}">
+          <div class="rounded-2xl border-2 ${st.solved ? "p-1.5 gap-1" : "p-2 gap-1.5"} flex flex-col justify-between transition-all ${cardCls} ${shouldShake ? "pg-card-shake" : ""}">
             <div class="flex items-center justify-between gap-1">
               <button type="button" data-odd-pick="${_esc(c.key)}" ${(st.solved || isWrong) ? "disabled" : ""} class="btn-odd-pick flex-1 min-w-0 py-1.5 px-1 text-left flex items-center gap-1.5">
                 ${showIcon ? `<span class="text-xl leading-none shrink-0">${_renderWordIcon(c.icon, "w-6 h-6 object-contain")}</span>` : ""}
@@ -1921,7 +1928,7 @@
     const expBox = document.getElementById("odd-explain-box");
     if (expBox) {
       if (st.solved) {
-        expBox.className = "p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-center justify-between gap-2";
+        expBox.className = "p-2 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-center justify-between gap-2";
         expBox.innerHTML = `
           <div class="min-w-0 flex-1 text-left">
             <div class="text-sm sm:text-[15px] font-black text-emerald-950 leading-snug">${_esc(q.expEn)}</div>
@@ -1950,7 +1957,9 @@
           </button>
         `;
         const nb = document.getElementById("btn-odd-next");
-        if (nb) nb.addEventListener("click", () => {
+        if (nb) {
+          requestAnimationFrame(() => { try { nb.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {} });
+          nb.addEventListener("click", () => {
           _stopAudioSafe();
           if (typeof SFX !== "undefined") SFX.click();
           if (st.idx + 1 >= st.list.length) {
@@ -1982,6 +1991,7 @@
             updateOddOneDom();
           }
         });
+        }
       } else {
         ctaBox.innerHTML = "";
       }
