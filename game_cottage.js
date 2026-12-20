@@ -8824,19 +8824,49 @@ const TOWER_POSITIVE_BLESSINGS = [
   { id: "bossSlayer", icon: "⚔️", title: "鳳凰剋星", desc: "本輪對小鳳凰王傷害 +40%，輕鬆秒殺塔王！" }
 ];
 
+const TOWER_INNER_ZONE_MODS = [
+  { id: "critStreak", icon: "⚡", name: "連擊暴擊區", desc: "3 連擊以上對塔王傷害 +50%，爽快破防！" },
+  { id: "lastStand",  icon: "🔥", name: "背水一戰區", desc: "剩 1 格防護時全傷害 +60%，絕地反攻！" }
+];
+const TOWER_LOCAL_SAVE_KEY = "sanrio_rpg_tower_saved_run_v1";
+function getTowerSavedRun() {
+  try {
+    if (state && state.towerSavedRun) {
+      localStorage.setItem(TOWER_LOCAL_SAVE_KEY, JSON.stringify(state.towerSavedRun));
+      state.towerSavedRun = null;
+    }
+    const raw = localStorage.getItem(TOWER_LOCAL_SAVE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+function setTowerSavedRun(obj) {
+  try {
+    if (state) state.towerSavedRun = null;
+    if (!obj) localStorage.removeItem(TOWER_LOCAL_SAVE_KEY);
+    else localStorage.setItem(TOWER_LOCAL_SAVE_KEY, JSON.stringify(obj));
+  } catch (e) {}
+}
+
 function getTowerFloorHp(floor, zoneMod, estAtk) {
   if (floor % 5 !== 0) return 20;
   const atk = Number(estAtk) || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk("") : 35);
   let base;
-  if (floor >= 50) base = Math.max(560, Math.round(atk * 8.0));
-  else if (floor >= 25) base = Math.max(240, Math.round(atk * 3.4));
-  else base = Math.max(120, Math.round(atk * 2.2));
+  if (floor > 50) {
+    base = (floor % 50 === 0) ? Math.max(480, Math.round(atk * 5.8)) : Math.max(260, Math.round(atk * 3.5));
+  } else if (floor >= 50) {
+    base = Math.max(560, Math.round(atk * 8.0));
+  } else if (floor >= 25) {
+    base = Math.max(240, Math.round(atk * 3.4));
+  } else {
+    base = Math.max(120, Math.round(atk * 2.2));
+  }
   return (zoneMod && zoneMod.id === "bossBounty") ? Math.round(base * 1.2) : base;
 }
 
 function rollTowerZoneMod(floor) {
   if (floor <= 10) return null;
-  return TOWER_ZONE_MODS[Math.floor(Math.random() * TOWER_ZONE_MODS.length)];
+  const pool = floor > 50 ? TOWER_ZONE_MODS.concat(TOWER_INNER_ZONE_MODS) : TOWER_ZONE_MODS;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 const TOWER_EYECARE_MS = 15 * 60 * 1000;
 const TOWER_MILESTONES = [
@@ -8851,13 +8881,27 @@ function applyTowerBlessingEffect(b, bid) {
   if (!b || !bid) return;
   if (bid === "heal2") b.shields = Math.min(getBattleVitalMeta(b).hardCap, (b.shields || 0) + 2);
   else if (bid === "fifty2") b.fiftyLeft = (b.fiftyLeft || 0) + 2;
-  else if (bid === "star30") b.towerStarMultPct = (b.towerStarMultPct || 0) + 30;
+  else if (bid === "star30") {
+    if ((b.towerStarMultPct || 0) >= 90) {
+      b.shields = Math.min(getBattleVitalMeta(b).hardCap, (b.shields || 0) + 1);
+      b.towerBonusStars = (b.towerBonusStars || 0) + 15;
+    } else {
+      b.towerStarMultPct = Math.min(90, (b.towerStarMultPct || 0) + 30);
+    }
+  }
   else if (bid === "hint2") b.hintLeft = (b.hintLeft || 0) + 2;
   else if (bid === "eggAura") b.towerEggAura = true;
-  else if (bid === "bossSlayer") b.towerBossDmgMult = (b.towerBossDmgMult || 1) + 0.4;
+  else if (bid === "bossSlayer") {
+    if ((b.towerBossDmgMult || 1) >= 2.2) {
+      b.shields = Math.min(getBattleVitalMeta(b).hardCap, (b.shields || 0) + 1);
+      b.towerBonusStars = (b.towerBonusStars || 0) + 15;
+    } else {
+      b.towerBossDmgMult = Math.min(2.2, (b.towerBossDmgMult || 1) + 0.4);
+    }
+  }
   else if (bid === "gamble") {
     b.shields = Math.max(1, (b.shields || 1) - 1);
-    b.towerStarMultPct = (b.towerStarMultPct || 0) + 60;
+    b.towerStarMultPct = Math.min(120, (b.towerStarMultPct || 0) + 60);
     b.fiftyLeft = (b.fiftyLeft || 0) + 1;
   }
 }
@@ -8894,8 +8938,9 @@ function ensureTowerWeekly() {
   }
 
   // 2. Auto-settle expired cross-week saved run gently into mailbox without consuming new week's ticket
-  if (state.towerSavedRun && state.towerSavedRun.weekKey && state.towerSavedRun.weekKey !== wk) {
-    const sr = state.towerSavedRun;
+  const _oldSr = getTowerSavedRun();
+  if (_oldSr && _oldSr.weekKey && _oldSr.weekKey !== wk) {
+    const sr = _oldSr;
     const actualCleared = Math.max(0, (sr.towerFloor || 1) - (sr.towerStartFloor || 1));
     if (sr.towerRewarded && actualCleared >= 1) {
       const baseRun = Math.round(actualCleared * 6 * (1 + (sr.towerStarMultPct || 0) / 100)) + (sr.towerBossStars || 0) + (sr.towerBonusStars || 0);
@@ -8911,7 +8956,7 @@ function ensureTowerWeekly() {
         rewards: { stars: finalStars, exp: totalExp }
       });
     }
-    state.towerSavedRun = null;
+    setTowerSavedRun(null);
     dirty = true;
   }
 
@@ -8967,6 +9012,11 @@ function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, ex
   // 依樓層難度爬坡：1-10 普通、11-25 菁英、26-50 英雄
   const wantTier = floor <= 10 ? "normal" : (floor <= 25 ? "elite" : "hero");
   let stagePool = STAGES.filter(s => (!isValidSubj || s.subject === subjFilter) && s.tier === wantTier);
+  if (!isValidSubj && floor > 50 && typeof battle !== "undefined" && battle && battle.towerInnerRoute && Math.random() < 0.75) {
+    const rSubjs = battle.towerInnerRoute === "stem" ? ["數學", "自然"] : ["國語", "社會", "英文"];
+    const rPool = stagePool.filter(s => rSubjs.includes(s.subject));
+    if (rPool.length > 0) stagePool = rPool;
+  }
   if (stagePool.length === 0) stagePool = STAGES.filter(s => !isValidSubj || s.subject === subjFilter);
   if (stagePool.length === 0) stagePool = STAGES;
   let qPool = stagePool.flatMap(s => (s.questions || []).map(q => ({ ...q, _subj: s.subject })));
@@ -9028,7 +9078,8 @@ async function startTowerMode() {
     return `<button type="button" data-elev-floor="${f}" ${!unlocked ? "disabled" : ""} class="btn-tower-elev sanrio-btn py-1.5 px-1 rounded-xl border-2 text-xs font-black ${cls}">${unlocked ? `${f}F` : `🔒${f}F`}</button>`;
   }).join("");
 
-  const savedRun = (state.towerSavedRun && state.towerSavedRun.weekKey === tw.weekKey) ? state.towerSavedRun : null;
+  const _curSr = getTowerSavedRun();
+  const savedRun = (_curSr && _curSr.weekKey === tw.weekKey) ? _curSr : null;
   const savedBannerHtml = savedRun ? `
     <div class="p-3 rounded-2xl bg-[#F4FBF7] border-2 border-[#BFE0CE] space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -9114,6 +9165,20 @@ async function startTowerMode() {
         <button id="btn-launch-tower-all" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E8DCF9] via-[#F2DDF3] to-[#FCE0EC] hover:from-[#DFCEF7] hover:to-[#FAD1E3] border-2 border-[#C7A4E0] text-[#4E2A70] font-black text-sm shadow-xs">
           🌈 從第 <span id="tower-launch-floor-num">${_selectedElevatorFloor}</span> 層開始「五科綜合無限塔」
         </button>
+        ${bf >= 50 ? (() => {
+          const dynFloor = Math.max(51, Math.floor(bf / 10) * 10 + 1);
+          return `
+            <div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#EFE8FF] via-[#F5E8FA] to-[#E6F4FE] border-2 border-[#B9A4E8] space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs font-black text-[#452B7A]">
+                <span>🌌 星穹裏塔（51F+ 無盡挑戰）</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#C8B5EE] text-[10.5px]">破紀錄 +15⭐/層</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-launch-inner-51" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-purple-50 border-2 border-[#C7B3EE] text-[#4E2A70] text-xs font-black">🌌 從 51F 暖身</button>
+                <button id="btn-launch-inner-dyn" type="button" data-dyn-f="${dynFloor}" class="sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-[#DFD1FA] to-[#FAD8EC] hover:from-[#D2C0F8] border-2 border-[#A78CE0] text-[#452B7A] text-xs font-black">🚀 直達 ${dynFloor}F</button>
+              </div>
+            </div>`;
+        })() : ""}
         <div class="pt-1.5 border-t border-[#EEE7FA] space-y-1.5">
           <div class="text-[11.5px] font-black text-stone-600">🎯 單科衝刺塔（自由練習該科題庫）</div>
           <div class="grid grid-cols-5 gap-1.5">
@@ -9167,7 +9232,7 @@ async function startTowerMode() {
   if (discardBtn) {
     discardBtn.addEventListener("click", () => {
       SFX.click();
-      state.towerSavedRun = null;
+      setTowerSavedRun(null);
       saveState();
       startTowerMode();
     });
@@ -9178,6 +9243,10 @@ async function startTowerMode() {
     closeModal(true);
     launchTowerRun("ALL", _selectedElevatorFloor);
   });
+  const btnIn51 = document.getElementById("btn-launch-inner-51");
+  if (btnIn51) btnIn51.addEventListener("click", () => { SFX.click(); closeModal(true); launchTowerRun("ALL", 51); });
+  const btnInDyn = document.getElementById("btn-launch-inner-dyn");
+  if (btnInDyn) btnInDyn.addEventListener("click", () => { SFX.click(); const df = Number(btnInDyn.getAttribute("data-dyn-f")) || 51; closeModal(true); launchTowerRun("ALL", df); });
   document.querySelectorAll(".btn-launch-tower-subj").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
@@ -9192,7 +9261,10 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   applyAutoCaptainForContext(subjFilter === "ALL" ? "綜合" : subjFilter, "tower");
   const tw = ensureTowerWeekly();
   const rewarded = (tw.runs || 0) < TOWER_WEEKLY_TICKETS;
-  const safeStart = (subjFilter === "ALL" && TOWER_ELEVATOR_FLOORS.includes(startFloor) && (state.bestTowerFloor || 0) >= (startFloor - 1)) ? startFloor : 1;
+  const _bfNow = state.bestTowerFloor || 0;
+  const _dynInnerF = _bfNow >= 50 ? Math.max(51, Math.floor(_bfNow / 10) * 10 + 1) : 1;
+  const _validInner = subjFilter === "ALL" && _bfNow >= 50 && (startFloor === 51 || startFloor === _dynInnerF);
+  const safeStart = _validInner ? startFloor : ((subjFilter === "ALL" && TOWER_ELEVATOR_FLOORS.includes(startFloor) && _bfNow >= (startFloor - 1)) ? startFloor : 1);
   const usedSet = new Set();
   const firstQ = pickTowerQuestionForFloor(safeStart, subjFilter, usedSet);
   const tb = getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter);
@@ -9246,7 +9318,10 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     towerZoneBarrierLeft: initBarrier,
     towerBossQCount: 0,
     towerBossWrongUsed: !!(firstQ && firstQ._towerWrongDrill),
-    towerBossQCap: isBossStart ? (safeStart >= 50 ? 8 : (safeStart >= 25 ? 3 : 2)) : 1,
+    towerBossQCap: isBossStart ? (safeStart === 50 ? 8 : (safeStart > 50 ? (safeStart % 50 === 0 ? 6 : 3) : (safeStart >= 25 ? 3 : 2))) : 1,
+    towerInnerRoute: "",
+    towerLuckyDoubleFloors: 0,
+    towerSurpriseDoneZones: [],
     towerBlessings: [],
     stage: {
       id: "TOWER",
@@ -9274,7 +9349,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   };
 
   // Elevator start: auto-apply N-1 random positive blessings, then open 3-pick-1 for the final 1 blessing!
-  const totalElevBlessings = safeStart > 1 ? Math.floor((safeStart - 1) / 10) : 0;
+  const totalElevBlessings = safeStart > 1 ? Math.min(4, Math.floor((safeStart - 1) / 10)) : 0;
   const autoBlessCount = Math.max(0, totalElevBlessings - 1);
   if (autoBlessCount > 0) {
     const shuffled = shuffle(TOWER_POSITIVE_BLESSINGS.slice());
@@ -9303,9 +9378,9 @@ function pauseTowerRun(reason = "eyecare") {
   const tw = ensureTowerWeekly();
   const isManual = (reason === "manual");
   const curQ = (!battle.answered && Array.isArray(battle.questions)) ? battle.questions[battle.qIndex] : null;
-  const usedArr = battle.towerUsedSet ? Array.from(battle.towerUsedSet).slice(-40) : [];
+  const usedArr = battle.towerUsedSet ? Array.from(battle.towerUsedSet).slice(-100) : [];
 
-  state.towerSavedRun = {
+  const _srObj = {
     weekKey: tw.weekKey,
     savedAt: Date.now(),
     reason,
@@ -9349,22 +9424,26 @@ function pauseTowerRun(reason = "eyecare") {
     towerConfidentZone: battle.towerConfidentZone,
     towerUsedRecent: usedArr,
     lockedQuestion: curQ ? JSON.parse(JSON.stringify(curQ)) : null,
-    keepBossHpOnResume: !!(battle._towerBossContinue || (battle.lastWrong && ((battle.towerFloor || 1) % 5 === 0) && battle.monsterHp > 0 && battle.monsterHp < battle.monsterMaxHp))
+    keepBossHpOnResume: !!(battle._towerBossContinue || (battle.lastWrong && ((battle.towerFloor || 1) % 5 === 0) && battle.monsterHp > 0 && battle.monsterHp < battle.monsterMaxHp)),
+    towerInnerRoute: battle.towerInnerRoute || "",
+    towerLuckyDoubleFloors: battle.towerLuckyDoubleFloors || 0,
+    towerSurpriseDoneZones: Array.isArray(battle.towerSurpriseDoneZones) ? battle.towerSurpriseDoneZones.slice() : []
   };
+  setTowerSavedRun(_srObj);
   saveState();
   renderHUD();
 
   const title = isManual ? "🌿 爬塔進度已安全暫存！" : "🌿 15 分鐘護眼休息時間到！";
   const bodyMsg = isManual
-    ? `布丁狗已經幫你把 <strong>第 ${state.towerSavedRun.towerFloor} 層</strong> 的祝福與狀態存好了！先去忙吧，本週隨時可以回來接著爬（不扣門票）！`
-    : `你已經連續專心爬塔滿 15 分鐘囉！布丁狗先幫你把 <strong>第 ${state.towerSavedRun.towerFloor} 層</strong> 的進度暫存起來，看遠方休息 3 分鐘後隨時回來繼續挑戰（不扣門票）！`;
+    ? `布丁狗已經幫你把 <strong>第 ${_srObj.towerFloor} 層</strong> 的祝福與狀態存好了！先去忙吧，本週隨時可以回來接著爬（不扣門票）！`
+    : `你已經連續專心爬塔滿 15 分鐘囉！布丁狗先幫你把 <strong>第 ${_srObj.towerFloor} 層</strong> 的進度暫存起來，看遠方休息 3 分鐘後隨時回來繼續挑戰（不扣門票）！`;
 
   showModal(title, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3 py-1">
       <img src="${ASSETS.iconModalLeaf}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
       <p class="text-xs font-bold text-stone-700 leading-relaxed">${bodyMsg}</p>
       <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-800">
-        📌 已保留：第 ${state.towerSavedRun.towerFloor} 層・防護 ${state.towerSavedRun.shields} 格・祝福 ${state.towerSavedRun.towerBlessings.length} 張
+        📌 已保留：第 ${_srObj.towerFloor} 層・防護 ${_srObj.shields} 格・祝福 ${_srObj.towerBlessings.length} 張
       </div>
       <button id="btn-tw-pause-map" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C2EBD8] border-2 border-[#79C7A6] text-[#16543E] font-black text-sm">🗺️ 先去休息（返回地圖）</button>
     </div>
@@ -9378,7 +9457,7 @@ function pauseTowerRun(reason = "eyecare") {
 
 function resumeTowerRun() {
   const tw = ensureTowerWeekly();
-  const sr = state.towerSavedRun;
+  const sr = getTowerSavedRun();
   if (!sr || sr.weekKey !== tw.weekKey) {
     startTowerMode();
     return;
@@ -9466,7 +9545,7 @@ function resumeTowerRun() {
     usedHintThisQ: false
   };
 
-  state.towerSavedRun = null;
+  setTowerSavedRun(null);
   saveState();
   openBattleView();
   renderTowerBattleHeaderBadges(battle);
@@ -9507,7 +9586,109 @@ function openTowerLeaveConfirm() {
   });
 }
 
-function advanceTowerToNextFloor(keepBossHp = false) {
+function openTowerInnerRouteModal(nextF, onDone) {
+  showModal(`🌌 進入第 ${nextF} 層・選擇星廊路線`, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+    <div class="text-center space-y-3">
+      <div class="text-xs font-black text-purple-900 bg-purple-50 border border-purple-200 rounded-2xl p-2.5">
+        ✨ 前方出現兩扇星光之門！挑選未來 10 層的冒險路線吧：
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btn-route-stem" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-emerald-50 hover:from-sky-100 text-center space-y-1">
+          <div class="text-2xl">🧪</div>
+          <div class="text-base font-black text-sky-900">數理星廊</div>
+          <div class="text-xs font-bold text-stone-600">數學＋自然為主・本區星星 +20%</div>
+        </button>
+        <button id="btn-route-hum" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 hover:from-pink-100 text-center space-y-1">
+          <div class="text-2xl">📖</div>
+          <div class="text-base font-black text-pink-900">人文星廊</div>
+          <div class="text-xs font-bold text-stone-600">國語＋社會＋英文為主・立刻補 +1 🛡️</div>
+        </button>
+      </div>
+    </div>
+  `), false, { lockClose: true });
+  document.getElementById("btn-route-stem").onclick = () => {
+    SFX.win();
+    battle.towerInnerRoute = "stem";
+    battle.towerStarMultPct = Math.min(120, (battle.towerStarMultPct || 0) + 20);
+    closeModal(true);
+    if (typeof onDone === "function") onDone();
+  };
+  document.getElementById("btn-route-hum").onclick = () => {
+    SFX.win();
+    battle.towerInnerRoute = "humanities";
+    battle.shields = Math.min(getBattleVitalMeta(battle).hardCap, (battle.shields || 0) + 1);
+    closeModal(true);
+    if (typeof onDone === "function") onDone();
+  };
+}
+
+function openTowerSurpriseEventModal(nextF, onDone) {
+  const isCart = Math.random() < 0.5;
+  const title = isCart ? `🍮 第 ${nextF} 層驚喜・布丁狗補給車` : `🎁 第 ${nextF} 層驚喜・星光神秘寶箱`;
+  const optA = isCart
+    ? { icon: "🛡️", t: "吃焦糖布丁", d: "立刻回復 +1 格防護（滿血轉 🛡️）" }
+    : { icon: "⭐", t: "穩穩收下星星", d: "立刻獲得 +15 ⭐（計入結算加碼）" };
+  const optB = isCart
+    ? { icon: "🍪", t: "拿幸運餅乾", d: "接下來 3 層每層額外 +6 ⭐！" }
+    : { icon: "🐾", t: "喚醒小夥伴＋加碼", d: "隨機喚醒 1 位已用過的小夥伴並 +20 ⭐！" };
+  showModal(title, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+    <div class="text-center space-y-3">
+      <div class="text-xs font-black text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
+        ✨ 爬塔途中巧遇驚喜事件！二選一領取補給吧：
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btn-surp-a" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-amber-300 bg-amber-50/80 hover:bg-amber-100 text-center space-y-1">
+          <div class="text-2xl">${optA.icon}</div>
+          <div class="text-base font-black text-amber-900">${optA.t}</div>
+          <div class="text-xs font-bold text-stone-600">${optA.d}</div>
+        </button>
+        <button id="btn-surp-b" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-purple-300 bg-purple-50/80 hover:bg-purple-100 text-center space-y-1">
+          <div class="text-2xl">${optB.icon}</div>
+          <div class="text-base font-black text-purple-900">${optB.t}</div>
+          <div class="text-xs font-bold text-stone-600">${optB.d}</div>
+        </button>
+      </div>
+    </div>
+  `), false, { lockClose: true });
+  document.getElementById("btn-surp-a").onclick = () => {
+    SFX.win();
+    if (isCart) battle.shields = Math.min(getBattleVitalMeta(battle).hardCap, (battle.shields || 0) + 1);
+    else battle.towerBonusStars = (battle.towerBonusStars || 0) + 15;
+    closeModal(true);
+    if (typeof onDone === "function") onDone();
+  };
+  document.getElementById("btn-surp-b").onclick = () => {
+    SFX.win();
+    if (isCart) {
+      battle.towerLuckyDoubleFloors = (battle.towerLuckyDoubleFloors || 0) + 3;
+    } else {
+      battle.towerBonusStars = (battle.towerBonusStars || 0) + 20;
+      if (Array.isArray(battle.towerAllies)) {
+        const u = battle.towerAllies.find(a => a && a.used);
+        if (u) u.used = false;
+      }
+    }
+    closeModal(true);
+    if (typeof onDone === "function") onDone();
+  };
+}
+
+function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
+  const _preF = battle.towerFloor;
+  if (!keepBossHp && !skipInnerEvent && _preF > 50 && battle.towerSubj === "ALL") {
+    const _zKey = Math.floor((_preF - 1) / 10);
+    if (_preF % 10 === 1 && battle._lastRouteZone !== _zKey) {
+      battle._lastRouteZone = _zKey;
+      openTowerInnerRouteModal(_preF, () => advanceTowerToNextFloor(false, true));
+      return;
+    }
+    if (!Array.isArray(battle.towerSurpriseDoneZones)) battle.towerSurpriseDoneZones = [];
+    if (_preF % 5 !== 0 && [3, 4, 6, 7, 8].includes(_preF % 10) && !battle.towerSurpriseDoneZones.includes(_zKey) && Math.random() < 0.38) {
+      battle.towerSurpriseDoneZones.push(_zKey);
+      openTowerSurpriseEventModal(_preF, () => advanceTowerToNextFloor(false, true));
+      return;
+    }
+  }
   const nextF = battle.towerFloor;
   const isBossF = (nextF % 5 === 0);
   const zoneIdx = Math.floor((nextF - 1) / 10);
@@ -9546,15 +9727,16 @@ function advanceTowerToNextFloor(keepBossHp = false) {
     battle.monsterHp = hp;
     battle.towerBossQCount = 0;
     battle.towerBossWrongUsed = !!(nextQ && nextQ._towerWrongDrill);
-    battle.towerBossQCap = isBossF ? (nextF >= 50 ? 8 : (nextF >= 25 ? 3 : 2)) : 1;
+    battle.towerBossQCap = isBossF ? (nextF === 50 ? 8 : (nextF > 50 ? (nextF % 50 === 0 ? 6 : 3) : (nextF >= 25 ? 3 : 2))) : 1;
   } else if (nextQ && nextQ._towerWrongDrill) {
     battle.towerBossWrongUsed = true;
   }
   const _bossMeta = isBossF ? getTowerBossMeta(nextF) : null;
+  const _inTheme = (typeof getTowerInnerTheme === "function") ? getTowerInnerTheme(nextF) : null;
   battle.stage.isBoss = isBossF;
-  battle.stage.monsterName = isBossF ? _bossMeta.name : "星塵齒輪小守衛";
+  battle.stage.monsterName = isBossF ? _bossMeta.name : (_inTheme ? _inTheme.guardName : "星塵齒輪小守衛");
   battle.stage.monsterImg = isBossF ? _bossMeta.img : ASSETS.tower_guard;
-  battle.stage.name = `無限塔${isBossF ? (nextF >= 50 ? "（👑終極塔王）" : "（👑塔王）") : (battle.towerSubj !== "ALL" ? `（${battle.towerSubj}）` : "")}`;
+  battle.stage.name = `${nextF > 50 ? "星穹裏塔" : "無限塔"}${isBossF ? ((nextF === 50 || nextF % 50 === 0) ? "（👑終極塔王）" : "（👑塔王）") : (battle.towerSubj !== "ALL" ? `（${battle.towerSubj}）` : "")}`;
   const _wcAdv = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
   document.getElementById("battle-stage-title").innerHTML = _wcAdv(battle.stage.name);
   document.getElementById("battle-monster-name").innerHTML = _wcAdv(battle.stage.monsterName);
@@ -9683,10 +9865,23 @@ function finishTowerBattle(reason = "defeat") {
   if (typeof confetti === "function") confetti({ particleCount: reason === "summit" ? 110 : 60, spread: 70, origin: { y: 0.55 } });
 
   const isAllMode = battle.towerSubj === "ALL";
+  const prevBestTower = state.bestTowerFloor || 0;
   let isNewRecord = false;
-  if (isAllMode && absCleared > (state.bestTowerFloor || 0)) {
+  let recordBonusStars = 0;
+  let innerEggBonus = 0;
+  if (isAllMode && absCleared > prevBestTower) {
+    const newlyBroken = absCleared - prevBestTower;
     state.bestTowerFloor = absCleared;
     isNewRecord = true;
+    recordBonusStars = newlyBroken * 15;
+    if (absCleared > 50) {
+      const oldTens = Math.floor(Math.max(50, prevBestTower) / 10);
+      const newTens = Math.floor(absCleared / 10);
+      if (newTens > oldTens) {
+        innerEggBonus = (newTens - oldTens) * 2;
+        if (typeof addPetEggProgress === "function") addPetEggProgress(innerEggBonus);
+      }
+    }
   }
 
   // 首次登層大寶箱（依絕對樓層 absCleared，不受單場上限限制）
@@ -9760,8 +9955,8 @@ function finishTowerBattle(reason = "defeat") {
     _dqT.stageClears = (_dqT.stageClears || 0) + 1;
   }
 
-  state.towerSavedRun = null;
-  state.stars = (state.stars || 0) + earnedStars + msStars + wkMsStars;
+  setTowerSavedRun(null);
+  state.stars = (state.stars || 0) + earnedStars + msStars + wkMsStars + recordBonusStars;
   syncAchievements();
   saveState();
   renderHUD();
@@ -9788,11 +9983,12 @@ function finishTowerBattle(reason = "defeat") {
       ${typeof renderVictoryStageBannerHtml === "function" ? renderVictoryStageBannerHtml({ badgeImg: _twBadge }) : `<img src="${_twBadge}" alt="" class="w-20 h-20 mx-auto object-contain sprite-cutout" />`}
       <div class="text-base font-black text-indigo-900">本次抵達：第 ${absCleared} 層${isNewRecord ? " ✨破紀錄！" : ""}</div>
       ${reason === "summit" ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 leading-relaxed">👑 終極鳳凰王登頂加碼：孵蛋進度 +3${battle.tower50DropLabel ? `・星穹羽毛禮 ${battle.tower50DropLabel}` : ""}！</div>` : ""}
+      ${recordBonusStars > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900">🚀 刷新個人最高紀錄（突破至第 ${absCleared} 層）！破紀錄獨立加碼 +${recordBonusStars} ⭐${innerEggBonus > 0 ? ` ＋ 🥚+${innerEggBonus}` : ""}</div>` : ""}
       ${(battle.towerChallengeBonusStars || 0) > 0 ? `<div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-black text-purple-900">✨ 強敵挑戰加碼（${battle.towerChallengeTierLabel || "高階星穹王"}）：+${battle.towerChallengeBonusStars} ⭐！</div>` : ""}
       ${elevSummary ? `<div class="text-[11px] font-bold text-indigo-600">${elevSummary}</div>` : ""}
       <p class="text-xs font-bold text-stone-600 leading-relaxed">${subMsgMap[reason] || ""}</p>
       <div class="grid grid-cols-2 gap-2 text-xs font-black">
-        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">本輪獲得星星</div><div class="text-base text-amber-600">+${earnedStars + msStars + wkMsStars} ⭐</div></div>
+        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-stone-500">本輪獲得星星</div><div class="text-base text-amber-600">+${earnedStars + msStars + wkMsStars + recordBonusStars} ⭐</div></div>
         <div class="p-2.5 rounded-2xl bg-pink-50 border border-pink-200"><div class="text-stone-500">本輪獲得經驗</div><div class="text-base text-pink-600">+${expAdded} 經驗</div></div>
       </div>
       ${!battle.towerRewarded ? `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-600">🌱 練功模式（本週 ${TOWER_WEEKLY_TICKETS} 張有獎門票已用完）：本輪獲得 20% 練習獎勵（上限 ${Math.round((reason === "summit" ? TOWER_SUMMIT_STAR_CAP : TOWER_STAR_CAP) * TOWER_PRACTICE_RATE)}⭐），並照常累計本週過層！</div>` : (actualCleared === 0 ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">🎫 本場尚未突破樓層，門票沒有扣除，放心再挑戰一次吧！</div>` : (ticketConsumed ? `<div class="text-[11px] font-bold text-stone-500">🎫 已消耗 1 張本週有獎門票（剩餘 ${Math.max(0, TOWER_WEEKLY_TICKETS - (twNow.runs || 0))} / ${TOWER_WEEKLY_TICKETS} 張）</div>` : ""))}
@@ -10107,7 +10303,7 @@ function openShowcaseCabinetModal() {
   const maxPetCnt = maxPets.length;
   const teaCnt = Array.isArray(state.afternoonTeaCollected) ? state.afternoonTeaCollected.length : 0;
   const teaTierLbl = teaCnt >= 12 ? "✨ 星光茶會" : (teaCnt >= 6 ? "🎀 午茶雅座" : (teaCnt >= 1 ? "🍮 初芽茶席" : "未收藏"));
-  const towerBest = Number(state.towerBestFloor || (state.towerStats && state.towerStats.bestFloor) || 0);
+  const towerBest = Number(state.bestTowerFloor || state.towerBestFloor || (state.towerStats && state.towerStats.bestFloor) || 0);
   const totalMainStars = (typeof getTotalEffectiveStars === "function")
     ? getTotalEffectiveStars()
     : Object.values(state.stageBestStars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -10146,7 +10342,7 @@ function openShowcaseCabinetModal() {
     const isMaster = ratio >= 1;
     return `
       <button type="button" data-sc-inspect="vol_${bIdx}" class="btn-sc-inspect relative flex flex-col items-center justify-end h-full px-0.5 active:scale-95 transition-transform" title="${escapeHtmlSafe(b.name)} ${b.seen}/${b.total}">
-        ${isMaster ? `<span class="absolute -top-1 right-0 z-20 text-[10px] sm:text-xs drop-shadow">👑</span>` : ""}
+        ${isMaster ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="100% 滿冊" class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm pointer-events-none" />` : ""}
         <img src="${escapeHtmlSafe(b.miniImg)}" alt="${escapeHtmlSafe(b.name)}" class="w-full h-[88%] object-contain object-bottom transition-all ${isLit ? "drop-shadow-[0_2px_3px_rgba(92,58,28,0.28)]" : "opacity-40 grayscale-[0.75]"}" />
       </button>`;
   }).join("");
@@ -10187,10 +10383,86 @@ function openShowcaseCabinetModal() {
     barCls: "from-yellow-400 to-[#FCE0A8]"
   };
 
+  // v6.50.11: Tab 2 Special Challenge Glory Cabinet data
+  const monoClears = Number(state.monopolyClears || 0);
+  const mathBest = Number(state.bestMathScore || 0);
+  const tfBest = Number(state.bestTfScore || 0);
+  const coopCnt = Number(state.coopPlays || 0);
+  const matchCnt = Number(state.matchClears || 0);
+  const spellCnt = Number(state.spellClears || 0);
+  const towerAura = towerBest >= 200 ? "drop-shadow-[0_0_10px_rgba(56,189,248,0.85)]"
+    : (towerBest >= 150 ? "drop-shadow-[0_0_10px_rgba(244,63,94,0.75)]"
+    : (towerBest >= 100 ? "drop-shadow-[0_0_10px_rgba(168,85,247,0.75)]"
+    : (towerBest >= 50 ? "drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]" : "")));
+  const spItems = [
+    { key: "sp_mono",  name: "環台大富翁", img: "./assets/images/icons/icon_mode_monopoly.webp",  val: monoClears, unit: "次通關", target: 5,  desc: monoClears > 0 ? `已完成環台大富翁 ${monoClears} 次！` : "還沒完成過環台大富翁，快去擲骰子吧！" },
+    { key: "sp_math",  name: "心算大鍵盤", img: "./assets/images/icons/icon_mode_math.webp",      val: mathBest,   unit: "分",     target: 30, desc: mathBest > 0 ? `60 秒心算最高紀錄 ${mathBest} 分！` : "還沒挑戰過心算大鍵盤喔！" },
+    { key: "sp_tf",    name: "是非快打",   img: "./assets/images/icons/icon_mode_blitz.webp",     val: tfBest,     unit: "分",     target: 30, desc: tfBest > 0 ? `60 秒是非快打最高紀錄 ${tfBest} 分！` : "還沒挑戰過是非快打喔！" },
+    { key: "sp_coop",  name: "雙人＆連線", img: "./assets/images/icons/icon_mode_online.webp",    val: coopCnt,    unit: "場",     target: 10, desc: coopCnt > 0 ? `同機雙人與連線對戰累計 ${coopCnt} 場！` : "快找家人或朋友一起玩雙人／連線對戰吧！" },
+    { key: "sp_match", name: "配對連連看", img: "./assets/images/icons/icon_mode_memory.webp",    val: matchCnt,   unit: "次",     target: 10, desc: matchCnt > 0 ? `配對連連看累計通關 ${matchCnt} 次！` : "還沒玩過配對連連看喔！" },
+    { key: "sp_spell", name: "聽音拼字",   img: "./assets/images/icons/icon_mode_listening.webp", val: spellCnt,   unit: "次",     target: 10, desc: spellCnt > 0 ? `聽音拼字累計通關 ${spellCnt} 次！` : "還沒挑戰過聽音拼字喔！" }
+  ];
+  inspectMap.sp_tower = {
+    title: "🗼 星光無限塔・動態榮耀獎盃",
+    sub: towerBest >= 51 ? `已踏入星穹裏塔！最高紀錄第 ${towerBest} 層` : (towerBest > 0 ? `最高紀錄第 ${towerBest} / 50 層（通關 50 層解鎖星穹裏塔！）` : "還沒挑戰過星光無限塔喔！"),
+    pct: towerBest >= 50 ? Math.min(100, Math.round((towerBest / (Math.ceil(towerBest / 50) * 50)) * 100)) : Math.min(100, Math.round((towerBest / 50) * 100)),
+    barCls: towerBest >= 100 ? "from-purple-400 to-sky-400" : "from-amber-400 to-pink-400"
+  };
+  spItems.forEach(it => {
+    const pct = Math.min(100, Math.round((it.val / it.target) * 100));
+    inspectMap[it.key] = {
+      iconImg: it.img,
+      title: `🏅 ${it.name}`,
+      sub: it.desc,
+      pct,
+      barCls: pct >= 100 ? "from-emerald-400 to-teal-400" : "from-amber-300 to-pink-300"
+    };
+  });
+  const renderSpMedal = (it) => {
+    const lit = it.val > 0;
+    const gold = it.val >= it.target;
+    const ringCls = gold ? "border-amber-400 bg-amber-50/90" : (lit ? "border-pink-300 bg-white/90" : "border-stone-300 bg-stone-100/70 opacity-50 grayscale");
+    return `
+      <button type="button" data-sc-inspect="${it.key}" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
+        <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 ${ringCls} p-1.5 shadow-sm flex items-center justify-center">
+          ${gold ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="" class="absolute -top-3 left-1/2 -translate-x-1/2 w-5 h-5 object-contain drop-shadow-xs pointer-events-none" />` : ""}
+          <img src="${it.img}" alt="${it.name}" class="w-full h-full object-contain" />
+        </div>
+        <div class="mt-0.5 px-1.5 py-0.2 rounded-full bg-[#FFFDF7]/95 border border-[#DFC19A] text-[9.5px] font-black text-amber-950 whitespace-nowrap leading-tight">${lit ? `${it.val}${it.unit}` : it.name}</div>
+      </button>`;
+  };
+
   showModal("🏆 星光展示櫃", `
     <div class="space-y-2">
-      <!-- Vertical Full-Bleed 3-Tier Warm Wooden Showcase Cabinet (v6.25.0) -->
-      <div class="relative w-full mx-auto rounded-2xl overflow-hidden shadow-md bg-[#F9F2E4] select-none" style="aspect-ratio:720/946; max-height:66dvh;">
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F5EBDC] border border-[#E2CCA8]">
+        <button id="btn-sc-tab-main" type="button" class="sanrio-btn py-1.5 rounded-xl text-xs font-black bg-white text-amber-950 shadow-2xs">🏠 冒險收藏櫃</button>
+        <button id="btn-sc-tab-glory" type="button" class="sanrio-btn py-1.5 rounded-xl text-xs font-black bg-transparent text-amber-900/70">🏆 特別挑戰榮耀櫃</button>
+      </div>
+      <!-- Cabinet 2: Special Challenge Glory Cabinet (hidden by default) -->
+      <div id="sc-cabinet-glory" class="hidden relative w-full mx-auto rounded-2xl overflow-hidden shadow-md bg-[#F9F2E4] select-none" style="aspect-ratio:720/946; max-height:64dvh;">
+        <img src="./assets/images/showcase_cabinet_bg.webp?v=6.27.2" alt="特別挑戰榮耀櫃" class="absolute inset-0 w-full h-full object-fill" />
+        <!-- Top Shelf: Starlight Infinite Tower Dynamic Trophy -->
+        <div class="absolute z-10 flex items-center justify-center px-3" style="left:11%; right:11%; top:21%; height:21.5%;">
+          <button type="button" data-sc-inspect="sp_tower" class="btn-sc-inspect flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#FFFDF7]/92 border-2 border-[#DFC19A] shadow-sm active:scale-95 transition-transform">
+            <img src="./assets/images/showcase_trophy.webp" alt="無限塔獎盃" class="w-14 h-14 object-contain ${towerBest > 0 ? towerAura : "opacity-35 grayscale"}" />
+            <div class="text-left">
+              <div class="text-xs font-black text-purple-900">🗼 星光無限塔</div>
+              <div class="text-lg font-black text-amber-700 leading-tight">${towerBest > 0 ? `第 ${towerBest} 層` : "尚未挑戰"}</div>
+              <div class="text-[10px] font-bold text-stone-500">${towerBest >= 51 ? "🌌 星穹裏塔挑戰者" : "通關 50 層解鎖裏塔"}</div>
+            </div>
+          </button>
+        </div>
+        <!-- Middle Shelf: 4 Competitive Challenge Medals -->
+        <div class="absolute z-10 grid grid-cols-4 items-end gap-1 px-1.5" style="left:10.5%; right:10.5%; top:46.5%; height:20%;">
+          ${spItems.slice(0, 4).map(renderSpMedal).join("")}
+        </div>
+        <!-- Bottom Shelf: 2 Brain Challenge Medals -->
+        <div class="absolute z-10 grid grid-cols-2 items-end gap-2 px-8" style="left:10.5%; right:10.5%; top:71.5%; height:21.5%;">
+          ${spItems.slice(4, 6).map(renderSpMedal).join("")}
+        </div>
+      </div>
+      <!-- Cabinet 1: Original 3-Tier Warm Wooden Showcase Cabinet -->
+      <div id="sc-cabinet-main" class="relative w-full mx-auto rounded-2xl overflow-hidden shadow-md bg-[#F9F2E4] select-none" style="aspect-ratio:720/946; max-height:64dvh;">
         <img src="./assets/images/showcase_cabinet_bg.webp?v=6.27.2" alt="手繪三層暖木展示櫃" class="absolute inset-0 w-full h-full object-fill" />
 
         <!-- Top Shelf: Hanging Polaroid Gallery -->
@@ -10247,6 +10519,26 @@ function openShowcaseCabinetModal() {
   });
 
   const stripEl = document.getElementById("sc-inspect-strip");
+  const _scTabMain = document.getElementById("btn-sc-tab-main");
+  const _scTabGlory = document.getElementById("btn-sc-tab-glory");
+  const _scBoxMain = document.getElementById("sc-cabinet-main");
+  const _scBoxGlory = document.getElementById("sc-cabinet-glory");
+  if (_scTabMain && _scTabGlory && _scBoxMain && _scBoxGlory) {
+    _scTabMain.onclick = () => {
+      SFX.click();
+      _scBoxMain.classList.remove("hidden"); _scBoxGlory.classList.add("hidden");
+      _scTabMain.className = "sanrio-btn py-1.5 rounded-xl text-xs font-black bg-white text-amber-950 shadow-2xs";
+      _scTabGlory.className = "sanrio-btn py-1.5 rounded-xl text-xs font-black bg-transparent text-amber-900/70";
+    };
+    _scTabGlory.onclick = () => {
+      SFX.click();
+      _scBoxGlory.classList.remove("hidden"); _scBoxMain.classList.add("hidden");
+      _scTabGlory.className = "sanrio-btn py-1.5 rounded-xl text-xs font-black bg-white text-purple-900 shadow-2xs";
+      _scTabMain.className = "sanrio-btn py-1.5 rounded-xl text-xs font-black bg-transparent text-amber-900/70";
+      const spBtn = _scBoxGlory.querySelector('[data-sc-inspect="sp_tower"]');
+      if (spBtn) spBtn.click();
+    };
+  }
   document.querySelectorAll(".btn-sc-inspect").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();

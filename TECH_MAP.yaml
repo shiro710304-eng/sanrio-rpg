@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.10"
-  generated_at: "2026-12-20 20:43"
+  app_version: "v6.50.11"
+  generated_at: "2026-12-20 22:13"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-10"
+  app_cache: "sanrio-rpg-app-v6-50-11"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v3"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.10"
+    - "./styles.css?v=6.50.11"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.10"
-    - "./game_core.js?v=6.50.10"
-    - "./game_cottage.js?v=6.50.10"
-    - "./game_secret_base.js?v=6.50.10"
-    - "./game_party.js?v=6.50.10"
-    - "./game_study.js?v=6.50.10"
-    - "./game_library.js?v=6.50.10"
-    - "./game_systems.js?v=6.50.10"
-    - "./english_arcade.js?v=6.50.10"
-    - "./game_en_playground.js?v=6.50.10"
+    - "./game_data.js?v=6.50.11"
+    - "./game_core.js?v=6.50.11"
+    - "./game_cottage.js?v=6.50.11"
+    - "./game_secret_base.js?v=6.50.11"
+    - "./game_party.js?v=6.50.11"
+    - "./game_study.js?v=6.50.11"
+    - "./game_library.js?v=6.50.11"
+    - "./game_systems.js?v=6.50.11"
+    - "./english_arcade.js?v=6.50.11"
+    - "./game_en_playground.js?v=6.50.11"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -91,9 +91,9 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7707
-    size_kb: 425.0
-    top_level_function_count: 179
+    lines: 7758
+    size_kb: 428.4
+    top_level_function_count: 180
     key_functions:
       - "playTone (L8)"
       - "spawnPartyConfetti (L53)"
@@ -125,12 +125,12 @@ script_load_order_and_inventory:
       - "cloneDefaultState (L1030)"
       - "migrateSave (L1033)"
       - "loadState (L1090)"
-      - "... +149 more functions"
+      - "... +150 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 10274
-    size_kb: 616.5
-    top_level_function_count: 130
+    lines: 10566
+    size_kb: 635.0
+    top_level_function_count: 134
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
@@ -162,7 +162,7 @@ script_load_order_and_inventory:
       - "getLeastPlayedSubjects7d (L2243)"
       - "claimGentleSubjectInviteBonus (L2272)"
       - "markDailyAction (L2289)"
-      - "... +100 more functions"
+      - "... +104 more functions"
   - order: 5
     file: "game_secret_base.js"
     lines: 4382
@@ -276,8 +276,8 @@ script_load_order_and_inventory:
       - "... +74 more functions"
   - order: 8
     file: "game_systems.js"
-    lines: 6593
-    size_kb: 387.7
+    lines: 6597
+    size_kb: 388.0
     top_level_function_count: 114
     key_functions:
       - "compressImageToBase64 (L16)"
@@ -331,7 +331,7 @@ cross_file_call_graph:
     calls_game_study_js: [addOrUpdateWrongBankEntry, ensureEnglishDojoState, findEnglishPocketCandidate, getDueWrongEntries, openEnglishDojoModal, resolveAllStageCinPlaceholders, resolveHeroStoryText]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getHeroSkinImg, getMiniPetDisplayName, isReviewMode, maybeTriggerPendingEyeRest, openDungeonHub, renderTitleAndFrameHUD, spawnFrameBattleCelebration, startDungeonBattle, switchActiveGrade, syncActiveGradeIntoBucket, syncHonorUnlocks]
   "game_cottage.js":
-    calls_game_core_js: [applyAutoCaptainForContext, applyTowerBossScale, autoEquipSubjectLoadout, backToMap, buildTowerAllyRoster, checkAndUnlockMythicTreasures, clearBattleReadLock, copyLoadoutToOtherSubjects, formatSquadText, formatTreasureText, getAdaptiveFontClass, getBattleVitalMeta, getBondInfo, getCollectionBonuses, getCottageHeroWidthPct, getEquippedIdsForSubject, getHeroEquipObj, getHeroWeaponMode, getMythicUnlockProgress, getPassiveTreasureSummary, getPetRarityMeta, getRoomTabDisplay, getSafeBattleHint, getSubjectMilestoneBonuses, getTowerAllyUnlockedCount, getTowerBossMeta, getTowerPlayerBaseAtk, getTreasureBonuses, getUnlockedTreasureSlots, grantExp, grantRandomBattleItem, isSlotAvoidedBySkin, isStageUnlocked, isTreasureEquippableObj, normalizeLoadoutSubject, openBattleView, openCloudModal, openSubjectStagesModal, prepareQuestion, pushToCloud, renderBattleStatus, renderCurrentQuestion, renderHUD, renderHeroEmblemHtml, renderHeroLayersHtml, renderMap, renderPetEmblemHtml, renderStickerIconHtml, renderTowerBattleHeaderBadges, renderTreasureIconHtml, renderVictoryStageBannerHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, resolveModalTitleIcon, saveState, setBattleMonsterImage, setEquippedIdsForSubject, showBattleDrama, shuffle, startPurifyMode, startStage, stopAllTtsAndAudio, switchWorld, syncEquippedTreasures]
+    calls_game_core_js: [applyAutoCaptainForContext, applyTowerBossScale, autoEquipSubjectLoadout, backToMap, buildTowerAllyRoster, checkAndUnlockMythicTreasures, clearBattleReadLock, copyLoadoutToOtherSubjects, formatSquadText, formatTreasureText, getAdaptiveFontClass, getBattleVitalMeta, getBondInfo, getCollectionBonuses, getCottageHeroWidthPct, getEquippedIdsForSubject, getHeroEquipObj, getHeroWeaponMode, getMythicUnlockProgress, getPassiveTreasureSummary, getPetRarityMeta, getRoomTabDisplay, getSafeBattleHint, getSubjectMilestoneBonuses, getTowerAllyUnlockedCount, getTowerBossMeta, getTowerInnerTheme, getTowerPlayerBaseAtk, getTreasureBonuses, getUnlockedTreasureSlots, grantExp, grantRandomBattleItem, isSlotAvoidedBySkin, isStageUnlocked, isTreasureEquippableObj, normalizeLoadoutSubject, openBattleView, openCloudModal, openSubjectStagesModal, prepareQuestion, pushToCloud, renderBattleStatus, renderCurrentQuestion, renderHUD, renderHeroEmblemHtml, renderHeroLayersHtml, renderMap, renderPetEmblemHtml, renderStickerIconHtml, renderTowerBattleHeaderBadges, renderTreasureIconHtml, renderVictoryStageBannerHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, resolveModalTitleIcon, saveState, setBattleMonsterImage, setEquippedIdsForSubject, showBattleDrama, shuffle, startPurifyMode, startStage, stopAllTtsAndAudio, switchWorld, syncEquippedTreasures]
     calls_game_party_js: [escapeHtmlSafe, fbReq]
     calls_game_secret_base_js: [buildSecretBaseBannerHtml, openNameplateIconPickerModal, openSecretBaseModal]
     calls_game_study_js: [bindBookHubBar, bindHomeHubBar, ensureTwFoodPassport, getBookHubBar, getDueWrongEntries, getEnNormRate, getEnSlowRate, getHomeHubBar, openMagicPocketModal, openMemoryAlarmModal, openSpecialHubModal, openStarlightExamModal, openTaiwanFoodFromCottage, openZhHelperModal, resolveHeroStoryText, showCottageHandoverToast, syncCottageHoppingPartner]
@@ -445,6 +445,7 @@ persistence_and_localstorage_keys:
     - "sanrio_g4_rpg_save_v1"
   "game_cottage.js":
     - "TOWER_CLEARED_WRONG_KEY=sanrio_rpg_tower_cleared_wrongs_v1"
+    - "TOWER_LOCAL_SAVE_KEY=sanrio_rpg_tower_saved_run_v1"
   "game_party.js":
     - "sanrio_rpg_client_id"
   "game_study.js":

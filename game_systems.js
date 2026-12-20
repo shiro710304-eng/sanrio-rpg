@@ -1821,15 +1821,19 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       const clearedF = (battle.towerFloor || 1) - 1;
-      if (clearedF >= TOWER_MAX_FLOOR) {
+      const isMainOrSubjSummit = (battle.towerSubj !== "ALL" && clearedF >= TOWER_MAX_FLOOR)
+        || ((battle.towerStartFloor || 1) <= TOWER_MAX_FLOOR && clearedF === TOWER_MAX_FLOOR);
+      if (isMainOrSubjSummit) {
         finishTowerBattle("summit");
         return;
       }
       if (battle._towerJustBeatBoss > 0 && !battle.lastWrong) {
         const bossF = battle._towerJustBeatBoss;
         battle._towerJustBeatBoss = 0;
-        openTowerBlessingModal(bossF);
-        return;
+        if (bossF <= TOWER_MAX_FLOOR || bossF % 10 === 0) {
+          openTowerBlessingModal(bossF);
+          return;
+        }
       }
       if (battle.towerStartTs && (Date.now() - battle.towerStartTs) >= TOWER_EYECARE_MS) {
         if (typeof pauseTowerRun === "function") pauseTowerRun("eyecare");
@@ -6430,7 +6434,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.10";
+const APP_VERSION = "v6.50.11";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
