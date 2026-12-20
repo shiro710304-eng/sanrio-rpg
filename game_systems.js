@@ -4044,96 +4044,129 @@ function getActivePetBonuses() {
 
   const has = (id) => activeIds.includes(id);
   const lv3OthersForUni = activePets.filter(p => p.id !== "pet_star_unicorn" && p.lv >= 3).length;
-  let isTwoPetSynergy = false;
+  const synergies = [];
+  let hasTriSpecific = false;
+  let hasNonPonyTwoPet = false;
+  let hasDualHorse = false;
+
+  // v6.50.13: 專屬三寵連攜優先；若未命中專屬三寵，則所有符合條件的雙寵連攜皆可同時並存疊加
   if (has("pet_hood_dog") && has("pet_mint_hamster") && has("pet_chinchilla")) {
-    synergy = { icon: "🎀", name: "毛絨三寶派對", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋帶回戰鬥道具 +15%＋戰鬥經驗 +5%！" };
+    synergies.push({ icon: "🎀", name: "毛絨三寶派對", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋帶回戰鬥道具 +15%＋戰鬥經驗 +5%！" });
     walkNeed = 2;
     walkBonusStars += 20;
     walkItemBonusPct += 15;
     expPct += 5;
+    hasTriSpecific = true;
   } else if (has("pet_hood_dog") && has("pet_mint_hamster") && has("pet_pink_hamster")) {
-    synergy = { icon: "💗", name: "汪汪與倉鼠姊妹", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋戰鬥經驗 +5%＋通關友誼 +3！" };
+    synergies.push({ icon: "💗", name: "汪汪與倉鼠姊妹", tierLabel: "三寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐＋戰鬥經驗 +5%＋通關友誼 +3！" });
     walkNeed = 2;
     walkBonusStars += 20;
     expPct += 5;
     bondBonus += 3;
+    hasTriSpecific = true;
   } else if (has("pet_berry_cat") && has("pet_cloud_duck") && has("pet_chinchilla")) {
-    synergy = { icon: "🍓", name: "萌寵星光茶會", tierLabel: "三寵連攜", desc: "戰鬥掉寶率 +4%＋通關友誼 +4＋戰鬥經驗 +5%！" };
+    synergies.push({ icon: "🍓", name: "萌寵星光茶會", tierLabel: "三寵連攜", desc: "戰鬥掉寶率 +4%＋通關友誼 +4＋戰鬥經驗 +5%！" });
     dropBonus += 0.04;
     bondBonus += 4;
     expPct += 5;
+    hasTriSpecific = true;
   } else if (has("pet_star_unicorn") && lv3OthersForUni >= 2) {
-    synergy = { icon: "🦄", name: "幻夢星夜騎士團", tierLabel: "三寵連攜", desc: "全科星光威力 +8%＋戰鬥星星 +5%＋開場多 +1 顆護盾！" };
+    synergies.push({ icon: "🦄", name: "幻夢星夜騎士團", tierLabel: "三寵連攜", desc: "全科星光威力 +8%＋戰鬥星星 +5%＋開場多 +1 顆護盾！" });
     dmgPct += 8;
     starPct += 5;
     startShieldBonus += 1;
-  } else if (has("pet_mint_hamster") && has("pet_pink_hamster")) {
-    synergy = { icon: "💗", name: "倉鼠姊妹花", desc: "戰鬥星星 +5% ＋ 每場通關額外 +3 星光友誼！" };
-    starPct += 5;
-    bondBonus += 3;
-    isTwoPetSynergy = true;
-  } else if (has("pet_hood_dog") && has("pet_mint_hamster")) {
-    synergy = { icon: "🌟", name: "汪鼠黃金拍檔", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐！" };
-    walkNeed = 2;
-    walkBonusStars += 20;
-    isTwoPetSynergy = true;
-  } else if (has("pet_chinchilla") && has("pet_mint_hamster")) {
-    synergy = { icon: "🧁", name: "蓬鬆毛球茶會", desc: "每 2 場即冒 🎁 叼寶＋收禮帶回戰鬥道具 +15%！" };
-    walkNeed = 2;
-    walkItemBonusPct += 15;
-    isTwoPetSynergy = true;
-  } else if (has("pet_chinchilla") && has("pet_hood_dog")) {
-    synergy = { icon: "🌸", name: "貝雷帽探險隊", desc: "戰鬥額外經驗 +8% ＋ 通關星光友誼 +2！" };
-    expPct += 8;
-    bondBonus += 2;
-    isTwoPetSynergy = true;
-  } else if (has("pet_hood_dog") && has("pet_berry_cat")) {
-    synergy = { icon: "✨", name: "貓狗好朋友", desc: "每場通關額外 +3 星光友誼！" };
-    bondBonus += 3;
-    isTwoPetSynergy = true;
-  } else if (has("pet_berry_cat") && has("pet_cloud_duck")) {
-    synergy = { icon: "🐱", name: "貓鴨午茶小隊", desc: "戰鬥掉寶率 +2% ＋ 每場通關額外 +2 星光友誼！" };
-    dropBonus += 0.02;
-    bondBonus += 2;
-    isTwoPetSynergy = true;
-  } else if (has("pet_mint_hamster") && has("pet_cloud_duck")) {
-    synergy = { icon: "🍬", name: "點心尋寶隊", desc: "散步叼寶獲得星星 +30%！" };
-    walkStarMult = Number((walkStarMult + 0.3).toFixed(2));
-    isTwoPetSynergy = true;
-  } else if (has("pet_lucky_pony") && has("pet_star_unicorn")) {
-    synergy = { icon: "🪙", name: "雙馬星光金庫", desc: "戰鬥星星 +5% ＋ 散步收禮額外 +20 ⭐！" };
-    starPct += 5;
-    walkBonusStars += 20;
-  } else if (has("pet_star_unicorn") && lv3OthersForUni >= 1) {
-    synergy = { icon: "🌈", name: "星光守護團", desc: "全科星光威力額外 +5%！" };
-    dmgPct += 5;
-    isTwoPetSynergy = true;
+    hasTriSpecific = true;
   }
 
-  // Three-pet wildcard bonus: Lucky Pony joins ANY 2-pet synergy (where Pony wasn't already part of it)
-  if (isTwoPetSynergy && synergy && has("pet_lucky_pony") && activePets.length >= 3) {
+  if (!hasTriSpecific) {
+    if (has("pet_mint_hamster") && has("pet_pink_hamster")) {
+      synergies.push({ icon: "💗", name: "倉鼠姊妹花", tierLabel: "雙寵連攜", desc: "戰鬥星星 +5% ＋ 每場通關額外 +3 星光友誼！" });
+      starPct += 5;
+      bondBonus += 3;
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_hood_dog") && has("pet_mint_hamster")) {
+      synergies.push({ icon: "🌟", name: "汪鼠黃金拍檔", tierLabel: "雙寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮額外 +20 ⭐！" });
+      walkNeed = Math.min(walkNeed, 2);
+      walkBonusStars += 20;
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_chinchilla") && has("pet_mint_hamster")) {
+      synergies.push({ icon: "🧁", name: "蓬鬆毛球茶會", tierLabel: "雙寵連攜", desc: "每 2 場即冒 🎁 叼寶＋收禮帶回戰鬥道具 +15%！" });
+      walkNeed = Math.min(walkNeed, 2);
+      walkItemBonusPct += 15;
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_chinchilla") && has("pet_hood_dog")) {
+      synergies.push({ icon: "🌸", name: "貝雷帽探險隊", tierLabel: "雙寵連攜", desc: "戰鬥額外經驗 +8% ＋ 通關星光友誼 +2！" });
+      expPct += 8;
+      bondBonus += 2;
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_hood_dog") && has("pet_berry_cat")) {
+      synergies.push({ icon: "✨", name: "貓狗好朋友", tierLabel: "雙寵連攜", desc: "每場通關額外 +3 星光友誼！" });
+      bondBonus += 3;
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_berry_cat") && has("pet_cloud_duck")) {
+      synergies.push({ icon: "🐱", name: "貓鴨午茶小隊", tierLabel: "雙寵連攜", desc: "戰鬥掉寶率 +2% ＋ 每場通關額外 +2 星光友誼！" });
+      dropBonus += 0.02;
+      bondBonus += 2;
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_mint_hamster") && has("pet_cloud_duck")) {
+      synergies.push({ icon: "🍬", name: "點心尋寶隊", tierLabel: "雙寵連攜", desc: "散步叼寶獲得星星 +30%！" });
+      walkStarMult = Number((walkStarMult + 0.3).toFixed(2));
+      hasNonPonyTwoPet = true;
+    }
+    if (has("pet_lucky_pony") && has("pet_star_unicorn")) {
+      synergies.push({ icon: "🪙", name: "雙馬星光金庫", tierLabel: "雙寵連攜", desc: "戰鬥星星 +5% ＋ 散步收禮額外 +20 ⭐！" });
+      starPct += 5;
+      walkBonusStars += 20;
+      hasDualHorse = true;
+    }
+    if (has("pet_star_unicorn") && lv3OthersForUni >= 1) {
+      synergies.push({ icon: "🌈", name: "星光守護團", tierLabel: "雙寵連攜", desc: "全科星光威力額外 +5%！" });
+      dmgPct += 5;
+      hasNonPonyTwoPet = true;
+    }
+  }
+
+  // Three-pet wildcard bonus: Lucky Pony joins ANY non-pony 2-pet synergy (no double-dip with 雙馬星光金庫)
+  if (!hasTriSpecific && !hasDualHorse && hasNonPonyTwoPet && synergies.length === 1 && has("pet_lucky_pony") && activePets.length >= 3) {
     walkBonusStars += 15;
     starPct += 3;
-    synergy = {
-      ...synergy,
+    synergies[0] = {
+      ...synergies[0],
       tierLabel: "三寵百搭連攜",
-      name: `${synergy.name} × 金馬加持`,
-      desc: `${synergy.desc} 🪙 金馬百搭額外：散步收禮 +15 ⭐・戰鬥星星 +3%！`
+      name: `${synergies[0].name} × 金馬加持`,
+      desc: `${synergies[0].desc} 🪙 金馬百搭額外：散步收禮 +15 ⭐・戰鬥星星 +3%！`
     };
   }
 
   // Three-pet fallback synergy when 3 pets have no specific combo
-  if (!synergy && activePets.length >= 3) {
-    synergy = { icon: "✨", name: "星光好夥伴", tierLabel: "三寵連攜", desc: "三隻小跟班齊心同行！戰鬥星星 +2%＋每場通關額外 +1 星光友誼！" };
+  if (synergies.length === 0 && activePets.length >= 3) {
+    synergies.push({ icon: "✨", name: "星光好夥伴", tierLabel: "三寵連攜", desc: "三隻小跟班齊心同行！戰鬥星星 +2%＋每場通關額外 +1 星光友誼！" });
     starPct += 2;
     bondBonus += 1;
   }
+
+  synergy = synergies.length === 1
+    ? synergies[0]
+    : (synergies.length > 1
+      ? {
+          icon: synergies[0].icon,
+          tierLabel: `雙寵連攜 ×${synergies.length}`,
+          name: synergies.map(s => s.name).join("＋"),
+          desc: synergies.map(s => `【${s.name}】${s.desc}`).join(" ")
+        }
+      : null);
 
   const eligibleAssists = activePets.filter(p => p.lv >= 3);
   const assistPet = eligibleAssists.length ? eligibleAssists[Math.floor(Math.random() * eligibleAssists.length)] : null;
   return {
     activePets, maxPets, expPct, starPct, dropBonus, bondBonus, atkBonus, dmgPct, eggBoostPct, startShieldBonus, hintBonus,
-    walkNeed, walkBonusStars, walkStarMult, walkItemBonusPct, synergy, assistPet
+    walkNeed, walkBonusStars, walkStarMult, walkItemBonusPct, synergy, synergies, assistPet
   };
 }
 
@@ -4170,11 +4203,27 @@ function claimPetWalkGift(pet) {
   SFX.win();
   if (typeof confetti === "function") confetti({ particleCount: 40, spread: 55, origin: { y: 0.55 } });
   const dName = getMiniPetDisplayName(pet);
-  if (petB.synergy && petB.synergy.name === "毛絨三寶派對") {
+  const hasSyn = (n) => (petB.synergies || []).some(s => s && s.name && s.name.includes(n));
+  if (hasSyn("毛絨三寶派對")) {
     return `🎀 毛絨三寶派對出動！小汪、倉鼠與小龍貓一起帶回 +${totalStars} ⭐${itemMsg}！`;
   }
-  if (petB.synergy && petB.synergy.name === "汪鼠黃金拍檔") {
-    return `🌟 汪鼠黃金拍檔出動！小汪探路、倉鼠用頰囊裝回 +${totalStars} ⭐${itemMsg}！`;
+  if (hasSyn("汪汪與倉鼠姊妹")) {
+    return `💗 汪汪與倉鼠姊妹出動！三人分工搬回滿滿 +${totalStars} ⭐${itemMsg}！`;
+  }
+  if (hasSyn("汪鼠黃金拍檔")) {
+    return `🌟 汪鼠黃金拍檔出動！${hasSyn("金馬加持") ? "還有金馬幫忙招財，" : "小汪探路、倉鼠用頰囊"}裝回 +${totalStars} ⭐${itemMsg}！`;
+  }
+  if (hasSyn("蓬鬆毛球茶會")) {
+    return `🧁 蓬鬆毛球茶會出動！${hasSyn("金馬加持") ? "搭配金馬加持" : "龍貓與倉鼠"}帶回 +${totalStars} ⭐${itemMsg}！`;
+  }
+  if (hasSyn("點心尋寶隊")) {
+    return `🍬 點心尋寶隊出動！${hasSyn("金馬加持") ? "金馬加持大豐收，" : "倉鼠與小鴨"}搬回 +${totalStars} ⭐${itemMsg}！`;
+  }
+  if (hasSyn("雙馬星光金庫")) {
+    return `🪙 雙馬星光金庫閃耀！獨角獸與元寶小馬一起送回 +${totalStars} ⭐${itemMsg}！`;
+  }
+  if (hasSyn("金馬加持")) {
+    return `🪙 金馬招財加持！${dName} 帶隊開心送回 +${totalStars} ⭐${itemMsg}！`;
   }
   return `🎁 ${dName} 剛去散步回來，開心送給主人 +${totalStars} ⭐${itemMsg}！`;
 }
@@ -4370,9 +4419,14 @@ function openPetEggModal() {
       ${(() => {
         const pb = getActivePetBonuses();
         const walkProg = Math.min(pb.walkNeed, state.petWalkClears || 0);
-        const synBox = pb.synergy
-          ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 via-pink-100 to-purple-100 border-2 border-amber-300 text-xs font-black text-amber-950">${pb.synergy.icon} ${pb.synergy.tierLabel || "雙寵連攜"}啟用：【${pb.synergy.name}】${pb.synergy.desc}</div>`
-          : `<div class="p-2 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900">💞 連攜提示：自由搭配 2～3 隻小跟班可觸發多種專屬連攜，點任一隻寵物檔案就能看配方喔！</div>`;
+        const synBox = (pb.synergies && pb.synergies.length > 1)
+          ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#FFF6DC] via-[#FFF1F5] to-[#F4F0FD] border-2 border-[#E5B869] text-xs font-black text-[#6E440B] space-y-1">
+              <div>✨ ${pb.synergy.tierLabel}啟用（同時生效 ${pb.synergies.length} 組）：</div>
+              ${pb.synergies.map(s => `<div class="text-[11.5px] font-bold text-[#5A3A18] leading-snug">${s.icon} <b>【${s.name}】</b>${s.desc}</div>`).join("")}
+            </div>`
+          : (pb.synergy
+            ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#FFF6DC] via-[#FFF1F5] to-[#F4F0FD] border-2 border-[#E5B869] text-xs font-black text-[#6E440B]">${pb.synergy.icon} ${pb.synergy.tierLabel || "雙寵連攜"}啟用：【${pb.synergy.name}】${pb.synergy.desc}</div>`
+            : `<div class="p-2 rounded-2xl bg-[#F2FAFE] border border-[#B6DDF0] text-xs font-bold text-[#1A5478]">💞 連攜提示：自由搭配 2～3 隻小跟班可觸發專屬連攜，沒湊到三寵時多組雙寵連攜可同時並存喔！點寵物檔案看配方～</div>`);
         const walkBox = pb.activePets.length > 0
           ? `<div class="text-xs font-black text-pink-700 text-center">🎁 散步叼寶進度：${walkProg} / ${pb.walkNeed} 場${walkProg >= pb.walkNeed ? "（已就緒！回小屋點寵物收禮！）" : ""}</div>`
           : "";
@@ -6630,7 +6684,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.12";
+const APP_VERSION = "v6.50.13";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

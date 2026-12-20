@@ -4496,9 +4496,9 @@ function build260CottageSkits(ctx, petById, fw, rf1, rf2) {
     pushSkit(synergyPool, "synC3_2_1", `🐾 ${dogN}：剛出爐的餅乾香噴噴的，我要分給${mintN}跟${pinkN}姐姐一起吃！`, `🌸 ${pinkN}：${dogN}真體貼呢！不過你也要留最大塊的給自己喔～`, ["synergy", "tri2"], `🐹 ${mintN}：大家一人一口，餅乾變得超級美味！`);
     pushSkit(synergyPool, "synC3_2_2", `🐹 ${mintN}：我們來排隊玩開火車遊戲，姐姐當車頭，我當中間車廂！`, `🐾 ${dogN}：那我就當最有精神的車尾小衛兵，出發囉，汪汪！`, ["synergy", "tri2"], `🌸 ${pinkN}：列車要開往幸福小屋站囉，大家抓緊啦～`);
   }
-  if (pinkN && catN && duckN) {
-    pushSkit(synergyPool, "synC3_3_1", `🌸 ${pinkN}：我泡好了香甜的花果茶，歡迎大家參加粉紅星光茶會～`, `🐱 ${catN}：哼、我剛好路過而已，順便帶了最愛的草莓蛋糕來配茶！`, ["synergy", "tri3"], `🐤 ${duckN}：呱呱！有蛋糕又有花茶，我來幫大家跳一段迎賓舞！`);
-    pushSkit(synergyPool, "synC3_3_2", `🐤 ${duckN}：茶杯上的小星星倒影一閃一閃的好漂亮呱！`, `🌸 ${pinkN}：那是因為大家的心情都像星星一樣閃亮呀～`, ["synergy", "tri3"], `🐱 ${catN}：鈴鐺也跟著響起來了，這場茶會真是太完美啦！`);
+  if (chiN && catN && duckN) {
+    pushSkit(synergyPool, "synC3_3_1", `💜 ${chiN}：咪嗚…我泡好了香甜的薰衣草花茶，歡迎大家參加萌寵星光茶會～`, `🐱 ${catN}：哼、我剛好路過而已，順便帶了最愛的草莓蛋糕來配茶！`, ["synergy", "tri3"], `🐤 ${duckN}：呱呱！有蛋糕又有花茶，我來幫大家跳一段迎賓舞！`);
+    pushSkit(synergyPool, "synC3_3_2", `🐤 ${duckN}：茶杯上的小星星倒影一閃一閃的好漂亮呱！`, `💜 ${chiN}：咪嗚…那是因為大家的心情都像星星一樣閃亮呀～`, ["synergy", "tri3"], `🐱 ${catN}：鈴鐺也跟著響起來了，這場茶會真是太完美啦！`);
   }
   if (chiN && catN && uniN) {
     pushSkit(synergyPool, "synC3_4_1", `🦄 ${uniN}：✨ 夜幕降臨了，幻夢星夜騎士團準備巡邏守護小屋囉！`, `🐱 ${catN}：我的鈴鐺雷達已經開啟，任何壞心情都別想靠近這裡！`, ["synergy", "tri4"], `💜 ${chiN}：咪嗚…我也會用暖暖的圍巾守護小主人的美夢。`);

@@ -1,21 +1,22 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經全 9 支核心遊戲 JS 檔稽核並同步校驗至 v6.49.2 實碼之唯一規則與經濟事實來源（SSOT）。
+# 經實碼稽核並同步更新至 v6.50.13 之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.49.2"
-  app_cache: "sanrio-rpg-app-v6-49-2"
-  audited_at: "2026-12-17"
-  question_bank_total: 10799
+  version: "v6.50.13"
+  app_cache: "sanrio-rpg-app-v6-50-13"
+  bank_cache: "sanrio-rpg-banks-v3"
+  audited_at: "2026-12-20"
+  question_bank_total: "Wave 2 已更新（G4-G6 數學＋G1-G6 社會／自然共 16 檔；總題數待全庫重算）"
   coverage:
-    game_data.js: "L1-L1382 (100%)"
-    game_core.js: "L1-L7689 (100%)"
-    game_cottage.js: "L1-L10208 (100%)"
+    game_data.js: "v6.50.13 (L1-L1382)"
+    game_core.js: "v6.50.12 (7,760+ lines)"
+    game_cottage.js: "v6.50.13 (10,567+ lines)"
     game_secret_base.js: "v6.49.2 (100%)"
     game_party.js: "L1-L4588 (100%)"
     game_study.js: "L1-L17955 (100%)"
-    game_systems.js: "L1-L6593 (100%)"
+    game_systems.js: "v6.50.13 (6,750+ lines)"
     english_arcade.js: "L1-L1201 (100%)"
     game_en_playground.js: "L1-L1132 (100%)"
   global_rate_modifiers:
@@ -77,10 +78,10 @@ economy_and_rewards:
   # ── 2. 星光無限塔、每日／每週任務、扭蛋與特訓（game_cottage.js） ──
   - mode: "星光無限塔（finishTowerBattle / ensureTowerWeekly）"
     trigger: "完成爬塔結算（至少實際通過 1 層才扣週門票）"
-    stars: "baseRun = round(actualCleared * 6 * (1 + starMultPct/100)) + bossStars + bonusStars；10層倍數見好就收(>=5層) +20⭐；陣亡折算 0.8x；單場上限 TOWER_STAR_CAP = 500⭐（套用 applyReviewStarRate）；首次里程碑 5/10/20/30/50 層分贈 100/200/400/600/1000⭐；本週累計 10/25 層分贈 30⭐+1蛋／60⭐+2蛋；跨週未用門票每張折現 30⭐+20 EXP 寄至小信箱"
+    stars: "baseRun = round(actualCleared * 6 * (1 + starMultPct/100)) + bossStars + bonusStars；10層倍數見好就收(>=5層) +20⭐；陣亡折算 0.8x；單場上限 TOWER_STAR_CAP = 650⭐（登頂 TOWER_SUMMIT_STAR_CAP = 850⭐，練功場 20%，套用 applyReviewStarRate）；首次里程碑 5/10/20/30/50 層分贈 100/200/400/600/1000⭐；刷新最高層每新破 1 層獨立加碼 +15⭐（不計入單場上限），51F 以上每首次跨過 10 層整數關另 +2 孵蛋進度；本週累計 10/25 層分贈 30⭐+1蛋／60⭐+2蛋；跨週未用門票每張折現 30⭐+20 EXP 寄至小信箱"
     exp: "actualCleared * 10 + bossExp + bonusExp（每 5 層塔王另賞 +50 EXP）"
     multipliers: "塔內正向祝福 starMultPct、applyReviewStarRate"
-    daily_or_cap: "每週有獎門票 TOWER_WEEKLY_TICKETS = 3（週一刷新，0 層失敗不扣票）；最高 50 層；滿 15 分鐘護眼可暫存"
+    daily_or_cap: "每週有獎門票 TOWER_WEEKLY_TICKETS = 3（週一刷新，0 層失敗不扣票）；單科塔最高 50 層、五科綜合塔通關 50F 解鎖星穹裏塔（51F+ 無盡延伸）；滿 15 分鐘護眼暫存改存本機 localStorage（towerUsedRecent 上限 100 題，0 字元進雲端）"
     source: "game_cottage.js:L6324-L6435, L6970-L7131"
 
   - mode: "每日任務、活躍寶箱、印章與每週任務（openDailyModal）"
@@ -102,7 +103,7 @@ economy_and_rewards:
   # ── 3. 小屋寵物、房間互動與榮譽訂製（game_systems.js） ──
   - mode: "寵物散步叼寶、孵蛋溢出、房間互動與留言板"
     trigger: "小屋領散步禮／滿級蛋溢出／留言板全讚／伴手禮心願／下午茶／流星許願"
-    stars: "散步叼寶 round((base(35/50/80) + walkBonus) * walkMult)，當日道具滿 3/3 改補 +25⭐；滿級 Lv.5 寵物蛋溢出 +800⭐ + 1 隨機道具；留言板全讚 +3⭐；伴手禮心願 +3⭐；2 號甜點吧下午茶花費 200⭐（折扣 150⭐，換下一場 EXP +10% 與友誼 +5/+7）；3 號觀星台許願花費 300⭐（折扣 200⭐，3 籤等機率抽糖果/盾/友誼+12）"
+    stars: "散步叼寶 round((base(35/50/80) + walkBonus) * walkMult)，當日道具滿 3/3 改補 +25⭐；星光蛋(1,500⭐/15題)滿級 Lv.5 溢出 +800⭐ + 1 隨機道具 + 滿等足跡；彩虹蛋(2,500⭐/10題)：未全齊優先出未擁有 SR/SSR(無則出未擁有 R)直升 Lv.2＋15 友誼，全齊未全滿可自選 1 隻連升 2 級(Lv.4 升滿退 +1,000⭐＋1 道具)＋15 友誼，全 6 隻滿等贈 +1,800⭐＋2 道具＋25 友誼＋足跡；暖蛋儲備(warmEggReserve，上限 6)僅承接額外 🥚 獎勵（不含平常答題與 eggBoost 催化），滿 6 或全滿等後每點額外 🥚 直轉 +15⭐＋1 友誼；留言板全讚 +3⭐；伴手禮心願 +3⭐；2 號甜點吧下午茶花費 200⭐（折扣 150⭐，換下一場 EXP +10% 與友誼 +5/+7）；3 號觀星台許願花費 300⭐（折扣 200⭐，3 籤等機率抽糖果/盾/友誼+12）"
     exp: "0"
     multipliers: "毛絨三寶/汪鼠 walkBonus +20；點心尋寶隊 walkStarMult 1.3x"
     daily_or_cap: "散步道具每日上限 3 次；留言板全讚每日 1 次；流星許願每日 1 次（本地日期 getTodayStr() 切日）；下午茶 Buff 最多疊 1 層"
@@ -178,7 +179,7 @@ combat_and_progression_formulas:
     rule: "SRS_STANDARD_INTERVALS = {1: 1天, 2: 3天, 3: 7天}，答對升級延後到期日，答錯重置縮短間隔"
     source: "game_study.js:L8281, L8407-L8433"
   - name: "小屋寵物被動與連攜（上限 Lv.5）"
-    rule: "頭巾狗 EXP+lv*2%、薄荷倉鼠 星+lv*2%、龍貓 傷+lv*1%且蛋+lv*5%、莓果貓 掉寶+lv*0.01、雲朵鴨 默契+lv*1、星光獨角獸 攻+lv*1、粉紅愛心小倉鼠(B-1隱藏訪客) EXP+lv*1%且掉寶+lv*0.8%(Lv.5主線/淨化免費提示+1)；散步預設 3 場，毛絨三寶派對／汪鼠／倉鼠姊妹花／毛球茶會降為 2 場；4 組均衡 3 寵連攜（毛絨三寶派對、汪汪與倉鼠姊妹、萌寵星光茶會、幻夢星夜騎士團）＋星光守護團全科傷 +5%；Lv>=3 可隨機助陣"
+    rule: "戴帽小汪 EXP+lv*2%(Lv.5 友誼+2)、薄荷倉鼠 星+lv*2%(Lv.5 叼寶+15⭐)、粉紅愛心小倉鼠(特別訪客，等級同步薄荷倉鼠) EXP+lv*1%+友誼+lv*1(Lv.5 提示+1)、薰衣草小龍貓 全科威力+lv*1%(Lv.5 再+3%)+孵蛋+lv*5%、草莓貝雷小貓咪 掉寶+lv*1%(Lv.5 再+3%)、星光領巾小鴨鴨 友誼+lv*1(Lv.5 星+2%)、星夜魔導小獨角獸 攻+lv*2+星+lv*1%(Lv.5 開局護盾+1)、奶油元寶小馬(特別訪客，每10,000⭐升1級) 星+lv*1%+叼寶星+lv*6%(Lv.5 叼寶+25⭐+友誼+1)；散步預設 3 場，命中毛絨三寶派對／汪汪與倉鼠姊妹／汪鼠黃金拍檔／蓬鬆毛球茶會降為 2 場；專屬三寵連攜（4 組）優先互斥；未命中專屬三寵時，全部 9 組雙寵連攜改為獨立判斷可同時並存疊加（v6.50.13）；元寶小馬搭單一非雙馬雙寵連攜額外疊加【金馬加持】(收禮+15⭐+星+3%)；Lv>=3 可隨機觸發 3 連對助陣"
     source: "game_systems.js:L3767-L3825"
   - name: "雙人派對關鍵數值（拔河／協力魔王／奪地／炸彈）"
     rule: "拔河連擊>=2 拉2格，答錯階梯冰凍 1.5/3/5/7 秒；協力魔王同機 1800 HP / 連線 2000 HP，每 4 連擊 450 傷（一般 200），半血開護盾需雙方各對 1 題破盾(+350傷)；炸彈初始 12 秒，每傳 3 次減 1 秒（最低 8 秒），答錯扣 2 秒（留 1 秒）"
@@ -203,7 +204,7 @@ unlock_and_milestone_rules:
 
 probabilities_and_resets:
   - name: "主要機率表"
-    rule: "戰鬥隨機道具：盾 55% / 糖 30% / 跳題卡 15%；幸運題：星 55% / 蛋 45%；星光蛋（無未擁有保底觸發時）：SSR 18% / SR 47% / R 35%（有未擁有時 75% 直出未擁有）；插畫單抽：SSR 12% / SR 33% / R 55%；寶物單抽稀有率 25%（知識 7 折抽提升至 40%）"
+    rule: "戰鬥隨機道具：盾 55% / 糖 30% / 跳題卡 15%；幸運題：星 55% / 蛋 45%；星光蛋(1,500⭐/15題，無未擁有保底觸發時)：SSR 18% / SR 47% / R 35%（有未擁有時 75% 直出未擁有）；彩虹蛋(2,500⭐/10題)：未全齊優先未擁有 SR/SSR 直升 Lv.2（皆齊則補未擁有 R），全齊改為自選升級不隨機；插畫單抽：SSR 12% / SR 33% / R 55%；寶物單抽稀有率 25%（知識 7 折抽提升至 40%）"
     source: "game_core.js:L517-L526, L3320; game_cottage.js:L1056-L1060, L1154, L1388; game_systems.js:L3728-L3745"
   - name: "每日／每週重置時區對照"
     rule: "本地日期 getTodayStr()：每日任務、印章、幸運雙倍關、知識7折抽、留言板按讚/AI快取、英語遊樂場首勝、練功房暖身、記憶小鬧鐘、星光自選挑戰；每週週一 getWeekKey()：每週任務、無限塔門票；v6.19.0 起全站所有每日重置（含 Boss 幸運箱、特別模式 3 次額度、雙人 5 次額度、觀星台流星許願）皆已統一採用本地日期 getTodayStr()（附 fallback）"
@@ -267,12 +268,12 @@ updates_v6_24_to_v6_29_2:
     pet_id: "pet_pink_hamster（粉紅愛心小倉鼠）"
     egg_pool_policy: "不進入 6 寵扭蛋池（rollPetFromEgg 嚴格過濾 !p.special），a91 六萌寵全圖鑑維持基礎 6 隻，零稀釋其他玩家抽蛋機率"
     unlock_and_level_sync: "薄荷倉鼠（pet_mint_hamster）達 Lv.2 時，進小屋觸發 lockClose:true 拜訪彈窗免費加入；等級由 syncPinkHamsterSister() 永遠與薄荷倉鼠同步（免額外吃點心）"
-    passive_and_lv5_bonus: "每級 EXP +1%、掉寶率 +0.8%；Lv.5 時主線關卡（startStage）與重溫道場（startPurifyMode）每場免費提示 +1（hintLeft）"
+    passive_and_lv5_bonus: "每級 EXP +1%、通關友誼 +1；Lv.5 時主線關卡（startStage）與重溫道場（startPurifyMode）每場免費提示 +1（hintLeft）"
     balanced_3pet_synergies:
-      - "毛絨三寶派對（汪＋綠倉＋粉倉）：散步縮短為 2 場＋散步星 +20"
-      - "汪汪與倉鼠姊妹（汪＋綠倉＋龍貓）：EXP +5%＋掉寶 +3%"
-      - "萌寵星光茶會（綠倉＋莓果貓＋雲朵鴨）：星星 +5%＋默契 +2"
-      - "幻夢星夜騎士團（龍貓＋莓果貓＋獨角獸）：全科傷害 +5%＋攻擊 +3"
+      - "毛絨三寶派對（小汪＋薄荷倉鼠＋龍貓）：每 2 場叼寶＋收禮 +20⭐＋道具 +15%＋戰鬥經驗 +5%"
+      - "汪汪與倉鼠姊妹（小汪＋薄荷倉鼠＋粉紅倉鼠）：每 2 場叼寶＋收禮 +20⭐＋戰鬥經驗 +5%＋通關友誼 +3"
+      - "萌寵星光茶會（草莓貓＋星光鴨＋龍貓）：戰鬥掉寶 +4%＋通關友誼 +4＋戰鬥經驗 +5%"
+      - "幻夢星夜騎士團（獨角獸＋任 2 隻 Lv.3+ 隊友）：全科威力 +8%＋戰鬥星星 +5%＋開場護盾 +1"
     free_commemorative_wall_arts: "SPECIAL_PET_WALL_ARTS（3 幅免費小屋紀念掛畫，分別由擁有大不點／倉倉妹／粉紅倉倉解鎖）"
   watercolor_sticker_engine_v6_29_2:
     assets_added_v6_29_0_to_v6_29_2: "共 77 張透明 Retina WebP（v6.29.0 49 張＋v6.29.2 28 張）"
@@ -359,7 +360,7 @@ tower_v6_47_0_overhaul:
   main_squad_guts: "1x per run fatal-hit survival lock at 1 HP with golden-pink flash animation"
   upgraded_boss_rewards:
     f25_45: "+45 stars (bounty +90), +75 EXP"
-    f50: "+180 stars (bounty +240), +200 EXP, +3 pet egg progress, 2x random battle item drops (overflow +50 stars each), summit run star cap 750"
+    f50: "+180 stars (bounty +240), +200 EXP, +3 pet egg progress, 2x random battle item drops (overflow +50 stars each), summit run star cap 850 (TOWER_SUMMIT_STAR_CAP=850; normal TOWER_STAR_CAP=650)"
     veteran_challenge_bonus: "estAtk>=60: +20 stars/+25 EXP at 50F (+5 mid); estAtk>=95: +40 stars/+50 EXP at 50F (+10 mid)"
 
 # v6.48.0 Seven-Day Stamp Book & Party Rules (2026-12-15)
@@ -389,3 +390,39 @@ secret_base_v6_49_2:
     race_rules: "max 4 racers, ~35% calmer pace, top/bottom spectators with non-blocking cheer bubbles, staggered natural walk-in & seamless walk-off"
     hide_and_seek_rules: "Scheme 1 clue-based hunt with 4 frameless transparent watercolor floor props (3 hiders + 1 harmless empty surprise decoy) and warm all-buddy celebration finale"
     modes: ["萌寵小劇場", "萌寵大賽跑", "英文接龍小火車", "基地躲貓貓 (方案一)", "拍立得大合照"]
+
+# v6.50.10 – v6.50.12 Updates (2026-12-20)
+updates_v6_50_10_to_v6_50_12:
+  v6_50_10_wave2_and_tower_wrong_bank:
+    wave2_banks: "完成 G4-G6 數學（3 檔）、G1-G6 社會（6 檔）、G1-G6 自然（6 檔）與 G4 index.js（共 16 檔），BANK_CACHE 升為 sanrio-rpg-banks-v3"
+    tower_wrong_bank_fix: "塔王層（每 5 層）抽錯題機率由 100% 降至 35%，每隻塔王上限 1 題，且均勻抽整個錯題本；答對後寫入 localStorage（sanrio_rpg_tower_cleared_wrongs_v1，保留最新 500 筆）即不再於無限塔重抽（不影響原錯題本與 SRS 排程）"
+  v6_50_11_inner_tower_and_glory_cabinet:
+    inner_tower_51_plus:
+      scope: "僅五科綜合塔解鎖 51F+ 星穹裏塔；單科衝刺塔維持 50 層封頂"
+      elevator: "通關 50F 解鎖「51F 暖身」＋「動態直達電梯（Math.max(51, floor(best/10)*10+1)）」；電梯跳關祝福上限 4 次（3 自動＋1 自選）"
+      blessing_caps: "51F+ 每 10 層抽 1 次祝福；star30 疊滿 90%（豪賭最高 120%）、bossSlayer 疊滿 2.2x 後自動轉補 +1 護盾與 +15⭐"
+      record_rewards: "刷新 bestTowerFloor 每新破 1 層額外 +15⭐（獨立於單場上限）；51F+ 每首次跨過 10 層整數關另加 +2 孵蛋進度"
+      fun_features: ["每 10 層雙門分岔路線（數理星廊 +20% 星 vs 人文星廊 +1 護盾）", "每區隨機 1 次驚喜事件（布丁狗補給車／星光神秘寶箱）", "5 連擊或擊敗 10F 塔王隨機喚醒 1 位已用小夥伴", "裏塔專屬詞綴（連擊暴擊區 +50%／背水一戰區 +60%）", "每 50 層輪換星穹色階光影（紫晶→蒼翠→緋紅→幻彩星鑽）"]
+      local_only_save: "towerSavedRun 改存本機 localStorage（sanrio_rpg_tower_saved_run_v1），towerUsedRecent 上限放寬至 100 題，0 字元進雲端"
+    showcase_cabinet_v2:
+      crown_fix: "6 冊圖鑑 100% 滿冊改用水彩皇冠 icon_mono_crown.webp 置中於模型正上方，並修正獎盃讀取 state.bestTowerFloor 之欄位名稱錯誤"
+      tab2_glory_cabinet: "新增「特別挑戰榮耀櫃」分頁，收納星光無限塔動態獎盃＋環台大富翁、心算大鍵盤、是非快打、雙人＆連線、配對連連看、聽音拼字共 6 項既有永久統計"
+  v6_50_12_pet_egg_overhaul:
+    star_egg: "維持 1,500⭐ / 15 題（75% 優先出未擁有基礎寵；重複 +1 級；滿等溢出 +800⭐＋1 道具＋滿等足跡）"
+    rainbow_egg:
+      price_and_target: "2,500⭐ / 10 題（由 3,000⭐ 調降）"
+      not_all_owned: "優先孵出未擁有 SR/SSR 基礎寵（皆齊則補未擁有 R），直升 Lv.2 ＋ 15 星光友誼"
+      all_owned_pick_one: "破殼當下跳出自選視窗（不需背包；想保留可留在孵化槽）：Lv.1-3 連升 2 級（保留 petFeedExp）＋15 友誼；Lv.4 直衝 Lv.5 並退還 +1,000⭐＋1 隨機道具＋15 友誼"
+      all_maxed: "6 隻基礎寵全滿等時改贈慶祝禮包：+1,800⭐＋2 隨機道具＋25 友誼＋滿等足跡"
+    warm_egg_reserve:
+      state_key: "state.warmEggReserve（integer 0–6，預設 0，納入雲端存檔與 migrateSave/compactSaveData 驗證）"
+      source_split: "平常答題（source: 'baseAnswer'）與 eggBoost 催化僅於孵化槽有未滿蛋時生效；其餘額外 🥚 獎勵（任務、7 天印章、Boss 布丁箱、連勝≥5、巔峰星階、重複普通寶物、龍貓 3 連擊應援、塔祝福 eggAura／里程碑／裏塔 10F、副本、雙人／連線、遊樂場、特別挑戰）才走儲備與溢位轉化"
+      overflow_rule: "無未滿蛋時額外 🥚 優先注入暖蛋儲備（上限 6，買蛋自動帶入起跳進度）；儲備已滿 6 或基礎 6 寵全滿等時，每點額外 🥚 直轉 +15⭐＋1 星光友誼"
+    bugfix_fixed: "修正 openPetEggModal() 關閉參數 hideFontBtn: true 誤植於 onClose 函式內之問題；同步於小屋寵物蛋按鈕顯示暖蛋狀態（🥚 暖X/6）"
+  v6_50_13_pet_synergy_stacking_and_sync:
+    dual_synergy_stacking: "未命中專屬三寵連攜（4 組）時，所有符合條件的 9 組雙寵連攜由 else if 改為獨立 if，可同時並存顯示並疊加數值（回傳 synergies 陣列並保留向下相容 synergy 合併物件）；例：小汪＋草莓貓＋星光鴨同時啟動【貓狗好朋友】＋【貓鴨午茶小隊】（掉寶 +2%＋友誼 +5）"
+    lucky_pony_guard: "【雙馬星光金庫】（獨角獸＋元寶小馬）不重複觸發金馬百搭加持；獨角獸(Lv.1-2)＋元寶小馬(Lv.1-2)＋Lv.3 隊友可並存【雙馬星光金庫】＋【星光守護團】，若兩位隊友皆 Lv.3+ 則升級為【幻夢星夜騎士團】"
+    walk_gift_messages: "補齊 claimPetWalkGift() 對汪汪與倉鼠姊妹、蓬鬆毛球茶會、點心尋寶隊、雙馬星光金庫與金馬加持的專屬散步收禮文案"
+    cottage_skit_fix: "修正 game_cottage.js synC3_3_1 / synC3_3_2 觸發條件與角色，由粉紅倉鼠改為薰衣草小龍貓（chiN＋catN＋duckN），與【萌寵星光茶會】實碼對齊"
+    hints_and_ssot_sync: "同步更新 game_data.js 全部 8 隻寵物 synergyHint／synergyHintWithSister（補齊 Lv.3+ 條件、雙寵可並存與金馬升級提示），並修正 GAME_RULES_AND_ECONOMY.yaml 舊版寵物被動與 4 組三寵配對資料"
+    ui_polish: "openPetEggModal() 連攜橫幅改採暖奶油粉彩配色，多組並存時分行條列清晰顯示"
