@@ -6628,6 +6628,9 @@ function handleAnswer(chosenIdx) {
     // v6.1.0 Resolve Lucky Q + Confident Bet + Super Jackpot (pooled until victory)
     const funRewardTags = [];
     if (battle.mode === "tower" && q && q._towerWrongDrill) {
+      if (typeof markTowerWrongCleared === "function") {
+        markTowerWrongCleared(q._towerWrongRawQ || q.q);
+      }
       funRewardTags.push("✨ 易錯破盾！你把之前卡關的題目攻破啦！");
     }
     if (typeof towerAllyAssistMsg !== "undefined" && towerAllyAssistMsg) {

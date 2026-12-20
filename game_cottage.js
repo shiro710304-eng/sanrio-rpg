@@ -8927,20 +8927,40 @@ function ensureTowerDaily() {
   return ensureTowerWeekly();
 }
 
-function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, excludeSubjs = null) {
+const TOWER_CLEARED_WRONG_KEY = "sanrio_rpg_tower_cleared_wrongs_v1";
+function getTowerClearedWrongSet() {
+  try {
+    const raw = localStorage.getItem(TOWER_CLEARED_WRONG_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+function markTowerWrongCleared(qText) {
+  if (!qText || typeof qText !== "string") return;
+  try {
+    const set = getTowerClearedWrongSet();
+    set.add(qText);
+    const arr = Array.from(set).slice(-500);
+    localStorage.setItem(TOWER_CLEARED_WRONG_KEY, JSON.stringify(arr));
+  } catch (e) {}
+}
+
+function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, excludeSubjs = null, allowWrongDrill = true) {
   const isBossFloor = (floor % 5 === 0);
   const isValidSubj = subjFilter && subjFilter !== "ALL";
-  // 塔王層（每 5 層）唯讀讀取錯題本（嚴禁修改 SRS 排程），優先抽 failCnt >= 2 的易錯題
-  if (isBossFloor && Array.isArray(state.wrongBank) && state.wrongBank.length > 0) {
-    const wbPool = state.wrongBank.filter(w => w && w.q && (!isValidSubj || w.subject === subjFilter) && (!usedSet || !usedSet.has(w.q)));
+  // v6.50.10: 塔王層（每 5 層）改為 35% 機率抽錯題本（每隻塔王最多 1 題），答對後即移出無限塔錯題池（不影響錯題本原本紀錄）
+  if (isBossFloor && allowWrongDrill && Math.random() < 0.35 && Array.isArray(state.wrongBank) && state.wrongBank.length > 0) {
+    const clearedSet = getTowerClearedWrongSet();
+    const wbPool = state.wrongBank.filter(w => w && w.q && (!isValidSubj || w.subject === subjFilter) && (!usedSet || !usedSet.has(w.q)) && !clearedSet.has(w.q));
     if (wbPool.length > 0) {
-      const hardPool = wbPool.filter(w => (w.failCnt || 0) >= 2);
-      const srcPool = hardPool.length > 0 ? hardPool : wbPool;
-      const pickW = srcPool[Math.floor(Math.random() * srcPool.length)];
+      const pickW = wbPool[Math.floor(Math.random() * wbPool.length)];
       if (usedSet) usedSet.add(pickW.q);
       const prep = prepareQuestion({ ...pickW, tag: `👑塔王複習・${pickW.tag || pickW.subject || "弱點"}` });
       prep._towerWrongDrill = true;
-            if (!prep.explain) prep.explain = prep.exp || "";
+      prep._towerWrongRawQ = pickW.q;
+      if (!prep.explain) prep.explain = prep.exp || "";
       return prep;
     }
   }
@@ -9225,6 +9245,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     towerZoneIdx: initZoneIdx,
     towerZoneBarrierLeft: initBarrier,
     towerBossQCount: 0,
+    towerBossWrongUsed: !!(firstQ && firstQ._towerWrongDrill),
     towerBossQCap: isBossStart ? (safeStart >= 50 ? 8 : (safeStart >= 25 ? 3 : 2)) : 1,
     towerBlessings: [],
     stage: {
@@ -9315,6 +9336,7 @@ function pauseTowerRun(reason = "eyecare") {
     towerZoneMod: battle.towerZoneMod || null,
     towerZoneBarrierLeft: battle.towerZoneBarrierLeft || 0,
     towerBossQCount: battle.towerBossQCount || 0,
+    towerBossWrongUsed: !!battle.towerBossWrongUsed,
     towerBossQCap: battle.towerBossQCap || 1,
     towerEstAtk: battle.towerEstAtk || 35,
     tower50Phase: battle.tower50Phase || 0,
@@ -9366,7 +9388,8 @@ function resumeTowerRun() {
   const usedSet = new Set(Array.isArray(sr.towerUsedRecent) ? sr.towerUsedRecent : []);
   const curF = sr.towerFloor || 1;
   const isBossF = (curF % 5 === 0);
-  const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet);
+  const resumeCanWrong = !(keepHp && sr.towerBossWrongUsed);
+  const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet, null, resumeCanWrong);
   const keepHp = !!sr.lockedQuestion || !!sr.keepBossHpOnResume;
   const resEstAtk = sr.towerEstAtk || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(subjFilter) : 35);
   const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk)) : getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk);
@@ -9412,6 +9435,7 @@ function resumeTowerRun() {
     towerZoneIdx: sr.towerZoneIdx || 0,
     towerZoneBarrierLeft: sr.towerZoneBarrierLeft || 0,
     towerBossQCount: keepHp ? (sr.towerBossQCount || 0) : 0,
+    towerBossWrongUsed: (keepHp && !!sr.towerBossWrongUsed) || !!(resumeQ && resumeQ._towerWrongDrill),
     towerBossQCap: keepHp ? (sr.towerBossQCap || defBossCap) : defBossCap,
     towerBlessings: Array.isArray(sr.towerBlessings) ? sr.towerBlessings.slice() : [],
     towerConfidentZone: sr.towerConfidentZone,
@@ -9508,7 +9532,8 @@ function advanceTowerToNextFloor(keepBossHp = false) {
       if (typeof showBattleDrama === "function") showBattleDrama("🛡️ 登頂勇氣應援！布丁狗補上 +1 護盾！", "", 1800);
     }
   }
-  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, nextF >= 50 ? battle.tower50UsedSubjs : null);
+  const canDrawWrong = !keepBossHp || !battle.towerBossWrongUsed;
+  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, nextF >= 50 ? battle.tower50UsedSubjs : null, canDrawWrong);
   if (nextF >= 50 && nextQ && nextQ._subj) {
     if (!Array.isArray(battle.tower50UsedSubjs)) battle.tower50UsedSubjs = [];
     if (!battle.tower50UsedSubjs.includes(nextQ._subj)) battle.tower50UsedSubjs.push(nextQ._subj);
@@ -9520,7 +9545,10 @@ function advanceTowerToNextFloor(keepBossHp = false) {
     battle.monsterMaxHp = hp;
     battle.monsterHp = hp;
     battle.towerBossQCount = 0;
+    battle.towerBossWrongUsed = !!(nextQ && nextQ._towerWrongDrill);
     battle.towerBossQCap = isBossF ? (nextF >= 50 ? 8 : (nextF >= 25 ? 3 : 2)) : 1;
+  } else if (nextQ && nextQ._towerWrongDrill) {
+    battle.towerBossWrongUsed = true;
   }
   const _bossMeta = isBossF ? getTowerBossMeta(nextF) : null;
   battle.stage.isBoss = isBossF;

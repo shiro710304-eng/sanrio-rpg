@@ -5,7 +5,7 @@
 # ============================================================================
 meta:
   app_version: "v6.50.10"
-  generated_at: "2026-12-20 06:26"
+  generated_at: "2026-12-20 20:43"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
@@ -91,8 +91,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7704
-    size_kb: 424.9
+    lines: 7707
+    size_kb: 425.0
     top_level_function_count: 179
     key_functions:
       - "playTone (L8)"
@@ -128,9 +128,9 @@ script_load_order_and_inventory:
       - "... +149 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 10246
-    size_kb: 615.3
-    top_level_function_count: 128
+    lines: 10274
+    size_kb: 616.5
+    top_level_function_count: 130
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
@@ -162,7 +162,7 @@ script_load_order_and_inventory:
       - "getLeastPlayedSubjects7d (L2243)"
       - "claimGentleSubjectInviteBonus (L2272)"
       - "markDailyAction (L2289)"
-      - "... +98 more functions"
+      - "... +100 more functions"
   - order: 5
     file: "game_secret_base.js"
     lines: 4382
@@ -326,7 +326,7 @@ cross_file_call_graph:
   "game_data.js":
     calls_game_systems_js: [getActivePetBonuses]
   "game_core.js":
-    calls_game_cottage_js: [buildTodayDailyQuests, buildWeeklyQuests, checkAndSendMythicClueLetters, claimGentleSubjectInviteBonus, closeModal, computeTowerRunRewardPreview, ensureDaily, fulfillSouvenirWishIfPending, getLeastPlayedSubjects7d, getSouvenirWishPetName, getTodayStr, getUnclaimedAchievements, getUnreadMailboxCount, markCompanionQuestDone, markDailyAction, openShopAndCottageModal, sendMythicUnlockCelebrationLetters, showModal, speakText, syncAchievements, syncDailyProgress]
+    calls_game_cottage_js: [buildTodayDailyQuests, buildWeeklyQuests, checkAndSendMythicClueLetters, claimGentleSubjectInviteBonus, closeModal, computeTowerRunRewardPreview, ensureDaily, fulfillSouvenirWishIfPending, getLeastPlayedSubjects7d, getSouvenirWishPetName, getTodayStr, getUnclaimedAchievements, getUnreadMailboxCount, markCompanionQuestDone, markDailyAction, markTowerWrongCleared, openShopAndCottageModal, sendMythicUnlockCelebrationLetters, showModal, speakText, syncAchievements, syncDailyProgress]
     calls_game_party_js: [cleanupCoopAndOnline, escapeHtmlSafe]
     calls_game_study_js: [addOrUpdateWrongBankEntry, ensureEnglishDojoState, findEnglishPocketCandidate, getDueWrongEntries, openEnglishDojoModal, resolveAllStageCinPlaceholders, resolveHeroStoryText]
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getHeroSkinImg, getMiniPetDisplayName, isReviewMode, maybeTriggerPendingEyeRest, openDungeonHub, renderTitleAndFrameHUD, spawnFrameBattleCelebration, startDungeonBattle, switchActiveGrade, syncActiveGradeIntoBucket, syncHonorUnlocks]
@@ -443,6 +443,8 @@ persistence_and_localstorage_keys:
     - "SAVE_KEY=sanrio_unified_rpg_save_v1"
     - "sanrio_cloud_q_"
     - "sanrio_g4_rpg_save_v1"
+  "game_cottage.js":
+    - "TOWER_CLEARED_WRONG_KEY=sanrio_rpg_tower_cleared_wrongs_v1"
   "game_party.js":
     - "sanrio_rpg_client_id"
   "game_study.js":
