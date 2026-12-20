@@ -806,8 +806,8 @@ const SPECIAL_PET_WALL_ARTS = [
 
 // --- PET_EGG_TYPES ---
 const PET_EGG_TYPES = {
-  star:    { id: "star",    icon: "🥚", img: "./assets/images/icon_cot_pet.webp", name: "神秘星光蛋", price: 1500, target: 15, desc: "累積答對 15 題孵化（優先孵出未擁有寵物！）" },
-  rainbow: { id: "rainbow", icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", name: "奇蹟彩虹蛋", price: 3000, target: 10, desc: "累積答對 10 題快速孵化（保底 SR／SSR 稀有寵！）" }
+  star:    { id: "star",    icon: "🥚", img: "./assets/images/icon_cot_pet.webp", name: "神秘星光蛋", price: 1500, target: 15, desc: "答對 15 題孵化（75% 優先出未擁有基礎寵；重複 +1 級，滿等退 +800⭐＋道具）" },
+  rainbow: { id: "rainbow", icon: "🌈", img: "./assets/images/icons/icon_mono_rainbow.webp", name: "奇蹟彩虹蛋", price: 2500, target: 10, desc: "答對 10 題孵化｜未全齊直送新 SR/SSR 至 2 級；全齊後可自選 1 隻連升 2 級＋15 友誼！" }
 };
 
 // --- COTTAGE_ROOM_DEFS ---
@@ -1015,6 +1015,7 @@ const defaultState = {
   fontScale: "md",
   vocabDecks: [],
   petEgg: null,
+  warmEggReserve: 0,
   ownedMiniPets: {},
   activeMiniPets: [],
   miniPetNames: {},

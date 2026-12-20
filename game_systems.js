@@ -3772,13 +3772,89 @@ function startVocabSentenceQuiz(deckId, onlyWeak = false) {
 
 
 
-function addPetEggProgress(delta = 1) {
-  if (!state || !state.petEgg) return;
-  if (delta > 0 && typeof ensureDaily === "function") { ensureDaily(); state.weekly.eggProgress = (state.weekly.eggProgress || 0) + delta; }
-  const t = state.petEgg.target || 15;
-  if ((state.petEgg.progress || 0) < t) {
-    state.petEgg.progress = Math.min(t, (state.petEgg.progress || 0) + Math.max(1, Number(delta || 1)));
+const WARM_EGG_RESERVE_MAX = 6;
+const EGG_OVERFLOW_STARS = 15;
+const EGG_OVERFLOW_BOND = 1;
+
+function getBasePetProgressStats() {
+  const basePets = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS.filter(p => p && !p.special) : [];
+  const ownedMap = (state && state.ownedMiniPets && typeof state.ownedMiniPets === "object") ? state.ownedMiniPets : {};
+  const ownedCount = basePets.filter(p => Number(ownedMap[p.id] || 0) > 0).length;
+  const maxedCount = basePets.filter(p => Number(ownedMap[p.id] || 0) >= 5).length;
+  return {
+    basePets,
+    ownedCount,
+    maxedCount,
+    total: basePets.length,
+    allOwned: basePets.length > 0 && ownedCount >= basePets.length,
+    allMaxed: basePets.length > 0 && maxedCount >= basePets.length
+  };
+}
+
+function showWarmEggToast(res) {
+  if (!res || (res.reserved <= 0 && res.converted <= 0) || typeof document === "undefined") return;
+  const parts = [];
+  if (res.reserved > 0) parts.push(`暖蛋儲備 +${res.reserved}（${Math.min(WARM_EGG_RESERVE_MAX, Number(state.warmEggReserve || 0))}/${WARM_EGG_RESERVE_MAX}）`);
+  if (res.converted > 0) parts.push(`額外轉化 +${res.stars} ⭐、+${res.bond} 友誼`);
+  const old = document.getElementById("warm-egg-toast");
+  if (old) old.remove();
+  const el = document.createElement("div");
+  el.id = "warm-egg-toast";
+  el.className = "fixed bottom-6 left-1/2 -translate-x-1/2 z-[125] max-w-[92vw] px-4 py-2 rounded-2xl bg-[#FFFDF9] border-2 border-[#E5B05A] shadow-lg text-xs sm:text-sm font-black text-[#7A4A0A] text-center pointer-events-none transition-opacity duration-500";
+  const wcFn = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml : (x => x);
+  el.innerHTML = wcFn(`🥚 ${parts.join("｜")}`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5");
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; }, 2600);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 3200);
+}
+
+// v6.50.12: 分流一般答題（source: "baseAnswer"）與額外 🥚 獎勵（預設 "bonus"）
+function addPetEggProgress(delta = 1, opts = {}) {
+  const amt = Math.max(0, Math.floor(Number(delta) || 0));
+  const out = { applied: 0, reserved: 0, converted: 0, stars: 0, bond: 0 };
+  if (!state || amt <= 0) return out;
+  const isBaseAnswer = !!(opts && opts.source === "baseAnswer");
+  let rem = amt;
+
+  if (state.petEgg) {
+    const t = state.petEgg.target || 15;
+    const prevP = Math.max(0, Math.floor(Number(state.petEgg.progress) || 0));
+    if (prevP < t) {
+      out.applied = Math.min(t - prevP, rem);
+      state.petEgg.progress = prevP + out.applied;
+      rem -= out.applied;
+    }
   }
+
+  // 平常答題絕不進暖蛋儲備、也不轉換星星／友誼
+  if (rem > 0 && !isBaseAnswer) {
+    const stats = getBasePetProgressStats();
+    if (!stats.allMaxed) {
+      const curRes = Math.max(0, Math.min(WARM_EGG_RESERVE_MAX, Math.floor(Number(state.warmEggReserve) || 0)));
+      const addRes = Math.min(WARM_EGG_RESERVE_MAX - curRes, rem);
+      state.warmEggReserve = curRes + addRes;
+      out.reserved = addRes;
+      rem -= addRes;
+    }
+    if (rem > 0) {
+      out.converted = rem;
+      out.stars = rem * EGG_OVERFLOW_STARS;
+      out.bond = rem * EGG_OVERFLOW_BOND;
+      state.stars = (state.stars || 0) + out.stars;
+      state.bondExp = (state.bondExp || 0) + out.bond;
+      if (typeof renderHUD === "function") renderHUD();
+    }
+  }
+
+  const totalHandled = out.applied + out.reserved + out.converted;
+  if (totalHandled > 0 && typeof ensureDaily === "function") {
+    ensureDaily();
+    state.weekly.eggProgress = (state.weekly.eggProgress || 0) + totalHandled;
+  }
+  if (!(opts && opts.silent) && (out.reserved > 0 || out.converted > 0)) {
+    showWarmEggToast(out);
+  }
+  return out;
 }
 
 function syncPinkHamsterSister(showArrivalModal = false) {
@@ -3908,6 +3984,7 @@ function rollPetFromEgg(eggType) {
   if (eggType === "rainbow") {
     const rareUnowned = unowned.filter(p => p.rarity === "SR" || p.rarity === "SSR");
     if (rareUnowned.length > 0) return rareUnowned[Math.floor(Math.random() * rareUnowned.length)];
+    if (unowned.length > 0) return unowned[Math.floor(Math.random() * unowned.length)];
     const rarePool = eggPool.filter(p => p.rarity === "SR" || p.rarity === "SSR");
     return rarePool[Math.floor(Math.random() * rarePool.length)] || eggPool[0];
   }
@@ -4194,30 +4271,41 @@ function openPetEggModal() {
       </div>
     `;
   } else {
+    const _petStats = getBasePetProgressStats();
+    const _resNow = Math.max(0, Math.min(WARM_EGG_RESERVE_MAX, Math.floor(Number(state.warmEggReserve) || 0)));
+    const reserveBannerHtml = _petStats.allMaxed
+      ? `<div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#E5B05A] text-xs font-bold text-[#7A4A0A] leading-relaxed">👑 6 隻基礎萌寵已全數 5 級滿等！額外 🥚 獎勵會直接轉化為 <b>+15 ⭐ ＋ 1 友誼</b>（彩虹蛋購後破殼改贈慶祝禮包 1,800⭐＋2 道具＋25 友誼）。</div>`
+      : `<div class="p-2.5 rounded-2xl bg-[#FFF8E6] border-2 border-[#E8CE96] text-xs font-bold text-[#7A4A0A] flex items-center justify-between gap-2 flex-wrap">
+          <span>✨ 暖蛋儲備能量：<b>${_resNow} / ${WARM_EGG_RESERVE_MAX}</b>（買蛋即自動注入！）</span>
+          <span class="text-[11px] text-stone-600">滿 ${WARM_EGG_RESERVE_MAX} 後每點額外 🥚 轉 +${EGG_OVERFLOW_STARS}⭐＋${EGG_OVERFLOW_BOND}友誼</span>
+        </div>`;
     const eggCardsGrid = `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        ${Object.values(PET_EGG_TYPES).map(et => `
-          <div class="p-3 rounded-2xl border-2 ${et.id === "rainbow" ? "border-purple-300 bg-gradient-to-br from-purple-50 via-pink-50 to-amber-50" : "border-amber-200 bg-amber-50/60"} flex flex-col justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              ${et.img ? `<img src="${et.img}" alt="${et.name}" class="w-12 h-12 object-contain shrink-0" />` : `<span class="text-3xl shrink-0">${et.icon}</span>`}
-              <div class="min-w-0">
-                <div class="text-sm font-black text-stone-800">${et.name}</div>
-                <div class="text-[11px] font-bold text-stone-600 leading-snug">${et.desc}</div>
+      <div class="space-y-2">
+        ${reserveBannerHtml}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${Object.values(PET_EGG_TYPES).map(et => `
+            <div class="p-3 rounded-2xl border-2 ${et.id === "rainbow" ? "border-[#CBB6EC] bg-gradient-to-br from-[#F7F1FF] via-[#FFF4F8] to-[#FFF9EC]" : "border-[#E8CE96] bg-[#FFFDF9]"} flex flex-col justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                ${et.img ? `<img src="${et.img}" alt="${et.name}" class="w-12 h-12 object-contain shrink-0" />` : `<span class="text-3xl shrink-0">${et.icon}</span>`}
+                <div class="min-w-0">
+                  <div class="text-sm font-black text-stone-800">${et.name}</div>
+                  <div class="text-[11px] font-bold text-stone-600 leading-snug">${et.desc}</div>
+                </div>
               </div>
+              <button data-buy-egg="${et.id}" class="buy-egg-btn sanrio-btn w-full py-2 rounded-xl border-2 ${et.id === "rainbow" ? "bg-gradient-to-r from-[#E2E4FA] to-[#FAD9E6] border-[#B9A4E8] text-[#4C2A78]" : "bg-gradient-to-r from-[#FFF0C8] to-[#FFE1A0] border-[#E5B05A] text-[#7A4A0A]"} text-xs font-black">⭐ ${et.price.toLocaleString()} 購買放入孵化槽${_resNow > 0 && !_petStats.allMaxed ? `（起跳 ${_resNow}/${et.target}）` : ""}</button>
             </div>
-            <button data-buy-egg="${et.id}" class="buy-egg-btn sanrio-btn w-full py-2 rounded-xl ${et.id === "rainbow" ? "bg-gradient-to-r from-[#EAE0FA] to-[#F5C5D9] text-[#4C2A78]" : "bg-amber-400 hover:bg-[#FDECC8] text-amber-950"} text-xs font-black">⭐ ${et.price.toLocaleString()} 購買放入孵化槽</button>
-          </div>
-        `).join("")}
+          `).join("")}
+        </div>
       </div>
     `;
-    const basePetsList = MINI_PETS.filter(p => !p.special); const baseOwnedNow = basePetsList.filter(p => (state.ownedMiniPets || {})[p.id] > 0).length; const allOwnedNow = baseOwnedNow >= basePetsList.length;
+    const allOwnedNow = _petStats.allOwned;
     incubatorHtml = allOwnedNow ? `
-      <details class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-200">
-        <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-amber-900">
-          <span>🥚 孵蛋升等專區（已全收集 ${basePetsList.length}/${basePetsList.length}）</span>
-          <span class="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[11px] text-amber-800">展開買蛋 ▾</span>
+      <details class="p-2.5 rounded-2xl bg-[#FFFBF0] border border-[#E8CE96]">
+        <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-[#7A4A0A]">
+          <span>🥚 孵蛋升等專區（基礎全收集 ${_petStats.ownedCount}/${_petStats.total}${!_petStats.allMaxed && _resNow > 0 ? `・暖蛋 ${_resNow}/${WARM_EGG_RESERVE_MAX}` : ""}）</span>
+          <span class="px-2 py-0.5 rounded-full bg-white border border-[#E8CE96] text-[11px] text-[#7A4A0A]">展開買蛋 ▾</span>
         </summary>
-        <div class="pt-2.5 mt-2 border-t border-amber-200/70">${eggCardsGrid}</div>
+        <div class="pt-2.5 mt-2 border-t border-[#EEDAB8]">${eggCardsGrid}</div>
       </details>
     ` : eggCardsGrid;
   }
@@ -4309,7 +4397,7 @@ function openPetEggModal() {
         <div class="space-y-2">${dexHtml}</div>
       </div>
     </div>
-  `), false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); hideFontBtn: true } } : { closeLabel: "🗺️ 返回地圖", hideFontBtn: true });
+  `), false, _cottageSubReturn ? { closeLabel: "🏠 回小屋", hideFontBtn: true, onClose: () => { _cottageSubReturn = false; openShopAndCottageModal(); } } : { closeLabel: "🗺️ 返回地圖", hideFontBtn: true });
 
   const eggBackEl = document.getElementById("btn-egg-back-cottage"); if (eggBackEl) eggBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
 
@@ -4325,7 +4413,11 @@ function openPetEggModal() {
         return;
       }
       state.stars -= et.price;
-      state.petEgg = { type: et.id, progress: 0, target: et.target };
+      const _statsBuy = getBasePetProgressStats();
+      const _availRes = _statsBuy.allMaxed ? 0 : Math.max(0, Math.min(WARM_EGG_RESERVE_MAX, Math.floor(Number(state.warmEggReserve) || 0)));
+      const _seedProg = Math.min(et.target, _availRes);
+      if (_seedProg > 0) state.warmEggReserve = Math.max(0, _availRes - _seedProg);
+      state.petEgg = { type: et.id, progress: _seedProg, target: et.target };
       saveState();
       renderHUD();
       SFX.win();
@@ -4333,68 +4425,172 @@ function openPetEggModal() {
     });
   });
 
+  const completeEggHatchResult = (pet, eggType) => {
+    const prevLv = Number(state.ownedMiniPets[pet.id] || 0);
+    const isRainbow = eggType === "rainbow";
+    const statsBefore = getBasePetProgressStats();
+    let newLv = prevLv;
+    let isOverflowMax = false;
+    let refundStars = 0;
+    let bonusBond = 0;
+    const itemLabels = [];
+    let headlineHtml = "";
+    const hIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
+
+    if (isRainbow) {
+      if (statsBefore.allMaxed) {
+        isOverflowMax = true;
+        refundStars = 1800;
+        bonusBond = 25;
+        state.stars = (state.stars || 0) + refundStars;
+        state.bondExp = (state.bondExp || 0) + bonusBond;
+        if (typeof grantRandomBattleItem === "function") {
+          itemLabels.push(grantRandomBattleItem().label);
+          itemLabels.push(grantRandomBattleItem().label);
+        }
+        headlineHtml = `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}基礎 6 寵全滿等・彩虹慶祝禮包！獲得 +1,800 ⭐ ＋ 25 友誼${itemLabels.length ? " ＋ " + itemLabels.join("、") : ""}！`;
+      } else if (prevLv === 0) {
+        newLv = 2;
+        bonusBond = 15;
+        state.ownedMiniPets[pet.id] = 2;
+        state.bondExp = (state.bondExp || 0) + bonusBond;
+        headlineHtml = `${hIc("🌈", "w-4 h-4 inline-block object-contain mr-1")}彩虹奇蹟！新夥伴直接升為 <b>2 級</b>，再送 +15 星光友誼！`;
+      } else if (prevLv === 4) {
+        newLv = 5;
+        refundStars = 1000;
+        bonusBond = 15;
+        state.ownedMiniPets[pet.id] = 5;
+        if (state.petFeedExp) state.petFeedExp[pet.id] = 0;
+        state.stars = (state.stars || 0) + refundStars;
+        state.bondExp = (state.bondExp || 0) + bonusBond;
+        if (typeof grantRandomBattleItem === "function") itemLabels.push(grantRandomBattleItem().label);
+        headlineHtml = `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}直衝 5 級滿等！溢出 1 級退還 +1,000 ⭐ ＋ 15 友誼${itemLabels.length ? " ＋ " + itemLabels[0] : ""}！`;
+      } else {
+        newLv = Math.min(5, prevLv + 2);
+        bonusBond = 15;
+        state.ownedMiniPets[pet.id] = newLv;
+        state.bondExp = (state.bondExp || 0) + bonusBond;
+        headlineHtml = `${hIc("🌈", "w-4 h-4 inline-block object-contain mr-1")}彩虹飛躍！由 ${prevLv} 級<b>連升 2 級</b>至 <b>${newLv} 級</b>，再送 +15 星光友誼！`;
+      }
+    } else {
+      isOverflowMax = prevLv >= 5;
+      newLv = Math.min(5, prevLv + 1);
+      state.ownedMiniPets[pet.id] = newLv;
+      if (isOverflowMax) {
+        refundStars = 800;
+        state.stars = (state.stars || 0) + refundStars;
+        if (typeof grantRandomBattleItem === "function") itemLabels.push(grantRandomBattleItem().label);
+        headlineHtml = `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}已滿等 5 級・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${itemLabels.length ? " ＋ " + itemLabels[0] : ""}！`;
+      } else if (prevLv > 0) {
+        headlineHtml = `${hIc("✨", "w-4 h-4 inline-block object-contain mr-1")}閃耀升級！成長為 ${newLv} 級星光小跟班！`;
+      } else {
+        headlineHtml = `${hIc("⭐", "w-4 h-4 inline-block object-contain mr-1")}新夥伴加入！已自動幫你放進冒險小屋一起散步！`;
+      }
+    }
+
+    let overflowFootprintCnt = 0;
+    let overflowQuote = "";
+    if (isOverflowMax) {
+      if (!state.maxPetFootprints || typeof state.maxPetFootprints !== "object") state.maxPetFootprints = {};
+      state.maxPetFootprints[pet.id] = (state.maxPetFootprints[pet.id] || 0) + 1;
+      overflowFootprintCnt = state.maxPetFootprints[pet.id];
+      const petDisp = getMiniPetDisplayName(pet);
+      const maxQuotes = [
+        `「雖然我已經滿等了，還是最喜歡陪你每天一起散步冒險喔！」`,
+        `「我把沿路撿到的閃亮小星星都打包成驚喜禮物送給你啦 ✨」`,
+        `「這是我們第 ${overflowFootprintCnt} 次滿等驚喜小蛋紀念！以後也一直在一起吧 🐾」`,
+        `「散步的時候想到你，特地帶了小點心和滿滿元氣回來喔！」`
+      ];
+      overflowQuote = `${pet.icon} ${petDisp}：${maxQuotes[(overflowFootprintCnt - 1) % maxQuotes.length]}`;
+    }
+    if (pet.id === "pet_mint_hamster" && newLv >= 2 && typeof syncPinkHamsterSister === "function") {
+      syncPinkHamsterSister(false);
+    }
+    if (state.activeMiniPets.length < getMaxActiveMiniPets() && !state.activeMiniPets.includes(pet.id)) {
+      state.activeMiniPets.push(pet.id);
+    }
+    state.petEgg = null;
+    saveState();
+    renderHUD();
+    SFX.win();
+    if (typeof confetti === "function") confetti({ particleCount: isRainbow ? 95 : 75, spread: 80, origin: { y: 0.55 } });
+
+    const petBadgeIc = pet.headImg
+      ? `<img src="${pet.headImg}" alt="" class="w-6 h-6 inline-block object-contain align-[-4px] mr-1" />`
+      : hIc(pet.icon, "w-5 h-5 inline-block object-contain align-[-3px] mr-1");
+    showModal(isRainbow ? "🌈 奇蹟彩虹蛋孵化成功！" : "🎉 寵物蛋孵化成功！", `
+      <div class="text-center space-y-3 py-2">
+        <div class="w-32 h-32 mx-auto rounded-3xl bg-gradient-to-br from-amber-50 via-pink-50 to-purple-50 border-2 border-amber-300 flex items-center justify-center shadow">
+          <img referrerpolicy="no-referrer" src="${pet.portraitImg || pet.img}" alt="${pet.name}" class="w-28 h-28 object-contain sprite-cutout" />
+        </div>
+        <div class="text-lg sm:text-xl font-black text-pink-800 inline-flex items-center justify-center">${petBadgeIc}${getMiniPetDisplayName(pet)}（${(typeof getPetRarityMeta==="function"?getPetRarityMeta(pet.rarity,{isSpecial:!!pet.special}).label:pet.rarity)}）</div>
+        <div class="text-sm font-black ${prevLv > 0 ? "text-amber-800" : "text-emerald-800"}">${headlineHtml}</div>
+        ${isOverflowMax ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-xs sm:text-sm font-bold text-pink-900 space-y-1"><div>${overflowQuote}</div><div class="text-xs font-black text-amber-800">${hIc("🐾", "w-4 h-4 inline-block object-contain mr-1")}滿等陪伴足跡：累計第 ${overflowFootprintCnt} 次驚喜相遇</div></div>` : ""}
+        <p class="text-sm font-bold text-stone-700 leading-relaxed">${pet.desc}</p>
+        ${prevLv === 0 ? `<button id="hatch-rename-now" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F0E4] hover:bg-[#C3E7D6] border-2 border-[#7BC2A4] text-[#1E5D46] font-black text-sm shadow-xs inline-flex items-center justify-center gap-1">${hIc("✏️", "w-4 h-4 inline-block object-contain")}幫新夥伴取個名字（首次免費！）</button>` : ""}
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="hatch-go-cottage" class="sanrio-btn py-2.5 rounded-2xl bg-[#FAD9E6] hover:bg-[#F6C4D8] border-2 border-[#DF8EAA] text-[#6E1F3F] font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🏠", "w-4 h-4 inline-block object-contain")}去小屋看牠</button>
+          <button id="hatch-go-egg" class="sanrio-btn py-2.5 rounded-2xl bg-[#E2E4FA] hover:bg-[#D2D5F5] border-2 border-[#9AA0DF] text-[#373982] font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🐾", "w-4 h-4 inline-block object-contain")}回寵物屋</button>
+        </div>
+      </div>
+    `, false, { hideFontBtn: true });
+    const rnNow = document.getElementById("hatch-rename-now");
+    if (rnNow) rnNow.addEventListener("click", () => { SFX.click(); openRenameMiniPetModal(pet.id, "cottage"); });
+    document.getElementById("hatch-go-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
+    document.getElementById("hatch-go-egg").addEventListener("click", () => { SFX.click(); openPetEggModal(); });
+  };
+
+  const openRainbowEggPickModal = () => {
+    const { basePets } = getBasePetProgressStats();
+    const cardsHtml = basePets.map(p => {
+      const lv = Number(state.ownedMiniPets[p.id] || 0);
+      const isMax = lv >= 5;
+      const disp = getMiniPetDisplayName(p);
+      const tag = isMax ? "👑 已滿等" : (lv === 4 ? "升至 5 級＋退 1,000⭐＋道具" : `連升 2 級（${lv}→${lv + 2} 級）`);
+      return `
+        <button type="button" data-rb-pick="${p.id}" ${isMax ? "disabled" : ""} class="btn-rb-pick sanrio-btn p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 ${isMax ? "bg-stone-100 border-stone-200 opacity-55 cursor-not-allowed" : (lv === 4 ? "bg-[#FFF8E6] hover:bg-[#FFF0C8] border-[#E5B05A]" : "bg-[#FFFDF9] hover:bg-[#F7F1FF] border-[#CBB6EC]")}">
+          <img src="${p.portraitImg || p.img}" alt="${escapeHtmlSafe(disp)}" class="w-12 h-12 object-contain shrink-0 sprite-cutout" />
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-black text-stone-800 truncate">${escapeHtmlSafe(disp)} <span class="text-xs text-stone-500">Lv.${lv}</span></div>
+            <div class="text-[11px] font-bold ${isMax ? "text-stone-400" : (lv === 4 ? "text-[#7A4A0A]" : "text-[#4C2A78]")} mt-0.5">${tag}</div>
+          </div>
+        </button>`;
+    }).join("");
+    showModal("🌈 挑選彩虹蛋的升級夥伴！", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+      <div class="space-y-2.5">
+        <div class="p-2.5 rounded-2xl bg-[#F7F1FF] border border-[#CBB6EC] text-xs font-bold text-[#4C2A78] leading-relaxed">
+          ✨ 基礎 6 隻萌寵已全收集！請點選 1 隻要使用彩虹蛋飛躍升級（再送 <b>+15 星光友誼</b>，原本吃過的點心進度都會保留喔！）：
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${cardsHtml}</div>
+        <button id="btn-rb-keep-egg" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#FFFDF9] hover:bg-[#F5EFE6] border-2 border-[#DFC19A] text-[#7A4A0A] text-xs font-black">🥚 先不破殼（留在孵化槽以後再選）</button>
+      </div>
+    `), false, { hideFontBtn: true, closeLabel: "← 回寵物屋", onClose: () => openPetEggModal() });
+    document.querySelectorAll(".btn-rb-pick").forEach(b => {
+      b.addEventListener("click", () => {
+        if (b.disabled || !state.petEgg) return;
+        const pid = b.getAttribute("data-rb-pick");
+        const chosen = basePets.find(x => x.id === pid);
+        if (!chosen) return;
+        completeEggHatchResult(chosen, "rainbow");
+      });
+    });
+    const keepBtn = document.getElementById("btn-rb-keep-egg");
+    if (keepBtn) keepBtn.addEventListener("click", () => { SFX.click(); openPetEggModal(); });
+  };
+
   const hatchBtn = document.getElementById("btn-hatch-egg");
   if (hatchBtn) {
     hatchBtn.addEventListener("click", () => {
       if (!state.petEgg) return;
-      const pet = rollPetFromEgg(state.petEgg.type);
-      const prevLv = state.ownedMiniPets[pet.id] || 0;
-      const isOverflowMax = prevLv >= 5;
-      const newLv = Math.min(5, prevLv + 1);
-      state.ownedMiniPets[pet.id] = newLv;
-      let overflowItemLabel = "";
-      let overflowFootprintCnt = 0;
-      let overflowQuote = "";
-      if (isOverflowMax) {
-        state.stars = (state.stars || 0) + 800;
-        if (typeof grantRandomBattleItem === "function") overflowItemLabel = grantRandomBattleItem().label;
-        if (!state.maxPetFootprints || typeof state.maxPetFootprints !== "object") state.maxPetFootprints = {};
-        state.maxPetFootprints[pet.id] = (state.maxPetFootprints[pet.id] || 0) + 1;
-        overflowFootprintCnt = state.maxPetFootprints[pet.id];
-        const petDisp = getMiniPetDisplayName(pet);
-        const maxQuotes = [
-          `「雖然我已經滿等了，還是最喜歡陪你每天一起散步冒險喔！」`,
-          `「我把沿路撿到的閃亮小星星都打包成驚喜禮物送給你啦 ✨」`,
-          `「這是我們第 ${overflowFootprintCnt} 次滿等驚喜小蛋紀念！以後也一直在一起吧 🐾」`,
-          `「散步的時候想到你，特地帶了小點心和滿滿元氣回來喔！」`
-        ];
-        overflowQuote = `${pet.icon} ${petDisp}：${maxQuotes[(overflowFootprintCnt - 1) % maxQuotes.length]}`;
+      const eggType = state.petEgg.type;
+      const stNow = getBasePetProgressStats();
+      if (eggType === "rainbow" && stNow.allOwned && !stNow.allMaxed) {
+        SFX.click();
+        openRainbowEggPickModal();
+        return;
       }
-      if (state.activeMiniPets.length < getMaxActiveMiniPets() && !state.activeMiniPets.includes(pet.id)) {
-        state.activeMiniPets.push(pet.id);
-      }
-      state.petEgg = null;
-      saveState();
-      renderHUD();
-      SFX.win();
-      if (typeof confetti === "function") confetti({ particleCount: 75, spread: 80, origin: { y: 0.55 } });
-
-      const hIc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
-      const petBadgeIc = pet.headImg
-        ? `<img src="${pet.headImg}" alt="" class="w-6 h-6 inline-block object-contain align-[-4px] mr-1" />`
-        : hIc(pet.icon, "w-5 h-5 inline-block object-contain align-[-3px] mr-1");
-      showModal("🎉 寵物蛋孵化成功！", `
-        <div class="text-center space-y-3 py-2">
-          <div class="w-32 h-32 mx-auto rounded-3xl bg-gradient-to-br from-amber-50 via-pink-50 to-purple-50 border-2 border-amber-300 flex items-center justify-center shadow">
-            <img referrerpolicy="no-referrer" src="${pet.portraitImg || pet.img}" alt="${pet.name}" class="w-28 h-28 object-contain sprite-cutout" />
-          </div>
-          <div class="text-lg sm:text-xl font-black text-pink-800 inline-flex items-center justify-center">${petBadgeIc}${getMiniPetDisplayName(pet)}（${(typeof getPetRarityMeta==="function"?getPetRarityMeta(pet.rarity,{isSpecial:!!pet.special}).label:pet.rarity)}）</div>
-          <div class="text-sm font-black ${prevLv > 0 ? "text-amber-800" : "text-emerald-800"}">
-            ${isOverflowMax ? `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}已滿等 5 級・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${overflowItemLabel ? " ＋ " + overflowItemLabel : ""}！` : (prevLv > 0 ? `${hIc("✨", "w-4 h-4 inline-block object-contain mr-1")}閃耀升級！成長為 ${newLv} 級星光小跟班！` : `${hIc("⭐", "w-4 h-4 inline-block object-contain mr-1")}新夥伴加入！已自動幫你放進冒險小屋一起散步！`)}
-          </div>
-          ${isOverflowMax ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-pink-200 text-xs sm:text-sm font-bold text-pink-900 space-y-1"><div>${overflowQuote}</div><div class="text-xs font-black text-amber-800">${hIc("🐾", "w-4 h-4 inline-block object-contain mr-1")}滿等陪伴足跡：累計第 ${overflowFootprintCnt} 次驚喜相遇</div></div>` : ""}
-          <p class="text-sm font-bold text-stone-700 leading-relaxed">${pet.desc}</p>
-          ${prevLv === 0 ? `<button id="hatch-rename-now" class="sanrio-btn w-full py-2.5 rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-950 font-black text-sm shadow-xs inline-flex items-center justify-center gap-1">${hIc("✏️", "w-4 h-4 inline-block object-contain")}幫新夥伴取個名字（首次免費！）</button>` : ""}
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button id="hatch-go-cottage" class="sanrio-btn py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-950 font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🏠", "w-4 h-4 inline-block object-contain")}去小屋看牠</button>
-            <button id="hatch-go-egg" class="sanrio-btn py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-950 font-black text-sm inline-flex items-center justify-center gap-1">${hIc("🐾", "w-4 h-4 inline-block object-contain")}回寵物屋</button>
-          </div>
-        </div>
-      `, false, { hideFontBtn: true });
-      const rnNow = document.getElementById("hatch-rename-now");
-      if (rnNow) rnNow.addEventListener("click", () => { SFX.click(); openRenameMiniPetModal(pet.id, "cottage"); });
-      document.getElementById("hatch-go-cottage").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
-      document.getElementById("hatch-go-egg").addEventListener("click", () => { SFX.click(); openPetEggModal(); });
+      const pet = rollPetFromEgg(eggType);
+      completeEggHatchResult(pet, eggType);
     });
   }
 
@@ -6434,7 +6630,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.11";
+const APP_VERSION = "v6.50.12";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

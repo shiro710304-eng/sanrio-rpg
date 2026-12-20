@@ -1083,6 +1083,7 @@ function migrateSave(data) {
   });
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
+  merged.warmEggReserve = Math.max(0, Math.min(6, Math.floor(Number(merged.warmEggReserve) || 0)));
   merged.schemaVersion = SAVE_SCHEMA_VERSION;
   return merged;
 }
@@ -1164,6 +1165,7 @@ function compactSaveData(st) {
   if (typeof st.gentleInviteBonusDate !== "string") st.gentleInviteBonusDate = "";
   if (typeof st.pokedexDailyPraiseDate !== "string") st.pokedexDailyPraiseDate = "";
   if (!st.maxPetFootprints || typeof st.maxPetFootprints !== "object") st.maxPetFootprints = {};
+  st.warmEggReserve = Math.max(0, Math.min(6, Math.floor(Number(st.warmEggReserve) || 0)));
   if (!Array.isArray(st.afternoonTeaCollected)) st.afternoonTeaCollected = [];
   if (!Array.isArray(st.showcasePhotos)) st.showcasePhotos = [];
   if (st.showcasePhotos.length > 6) st.showcasePhotos = st.showcasePhotos.slice(0, 6);
@@ -6466,11 +6468,14 @@ function handleAnswer(chosenIdx) {
     state.totalCorrect = (state.totalCorrect || 0) + 1;
     let eggExtra = 0;
     if (typeof addPetEggProgress === "function") {
-      addPetEggProgress(1);
-      const totalEggPct = Math.min(85, (battle.eggBoostPct || 0) + (petB.eggBoostPct || 0) + (cbNow.eggBoostPct || 0));
-      if (totalEggPct > 0 && Math.random() * 100 < totalEggPct) {
-        addPetEggProgress(1);
-        eggExtra = 1;
+      addPetEggProgress(1, { source: "baseAnswer", silent: true });
+      const _hasIncEgg = !!(state.petEgg && (state.petEgg.progress || 0) < (state.petEgg.target || 15));
+      if (_hasIncEgg) {
+        const totalEggPct = Math.min(85, (battle.eggBoostPct || 0) + (petB.eggBoostPct || 0) + (cbNow.eggBoostPct || 0));
+        if (totalEggPct > 0 && Math.random() * 100 < totalEggPct) {
+          addPetEggProgress(1, { source: "baseAnswer", silent: true });
+          eggExtra = 1;
+        }
       }
     }
 
@@ -6506,8 +6511,10 @@ function handleAnswer(chosenIdx) {
         state.stars += cheekStars;
         extraTxt = `，並從頰囊抖出 +${cheekStars} ⭐！`;
       } else if (ap.id === "pet_chinchilla") {
-        if (typeof addPetEggProgress === "function") addPetEggProgress(1);
-        extraTxt = `，蓬鬆星尾再 +1 孵蛋進度！`;
+        const _chEg = (typeof addPetEggProgress === "function") ? addPetEggProgress(1, { silent: true }) : null;
+        if (_chEg && _chEg.converted > 0) extraTxt = `，蓬鬆星尾轉化 +${_chEg.stars} ⭐、+${_chEg.bond} 友誼！`;
+        else if (_chEg && _chEg.reserved > 0) extraTxt = `，蓬鬆星尾暖蛋儲備 +${_chEg.reserved}（${Math.min(6, state.warmEggReserve || 0)}/6）！`;
+        else extraTxt = `，蓬鬆星尾再 +1 孵蛋進度！`;
       } else if (ap.id === "pet_lucky_pony") {
         const ponyStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(3) : 3;
         state.stars += ponyStars;

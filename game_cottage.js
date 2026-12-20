@@ -5679,7 +5679,8 @@ function openShopAndCottageModal() {
 
   const eggNow = state.petEgg;
   const eggReady = !!(eggNow && (eggNow.progress || 0) >= (eggNow.target || 15));
-  const eggBtnLabel = eggReady ? "🥚 可孵化!" : (eggNow ? `🥚 ${eggNow.progress}/${eggNow.target}` : "🥚 寵物蛋");
+  const eggResNow = Math.max(0, Math.min(6, Math.floor(Number(state.warmEggReserve) || 0)));
+  const eggBtnLabel = eggReady ? "🥚 可孵化!" : (eggNow ? `🥚 ${eggNow.progress}/${eggNow.target}` : (eggResNow > 0 ? `🥚 暖${eggResNow}/6` : "🥚 寵物蛋"));
   const eggBtnCls = eggReady
     ? "sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-[#FAD4DC] text-[#8E2D3D] text-[11px] font-black whitespace-nowrap shrink-0 shadow-sm animate-pulse border border-[#EA9AA8]"
     : "sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap shrink-0";
