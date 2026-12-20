@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.15"
-  generated_at: "2026-12-21 07:19"
+  app_version: "v6.50.16"
+  generated_at: "2026-12-21 07:32"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-15"
+  app_cache: "sanrio-rpg-app-v6-50-16"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v3"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.15"
+    - "./styles.css?v=6.50.16"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.15"
-    - "./game_core.js?v=6.50.15"
-    - "./game_cottage.js?v=6.50.15"
-    - "./game_secret_base.js?v=6.50.15"
-    - "./game_party.js?v=6.50.15"
-    - "./game_study.js?v=6.50.15"
-    - "./game_library.js?v=6.50.15"
-    - "./game_systems.js?v=6.50.15"
-    - "./english_arcade.js?v=6.50.15"
-    - "./game_en_playground.js?v=6.50.15"
+    - "./game_data.js?v=6.50.16"
+    - "./game_core.js?v=6.50.16"
+    - "./game_cottage.js?v=6.50.16"
+    - "./game_secret_base.js?v=6.50.16"
+    - "./game_party.js?v=6.50.16"
+    - "./game_study.js?v=6.50.16"
+    - "./game_library.js?v=6.50.16"
+    - "./game_systems.js?v=6.50.16"
+    - "./english_arcade.js?v=6.50.16"
+    - "./game_en_playground.js?v=6.50.16"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -91,9 +91,9 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7765
-    size_kb: 429.1
-    top_level_function_count: 180
+    lines: 7838
+    size_kb: 432.3
+    top_level_function_count: 182
     key_functions:
       - "playTone (L8)"
       - "spawnPartyConfetti (L53)"
@@ -125,7 +125,7 @@ script_load_order_and_inventory:
       - "cloneDefaultState (L1030)"
       - "migrateSave (L1033)"
       - "loadState (L1091)"
-      - "... +150 more functions"
+      - "... +152 more functions"
   - order: 4
     file: "game_cottage.js"
     lines: 10580
@@ -441,6 +441,7 @@ persistence_and_localstorage_keys:
     - "CLOUD_META_KEY=sanrio_rpg_cloud_meta"
     - "RESCUE_SNAP_KEY=sanrio_rpg_rescue_snap"
     - "SAVE_KEY=sanrio_unified_rpg_save_v1"
+    - "STAGE_RECENT_LOCAL_KEY=sanrio_rpg_stage_recent_v1"
     - "sanrio_cloud_q_"
     - "sanrio_g4_rpg_save_v1"
   "game_cottage.js":

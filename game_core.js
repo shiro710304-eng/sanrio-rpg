@@ -1816,6 +1816,7 @@ function _slimCloudCopy(saveCopy) {
       };
     });
   }
+  delete saveCopy.recentAsked;
   return saveCopy;
 }
 
@@ -4977,96 +4978,168 @@ function renderBattleSkills() {
   }
 }
 
+const STAGE_RECENT_LOCAL_KEY = "sanrio_rpg_stage_recent_v1";
+function getStageRecentList(gradeCode, stageId) {
+  const key = `${gradeCode || "G4"}_${stageId}`;
+  try {
+    const raw = localStorage.getItem(STAGE_RECENT_LOCAL_KEY);
+    const map = raw ? JSON.parse(raw) : null;
+    if (map && Array.isArray(map[key])) return map[key];
+  } catch (e) {}
+  if (state && state.recentAsked && Array.isArray(state.recentAsked[stageId])) {
+    return state.recentAsked[stageId].slice();
+  }
+  return [];
+}
+function saveStageRecentList(gradeCode, stageId, hashList, cap) {
+  const key = `${gradeCode || "G4"}_${stageId}`;
+  try {
+    const raw = localStorage.getItem(STAGE_RECENT_LOCAL_KEY);
+    const map = (raw ? JSON.parse(raw) : null) || {};
+    map[key] = Array.from(new Set(hashList)).slice(0, Math.max(12, cap));
+    localStorage.setItem(STAGE_RECENT_LOCAL_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+
 async function startStage(stageId) {
   const st = STAGES.find(s => s.id === stageId);
   if (!st) return;
   if (typeof MODULAR_GRADES !== "undefined" && MODULAR_GRADES.has(CLOUD_GRADE) && (!Array.isArray(st.questions) || st.questions.length === 0)) {
     await ensureSubjectBankLoaded(CLOUD_GRADE, st.subject);
   }
-  const isFinalBossPre = !!(st.isFinalBoss || Number(st.stageNum) === 9 || (st.tier === "hero" && st.isBoss));
-  // Stage 9 dynamic mix: 70% original boss Qs + 30% representative Qs from Stages 1-8 of same subject!
-  let activeQPool = Array.isArray(st.questions) ? [...st.questions] : [];
-  if (isFinalBossPre && activeQPool.length > 0) {
-    const repPool = STAGES.filter(x => x.subject === st.subject && x.id !== st.id && Array.isArray(x.questions) && x.questions.length > 0)
-      .flatMap(x => x.questions.slice(0, 6));
-    if (repPool.length > 0) {
-      const bossTarget = Math.min(activeQPool.length, 6);
-      const repPicked = shuffle(repPool).slice(0, 3);
-      activeQPool = shuffle(activeQPool).slice(0, Math.max(12, bossTarget)).concat(repPicked);
-    }
-  }
-  const normalizeQCore = (txt) => String(txt || "").replace(/^【[^】]+】\s*/g, "").replace(/^【[^】]+】\s*/g, "").trim();
-  const masteredSet = new Set((state.stageMastery && state.stageMastery[st.id]) ? state.stageMastery[st.id] : []);
-  if (!state.recentAsked || typeof state.recentAsked !== "object") state.recentAsked = {};
-  const recentSet = new Set(state.recentAsked[st.id] || []);
-  const isMasteredQ = (q) => masteredSet.has(qHash(q.q)) || masteredSet.has(q.q);
-  const isRecentQ = (q) => recentSet.has(qHash(normalizeQCore(q.q)));
-
-  // Priority order: unmastered+fresh -> unmastered -> mastered+fresh -> mastered (strictly unique core stems)
-  const buckets = [
-    shuffle(activeQPool.filter(q => !isMasteredQ(q) && !isRecentQ(q))),
-    shuffle(activeQPool.filter(q => !isMasteredQ(q) && isRecentQ(q))),
-    shuffle(activeQPool.filter(q => isMasteredQ(q) && !isRecentQ(q))),
-    shuffle(activeQPool.filter(q => isMasteredQ(q) && isRecentQ(q)))
-  ];
+  // v6.50.16: 新鮮度優先洗牌袋（純本機 localStorage，記憶上限＝該關題數 80%）＋第 9 關全池抽題＋數學動態題保留名額
   const isFinalBoss = !!(st.isFinalBoss || Number(st.stageNum) === 9 || (st.tier === "hero" && st.isBoss));
-  const totalWanted = isFinalBoss ? 8 : 6;
-  const dynCount = st.subject === "數學" ? (isFinalBoss ? 3 : 2) : 0;
-  const wantStatic = totalWanted - dynCount;
-  const usedCores = new Set();
-  // v6.6.6 Scheme 2 Interleaved Tiered Draw (easy -> mid -> hard -> easy -> mid -> hard)
-  const flatCandidates = [];
-  for (const b of buckets) {
-    for (const q of b) {
-      const core = normalizeQCore(q.q);
-      if (usedCores.has(core)) continue;
-      usedCores.add(core);
-      flatCandidates.push(q);
+  const normalizeQCore = (txt) => String(txt || "").replace(/^【[^】]+】\s*/g, "").replace(/^【[^】]+】\s*/g, "").trim();
+  const dedupeByCore = (arr, excludeSet = null) => {
+    const seen = new Set(excludeSet || []);
+    const out = [];
+    for (const q of (arr || [])) {
+      if (!q || !q.q) continue;
+      const c = normalizeQCore(q.q);
+      if (seen.has(c)) continue;
+      seen.add(c);
+      out.push(q);
     }
-  }
-  if (st.subject === "數學" && dynCount > 0) {
-    for (let tries = 0, addedD = 0; tries < 32 && addedD < dynCount; tries++) {
-      const cand = generateDynamicMathQuestion(st.id);
-      const core = normalizeQCore(cand.q);
-      if (!usedCores.has(core)) {
-        usedCores.add(core);
-        cand.tier = cand.tier || "mid";
-        flatCandidates.push(cand);
-        addedD++;
-      }
-    }
-  }
-  const tierPool = {
-    easy: flatCandidates.filter(q => q.tier === "easy"),
-    mid:  flatCandidates.filter(q => !q.tier || q.tier === "mid"),
-    hard: flatCandidates.filter(q => q.tier === "hard")
+    return out;
   };
-  const hasTierVariety = tierPool.easy.length > 0 && tierPool.hard.length > 0;
-  let picked = [];
-  if (hasTierVariety) {
-    const pattern = isFinalBoss
-      ? ["easy", "mid", "hard", "mid", "easy", "mid", "mid", "hard"]
-      : ["easy", "mid", "hard", "easy", "mid", "hard"];
-    const usedSet = new Set();
-    const takeFrom = (t) => {
-      const arr = tierPool[t] || [];
-      for (const q of arr) {
-        if (!usedSet.has(q)) { usedSet.add(q); return q; }
-      }
-      for (const q of flatCandidates) {
-        if (!usedSet.has(q)) { usedSet.add(q); return q; }
+  const ownPool = dedupeByCore(Array.isArray(st.questions) ? st.questions : []);
+  const ownCoreSet = new Set(ownPool.map(q => normalizeQCore(q.q)));
+  const repPool = (isFinalBoss && ownPool.length > 0)
+    ? dedupeByCore(
+        STAGES.filter(x => x.subject === st.subject && x.id !== st.id && Array.isArray(x.questions) && x.questions.length > 0)
+          .flatMap(x => x.questions),
+        ownCoreSet
+      )
+    : [];
+
+  const masteredSet = new Set((state.stageMastery && state.stageMastery[st.id]) ? state.stageMastery[st.id] : []);
+  const prevRecentArr = getStageRecentList(CLOUD_GRADE, st.id);
+  const recentRankMap = new Map();
+  prevRecentArr.forEach((h, idx) => { if (!recentRankMap.has(h)) recentRankMap.set(h, idx); });
+  const isMasteredQ = (q) => masteredSet.has(qHash(q.q)) || masteredSet.has(q.q);
+  const getRecentRank = (q) => {
+    const h = qHash(normalizeQCore(q.q));
+    return recentRankMap.has(h) ? recentRankMap.get(h) : -1;
+  };
+  const isRecentQ = (q) => getRecentRank(q) >= 0;
+  const sortOldestRecent = (arr) => arr.slice().sort((a, b) => getRecentRank(b) - getRecentRank(a));
+  const getTier = (q) => (q && (q.tier === "easy" || q.tier === "hard")) ? q.tier : "mid";
+
+  const totalWanted = isFinalBoss ? 8 : 6;
+  const dynCount = st.subject === "數學" ? (isFinalBoss ? 2 : 1) : 0;
+  const wantStatic = totalWanted - dynCount;
+  const repWanted = (isFinalBoss && repPool.length > 0) ? Math.min(2, Math.floor(wantStatic * 0.35)) : 0;
+  const ownWanted = wantStatic - repWanted;
+
+  // 新鮮度優先於難度配額：先取未寫過且非近期 → 已寫過但非近期 → 最久遠的近期題，避免少數 hard 題場場重考
+  const pickFromPoolWithFreshness = (pool, count, pattern, globalUsedCores) => {
+    const b0 = shuffle(pool.filter(q => !isMasteredQ(q) && !isRecentQ(q)));
+    const b1 = shuffle(pool.filter(q => isMasteredQ(q) && !isRecentQ(q)));
+    const b2 = sortOldestRecent(pool.filter(q => !isMasteredQ(q) && isRecentQ(q)));
+    const b3 = sortOldestRecent(pool.filter(q => isMasteredQ(q) && isRecentQ(q)));
+    const freshList = [...b0, ...b1];
+    const staleList = [...b2, ...b3];
+    const chosen = [];
+    const pickOne = (wantTier) => {
+      const tierOrder = wantTier === "hard" ? ["hard", "mid", "easy"]
+        : (wantTier === "easy" ? ["easy", "mid", "hard"] : ["mid", "easy", "hard"]);
+      for (const list of [freshList, staleList]) {
+        for (const t of tierOrder) {
+          for (const q of list) {
+            const c = normalizeQCore(q.q);
+            if (!globalUsedCores.has(c) && getTier(q) === t) {
+              globalUsedCores.add(c);
+              return q;
+            }
+          }
+        }
       }
       return null;
     };
-    for (const t of pattern) {
-      const item = takeFrom(t);
-      if (item) picked.push(item);
+    for (let i = 0; i < count; i++) {
+      const wantT = pattern[i % pattern.length];
+      const item = pickOne(wantT);
+      if (item) chosen.push(item);
+    }
+    return chosen;
+  };
+
+  const usedCores = new Set();
+  const basePattern = isFinalBoss
+    ? ["easy", "mid", "hard", "mid", "easy", "mid", "mid", "hard"]
+    : ["easy", "mid", "hard", "easy", "mid", "hard"];
+  const pickedStatic = pickFromPoolWithFreshness(ownPool, ownWanted, basePattern, usedCores);
+  if (repWanted > 0) {
+    const repChosen = pickFromPoolWithFreshness(repPool, repWanted, ["mid", "easy", "hard"], usedCores);
+    pickedStatic.push(...repChosen);
+  }
+  if (pickedStatic.length < wantStatic) {
+    const extraNeeded = wantStatic - pickedStatic.length;
+    pickedStatic.push(...pickFromPoolWithFreshness([...ownPool, ...repPool], extraNeeded, basePattern, usedCores));
+  }
+
+  // 數學動態題保證名額（一般關 1 題、第 9 關 2 題且第 2 題跨單元抽樣不撞型）
+  const pickedDyn = [];
+  if (st.subject === "數學" && dynCount > 0) {
+    const bossOtherIds = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
+    for (let dIdx = 0; dIdx < dynCount; dIdx++) {
+      const srcId = (isFinalBoss && dIdx > 0) ? bossOtherIds[Math.floor(Math.random() * bossOtherIds.length)] : st.id;
+      for (let tries = 0; tries < 24; tries++) {
+        const cand = generateDynamicMathQuestion(srcId);
+        const c = normalizeQCore(cand.q);
+        if (!usedCores.has(c)) {
+          usedCores.add(c);
+          cand.tier = cand.tier || "mid";
+          pickedDyn.push(cand);
+          break;
+        }
+      }
+    }
+  }
+
+  // 溫和難度交錯排列（easy -> mid -> hard）並將數學動態題穿插於中段
+  const tierRank = { easy: 0, mid: 1, hard: 2 };
+  const orderedStatic = pickedStatic.slice().sort((a, b) => (tierRank[getTier(a)] ?? 1) - (tierRank[getTier(b)] ?? 1));
+  const picked = [];
+  if (orderedStatic.length >= 4) {
+    const half = Math.ceil(orderedStatic.length / 2);
+    for (let i = 0; i < half; i++) {
+      if (orderedStatic[i]) picked.push(orderedStatic[i]);
+      if (orderedStatic[i + half]) picked.push(orderedStatic[i + half]);
     }
   } else {
-    picked = flatCandidates.slice(0, totalWanted);
+    picked.push(...orderedStatic);
   }
-  const newRecent = [...picked.map(q => qHash(normalizeQCore(q.q))), ...(state.recentAsked[st.id] || [])];
-  state.recentAsked[st.id] = Array.from(new Set(newRecent)).slice(0, 12);
+  pickedDyn.forEach((dq, idx) => {
+    const pos = Math.min(picked.length, idx === 0 ? Math.min(2, picked.length) : Math.max(picked.length - 1, 1));
+    picked.splice(pos, 0, dq);
+  });
+
+  // 本機洗牌袋記錄（僅記靜態題，上限為該關唯一題數之 80%，不進雲端存檔）
+  const recentCap = Math.max(12, Math.min(36, Math.floor(ownPool.length * 0.8)));
+  const staticHashes = picked.filter(q => !q.isDynamic).map(q => qHash(normalizeQCore(q.q)));
+  saveStageRecentList(CLOUD_GRADE, st.id, [...staticHashes, ...prevRecentArr], recentCap);
+  if (state.recentAsked) delete state.recentAsked;
   const selectedQs = picked.map(prepareQuestion);
 
   applyAutoCaptainForContext(st.subject, "stage");

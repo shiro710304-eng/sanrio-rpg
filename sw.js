@@ -1,20 +1,20 @@
-const APP_CACHE = "sanrio-rpg-app-v6-50-15";
+const APP_CACHE = "sanrio-rpg-app-v6-50-16";
 const ASSET_CACHE = "sanrio-rpg-assets-v1";
 const BANK_CACHE = "sanrio-rpg-banks-v3";
 const CORE_PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=6.50.15",
-  "./game_data.js?v=6.50.15",
-  "./game_core.js?v=6.50.15",
-  "./game_cottage.js?v=6.50.15",
-  "./game_secret_base.js?v=6.50.15",
-  "./game_party.js?v=6.50.15",
-  "./game_study.js?v=6.50.15",
-  "./game_library.js?v=6.50.15",
-  "./game_systems.js?v=6.50.15",
-  "./english_arcade.js?v=6.50.15",
-  "./game_en_playground.js?v=6.50.15",
+  "./styles.css?v=6.50.16",
+  "./game_data.js?v=6.50.16",
+  "./game_core.js?v=6.50.16",
+  "./game_cottage.js?v=6.50.16",
+  "./game_secret_base.js?v=6.50.16",
+  "./game_party.js?v=6.50.16",
+  "./game_study.js?v=6.50.16",
+  "./game_library.js?v=6.50.16",
+  "./game_systems.js?v=6.50.16",
+  "./english_arcade.js?v=6.50.16",
+  "./game_en_playground.js?v=6.50.16",
   "./manifest.json",
   "./banks/tts_pronounce_fix.js?v=6.7.3"
 ];
