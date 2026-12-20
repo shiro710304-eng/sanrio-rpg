@@ -5178,7 +5178,7 @@ function applyMonsterVisualEffects(stage, mode = "stage") {
   const isFinalBoss = stage && (
     (mode === "stage" && (stage.isFinalBoss || Number(stage.stageNum) === 9 || (stage.tier === "hero" && stage.isBoss)))
     || (mode === "dungeon" && !!stage.isBoss)
-    || (mode === "tower" && !!stage.isBoss && _twF >= 50)
+    || (mode === "tower" && !!stage.isBoss && (_twF % 50 === 0))
   );
   const visualTier = isFinalBoss ? "finalBoss"
     : ((mode === "stage" && stage && stage.tier === "hero") || mode === "dungeon" || (mode === "tower" && stage && stage.isBoss && _twF >= 25) ? "hero"
@@ -6591,8 +6591,8 @@ function handleAnswer(chosenIdx) {
           towerAllyAssistMsg = `✨ ${striker.name} 同步合擊追傷 (+${Math.round(allyPassiveMult * 100)}%)！`;
         }
         battle.towerBossQCount = (battle.towerBossQCount || 0) + 1;
-        // v6.47.0 第 50 層終極鳳凰王三階段演出（65% 星穹結界 + 小隊應援補盾 / 30% 終極覺醒）
-        if (curF >= 50) {
+        // v6.50.15: 僅第 50 層與裏塔每 50 層大塔王（100F/150F...）觸發三階段結界演出
+        if (curF % 50 === 0) {
           const pNow = battle.tower50Phase || 0;
           const p1Hp = Math.ceil((battle.monsterMaxHp || 560) * 0.65);
           const p2Hp = Math.ceil((battle.monsterMaxHp || 560) * 0.30);
@@ -6630,8 +6630,8 @@ function handleAnswer(chosenIdx) {
         battle._towerBossContinue = false;
         battle.towerDisplayFloor = clearedF;
         if (isBossF) {
-          const isF50 = clearedF >= 50;
-          const isMidBoss = clearedF >= 25 && clearedF < 50;
+          const isF50 = (clearedF % 50 === 0);
+          const isMidBoss = !isF50 && clearedF >= 25;
           const isBounty = !!(battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty");
           const chTier = getTowerChallengeTier(battle.towerEstAtk || getTowerPlayerBaseAtk(battle.towerSubj));
           const bStars = isF50
@@ -7079,7 +7079,7 @@ function handleAnswer(chosenIdx) {
   const _twBeatF = battle._towerJustBeatBoss || 0; const isTowerBless = (battle.mode === "tower" && !battle.lastWrong && _twBeatF > 0 && (_twBeatF <= TOWER_MAX_FLOOR || _twBeatF % 10 === 0));
   const isLast = battle.qIndex >= battle.questions.length - 1 || battle.monsterHp <= 0;
   const _isTowerBossAlive = (battle.mode === "tower" && (battle.towerFloor || 1) % 5 === 0 && battle.monsterHp > 0 && !isTowerDefeat && !isTowerSummit && !isTowerBless);
-  const _bossLabel = (battle.towerFloor || 1) >= 50 ? "終極塔王" : "塔王";
+  const _bossLabel = ((battle.towerFloor || 1) % 50 === 0) ? "終極塔王" : "塔王";
   const finalNextLabel = battle.mode === "tower"
     ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (_isTowerBossAlive ? `⚔️ 繼續追擊${_bossLabel}（剩 ${battle.monsterHp} 體力）➜` : (battle.lastWrong ? `繼續第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
     : (isHeroDefeat ? "查看挑戰結果 💔" : (isLast ? "查看冒險結算 🏆" : "下一題 ➜"));

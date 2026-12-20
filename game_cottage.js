@@ -9021,7 +9021,7 @@ function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, ex
   if (stagePool.length === 0) stagePool = STAGES.filter(s => !isValidSubj || s.subject === subjFilter);
   if (stagePool.length === 0) stagePool = STAGES;
   let qPool = stagePool.flatMap(s => (s.questions || []).map(q => ({ ...q, _subj: s.subject })));
-  if (floor >= 50 && !isValidSubj && Array.isArray(excludeSubjs) && excludeSubjs.length > 0) {
+  if (floor % 50 === 0 && !isValidSubj && Array.isArray(excludeSubjs) && excludeSubjs.length > 0) {
     const diffSubj = qPool.filter(q => q._subj && !excludeSubjs.includes(q._subj));
     if (diffSubj.length > 0) qPool = diffSubj;
   }
@@ -9287,7 +9287,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     towerEstAtk: initEstAtk,
     towerFloor: safeStart,
     towerDisplayFloor: safeStart,
-    tower50UsedSubjs: (safeStart >= 50 && firstQ && firstQ._subj) ? [firstQ._subj] : [],
+    tower50UsedSubjs: (safeStart % 50 === 0 && firstQ && firstQ._subj) ? [firstQ._subj] : [],
     tower50BarrierTriggered: false,
     tower50Phase: 0,
     tower50MercyGiven: false,
@@ -9327,8 +9327,8 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     stage: {
       id: "TOWER",
       subject: subjFilter === "ALL" ? "跨科" : subjFilter,
-      name: `無限塔${isBossStart ? (safeStart >= 50 ? "（👑終極塔王）" : "（👑塔王）") : (subjFilter !== "ALL" ? `（${subjFilter}）` : "")}`,
-      monsterName: isBossStart ? getTowerBossMeta(safeStart).name : "星塵齒輪小守衛",
+      name: `${safeStart > 50 ? "星穹裏塔" : "無限塔"}${isBossStart ? (safeStart % 50 === 0 ? "（👑終極塔王）" : "（👑塔王）") : (subjFilter !== "ALL" ? `（${subjFilter}）` : "")}`,
+      monsterName: isBossStart ? getTowerBossMeta(safeStart).name : ((typeof getTowerInnerTheme === "function" && getTowerInnerTheme(safeStart)) ? getTowerInnerTheme(safeStart).guardName : "星塵齒輪小守衛"),
       monsterImg: isBossStart ? getTowerBossMeta(safeStart).img : ASSETS.tower_guard,
       isBoss: isBossStart
     },
@@ -9365,6 +9365,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   const initBest = subjFilter === "ALL" ? (state.bestTowerFloor || 0) : ((state.bestTowerBySubj && state.bestTowerBySubj[subjFilter]) || 0);
   battle.towerStartBest = initBest;
   renderTowerBattleHeaderBadges(battle);
+  if (typeof applyTowerBossScale === "function") applyTowerBossScale(battle);
 
   if (totalElevBlessings >= 1) {
     openTowerBlessingModal(safeStart, { isElevatorStart: true, autoBlessCount });
@@ -9468,13 +9469,15 @@ function resumeTowerRun() {
   const usedSet = new Set(Array.isArray(sr.towerUsedRecent) ? sr.towerUsedRecent : []);
   const curF = sr.towerFloor || 1;
   const isBossF = (curF % 5 === 0);
+  const isGrandBossF = isBossF && (curF % 50 === 0);
+  const keepHp = !!sr.lockedQuestion || !!sr.keepBossHpOnResume;
   const resumeCanWrong = !(keepHp && sr.towerBossWrongUsed);
   const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet, null, resumeCanWrong);
-  const keepHp = !!sr.lockedQuestion || !!sr.keepBossHpOnResume;
   const resEstAtk = sr.towerEstAtk || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(subjFilter) : 35);
   const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk)) : getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk);
   const curHp = keepHp ? Math.max(1, sr.monsterHp || maxHp) : maxHp;
-  const defBossCap = isBossF ? (curF >= 50 ? 8 : (curF >= 25 ? 3 : 2)) : 1;
+  const defBossCap = isBossF ? (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 6 : 3) : (curF >= 25 ? 3 : 2))) : 1;
+  const _resInTheme = (typeof getTowerInnerTheme === "function") ? getTowerInnerTheme(curF) : null;
 
   const tbResume = getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter);
   battle = {
@@ -9485,9 +9488,9 @@ function resumeTowerRun() {
     towerDisplayFloor: curF,
     towerResumedBanner: true,
     tower50UsedSubjs: [],
-    tower50BarrierTriggered: !!(curF >= 50 && keepHp && ((sr.tower50Phase || 0) >= 1 || curHp <= Math.ceil(maxHp * 0.65))),
-    tower50Phase: (curF >= 50 && keepHp) ? (sr.tower50Phase || (curHp <= Math.ceil(maxHp * 0.30) ? 2 : (curHp <= Math.ceil(maxHp * 0.65) ? 1 : 0))) : 0,
-    tower50MercyGiven: curF >= 50,
+    tower50BarrierTriggered: !!(isGrandBossF && keepHp && ((sr.tower50Phase || 0) >= 1 || curHp <= Math.ceil(maxHp * 0.65))),
+    tower50Phase: (isGrandBossF && keepHp) ? (sr.tower50Phase || (curHp <= Math.ceil(maxHp * 0.30) ? 2 : (curHp <= Math.ceil(maxHp * 0.65) ? 1 : 0))) : 0,
+    tower50MercyGiven: isGrandBossF,
     tower50DropLabel: "",
     tower50DropLabels: [],
     towerChallengeBonusStars: sr.towerChallengeBonusStars || 0,
@@ -9517,13 +9520,17 @@ function resumeTowerRun() {
     towerBossQCount: keepHp ? (sr.towerBossQCount || 0) : 0,
     towerBossWrongUsed: (keepHp && !!sr.towerBossWrongUsed) || !!(resumeQ && resumeQ._towerWrongDrill),
     towerBossQCap: keepHp ? (sr.towerBossQCap || defBossCap) : defBossCap,
+    towerInnerRoute: sr.towerInnerRoute || "",
+    towerLuckyDoubleFloors: sr.towerLuckyDoubleFloors || 0,
+    towerSurpriseDoneZones: Array.isArray(sr.towerSurpriseDoneZones) ? sr.towerSurpriseDoneZones.slice() : [],
+    _lastRouteZone: curF > 50 ? Math.floor((curF - 1) / 10) : -1,
     towerBlessings: Array.isArray(sr.towerBlessings) ? sr.towerBlessings.slice() : [],
     towerConfidentZone: sr.towerConfidentZone,
     stage: {
       id: "TOWER",
       subject: subjFilter === "ALL" ? "跨科" : subjFilter,
-      name: `無限塔${isBossF ? (curF >= 50 ? "（👑終極塔王）" : "（👑塔王）") : (subjFilter !== "ALL" ? `（${subjFilter}）` : "")}`,
-      monsterName: isBossF ? getTowerBossMeta(curF).name : "星塵齒輪小守衛",
+      name: `${curF > 50 ? "星穹裏塔" : "無限塔"}${isBossF ? (isGrandBossF ? "（👑終極塔王）" : "（👑塔王）") : (subjFilter !== "ALL" ? `（${subjFilter}）` : "")}`,
+      monsterName: isBossF ? getTowerBossMeta(curF).name : (_resInTheme ? _resInTheme.guardName : "星塵齒輪小守衛"),
       monsterImg: isBossF ? getTowerBossMeta(curF).img : ASSETS.tower_guard,
       isBoss: isBossF
     },
@@ -9550,6 +9557,7 @@ function resumeTowerRun() {
   saveState();
   openBattleView();
   renderTowerBattleHeaderBadges(battle);
+  if (typeof applyTowerBossScale === "function") applyTowerBossScale(battle);
 }
 
 function openTowerLeaveConfirm() {
@@ -9704,7 +9712,8 @@ function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
     }
   }
   battle.towerDisplayFloor = nextF;
-  if (nextF >= 50 && !keepBossHp) {
+  const isGrandBossNext = isBossF && (nextF % 50 === 0);
+  if (isGrandBossNext && !keepBossHp) {
     battle.tower50UsedSubjs = [];
     battle.tower50BarrierTriggered = false;
     battle.tower50Phase = 0;
@@ -9715,8 +9724,8 @@ function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
     }
   }
   const canDrawWrong = !keepBossHp || !battle.towerBossWrongUsed;
-  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, nextF >= 50 ? battle.tower50UsedSubjs : null, canDrawWrong);
-  if (nextF >= 50 && nextQ && nextQ._subj) {
+  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, isGrandBossNext ? battle.tower50UsedSubjs : null, canDrawWrong);
+  if (isGrandBossNext && nextQ && nextQ._subj) {
     if (!Array.isArray(battle.tower50UsedSubjs)) battle.tower50UsedSubjs = [];
     if (!battle.tower50UsedSubjs.includes(nextQ._subj)) battle.tower50UsedSubjs.push(nextQ._subj);
   }
@@ -9752,13 +9761,17 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
   const isElevatorStart = !!(opts && opts.isElevatorStart);
   const autoBlessCount = Number((opts && opts.autoBlessCount) || 0);
   const actualClearedNow = Math.max(0, (battle.towerFloor || 1) - (battle.towerStartFloor || 1));
-  const canCashOut = !isElevatorStart && (clearedFloor % 10 === 0) && clearedFloor < TOWER_MAX_FLOOR && actualClearedNow >= 5;
+  const canCashOut = !isElevatorStart && (clearedFloor % 10 === 0) && clearedFloor !== TOWER_MAX_FLOOR && actualClearedNow >= 5;
   const pool = TOWER_POSITIVE_BLESSINGS.slice();
   if (!isElevatorStart && (battle.shields || 0) >= 2) {
     pool.push({ id: "gamble", icon: "🎲", title: "布丁狗豪賭", desc: "主動消耗 1 格防護（優先扣🛡️，無盾扣❤️），換取本輪星星 +60% ＋ 刪錯 +1！" });
   }
   const picks = shuffle(pool).slice(0, 3);
-  const bossStarReward = (battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty") ? 60 : 30;
+  const _isBountyNow = !!(battle.towerZoneMod && battle.towerZoneMod.id === "bossBounty");
+  const _isGrandNow = (clearedFloor % 50 === 0);
+  const _isMidNow = !_isGrandNow && clearedFloor >= 25;
+  const bossStarReward = _isGrandNow ? (_isBountyNow ? 240 : 180) : (_isMidNow ? (_isBountyNow ? 90 : 45) : (_isBountyNow ? 60 : 30));
+  const bossExpReward = _isGrandNow ? 200 : (_isMidNow ? 75 : 50);
   const modalTitle = isElevatorStart
     ? `🛗 星光電梯抵達第 ${clearedFloor} 層！挑選開局祝福`
     : `👑 第 ${clearedFloor} 層塔王擊破！選擇星光祝福`;
@@ -9767,7 +9780,7 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
         ✨ 電梯直達第 ${clearedFloor} 層！${autoBlessCount > 0 ? `已先幫你配好 ${autoBlessCount} 張隨機祝福（${battle.towerBlessings.join("・")}），` : ""}再親手挑 1 張喜歡的祝福開局吧！
       </div>`
     : `<div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-black text-amber-900">
-        🎉 成功擊敗星穹小鳳凰王！獲得塔王賞金 +${bossStarReward} ⭐、+50 經驗！（目前 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}）
+        🎉 成功擊敗${_isGrandNow ? "終極星穹大鳳凰王" : "星穹鳳凰王"}！獲得塔王賞金 +${bossStarReward} ⭐、+${bossExpReward} 經驗！（目前 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}）
       </div>`;
 
   showModal(modalTitle, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
