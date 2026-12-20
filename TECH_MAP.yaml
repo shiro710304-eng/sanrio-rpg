@@ -5,7 +5,7 @@
 # ============================================================================
 meta:
   app_version: "v6.50.15"
-  generated_at: "2026-12-21 07:04"
+  generated_at: "2026-12-21 07:19"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
