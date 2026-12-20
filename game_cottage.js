@@ -2756,7 +2756,7 @@ function openDailyModal(forcedTab = null) {
       { img: avP7, round: true, day: "第1天", lbl: "布丁章", rew: "+20⭐・蛋+1" },
       { img: avPo7, round: true, day: "第2天", lbl: "帕恰章", rew: "+20⭐・蛋+1" },
       { img: state.cinnamonUnlocked ? avC7 : "./assets/images/icons/icon_mono_sparkle.webp", round: !!state.cinnamonUnlocked, day: "第3天", lbl: state.cinnamonUnlocked ? "大耳章" : "星光章", rew: "+20⭐・蛋+1" },
-      { img: "./assets/images/icons/icon_cot_ribbon.webp", round: false, day: "第4天", lbl: "蝴蝶章", rew: "+20⭐・蛋+1" },
+      { img: "./assets/images/icons/icon_t_butterfly.webp", round: false, day: "第4天", lbl: "蝴蝶章", rew: "+20⭐・蛋+1" },
       { img: "./assets/images/icons/icon_mono_gift.webp", round: false, day: "第5天", lbl: "驚喜禮", rew: "+100⭐", bonus: true },
       { img: "./assets/images/icons/icon_mono_rainbow.webp", round: false, day: "第6天", lbl: "彩虹章", rew: "+20⭐・蛋+1" },
       { img: "./assets/images/icons/icon_mono_gift.webp", round: false, day: "第7天", lbl: deluxeActive ? "皇冠豪華禮包" : "星光大禮包", rew: deluxeActive ? "+300⭐・蛋+4・道具×2" : "+200⭐・蛋+3・道具×1", grand: true }
@@ -2784,7 +2784,7 @@ function openDailyModal(forcedTab = null) {
         return `${tagOpen} class="col-span-2 p-2 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all ${isNextReady ? "sanrio-btn bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-100 border-amber-400 stamp-slot-ready cursor-pointer" : (filled ? "bg-gradient-to-r from-amber-100 to-rose-100 border-amber-400" : "bg-gradient-to-r from-rose-50/90 via-amber-50/80 to-yellow-50/90 border-amber-300")}">
           <div class="${circleCls} shrink-0"><img src="${ts.img}" decoding="sync" alt="${ts.lbl}" class="${imgCls}" />${crownPin}</div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1"><span class="text-[10px] font-black text-amber-700">${ts.day}</span><span class="text-xs font-black text-rose-800 truncate">${ts.lbl}</span></div>
+            <div class="flex items-center gap-1 flex-wrap"><span class="text-[10px] font-black text-amber-700 whitespace-nowrap shrink-0">${ts.day}</span><span class="text-xs font-black text-rose-800 leading-tight whitespace-nowrap">${ts.lbl}</span></div>
             <div class="text-[10px] font-bold text-amber-900 leading-tight mt-0.5">${isNextReady ? "✨ 點我蓋章領大禮！" : ts.rew}</div>
           </div>
         ${tagClose}`;
