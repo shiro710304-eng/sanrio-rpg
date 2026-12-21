@@ -5814,7 +5814,7 @@ function renderTowerBattleHeaderBadges(b) {
     if (b.towerFirstRunBento && f <= 5) pills.push({ cls: "bg-amber-50 text-amber-800 border-amber-200", txt: "🍱 +1🛡️" });
     if (b.towerZoneMod) pills.push({ cls: "bg-purple-50 text-purple-800 border-purple-200", txt: `${b.towerZoneMod.icon} ${b.towerZoneMod.name}` });
     if (f >= 26) pills.push({ cls: "bg-rose-50 text-rose-700 border-rose-200", txt: "⚠️ 高塔傷害×2" });
-    if (f >= 50) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: "👑 終極決戰・星穹結界" });
+    if (f % 50 === 0) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: "👑 終極決戰・星穹結界" });
     if (b.towerNewRecordFloor && b.towerNewRecordFloor > 0) {
       pills.push({ cls: "bg-pink-50 text-pink-800 border-pink-300", isHtml: true, txt: `<span class="px-1 py-0.2 rounded bg-purple-200 text-purple-900 text-[9px] font-black mr-1">NEW</span>破紀錄中（第 ${b.towerNewRecordFloor} 層）` });
     }
@@ -6202,7 +6202,7 @@ function renderBattleStatus() {
   }
   const hwAura = document.getElementById("hero-wrap");
   if (hwAura) hwAura.classList.toggle("hero-combo-aura", (battle.combo || 0) >= 3);
-  document.getElementById("battle-progress-text").textContent = (battle.mode === "tower") ? `第 ${battle.towerDisplayFloor || battle.towerFloor || 1} / ${TOWER_MAX_FLOOR} 層` : `第 ${battle.qIndex + 1} / ${battle.questions.length} 題`;
+  document.getElementById("battle-progress-text").textContent = (battle.mode === "tower") ? (((battle.towerDisplayFloor || battle.towerFloor || 1) > TOWER_MAX_FLOOR) ? `🌌 第 ${battle.towerDisplayFloor || battle.towerFloor} 層` : `第 ${battle.towerDisplayFloor || battle.towerFloor || 1} / ${TOWER_MAX_FLOOR} 層`) : `第 ${battle.qIndex + 1} / ${battle.questions.length} 題`;
   const sweatEl = document.getElementById("monster-sweat");
   if (sweatEl) {
     const isLowHp = battle.monsterHp > 0 && (battle.monsterHp / Math.max(1, battle.monsterMaxHp)) <= 0.35;
