@@ -8299,15 +8299,22 @@ function openSendFriendMailModal(opts = {}) {
   }
 }
 
+let _mailboxActiveTab = "inbox"; // "inbox" | "pinned"
+
 function openMailboxModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
+  if (opts && (opts.tab === "inbox" || opts.tab === "pinned")) _mailboxActiveTab = opts.tab;
+  const activeTab = _mailboxActiveTab === "pinned" ? "pinned" : "inbox";
   if (typeof ensureTowerWeekly === "function") ensureTowerWeekly();
   checkAndSendMythicClueLetters();
   const allMailbox = ensureMailbox();
   const list = allMailbox.filter(m => !(m.dismissed && !m.claimed));
   const dismissedQuests = allMailbox.filter(m => m && m.dismissed && !m.claimed && m.category === "quest");
-  const unreadCnt = list.filter(m => !m.claimed && !m.dismissed).length;
-  const claimableCnt = list.filter(m => !m.claimed && !m.dismissed && !(m.category === "quest" && !m.questDone)).length;
+  const pinnedSavedList = list.filter(m => m.pinned && m.claimed);
+  const inboxList = list.filter(m => !(m.pinned && m.claimed));
+  const viewList = activeTab === "pinned" ? pinnedSavedList : inboxList;
+  const unreadCnt = inboxList.filter(m => !m.claimed && !m.dismissed).length;
+  const claimableCnt = inboxList.filter(m => !m.claimed && !m.dismissed && !(m.category === "quest" && !m.questDone)).length;
   const pinnedCnt = list.filter(m => m.pinned).length;
   const cloudOn = isCloudMailEnabled();
   const myAddrFmt = cloudOn ? formatMailAddr(ensureMailAddr()) : "";
@@ -8403,13 +8410,19 @@ function openMailboxModal(opts = {}) {
   };
   const fmtQuestBody = (m) => resolveMailboxText(String((m && m.body) || "一起去玩吧，完成後跟你分享小禮物！"));
 
-  const cardsHtml = list.length === 0 ? `
+  const cardsHtml = viewList.length === 0 ? (activeTab === "pinned" ? `
+    <div class="p-6 rounded-2xl bg-[#FFFDF9] border-2 border-dashed border-[#E5C98E] text-center space-y-2">
+      <img src="./assets/images/icon_mail_empty.webp" alt="空珍藏信本" class="w-16 h-16 mx-auto object-contain" />
+      <div class="text-base font-black text-[#7A4A0A]">珍藏信本目前還是空的喔！</div>
+      <p class="text-sm font-bold text-stone-600">在收件匣按下信件右上角的「☆」就能把喜歡的紀念信收進這裡永久保存（最多 ${MAILBOX_MAX_PINS} 封）！</p>
+    </div>
+  ` : `
     <div class="p-6 rounded-2xl bg-[#FFFDF9] border-2 border-dashed border-[#ECD6B5] text-center space-y-2">
       <img src="./assets/images/icon_mail_empty.webp" alt="空信箱" class="w-16 h-16 mx-auto object-contain" />
-      <div class="text-base font-black text-amber-900">小信箱目前空空的喔！</div>
+      <div class="text-base font-black text-amber-900">收件匣目前空空的喔！</div>
       <p class="text-sm font-bold text-stone-600">無限塔門票折現、爸媽的週報鼓勵信、以及親友同學寄來的明信片，都會溫柔寄到這裡～</p>
     </div>
-  ` : list.map(m => {
+  `) : viewList.map(m => {
     const rw = m.rewards || {};
     const hasReward = m.giftBox || (rw.stars > 0 || rw.exp > 0 || rw.eggStep > 0);
     const isQuest = m.category === "quest";
@@ -8440,7 +8453,7 @@ function openMailboxModal(opts = {}) {
           <div class="flex items-center gap-1 shrink-0">
             <span class="text-xs font-bold text-stone-400">${formatMailboxDate(m.ts)}</span>
             <button type="button" data-mail-speak="${escapeHtmlSafe(m.id)}" title="唸給我聽" class="sanrio-btn px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 text-xs font-black">🔊 唸信</button>
-            <button type="button" data-mail-pin="${escapeHtmlSafe(m.id)}" title="${m.pinned ? "取消收藏" : "收藏紀念信"}" class="sanrio-btn w-7 h-7 rounded-full border text-xs flex items-center justify-center ${m.pinned ? "bg-amber-200 border-amber-400 text-amber-900" : "bg-white border-stone-200 text-stone-400"}">${m.pinned ? "⭐" : "☆"}</button>
+            ${m.pinned && !m.claimed ? `<span class="px-1.5 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[10px] font-black whitespace-nowrap">⭐ 領完入珍藏</span>` : ""}<button type="button" data-mail-pin="${escapeHtmlSafe(m.id)}" title="${m.pinned ? "取消收藏" : "收藏進珍藏信本"}" class="sanrio-btn w-7 h-7 rounded-full border text-xs flex items-center justify-center ${m.pinned ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-400"}">${m.pinned ? "⭐" : "☆"}</button>
           </div>
         </div>
         <div class="text-sm sm:text-[15px] font-bold text-stone-700 leading-relaxed">
@@ -8489,13 +8502,25 @@ function openMailboxModal(opts = {}) {
   showModal("小夥伴的小信箱", `
     <div class="space-y-2.5">
       ${addrBarHtml}
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#FBF2E6] border border-[#EEDAB8]">
+        <button id="btn-mail-tab-inbox" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1 transition-all ${activeTab === "inbox" ? "bg-[#FFFDF9] text-[#6E1F3F] border-2 border-[#DF8EAA] shadow-2xs" : "bg-transparent text-stone-600 border-2 border-transparent"}">
+          <span>📬 收件匣 (${inboxList.length})</span>${unreadCnt > 0 ? `<span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>` : ""}
+        </button>
+        <button id="btn-mail-tab-pinned" type="button" class="sanrio-btn py-2 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1 transition-all ${activeTab === "pinned" ? "bg-[#FFFDF9] text-[#7A4A0A] border-2 border-[#E5B05A] shadow-2xs" : "bg-transparent text-stone-600 border-2 border-transparent"}">
+          <span>⭐ 珍藏信本 (${pinnedSavedList.length}/${MAILBOX_MAX_PINS})</span>
+        </button>
+      </div>
+      ${activeTab === "inbox" ? `
       <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED3DC]">
         <div class="text-sm font-black text-pink-900">
-          <span class="inline-flex items-center gap-1.5"><img src="./assets/images/${unreadCnt > 0 ? "icon_mail_new.webp" : "icon_mail_read.webp"}" alt="" class="w-5 h-5 object-contain shrink-0" /><span>${unreadCnt > 0 ? `有 ${unreadCnt} 封新信等你拆開！` : "所有信件都收好囉"}</span></span>
-          <div class="text-xs font-bold text-stone-500 mt-0.5">⭐ 收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS} ·（重要信放這裡，不會不見喔）</div>
+          <span class="inline-flex items-center gap-1.5"><img src="./assets/images/${unreadCnt > 0 ? "icon_mail_new.webp" : "icon_mail_read.webp"}" alt="" class="w-5 h-5 object-contain shrink-0" /><span>${unreadCnt > 0 ? `有 ${unreadCnt} 封新信等你拆開！` : "收件匣的信都領完囉"}</span></span>
+          <div class="text-xs font-bold text-stone-500 mt-0.5">點信件右上角「☆」可收進「⭐ 珍藏信本」永久保存</div>
         </div>
         ${claimableCnt > 0 ? `<button id="btn-mail-claim-all" type="button" class="sanrio-btn shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-[#FDECC8] to-[#FCE0D8] border-2 border-[#E4AE72] text-[#7A4212] text-xs font-black shadow-2xs">🎁 全部領取</button>` : ""}
-      </div>
+      </div>` : `
+      <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#E5B05A] text-xs font-bold text-[#7A4A0A] flex items-center justify-between gap-2">
+        <span>⭐ 珍藏紀念信永久保存（已收藏 ${pinnedCnt}/${MAILBOX_MAX_PINS} 封，不會自動清理喔！）</span>
+      </div>`}
       ${opts && opts.questCelebration ? (() => {
         const qc = opts.questCelebration;
         return `<div id="mailbox-quest-celebrate" class="p-3 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-emerald-50 border-2 border-amber-300 space-y-1.5 shadow-2xs">
@@ -8511,7 +8536,7 @@ function openMailboxModal(opts = {}) {
       <div id="mailbox-toast" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black text-center"></div>
       <div class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5" style="overscroll-behavior:contain;">
         ${cardsHtml}
-        ${dismissedQuests.length > 0 ? `
+        ${activeTab === "inbox" && dismissedQuests.length > 0 ? `
           <details class="p-2.5 rounded-2xl bg-stone-50 border border-dashed border-stone-300">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-sm font-black text-stone-600">
               <span class="inline-flex items-center gap-1.5"><img src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain shrink-0" /><span>小夥伴邀約（${dismissedQuests.length}）</span></span>
@@ -8552,6 +8577,11 @@ function openMailboxModal(opts = {}) {
     el.textContent = txt;
     el.classList.remove("hidden");
   };
+
+  const tabInboxBtn = document.getElementById("btn-mail-tab-inbox");
+  if (tabInboxBtn) tabInboxBtn.addEventListener("click", () => { SFX.click(); openMailboxModal({ fromCottage, _skipSync: true, tab: "inbox" }); });
+  const tabPinnedBtn = document.getElementById("btn-mail-tab-pinned");
+  if (tabPinnedBtn) tabPinnedBtn.addEventListener("click", () => { SFX.click(); openMailboxModal({ fromCottage, _skipSync: true, tab: "pinned" }); });
 
   // Trigger silent pull for new friend mail and refresh if new mail arrived
   if (cloudOn && !opts._skipSync) {
@@ -8760,7 +8790,7 @@ function openMailboxModal(opts = {}) {
         return;
       }
       openMailboxModal({ fromCottage, _skipSync: true });
-      showMailToast(r.pinned ? "⭐ 已加入永久紀念收藏！" : (r.graceDays ? `已取消收藏（${r.graceDays} 天後自動清理）` : "已取消收藏"));
+      showMailToast(r.pinned ? "⭐ 已收入「珍藏信本」永久保存！" : (r.graceDays ? `已移回收件匣（${r.graceDays} 天後自動清理）` : "已取消收藏並移回收件匣"));
     });
   });
 

@@ -511,7 +511,7 @@ const HERO_EQUIP_ANCHORS = {
     hat_ribbon:       "top:-20%; left:52%; width:60%; transform:translateX(-50%) rotate(-4deg); z-index:12;",
     purin_beret:      "top:-11%; left:53%; width:54%; transform:translateX(-50%) rotate(-3deg); z-index:12;",
     purin_bow:        "top:48%; left:49%; width:34%; transform:translateX(-50%); z-index:12;",
-    purin_wings:      "top:24%; left:-16%; width:132%; z-index:1;",
+    purin_wings:      "top:16%; left:-24%; width:148%; z-index:1;",
     wand_star:        "top:10%; left:-6%; width:42%; transform:rotate(-24deg); z-index:12;",
     wand_lollipop:    "top:6%; left:-8%; width:44%; transform:rotate(-24deg); z-index:12;",
     wand_pudding:     "top:8%; left:-4%; width:44%; transform:rotate(-18deg); z-index:12;"
