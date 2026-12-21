@@ -9602,13 +9602,13 @@ function openTowerInnerRouteModal(nextF, onDone) {
         ✨ 前方出現兩扇星光之門！挑選未來 10 層的冒險路線吧：
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <button id="btn-route-stem" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-emerald-50 hover:from-sky-100 text-center space-y-1">
-          <div class="text-2xl">🧪</div>
+        <button id="btn-route-stem" type="button" class="sanrio-btn p-4 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-emerald-50 hover:from-sky-100 text-center space-y-1.5">
+          <div class="flex justify-center"><img src="./assets/images/icons/icon_subj_science.webp" alt="數理星廊" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs" /></div>
           <div class="text-base font-black text-sky-900">數理星廊</div>
           <div class="text-xs font-bold text-stone-600">數學＋自然為主・本區星星 +20%</div>
         </button>
-        <button id="btn-route-hum" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 hover:from-pink-100 text-center space-y-1">
-          <div class="text-2xl">📖</div>
+        <button id="btn-route-hum" type="button" class="sanrio-btn p-4 rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 hover:from-pink-100 text-center space-y-1.5">
+          <div class="flex justify-center"><img src="./assets/images/icon_hub_book.webp" alt="人文星廊" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs" /></div>
           <div class="text-base font-black text-pink-900">人文星廊</div>
           <div class="text-xs font-bold text-stone-600">國語＋社會＋英文為主・立刻補 +1 🛡️</div>
         </button>
@@ -9635,24 +9635,24 @@ function openTowerSurpriseEventModal(nextF, onDone) {
   const isCart = Math.random() < 0.5;
   const title = isCart ? `🍮 第 ${nextF} 層驚喜・布丁狗補給車` : `🎁 第 ${nextF} 層驚喜・星光神秘寶箱`;
   const optA = isCart
-    ? { icon: "🛡️", t: "吃焦糖布丁", d: "立刻回復 +1 格防護（滿血轉 🛡️）" }
-    : { icon: "⭐", t: "穩穩收下星星", d: "立刻獲得 +15 ⭐（計入結算加碼）" };
+    ? { img: "./assets/images/tea/tea_purin_01.webp", t: "吃焦糖布丁", d: "立刻回復 +1 格防護（滿血轉 🛡️）" }
+    : { img: "./assets/images/icons/icon_ui_star.webp", t: "穩穩收下星星", d: "立刻獲得 +15 ⭐（計入結算加碼）" };
   const optB = isCart
-    ? { icon: "🍪", t: "拿幸運餅乾", d: "接下來 3 層每層額外 +6 ⭐！" }
-    : { icon: "🐾", t: "喚醒小夥伴＋加碼", d: "隨機喚醒 1 位已用過的小夥伴並 +20 ⭐！" };
+    ? { img: "./assets/images/icons/icon_bond_cookie.webp", t: "拿幸運餅乾", d: "接下來 3 層每層額外 +6 ⭐！" }
+    : { img: "./assets/images/icons/icon_t_paw.webp", t: "喚醒小夥伴＋加碼", d: "隨機喚醒 1 位已用過的小夥伴並 +20 ⭐！" };
   showModal(title, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3">
       <div class="text-xs font-black text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
         ✨ 爬塔途中巧遇驚喜事件！二選一領取補給吧：
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <button id="btn-surp-a" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-amber-300 bg-amber-50/80 hover:bg-amber-100 text-center space-y-1">
-          <div class="text-2xl">${optA.icon}</div>
+        <button id="btn-surp-a" type="button" class="sanrio-btn p-4 rounded-2xl border-2 border-amber-300 bg-amber-50/80 hover:bg-amber-100 text-center space-y-1.5">
+          <div class="flex justify-center"><img src="${optA.img}" alt="${optA.t}" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs" /></div>
           <div class="text-base font-black text-amber-900">${optA.t}</div>
           <div class="text-xs font-bold text-stone-600">${optA.d}</div>
         </button>
-        <button id="btn-surp-b" type="button" class="sanrio-btn p-3.5 rounded-2xl border-2 border-purple-300 bg-purple-50/80 hover:bg-purple-100 text-center space-y-1">
-          <div class="text-2xl">${optB.icon}</div>
+        <button id="btn-surp-b" type="button" class="sanrio-btn p-4 rounded-2xl border-2 border-purple-300 bg-purple-50/80 hover:bg-purple-100 text-center space-y-1.5">
+          <div class="flex justify-center"><img src="${optB.img}" alt="${optB.t}" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs" /></div>
           <div class="text-base font-black text-purple-900">${optB.t}</div>
           <div class="text-xs font-bold text-stone-600">${optB.d}</div>
         </button>
