@@ -6437,7 +6437,7 @@ function handleAnswer(chosenIdx) {
     const petB = (typeof getActivePetBonuses === "function") ? getActivePetBonuses() : { atkBonus: 0, dmgPct: 0, eggBoostPct: 0, assistPet: null };
     const bondB = (typeof getBondInfo === "function") ? getBondInfo(state.bondExp || 0) : { ultBonus: 0, starPct: 0 };
     const rawDmg = (isUlt ? (45 + (tr.ultLv || 0) * 12 + cb.ultBonus + (bondB.ultBonus || 0) + (tb.ultBoostAtk || 0) + (tb.ult4CinnBonus || 0)) : (20 + (battle.combo >= 3 ? 5 : 0))) + tb.atkBonus + cb.atkBonus + (tr.atkLv || 0) * 3 + getLevelAtkBonus() + (petB.atkBonus || 0);
-    const dmg = Math.round(rawDmg * captainDmgMult * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
+    let dmg = Math.round(rawDmg * captainDmgMult * (battle.subjectDmgMult || 1) * (1 + (petB.dmgPct || 0) / 100));
     if (isUlt && (tr.ultLv || 0) >= 5) { state.stars = (state.stars || 0) + 5; }
     if (battle.usedHintThisQ && battle.hintOpenedAt && (Date.now() - battle.hintOpenedAt >= 1500)) {
       if ((battle.hintCountedThisBattle || 0) < 2) {
