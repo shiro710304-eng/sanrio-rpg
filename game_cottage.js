@@ -5288,7 +5288,10 @@ function openAfternoonTeaModal(fromCottage = true, selectedTeaId = "", activeTab
   }
 }
 
-function openShopAndCottageModal() {
+function openShopAndCottageModal(opts = {}) {
+  const _prevMb = document.getElementById("modal-body");
+  const _wasCottageOpen = !!document.getElementById("cottage-stage");
+  const _savedCottageScroll = (_wasCottageOpen && _prevMb && !(opts && opts.scrollToTop)) ? _prevMb.scrollTop : 0;
   stopCottageWalk();
   if (typeof syncPinkHamsterSister === "function" && syncPinkHamsterSister(true)) return;
   if (typeof syncLuckyPonyVisitor === "function" && syncLuckyPonyVisitor(true)) return;
@@ -5950,6 +5953,18 @@ function openShopAndCottageModal() {
       </div>
     </div>
   `, true, { fullScreen: true, closeLabel: "🗺️ 返回地圖", onClose: () => { window._cottageCompanionQuizActive = false; if (typeof syncCottageHoppingPartner === "function") syncCottageHoppingPartner(null); const mh = document.getElementById("modal-card-header"); if (mh) mh.classList.remove("hidden"); const mb = document.getElementById("modal-body"); if (mb) mb.style.padding = ""; if (typeof showCottageHandoverToast === "function") showCottageHandoverToast(""); } });
+  if (_savedCottageScroll > 0) {
+    const _mbRestore = document.getElementById("modal-body");
+    if (_mbRestore) {
+      _mbRestore.scrollTop = _savedCottageScroll;
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          const _mbRaf = document.getElementById("modal-body");
+          if (_mbRaf) _mbRaf.scrollTop = _savedCottageScroll;
+        });
+      }
+    }
+  }
 
   window._cottageCompanionQuizActive = false;
   const btnCotZh = document.getElementById("btn-cottage-zh-helper");

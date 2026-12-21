@@ -527,9 +527,9 @@ const HERO_EQUIP_ANCHORS = {
     pochacco_shield_star:   "top:47%; left:64%; width:39%; z-index:12;"
   },
   cinnamon: {
-    hat_crown:              "top:8%; left:51%; width:36%; transform:translateX(-50%); z-index:12;",
-    hat_ribbon:             "top:4%; left:51%; width:44%; transform:translateX(-50%) rotate(-3deg); z-index:12;",
-    cinnamon_hat:           "top:5%; left:52%; width:40%; transform:translateX(-50%) rotate(3deg); z-index:12;",
+    hat_crown:              "top:19%; left:51%; width:36%; transform:translateX(-50%); z-index:12;",
+    hat_ribbon:             "top:16%; left:51%; width:44%; transform:translateX(-50%) rotate(-3deg); z-index:12;",
+    cinnamon_hat:           "top:18%; left:51%; width:42%; transform:translateX(-50%) rotate(3deg); z-index:12;",
     cinnamon_cape:          "top:55%; left:50%; width:30%; transform:translateX(-50%); z-index:12;",
     cinnamon_wings:         "top:25%; left:-14%; width:128%; z-index:1;",
     cinnamon_sword_cloud:   "top:6%; left:72%; width:30%; --rot:10deg; z-index:2;",
