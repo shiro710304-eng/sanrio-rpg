@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.26"
-  generated_at: "2026-12-22 08:46"
+  app_version: "v6.50.28"
+  generated_at: "2026-12-22 23:48"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-26"
+  app_cache: "sanrio-rpg-app-v6-50-28"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
-  bank_cache_never_rename: "sanrio-rpg-banks-v5"
+  bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.26"
+    - "./styles.css?v=6.50.28"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.26"
-    - "./game_core.js?v=6.50.26"
-    - "./game_cottage.js?v=6.50.26"
-    - "./game_secret_base.js?v=6.50.26"
-    - "./game_party.js?v=6.50.26"
-    - "./game_study.js?v=6.50.26"
-    - "./game_library.js?v=6.50.26"
-    - "./game_systems.js?v=6.50.26"
-    - "./english_arcade.js?v=6.50.26"
-    - "./game_en_playground.js?v=6.50.26"
+    - "./game_data.js?v=6.50.28"
+    - "./game_core.js?v=6.50.28"
+    - "./game_cottage.js?v=6.50.28"
+    - "./game_secret_base.js?v=6.50.28"
+    - "./game_party.js?v=6.50.28"
+    - "./game_study.js?v=6.50.28"
+    - "./game_library.js?v=6.50.28"
+    - "./game_systems.js?v=6.50.28"
+    - "./english_arcade.js?v=6.50.28"
+    - "./game_en_playground.js?v=6.50.28"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -91,8 +91,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7867
-    size_kb: 435.0
+    lines: 7961
+    size_kb: 440.2
     top_level_function_count: 182
     key_functions:
       - "playTone (L8)"
@@ -128,8 +128,8 @@ script_load_order_and_inventory:
       - "... +152 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 10737
-    size_kb: 648.2
+    lines: 10833
+    size_kb: 655.9
     top_level_function_count: 135
     key_functions:
       - "syncOverlayScrollLock (L12)"

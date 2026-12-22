@@ -8863,7 +8863,7 @@ const TOWER_ZONE_MODS = [
 
 const TOWER_POSITIVE_BLESSINGS = [
   { id: "heal2", icon: "💖", title: "愛心補給", desc: "立刻回復 +2（滿血可轉為 🛡️ 護盾，高層保命神器）" },
-  { id: "fifty2", icon: "✂️", title: "智慧剪刀", desc: "本輪「刪去 2 錯選項」次數 +2" },
+  { id: "fifty2", icon: "✂️", title: "智慧剪刀", desc: "本輪「刪去 1 錯選項」次數 +2" },
   { id: "star30", icon: "⭐", title: "星光加倍", desc: "本輪爬塔結算星星額外 +30%（可疊加）" },
   { id: "hint2", icon: "💡", title: "精靈明燈", desc: "本輪免費提示次數 +2" },
   { id: "eggAura", icon: "🥚", title: "孵蛋光環", desc: "本輪每答對 2 題額外 +1 寵物蛋進度" },
