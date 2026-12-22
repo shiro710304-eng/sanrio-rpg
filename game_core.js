@@ -5814,7 +5814,13 @@ function renderTowerBattleHeaderBadges(b) {
     if (b.towerFirstRunBento && f <= 5) pills.push({ cls: "bg-amber-50 text-amber-800 border-amber-200", txt: "🍱 +1🛡️" });
     if (b.towerZoneMod) pills.push({ cls: "bg-purple-50 text-purple-800 border-purple-200", txt: `${b.towerZoneMod.icon} ${b.towerZoneMod.name}` });
     if (f >= 26) pills.push({ cls: "bg-rose-50 text-rose-700 border-rose-200", txt: "⚠️ 高塔傷害×2" });
-    if (f % 50 === 0) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: "👑 終極決戰・星穹結界" });
+    if (f % 50 === 0) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: f > 50 ? "👑 百層終極星穹王" : "👑 終極決戰・星穹結界" });
+    if (f > 50 && (f % 10 === 0) && b.towerBossAffix) {
+      pills.push({ cls: "bg-indigo-50 text-indigo-900 border-indigo-300", txt: `${b.towerBossAffix.icon} ${b.towerBossAffix.name}` });
+    }
+    if (f > 50 && (f % 10 === 0) && b.towerBossCharging) {
+      pills.push({ cls: "bg-rose-100 text-rose-900 border-rose-400 animate-pulse", txt: "⚠️ 蓄力中！合擊／大招斷招" });
+    }
     if (b.towerNewRecordFloor && b.towerNewRecordFloor > 0) {
       pills.push({ cls: "bg-pink-50 text-pink-800 border-pink-300", isHtml: true, txt: `<span class="px-1 py-0.2 rounded bg-purple-200 text-purple-900 text-[9px] font-black mr-1">NEW</span>破紀錄中（第 ${b.towerNewRecordFloor} 層）` });
     }
@@ -6202,7 +6208,20 @@ function renderBattleStatus() {
   }
   const hwAura = document.getElementById("hero-wrap");
   if (hwAura) hwAura.classList.toggle("hero-combo-aura", (battle.combo || 0) >= 3);
-  document.getElementById("battle-progress-text").textContent = (battle.mode === "tower") ? (((battle.towerDisplayFloor || battle.towerFloor || 1) > TOWER_MAX_FLOOR) ? `🌌 第 ${battle.towerDisplayFloor || battle.towerFloor} 層` : `第 ${battle.towerDisplayFloor || battle.towerFloor || 1} / ${TOWER_MAX_FLOOR} 層`) : `第 ${battle.qIndex + 1} / ${battle.questions.length} 題`;
+  const _progEl = document.getElementById("battle-progress-text");
+  if (_progEl) {
+    if (battle.mode === "tower") {
+      const _tf = battle.towerDisplayFloor || battle.towerFloor || 1;
+      if (_tf > TOWER_MAX_FLOOR) {
+        const _wcProg = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`🌌 第 ${_tf} 層`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : `🌌 第 ${_tf} 層`;
+        _progEl.innerHTML = _wcProg;
+      } else {
+        _progEl.textContent = `第 ${_tf} / ${TOWER_MAX_FLOOR} 層`;
+      }
+    } else {
+      _progEl.textContent = `第 ${battle.qIndex + 1} / ${battle.questions.length} 題`;
+    }
+  }
   const sweatEl = document.getElementById("monster-sweat");
   if (sweatEl) {
     const isLowHp = battle.monsterHp > 0 && (battle.monsterHp / Math.max(1, battle.monsterMaxHp)) <= 0.35;
@@ -6240,6 +6259,11 @@ function renderHintButton() {
   const left = battle.hintLeft ?? 0;
   const hasFreeHint = !battle.pochaccoFreeHintUsed && getCollectionBonuses().pochaccoAccSet;
   const _hintHtml = (t) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(t, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : t;
+  if (battle.mode === "tower" && (battle.towerFloor || 1) > 50 && ((battle.towerFloor || 1) % 10 === 0) && battle.towerBossAffix && battle.towerBossAffix.id === "mist") {
+    btn.disabled = true;
+    btn.innerHTML = _hintHtml("🌫️ 迷霧禁用");
+    return;
+  }
   if (battle.usedHintThisQ) {
     btn.disabled = true;
     btn.innerHTML = _hintHtml("💡 已提示");
@@ -6272,6 +6296,10 @@ function renderCurrentQuestion() {
   battle.usedHintThisQ = false;
   battle.usedFreeHintThisQ = false;
   battle.confidentActive = false;
+  battle._qShownAt = Date.now();
+  if (battle.mode === "tower" && (battle.towerFloor || 1) > 50 && ((battle.towerFloor || 1) % 10 === 0) && battle.towerBossCharging) {
+    if (typeof showBattleDrama === "function") showBattleDrama("⚠️ 塔王正在蓄力大招！交出「小夥伴合擊」或「連擊大招」答對即可斷招破防！", "", 2200);
+  }
   renderBattleSkills();
   renderHintButton();
   const qCardEl = document.getElementById("battle-question-card");
@@ -6643,17 +6671,58 @@ function handleAnswer(chosenIdx) {
       let floorClearedNow = true;
       let tower50PhaseMsg = "";
       let towerAllyAssistMsg = "";
+      let towerTacticalMsg = "";
+      let towerAwakenMsg = "";
       let tower50GrandFinisher = false;
       const _activeAlliesNow = (typeof getTowerActiveAllies === "function") ? getTowerActiveAllies(battle) : [];
       if (isBossF) {
+        const isInnerBoss = curF > 50;
+        const isInnerTenBoss = isInnerBoss && (curF % 10 === 0);
+        const affixId = (isInnerTenBoss && battle.towerBossAffix) ? battle.towerBossAffix.id : "";
+        const usedAllyNow = !!battle.towerAllyBoostActive;
+        const uNeedNow = (typeof getUltimateNeed === "function") ? getUltimateNeed() : 4;
+        const usedUltNow = (battle.combo > 0 && (battle.combo % uNeedNow === 0));
         const allyPassiveMult = _activeAlliesNow.length * 0.08;
-        const allyBoostMult = battle.towerAllyBoostActive ? 0.80 : 0;
+        const allyBoostMult = usedAllyNow ? 0.80 : 0;
         const innerModMult = (battle.towerZoneMod && battle.towerZoneMod.id === "critStreak" && battle.combo >= 3 ? 0.50 : 0)
-        + (battle.towerZoneMod && battle.towerZoneMod.id === "lastStand" && (battle.shields || 0) <= 1 ? 0.60 : 0);
-      const totalExtraMult = Math.max(0, (battle.towerBossDmgMult || 1) - 1) + allyPassiveMult + allyBoostMult + innerModMult;
+          + (battle.towerZoneMod && battle.towerZoneMod.id === "lastStand" && (battle.shields || 0) <= 1 ? 0.60 : 0);
+        // v6.50.27: 裏塔 51F+ 連擊雪球（每 5 連對 +15%，上限 +75%）
+        const snowballMult = isInnerBoss ? Math.min(0.75, Math.floor((battle.combo || 0) / 5) * 0.15) : 0;
+        // v6.50.27: 裏塔 51F+ 12 秒速答搶先出手（×1.35，純獎勵）
+        const elapsedMs = battle._qShownAt ? (Date.now() - battle._qShownAt) : 99999;
+        const isSpeedCrit = isInnerBoss && elapsedMs <= 12000;
+        const speedMult = isSpeedCrit ? 0.35 : 0;
+        // v6.50.27: 蓄力斷招（×1.6 破防）或硬吃蓄力餘波（扣 1 格心，鎖血不致死）
+        let chargeBreakMult = 0;
+        const tactTags = [];
+        if (snowballMult > 0) tactTags.push(`🔥 連擊雪球 +${Math.round(snowballMult * 100)}%`);
+        if (isSpeedCrit) tactTags.push("⚡ 12秒速答破防 +35%");
+        if (isInnerTenBoss && battle.towerBossCharging) {
+          battle.towerBossCharging = false;
+          if (usedAllyNow || usedUltNow) {
+            chargeBreakMult = 0.60;
+            tactTags.push("💥 完美斷招！破防重擊 +60%");
+          } else {
+            const vmNow = (typeof getBattleVitalMeta === "function") ? getBattleVitalMeta(battle) : { total: battle.shields || 0 };
+            if (vmNow.total > 1) {
+              battle.shields = Math.max(1, (battle.shields || 1) - 1);
+              tactTags.push("⚠️ 未斷招！遭塔王蓄力餘波震掉 1 格防護（可用道具補盾！）");
+            } else {
+              tactTags.push("⚠️ 塔王蓄力餘波擦身而過！（殘血鎖血保命）");
+            }
+          }
+        }
+        // v6.50.27: 堅硬星甲詞綴（普攻 -35%，合擊／大招 +50%）
+        let armorMod = 0;
+        if (affixId === "armor") {
+          armorMod = (usedAllyNow || usedUltNow) ? 0.50 : -0.35;
+          tactTags.push((usedAllyNow || usedUltNow) ? "🛡️ 擊穿堅硬星甲 +50%" : "🛡️ 堅硬星甲減傷（合擊／大招可破甲）");
+        }
+        const totalExtraMult = Math.max(-0.5, Math.max(0, (battle.towerBossDmgMult || 1) - 1) + allyPassiveMult + allyBoostMult + innerModMult + snowballMult + speedMult + chargeBreakMult + armorMod);
         const extraBossDmg = Math.round(dmg * totalExtraMult);
-        if (extraBossDmg > 0) battle.monsterHp = Math.max(0, battle.monsterHp - extraBossDmg);
-        if (battle.towerAllyBoostActive) {
+        if (extraBossDmg !== 0) battle.monsterHp = Math.max(0, battle.monsterHp - extraBossDmg);
+        if (tactTags.length) towerTacticalMsg = tactTags.join("・");
+        if (usedAllyNow) {
           towerAllyAssistMsg = `⚔️ ${battle.towerAllyBoostName || "小夥伴"} 發動全力合擊，追加重擊！`;
           battle._lastAllyReportBadge = towerAllyAssistMsg;
           battle.towerAllyBoostActive = false;
@@ -6664,8 +6733,8 @@ function handleAnswer(chosenIdx) {
           towerAllyAssistMsg = `✨ ${striker.name} 同步合擊追傷 (+${Math.round(allyPassiveMult * 100)}%)！`;
         }
         battle.towerBossQCount = (battle.towerBossQCount || 0) + 1;
-        // v6.50.15: 僅第 50 層與裏塔每 50 層大塔王（100F/150F...）觸發三階段結界演出
-        if (curF % 50 === 0) {
+        // v6.50.27: 僅第 50 層保留三階段鎖血演出；裏塔 100F/150F 解除硬鎖血，讓大爆發直接貫穿！
+        if (curF === 50) {
           const pNow = battle.tower50Phase || 0;
           const p1Hp = Math.ceil((battle.monsterMaxHp || 560) * 0.65);
           const p2Hp = Math.ceil((battle.monsterMaxHp || 560) * 0.30);
@@ -6686,11 +6755,16 @@ function handleAnswer(chosenIdx) {
             tower50PhaseMsg = "🌟 終極鳳凰王進入終極覺醒（30%）！發動最後衝刺！";
           }
         }
-        const qCap = battle.towerBossQCap || (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 6 : 3) : (curF >= 25 ? 3 : 2)));
+        const qCap = battle.towerBossQCap || (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 7 : (curF % 10 === 0 ? 4 : 3)) : (curF >= 25 ? 3 : 2)));
         if (battle.monsterHp > 0 && battle.towerBossQCount < qCap) {
           floorClearedNow = false;
+          // v6.50.27: 尾數 0 層第 2 題前、百層大王第 2/5 題前進入蓄力
+          if (isInnerTenBoss && (battle.towerBossQCount === 1 || (curF % 50 === 0 && battle.towerBossQCount === 4))) {
+            battle.towerBossCharging = true;
+          }
         } else {
           battle.monsterHp = 0;
+          battle.towerBossCharging = false;
         }
       } else {
         battle.towerAllyBoostActive = false;
@@ -6729,9 +6803,18 @@ function handleAnswer(chosenIdx) {
             }
           }
           battle._towerJustBeatBoss = clearedF;
+          if (clearedF > 50 && clearedF % 10 === 0 && battle.towerBossAffix && battle.towerBossAffix.id === "frenzy") {
+            const frenzyBonus = Math.round(bStars * 0.20);
+            battle.towerBossStars = (battle.towerBossStars || 0) + frenzyBonus;
+          }
+          battle.towerBossAffix = null;
+          battle.towerBossCharging = false;
           if (clearedF > 50 && clearedF % 10 === 0 && Array.isArray(battle.towerAllies)) {
             const usedAlly = battle.towerAllies.find(a => a && a.used);
-            if (usedAlly) usedAlly.used = false;
+            if (usedAlly) {
+              usedAlly.used = false;
+              towerAwakenMsg = `✨ 星穹應援回復：${usedAlly.name} 重新歸隊待命！`;
+            }
           }
         } else {
           battle._towerJustBeatBoss = 0;
@@ -6764,8 +6847,14 @@ function handleAnswer(chosenIdx) {
       }
       funRewardTags.push("✨ 易錯破盾！你把之前卡關的題目攻破啦！");
     }
+    if (typeof towerTacticalMsg !== "undefined" && towerTacticalMsg) {
+      funRewardTags.push(towerTacticalMsg);
+    }
     if (typeof towerAllyAssistMsg !== "undefined" && towerAllyAssistMsg) {
       funRewardTags.push(towerAllyAssistMsg);
+    }
+    if (typeof towerAwakenMsg !== "undefined" && towerAwakenMsg) {
+      funRewardTags.push(towerAwakenMsg);
     }
     if (typeof tower50PhaseMsg !== "undefined" && tower50PhaseMsg) {
       funRewardTags.push(tower50PhaseMsg);

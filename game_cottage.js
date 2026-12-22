@@ -8898,7 +8898,8 @@ function getTowerFloorHp(floor, zoneMod, estAtk) {
   const atk = Number(estAtk) || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk("") : 35);
   let base;
   if (floor > 50) {
-    base = (floor % 50 === 0) ? Math.max(480, Math.round(atk * 5.8)) : Math.max(260, Math.round(atk * 3.5));
+    base = (floor % 50 === 0) ? Math.max(620, Math.round(atk * 8.0))
+      : ((floor % 10 === 0) ? Math.max(360, Math.round(atk * 5.0)) : Math.max(260, Math.round(atk * 3.5)));
   } else if (floor >= 50) {
     base = Math.max(560, Math.round(atk * 8.0));
   } else if (floor >= 25) {
@@ -9709,30 +9710,43 @@ function openTowerLeaveConfirm() {
   if (!battle || battle.mode !== "tower" || battle.finished) return;
   const actualCleared = Math.max(0, (battle.towerFloor || 1) - (battle.towerStartFloor || 1));
   const canManualPause = !battle.towerManualPaused;
+  const retPrev = (actualCleared >= 1 && typeof computeTowerRunRewardPreview === "function")
+    ? computeTowerRunRewardPreview(battle, "retreat")
+    : null;
   if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   showModal("⏸️ 暫停星光無限塔", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
-    <div class="text-center space-y-3">
+    <div class="text-center space-y-2.5">
       <p class="text-xs font-bold text-stone-600 leading-relaxed">
-        目前在 <strong>第 ${battle.towerFloor || 1} 層</strong>（本次已突破 ${actualCleared} 層）。需要先去吃飯或休息嗎？
+        目前在 <strong>第 ${battle.towerFloor || 1} 層</strong>（本次已突破 ${actualCleared} 層）。想先暫停休息，還是直接結算收工呢？
       </p>
       ${canManualPause ? `
-        <button id="btn-tw-leave-pause" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] font-black text-sm shadow-xs border border-[#79C7A6]">
-          🌿 暫存進度，晚點繼續（不扣票）
+        <button id="btn-tw-leave-pause" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C6EBD9] text-[#16543E] font-black text-sm shadow-xs border-2 border-[#79C7A6]">
+          🌿 暫停並保留進度（不扣票、晚點續爬）
         </button>
-      ` : `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-500">本輪已使用過 1 次主動暫存，可直接繼續爬或結束本場。</div>`}
+      ` : `<div class="p-2 rounded-xl bg-stone-100 text-[11px] font-bold text-stone-500">本輪已使用過 1 次主動暫存，可直接繼續爬或提前撤退結算。</div>`}
+      ${actualCleared >= 1 && retPrev ? `
+        <button id="btn-tw-leave-retreat" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-[#FFF3D6] hover:bg-[#FFE9BA] border-2 border-[#DFAF53] text-[#663E08] font-black text-xs sm:text-sm shadow-xs">
+          🎒 提前撤退並結算（帶走 +${retPrev.stars} ⭐・80% 星星與 100% 經驗）
+        </button>
+      ` : ""}
       <button id="btn-tw-leave-stay" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#EAE0FA] hover:bg-[#DDD0F7] border-2 border-[#B99BE2] text-[#4C2A78] font-black text-sm">
-        ⚔️ 繼續爬塔
+        ⚔️ 繼續挑戰
       </button>
-      <button id="btn-tw-leave-quit" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-200 hover:bg-rose-100 text-stone-700 font-black text-xs">
-        ${actualCleared >= 1 ? "🚪 放棄本場（不結算、不扣門票）" : "🚪 返回特別挑戰（不扣門票）"}
-      </button>
+      ${actualCleared < 1 ? `
+        <button id="btn-tw-leave-quit" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-stone-200 hover:bg-rose-100 text-stone-700 font-black text-xs">
+          🚪 返回特別挑戰（不扣門票）
+        </button>
+      ` : ""}
     </div>
   `), false);
 
   const pBtn = document.getElementById("btn-tw-leave-pause");
   if (pBtn) pBtn.addEventListener("click", () => { SFX.click(); closeModal(true); pauseTowerRun("manual"); });
+  const rBtn = document.getElementById("btn-tw-leave-retreat");
+  if (rBtn) rBtn.addEventListener("click", () => { SFX.win(); closeModal(true); finishTowerBattle("retreat"); });
   document.getElementById("btn-tw-leave-stay").addEventListener("click", () => { SFX.click(); closeModal(true); });
-  document.getElementById("btn-tw-leave-quit").addEventListener("click", () => {
+  const qBtn = document.getElementById("btn-tw-leave-quit");
+  if (qBtn) qBtn.addEventListener("click", () => {
     SFX.click();
     closeModal(true);
     backToMap();
@@ -9781,10 +9795,10 @@ function openTowerSurpriseEventModal(nextF, onDone) {
   const title = isCart ? `🍮 第 ${nextF} 層驚喜・布丁狗補給車` : `🎁 第 ${nextF} 層驚喜・星光神秘寶箱`;
   const optA = isCart
     ? { img: "./assets/images/tea/tea_purin_01.webp", t: "吃焦糖布丁", d: "立刻回復 +1 格防護（滿血轉 🛡️）" }
-    : { img: "./assets/images/icons/icon_ui_star.webp", t: "穩穩收下星星", d: "立刻獲得 +15 ⭐（計入結算加碼）" };
+    : { img: "./assets/images/icons/icon_ui_star.webp", t: "穩穩收下星星", d: "立刻獲得 +30 ⭐（計入結算加碼）" };
   const optB = isCart
     ? { img: "./assets/images/icons/icon_bond_cookie.webp", t: "拿幸運餅乾", d: "接下來 3 層每層額外 +6 ⭐！" }
-    : { img: "./assets/images/icons/icon_t_paw.webp", t: "喚醒小夥伴＋加碼", d: "隨機喚醒 1 位已用過的小夥伴並 +20 ⭐！" };
+    : { img: "./assets/images/icons/icon_t_paw.webp", t: "喚醒小夥伴＋加碼", d: "喚醒 1 位已用過的小夥伴並 +10 ⭐（全隊待命則補 +1 🛡️）！" };
   showModal(title, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="text-center space-y-3">
       <div class="text-xs font-black text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
@@ -9807,7 +9821,7 @@ function openTowerSurpriseEventModal(nextF, onDone) {
   document.getElementById("btn-surp-a").onclick = () => {
     SFX.win();
     if (isCart) battle.shields = Math.min(getBattleVitalMeta(battle).hardCap, (battle.shields || 0) + 1);
-    else battle.towerBonusStars = (battle.towerBonusStars || 0) + 15;
+    else battle.towerBonusStars = (battle.towerBonusStars || 0) + 30;
     closeModal(true);
     if (typeof onDone === "function") onDone();
   };
@@ -9816,10 +9830,14 @@ function openTowerSurpriseEventModal(nextF, onDone) {
     if (isCart) {
       battle.towerLuckyDoubleFloors = (battle.towerLuckyDoubleFloors || 0) + 3;
     } else {
-      battle.towerBonusStars = (battle.towerBonusStars || 0) + 20;
+      battle.towerBonusStars = (battle.towerBonusStars || 0) + 10;
+      let wokeOne = false;
       if (Array.isArray(battle.towerAllies)) {
         const u = battle.towerAllies.find(a => a && a.used);
-        if (u) u.used = false;
+        if (u) { u.used = false; wokeOne = true; }
+      }
+      if (!wokeOne) {
+        battle.shields = Math.min(getBattleVitalMeta(battle).hardCap, (battle.shields || 0) + 1);
       }
     }
     closeModal(true);
@@ -9882,7 +9900,18 @@ function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
     battle.monsterHp = hp;
     battle.towerBossQCount = 0;
     battle.towerBossWrongUsed = !!(nextQ && nextQ._towerWrongDrill);
-    battle.towerBossQCap = isBossF ? (nextF === 50 ? 8 : (nextF > 50 ? (nextF % 50 === 0 ? 6 : 3) : (nextF >= 25 ? 3 : 2))) : 1;
+    battle.towerBossQCap = isBossF ? (nextF === 50 ? 8 : (nextF > 50 ? (nextF % 50 === 0 ? 7 : (nextF % 10 === 0 ? 4 : 3)) : (nextF >= 25 ? 3 : 2))) : 1;
+    battle.towerBossCharging = false;
+    if (nextF > 50 && nextF % 10 === 0) {
+      const _affixPool = [
+        { id: "mist",   icon: "🌫️", name: "迷霧結界" },
+        { id: "armor",  icon: "🛡️", name: "堅硬星甲" },
+        { id: "frenzy", icon: "🔥", name: "狂暴氣場" }
+      ];
+      battle.towerBossAffix = _affixPool[Math.floor(Math.random() * _affixPool.length)];
+    } else {
+      battle.towerBossAffix = null;
+    }
   } else if (nextQ && nextQ._towerWrongDrill) {
     battle.towerBossWrongUsed = true;
   }
@@ -9940,11 +9969,16 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
           </button>
         `).join("")}
       </div>
-      ${canCashOut ? `
-        <button id="btn-tower-cashout" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#D6F3E6] hover:bg-[#C2EBD8] border-2 border-[#79C7A6] text-[#16543E] font-black text-xs sm:text-sm">
-          🏆 見好就收！帶著全部獎勵安全結算（已完成 ${clearedFloor} 層）
-        </button>
-      ` : ""}
+      ${canCashOut ? (() => {
+        const _coPrev = computeTowerRunRewardPreview(battle, "cashout");
+        return `
+        <div class="pt-2 mt-1 border-t-2 border-dashed border-[#E8C988]">
+          <button id="btn-tower-cashout" class="sanrio-btn w-full py-3 px-3 rounded-2xl bg-gradient-to-r from-[#FFF3C4] via-[#FFE69A] to-[#FFF3C4] hover:from-[#FFECAA] hover:to-[#FFECAA] border-2 border-[#D9A234] text-[#5C3606] font-black text-xs sm:text-sm shadow-sm space-y-0.5">
+            <div>🏆 見好就收！立刻安全帶走 +${_coPrev.stars} ⭐（含 +20⭐ 撤退獎）</div>
+            <div class="text-[11px] font-bold text-[#7A4D10]">已完成第 ${clearedFloor} 層・全額保留 100% 星星與經驗</div>
+          </button>
+        </div>`;
+      })() : ""}
     </div>
   `), false, { lockClose: true });
 
@@ -10002,7 +10036,7 @@ function computeTowerRunRewardPreview(b, reason = "progress") {
   const floorMult = 1 + ((b.towerStarMultPct || 0) + col.starPct) / 100;
   const baseRun = Math.round(actualCleared * 6 * floorMult) + (b.towerBossStars || 0) + (b.towerBonusStars || 0);
   const cashoutBonus = (reason === "cashout" && actualCleared >= 5) ? 20 : 0;
-  const riskAdjusted = reason === "defeat" ? Math.round(baseRun * 0.8) : (baseRun + cashoutBonus);
+  const riskAdjusted = (reason === "defeat" || reason === "retreat") ? Math.round(baseRun * 0.8) : (baseRun + cashoutBonus);
   const scaledStars = isPractice ? Math.round(riskAdjusted * TOWER_PRACTICE_RATE) : riskAdjusted;
   const cappedStars = Math.min(cap, scaledStars);
   const finalStars = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(cappedStars) : cappedStars;
@@ -10136,12 +10170,14 @@ function finishTowerBattle(reason = "defeat") {
     summit: "👑 50 層榮譽登頂通關！",
     eyecare: "🌿 15 分鐘護眼溫柔結算",
     cashout: "🏆 見好就收！滿載而歸",
+    retreat: "🎒 提前撤退！平安收工",
     defeat: "🗼 星光無限塔冒險結算"
   };
   const subMsgMap = {
     summit: "太神啦！你征服了整座星光無限塔第 50 層終極鳳凰王！",
     eyecare: "你已經連續專心爬塔滿 15 分鐘囉！布丁狗請你先看遠方休息 3 分鐘，所有戰利品全數帶走！",
     cashout: "聰明的見好就收！全額帶走 100% 獎勵再加碼 +20 ⭐ 安全撤退獎！",
+    retreat: "平安提前撤退！帶走 80% 星星與 100% 經驗，下次想領滿額＋20⭐ 記得在每 10 層點「見好就收」喔！",
     defeat: "生命歸零戰敗（溫柔保留 80% 星星與 100% 經驗），下次善用見好就收或選 💖 愛心補給吧！"
   };
 
@@ -10498,7 +10534,7 @@ function openShowcaseCabinetModal() {
           </button>`;
       }).join("") + (photos.length < 6 ? `
         <div class="shrink-0 w-[24%] aspect-[4/4.3] rounded-md border border-dashed border-[#D3B38C]/75 bg-[#FFFDF7]/50 flex flex-col items-center justify-center text-center p-1" style="transform:rotate(1.4deg);">
-          <span class="text-xs opacity-45">📷</span>
+          <span class="opacity-60">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("📷", "w-4 h-4 inline-block object-contain") : "📷"}</span>
           <span class="text-[8px] font-bold text-amber-900/55 leading-tight mt-0.5">新增回憶</span>
         </div>` : "")
     : `<div class="w-full flex items-center justify-center">
@@ -10512,9 +10548,11 @@ function openShowcaseCabinetModal() {
     const isLit = b.seen > 0;
     const isMaster = ratio >= 1;
     return `
-      <button type="button" data-sc-inspect="vol_${bIdx}" class="btn-sc-inspect relative flex flex-col items-center justify-end h-full px-0.5 active:scale-95 transition-transform" title="${escapeHtmlSafe(b.name)} ${b.seen}/${b.total}">
-        ${isMaster ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="100% 滿冊" class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-sm pointer-events-none" />` : ""}
-        <img src="${escapeHtmlSafe(b.miniImg)}" alt="${escapeHtmlSafe(b.name)}" class="w-full h-[88%] object-contain object-bottom transition-all ${isLit ? "drop-shadow-[0_2px_3px_rgba(92,58,28,0.28)]" : "opacity-40 grayscale-[0.75]"}" />
+      <button type="button" data-sc-inspect="vol_${bIdx}" class="btn-sc-inspect relative flex flex-col items-center justify-end h-full px-0 active:scale-95 transition-transform" title="${escapeHtmlSafe(b.name)} ${b.seen}/${b.total}">
+        <div class="relative inline-flex items-end justify-center w-[112%] h-[92%]">
+          ${isMaster ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="100% 滿冊" class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 w-4 h-4 sm:w-5 sm:h-5 object-contain drop-shadow-sm pointer-events-none" />` : ""}
+          <img src="${escapeHtmlSafe(b.miniImg)}" alt="${escapeHtmlSafe(b.name)}" class="w-full h-full object-contain object-bottom transition-all ${isLit ? "drop-shadow-[0_2px_3px_rgba(92,58,28,0.32)]" : "opacity-40 grayscale-[0.75]"}" />
+        </div>
       </button>`;
   }).join("");
 
@@ -10532,14 +10570,16 @@ function openShowcaseCabinetModal() {
       barCls: pct >= 100 ? "from-amber-400 to-pink-400" : "from-amber-300 to-[#FCE0A8]"
     };
   });
-  const topPetName = maxPets[0]
-    ? ((typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(maxPets[0]) : maxPets[0].name)
+  const activeShowcasePet = maxPets.find(p => p.id === state.showcasePetId) || maxPets[0] || null;
+  const topPetName = activeShowcasePet
+    ? ((typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(activeShowcasePet) : activeShowcasePet.name)
     : "";
   inspectMap.pet = {
     title: "👑 滿等萌寵小夥伴",
-    sub: maxPetCnt > 0 ? `已有 ${maxPetCnt} 隻萌寵達到 5 級滿等（${topPetName}等）！` : "目前 0 隻（把萌寵照顧到 5 級就會登上展示櫃喔！）",
+    sub: maxPetCnt > 0 ? `展示中：${topPetName}（共 ${maxPetCnt} 隻達 5 級滿等${maxPetCnt > 1 ? "・點下方按鈕可輪流更換展示！" : ""}）` : "目前 0 隻（把萌寵照顧到 5 級就會登上展示櫃喔！）",
     pct: Math.min(100, Math.round((maxPetCnt / 6) * 100)),
-    barCls: "from-pink-400 to-rose-400"
+    barCls: "from-pink-400 to-rose-400",
+    canCyclePet: maxPetCnt > 1
   };
   inspectMap.tea = {
     title: `🫖 下午茶收藏・${teaTierLbl}`,
@@ -10566,12 +10606,12 @@ function openShowcaseCabinetModal() {
     : (towerBest >= 100 ? "drop-shadow-[0_0_10px_rgba(168,85,247,0.75)]"
     : (towerBest >= 50 ? "drop-shadow-[0_0_8px_rgba(245,158,11,0.75)]" : "")));
   const spItems = [
-    { key: "sp_mono",  name: "環台大富翁", img: "./assets/images/icons/icon_mode_monopoly.webp",  val: monoClears, unit: "次通關", target: 5,  desc: monoClears > 0 ? `已完成環台大富翁 ${monoClears} 次！` : "還沒完成過環台大富翁，快去擲骰子吧！" },
-    { key: "sp_math",  name: "心算大鍵盤", img: "./assets/images/icons/icon_mode_math.webp",      val: mathBest,   unit: "分",     target: 30, desc: mathBest > 0 ? `60 秒心算最高紀錄 ${mathBest} 分！` : "還沒挑戰過心算大鍵盤喔！" },
-    { key: "sp_tf",    name: "是非快打",   img: "./assets/images/icons/icon_mode_blitz.webp",     val: tfBest,     unit: "分",     target: 30, desc: tfBest > 0 ? `60 秒是非快打最高紀錄 ${tfBest} 分！` : "還沒挑戰過是非快打喔！" },
-    { key: "sp_coop",  name: "雙人＆連線", img: "./assets/images/icons/icon_mode_online.webp",    val: coopCnt,    unit: "場",     target: 10, desc: coopCnt > 0 ? `同機雙人與連線對戰累計 ${coopCnt} 場！` : "快找家人或朋友一起玩雙人／連線對戰吧！" },
-    { key: "sp_match", name: "配對連連看", img: "./assets/images/icons/icon_mode_memory.webp",    val: matchCnt,   unit: "次",     target: 10, desc: matchCnt > 0 ? `配對連連看累計通關 ${matchCnt} 次！` : "還沒玩過配對連連看喔！" },
-    { key: "sp_spell", name: "聽音拼字",   img: "./assets/images/icons/icon_mode_listening.webp", val: spellCnt,   unit: "次",     target: 10, desc: spellCnt > 0 ? `聽音拼字累計通關 ${spellCnt} 次！` : "還沒挑戰過聽音拼字喔！" }
+    { key: "sp_mono",  name: "環台大富翁", short: "大富翁", img: "./assets/images/icons/icon_mode_monopoly.webp",  val: monoClears, unit: "次", target: 5,  desc: monoClears > 0 ? `已完成環台大富翁 ${monoClears} 次！` : "還沒完成過環台大富翁，快去擲骰子吧！" },
+    { key: "sp_math",  name: "心算大鍵盤", short: "心算",   img: "./assets/images/icons/icon_mode_math.webp",      val: mathBest,   unit: "分", target: 30, desc: mathBest > 0 ? `60 秒心算最高紀錄 ${mathBest} 分！` : "還沒挑戰過心算大鍵盤喔！" },
+    { key: "sp_tf",    name: "是非快打",   short: "是非",   img: "./assets/images/icons/icon_mode_blitz.webp",     val: tfBest,     unit: "分", target: 30, desc: tfBest > 0 ? `60 秒是非快打最高紀錄 ${tfBest} 分！` : "還沒挑戰過是非快打喔！" },
+    { key: "sp_coop",  name: "雙人＆連線", short: "連線",   img: "./assets/images/icons/icon_mode_online.webp",    val: coopCnt,    unit: "場", target: 10, desc: coopCnt > 0 ? `同機雙人與連線對戰累計 ${coopCnt} 場！` : "快找家人或朋友一起玩雙人／連線對戰吧！" },
+    { key: "sp_match", name: "配對連連看", short: "連連看", img: "./assets/images/icons/icon_mode_memory.webp",    val: matchCnt,   unit: "次", target: 10, desc: matchCnt > 0 ? `配對連連看累計通關 ${matchCnt} 次！` : "還沒玩過配對連連看喔！" },
+    { key: "sp_spell", name: "聽音拼字",   short: "拼字",   img: "./assets/images/icons/icon_mode_listening.webp", val: spellCnt,   unit: "次", target: 10, desc: spellCnt > 0 ? `聽音拼字累計通關 ${spellCnt} 次！` : "還沒挑戰過聽音拼字喔！" }
   ];
   inspectMap.sp_tower = {
     title: "🗼 星光無限塔・動態榮耀獎盃",
@@ -10592,44 +10632,62 @@ function openShowcaseCabinetModal() {
   const renderSpMedal = (it) => {
     const lit = it.val > 0;
     const gold = it.val >= it.target;
-    const ringCls = gold ? "border-amber-400 bg-amber-50/90" : (lit ? "border-pink-300 bg-white/90" : "border-stone-300 bg-stone-100/70 opacity-50 grayscale");
+    const rimStyle = gold
+      ? "background:radial-gradient(circle at 32% 28%, #FFFDF7 0%, #FDF2D0 72%, #EED089 100%); border-color:#C99335; box-shadow:0 3px 6px rgba(92,58,28,0.28), inset 0 0 0 2px rgba(255,250,235,0.85);"
+      : (lit
+        ? "background:radial-gradient(circle at 32% 28%, #FFFDF9 0%, #FAF0DC 78%, #EAD5B0 100%); border-color:#C9A26B; box-shadow:0 3px 5px rgba(92,58,28,0.22), inset 0 0 0 2px rgba(255,253,249,0.8);"
+        : "background:radial-gradient(circle at 35% 30%, #F7F3EC 0%, #E7DFD2 100%); border-color:#C4B6A2; opacity:0.62; filter:grayscale(0.7);");
     return `
-      <button type="button" data-sc-inspect="${it.key}" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
-        <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 ${ringCls} p-1.5 shadow-sm flex items-center justify-center">
-          ${gold ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="" class="absolute -top-3 left-1/2 -translate-x-1/2 w-5 h-5 object-contain drop-shadow-xs pointer-events-none" />` : ""}
-          <img src="${it.img}" alt="${it.name}" class="w-full h-full object-contain" />
+      <button type="button" data-sc-inspect="${it.key}" class="btn-sc-inspect relative flex flex-col items-center justify-end h-full pb-0.5 active:scale-95 transition-transform">
+        <div class="relative flex flex-col items-center">
+          ${gold ? `<img src="./assets/images/icons/icon_mono_crown.webp" alt="" class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 w-4 h-4 sm:w-5 sm:h-5 object-contain drop-shadow-xs pointer-events-none" />` : ""}
+          <div class="relative z-10 w-[56px] h-[56px] sm:w-[66px] sm:h-[66px] rounded-full border-[2.5px] flex flex-col items-center justify-center p-1" style="${rimStyle}">
+            <img src="${it.img}" alt="${it.name}" class="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow-[0_1px_1px_rgba(92,58,28,0.18)]" />
+            <span class="text-[8.5px] sm:text-[9.5px] font-black text-[#5C3A1C] leading-none mt-0.5 tracking-tight">${it.short}</span>
+          </div>
+          <!-- Wooden stand feet + warm elliptical shadow -->
+          <div class="relative -mt-1.5 w-10 h-2 flex items-center justify-between px-1 pointer-events-none">
+            <span class="w-2.5 h-2 rounded-b-md bg-[#B9854E] border border-[#7A5026] -rotate-12"></span>
+            <span class="w-2.5 h-2 rounded-b-md bg-[#B9854E] border border-[#7A5026] rotate-12"></span>
+          </div>
+          <div class="w-11 h-1.5 -mt-0.5 rounded-full pointer-events-none" style="background:rgba(92,58,28,0.22); filter:blur(1.5px);"></div>
         </div>
-        <div class="mt-0.5 px-1.5 py-0.2 rounded-full bg-[#FFFDF7]/95 border border-[#DFC19A] text-[9.5px] font-black text-amber-950 whitespace-nowrap leading-tight">${lit ? `${it.val}${it.unit}` : it.name}</div>
+        <!-- Plan A: Caramel-wood nameplate with brass studs (value/status only) -->
+        <div class="mt-0.5 inline-flex items-center gap-1 px-2 py-[1px] rounded-md border border-[#9E6B38] text-[9px] sm:text-[10px] font-black text-[#FFF7E6] whitespace-nowrap leading-tight shadow-2xs" style="background:linear-gradient(180deg, #C79256 0%, #A97238 100%); text-shadow:0 1px 1px rgba(66,38,12,0.45);">
+          <span class="w-1 h-1 rounded-full bg-[#FFE2A0] opacity-85"></span>
+          <span>${lit ? `${it.val}${it.unit}` : "未解鎖"}</span>
+          <span class="w-1 h-1 rounded-full bg-[#FFE2A0] opacity-85"></span>
+        </div>
       </button>`;
   };
 
   showModal("🏆 星光展示櫃", `
     <div class="space-y-2">
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F5EBDC] border border-[#E2CCA8]">
-        <button id="btn-sc-tab-main" type="button" class="sanrio-btn py-1.5 rounded-xl text-xs font-black bg-white text-amber-950 shadow-2xs">🏠 冒險收藏櫃</button>
-        <button id="btn-sc-tab-glory" type="button" class="sanrio-btn py-1.5 rounded-xl text-xs font-black bg-transparent text-amber-900/70">🏆 特別挑戰榮耀櫃</button>
+        <button id="btn-sc-tab-main" type="button" class="sanrio-btn py-1.5 rounded-xl text-xs font-black bg-white text-amber-950 shadow-2xs inline-flex items-center justify-center gap-1">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🏠 冒險收藏櫃", "w-4 h-4 inline-block object-contain") : "🏠 冒險收藏櫃"}</button>
+        <button id="btn-sc-tab-glory" type="button" class="sanrio-btn py-1.5 rounded-xl text-xs font-black bg-transparent text-amber-900/70 inline-flex items-center justify-center gap-1">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🏆 特別挑戰榮耀櫃", "w-4 h-4 inline-block object-contain") : "🏆 特別挑戰榮耀櫃"}</button>
       </div>
       <!-- Cabinet 2: Special Challenge Glory Cabinet (hidden by default) -->
       <div id="sc-cabinet-glory" class="hidden relative w-full mx-auto rounded-2xl overflow-hidden shadow-md bg-[#F9F2E4] select-none" style="aspect-ratio:720/946; max-height:64dvh;">
         <img src="./assets/images/showcase_cabinet_bg.webp?v=6.27.2" alt="特別挑戰榮耀櫃" class="absolute inset-0 w-full h-full object-fill" />
-        <!-- Top Shelf: Starlight Infinite Tower Dynamic Trophy -->
+        <!-- Top Shelf: Starlight Infinite Tower Dynamic Trophy Plaque -->
         <div class="absolute z-10 flex items-center justify-center px-3" style="left:11%; right:11%; top:21%; height:21.5%;">
-          <button type="button" data-sc-inspect="sp_tower" class="btn-sc-inspect flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#FFFDF7]/92 border-2 border-[#DFC19A] shadow-sm active:scale-95 transition-transform">
-            <img src="./assets/images/showcase_trophy.webp" alt="無限塔獎盃" class="w-14 h-14 object-contain ${towerBest > 0 ? towerAura : "opacity-35 grayscale"}" />
+          <button type="button" data-sc-inspect="sp_tower" class="btn-sc-inspect flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border-2 border-[#CFA35C] shadow-sm active:scale-95 transition-transform" style="background:linear-gradient(180deg, #FFFDF7 0%, #FAF0D7 100%); box-shadow:0 3px 8px rgba(92,58,28,0.22), inset 0 0 0 2px rgba(255,253,247,0.85);">
+            <img src="./assets/images/showcase_trophy.webp" alt="無限塔獎盃" class="w-12 h-12 sm:w-14 sm:h-14 object-contain ${towerBest > 0 ? towerAura : "opacity-35 grayscale"}" />
             <div class="text-left">
-              <div class="text-xs font-black text-purple-900">🗼 星光無限塔</div>
-              <div class="text-lg font-black text-amber-700 leading-tight">${towerBest > 0 ? `第 ${towerBest} 層` : "尚未挑戰"}</div>
-              <div class="text-[10px] font-bold text-stone-500">${towerBest >= 51 ? "🌌 星穹裏塔挑戰者" : "通關 50 層解鎖裏塔"}</div>
+              <div class="text-xs font-black text-purple-900 inline-flex items-center gap-0.5">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🗼 星光無限塔", "w-3.5 h-3.5 inline-block object-contain") : "🗼 星光無限塔"}</div>
+              <div class="text-lg font-black text-[#8B5212] leading-tight">${towerBest > 0 ? `第 ${towerBest} 層` : "尚未挑戰"}</div>
+              <div class="text-[10px] font-bold text-stone-600 inline-flex items-center gap-0.5">${towerBest >= 51 ? ((typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🌌 星穹裏塔挑戰者", "w-3.5 h-3.5 inline-block object-contain") : "🌌 星穹裏塔挑戰者") : "通關 50 層解鎖裏塔"}</div>
             </div>
           </button>
         </div>
-        <!-- Middle Shelf: 4 Competitive Challenge Medals -->
-        <div class="absolute z-10 grid grid-cols-4 items-end gap-1 px-1.5" style="left:10.5%; right:10.5%; top:46.5%; height:20%;">
-          ${spItems.slice(0, 4).map(renderSpMedal).join("")}
+        <!-- Middle Shelf: 3 Commemorative Medallions -->
+        <div class="absolute z-10 grid grid-cols-3 items-end gap-1 px-2" style="left:10.5%; right:10.5%; top:44.5%; height:22.5%;">
+          ${spItems.slice(0, 3).map(renderSpMedal).join("")}
         </div>
-        <!-- Bottom Shelf: 2 Brain Challenge Medals -->
-        <div class="absolute z-10 grid grid-cols-2 items-end gap-2 px-8" style="left:10.5%; right:10.5%; top:71.5%; height:21.5%;">
-          ${spItems.slice(4, 6).map(renderSpMedal).join("")}
+        <!-- Bottom Shelf: 3 Commemorative Medallions Centered on Lace Doilies -->
+        <div class="absolute z-10 grid grid-cols-3 items-end gap-1 px-2" style="left:10.5%; right:10.5%; top:70.5%; height:23%;">
+          ${spItems.slice(3, 6).map(renderSpMedal).join("")}
         </div>
       </div>
       <!-- Cabinet 1: Original 3-Tier Warm Wooden Showcase Cabinet -->
@@ -10649,8 +10707,8 @@ function openShowcaseCabinetModal() {
         <!-- Bottom Shelf: 3 Grounded Treasures on Lace Doilies -->
         <div class="absolute z-10 grid grid-cols-3 gap-1 items-end px-2" style="left:10.5%; right:10.5%; top:71.5%; height:21.5%;">
           <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
-            ${maxPetCnt > 0
-              ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><img src="${escapeHtmlSafe(maxPets[0].img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
+            ${activeShowcasePet
+              ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><img src="${escapeHtmlSafe(activeShowcasePet.img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
               : `<div class="w-11 h-5 rounded-full border border-dashed border-[#B99268]/70 bg-[#FFFDF7]/65 flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1">5 級</div>`}
           </button>
           <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
@@ -10721,17 +10779,55 @@ function openShowcaseCabinetModal() {
       const iconTag = info.iconImg
         ? `<img src="${escapeHtmlSafe(info.iconImg)}" alt="" class="w-5 h-5 object-contain shrink-0" />`
         : "";
+      const _wcSc = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : escapeHtmlSafe(s);
+      const isVolMini = key && key.startsWith("vol_") && info.iconImg;
+      const actionBtnHtml = info.canCyclePet
+        ? `<button id="btn-sc-cycle-pet" type="button" class="sanrio-btn mt-1 px-2.5 py-1 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-[11px] font-black text-pink-900">🔄 換下一隻滿等萌寵展示</button>`
+        : (isVolMini
+          ? `<button id="btn-sc-zoom-mini" type="button" class="sanrio-btn mt-1 px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[11px] font-black text-amber-900">🔍 放大賞玩模型</button>`
+          : "");
       stripEl.innerHTML = `
         <div class="text-left space-y-1">
           <div class="flex items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-amber-950 truncate">${iconTag}<span class="truncate">${escapeHtmlSafe(info.title)}</span></span>
+            <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-amber-950 truncate">${iconTag}<span class="truncate">${_wcSc(info.title)}</span></span>
             <span class="text-[11px] font-black text-amber-700 shrink-0">${info.pct}%</span>
           </div>
           <div class="w-full h-2 rounded-full bg-amber-100/90 overflow-hidden">
             <div class="h-full rounded-full bg-gradient-to-r ${info.barCls} transition-all duration-300" style="width:${info.pct}%"></div>
           </div>
-          <div class="text-[11px] font-bold text-stone-600">${escapeHtmlSafe(info.sub)}</div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-[11px] font-bold text-stone-600">${_wcSc(info.sub)}</div>
+            ${actionBtnHtml}
+          </div>
         </div>`;
+      const cycBtn = document.getElementById("btn-sc-cycle-pet");
+      if (cycBtn && maxPets.length > 1) {
+        cycBtn.onclick = () => {
+          SFX.click();
+          const curIdx = Math.max(0, maxPets.findIndex(p => p.id === (activeShowcasePet && activeShowcasePet.id)));
+          const nextPet = maxPets[(curIdx + 1) % maxPets.length];
+          state.showcasePetId = nextPet.id;
+          saveState();
+          openShowcaseCabinetModal();
+        };
+      }
+      const zoomBtn = document.getElementById("btn-sc-zoom-mini");
+      if (zoomBtn && isVolMini) {
+        zoomBtn.onclick = () => {
+          SFX.click();
+          showModal(info.title, `
+            <div class="text-center space-y-3 py-1">
+              <div class="p-4 rounded-2xl bg-[#FFFDF7] border-2 border-[#EAD4B4] flex items-center justify-center">
+                <img src="${escapeHtmlSafe(info.iconImg)}" alt="${escapeHtmlSafe(info.title)}" class="w-44 h-44 sm:w-52 sm:h-52 object-contain drop-shadow-md" />
+              </div>
+              <div class="text-xs font-bold text-stone-600">${_wcSc(info.sub)}</div>
+              <button id="btn-sc-zoom-back" type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-[#F5EBDC] border-2 border-[#DFC19A] text-amber-950 font-black text-xs">返回星光展示櫃</button>
+            </div>
+          `, false, { onClose: () => openShowcaseCabinetModal() });
+          const zb = document.getElementById("btn-sc-zoom-back");
+          if (zb) zb.onclick = () => { SFX.click(); openShowcaseCabinetModal(); };
+        };
+      }
     });
   });
 }
