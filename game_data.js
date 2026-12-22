@@ -840,7 +840,9 @@ const TITLE_PREFIXES = [
   { id: "pre_10", text: "🔥 連擊不停的", price: 1000 },
   { id: "pre_11", text: "🌈 彩虹閃耀",   price: 1200 },
   { id: "pre_12", text: "👑 傳說級",     price: 1200 },
-  { id: "pre_tower50", text: "🗼 登頂星塔的", price: 0, towerOnly: true }
+  { id: "pre_tower50", text: "🗼 登頂星塔的", price: 0, towerOnly: true, towerReq: 50 },
+  { id: "pre_tower75", text: "🌌 漫步星穹的", price: 0, towerOnly: true, towerReq: 75 },
+  { id: "pre_tower100", text: "🏆 征服百層的", price: 0, towerOnly: true, towerReq: 100 }
 ];
 
 // --- TITLE_SUFFIXES ---
@@ -856,7 +858,8 @@ const TITLE_SUFFIXES = [
   { id: "suf_9",  text: "⭐ 星星收藏家", price: 900 },
   { id: "suf_10", text: "🪄 學霸魔法師", price: 1000 },
   { id: "suf_11", text: "🐉 屠龍勇者",   price: 1200 },
-  { id: "suf_12", text: "🏆 全科傳奇",   price: 1200 }
+  { id: "suf_12", text: "🏆 全科傳奇",   price: 1200 },
+  { id: "suf_tower90", text: "🌠 摘星傳奇", price: 0, towerOnly: true, towerReq: 90 }
 ];
 
 // --- AVATAR_STUDIO_PRICE ---

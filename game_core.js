@@ -7589,7 +7589,17 @@ function finishBattle() {
     extraBonuses.push(`${renderStickerIconHtml("🔥", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}連勝熱血氣勢：目前 ${state.winStreak} 連勝！${winStreakEgg ? "（連勝 ≥5 額外 +1 孵蛋進度！）" : ""}`);
   }
   const _wcLog = (s) => (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
-  const extraBonusHtml = extraBonuses.length ? `<div class="p-3 rounded-2xl bg-pink-50 border border-pink-200 text-sm font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${_wcLog(x)}</div>`).join("")}</div>` : "";
+  const extraBonusHtml = extraBonuses.length === 0 ? "" : (extraBonuses.length <= 2
+    ? `<div class="px-3 py-2 rounded-2xl bg-pink-50/90 border border-pink-200 text-xs sm:text-sm font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${_wcLog(x)}</div>`).join("")}</div>`
+    : `<details class="rounded-2xl bg-pink-50/90 border border-pink-200 text-left overflow-hidden">
+        <summary class="cursor-pointer list-none px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm font-black text-pink-900 select-none">
+          <span class="inline-flex items-center gap-1">${_wcLog(`✨ 本場觸發 ${extraBonuses.length} 項加成`)}</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/90 border border-pink-200 text-[11px] font-black text-pink-700 shrink-0">查看明細 ▾</span>
+        </summary>
+        <div class="px-3.5 pb-3 pt-1.5 border-t border-pink-200/70 text-xs sm:text-sm font-bold text-pink-900 space-y-1">
+          ${extraBonuses.map(x => `<div>${_wcLog(x)}</div>`).join("")}
+        </div>
+      </details>`);
 
   if (dropRes.dropped && dropRes.isNew) {
     const r = dropRes.item;

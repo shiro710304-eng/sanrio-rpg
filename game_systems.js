@@ -5993,7 +5993,7 @@ function openTitleAndFrameStudio(tab = "title") {
         const owned = state.ownedTitlePre.includes(p.id);
         const active = !state.useCustomTitle && curPre === p.id;
         const lockSub = p.towerOnly
-          ? renderWatercolorTextHtml("🔒 登頂50層", "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+          ? renderWatercolorTextHtml(`🔒 突破${p.towerReq || 50}層`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
           : `${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${p.price}</span>`;
         return `<button data-pick-pre="${p.id}" class="pick-pre-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black flex flex-col items-center justify-center gap-1 ${active ? "bg-pink-100 text-pink-900 border-pink-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-pink-200 hover:bg-pink-50" : (p.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}"><span class="inline-flex items-center justify-center gap-0.5 leading-snug">${renderWatercolorTextHtml(p.text, "w-4 h-4 inline-block object-contain shrink-0")}</span>${!owned ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black inline-flex items-center justify-center gap-0.5 ${p.towerOnly ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-white/90 text-amber-800 border border-amber-200"}">${lockSub}</span>` : ""}</button>`;
       }).join("")}
@@ -6004,9 +6004,12 @@ function openTitleAndFrameStudio(tab = "title") {
       ${TITLE_SUFFIXES.map(s => {
         const owned = state.ownedTitleSuf.includes(s.id);
         const active = !state.useCustomTitle && curSuf === s.id;
-        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black flex flex-col items-center justify-center gap-1 ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : "bg-amber-50 text-amber-900 border-amber-300")}">
+        const lockSubS = s.towerOnly
+          ? renderWatercolorTextHtml(`🔒 突破${s.towerReq || 90}層`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5")
+          : `${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${s.price}</span>`;
+        return `<button data-pick-suf="${s.id}" class="pick-suf-btn sanrio-btn p-2 rounded-xl border-2 text-xs font-black flex flex-col items-center justify-center gap-1 ${active ? "bg-indigo-100 text-indigo-900 border-indigo-400 shadow-2xs" : (owned ? "bg-white text-stone-800 border-indigo-200 hover:bg-indigo-50" : (s.towerOnly ? "bg-stone-100 text-stone-500 border-stone-300" : "bg-amber-50 text-amber-900 border-amber-300"))}">
           <span class="inline-flex items-center justify-center gap-0.5 leading-snug">${renderWatercolorTextHtml(s.text, "w-4 h-4 inline-block object-contain shrink-0")}</span>
-          ${!owned ? `<span class="px-2 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[11px] font-black text-amber-800 inline-flex items-center justify-center gap-0.5">${renderStickerIconHtml("⭐", "w-3.5 h-3.5 inline-block object-contain")}<span>${s.price}</span></span>` : ""}
+          ${!owned ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black inline-flex items-center justify-center gap-0.5 ${s.towerOnly ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-white/90 text-amber-800 border border-amber-200"}">${lockSubS}</span>` : ""}
         </button>`;
       }).join("")}
     </div>`;
@@ -6175,7 +6178,7 @@ function openTitleAndFrameStudio(tab = "title") {
       const obj = TITLE_PREFIXES.find(x => x.id === id);
       if (!obj) return;
       if (!state.ownedTitlePre.includes(id)) {
-        if (obj.towerOnly) return showErr("🗼 此為限定榮譽稱號字卡，首次征服「星光無限塔第 50 層」即免費解鎖！");
+        if (obj.towerOnly) return showErr(`🗼 此為限定榮譽稱號字卡，首次突破「星光無限塔第 ${obj.towerReq || 50} 層」即免費解鎖！`);
         if ((state.stars || 0) < obj.price) return showErr(`⚠️ 星星不夠喔！鑄造此稱號字卡需要 ${obj.price} ⭐。`);
         state.stars -= obj.price;
         state.ownedTitlePre.push(id);
@@ -6193,6 +6196,7 @@ function openTitleAndFrameStudio(tab = "title") {
       const obj = TITLE_SUFFIXES.find(x => x.id === id);
       if (!obj) return;
       if (!state.ownedTitleSuf.includes(id)) {
+        if (obj.towerOnly) return showErr(`🗼 此為限定榮譽稱號字卡，首次突破「星光無限塔第 ${obj.towerReq || 90} 層」即免費解鎖！`);
         if ((state.stars || 0) < obj.price) return showErr(`⚠️ 星星不夠喔！鑄造此稱號字卡需要 ${obj.price} ⭐。`);
         state.stars -= obj.price;
         state.ownedTitleSuf.push(id);
@@ -6713,7 +6717,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.25";
+const APP_VERSION = "v6.50.26";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

@@ -8922,6 +8922,51 @@ const TOWER_MILESTONES = [
   { floor: 30, stars: 600, icon: "💎" },
   { floor: 50, stars: 1000, icon: "👑" }
 ];
+const TOWER_INNER_MILESTONES = [
+  { floor: 60,  stars: 300,  eggStep: 1, icon: "🌌", label: "星廊行者",   titlePreId: null,           titleSufId: null,          titleText: "" },
+  { floor: 75,  stars: 450,  eggStep: 2, icon: "🌠", label: "星穹守望者", titlePreId: "pre_tower75",  titleSufId: null,          titleText: "🌌 漫步星穹的" },
+  { floor: 90,  stars: 600,  eggStep: 2, icon: "🔮", label: "星海摘星手", titlePreId: null,           titleSufId: "suf_tower90", titleText: "🌠 摘星傳奇" },
+  { floor: 100, stars: 1200, eggStep: 3, icon: "🏆", label: "百層星穹王", titlePreId: "pre_tower100", titleSufId: null,          titleText: "🏆 征服百層的", mail100: true }
+];
+function claimTowerInnerMilestonesForFloor(floorReached) {
+  if (!Array.isArray(state.towerMilestonesClaimed)) state.towerMilestonesClaimed = [];
+  if (!Array.isArray(state.ownedTitlePre)) state.ownedTitlePre = ["pre_1", "pre_2"];
+  if (!Array.isArray(state.ownedTitleSuf)) state.ownedTitleSuf = ["suf_1", "suf_2"];
+  const newly = [];
+  let stars = 0;
+  let eggStep = 0;
+  const titles = [];
+  let mailSent100 = false;
+  TOWER_INNER_MILESTONES.forEach(m => {
+    if (floorReached >= m.floor && !state.towerMilestonesClaimed.includes(m.floor)) {
+      state.towerMilestonesClaimed.push(m.floor);
+      newly.push(m);
+      stars += m.stars;
+      eggStep += (m.eggStep || 0);
+      if (m.titlePreId && !state.ownedTitlePre.includes(m.titlePreId)) {
+        state.ownedTitlePre.push(m.titlePreId);
+        if (m.titleText) titles.push(m.titleText);
+      }
+      if (m.titleSufId && !state.ownedTitleSuf.includes(m.titleSufId)) {
+        state.ownedTitleSuf.push(m.titleSufId);
+        if (m.titleText) titles.push(m.titleText);
+      }
+      if (m.mail100 && typeof pushMailboxItem === "function") {
+        pushMailboxItem({
+          id: "tower_inner_100_honor",
+          category: "tower",
+          sender: "🍮 布丁狗",
+          title: "🏆 100 層星穹裏塔百層傳奇賀信",
+          body: "太不可思議了！你竟然一路突破了星穹裏塔第 100 層！這封百層傳奇紀念信布丁狗幫你釘上星星永久珍藏囉！",
+          rewards: { stars: 100, exp: 0, eggStep: 2 },
+          pinned: true
+        });
+        mailSent100 = true;
+      }
+    }
+  });
+  return { newly, stars, eggStep, titles, mailSent100 };
+}
 
 function applyTowerBlessingEffect(b, bid) {
   if (!b || !bid) return;
@@ -9091,11 +9136,32 @@ async function startTowerMode() {
   const leftTickets = Math.max(0, TOWER_WEEKLY_TICKETS - (tw.runs || 0));
   const bf = state.bestTowerFloor || 0;
   const claimedMs = state.towerMilestonesClaimed || [];
-  const allMsClaimed = TOWER_MILESTONES.every(m => claimedMs.includes(m.floor));
+  const innerUnlockedLobby = bf >= TOWER_MAX_FLOOR;
+  const allActiveMs = innerUnlockedLobby ? [...TOWER_MILESTONES, ...TOWER_INNER_MILESTONES] : TOWER_MILESTONES;
+  const allMsClaimed = allActiveMs.every(m => claimedMs.includes(m.floor));
+  const unclaimedRetroInner = TOWER_INNER_MILESTONES.filter(m => bf >= m.floor && !claimedMs.includes(m.floor));
   const msHtml = TOWER_MILESTONES.map(m => {
     const done = claimedMs.includes(m.floor);
     return `<div class="p-1.5 rounded-xl border text-center ${done ? "bg-emerald-50/80 border-[#BFE0CE] text-[#266047]" : "bg-[#FFFDF9] border-[#ECD6B5] text-stone-700"}"><div class="text-xs font-black">${done ? "✅" : m.icon} ${m.floor}層</div><div class="text-xs font-black text-amber-800">+${m.stars}⭐</div></div>`;
   }).join("");
+  const innerMsHtml = innerUnlockedLobby ? `
+    <div class="pt-2 mt-2 border-t border-dashed border-[#DFC9F0] space-y-1.5">
+      <div class="text-[11px] font-black text-[#5B3B8C] flex items-center justify-between">
+        <span>🌌 星穹裏塔榮耀里程碑（60F–100F）</span>
+        <span class="text-[10px] text-[#7D5AA6]">一次性獎勵</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        ${TOWER_INNER_MILESTONES.map(m => {
+          const done = claimedMs.includes(m.floor);
+          const ready = !done && bf >= m.floor;
+          return `<div class="p-1.5 rounded-xl border text-center ${done ? "bg-emerald-50/80 border-[#BFE0CE] text-[#266047]" : (ready ? "bg-[#FFF6DA] border-[#E4B858] text-[#6E450A]" : "bg-[#FAF6FF] border-[#DFC9F0] text-[#5B3B8C]")}">
+            <div class="text-xs font-black">${done ? "✅" : m.icon} ${m.floor}層</div>
+            <div class="text-[11px] font-black text-amber-800">+${m.stars}⭐・🥚+${m.eggStep}</div>
+            ${m.titleText ? `<div class="text-[10px] font-bold ${done ? "text-emerald-700" : "text-purple-700"} truncate">稱號：${m.titleText}</div>` : `<div class="text-[10px] font-bold text-stone-500">${m.label}</div>`}
+          </div>`;
+        }).join("")}
+      </div>
+    </div>` : "";
 
   // Clamp selected elevator floor to highest unlocked
   const maxUnlockedElev = TOWER_ELEVATOR_FLOORS.reduce((acc, f) => (bf >= (f - 1) ? f : acc), 1);
@@ -9163,7 +9229,7 @@ async function startTowerMode() {
     </div>
   `;
 
-  const _msClaimedCnt = TOWER_MILESTONES.filter(m => (state.towerMilestonesClaimed || []).includes(m.floor)).length;
+  const _msClaimedCnt = allActiveMs.filter(m => (state.towerMilestonesClaimed || []).includes(m.floor)).length;
   showModal("星光無限塔｜挑戰入口", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-2.5">
       <!-- Tier 1: Storybook Clear Panoramic Hero + Attached Status Strip -->
@@ -9238,15 +9304,49 @@ async function startTowerMode() {
 
       <!-- Tier 3: Weekly Progress & Collapsible First-Clear Chests -->
       ${wkBarHtml}
+      ${unclaimedRetroInner.length > 0 ? `
+        <button id="btn-tower-claim-retro-inner" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#FFF0C8] via-[#FCE1EC] to-[#EAE0FA] border-2 border-[#D9A760] text-[#5E3608] font-black text-xs sm:text-sm shadow-xs animate-pulse">
+          🎁 領取已達成的星穹裏塔里程碑（${unclaimedRetroInner.map(m => `${m.floor}F`).join("・")}）！
+        </button>
+      ` : ""}
       <details class="rounded-2xl bg-[#FFFDF9] border ${allMsClaimed ? "border-[#BFE0CE]" : "border-[#ECD5B4]"} px-3 py-2">
         <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-black ${allMsClaimed ? "text-[#266047]" : "text-amber-900"}">
-          <span>🎁 首次登層大寶箱（${_msClaimedCnt}/${TOWER_MILESTONES.length}${allMsClaimed ? " 已全領" : " 已領"}）</span>
+          <span>🎁 首次登層大寶箱（${_msClaimedCnt}/${allActiveMs.length}${allMsClaimed ? " 已全領" : " 已領"}）</span>
           <span class="text-[11px] ${allMsClaimed ? "text-[#3B7D60]" : "text-amber-700"}">查看 ▾</span>
         </summary>
         <div class="grid grid-cols-5 gap-1 pt-2">${msHtml}</div>
+        ${innerMsHtml}
       </details>
     </div>
   `), false, { titleIconImg: "./assets/images/icons/icon_mode_tower.webp", backToSpecial: true, hideFontBtn: true });
+
+  const retroInnerBtn = document.getElementById("btn-tower-claim-retro-inner");
+  if (retroInnerBtn) {
+    retroInnerBtn.addEventListener("click", () => {
+      SFX.win();
+      const rIn = claimTowerInnerMilestonesForFloor(state.bestTowerFloor || 0);
+      if (rIn.newly.length > 0) {
+        state.stars = (state.stars || 0) + rIn.stars;
+        if (rIn.eggStep > 0 && typeof addPetEggProgress === "function") addPetEggProgress(rIn.eggStep);
+        saveState();
+        renderHUD();
+        if (typeof confetti === "function") confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
+        const titleMsg = rIn.titles.length ? `<div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-black text-purple-900">👑 解鎖限定稱號字卡：${rIn.titles.join("、")}！</div>` : "";
+        const mailMsg = rIn.mailSent100 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900">💌 已寄出「100 層百層傳奇賀信」至小信箱並永久珍藏！</div>` : "";
+        showModal("🌌 星穹裏塔榮耀領獎！", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+          <div class="text-center space-y-3 py-1">
+            <div class="text-sm font-black text-indigo-950">恭喜補領 ${rIn.newly.map(m => `${m.icon} ${m.floor}層`).join("、")} 榮耀大獎！</div>
+            <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm font-black text-amber-900">+${rIn.stars.toLocaleString()} ⭐・🥚 孵蛋進度 +${rIn.eggStep}</div>
+            ${titleMsg}
+            ${mailMsg}
+            <button id="btn-retro-inner-ok" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#EAE0FA] hover:bg-[#DDD0F7] border-2 border-[#B99BE2] text-[#4C2A78] font-black text-sm">開心收下回無限塔</button>
+          </div>
+        `), false, { lockClose: true, hideFontBtn: true });
+        const okB = document.getElementById("btn-retro-inner-ok");
+        if (okB) okB.addEventListener("click", () => { SFX.click(); closeModal(true); startTowerMode(); });
+      }
+    });
+  }
 
   document.querySelectorAll(".btn-tower-elev").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -9947,6 +10047,9 @@ function finishTowerBattle(reason = "defeat") {
   const twNow = ensureTowerWeekly();
   const newMilestones = [];
   let msStars = 0;
+  let newInnerMs = [];
+  let innerMsTitles = [];
+  let innerMsEgg = 0;
   if (isAllMode) {
     TOWER_MILESTONES.forEach(m => {
       if (absCleared >= m.floor && !state.towerMilestonesClaimed.includes(m.floor)) {
@@ -9955,6 +10058,14 @@ function finishTowerBattle(reason = "defeat") {
         msStars += m.stars;
       }
     });
+    const rInFinish = claimTowerInnerMilestonesForFloor(absCleared);
+    if (rInFinish.newly.length > 0) {
+      newInnerMs = rInFinish.newly;
+      msStars += rInFinish.stars;
+      innerMsEgg = rInFinish.eggStep;
+      innerMsTitles = rInFinish.titles;
+      if (innerMsEgg > 0 && typeof addPetEggProgress === "function") addPetEggProgress(innerMsEgg);
+    }
   }
 
   // 本週累計爬塔里程碑（含練功場，以實際通過層數 actualCleared 計算）
@@ -10054,6 +10165,7 @@ function finishTowerBattle(reason = "defeat") {
       ${newWeeklyMs.length ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-xs font-black text-sky-900">📈 達成本週累計里程碑：${newWeeklyMs.map(m => `${m.icon}${m.floors}層(+${m.stars}⭐・🥚+${m.eggStep})`).join("、")}！</div>` : ""}
       ${summitTitleUnlocked ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-400 text-xs font-black text-amber-950">👑 首次登頂 50 層榮耀！解鎖稱號「🗼 登頂星塔的」並寄出紀念賀信至小信箱！</div>` : ""}
       ${newMilestones.length ? `<div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-black text-emerald-800">🎁 領取首次登層大寶箱：${newMilestones.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐)`).join("、")}！</div>` : ""}
+      ${newInnerMs.length ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#F3ECFC] via-[#FFF4DF] to-[#FCE4EC] border-2 border-[#C7A4E0] text-xs font-black text-[#4E2A70] space-y-1"><div>🌌 達成星穹裏塔榮耀里程碑：${newInnerMs.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐・🥚+${m.eggStep})`).join("、")}！</div>${innerMsTitles.length ? `<div class="text-[#7A2044]">👑 解鎖限定稱號字卡：${innerMsTitles.join("、")}！</div>` : ""}</div>` : ""}
       ${battle.towerBlessings.length ? `<div class="space-y-1"><div class="text-[11px] font-black text-purple-800">🃏 本輪祝福</div><div class="flex flex-wrap items-center justify-center gap-1.5">${battle.towerBlessings.map(b => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F3ECFC] border border-[#D8C6F2] text-[11px] font-bold text-[#553482]">${b}</span>`).join("")}</div></div>` : ""}
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="btn-tw-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🗼 再挑戰一次</button>
