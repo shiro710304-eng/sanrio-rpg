@@ -5487,7 +5487,9 @@ function buildCottageRoomExtrasHtml() {
   const teaCost = cbRm.teaPartyDiscount ? 150 : 200;
   const wishCost = cbRm.wishDiscount ? 200 : 300;
   const themeMeta = getThemeMetaForBg(state.activeBg || "bg_default");
-  const teaLbl = state.teaPartyBuff ? "元氣+10%生效中!" : `${themeMeta.teaName.replace(/^\S+\s*/, "")} (${teaCost}⭐)`;
+  const teaRunsLeft = Number((state && state.teaPartyBuffRuns) || (state && state.teaPartyBuff ? 1 : 0));
+  const teaDoneToday = state.lastTeaPartyDate === today;
+  const teaLbl = teaRunsLeft > 0 ? `元氣加成中(剩${teaRunsLeft}場)` : (teaDoneToday ? "今日已辦派對" : `${themeMeta.teaName.replace(/^\S+\s*/, "")} (${teaCost}⭐)`);
   const wishLbl = wishedToday ? "今日已許願" : `${themeMeta.wishName.replace(/^\S+\s*/, "")} (${wishCost}⭐)`;
   const teaBtnHtml = `<button id="btn-room-teaparty" type="button" class="sanrio-btn w-full py-2 px-2 rounded-xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-pink-300 text-pink-950 text-xs sm:text-[13px] font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1 min-w-0">${renderStickerIconHtml("🍰", "w-4 h-4 object-contain shrink-0")}<span class="truncate">${teaLbl}</span></button>`;
   const wishBtnHtml = `<button id="btn-room-wishstar" type="button" class="sanrio-btn w-full py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-100 to-purple-100 border-2 border-indigo-300 text-indigo-950 text-xs sm:text-[13px] font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1 min-w-0">${renderStickerIconHtml("🌠", "w-4 h-4 object-contain shrink-0")}<span class="truncate">${wishLbl}</span></button>`;
@@ -6457,15 +6459,21 @@ function bindCottageRoomAndExtrasEvents() {
   const teaBtn = document.getElementById("btn-room-teaparty");
   if (teaBtn) {
     teaBtn.addEventListener("click", () => {
-      if (state.teaPartyBuff) { showCottageBubble("下午茶元氣加成已經生效中，快去闖關拿 +10% 冒險經驗吧！"); return; }
+      const todayTea = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+      const curTeaRuns = Number(state.teaPartyBuffRuns || (state.teaPartyBuff ? 1 : 0));
+      if (curTeaRuns > 0) { showCottageBubble(`下午茶元氣加成生效中（還剩 ${curTeaRuns} 場），快去闖關拿星星 +10%、經驗 +20% 吧！`); return; }
+      if (state.lastTeaPartyDate === todayTea) { showCottageBubble("今天已經辦過下午茶派對囉，明天再一起開茶會吧！"); return; }
       const cbTea = getCollectionBonuses();
       const teaCostNow = cbTea.teaPartyDiscount ? 150 : 200;
       if ((state.stars || 0) < teaCostNow) { showCottageBubble(`辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
       state.stars -= teaCostNow;
+      state.lastTeaPartyDate = todayTea;
       state.teaPartyBuff = true;
+      state.teaPartyBuffRuns = 3;
       state.teaPartyCount = (state.teaPartyCount || 0) + 1;
-      const teaBondAdd = (cbTea.teaPartyDiscount ? 7 : 5) + (cbTea.dessertCartTeaBond || 0);
+      const teaBondAdd = (cbTea.teaPartyDiscount ? 12 : 10) + (cbTea.dessertCartTeaBond || 0);
       state.bondExp = (state.bondExp || 0) + teaBondAdd;
+      if (typeof addPetEggProgress === "function") addPetEggProgress(1);
       saveState(); renderHUD(); SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: 50, spread: 65, origin: { y: 0.5 } });
       const hasCinTea = !!(state && state.cinnamonUnlocked);
@@ -6494,7 +6502,7 @@ function bindCottageRoomAndExtrasEvents() {
           </div>
           <div class="text-center">
             <span class="inline-block px-4 py-1.5 rounded-full bg-[#FFF5D9] border-2 border-[#E6C584] text-[#6E450A] text-xs sm:text-sm font-black">
-              派對元氣加成：下一場冒險經驗 +10%・星光友誼 +${teaBondAdd}
+              派對元氣（連 3 場）：冒險經驗 +20%、星星 +10%・友誼 +${teaBondAdd}・孵蛋 +1
             </span>
           </div>
           <button id="tea-ok" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm">
@@ -6519,6 +6527,11 @@ function bindCottageRoomAndExtrasEvents() {
       state.wishStarCount = (state.wishStarCount || 0) + 1;
       const hasCinWish = !!(state && state.cinnamonUnlocked);
       const wishArt = hasCinWish ? ASSETS.artStarWishBannerCin : ASSETS.artStarWishBanner;
+      // v6.50.25: 向星星許願保底回禮（隨機 100~200⭐ ＋ 孵蛋 +1 ＋ 友誼 +10）＋ 幸運籤加碼大獎
+      const rebateStars = 100 + Math.floor(Math.random() * 11) * 10;
+      state.stars = (state.stars || 0) + rebateStars;
+      state.bondExp = (state.bondExp || 0) + 10;
+      if (typeof addPetEggProgress === "function") addPetEggProgress(1);
       const fortunes = [
         {
           title: "大吉｜今日靈感大爆發，難題都能迎刃而解！",
@@ -6526,8 +6539,11 @@ function bindCottageRoomAndExtrasEvents() {
             ? "一道帶著彩虹星塵的金色流星劃過陽台夜空，大耳狗在星光下輕輕揮手，布丁狗、帕恰狗與小汪一起合十許下心願，柔和的星光落在每個人身上。"
             : "一道帶著彩虹星塵的金色流星劃過陽台夜空，布丁狗與帕恰狗靠在暖燈木欄杆旁仰望星空，小汪與小寵物們也窩在野餐墊上虔誠許願。",
           note: "布丁狗的小紙條：流星聽見你的心願囉！今天不管遇到什麼題目都會閃閃發亮！",
-          gift: "雙倍幸運糖 ×1",
-          fn: () => { addBagItemWithCap("item_candy", "雙倍幸運糖"); }
+          gift: "雙倍幸運糖 ×1 ＋ 黃金備用盾 ×1",
+          fn: () => {
+            addBagItemWithCap("item_candy", "雙倍幸運糖");
+            addBagItemWithCap("item_shield", "黃金備用盾");
+          }
         },
         {
           title: "上吉｜星光守護著你，連對手感超級順！",
@@ -6535,8 +6551,11 @@ function bindCottageRoomAndExtrasEvents() {
             ? "夜風輕輕吹動陽台上的星光燈串，大耳狗帶著流星的祝福飛過夜空，桌上的小星燈跟著亮起溫暖的光暈，把滿滿的好運送到你手裡。"
             : "夜風輕輕吹動陽台上的星光燈串，小汪和小獨角獸盯著劃過雲層的金色流星，桌上的小星燈跟著亮起溫暖的光暈，把滿滿的好運送到你手裡。",
           note: "帕恰狗的小紙條：有星光和小夥伴當你的後盾，放心往前衝就對了！",
-          gift: "黃金備用盾 ×1",
-          fn: () => { addBagItemWithCap("item_shield", "黃金備用盾"); }
+          gift: "雙倍幸運糖 ×1 ＋ 孵蛋再 +1",
+          fn: () => {
+            addBagItemWithCap("item_candy", "雙倍幸運糖");
+            if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+          }
         },
         {
           title: "幸運｜小夥伴與迷你跟班今天特別黏你喔！",
@@ -6544,8 +6563,11 @@ function bindCottageRoomAndExtrasEvents() {
             ? "璀璨的彩虹流星點亮整片紫藍星空，布丁狗、帕恰狗、大耳狗和 7 隻迷你寵物擠在陽台毯子上互相靠在一起，分享著今天的快樂與默契。"
             : "璀璨的彩虹流星點亮整片紫藍星空，布丁狗、帕恰狗和 7 隻迷你寵物擠在陽台毯子上互相靠在一起，分享著今天的快樂與默契。",
           note: "小汪的小紙條：汪！我們許的願望是每天都能陪你一起開心學習、一起長大！",
-          gift: "星光友誼 +12",
-          fn: () => { state.bondExp = (state.bondExp || 0) + 12; }
+          gift: "星光友誼再 +15 ＋ 孵蛋再 +1",
+          fn: () => {
+            state.bondExp = (state.bondExp || 0) + 15;
+            if (typeof addPetEggProgress === "function") addPetEggProgress(1);
+          }
         }
       ];
       const pick = fortunes[Math.floor(Math.random() * fortunes.length)];
@@ -6564,10 +6586,17 @@ function bindCottageRoomAndExtrasEvents() {
               ${pick.note}
             </div>
           </div>
-          <div class="text-center">
-            <span class="inline-block px-4 py-1.5 rounded-full bg-[#FFF5D9] border-2 border-[#E6C584] text-[#6E450A] text-xs sm:text-sm font-black">
-              獲得流星禮物：${pick.gift}
-            </span>
+          <div class="text-center space-y-1.5">
+            <div>
+              <span class="inline-block px-4 py-1 rounded-full bg-[#FFF8E4] border-2 border-[#E6C584] text-[#6E450A] text-xs sm:text-sm font-black">
+                流星回禮：+${rebateStars} 星星・星光友誼 +10・孵蛋 +1
+              </span>
+            </div>
+            <div>
+              <span class="inline-block px-4 py-1 rounded-full bg-[#F3EFFF] border-2 border-[#C7B8EE] text-[#43327A] text-xs sm:text-sm font-black">
+                幸運籤加碼：${pick.gift}
+              </span>
+            </div>
           </div>
           <button id="wish-ok" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E6E5FA] to-[#FCE4EC] hover:from-[#D8D6F7] hover:to-[#F9D2DF] border-2 border-[#B8B5E8] text-[#3B377A] font-black text-sm">
             開心收下回陽台
@@ -6684,7 +6713,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.22";
+const APP_VERSION = "v6.50.25";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

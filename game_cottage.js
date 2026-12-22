@@ -2890,7 +2890,7 @@ function openDailyModal(forcedTab = null) {
         ${oneClickBannerHtml}
         ${totalClaimableAll > 0 ? `
           <button id="btn-daily-claim-all" class="sticky top-0 z-10 sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-pink-100 via-rose-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-pink-300 text-pink-900 font-black text-sm shadow-sm flex items-center justify-center gap-1.5">
-            🎁 一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項）
+            ${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("🎁", "w-5 h-5 inline-block object-contain shrink-0") : "🎁"}<span>一鍵全領所有已完成獎勵（共 ${totalClaimableAll} 項）</span>
           </button>` : ""}
         ${bodyHtml}
       </div>

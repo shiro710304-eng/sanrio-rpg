@@ -2692,7 +2692,7 @@ function grantRandomBattleItem() {
 }
 
 function grantExp(amount) {
-  if (state && state.teaPartyBuff) { amount = Math.round(amount * 1.1); state.teaPartyBuff = false; }
+  // v6.50.25: 下午茶元氣加成改於戰鬥結算 finishBattle() 統一套用（連續 3 場 +10%⭐/+20%經驗），避免被信箱/任務領獎消耗
   if (!amount || amount <= 0) return { added: 0, levelsGained: 0, giftStars: 0, paragonChests: 0, paragonItems: [], oldLevel: state.level || 1, newLevel: state.level || 1 };
   if (typeof state.level !== "number" || state.level < 1) state.level = 1;
   if (typeof state.exp !== "number" || state.exp < 0) state.exp = 0;
@@ -7484,7 +7484,20 @@ function finishBattle() {
     mythicExtraExp = 20;
     mythicPerfectMsg = `🏮 星光同心燈禮讚：額外 +${pStar} ⭐、+20 冒險經驗！`;
   }
-  const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * dojoWarmupMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)) + mythicExtraExp);
+  let teaBuffBonusMsg = "";
+  let teaExpMult = 1;
+  const _teaRunsNow = Number((state && state.teaPartyBuffRuns) || (state && state.teaPartyBuff ? 1 : 0));
+  if (_teaRunsNow > 0) {
+    const teaStarExtra = Math.max(1, Math.round(earnedStars * 0.10));
+    earnedStars += teaStarExtra;
+    state.stars = (state.stars || 0) + teaStarExtra;
+    teaExpMult = 1.2;
+    const _teaLeftAfter = Math.max(0, _teaRunsNow - 1);
+    state.teaPartyBuffRuns = _teaLeftAfter;
+    state.teaPartyBuff = _teaLeftAfter > 0;
+    teaBuffBonusMsg = `🍰 下午茶元氣加成：星星 +${teaStarExtra} ⭐、經驗 +20%（${_teaLeftAfter > 0 ? `還剩 ${_teaLeftAfter} 場` : "本輪已圓滿用完"}）`;
+  }
+  const expRes = grantExp(Math.round(earnedExp * luckyMult * earlyExpMult * dojoWarmupMult * teaExpMult * (1 + (cbFinish.expPct + msExpPct + (petFinish.expPct || 0)) / 100)) + mythicExtraExp);
   if (isEarlyKill) state.bondExp = (state.bondExp || 0) + 2;
   if (battle.mode === "stage" && (petFinish.bondBonus || 0) > 0) state.bondExp = (state.bondExp || 0) + petFinish.bondBonus;
   if (cbFinish.bondPct > 0) state.bondExp = (state.bondExp || 0) + (cbFinish.bondPct >= 25 ? 2 : 1);
@@ -7562,6 +7575,7 @@ function finishBattle() {
     battle.bonusLogs.forEach(bl => extraBonuses.push(bl));
   }
   if (hatPerfectBonus > 0) extraBonuses.push(`👑 完美加冕雙帽套裝：全對通關 +${hatPerfectBonus} ⭐`);
+  if (teaBuffBonusMsg) extraBonuses.push(teaBuffBonusMsg);
   if (dojoWarmupUsed) extraBonuses.push("🏫 練功房熱身能量生效：經驗 +15%！");
   if (isEarlyKill) extraBonuses.push(`⚡ 速殺擊破（${battle.qIndex + 1}/${battle.questions.length} 題）：經驗 +10%、星光友誼 +2！`);
   if (battle.bossShieldBonus > 0) extraBonuses.push(`💥 大魔王破罩賞金：+${battle.bossShieldBonus} ⭐！`);
@@ -7574,7 +7588,8 @@ function finishBattle() {
   if (battle.mode === "stage" && (state.winStreak || 0) >= 3) {
     extraBonuses.push(`${renderStickerIconHtml("🔥", "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5")}連勝熱血氣勢：目前 ${state.winStreak} 連勝！${winStreakEgg ? "（連勝 ≥5 額外 +1 孵蛋進度！）" : ""}`);
   }
-  const extraBonusHtml = extraBonuses.length ? `<div class="p-3 rounded-2xl bg-pink-50 border border-pink-200 text-sm font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${x}</div>`).join("")}</div>` : "";
+  const _wcLog = (s) => (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
+  const extraBonusHtml = extraBonuses.length ? `<div class="p-3 rounded-2xl bg-pink-50 border border-pink-200 text-sm font-bold text-pink-900 space-y-1 text-left">${extraBonuses.map(x => `<div>${_wcLog(x)}</div>`).join("")}</div>` : "";
 
   if (dropRes.dropped && dropRes.isNew) {
     const r = dropRes.item;
@@ -7663,8 +7678,8 @@ function finishBattle() {
         ${expRes.paragonChests > 0 ? `<div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm font-black text-amber-900">${renderStickerIconHtml("👑", "w-5 h-5 inline-block object-contain mr-1")}晉升巔峰星階 ★${state.paragonStars || 1}（寶箱 ×${expRes.paragonChests}）！獲得 +${expRes.paragonChests * 150} ⭐、孵蛋 +${expRes.paragonChests * 3}、${(expRes.paragonItems || []).join("、")}！</div>` : ""}
       </div>
       ${isLuckyDouble ? `<div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-sm sm:text-base font-black text-rose-800 inline-flex items-center justify-center gap-1.5 w-full">${renderStickerIconHtml("🔥", "w-5 h-5 inline-block object-contain")}觸發「今日幸運雙倍關」加成！星星與經驗值雙倍獲得！</div>` : ""}
-      ${masteryRewardMsg ? `<div class="p-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-sm sm:text-base font-black text-amber-950">${masteryRewardMsg}</div>` : ""}
-      ${dropHtml}
+      ${masteryRewardMsg ? `<div class="p-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-sm sm:text-base font-black text-amber-950">${_wcLog(masteryRewardMsg)}</div>` : ""}
+      ${_wcLog(dropHtml)}
       ${newlyUnlocked.length ? `
         <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-sm sm:text-base font-black text-emerald-900 flex items-center justify-center gap-1.5 flex-wrap">
           ${renderStickerIconHtml("🏆", "w-5 h-5 inline-block object-contain")}<span>解鎖新成就：${newlyUnlocked.map(a => `${a.title}`).join("、")}</span>
@@ -7672,13 +7687,13 @@ function finishBattle() {
       ${hasBossChest ? `
         <div id="boss-chest-panel" class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 via-pink-50 to-yellow-50 border-2 border-amber-300 space-y-2">
           <div class="flex items-center justify-between gap-2 text-xs font-black text-amber-900">
-            <span>🎁 大魔王幸運布丁箱（3 選 1 開大獎！）</span>
-            <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px]">今日剩 ${getBossChestQuotaLeft()}/3 次</span>
+            <span class="inline-flex items-center gap-1">${renderStickerIconHtml("🎁", "w-4 h-4 inline-block object-contain shrink-0")}${battle.isFinalBoss ? "大魔王" : "頭目"}幸運布丁箱（3 選 1 開大獎！）</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] shrink-0">今日剩 ${getBossChestQuotaLeft()}/3 次</span>
           </div>
           <div id="boss-chest-grid" class="grid grid-cols-3 gap-2">
             ${[0, 1, 2].map(ci => `
               <button type="button" data-chest-idx="${ci}" class="boss-chest-btn sanrio-btn py-2.5 px-1.5 rounded-2xl bg-white hover:bg-amber-100 border-2 border-amber-300 flex flex-col items-center gap-1 shadow-xs">
-                <span class="boss-chest-emoji text-2xl sm:text-3xl animate-bounce">🍮</span>
+                <img src="./assets/images/tea/tea_purin_01.webp" alt="布丁箱" class="boss-chest-emoji w-11 h-11 sm:w-12 sm:h-12 object-contain animate-bounce" />
                 <span class="text-[11px] font-black text-amber-900">布丁箱 ${ci + 1}</span>
               </button>
             `).join("")}
@@ -7699,7 +7714,7 @@ function finishBattle() {
           </div>`;
       })()}
       <button id="btn-win-back" class="sanrio-btn w-full py-3 rounded-2xl border-2 ${hasBossChest ? "bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-950" : "bg-pink-100 hover:bg-pink-200 border-pink-400 text-pink-950"} font-black text-base sm:text-lg shadow-xs">
-        ${hasBossChest ? "🍮 先點上方布丁箱領獎！" : "回到冒險地圖"}
+        ${hasBossChest ? `${renderStickerIconHtml("🍮", "w-5 h-5 inline-block object-contain align-[-3px] mr-1")}先點上方布丁箱領獎！` : "回到冒險地圖"}
       </button>
     </div>
   `, false, { lockClose: true });
@@ -7737,21 +7752,25 @@ function finishBattle() {
         saveState();
         renderHUD();
         if (typeof confetti === "function") confetti({ particleCount: 50, spread: 65, origin: { y: 0.55 } });
+        const _pWc = (tok, cls) => (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
         chestPanel.querySelectorAll(".boss-chest-btn").forEach((b, idx) => {
           const p = chestPrizes[idx];
           b.disabled = true;
           if (idx === pickedIdx) {
-            b.className = "boss-chest-btn py-2.5 px-1.5 rounded-2xl bg-gradient-to-b from-amber-200 to-yellow-100 border-2 border-amber-500 flex flex-col items-center gap-0.5 shadow-md scale-105 transition-all";
-            b.innerHTML = `<span class="text-2xl">${p.icon}</span><span class="text-[11px] font-black text-amber-950">${p.label}</span><span class="text-[10px] font-black text-rose-600">🎉 抽中！</span>`;
+            b.className = "boss-chest-btn py-2.5 px-1.5 rounded-2xl bg-gradient-to-b from-amber-200 to-yellow-100 border-2 border-amber-500 flex flex-col items-center gap-1 shadow-md scale-105 transition-all";
+            b.innerHTML = `${_pWc(p.icon, "w-11 h-11 sm:w-12 sm:h-12 object-contain")}<span class="text-[11px] font-black text-amber-950">${p.label}</span><span class="text-[10px] font-black text-rose-600 inline-flex items-center gap-0.5">${_pWc("🎉", "w-3.5 h-3.5 inline-block object-contain")}抽中！</span>`;
           } else {
-            b.className = "boss-chest-btn py-2.5 px-1.5 rounded-2xl bg-stone-100/80 border border-stone-200 flex flex-col items-center gap-0.5 opacity-60 transition-all";
-            b.innerHTML = `<span class="text-xl">${p.icon}</span><span class="text-[10px] font-bold text-stone-600">${p.label}</span><span class="text-[9px] text-stone-400">未選中</span>`;
+            b.className = "boss-chest-btn py-2.5 px-1.5 rounded-2xl bg-stone-100/80 border border-stone-200 flex flex-col items-center gap-1 opacity-65 transition-all";
+            b.innerHTML = `${_pWc(p.icon, "w-9 h-9 object-contain")}<span class="text-[10px] font-bold text-stone-600">${p.label}</span><span class="text-[9px] text-stone-400">未選中</span>`;
           }
         });
         bossChestPicked = true;
         const resEl = document.getElementById("boss-chest-result");
         if (resEl) {
-          resEl.textContent = `🎉 恭喜開出「${winPrize.icon} ${winPrize.label}」！已自動收入背包！`;
+          const rawResTxt = `🎉 恭喜開出「${winPrize.icon} ${winPrize.label}」！已自動收入背包！`;
+          resEl.innerHTML = (typeof renderWatercolorTextHtml === "function")
+            ? renderWatercolorTextHtml(rawResTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")
+            : rawResTxt;
           resEl.classList.remove("hidden");
         }
         if (winBackBtn) {
