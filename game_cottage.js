@@ -2609,9 +2609,9 @@ function openDailyModal(forcedTab = null) {
   // v6.50.29: 每日自動輪替夥伴 4:1 水彩橫幅＋角色動態記憶台詞
   const _daySeed = Number(String(d.date || "").replace(/\D/g, "")) || new Date().getDate();
   const _dutyPool = [
-    { id: "purin",    name: "布丁狗", img: "./assets/images/banner_daily_purin.webp?v=6.50.29",    padL: "pl-[39%]", border: "#E6C27A", badgeCls: "bg-[#FFF2CC] text-[#7A4A0A] border-[#E5B85B]" },
-    { id: "pochacco", name: "帕恰狗", img: "./assets/images/banner_daily_pochacco.webp?v=6.50.29", padL: "pl-[36%]", border: "#9AD2C0", badgeCls: "bg-[#DDF5EC] text-[#1A5942] border-[#8ECBB5]" },
-    { id: "cinnamon", name: "大耳狗", img: "./assets/images/banner_daily_cinna.webp?v=6.50.29",    padL: "pl-[36%]", border: "#B7C5EC", badgeCls: "bg-[#EAE6FC] text-[#45327A] border-[#B6A7E6]" }
+    { id: "purin",    name: "布丁狗", img: "./assets/images/banner_daily_purin.webp?v=6.50.29",    padL: "pl-[41%]", border: "#E6C27A", badgeCls: "bg-[#FFF2CC] text-[#7A4A0A] border-[#E5B85B]" },
+    { id: "pochacco", name: "帕恰狗", img: "./assets/images/banner_daily_pochacco.webp?v=6.50.29", padL: "pl-[38%]", border: "#9AD2C0", badgeCls: "bg-[#DDF5EC] text-[#1A5942] border-[#8ECBB5]" },
+    { id: "cinnamon", name: "大耳狗", img: "./assets/images/banner_daily_cinna.webp?v=6.50.29",    padL: "pl-[38%]", border: "#B7C5EC", badgeCls: "bg-[#EAE6FC] text-[#45327A] border-[#B6A7E6]" }
   ];
   const _dutyNow = _dutyPool[_daySeed % _dutyPool.length];
   const _bestTw = Number(state.bestTowerFloor || 0);
@@ -2627,18 +2627,18 @@ function openDailyModal(forcedTab = null) {
   if (curTab === "today") {
     if (doneCount >= 4) {
       bannerRightHtml = `
-        <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-black ${_dutyNow.badgeCls}">今日值日生・${_dutyNow.name}</span>
-        <div class="text-xs sm:text-sm font-black text-[#7A2044] leading-snug mt-0.5">🎉 今日 4/4 全制霸！${_memLine}</div>
-        <div class="text-[11px] font-bold text-stone-600 leading-snug">再答對 ${nextMilestone - totalCorrectAll} 題就突破 ${nextMilestone} 題大關！</div>`;
+        <span class="inline-block px-2 py-0.5 rounded-full border text-[10.5px] font-black ${_dutyNow.badgeCls}">今日值日生・${_dutyNow.name}</span>
+        <div class="text-[13.5px] sm:text-base font-black text-[#7A2044] leading-snug mt-1">🎉 今日 4/4 全制霸！${_memLine}</div>
+        <div class="text-xs font-bold text-stone-600 leading-snug mt-0.5">再答對 ${nextMilestone - totalCorrectAll} 題就突破 ${nextMilestone} 題大關！</div>`;
     } else {
       const needStampTasks = Math.max(0, (isWeekend ? 2 : 3) - doneCount);
       const tipLine = needStampTasks > 0
         ? `再玩 ${needStampTasks} 個任務就能蓋${isWeekend ? "週末輕鬆" : "今日"}印章喔！`
         : `今日印章條件已達成 ✓！衝 4/4 可升級👑皇冠章`;
       bannerRightHtml = `
-        <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-black ${_dutyNow.badgeCls}">今日值日生・${_dutyNow.name}</span>
-        <div class="text-[11.5px] sm:text-sm font-black text-[#5C3A1C] leading-snug mt-0.5">${_memLine}</div>
-        <div class="text-[10.5px] sm:text-[11px] font-bold text-stone-600 leading-snug">${tipLine}</div>`;
+        <span class="inline-block px-2 py-0.5 rounded-full border text-[10.5px] font-black ${_dutyNow.badgeCls}">今日值日生・${_dutyNow.name}</span>
+        <div class="text-[13.5px] sm:text-base font-black text-[#5C3A1C] leading-snug mt-1">${_memLine}</div>
+        <div class="text-xs font-bold text-stone-600 leading-snug mt-0.5">${tipLine}</div>`;
     }
   } else {
     const leftTo5 = ((5 - (stampCount % 7)) + 7) % 7;
@@ -2646,9 +2646,9 @@ function openDailyModal(forcedTab = null) {
       ? "下次蓋章就能帶走第 5 天 +100⭐ 驚喜禮！"
       : `累計不歸零！再集 ${leftTo5} 天領 +100⭐`;
     bannerRightHtml = `
-      <span class="inline-block px-2 py-0.5 rounded-full bg-violet-100 border border-violet-300 text-violet-800 text-[10px] font-black">${weeklyBuilt.themeBadge}</span>
-      <div class="text-xs sm:text-sm font-black text-indigo-800 leading-snug mt-0.5">已累積 ${stampCount} 個乖寶寶印章！</div>
-      <div class="text-[11px] font-bold text-stone-600 leading-snug">${stampTip}</div>`;
+      <span class="inline-block px-2.5 py-0.5 rounded-full bg-violet-100 border border-violet-300 text-violet-800 text-[11px] font-black">${weeklyBuilt.themeBadge}</span>
+      <div class="text-sm sm:text-base font-black text-indigo-800 leading-snug mt-1">已累積 ${stampCount} 個乖寶寶印章！</div>
+      <div class="text-xs sm:text-[13px] font-bold text-stone-600 leading-snug mt-0.5">${stampTip}</div>`;
   }
   if (typeof renderWatercolorHtmlSafe === "function") bannerRightHtml = renderWatercolorHtmlSafe(bannerRightHtml, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0");
 
@@ -2949,7 +2949,7 @@ function openDailyModal(forcedTab = null) {
       </div>` : `
       <div class="relative w-full rounded-2xl overflow-hidden border-2 shadow-sm" style="border-color:${boardMeta.corkBorder};aspect-ratio:21/9;background-image:url('${boardMeta.img}');background-size:100% 100%;">
         <button id="btn-cycle-bulletin" class="sanrio-btn absolute top-2 right-2 z-20 px-2 py-0.5 rounded-full bg-white/95 border border-amber-400 text-[10px] font-black text-amber-900 shadow-xs inline-flex items-center gap-0.5">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}`, "w-3 h-3 inline-block object-contain shrink-0") : `🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}`}</button>
-        <div class="absolute inset-0 flex items-center justify-center gap-2.5 px-[13%] py-2">
+        <div class="absolute inset-0 flex items-center justify-center gap-3 px-[10%] py-2">
           <img src="${capImg}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow shrink-0" alt="${capName}" />
           <div class="min-w-0 flex-1 text-left">${bannerRightHtml}</div>
         </div>
