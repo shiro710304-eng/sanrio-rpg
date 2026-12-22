@@ -2609,9 +2609,9 @@ function openDailyModal(forcedTab = null) {
   // v6.50.29: 每日自動輪替夥伴 4:1 水彩橫幅＋角色動態記憶台詞
   const _daySeed = Number(String(d.date || "").replace(/\D/g, "")) || new Date().getDate();
   const _dutyPool = [
-    { id: "purin",    name: "布丁狗", img: "./assets/images/banner_daily_purin.webp?v=6.50.29",    border: "#E6C27A", badgeCls: "bg-[#FFF2CC] text-[#7A4A0A] border-[#E5B85B]" },
-    { id: "pochacco", name: "帕恰狗", img: "./assets/images/banner_daily_pochacco.webp?v=6.50.29", border: "#9AD2C0", badgeCls: "bg-[#DDF5EC] text-[#1A5942] border-[#8ECBB5]" },
-    { id: "cinnamon", name: "大耳狗", img: "./assets/images/banner_daily_cinna.webp?v=6.50.29",    border: "#B7C5EC", badgeCls: "bg-[#EAE6FC] text-[#45327A] border-[#B6A7E6]" }
+    { id: "purin",    name: "布丁狗", img: "./assets/images/banner_daily_purin.webp?v=6.50.29",    padL: "pl-[39%]", border: "#E6C27A", badgeCls: "bg-[#FFF2CC] text-[#7A4A0A] border-[#E5B85B]" },
+    { id: "pochacco", name: "帕恰狗", img: "./assets/images/banner_daily_pochacco.webp?v=6.50.29", padL: "pl-[36%]", border: "#9AD2C0", badgeCls: "bg-[#DDF5EC] text-[#1A5942] border-[#8ECBB5]" },
+    { id: "cinnamon", name: "大耳狗", img: "./assets/images/banner_daily_cinna.webp?v=6.50.29",    padL: "pl-[36%]", border: "#B7C5EC", badgeCls: "bg-[#EAE6FC] text-[#45327A] border-[#B6A7E6]" }
   ];
   const _dutyNow = _dutyPool[_daySeed % _dutyPool.length];
   const _bestTw = Number(state.bestTowerFloor || 0);
@@ -2633,12 +2633,12 @@ function openDailyModal(forcedTab = null) {
     } else {
       const needStampTasks = Math.max(0, (isWeekend ? 2 : 3) - doneCount);
       const tipLine = needStampTasks > 0
-        ? `再解 ${needStampTasks} 個委託就能蓋${isWeekend ? "週末輕鬆" : "今日"}印章喔！`
+        ? `再玩 ${needStampTasks} 個任務就能蓋${isWeekend ? "週末輕鬆" : "今日"}印章喔！`
         : `今日印章條件已達成 ✓！衝 4/4 可升級👑皇冠章`;
       bannerRightHtml = `
         <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-black ${_dutyNow.badgeCls}">今日值日生・${_dutyNow.name}</span>
-        <div class="text-xs sm:text-sm font-black text-[#5C3A1C] leading-snug mt-0.5">${_memLine}</div>
-        <div class="text-[11px] font-bold text-stone-600 leading-snug">${tipLine}</div>`;
+        <div class="text-[11.5px] sm:text-sm font-black text-[#5C3A1C] leading-snug mt-0.5">${_memLine}</div>
+        <div class="text-[10.5px] sm:text-[11px] font-bold text-stone-600 leading-snug">${tipLine}</div>`;
     }
   } else {
     const leftTo5 = ((5 - (stampCount % 7)) + 7) % 7;
@@ -2652,28 +2652,43 @@ function openDailyModal(forcedTab = null) {
   }
   if (typeof renderWatercolorHtmlSafe === "function") bannerRightHtml = renderWatercolorHtmlSafe(bannerRightHtml, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0");
 
-  // v6.50.29: 今日小確幸導覽禮物卡（下午茶、流星許願、今日雙倍關、動態未讀信箱）
+  // v6.50.30: 今日免費驚喜（依解鎖進度與續關狀態動態顯示，純享樂零催促）
   const _todayStrG = (typeof getTodayStr === "function") ? getTodayStr() : (d.date || "");
-  const _teaDoneToday = !!(state.afternoonTeaLastDate === _todayStrG || (state.starSinkDaily && state.starSinkDaily.date === _todayStrG && (state.starSinkDaily.bondCount || 0) > 0));
+  const _roomKeysNow = (state.cottageRooms && typeof state.cottageRooms === "object") ? Object.keys(state.cottageRooms) : [];
+  const _hasTeaUnlock = _roomKeysNow.length >= 2 || !!(state.cottageRooms && state.cottageRooms.room2);
+  const _hasWishUnlock = _roomKeysNow.length >= 3 || !!(state.cottageRooms && state.cottageRooms.room3);
   const _unreadMailCnt = (typeof getUnreadMailboxCount === "function") ? getUnreadMailboxCount() : 0;
   const _luckyIdsNow = (typeof getDailyBonusStageIds === "function") ? getDailyBonusStageIds() : [];
   const _unclaimedLuckyId = _luckyIdsNow.find(lid => typeof isDailyDoubleClaimed === "function" ? !isDailyDoubleClaimed(lid) : true) || _luckyIdsNow[0] || "";
   const _luckyAllDone = _luckyIdsNow.length > 0 && _luckyIdsNow.every(lid => typeof isDailyDoubleClaimed === "function" && isDailyDoubleClaimed(lid));
-  const _giftCards = [
-    { id: "tea",   icon: "./assets/images/tea/tea_purin_01.webp",      label: "下午茶",   done: _teaDoneToday,   sub: _teaDoneToday ? "已享用" : "免費領Buff" },
-    { id: "wish",  icon: "./assets/images/icons/icon_cot_wish.webp",   label: "流星許願", done: false,           sub: "星光樂園" },
-    { id: "lucky", icon: "./assets/images/icons/icon_ui_star.webp",    label: "雙倍關卡", done: _luckyAllDone,   sub: _luckyAllDone ? "已收成" : "星星×2" }
-  ];
+  const _twSavedNow = (typeof getTowerSavedRun === "function") ? getTowerSavedRun() : null;
+  const _twWeekNow = (typeof ensureTowerWeekly === "function") ? ensureTowerWeekly() : null;
+  const _hasTowerResume = !!(_twSavedNow && _twWeekNow && _twSavedNow.weekKey === _twWeekNow.weekKey);
+  const _giftCards = [];
+  if (_hasTeaUnlock) {
+    _giftCards.push({ id: "tea", icon: "./assets/images/tea/tea_purin_01.webp", label: "下午茶", done: false, sub: "免費開派對" });
+  }
+  if (_hasWishUnlock) {
+    _giftCards.push({ id: "wish", icon: "./assets/images/icons/icon_cot_wish.webp", label: "流星許願", done: false, sub: "許願領好禮" });
+  }
+  if (!_hasTeaUnlock && !_hasWishUnlock) {
+    _giftCards.push({ id: "cottage", icon: "./assets/images/icons/icon_ui_house.webp", label: "冒險小屋", done: false, sub: "陪夥伴玩" });
+  }
+  _giftCards.push({ id: "lucky", icon: "./assets/images/icons/icon_ui_star.webp", label: "雙倍關卡", done: _luckyAllDone, sub: _luckyAllDone ? "已收成" : "星星雙倍領" });
+  if (_hasTowerResume) {
+    _giftCards.push({ id: "tower", icon: "./assets/images/icons/icon_mode_tower.webp", label: `第${_twSavedNow.towerFloor || 1}層續關`, done: false, sub: "接著爬塔" });
+  }
   if (_unreadMailCnt > 0) {
     _giftCards.push({ id: "mail", icon: "./assets/images/icon_mail_new.webp", label: `新信 (${_unreadMailCnt})`, done: false, sub: "快拆信！" });
   }
+  const _giftColsCls = _giftCards.length >= 4 ? "grid-cols-4" : (_giftCards.length === 2 ? "grid-cols-2" : "grid-cols-3");
   const _giftStripHtml = curTab === "today" ? `
     <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#ECD5B4] space-y-1.5 shadow-2xs">
       <div class="flex items-center justify-between text-[11px] font-black text-[#7A4A0A]">
-        <span>🎁 今日小確幸（點一下直達）</span>
+        <span>🎁 今日免費驚喜（點一下就去）</span>
         <span class="text-[10px] font-bold text-stone-500">每天刷新</span>
       </div>
-      <div class="grid ${_giftCards.length >= 4 ? "grid-cols-4" : "grid-cols-3"} gap-1.5">
+      <div class="grid ${_giftColsCls} gap-1.5">
         ${_giftCards.map(g => `
           <button type="button" data-daily-gift="${g.id}" class="btn-daily-gift sanrio-btn p-1.5 rounded-xl border-2 text-center flex flex-col items-center justify-center gap-0.5 relative ${g.done ? "bg-emerald-50/75 border-emerald-200 opacity-75" : "bg-[#FFFBF0] hover:bg-[#FFF3D6] border-[#E8C988] shadow-2xs"}">
             ${g.done ? `<span class="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center">✓</span>` : ""}
@@ -2926,11 +2941,19 @@ function openDailyModal(forcedTab = null) {
         </button>
       </div>
 
+      ${curTab === "today" ? `
       <div class="relative w-full rounded-2xl overflow-hidden border-2 shadow-sm" style="border-color:${_dutyNow.border};aspect-ratio:4/1;min-height:86px;background-image:url('${_dutyNow.img}');background-size:cover;background-position:left center;">
-        <div class="absolute inset-0 flex items-center pl-[34%] pr-3 py-1.5">
+        <div class="absolute inset-0 flex items-center ${_dutyNow.padL} pr-2.5 py-1.5">
           <div class="min-w-0 flex-1 text-left">${bannerRightHtml}</div>
         </div>
-      </div>
+      </div>` : `
+      <div class="relative w-full rounded-2xl overflow-hidden border-2 shadow-sm" style="border-color:${boardMeta.corkBorder};aspect-ratio:21/9;background-image:url('${boardMeta.img}');background-size:100% 100%;">
+        <button id="btn-cycle-bulletin" class="sanrio-btn absolute top-2 right-2 z-20 px-2 py-0.5 rounded-full bg-white/95 border border-amber-400 text-[10px] font-black text-amber-900 shadow-xs inline-flex items-center gap-0.5">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(`🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}`, "w-3 h-3 inline-block object-contain shrink-0") : `🎨 ${stylePref === "auto" ? "換框" : boardMeta.label}`}</button>
+        <div class="absolute inset-0 flex items-center justify-center gap-2.5 px-[13%] py-2">
+          <img src="${capImg}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow shrink-0" alt="${capName}" />
+          <div class="min-w-0 flex-1 text-left">${bannerRightHtml}</div>
+        </div>
+      </div>`}
 
       ${_giftStripHtml}
 
@@ -2964,11 +2987,11 @@ function openDailyModal(forcedTab = null) {
     btn.addEventListener("click", () => {
       SFX.click();
       const gid = btn.getAttribute("data-daily-gift");
-      if (gid === "tea") {
-        if (typeof openAfternoonTeaModal === "function") openAfternoonTeaModal(false);
-        else if (typeof openShopAndCottageModal === "function") openShopAndCottageModal();
-      } else if (gid === "wish") {
-        if (typeof openStarHubModal === "function") openStarHubModal();
+      if (gid === "tea" || gid === "wish" || gid === "cottage") {
+        if (typeof openShopAndCottageModal === "function") openShopAndCottageModal();
+      } else if (gid === "tower") {
+        closeModal(true);
+        if (typeof resumeTowerRun === "function") resumeTowerRun();
       } else if (gid === "mail") {
         if (typeof openMailboxModal === "function") openMailboxModal();
       } else if (gid === "lucky") {

@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.50.29" />
+  <link rel="stylesheet" href="./styles.css?v=6.50.31" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -107,11 +107,12 @@
           <button id="btn-beginner-dismiss" type="button" class="text-stone-400 hover:text-stone-600 font-black text-base px-1.5 py-1 leading-none" aria-label="關閉">✕</button>
         </div>
       </div>
-      <!-- Compact Enlarged Dual-Hero Showcase Card (with Curtain Stage & Progress Strip) -->
-      <div id="home-hero-card" class="sanrio-card p-3 sm:p-4 space-y-2.5 overflow-hidden bg-white/95 lg:col-span-5 lg:sticky lg:top-[116px]">
-        <!-- Illustrated Curtain & Starry Podium Stage -->
-        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[210px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('./assets/stage_default.webp?v=3'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
-          <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[88%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
+      <!-- Compact Enlarged Dual-Hero Showcase Card (v6.50.31 Slimmed & Airy) -->
+      <div id="home-hero-card" class="sanrio-card p-3 sm:p-3.5 space-y-2 overflow-hidden bg-white/95 lg:col-span-5 lg:sticky lg:top-[116px]">
+        <!-- Illustrated Curtain & Starry Podium Stage (Stage Picker docked in top-right) -->
+        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[205px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('./assets/stage_default.webp?v=3'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
+          <button id="btn-open-stage-picker" type="button" class="sanrio-btn absolute top-2 right-2 z-30 px-2 py-0.5 rounded-full border border-violet-300/90 bg-white/88 hover:bg-violet-50 backdrop-blur-[2px] text-[11px] font-black text-violet-900 shadow-xs whitespace-nowrap inline-flex items-center gap-0.5"><img src="assets/images/icons/icon_ui_stage.webp" alt="" class="w-3.5 h-3.5 inline-block object-contain shrink-0" /><span>換舞台</span></button>
+          <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[82%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
           <div id="home-heroes-row" class="absolute inset-0 pointer-events-none">
             <div id="home-partner2-stage" class="hidden absolute z-10" style="width:22%;aspect-ratio:1/1;left:13.5%;bottom:32%;"></div>
             <div id="home-lead-stage" class="absolute anim-hero-idle z-20" style="width:32.5%;aspect-ratio:1/1;left:33.75%;bottom:25%;"></div>
@@ -120,91 +121,64 @@
           <div id="home-mini-pets-row" class="absolute bottom-[2%] left-0 right-0 z-20 flex items-end justify-center gap-5 sm:gap-10 pointer-events-none"></div>
         </div>
 
-        <!-- Hero Info + Switcher + Level/EXP + Dual Mission Bars (1A) + 3 Labeled Pills -->
+        <!-- Hero Info + Switcher + Slim Level Strip (Option 1) + Single Daily Guide Bar (3B) -->
         <div class="space-y-2 text-center sm:text-left">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
             <div class="min-w-0">
               <div class="flex items-center justify-center sm:justify-start gap-1.5 flex-wrap">
                 <div id="active-hero-name" class="text-base sm:text-lg font-black text-stone-800 leading-tight">布丁狗｜星光魔導士</div>
+                <button id="btn-toggle-autocaptain" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black bg-white border-pink-200 text-[#88204E] whitespace-nowrap">⚡ 最佳隊長：OFF</button>
                 <button id="btn-replay-cinnamon-cg" class="hidden sanrio-btn px-2 py-0.5 rounded-full border text-[10px] font-black bg-sky-50 border-sky-300 text-sky-700 whitespace-nowrap">🎬 降臨紀念</button>
               </div>
               <div id="active-hero-perk" class="text-xs text-amber-900 font-bold truncate">隊長技：國語＆社會攻擊加成（語文文化專家）</div>
               <div id="active-hero-bond" class="text-xs font-bold text-pink-700 truncate">💗 星光友誼 1 級</div>
             </div>
-            <div class="flex flex-col items-center sm:items-end gap-1.5 shrink-0">
-              <div class="flex flex-wrap justify-center sm:justify-end gap-1.5">
-                <button id="select-purin" class="sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black bg-[#FDE68A] border-[#D9A73B] text-[#6B4208] whitespace-nowrap">
-                  <img src="./assets/avatar_purin.webp" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>布丁狗</span>
-                </button>
-                <button id="select-pochacco" class="sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black bg-[#FFFDF9] border-[#D8CFC8] text-[#5C4B42] whitespace-nowrap">
-                  <img src="./assets/avatar_pochacco.webp" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>帕恰狗</span>
-                </button>
-                <button id="select-cinnamon" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-stone-100 border-dashed border-stone-300 text-stone-500 whitespace-nowrap">
-                  ☁️ ？？？
-                </button>
-              </div>
-              <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                <button id="btn-toggle-autocaptain" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-xs font-black bg-white border-pink-200 text-[#88204E] whitespace-nowrap">⚡ 最佳隊長：OFF</button>
-                <button id="btn-open-stage-picker" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full border text-xs font-black bg-violet-50 hover:bg-violet-100 border-violet-300 text-violet-900 whitespace-nowrap"><img src="assets/images/icons/icon_ui_stage.webp" alt="" class="w-4 h-4 inline-block object-contain align-[-3px] mr-0.5" />換舞台</button>
-              </div>
+            <div class="flex flex-wrap justify-center sm:justify-end gap-1.5 shrink-0">
+              <button id="select-purin" class="sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black bg-[#FDE68A] border-[#D9A73B] text-[#6B4208] whitespace-nowrap">
+                <img src="./assets/avatar_purin.webp" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>布丁狗</span>
+              </button>
+              <button id="select-pochacco" class="sanrio-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 text-xs sm:text-sm font-black bg-[#FFFDF9] border-[#D8CFC8] text-[#5C4B42] whitespace-nowrap">
+                <img src="./assets/avatar_pochacco.webp" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" /><span>帕恰狗</span>
+              </button>
+              <button id="select-cinnamon" class="sanrio-btn px-3 py-1.5 rounded-full border-2 text-xs sm:text-sm font-black bg-stone-100 border-dashed border-stone-300 text-stone-500 whitespace-nowrap">
+                ☁️ ？？？
+              </button>
             </div>
           </div>
 
-          <!-- Merged Level + EXP Card right below Captain Switcher -->
-          <div class="p-2 rounded-2xl bg-[#FFFDF9] border border-[#EFE0CA] space-y-1">
-            <div class="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-black">
+          <!-- Option 1: Frameless Slim Level & EXP Strip -->
+          <div class="px-1 pt-0.5 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-black">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="truncate text-[#9E2552] inline-flex items-center gap-0.5"><img src="./assets/images/icons/icon_ui_medal.webp" alt="" class="w-4 h-4 object-contain shrink-0 pointer-events-none" /><span id="hud-lv">1 級 見習勇者</span></span>
-                <span id="hud-lv-atk" class="px-2 py-0.5 rounded-full bg-amber-100/95 border border-amber-300 text-amber-950 text-[11px] inline-flex items-center gap-1 whitespace-nowrap shrink-0"><img src="./assets/images/icons/icon_train_attack.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /><span>攻+0</span></span>
+                <span id="hud-lv-atk" class="px-1.5 py-0.2 rounded-full bg-amber-100/95 border border-amber-300 text-amber-950 text-[10.5px] inline-flex items-center gap-0.5 whitespace-nowrap shrink-0"><img src="./assets/images/icons/icon_train_attack.webp" alt="" class="w-3 h-3 object-contain shrink-0" /><span>攻+0</span></span>
               </div>
-              <span id="hud-exp-label" class="text-xs font-bold text-amber-900 whitespace-nowrap shrink-0">經驗 0 / 60</span>
+              <span id="hud-exp-label" class="text-[11px] font-bold text-amber-900 whitespace-nowrap shrink-0">經驗 0 / 60</span>
               <span id="hud-exp-pct" class="hidden">0%</span>
             </div>
-            <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-amber-200">
+            <div class="w-full h-1.5 bg-amber-50/90 rounded-full overflow-hidden border border-amber-200/80">
               <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 to-pink-400 transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
 
-          <!-- Scheme 1A: Stacked Full-Width Compact Mission Bars (Daily Quests + Honor Wardrobe) -->
-          <div class="space-y-1.5">
-            <button id="btn-home-daily-quests" type="button" class="sanrio-btn relative w-full px-3 py-1.5 rounded-2xl border-2 border-[#C7E2D4] bg-[#FFFDF9] hover:bg-emerald-50/70 flex items-center justify-between gap-2 shadow-2xs">
-              <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                <img src="./assets/images/icons/icon_mode_scroll.webp" alt="" class="w-5 h-5 object-contain shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <div class="text-[13px] sm:text-sm font-black text-[#194A35] leading-tight">每日委託</div>
-                  <div id="home-daily-sub" class="text-xs font-bold text-[#266047] truncate mt-0.5">今日進度 0/4</div>
-                </div>
+          <!-- Option 3B: Single Clean Daily Guide Entry Bar -->
+          <button id="btn-home-daily-quests" type="button" class="sanrio-btn relative w-full px-3 py-1.5 rounded-2xl border-2 border-[#C7E2D4] bg-[#FFFDF9] hover:bg-emerald-50/70 flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
+              <img src="./assets/images/icons/icon_mode_scroll.webp" alt="" class="w-5 h-5 object-contain shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="text-[13px] sm:text-sm font-black text-[#194A35] leading-tight">今日導覽</div>
+                <div id="home-daily-sub" class="text-xs font-bold text-[#266047] truncate mt-0.5">今日進度 0/4</div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span id="home-daily-dot" class="hidden px-1.5 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] font-black border border-[#EA9AA8]">1</span>
-                <span id="home-daily-cta" class="text-xs font-black text-[#1E5D46] whitespace-nowrap">任務 ➜</span>
-              </div>
-            </button>
-            <button id="btn-open-honor-pass" class="sanrio-btn w-full px-3 py-1.5 rounded-2xl border-2 border-[#ECD5C5] bg-[#FFFDF9] hover:bg-pink-50/70 flex items-center justify-between gap-2 shadow-2xs">
-              <div class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                <img src="./assets/images/icons/icon_dress.webp" alt="" class="w-5 h-5 object-contain shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <div id="honor-home-title" class="text-[13px] sm:text-sm font-black text-[#8E2A4A] truncate">下一套：🎓 學院風</div>
-                  <div class="flex items-center gap-2 mt-0.5">
-                    <div class="w-16 h-1.5 rounded-full bg-white border border-amber-200 overflow-hidden shrink-0"><div id="honor-home-bar" class="h-full bg-gradient-to-r from-amber-400 to-pink-400" style="width:0%"></div></div>
-                    <div id="honor-home-sub" class="text-xs font-bold text-amber-900 truncate">再收集 10 ★ 就解鎖！</div>
-                  </div>
-                </div>
-              </div>
-              <span class="text-xs font-black text-[#9E2552] shrink-0 whitespace-nowrap">換裝 ➜</span>
-            </button>
-          </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span id="home-daily-dot" class="hidden px-1.5 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] font-black border border-[#EA9AA8]">1</span>
+              <span id="home-daily-cta" class="text-xs font-black text-[#1E5D46] whitespace-nowrap">驚喜 ➜</span>
+            </div>
+          </button>
 
-          <div class="pt-1 border-t border-pink-100 grid grid-cols-3 gap-1.5 text-xs sm:text-[13px] font-black text-stone-800">
-            <button id="hud-stat-cleared" type="button" class="sanrio-btn py-1 px-1 rounded-xl bg-[#FFFDF9] hover:bg-pink-50/80 border border-[#F0D2DC] text-center whitespace-nowrap">
-              <img src="assets/images/icons/icon_ui_map.webp" alt="" class="w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5" />關卡 <span id="hud-cleared" class="text-pink-600">0</span>/45
-            </button>
-            <button id="hud-stat-treasures" type="button" class="sanrio-btn py-1 px-1 rounded-xl bg-[#FFFDF9] hover:bg-amber-50/80 border border-[#EEDAB8] text-center whitespace-nowrap">
-              <img src="assets/images/icons/icon_ui_chest_mini.webp" alt="" class="w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5" />寶物 <span id="hud-treasures" class="text-amber-600">0</span>/<span id="hud-treasures-total">125</span>
-            </button>
-            <button id="hud-stat-ach" type="button" class="sanrio-btn relative py-1 px-1 rounded-xl bg-[#FFFDF9] hover:bg-emerald-50/80 border border-[#C7E2D4] text-center whitespace-nowrap">
-              <img src="assets/images/icons/icon_ui_trophy.webp" alt="" class="w-[18px] h-[18px] inline-block object-contain align-[-3px] mr-0.5" />成就 <span id="hud-ach" class="text-emerald-700">0</span>/<span id="hud-ach-total">132</span>
-            </button>
+          <!-- Hidden compatibility hooks for HUD counters (0px) -->
+          <div class="hidden" aria-hidden="true">
+            <span id="hud-cleared">0</span><span id="hud-treasures">0</span><span id="hud-treasures-total">125</span><span id="hud-ach">0</span><span id="hud-ach-total">132</span>
           </div>
         </div>
       </div>
@@ -530,18 +504,18 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.50.29"></script>
-  <script src="./game_core.js?v=6.50.29"></script>
-  <script src="./game_cottage.js?v=6.50.29"></script>
-  <script src="./game_secret_base.js?v=6.50.29"></script>
-  <script src="./game_party.js?v=6.50.29"></script>
-  <script src="./game_study.js?v=6.50.29"></script>
-  <script src="./game_library.js?v=6.50.29"></script>
-  <script src="./game_systems.js?v=6.50.29"></script>
+  <script src="./game_data.js?v=6.50.31"></script>
+  <script src="./game_core.js?v=6.50.31"></script>
+  <script src="./game_cottage.js?v=6.50.31"></script>
+  <script src="./game_secret_base.js?v=6.50.31"></script>
+  <script src="./game_party.js?v=6.50.31"></script>
+  <script src="./game_study.js?v=6.50.31"></script>
+  <script src="./game_library.js?v=6.50.31"></script>
+  <script src="./game_systems.js?v=6.50.31"></script>
 
-  <script src="./english_arcade.js?v=6.50.29">
+  <script src="./english_arcade.js?v=6.50.31">
   </script>
-  <script src="./game_en_playground.js?v=6.50.29"></script>
+  <script src="./game_en_playground.js?v=6.50.31"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-25 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>
 </html>
