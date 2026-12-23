@@ -679,7 +679,7 @@ function syncHonorUnlocks() {
   const barEl = document.getElementById("honor-home-bar");
   const subEl = document.getElementById("honor-home-sub");
   if (titleEl) {
-    const rawThemeTxt = nextTier ? `下一套：${nextTier.theme}` : `👑 全 12 階榮譽造型已解鎖！`;
+    const rawThemeTxt = nextTier ? `${nextTier.theme}` : `👑 全造型已解鎖`;
     titleEl.innerHTML = (typeof renderWatercolorTextHtml === "function")
       ? renderWatercolorTextHtml(rawThemeTxt, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")
       : rawThemeTxt;
@@ -689,9 +689,10 @@ function syncHonorUnlocks() {
     barEl.style.width = `${pctH}%`;
   }
   if (subEl) {
+    const needS = nextTier ? Math.max(0, nextTier.req - eff) : 0;
     subEl.textContent = nextTier
-      ? `再收集 ${Math.max(0, nextTier.req - eff)} ★ 就解鎖！`
-      : `點擊自由換裝與訂製專屬造型！`;
+      ? (needS > 0 ? `差 ${needS} ★` : `可解鎖！`)
+      : `自由換裝`;
   }
   return { eff, newly, nextTier };
 }
@@ -6717,7 +6718,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.32";
+const APP_VERSION = "v6.50.34";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

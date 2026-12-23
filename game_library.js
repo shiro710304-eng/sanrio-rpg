@@ -4623,7 +4623,7 @@ function openSkyWeatherAnchorGame(onDone) {
           <img src="${ASSETS.iconModalWeatherMic}" alt="小小氣象主播" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <div class="text-lg font-black text-sky-900">獲得「小小氣象主播」貼紙！</div>
           <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">太棒了！你成功幫小夥伴打包完 5 趟天氣裝備，還完成了超專業的氣象播報！</p>
-          <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#DCF0FC] to-[#D8F3EA] hover:from-[#CCE7F8] hover:to-[#C8ECE0] border-2 border-[#8EC6DE] text-[#1A4E66] font-black text-sm shadow-2xs">🌌 回到星空圖鑑</button>
+          <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#DCF0FC] to-[#D8F3EA] hover:from-[#CCE7F8] hover:to-[#C8ECE0] border-2 border-[#8EC6DE] text-[#1A4E66] font-black text-sm shadow-2xs">${_libWc("📚")}回到星空圖鑑</button>
         </div>`;
       ov.querySelector("#btn-wtr-done").onclick = () => { SFX.click(); closeGame(); };
       return;
@@ -4834,7 +4834,7 @@ function openSkyTelescopeGame(onDone) {
           <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}在星空觀測台一步步調準焦距，成功對焦 5 個天空與宇宙奇景囉！</p>
           <div class="flex flex-col gap-2 pt-1">
             <button id="btn-tel-again" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#E2E7FF] to-[#FAD9E6] text-[#28357A] font-black text-sm shadow-sm border border-[#96A2EA]">🔭 再觀測 5 個新奇景</button>
-            <button id="btn-tel-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white border-2 border-indigo-200 text-indigo-950 font-black text-sm">🌌 回到星空圖鑑</button>
+            <button id="btn-tel-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-white border-2 border-indigo-200 text-indigo-950 font-black text-sm">${_libWc("📚")}回到星空圖鑑</button>
           </div>
         </div>`;
       ov.querySelector("#btn-tel-again").onclick = () => {
@@ -5128,7 +5128,7 @@ function openSkyAltitudeGame(onDone) {
           </div>
           <div class="text-xl font-black text-indigo-950">獲得「星光宅急便小隊長」貼紙！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}從草地一路飛出地球大氣層，把 5 位天空與宇宙小夥伴全都平安送到家囉！</p>
-          <button id="btn-alt-done" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FDECC8] to-[#FAD4DC] text-[#7A4A0A] font-black text-sm border border-[#E5B85B]">🌌 回到星空圖鑑</button>
+          <button id="btn-alt-done" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FDECC8] to-[#FAD4DC] text-[#7A4A0A] font-black text-sm border border-[#E5B85B]">${_libWc("📚")}回到星空圖鑑</button>
         </div>`;
       ov.querySelector("#btn-alt-done").onclick = () => { SFX.click(); closeGame(); };
       return;

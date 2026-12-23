@@ -2666,7 +2666,7 @@ function openDailyModal(forcedTab = null) {
   const _hasTowerResume = !!(_twSavedNow && _twWeekNow && _twSavedNow.weekKey === _twWeekNow.weekKey);
   const _giftCards = [];
   if (_hasTeaUnlock) {
-    _giftCards.push({ id: "tea", icon: "./assets/images/tea/tea_purin_01.webp", label: "下午茶", done: false, sub: "免費開派對" });
+    _giftCards.push({ id: "tea", icon: "./assets/images/tea/tea_purin_01.webp", label: "下午茶", done: false, sub: "小屋開派對" });
   }
   if (_hasWishUnlock) {
     _giftCards.push({ id: "wish", icon: "./assets/images/icons/icon_cot_wish.webp", label: "流星許願", done: false, sub: "許願領好禮" });
@@ -2685,7 +2685,7 @@ function openDailyModal(forcedTab = null) {
   const _giftStripHtml = curTab === "today" ? `
     <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#ECD5B4] space-y-1.5 shadow-2xs">
       <div class="flex items-center justify-between text-[11px] font-black text-[#7A4A0A]">
-        <span>🎁 今日免費驚喜（點一下就去）</span>
+        <span>🎁 今日好康驚喜（點一下就去）</span>
         <span class="text-[10px] font-bold text-stone-500">每天刷新</span>
       </div>
       <div class="grid ${_giftColsCls} gap-1.5">

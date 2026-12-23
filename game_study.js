@@ -6800,7 +6800,8 @@ async function startTfGame(subj) {
   const listenStemRe = /🔊|點喇叭|聽英文|聽延伸單字|聽聽看|慢速聽/;
   const srcStages = subj === "全五科" ? STAGES : STAGES.filter(s => s.subject === subj);
   const rawAll = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly && !listenStemRe.test(String(q.q || ""))).map(q => ({ ...q, subject: s.subject })));
-  const filtered = rawAll.filter(q => !isDoubleNegativeQuestion(q.q));
+  const multiChoiceOnlyRe = /下列哪|以下哪|以下何者|下列何者|何者|哪一個|哪個|哪一項|哪一種|哪一位|哪一句|哪幾個|哪兩個|哪三個/;
+  const filtered = rawAll.filter(q => !isDoubleNegativeQuestion(q.q) && !multiChoiceOnlyRe.test(String(q.q || "")));
   const pool = shuffle(filtered.length >= 10 ? filtered : rawAll);
   tfState = {
     subj,
@@ -6817,27 +6818,28 @@ async function startTfGame(subj) {
     curCorrectText: ""
   };
 
+  const _tfWc = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : s;
   showModal(`⚡ 是非快打｜${subj}`, `
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2 bg-rose-50 border-2 border-rose-200 rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-black">
-        <span id="tf-timer" class="text-rose-600">⏱️ 60 秒</span>
-        <span id="tf-combo" class="text-amber-600">🔥 0 連對</span>
-        <span id="tf-score" class="text-emerald-700">✅ 答對 0 題</span>
+        <span id="tf-timer" class="text-rose-600">${_tfWc("⏱️ 60 秒")}</span>
+        <span id="tf-combo" class="text-amber-600">${_tfWc("🔥 0 連對")}</span>
+        <span id="tf-score" class="text-emerald-700">${_tfWc("⭐ 答對 0 題")}</span>
       </div>
       <div class="p-4 rounded-2xl bg-white border-2 border-pink-200 shadow-sm space-y-2.5 min-h-[155px] flex flex-col justify-center">
         <div class="flex items-center justify-between">
           <span id="tf-tag" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700">題目</span>
-          <button id="tf-speak-btn" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">🔊 唸題</button>
+          <button id="tf-speak-btn" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black">${_tfWc("🔊 唸題")}</button>
         </div>
-        <div id="tf-q-text" class="text-sm sm:text-base font-black text-stone-800 leading-relaxed"></div>
-        <div id="tf-prop-wrap" class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-200 text-sm sm:text-base font-black text-amber-900">
-          👉 答案：<span id="tf-prop-ans" class="text-pink-600"></span>
+        <div id="tf-q-text" class="text-base sm:text-lg font-black text-stone-800 leading-relaxed"></div>
+        <div id="tf-prop-wrap" class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-200 text-base sm:text-lg font-black text-amber-900">
+          答案：<span id="tf-prop-ans" class="text-pink-600"></span>
         </div>
       </div>
       <div id="tf-fb" class="min-h-[28px] text-center text-xs sm:text-sm font-black"></div>
       <div class="grid grid-cols-2 gap-3">
-        <button id="btn-tf-true" class="sanrio-btn py-4 rounded-2xl bg-[#D6F3E6] hover:bg-[#D6F3E6] text-[#16543E] font-black text-lg sm:text-xl shadow-md border border-[#79C7A6]">⭕ 正確</button>
-        <button id="btn-tf-false" class="sanrio-btn py-4 rounded-2xl bg-[#FDE2E6] hover:bg-[#FDE2E6] text-[#8E2D3D] font-black text-lg sm:text-xl shadow-md border border-[#EA9AA8]">❌ 錯誤</button>
+        <button id="btn-tf-true" class="sanrio-btn py-4 rounded-2xl bg-[#D6F3E6] hover:bg-[#C6ECDC] text-[#16543E] font-black text-lg sm:text-xl shadow-md border-2 border-[#79C7A6]">○ 正確</button>
+        <button id="btn-tf-false" class="sanrio-btn py-4 rounded-2xl bg-[#FDE2E6] hover:bg-[#FAD0D7] text-[#8E2D3D] font-black text-lg sm:text-xl shadow-md border-2 border-[#EA9AA8]">✕ 錯誤</button>
       </div>
     </div>
   `, false, { backTo: "tf", gameMode: true });
@@ -6911,8 +6913,8 @@ async function startTfGame(subj) {
     }
     const cEl = document.getElementById("tf-combo");
     const sEl = document.getElementById("tf-score");
-    if (cEl) cEl.textContent = `🔥 ${tfState.combo} 連對`;
-    if (sEl) sEl.textContent = `✅ 答對 ${tfState.score} 題`;
+    if (cEl) cEl.innerHTML = _tfWc(`🔥 ${tfState.combo} 連對`);
+    if (sEl) sEl.innerHTML = _tfWc(`⭐ 答對 ${tfState.score} 題`);
     if (tfState.timeLeft <= 0) {
       setTimeout(() => { if (tfState) finishTf(); }, 350);
       return;
@@ -9487,25 +9489,25 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
             </div>
             <button id="ma-q-speak" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black inline-flex items-center gap-1">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("🔊 唸題", "w-3.5 h-3.5 inline-block object-contain shrink-0") : "🔊 唸題"}</button>
           </div>
-          <div class="text-sm sm:text-base font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
+          <div class="text-lg sm:text-xl font-black text-stone-800 leading-relaxed">${_v69Esc(stem)}</div>
           ${buildListeningAudioBarHtml(ttsWord, "ma-q")}
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2.5">
           ${(item.opts || []).map((o, oi) => {
             const optText = _v69HeroText(o);
-            const isShortOpt = String(optText || "").trim().length <= 4;
+            const isShortOpt = String(optText || "").trim().length <= 6;
             return `
-            <button type="button" data-ma-oi="${oi}" class="ma-opt-btn sanrio-btn text-left px-3 py-2.5 rounded-2xl border-2 border-purple-200 bg-white hover:bg-purple-50 ${isShortOpt ? "text-sm sm:text-base" : "text-xs sm:text-sm"} font-black text-stone-800 leading-snug flex items-start gap-1.5">
-              <span class="shrink-0 text-xs sm:text-sm text-purple-600">${["A", "B", "C", "D"][oi] || (oi + 1)}.</span><span class="min-w-0 flex-1 break-words">${_v69Esc(optText)}</span>
+            <button type="button" data-ma-oi="${oi}" class="ma-opt-btn sanrio-btn text-left px-3.5 py-3.5 rounded-2xl border-2 border-purple-200 bg-white hover:bg-purple-50 ${isShortOpt ? "text-lg sm:text-xl" : "text-base sm:text-lg"} font-black text-stone-800 leading-snug flex items-start gap-1.5">
+              <span class="shrink-0 text-base sm:text-lg text-purple-600">${["A", "B", "C", "D"][oi] || (oi + 1)}.</span><span class="min-w-0 flex-1 break-words">${_v69Esc(optText)}</span>
             </button>`;
           }).join("")}
         </div>
 
-        <div id="ma-q-fb" class="hidden p-3 rounded-2xl border-2 text-xs font-bold space-y-1.5"></div>
+        <div id="ma-q-fb" class="hidden p-3.5 rounded-2xl border-2 text-sm sm:text-base font-bold space-y-1.5"></div>
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button id="ma-q-exit" type="button" class="sanrio-btn px-3 py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-black">← 返回鬧鐘清單</button>
-          <button id="ma-q-next" type="button" class="hidden sanrio-btn flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#EAE0FA] to-[#FAD9E6] hover:from-[#DFD1F8] hover:to-[#F5C6D8] border-2 border-[#C8A8E4] text-[#532B78] text-xs sm:text-sm font-black shadow-xs">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(qState.idx + 1 >= qState.list.length ? "查看複習成果 🎉" : "下一題 ➜", "w-4 h-4 inline-block object-contain align-[-2px] ml-0.5 shrink-0") : (qState.idx + 1 >= qState.list.length ? "查看複習成果 🎉" : "下一題 ➜")}</button>
+          <button id="ma-q-exit" type="button" class="sanrio-btn px-3.5 py-2.5 rounded-xl bg-stone-100 text-stone-600 text-sm font-black">← 返回鬧鐘清單</button>
+          <button id="ma-q-next" type="button" class="hidden sanrio-btn flex-1 py-3 rounded-xl bg-gradient-to-r from-[#EAE0FA] to-[#FAD9E6] hover:from-[#DFD1F8] hover:to-[#F5C6D8] border-2 border-[#C8A8E4] text-[#532B78] text-base font-black shadow-xs">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(qState.idx + 1 >= qState.list.length ? "查看複習成果 🎉" : "下一題 ➜", "w-4 h-4 inline-block object-contain align-[-2px] ml-0.5 shrink-0") : (qState.idx + 1 >= qState.list.length ? "查看複習成果 🎉" : "下一題 ➜")}</button>
         </div>
       </div>
     `, false, { lockClose: true, gameMode: true });
@@ -9551,7 +9553,7 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
         const fb = document.getElementById("ma-q-fb");
         if (fb) {
           fb.classList.remove("hidden");
-          fb.className = `p-3 rounded-2xl border-2 text-xs font-bold space-y-1 ${ok ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-rose-50 border-rose-300 text-rose-900"}`;
+          fb.className = `p-3.5 rounded-2xl border-2 text-sm sm:text-base font-bold space-y-1.5 ${ok ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-rose-50 border-rose-300 text-rose-900"}`;
           const _maWc = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : s;
           const expTxt = item.exp ? `<div class="text-stone-700 leading-relaxed">${_maWc("💡 解析：")}${_v69Esc(_v69HeroText(item.exp))}</div>` : "";
           fb.innerHTML = `<div class="font-black">${_maWc(`${ok ? "✅ 答對了！" : "❌ 再記一次！"} ${res.label}`)}</div>${expTxt}`;
