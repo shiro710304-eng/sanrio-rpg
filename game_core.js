@@ -2993,13 +2993,20 @@ function renderHUD() {
     const wkList = (typeof buildWeeklyQuests === "function") ? buildWeeklyQuests().quests : [];
     const dqWeekReady = wkList.filter(wq => wq.cur >= wq.goal && !wClaimed.includes(wq.id)).length;
     const dqReady = dqTaskReady + dqChestReady + dqWeekReady;
+    const dqBtn = document.getElementById("btn-home-daily-quests");
     const dqSub = document.getElementById("home-daily-sub");
     const dqDot = document.getElementById("home-daily-dot");
     const dqCta = document.getElementById("home-daily-cta");
-    if (dqSub) dqSub.textContent = dqReady > 0 ? `有 ${dqReady} 項獎勵可以領！` : (dqDone >= dqList.length ? "今日任務全部完成 ✓" : `今日進度 ${dqDone}/${dqList.length}`);
+    if (dqSub) dqSub.textContent = dqReady > 0 ? `${dqReady} 項獎勵可領！` : (dqDone >= dqList.length ? "今日全部完成 ✓" : `今日進度 ${dqDone}/${dqList.length}`);
     if (dqDot) {
       dqDot.classList.toggle("hidden", dqReady <= 0);
       dqDot.textContent = String(dqReady);
+    }
+    if (dqBtn) {
+      dqBtn.classList.toggle("border-[#E49BB2]", dqReady > 0);
+      dqBtn.classList.toggle("bg-[#FFF5F8]", dqReady > 0);
+      dqBtn.classList.toggle("border-[#C7E2D4]", dqReady <= 0);
+      dqBtn.classList.toggle("bg-[#FFFDF9]", dqReady <= 0);
     }
     const wishDot = document.getElementById("home-wish-gift-dot");
     if (wishDot) {
@@ -3017,8 +3024,8 @@ function renderHUD() {
       }
     }
     if (dqCta) {
-      dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "任務 ➜";
-      dqCta.className = dqReady > 0 ? "px-2 py-0.5 rounded-full bg-[#FAD9E6] text-[#6E1F3F] border border-[#DF8EAA] text-[11px] font-black whitespace-nowrap" : "text-[11px] font-black text-emerald-700 whitespace-nowrap";
+      dqCta.textContent = dqReady > 0 ? "領獎 ➜" : "驚喜 ➜";
+      dqCta.className = "hidden";
     }
   }
 }
@@ -5872,7 +5879,7 @@ function openBattleView() {
   const hWrap = document.getElementById("hero-wrap");
   if (hWrap) {
     const isLeadFly = leadId === "cinnamon";
-    hWrap.className = `absolute right-1 sm:right-3 ${isLeadFly ? "bottom-2.5 sm:bottom-4" : "bottom-0"} w-[86px] h-[86px] sm:w-[144px] sm:h-[144px] shrink-0 anim-hero-idle z-20`;
+    hWrap.className = `absolute right-0 sm:right-1.5 ${isLeadFly ? "bottom-2.5 sm:bottom-4" : "bottom-0"} w-[82px] h-[82px] sm:w-[136px] sm:h-[136px] shrink-0 anim-hero-idle z-20`;
   }
   const pWrap = document.getElementById("partner-wrap");
   const p2Wrap = document.getElementById("partner2-wrap");
@@ -5882,12 +5889,12 @@ function openBattleView() {
       const partner2Id = leadId === "cinnamon" ? "pochacco" : "cinnamon";
       p2Layers.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
       const isFly = partner2Id === "cinnamon";
-      p2Wrap.className = `absolute ${isFly ? "right-[84px] sm:right-[146px] bottom-11 sm:bottom-16 anim-cloud-float" : "right-[94px] sm:right-[156px] bottom-6 sm:bottom-10"} w-[54px] h-[54px] sm:w-[84px] sm:h-[84px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
-      if (pWrap) pWrap.className = "absolute right-[64px] sm:right-[112px] bottom-0.5 sm:bottom-1 w-[56px] h-[56px] sm:w-[88px] sm:h-[88px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
+      p2Wrap.className = `absolute ${isFly ? "right-[116px] sm:right-[214px] bottom-[70px] sm:bottom-[102px] anim-cloud-float" : "right-[116px] sm:right-[214px] bottom-[62px] sm:bottom-[92px]"} w-[50px] h-[50px] sm:w-[76px] sm:h-[76px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
+      if (pWrap) pWrap.className = "absolute right-[108px] sm:right-[186px] bottom-0.5 sm:bottom-1 w-[52px] h-[52px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     } else {
       p2Layers.innerHTML = "";
       p2Wrap.classList.add("hidden");
-      if (pWrap) pWrap.className = "absolute right-[66px] sm:right-[116px] bottom-0.5 sm:bottom-1 w-[58px] h-[58px] sm:w-[90px] sm:h-[90px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
+      if (pWrap) pWrap.className = "absolute right-[108px] sm:right-[186px] bottom-0.5 sm:bottom-1 w-[54px] h-[54px] sm:w-[82px] sm:h-[82px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     }
   }
   const _bHeroLbl = document.getElementById("battle-hero-label");

@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.32"
-  generated_at: "2026-12-23 02:46"
+  app_version: "v6.50.35"
+  generated_at: "2026-12-24 06:32"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-32"
+  app_cache: "sanrio-rpg-app-v6-50-35"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.32"
+    - "./styles.css?v=6.50.35"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.32"
-    - "./game_core.js?v=6.50.32"
-    - "./game_cottage.js?v=6.50.32"
-    - "./game_secret_base.js?v=6.50.32"
-    - "./game_party.js?v=6.50.32"
-    - "./game_study.js?v=6.50.32"
-    - "./game_library.js?v=6.50.32"
-    - "./game_systems.js?v=6.50.32"
-    - "./english_arcade.js?v=6.50.32"
-    - "./game_en_playground.js?v=6.50.32"
+    - "./game_data.js?v=6.50.35"
+    - "./game_core.js?v=6.50.35"
+    - "./game_cottage.js?v=6.50.35"
+    - "./game_secret_base.js?v=6.50.35"
+    - "./game_party.js?v=6.50.35"
+    - "./game_study.js?v=6.50.35"
+    - "./game_library.js?v=6.50.35"
+    - "./game_systems.js?v=6.50.35"
+    - "./english_arcade.js?v=6.50.35"
+    - "./game_en_playground.js?v=6.50.35"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -91,8 +91,8 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 7961
-    size_kb: 440.2
+    lines: 7968
+    size_kb: 440.4
     top_level_function_count: 182
     key_functions:
       - "playTone (L8)"
@@ -129,7 +129,7 @@ script_load_order_and_inventory:
   - order: 4
     file: "game_cottage.js"
     lines: 10930
-    size_kb: 662.6
+    size_kb: 673.3
     top_level_function_count: 135
     key_functions:
       - "syncOverlayScrollLock (L12)"
@@ -239,8 +239,8 @@ script_load_order_and_inventory:
       - "... +54 more functions"
   - order: 7
     file: "game_study.js"
-    lines: 11125
-    size_kb: 701.1
+    lines: 11127
+    size_kb: 712.4
     top_level_function_count: 104
     key_functions:
       - "getHomeHubBar (L7)"
@@ -276,8 +276,8 @@ script_load_order_and_inventory:
       - "... +74 more functions"
   - order: 8
     file: "game_systems.js"
-    lines: 6880
-    size_kb: 403.3
+    lines: 6881
+    size_kb: 403.4
     top_level_function_count: 116
     key_functions:
       - "compressImageToBase64 (L16)"
@@ -293,23 +293,23 @@ script_load_order_and_inventory:
       - "getHeroSkinImg (L629)"
       - "computeEffectiveHonorStars (L635)"
       - "syncHonorUnlocks (L663)"
-      - "getSpecialFullQuotaLeft (L699)"
-      - "applySpecialQuotaStars (L707)"
-      - "openHonorPreview (L714)"
-      - "openHonorPassModal (L743)"
-      - "getGradeMeta (L921)"
-      - "isReviewMode (L925)"
-      - "applyReviewStarRate (L931)"
-      - "ensureGradeBucket (L936)"
-      - "syncActiveGradeIntoBucket (L944)"
-      - "bindBucketToActiveGrade (L956)"
-      - "migrateLegacyGradesIfNeeded (L965)"
-      - "hydrateModularSubjectIntoStages (L1008)"
-      - "ensureSubjectBankLoaded (L1027)"
-      - "ensureAllSubjectBanksLoaded (L1065)"
-      - "loadZhHelperBank (L1070)"
-      - "loadZhIdiomsExtBank (L1099)"
-      - "loadEnVocab1000Bank (L1124)"
+      - "getSpecialFullQuotaLeft (L700)"
+      - "applySpecialQuotaStars (L708)"
+      - "openHonorPreview (L715)"
+      - "openHonorPassModal (L744)"
+      - "getGradeMeta (L922)"
+      - "isReviewMode (L926)"
+      - "applyReviewStarRate (L932)"
+      - "ensureGradeBucket (L937)"
+      - "syncActiveGradeIntoBucket (L945)"
+      - "bindBucketToActiveGrade (L957)"
+      - "migrateLegacyGradesIfNeeded (L966)"
+      - "hydrateModularSubjectIntoStages (L1009)"
+      - "ensureSubjectBankLoaded (L1028)"
+      - "ensureAllSubjectBanksLoaded (L1066)"
+      - "loadZhHelperBank (L1071)"
+      - "loadZhIdiomsExtBank (L1100)"
+      - "loadEnVocab1000Bank (L1125)"
       - "... +86 more functions"
   - order: 9
     file: "english_arcade.js"
@@ -401,6 +401,7 @@ high_coupling_dom_anchors:
   btn-cloud-login: { html_line: 35, js_files: [game_core.js, game_systems.js] }
   btn-confident-bet: { html_line: 395, js_files: [game_core.js, game_systems.js] }
   btn-hint: { html_line: 357, js_files: [game_core.js, game_systems.js] }
+  btn-home-daily-quests: { html_line: 166, js_files: [game_core.js, game_systems.js] }
   btn-mapview-list: { html_line: 218, js_files: [game_core.js, game_systems.js] }
   btn-mapview-map: { html_line: 217, js_files: [game_core.js, game_systems.js] }
   btn-next-q: { html_line: 409, js_files: [game_core.js, game_systems.js] }

@@ -649,7 +649,7 @@ function computeEffectiveHonorStars() {
       let stTotal = 40;
       if (g.code === CLOUD_GRADE) {
         const stObj = STAGES.find(x => x.id === sid);
-        if (stObj) stTotal = stObj.questions.length;
+        if (stObj && Array.isArray(stObj.questions) && stObj.questions.length > 0) stTotal = stObj.questions.length;
       }
       const t2 = Math.max(4, Math.min(15, Math.ceil(stTotal * 0.5)));
       const t3 = Math.max(6, Math.min(30, Math.ceil(stTotal * 0.85)));
@@ -6718,7 +6718,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.34";
+const APP_VERSION = "v6.50.35";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
