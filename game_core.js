@@ -855,6 +855,7 @@ const WATERCOLOR_ICON_MAP = {
   "🗓️": "./assets/images/icons/icon_ui_calendar.webp",
   "🗓": "./assets/images/icons/icon_ui_calendar.webp",
   "🌌": "./assets/images/icons/icon_sky_planet.webp",
+  "🌃": "./assets/images/icons/icon_cot_moon.webp",
   "🏺": "./assets/images/icons/icon_chest_gold.webp",
   "🔧": "./assets/images/icons/icon_cot_sofa.webp",
   "📈": "./assets/images/icons/icon_ui_chart.webp",
@@ -5889,12 +5890,12 @@ function openBattleView() {
       const partner2Id = leadId === "cinnamon" ? "pochacco" : "cinnamon";
       p2Layers.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
       const isFly = partner2Id === "cinnamon";
-      p2Wrap.className = `absolute ${isFly ? "right-[105px] sm:right-[204px] bottom-[80px] sm:bottom-[108px] anim-cloud-float" : "right-[105px] sm:right-[204px] bottom-[70px] sm:bottom-[98px]"} w-[62px] h-[62px] sm:w-[92px] sm:h-[92px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
-      if (pWrap) pWrap.className = "absolute right-[102px] sm:right-[178px] bottom-0.5 sm:bottom-1 w-[66px] h-[66px] sm:w-[100px] sm:h-[100px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
+      p2Wrap.className = `absolute ${isFly ? "right-[106px] sm:right-[206px] bottom-[80px] sm:bottom-[108px] anim-cloud-float" : "right-[106px] sm:right-[206px] bottom-[70px] sm:bottom-[98px] anim-partner-idle"} w-[62px] h-[62px] sm:w-[92px] sm:h-[92px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
+      if (pWrap) pWrap.className = "absolute right-[105px] sm:right-[184px] bottom-0.5 sm:bottom-1 w-[64px] h-[64px] sm:w-[98px] sm:h-[98px] shrink-0 opacity-95 transition-transform anim-partner-idle z-10 pointer-events-none";
     } else {
       p2Layers.innerHTML = "";
       p2Wrap.classList.add("hidden");
-      if (pWrap) pWrap.className = "absolute right-[102px] sm:right-[178px] bottom-0.5 sm:bottom-1 w-[68px] h-[68px] sm:w-[102px] sm:h-[102px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
+      if (pWrap) pWrap.className = "absolute right-[105px] sm:right-[184px] bottom-0.5 sm:bottom-1 w-[66px] h-[66px] sm:w-[100px] sm:h-[100px] shrink-0 opacity-95 transition-transform anim-partner-idle z-10 pointer-events-none";
     }
   }
   const _bHeroLbl = document.getElementById("battle-hero-label");
@@ -6939,11 +6940,11 @@ function handleAnswer(chosenIdx) {
 
     triggerAnim(heroWrap, "anim-hero-attack", "anim-hero-idle");
     spawnBattleOrb(state.hero || "purin");
-    triggerAnim(partnerWrap, "anim-partner-cheer");
+    triggerAnim(partnerWrap, "anim-partner-cheer", "anim-partner-idle");
     const p2WrapCheer = document.getElementById("partner2-wrap");
     if (p2WrapCheer && !p2WrapCheer.classList.contains("hidden")) {
       const wasFloat = p2WrapCheer.classList.contains("anim-cloud-float");
-      triggerAnim(p2WrapCheer, "anim-partner-cheer", wasFloat ? "anim-cloud-float" : "");
+      triggerAnim(p2WrapCheer, "anim-partner-cheer", wasFloat ? "anim-cloud-float" : "anim-partner-idle");
     }
     setTimeout(() => {
       triggerAnim(monsterWrap, "anim-monster-hit", "anim-monster-idle");

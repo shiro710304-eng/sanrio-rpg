@@ -120,7 +120,12 @@ body {
   50% { transform: rotate(var(--rot, 0deg)) translateY(-3.5px); }
 }
 .anim-float-weapon { animation: floatWeaponOrb 2.8s ease-in-out infinite; will-change: transform; }
+@keyframes partnerIdle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.015); }
+}
 .anim-hero-idle { animation: heroIdle 2.4s ease-in-out infinite; }
+.anim-partner-idle { animation: partnerIdle 2.6s ease-in-out -0.9s infinite; }
 .anim-monster-idle { animation: monsterIdle 2.6s ease-in-out infinite; }
 @keyframes auraPulse {
   0%, 100% { transform: scale(0.92); opacity: 0.55; }

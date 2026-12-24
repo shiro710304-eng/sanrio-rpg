@@ -2177,10 +2177,99 @@ function drawCottageWallArtOnCanvas(ctx, img, x, y, w, h) {
   ctx.clip();
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(ix, iy, iw, ih);
-  const coverScale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
-  const cw = img.naturalWidth * coverScale;
-  const ch = img.naturalHeight * coverScale;
+  const natRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const isSquareOrTall = natRatio < 1.15;
+  const drawScale = isSquareOrTall
+    ? Math.min((iw * 0.96) / img.naturalWidth, (ih * 0.96) / img.naturalHeight)
+    : Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+  const cw = img.naturalWidth * drawScale;
+  const ch = img.naturalHeight * drawScale;
   ctx.drawImage(img, ix + (iw - cw) / 2, iy + (ih - ch) / 2, cw, ch);
+  ctx.restore();
+}
+
+async function drawPolaroidCaptionLeftAsync(ctx, rawText, x, y, maxW, fontPx = 26) {
+  const txt = String(rawText || "");
+  if (!ctx || !txt) return;
+  const iconMap = (typeof WATERCOLOR_ICON_MAP === "object" && WATERCOLOR_ICON_MAP) ? WATERCOLOR_ICON_MAP : {};
+  const extraFallback = { "🌃": "./assets/images/icons/icon_cot_moon.webp", "🌌": "./assets/images/icons/icon_sky_planet.webp" };
+  const getIconSrc = (tok) => iconMap[tok] || iconMap[tok.replace(/\uFE0F/g, "")] || extraFallback[tok] || "";
+  const re = (typeof getWatercolorEmojiRegex === "function") ? getWatercolorEmojiRegex() : null;
+  const tokens = [];
+  const stripRawEmojis = (s) => String(s || "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "");
+
+  if (re) {
+    re.lastIndex = 0;
+    let last = 0, m;
+    while ((m = re.exec(txt)) !== null) {
+      if (m.index > last) {
+        const seg = stripRawEmojis(txt.slice(last, m.index));
+        if (seg) tokens.push({ type: "text", val: seg });
+      }
+      const src = getIconSrc(m[1]);
+      if (src) tokens.push({ type: "icon", src });
+      last = m.index + m[0].length;
+    }
+    if (last < txt.length) {
+      const seg = stripRawEmojis(txt.slice(last));
+      if (seg) tokens.push({ type: "text", val: seg });
+    }
+  } else {
+    tokens.push({ type: "text", val: stripRawEmojis(txt) });
+  }
+
+  // Also catch any remaining 🌃 if regex cache predates map update
+  const flatTokens = [];
+  tokens.forEach(tk => {
+    if (tk.type !== "text") { flatTokens.push(tk); return; }
+    const cleaned = tk.val.replace(/\s{2,}/g, " ");
+    if (cleaned) flatTokens.push({ type: "text", val: cleaned });
+  });
+
+  const loadIcon = (url) => new Promise((res) => {
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url;
+  });
+  const loadedIcons = await Promise.all(flatTokens.map(tk => tk.type === "icon" ? loadIcon(tk.src) : Promise.resolve(null)));
+
+  ctx.save();
+  ctx.font = `900 ${fontPx}px 'Noto Sans TC', 'PingFang TC', sans-serif`;
+  ctx.fillStyle = "#9d174d";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  const iconSz = Math.round(fontPx * 1.12);
+  const iconPad = 5;
+  let totalW = 0;
+  flatTokens.forEach((tk, idx) => {
+    if (tk.type === "icon") {
+      if (loadedIcons[idx]) totalW += iconSz + iconPad;
+    } else {
+      totalW += ctx.measureText(tk.val).width;
+    }
+  });
+  const scale = (totalW > maxW && totalW > 0) ? (maxW / totalW) : 1;
+  if (scale < 1) {
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.translate(-x, -y);
+  }
+  let cx = x;
+  flatTokens.forEach((tk, idx) => {
+    if (tk.type === "icon") {
+      const im = loadedIcons[idx];
+      if (im && im.naturalWidth > 0) {
+        ctx.drawImage(im, cx, y - iconSz / 2 - 1, iconSz, iconSz);
+        cx += iconSz + iconPad;
+      }
+    } else {
+      ctx.fillText(tk.val, cx, y);
+      cx += ctx.measureText(tk.val).width;
+    }
+  });
   ctx.restore();
 }
 
@@ -5899,7 +5988,7 @@ function openShopAndCottageModal(opts = {}) {
             ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
             ${wallArtObj ? `
               <div id="cottage-wall-frame" title="${furnLocked ? "點擊欣賞：" + wallArtObj.title : "點擊欣賞・按住拖曳移動位置"}" style="left:${wallArtPos.left}%; top:${wallArtPos.top}%; width:${wallArtW}%; touch-action:none;" class="absolute aspect-[4/3] z-[12] rounded-lg border-[3px] border-amber-200 bg-white p-0.5 shadow-md ${furnLocked ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}">
-                <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" class="w-full h-full object-cover rounded-[4px] pointer-events-none" />
+                <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" onload="if(this.naturalWidth&&this.naturalHeight&&(this.naturalWidth/this.naturalHeight)<1.15){this.classList.remove('object-cover');this.classList.add('object-contain','p-0.5');}" class="w-full h-full object-cover bg-white rounded-[4px] pointer-events-none" />
               </div>
             ` : ""}
             ${previewItem ? `
@@ -6796,11 +6885,9 @@ function openShopAndCottageModal(opts = {}) {
         // 4. Polaroid Footer Caption (Room Name + Composed Title + Date)
         const capLeft = `${curBgObj.name}・${getComposedTitleText()}`;
         const capRight = getTodayStr().replace(/-/g, "/");
+        await drawPolaroidCaptionLeftAsync(ctx, capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210, 26);
         ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
-        ctx.fillStyle = "#9d174d";
         ctx.textBaseline = "middle";
-        ctx.textAlign = "left";
-        ctx.fillText(capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
         ctx.fillStyle = "#ec4899";
         ctx.textAlign = "right";
         ctx.fillText(capRight, W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);
@@ -10463,7 +10550,7 @@ function renderPolaroidFromRecipe(recipe) {
         const pd = petDefs.find(p => p.id === pid);
         return loadImg(pd && pd.img ? pd.img : "");
       }))
-    ]).then(([bgImg, layerImgs, heroImgs, petImgs]) => {
+    ]).then(async ([bgImg, layerImgs, heroImgs, petImgs]) => {
       const W = 1080, PAD = 32, CAP_H = 84;
       const is11 = recipe.aspect === "1:1";
       const is43 = !is11 && (recipe.aspect === "4:3" || String(recipe.bgId || "").startsWith("base_"));
@@ -10566,11 +10653,9 @@ function renderPolaroidFromRecipe(recipe) {
       drawPolaroidWeatherParticles(ctx, recipe.weather, PAD, imgW, imgH);
       ctx.restore();
 
+      await drawPolaroidCaptionLeftAsync(ctx, recipe.capLeft || (bgObj.name || "冒險小屋"), PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210, 26);
       ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
-      ctx.fillStyle = "#9d174d";
       ctx.textBaseline = "middle";
-      ctx.textAlign = "left";
-      ctx.fillText(recipe.capLeft || (bgObj.name || "冒險小屋"), PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
       ctx.fillStyle = "#ec4899";
       ctx.textAlign = "right";
       ctx.fillText(recipe.capRight || "", W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);
