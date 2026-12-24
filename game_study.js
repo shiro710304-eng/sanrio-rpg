@@ -189,7 +189,7 @@ function openRadarAndBackupModal() {
   const _answeredRates = rates.filter(r => r.tot > 0);
   const studentWeakSubj = (_answeredRates.length ? [..._answeredRates].sort((a, b) => a.acc - b.acc)[0] : leastSubj).subj;
   const capR = getActiveCaptainVisual();
-  const todayKey = (typeof getTodayDateStr === "function") ? getTodayDateStr() : "2026-12-03";
+  const todayKey = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const dayNum = Number(String(todayKey).replace(/\D/g, "")) || 1;
 
   // 15-line 3-Tier Autonomy-Respecting Companion Commentary (never nags when all subjects are solid!)
@@ -1149,13 +1149,21 @@ async function openZhHelperModal(opts = {}) {
   };
 
   const polyKeys = Object.keys(db.poly || {});
-  const seedDay = Number(String((typeof getTodayDateStr === "function") ? getTodayDateStr() : "20261202").replace(/-/g, "")) || 1;
-  let surpriseIdx = seedDay % Math.max(1, polyKeys.length);
+  const _todayStrNow = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const _hashDailyKey = (keyStr) => {
+    let h = 2166136261;
+    for (let i = 0; i < keyStr.length; i++) {
+      h ^= keyStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  };
+  let surpriseIdx = _hashDailyKey(_todayStrNow + "|poly") % Math.max(1, polyKeys.length);
   const corePoolForDaily = () => {
     const c = allIdioms.filter(it => (it[8] || 1) <= 2);
     return c.length ? c : allIdioms;
   };
-  let dailyIdiomIdx = (seedDay * 7 + 3) % Math.max(1, corePoolForDaily().length);
+  let dailyIdiomIdx = _hashDailyKey(_todayStrNow + "|idiom") % Math.max(1, corePoolForDaily().length);
 
   const findWordsForChar = (ch) => (db.words || []).filter(w => w[3] && w[3].includes(ch)).slice(0, 6);
   const findCharEntries = (ch) => (db.chars || []).filter(c => c[3] === ch);
@@ -2368,7 +2376,7 @@ async function openZhHelperModal(opts = {}) {
       if (chv) chv.textContent = window._idiomCatsOpen ? "收起 ▴" : "展開 ▾";
     };
     const btnIdiomRoll = document.getElementById("btn-idiom-roll");
-    if (btnIdiomRoll) btnIdiomRoll.onclick = () => { SFX.click(); dailyIdiomIdx = Math.floor(Math.random() * Math.max(1, corePoolForDaily().length)); renderHelper(); };
+    if (btnIdiomRoll) btnIdiomRoll.onclick = () => { SFX.click(); const _n = Math.max(1, corePoolForDaily().length); let _nx = Math.floor(Math.random() * _n); if (_n > 1 && _nx === dailyIdiomIdx % _n) _nx = (_nx + 1) % _n; dailyIdiomIdx = _nx; renderHelper(); };
     const btnIdiomPop = document.getElementById("btn-idiom-pop");
     if (btnIdiomPop) btnIdiomPop.onclick = () => {
       SFX.click();
@@ -2501,7 +2509,7 @@ async function openZhHelperModal(opts = {}) {
     bindVoiceBtn("btn-idiom-voice", inpI, (sp) => goIdiomSearch(sp));
 
     const btnRoll = document.getElementById("btn-zh-roll-egg");
-    if (btnRoll) btnRoll.onclick = () => { SFX.click(); surpriseIdx = Math.floor(Math.random() * Math.max(1, polyKeys.length)); renderHelper(); };
+    if (btnRoll) btnRoll.onclick = () => { SFX.click(); const _n = Math.max(1, polyKeys.length); let _nx = Math.floor(Math.random() * _n); if (_n > 1 && _nx === surpriseIdx % _n) _nx = (_nx + 1) % _n; surpriseIdx = _nx; renderHelper(); };
     const btnBack = document.getElementById("btn-zh-back-res");
     if (btnBack) btnBack.onclick = () => { SFX.click(); pickedCharObj = null; pickedCommonWord = null; onlineWordState = null; activeFilterPanel = null; renderHelper(); };
 
@@ -3164,7 +3172,7 @@ function openPurinPlayQuizModal(opts = {}) {
 
           // Easter Egg 1: Cottage Companion 5-streak celebration (max 2/day bond bonus)
           if (inCottage && streakCount > 0 && streakCount % 5 === 0) {
-            const todayK = (typeof getTodayDateStr === "function") ? getTodayDateStr() : "";
+            const todayK = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
             if (!dj.cottageBonusDate || dj.cottageBonusDate !== todayK) { dj.cottageBonusDate = todayK; dj.cottageBonusCnt = 0; }
             let eggNote = "✨ 哇！連對 5 題！小屋小夥伴幫你開慶功派對！";
             if ((dj.cottageBonusCnt || 0) < 2) {
@@ -3646,7 +3654,7 @@ async function openZhCompanionPlayModal(opts = {}) {
 
           if (inCottage && !hadMistake && streakCount > 0 && streakCount % 5 === 0) {
             const dj = ensureEnglishDojoState();
-            const todayK = (typeof getTodayDateStr === "function") ? getTodayDateStr() : "";
+            const todayK = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
             if (!dj.cottageBonusDate || dj.cottageBonusDate !== todayK) { dj.cottageBonusDate = todayK; dj.cottageBonusCnt = 0; }
             let eggNote = "✨ 哇！連對 5 題！小屋小夥伴幫你開慶功派對！";
             if ((dj.cottageBonusCnt || 0) < 2) {

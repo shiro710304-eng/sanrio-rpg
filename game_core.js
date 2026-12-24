@@ -5879,7 +5879,7 @@ function openBattleView() {
   const hWrap = document.getElementById("hero-wrap");
   if (hWrap) {
     const isLeadFly = leadId === "cinnamon";
-    hWrap.className = `absolute right-0 sm:right-1.5 ${isLeadFly ? "bottom-2.5 sm:bottom-4" : "bottom-0"} w-[82px] h-[82px] sm:w-[136px] sm:h-[136px] shrink-0 anim-hero-idle z-20`;
+    hWrap.className = `absolute right-0 sm:right-1 ${isLeadFly ? "bottom-2.5 sm:bottom-4" : "bottom-0"} w-[86px] h-[86px] sm:w-[144px] sm:h-[144px] shrink-0 anim-hero-idle z-20`;
   }
   const pWrap = document.getElementById("partner-wrap");
   const p2Wrap = document.getElementById("partner2-wrap");
@@ -5889,12 +5889,12 @@ function openBattleView() {
       const partner2Id = leadId === "cinnamon" ? "pochacco" : "cinnamon";
       p2Layers.innerHTML = renderHeroLayersHtml(partner2Id, null, { mode: "partner" });
       const isFly = partner2Id === "cinnamon";
-      p2Wrap.className = `absolute ${isFly ? "right-[116px] sm:right-[214px] bottom-[70px] sm:bottom-[102px] anim-cloud-float" : "right-[116px] sm:right-[214px] bottom-[62px] sm:bottom-[92px]"} w-[50px] h-[50px] sm:w-[76px] sm:h-[76px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
-      if (pWrap) pWrap.className = "absolute right-[108px] sm:right-[186px] bottom-0.5 sm:bottom-1 w-[52px] h-[52px] sm:w-[80px] sm:h-[80px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
+      p2Wrap.className = `absolute ${isFly ? "right-[105px] sm:right-[204px] bottom-[80px] sm:bottom-[108px] anim-cloud-float" : "right-[105px] sm:right-[204px] bottom-[70px] sm:bottom-[98px]"} w-[62px] h-[62px] sm:w-[92px] sm:h-[92px] shrink-0 opacity-95 transition-transform z-[8] pointer-events-none`;
+      if (pWrap) pWrap.className = "absolute right-[102px] sm:right-[178px] bottom-0.5 sm:bottom-1 w-[66px] h-[66px] sm:w-[100px] sm:h-[100px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     } else {
       p2Layers.innerHTML = "";
       p2Wrap.classList.add("hidden");
-      if (pWrap) pWrap.className = "absolute right-[108px] sm:right-[186px] bottom-0.5 sm:bottom-1 w-[54px] h-[54px] sm:w-[82px] sm:h-[82px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
+      if (pWrap) pWrap.className = "absolute right-[102px] sm:right-[178px] bottom-0.5 sm:bottom-1 w-[68px] h-[68px] sm:w-[102px] sm:h-[102px] shrink-0 opacity-95 transition-transform z-10 pointer-events-none";
     }
   }
   const _bHeroLbl = document.getElementById("battle-hero-label");

@@ -286,7 +286,7 @@ function getCaptainEquipComment(eqIds, maxSlots) {
   const cap = getActiveCaptainVisual();
   const items = (eqIds || []).map(id => TREASURES.find(t => t.id === id)).filter(Boolean);
   const emptyCnt = Math.max(0, maxSlots - items.length);
-  const daySeed = Number(String(typeof getTodayDateStr === "function" ? getTodayDateStr() : "1").replace(/\D/g, "")) || 1;
+  const daySeed = Number(String(typeof getTodayStr === "function" ? getTodayStr() : new Date().toISOString().slice(0, 10)).replace(/\D/g, "")) || 1;
   const pick3 = (arr) => arr[(daySeed + items.length + (cap.id === "pochacco" ? 1 : (cap.id === "cinnamon" ? 2 : 0))) % arr.length];
 
   const legCnt = items.filter(t => t.rarity === "legendary" || t.rarity === "mythic").length;
@@ -2130,6 +2130,60 @@ function openStarHubModal() {
 }
 
 // ====== 8. TTS SPEECH, SHOP/COTTAGE, DAILY QUEST, TOWER & 2P CO-OP ======
+function drawCottageWallArtOnCanvas(ctx, img, x, y, w, h) {
+  if (!ctx || !img || !img.naturalWidth || !img.naturalHeight || w <= 0 || h <= 0) return;
+  const minSide = Math.min(w, h);
+  const outerR = Math.max(8, Math.round(minSide * 0.085));
+  const borderW = Math.max(5, Math.round(minSide * 0.042));
+  const padW = Math.max(3, Math.round(minSide * 0.025));
+  const traceRoundRect = (rx, ry, rw, rh, rad) => {
+    const r = Math.min(rad, rw / 2, rh / 2);
+    ctx.beginPath();
+    ctx.moveTo(rx + r, ry);
+    ctx.lineTo(rx + rw - r, ry);
+    ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+    ctx.lineTo(rx + rw, ry + rh - r);
+    ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+    ctx.lineTo(rx + r, ry + rh);
+    ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+    ctx.lineTo(rx, ry + r);
+    ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+    ctx.closePath();
+  };
+  ctx.save();
+  // 1. Soft drop shadow + outer rounded amber-200 border frame (exact outer box)
+  ctx.shadowColor = "rgba(92, 61, 46, 0.22)";
+  ctx.shadowBlur = Math.max(8, Math.round(minSide * 0.08));
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = Math.max(3, Math.round(minSide * 0.025));
+  traceRoundRect(x, y, w, h, outerR);
+  ctx.fillStyle = "#fde68a";
+  ctx.fill();
+
+  // 2. Inner crisp white mat (bg-white + p-0.5)
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  const mx = x + borderW, my = y + borderW;
+  const mw = Math.max(2, w - borderW * 2), mh = Math.max(2, h - borderW * 2);
+  traceRoundRect(mx, my, mw, mh, Math.max(4, outerR - borderW * 0.6));
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+
+  // 3. Clipped inner artwork area with white canvas backdrop + object-cover center crop
+  const ix = x + borderW + padW, iy = y + borderW + padW;
+  const iw = Math.max(2, w - (borderW + padW) * 2), ih = Math.max(2, h - (borderW + padW) * 2);
+  traceRoundRect(ix, iy, iw, ih, Math.max(3, Math.round(outerR * 0.5)));
+  ctx.clip();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(ix, iy, iw, ih);
+  const coverScale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+  const cw = img.naturalWidth * coverScale;
+  const ch = img.naturalHeight * coverScale;
+  ctx.drawImage(img, ix + (iw - cw) / 2, iy + (ih - ch) / 2, cw, ch);
+  ctx.restore();
+}
+
 function getTodayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -6627,9 +6681,7 @@ function openShopAndCottageModal(opts = {}) {
             const wx = sx + (wr.left - sRect.left) * scaleX;
             const wy = sy + (wr.top - sRect.top) * scaleY;
             const ww = wr.width * scaleX, wh = wr.height * scaleY;
-            ctx.fillStyle = "#fde68a";
-            ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
-            ctx.drawImage(wImg, wx, wy, ww, wh);
+            drawCottageWallArtOnCanvas(ctx, wImg, wx, wy, ww, wh);
           }
         }
 
@@ -10465,9 +10517,7 @@ function renderPolaroidFromRecipe(recipe) {
           const isWallFrame = !!ly[6];
           ctx.save();
           if (isWallFrame) {
-            ctx.fillStyle = "#fde68a";
-            ctx.fillRect(dx - 4, dy - 4, dw + 8, dh + 8);
-            ctx.drawImage(im, dx, dy, dw, dh);
+            drawCottageWallArtOnCanvas(ctx, im, dx, dy, dw, dh);
           } else if (flipped) {
             ctx.translate(dx + dw / 2, dy + dh / 2);
             ctx.scale(-1, 1);
