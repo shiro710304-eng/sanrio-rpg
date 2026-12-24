@@ -2177,13 +2177,9 @@ function drawCottageWallArtOnCanvas(ctx, img, x, y, w, h) {
   ctx.clip();
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(ix, iy, iw, ih);
-  const natRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
-  const isSquareOrTall = natRatio < 1.15;
-  const drawScale = isSquareOrTall
-    ? Math.min((iw * 0.96) / img.naturalWidth, (ih * 0.96) / img.naturalHeight)
-    : Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
-  const cw = img.naturalWidth * drawScale;
-  const ch = img.naturalHeight * drawScale;
+  const coverScale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+  const cw = img.naturalWidth * coverScale;
+  const ch = img.naturalHeight * coverScale;
   ctx.drawImage(img, ix + (iw - cw) / 2, iy + (ih - ch) / 2, cw, ch);
   ctx.restore();
 }
@@ -5988,7 +5984,7 @@ function openShopAndCottageModal(opts = {}) {
             ${todOverlayCls ? `<div class="absolute inset-0 pointer-events-none z-[3] ${todOverlayCls}"></div>` : ""}
             ${wallArtObj ? `
               <div id="cottage-wall-frame" title="${furnLocked ? "點擊欣賞：" + wallArtObj.title : "點擊欣賞・按住拖曳移動位置"}" style="left:${wallArtPos.left}%; top:${wallArtPos.top}%; width:${wallArtW}%; touch-action:none;" class="absolute aspect-[4/3] z-[12] rounded-lg border-[3px] border-amber-200 bg-white p-0.5 shadow-md ${furnLocked ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}">
-                <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" onload="if(this.naturalWidth&&this.naturalHeight&&(this.naturalWidth/this.naturalHeight)<1.15){this.classList.remove('object-cover');this.classList.add('object-contain','p-0.5');}" class="w-full h-full object-cover bg-white rounded-[4px] pointer-events-none" />
+                <img referrerpolicy="no-referrer" src="${wallArtObj.img}" alt="${wallArtObj.title}" class="w-full h-full object-cover bg-white rounded-[4px] pointer-events-none" />
               </div>
             ` : ""}
             ${previewItem ? `
