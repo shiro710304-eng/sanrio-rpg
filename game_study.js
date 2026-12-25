@@ -8243,9 +8243,9 @@ function renderMonopolyBoard(activeQuizHtml) {
     ${isStamped ? `<span class="absolute top-0.5 right-0.5 leading-none drop-shadow">${starStampHtml}</span>` : ""}
     ${isHere
       ? `<img src="${heroImg}" alt="hero" class="w-[62%] max-w-[44px] h-[62%] max-h-[44px] object-contain drop-shadow animate-bounce shrink-0" />
-         <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9px]"} font-black leading-none -mt-0.5 bg-white/92 text-pink-700 px-1 py-0.5 rounded-full shadow-sm whitespace-nowrap max-w-full truncate">${t.label}</span>`
+         <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9px]"} font-black leading-none -mt-0.5 text-pink-700 px-1 py-0.5 rounded-full shadow-sm whitespace-nowrap max-w-full truncate" style="background:rgba(255,255,255,0.92);">${t.label}</span>`
       : `${t.img ? `<img src="${t.img}" alt="${t.label}" class="w-[58%] max-w-[40px] h-[58%] max-h-[40px] object-contain drop-shadow-xs shrink-0" />` : `<span class="text-xl sm:text-2xl leading-none drop-shadow-sm">${t.icon}</span>`}
-         <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9.5px]"} font-black text-stone-800 leading-none mt-0.5 whitespace-nowrap px-1 py-0.5 rounded-full bg-white/88 shadow-2xs max-w-full truncate">${t.label}</span>`
+         <span class="${typeof getAdaptiveFontClass === "function" ? getAdaptiveFontClass(t.label, "boardTile") : "text-[9.5px]"} font-black text-stone-800 leading-none mt-0.5 whitespace-nowrap px-1 py-0.5 rounded-full shadow-2xs max-w-full truncate" style="background:rgba(255,255,255,0.88);">${t.label}</span>`
     }
   `;
   const buildTileCls = (isHere) => `relative min-w-0 min-h-0 overflow-hidden rounded-2xl ${isHere ? "ring-[3px] ring-pink-400/90 bg-white/55 scale-[1.03] z-10 shadow-md" : "bg-transparent"} flex flex-col items-center justify-center p-0.5 text-center transition-all select-none`;

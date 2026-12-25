@@ -1,13 +1,13 @@
 # 🍮 布丁狗＆帕恰狗的知識大冒險｜專案核心大腦（PROJECT_BRAIN）
 
-> **目前上線版本**：`v6.49.2`（`APP_CACHE = "sanrio-rpg-app-v6-49-2"`、`?v=6.49.2`）
-> **適用範圍**：台灣 108 課綱國小 1～6 年級全科（國語、數學、自然、社會、英語）非營利 PWA 學習遊戲（康軒版主軸；英語採 *Let's Go*，G1–G2 輔以 *Oxford Phonics World*）。
+> **目前上線版本**：`v6.50.39`（`APP_CACHE = "sanrio-rpg-app-v6-50-39"`、`?v=6.50.39`）
+> **適用範圍**：台灣 108 課綱國小 1～6 年級全科（國語、數學、自然、社會、英語）非營利 PWA 學習遊戲（康軒版主軸；英語採 *Let's Go*，G1–G2 輔以 *Oxford Phonics World*，G4–G6 雙層融入 *My Next Grammar 1–3*）。
 > **SSOT 文件分工（按需載入，勿一次全塞）**：
 >
 > * `PROJECT_BRAIN.md`（本檔）：核心鐵律、名詞規範、近 5 版狀態、待辦藍圖（**每次開新對話必附**）。
 > * `GAME_RULES_AND_ECONOMY.yaml`：全站獎勵公式、倍率、機率、上限與戰鬥數值唯一來源（**改數值／任務／平衡時加附**）。
-> * `TECH_MAP.yaml`：686 函式索引、跨檔呼叫圖、46 個高耦合 DOM 錨點（`python3 tools/generate_tech_map.py` 自動更新；**改程式架構／共用 DOM 時加附**）。
-> * `CHANGELOG_ARCHIVE.md`：`v6.47.1` 及更早歷史歸檔（**日常開發免載入**）。
+> * `TECH_MAP.yaml`：函式索引、跨檔呼叫圖、高耦合 DOM 錨點（`python3 tools/generate_tech_map.py` 自動更新；**改程式架構／共用 DOM 時加附**）。
+> * `CHANGELOG_ARCHIVE.md`：`v6.50.34` 及更早歷史歸檔（**日常開發免載入**）。
 
 ## 一、不可違反的核心鐵律（置頂紅線）
 
@@ -38,16 +38,16 @@
 ### 3. 工程、防洗獎、存檔與發布 SOP 鐵律
 
 * **結算防重領雙鎖**：所有發獎結算彈窗強制 `lockClose: true`（藏 `✕`、禁點背景關），且所有結算函式入口必加一次性旗標 `if (!battle || battle.finished) return; battle.finished = true;`。
-* **純原生免編譯與嚴格 `<script>` 載入順序（10 支，不可調換）**：
-  `1. banks/tts_pronounce_fix.js` → `2. game_data.js` → `3. game_core.js` → `4. game_cottage.js` → `5. game_secret_base.js` → `6. game_party.js` → `7. game_study.js` → `8. game_systems.js` → `9. english_arcade.js` → `10. game_en_playground.js`。
+* **純原生免編譯與嚴格 `<script>` 載入順序（11 支，不可調換）**：
+  `1. banks/tts_pronounce_fix.js` → `2. game_data.js` → `3. game_core.js` → `4. game_cottage.js` → `5. game_secret_base.js` → `6. game_party.js` → `7. game_study.js` → `8. game_library.js` → `9. game_systems.js` → `10. english_arcade.js` → `11. game_en_playground.js`。
 * **標準 4 步驟發布 SOP（每次改版必跑）**：
   1. 改完程式並通過 `node --check` 語法檢查。
-  2. 同步三點版號：`game_systems.js`（`APP_VERSION`）、`sw.js`（`APP_CACHE` 與預快取 `?v=`）、`index.html`（`?v=`）——**絕不更動 `ASSET_CACHE = "sanrio-rpg-assets-v1"`、`BANK_CACHE = "sanrio-rpg-banks-v2"`、`CLOUD_CFG_KEY = "sanrio_rpg_cloud_cfg_G4"`**。
+  2. 同步三點版號：`game_systems.js`（`APP_VERSION`）、`sw.js`（`APP_CACHE` 與預快取 `?v=`）、`index.html`（`?v=`）——**絕不更動 `ASSET_CACHE = "sanrio-rpg-assets-v1"`、`BANK_CACHE = "sanrio-rpg-banks-v6"`、`CLOUD_CFG_KEY = "sanrio_rpg_cloud_cfg_G4"`**。
   3. 執行 `python3 tools/generate_tech_map.py` 更新 `TECH_MAP.yaml`。
   4. 若有改動數值／上限／規則，同步更新 `GAME_RULES_AND_ECONOMY.yaml`；若為新版本，於 `PROJECT_BRAIN.md` 頂部更新里程碑（維持僅留近 5 版，更舊移入 `CHANGELOG_ARCHIVE.md`）。
-* **存檔與星等保護**：`stageBestStars` 永久鎖定最高星等；關卡代碼（`M1–M9`/`S1–S9`/`N1–N9`/`H1–H9`/`E1–E9`）永不更名；`state` 新增欄位必帶防禦預設值；雲端存檔採 `LZ1:` 無損壓縮守在 48K 字內且向下相容舊明文 JSON。
-* **英文音檔索引＆發布包保護**：補錄 MP3 時**必須讀取既有 `assets/audio/en/index.json` 做增量合併，嚴禁整份覆蓋**（現行 2,072 鍵／2,049 支 MP3）；覆蓋既有圖片必補或遞增 `?v=`；**日常發布預設直接出增量更新包（Patch ZIP）**（個人與親友遊玩專案，改版定案後免單機測試，直接同步三處版號並打包供上 GitHub 實測微調）。
-* **武器與英雄鍵值**：英雄代碼固定 `purin` / `pochacco` / `cinnamon`，僅 `default` 原始造型允許手拿武器，主題造型自動降級浮游；本地跨日重置一律呼叫 `getTodayStr()`。
+* **存檔與星等保護**：`stageBestStars` 永久鎖定最高星等；有效主線星計算（`computeEffectiveHonorStars()`）在模組化題庫尚未載入（`questions.length === 0`）時必維持預設 `40` 題，防剛登入誤暴衝星數；關卡代碼（`M1–M9`/`S1–S9`/`N1–N9`/`H1–H9`/`E1–E9`）永不更名；`state` 新增欄位必帶防禦預設值；雲端存檔採 `LZ1:` 無損壓縮守在 48K 字內且向下相容舊明文 JSON。
+* **英文音檔索引＆發布包保護**：補錄 MP3 時**必須讀取既有 `assets/audio/en/index.json` 做增量合併，嚴禁整份覆蓋**（`v6.49.2` 基準 2,072 鍵／2,049 支 MP3；G4–G6 *MNG 1–3* 本波新增 252 句不重複 `ttsWord` 待增量補錄，掃描時須展開 `{{CIN_EN}}` → `Cinnamoroll` 與 `Momo`）；覆蓋既有圖片必補或遞增 `?v=`；**日常發布預設直接出增量更新包（Patch ZIP）**。
+* **武器、英雄鍵值與日期**：英雄代碼固定 `purin` / `pochacco` / `cinnamon`，僅 `default` 原始造型允許手拿武器，主題造型自動降級浮游；本地跨日重置**一律呼叫 `getTodayStr()`**（嚴禁不存在的 `getTodayDateStr()`）。
 
 ### 4. UI、語音與效能鐵律
 
@@ -55,59 +55,69 @@
 * **預編譯 Tailwind 防雷**：`styles.css` 不支援 `bg-[#FFFDF9]/92`、`bg-white/96` 或 `z-25/35` 等非標準類別；半透明請用 inline `rgba(...)`，層級用標準 `z-10..50` 或 inline `z-index`。
 * **彈窗清理與防捲動穿透**：所有彈窗關閉必走 `closeModal()` 與 `stopAllTtsAndAudio()`，釋放散步／遊戲計時器、Firebase 連線與語音；主彈窗與獨立疊窗必呼叫 `syncOverlayScrollLock()`；內部捲軸加 `overscroll-behavior: contain`。
 * **嚴格點擊式 TTS（禁自動播放）**：任何彈窗或頁面開啟時禁止自動朗讀，全面限按鈕點擊觸發；慢速 MP3 鎖定 `defaultPlaybackRate` 與 `onplaying` 防 iOS 重置。
-* **局部 DOM 更新＋iOS 防閃**：彈窗／頁面內微互動（翻卡、篩選、換頁、數值更新）**禁止重呼外層 `open*Modal()` 重建整份 `innerHTML`**，必切專屬局部容器；所有內嵌水彩小圖示（`renderStickerIconHtml` / `renderHeroEmblemHtml` / `renderPetEmblemHtml`）一律使用 `decoding="sync"`、禁掛 `loading="lazy" decoding="async"`。
+* **局部 DOM 更新＋iOS 防閃**：彈窗／頁面內微互動（翻卡、篩選、換頁、數值更新）**禁止重呼外層 `open*Modal()` 重建整份 `innerHTML`**，必切專屬局部容器；所有內嵌水彩小圖示（`renderStickerIconHtml` / `renderHeroEmblemHtml` / `renderPetEmblemHtml`）一律使用 `decoding="sync"`、禁掛 `loading="lazy" decoding="async"`；Canvas 拍立得／展示櫃底部文字須經 `drawPolaroidCaptionLeftAsync()` 轉繪水彩小圖（禁直畫原生 OS Emoji）。
 * **版面與字體治理**：戰鬥（`#battle-main-grid`）全裝置維持單欄方案 A，選項統一 2×2；採 `--device-scale × --read-scale × --local-scale` 雙層響應式字體，調字級直接改基準值不另掛倍率；非閱讀視覺彈窗加 `hideFontBtn: true` 隱藏無用 `A+`；題庫模式進場前必先 `await ensureSubjectBankLoaded()` / `ensureAllSubjectBanksLoaded()`。
+* **已定案視覺基準（勿任意回退）**：
+  * 首頁底部為零增高並排雙卡（左「今日導覽」藏 `#home-daily-cta` 改紅點＋暖粉框；右「下一套造型」直顯完整 6 字服裝名＋進度條＋`差 N ★`）；「換舞台」收為舞台右上角微透小圓鈕（`w-7 h-7 bg-white/65`）。
+  * 戰鬥舞台採方案 B（`h-40 sm:h-52`）；`openBattleView()` 必與 `index.html` 同步站位（隊長 `86/144px`、左下 `64/98px` 掛 `anim-partner-idle`、左後 `62/92px` 大耳狗掛 `anim-cloud-float`／帕恰狗掛 `anim-partner-idle`，答對歡呼後自動接回原待機動畫）。
+  * 小屋掛畫（即時 DOM 與 `drawCottageWallArtOnCanvas()`）統一維持 `object-cover` 滿版居中＋圓角奶油黃框＋白色畫紙底。
 
 ## 二、關卡、題庫與工具書架構摘要
 
 * **方案 A 關卡解鎖（每科 9 關・全站 270 關・135★）**：
   * `1–3 關`：上學期核心（第 3 關守關小魔王）；`4–6 關`：下學期核心（通 3 關解鎖，可超前預習）。
   * `第 7 關`：純 1–3 關綜合（**通 3 關即提前解鎖**）；`第 8 關`：純 4–6 關綜合（通 4–6 關解鎖）；`第 9 關`：全冊最終大魔王（固定命名 `[科目名]大魔王`）。
-* **G1–G6 題庫現況（共 `10,799` 題，100% 兒童友善提示完審）**：
+* **G1–G6 題庫現況（共 `11,051` 題，含 G4–G6 *MNG 1–3* +252 題）**：
   * 原創三麗鷗世界觀改寫、零重複、零禁詞、無題號前綴；國語閱讀補 `〈課文名稱〉`、數學缺圖改純文字情境、英語聽音挖空必保留；交付前驗 `ans` 索引與跳脫字元。
+  * **G4–G6 英文文法升級完工**（採向下相容選填欄位 `mngRef` / `grammarTag` / `vocabFocus`；`lessons.E1–E6` 補 `mngLessons` 並擴充 `grammarBugs` 至每關 4 題／共 24 題）：
+    * `banks/g4/en.js`（*Let's Go 4* × *MNG 1*）：380 → **464 題**（+84 題，22 課全覆蓋，34 題罐頭提示清零）。
+    * `banks/g5/en.js`（*Let's Go 5* × *MNG 2*）：377 → **461 題**（+84 題，22 課全覆蓋，45 題罐頭提示清零）。
+    * `banks/g6/en.js`（*Let's Go 6* × *MNG 3*）：380 → **464 題**（+84 題，22 課全覆蓋，38 題罐頭提示清零）。
 * **工具書與六冊星光圖書館（已全數上線）**：
-  * 國語生字／部首 `4,335` 字、多音字 `273` 字、離線成語 `1,675` 句（8×31 寫作情境）；英語單字圖鑑 `935+` 詞條。
+  * 國語生字／部首 `4,335` 字、多音字 `273` 字（FNV-1a 日期雜湊每日一字）、離線成語 `1,675` 句（8×31 寫作情境）；英語單字圖鑑 `935+` 詞條。
   * 6 冊星光圖書館（各冊皆含點圖放大燈箱與零懲罰互動小遊戲）：台灣在地美食（42）、傳統文化服飾（30）、四季花草植物（30）、台灣野生動物（30）、星空宇宙氣象（30）、台灣地標交通（30）。
   * *所有獎勵公式、無限塔／百寶／寵物／遊樂場數值均收斂於 `GAME_RULES_AND_ECONOMY.yaml`，本檔不重複羅列。*
 
 ## 三、近期版本里程碑（嚴格由新到舊，僅保留近 5 版）
 
-> `v6.47.1` 及更早版本已全數歸檔至 `CHANGELOG_ARCHIVE.md`。
+> `v6.50.34` 及更早版本已全數歸檔至 `CHANGELOG_ARCHIVE.md`。
 
-### `v6.49.2`（2026-12-17）秘密基地全屏化＋自然獨立漫步＋去方框躲貓貓與全水彩化
+### `v6.50.39`（2026-12-24）G6 英文 × MNG 3 升級＋小屋掛畫還原 `object-cover`
 
-* **全屏體驗與 100% 水彩化**：`openSecretBaseModal()` 啟用 `fullScreen: true` 與 `hideFontBtn: true`；全模組微動作飄浮圖示、橫幅、頂部泡泡、按鈕與躲貓貓遮蔽物全面接上水彩引擎（零原生 Emoji）。
-* **獨立狀態機漫步＋朝向修復＋專屬微動作**：每位夥伴改採獨立隨機計時器錯開散步（同時走動 4～5 位＋原地柔和呼吸微動），建立 `SB_NATIVE_FACE` 修正元寶小馬倒著跑；新增全角色專屬微動作（布丁狗打瞌睡、帕恰狗連跳、大不點吃貨聞香、倉倉＆倉倉妹啃點心等）與點擊式 TTS 隨機閒聊。
-* **賽跑／火車／躲貓貓升級**：賽跑上限鎖定 4 位並放緩節奏、上下觀眾加油泡泡避開中間跑道；賽跑與火車改為錯開自然步行就位與當下座標無縫散場；躲貓貓升級方案一（線索尋寶＋4 個去方框透明落地水彩遮蔽物＋無懲罰空彩蛋＋全員歡呼結尾）。
+* `banks/g6/en.js` 融入 *My Next Grammar 3*（380 → 464 題，+84 題、+12 練功房 `grammarBugs`），MNG 3 全 22 課 100% 覆蓋；修正 16 處標點／禁詞瑕疵並升級 38 題罐頭提示。
+* 小屋即時掛畫與 `drawCottageWallArtOnCanvas()` 同步還原為統一 `object-cover` 滿版居中，保留奶油黃圓角框、純白畫紙底與拍立得底部水彩稱號圖示。
 
-### `v6.49.1`（2026-12-16）秘密基地 7 項體驗全面升級
+### `v6.50.38`（2026-12-24）G5 英文 × MNG 2 升級＋戰鬥左下呼吸動畫＋拍立得底部水彩化
 
-* **滿版舞台與自由漫步**：頂部列精簡化＋3 基地頁籤貼齊滿版 4:3 舞台；6–11 位夥伴於下半部地面自由漫步轉向（活動／佈置／拍立得時暫停，結束自動恢復）。
-* **嚴格雙條件解鎖（AND）**：第 1 處 4 寵；第 2 處星光友誼 Lv.8 **且** 6 寵；第 3 處星光友誼 Lv.15 **且** 8 寵。
-* **四大活動升級**：小劇場改舞台上方中央實白大泡泡＋說話者亮圈跳躍；賽跑修復透明泡泡改實心白底且依左右向內側延伸，加入依距離平滑就位（1.45–2.25s）與自然跑步彈跳；火車接龍改緩慢排隊（1.8–2.45s）沿橢圓軌道繞圈每 2.5s 接力喊單字；躲貓貓採**方案 A**（原地星光棉花雲噗一聲躲藏＋隨機 3 個會晃動主題遮蔽物，點開角色彈出喊英文）。
+* `banks/g5/en.js` 融入 *My Next Grammar 2*（377 → 461 題，+84 題、+12 `grammarBugs`），MNG 2 全 22 課 100% 覆蓋；修正 17 處標點／禁詞瑕疵並升級 45 題罐頭提示。
+* `styles.css`／`game_core.js` 新增錯拍呼吸動畫 `anim-partner-idle` 套用至左下同伴與地面後排同伴，並修正答對歡呼後自動接回原待機動畫，微調 3px 避開棒棒糖法杖。
+* `game_cottage.js` 新增 `drawPolaroidCaptionLeftAsync()` 並補 `🌃` → `icon_cot_moon.webp`，拍立得／展示櫃底部稱號全面水彩化。（當時掛畫改 1:1 留白，後於 `v6.50.39` 還原為 `object-cover`。）
 
-### `v6.49.0`（2026-12-16）小屋門牌大圖示選擇器＋動態房型分頁＋獨立 4:3 萌寵秘密基地
+### `v6.50.37`（2026-12-24）G4 英文 × MNG 1 升級
 
-* 小屋門牌改單行 `[縮圖+換圖樣▾] [1~7字名] [套用]`＋4 欄 `48×48px` 大圖示選擇器（經典門牌＋全部 8 隻已收集寵物）；目前房型分頁動態加寬（`148–168px`）不截字。
-* 新增獨立模組 `game_secret_base.js` 與 3 張 `.webp` 場景（`bg_base_treehouse`、`bg_base_garden`、`bg_base_cloud`），支援獨立門牌／家具、主題粒子、4 大無冷卻互動活動與拍立得大合照。
+* `banks/g4/en.js` 融入 *My Next Grammar 1*（380 → 464 題，+84 題、+12 `grammarBugs`），MNG 1 全 22 課 100% 覆蓋；修正多處錯字、主詞／語音不一致與禁詞瑕疵，升級 34 題罐頭提示。
 
-### `v6.48.0`（2026-12-15）iOS 防閃治本＋雙人／連線大廳與 5 大流程升級＋七日集點簿翻新
+### `v6.50.36`（2026-12-24）戰鬥隊友放大（方案 B）＋每日一字修復＋拍立得掛畫 1:1 還原
 
-* **iOS 防閃治本**：3 支內嵌水彩圖示函式改 `decoding="sync"`；英文練功房再切 `#dojo-flashcard-slot` 局部更新。
-* **雙人／連線全面翻新**：大廳瘦身＋納入已領養小屋寵物頭像＋國小白話 `?` 規則彈窗；對戰頁精簡單行頂列與對戰內兩段 `A+`；連線補齊封房通知、房客離場提示、護眼即時倒數、準備室防收合與再玩一局橫幅；修補是非雙倍、聽力先播音、炸彈友善引信與心算自動送出，全題接上 `renderSafeQuestionHtml()`。
-* **七日集點簿翻新**：兩排手冊排版＋手動蓋章儀式感＋第 7 天 3 皇冠升級豪華版（細部獎勵見 `GAME_RULES_AND_ECONOMY.yaml`）。
+* 戰鬥舞台微增高至 `h-40 sm:h-52`，同步放大隊長 `86/144px`、左下同伴 `66/100px`、左後同伴 `62/92px`。
+* 全站修正 5 處誤寫 `getTodayDateStr()` 為 `getTodayStr()`；小字典每日一字與每日成語改採 `YYYY-MM-DD` FNV-1a 雜湊種子，且「換一個／換一句」防連續重複。
+* 新增 `drawCottageWallArtOnCanvas()` 統一拍立得與展示櫃掛畫圓角黃框、純白畫紙底與比例繪製。
 
-### `v6.47.3`（2026-12-16）連線題庫預載修復＋雙人寵物選角＋小屋滿版與日常精修
+### `v6.50.35`（2026-12-24）修正戰鬥站位覆寫＋有效主線星數誤算＋首頁左卡防截斷
 
-* 連線大廳／準備室背景預載題庫，`startCoopGame`/`startOnlineMatch` 改 `async` 防牌面空白；修正 `getPartySelectableAvatars()` 支援物件型別 `ownedMiniPets`。
-* `showModal` 新增 `fullScreen: true`（小屋滿版含 iOS 安全區）；共用下午茶／星光許願功能條；展示櫃進度鎖定 100%；成語情境卡預設收合；記憶小鬧鐘暖身改 2×2 水彩網格。
+* 修正 `game_core.js` 的 `openBattleView()` 覆寫站位導致三犬擠在一起的問題，同步校正 `index.html` 初始類別。
+* 修正 `game_systems.js` 的 `computeEffectiveHonorStars()`，未載入模組化題庫（`questions.length === 0`）時維持預設 `40` 題，避免剛登入誤暴衝星數。
+* 修正 `renderHUD()` 對主頁並排左卡副標的覆寫與 `#home-daily-cta` 隱藏鎖定，有待領獎勵時切換暖粉強調框。
 
 ## 四、待執行藍圖（僅保留未開發／進行中項目）
 
-1. **[P1・規劃中] 英文趣味遊樂場 Phase 2 & 3（`game_en_playground.js`）**：
-   * 延續低星高友誼「陪小夥伴一起玩」定位，補上大廳 3 款預告互動遊戲：`💡 猜猜我是誰`（英英線索推論）、`🔎 誰是臥底`（單字語意分類）、`🚂 接龍火車`（布丁狗字首尾）。
-   * *依賴條件*：待與協力 AI 定案玩法細節、題庫與 16:9 繪本水彩美圖後動工。
-2. **[P2・排程中] 第二波課綱題庫校準（Wave 2）**：
-   * 依康軒 115／114 課綱細部微調數學（3 處跨學期落差）、自然（19 關對齊）與社會（13 關對齊）。
-3. **[P3・隨修] 中低頻舊頁外觀粉彩微調**：
-   * 若於後續實機測試發現零星舊彈窗仍殘留原生 emoji 或飽和色鈕，於該功能改版時順手柔化即可，不另開專版。
+## 四、待執行藍圖（僅保留未開發／進行中項目）
+
+1. **[P1・待補音] G4–G6 英文新增 252 句 `ttsWord` 外部 MP3 增量補錄**：
+   * 涵蓋 G4（85 句／4 句含 `{{CIN_EN}}`）、G5（83 句／5 句含 `{{CIN_EN}}`）、G6（84 句／6 句含 `{{CIN_EN}}`）；回家後觸發 GitHub Actions `gen_audio.yml`（或本機 `edge-tts` 腳本）對 `assets/audio/en/index.json` 做增量合併（展開 `Cinnamoroll`／`Momo` 後最多 267 支 MP3）。
+2. **[P1・待清] 3 處技術小細節清理（可併入下一版小快修）**：
+   * `game_systems.js` 第 6757 行 `"sanrio-rpg-banks-v2"` → `"sanrio-rpg-banks-v6"`；`index.html` 第 529 行 `z-25` → 標準 `z-20`/`z-30`；`game_study.js` 第 8246 行 `bg-white/92` → 標準透明度或 inline `rgba(...)`。
+3. **[P2・校對] `GAME_RULES_AND_ECONOMY.yaml` 數值對齊**：
+   * 確認已納入 `v6.50.12–v6.50.27` 新規則（暖蛋分流、雙／三寵連攜疊加、下午茶結算時機、流星許願保底、裏塔 51F+）與英文趣味遊樂場 5 款遊戲獎勵數值。
+4. **[P3・隨修] 中低頻舊頁外觀與實機回饋微調**：
+   * 進入穩定遊玩觀察期，依實際遊玩遇到的零星細節隨手微調，暫不另開新大功能專版。

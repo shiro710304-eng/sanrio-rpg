@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.39"
-  generated_at: "2026-12-24 20:41"
+  app_version: "v6.50.40"
+  generated_at: "2026-12-25 14:42"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-39"
+  app_cache: "sanrio-rpg-app-v6-50-40"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.39"
+    - "./styles.css?v=6.50.40"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.39"
-    - "./game_core.js?v=6.50.39"
-    - "./game_cottage.js?v=6.50.39"
-    - "./game_secret_base.js?v=6.50.39"
-    - "./game_party.js?v=6.50.39"
-    - "./game_study.js?v=6.50.39"
-    - "./game_library.js?v=6.50.39"
-    - "./game_systems.js?v=6.50.39"
-    - "./english_arcade.js?v=6.50.39"
-    - "./game_en_playground.js?v=6.50.39"
+    - "./game_data.js?v=6.50.40"
+    - "./game_core.js?v=6.50.40"
+    - "./game_cottage.js?v=6.50.40"
+    - "./game_secret_base.js?v=6.50.40"
+    - "./game_party.js?v=6.50.40"
+    - "./game_study.js?v=6.50.40"
+    - "./game_library.js?v=6.50.40"
+    - "./game_systems.js?v=6.50.40"
+    - "./english_arcade.js?v=6.50.40"
+    - "./game_en_playground.js?v=6.50.40"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -240,7 +240,7 @@ script_load_order_and_inventory:
   - order: 7
     file: "game_study.js"
     lines: 11135
-    size_kb: 712.9
+    size_kb: 702.1
     top_level_function_count: 104
     key_functions:
       - "getHomeHubBar (L7)"
@@ -276,8 +276,8 @@ script_load_order_and_inventory:
       - "... +74 more functions"
   - order: 8
     file: "game_systems.js"
-    lines: 6881
-    size_kb: 403.4
+    lines: 6884
+    size_kb: 404.3
     top_level_function_count: 116
     key_functions:
       - "compressImageToBase64 (L16)"

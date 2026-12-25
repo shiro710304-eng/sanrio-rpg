@@ -4352,8 +4352,8 @@ function openPetEggModal() {
     incubatorHtml = allOwnedNow ? `
       <details class="p-2.5 rounded-2xl bg-[#FFFBF0] border border-[#E8CE96]">
         <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-[#7A4A0A]">
-          <span>🥚 孵蛋升等專區（基礎全收集 ${_petStats.ownedCount}/${_petStats.total}${!_petStats.allMaxed && _resNow > 0 ? `・暖蛋 ${_resNow}/${WARM_EGG_RESERVE_MAX}` : ""}）</span>
-          <span class="px-2 py-0.5 rounded-full bg-white border border-[#E8CE96] text-[11px] text-[#7A4A0A]">展開買蛋 ▾</span>
+          <span class="min-w-0 leading-snug">🥚 孵蛋升等專區（基礎全收集 ${_petStats.ownedCount}/${_petStats.total}${!_petStats.allMaxed && _resNow > 0 ? `・暖蛋 ${_resNow}/${WARM_EGG_RESERVE_MAX}` : ""}）</span>
+          <span class="px-2 py-0.5 rounded-full bg-white border border-[#E8CE96] text-[11px] text-[#7A4A0A] whitespace-nowrap shrink-0">展開買蛋 ▾</span>
         </summary>
         <div class="pt-2.5 mt-2 border-t border-[#EEDAB8]">${eggCardsGrid}</div>
       </details>
@@ -4399,8 +4399,8 @@ function openPetEggModal() {
             <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${pRar.badgeCls}">${pRar.label}</span>
             ${owned ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full ${lv >= 5 ? "bg-[#FDECC8] text-[#6E3B09] border border-[#E0B06A]" : "bg-[#FFF6E0] text-[#7A4B14] border border-[#EAD4A5]"}">${lv >= 5 ? "👑 5 級" : `${lv} 級`}</span>` : ""}
           </div>
-          <div class="text-[13px] font-black text-[#6B3E8C] mt-1 truncate">
-            ${owned ? `✨ ${getMiniPetShortBuff(p, lv)}` : "購買寵物蛋並答題即可孵化解鎖！"}
+          <div class="text-[12.5px] sm:text-[13px] font-black leading-snug break-words mt-1 ${owned && !isActive ? "text-[#7E6F5E]" : "text-[#6B3E8C]"}">
+            ${owned ? (isActive ? `✨ ${getMiniPetShortBuff(p, lv)}` : `休息中・${getMiniPetShortBuff(p, lv)}`) : "購買寵物蛋並答題即可孵化解鎖！"}
           </div>
         </div>
         ${owned ? `
@@ -4410,7 +4410,7 @@ function openPetEggModal() {
     `;
   }).join("");
 
-  const baseOwnedCnt = MINI_PETS.filter(p => !p.special && (state.ownedMiniPets || {})[p.id] > 0).length; const specialOwnedCnt = MINI_PETS.filter(p => p.special && (state.ownedMiniPets || {})[p.id] > 0).length;
+  const baseOwnedCnt = MINI_PETS.filter(p => !p.special && (state.ownedMiniPets || {})[p.id] > 0).length; const specialOwnedCnt = MINI_PETS.filter(p => p.special && (state.ownedMiniPets || {})[p.id] > 0).length; const maxActivePetsNow = getMaxActiveMiniPets(); const activePetCntNow = (state.activeMiniPets || []).slice(0, maxActivePetsNow).filter(id => (state.ownedMiniPets || {})[id] > 0).length;
   showModal(baseOwnedCnt >= 6 && !state.petEgg ? "🐾 星光寵物屋" : "🥚 星光寵物蛋屋", (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
     <div class="space-y-3">
       <div class="flex items-center justify-between gap-2">
@@ -4437,11 +4437,11 @@ function openPetEggModal() {
       <div id="egg-msg" class="hidden text-center text-xs font-black text-rose-600"></div>
       <div class="space-y-2">
         <div class="space-y-0.5">
-          <div class="flex items-center justify-between text-xs font-black text-stone-700">
-            <span>🐾 小跟班 ${baseOwnedCnt}/6${specialOwnedCnt > 0 ? `・✨ 特別 ${specialOwnedCnt} 隻` : ""}</span>
-            <span class="text-xs text-[#A83862]">最多放 ${getMaxActiveMiniPets()} 隻</span>
+          <div class="flex items-center justify-between gap-2 text-xs font-black text-stone-700">
+            <span class="min-w-0">🐾 小跟班 ${baseOwnedCnt}/6${specialOwnedCnt > 0 ? `・✨ 特別 ${specialOwnedCnt} 隻` : ""}</span>
+            <span class="px-2 py-0.5 rounded-full bg-[#FFF0F5] border border-[#EAB8CB] text-[11px] font-black text-[#8F2652] whitespace-nowrap shrink-0">陪伴 ${activePetCntNow}/${maxActivePetsNow}・僅陪伴生效</span>
           </div>
-          <div class="text-[11px] font-bold text-stone-400">💡 點任一張寵物卡片可看大圖、命名、餵點心與詳細技能</div>
+          <div class="text-[11px] font-bold text-stone-400">💡 點任一張寵物卡片可看大圖、命名與詳細技能（放進小屋才會幫忙喔）</div>
         </div>
         ${getMaxActiveMiniPets() < 3 ? `
           <div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 to-pink-50 border-2 border-amber-300 flex items-center justify-between gap-2">
@@ -4769,7 +4769,10 @@ function openMiniPetDetailModal(petId) {
       </div>
 
       <div class="p-3 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-2">
-        <div class="text-xs font-black text-purple-900">✨ 技能成長階段</div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-black text-purple-900">✨ 技能成長階段</div>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 ${isActive ? "bg-[#D6F0E4] text-[#1E5D46] border border-[#A8DEC4]" : "bg-[#FFF4D6] text-[#6E3B09] border border-[#E3C17A]"}">${isActive ? "🏠 陪伴生效中" : "放進小屋才會生效"}</span>
+        </div>
         <div class="space-y-1.5 text-xs">
           <div class="p-2 rounded-xl bg-white border border-emerald-200 flex items-start gap-2">
             <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-black text-[11px] shrink-0">1 級</span>
@@ -6718,7 +6721,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.39";
+const APP_VERSION = "v6.50.40";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
@@ -6754,7 +6757,7 @@ async function forceReloadLatestApp(targetVer) {
   try {
     if ("caches" in window) {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k !== "sanrio-rpg-assets-v1" && k !== "sanrio-rpg-banks-v2").map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k !== "sanrio-rpg-assets-v1" && k !== "sanrio-rpg-banks-v6").map((k) => caches.delete(k)));
     }
   } catch (e) {}
   try {
