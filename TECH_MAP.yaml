@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.43"
-  generated_at: "2026-12-26 22:32"
+  app_version: "v6.50.44"
+  generated_at: "2026-12-27 02:23"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-43"
+  app_cache: "sanrio-rpg-app-v6-50-44"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.43"
+    - "./styles.css?v=6.50.44"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.43"
-    - "./game_core.js?v=6.50.43"
-    - "./game_cottage.js?v=6.50.43"
-    - "./game_secret_base.js?v=6.50.43"
-    - "./game_party.js?v=6.50.43"
-    - "./game_study.js?v=6.50.43"
-    - "./game_library.js?v=6.50.43"
-    - "./game_systems.js?v=6.50.43"
-    - "./english_arcade.js?v=6.50.43"
-    - "./game_en_playground.js?v=6.50.43"
+    - "./game_data.js?v=6.50.44"
+    - "./game_core.js?v=6.50.44"
+    - "./game_cottage.js?v=6.50.44"
+    - "./game_secret_base.js?v=6.50.44"
+    - "./game_party.js?v=6.50.44"
+    - "./game_study.js?v=6.50.44"
+    - "./game_library.js?v=6.50.44"
+    - "./game_systems.js?v=6.50.44"
+    - "./english_arcade.js?v=6.50.44"
+    - "./game_en_playground.js?v=6.50.44"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -165,9 +165,9 @@ script_load_order_and_inventory:
       - "... +107 more functions"
   - order: 5
     file: "game_secret_base.js"
-    lines: 4382
-    size_kb: 167.9
-    top_level_function_count: 37
+    lines: 4597
+    size_kb: 178.1
+    top_level_function_count: 42
     key_functions:
       - "_sbEnsureDynamicStyles (L112)"
       - "_sbEsc (L210)"
@@ -185,21 +185,21 @@ script_load_order_and_inventory:
       - "buildSecretBaseBannerHtml (L2231)"
       - "getSecretBaseBuddies (L2250)"
       - "computeSecretBaseSlots (L2291)"
-      - "stopSecretBaseWander (L2333)"
-      - "triggerBuddySpecialAction (L2359)"
-      - "getBuddyChatterLine (L2393)"
-      - "startSecretBaseChatter (L2443)"
-      - "startSecretBaseWander (L2465)"
-      - "stopSecretBaseActivities (L2542)"
-      - "_sbLater (L2574)"
-      - "walkBuddyTo (L2580)"
-      - "showSecretBaseBubble (L2620)"
-      - "showSecretBaseTopBubble (L2683)"
-      - "setSecretBaseBanner (L2702)"
-      - "resumeCozySecretBase (L2711)"
-      - "startSecretBaseTheatre (L2731)"
-      - "startSecretBaseRace (L2812)"
-      - "... +7 more functions"
+      - "stopSecretBaseWander (L2336)"
+      - "triggerBuddySpecialAction (L2362)"
+      - "getBuddyChatterLine (L2396)"
+      - "startSecretBaseChatter (L2446)"
+      - "startSecretBaseWander (L2468)"
+      - "stopSecretBaseActivities (L2545)"
+      - "_sbLater (L2582)"
+      - "walkBuddyTo (L2588)"
+      - "showSecretBaseBubble (L2628)"
+      - "showSecretBaseTopBubble (L2691)"
+      - "setSecretBaseBanner (L2710)"
+      - "resumeCozySecretBase (L2719)"
+      - "startSecretBaseTheatre (L2739)"
+      - "playSecretBaseTheatreLines_ (L2796)"
+      - "... +12 more functions"
   - order: 6
     file: "game_party.js"
     lines: 4588
@@ -239,9 +239,9 @@ script_load_order_and_inventory:
       - "... +54 more functions"
   - order: 7
     file: "game_study.js"
-    lines: 11157
-    size_kb: 703.5
-    top_level_function_count: 104
+    lines: 11417
+    size_kb: 715.7
+    top_level_function_count: 114
     key_functions:
       - "getHomeHubBar (L7)"
       - "bindHomeHubBar (L15)"
@@ -273,7 +273,7 @@ script_load_order_and_inventory:
       - "fetchMoedictCharInfo (L696)"
       - "fetchMoedictIdiomInfo (L795)"
       - "getNormalizedPolyList (L884)"
-      - "... +74 more functions"
+      - "... +84 more functions"
   - order: 8
     file: "game_systems.js"
     lines: 6884
@@ -338,7 +338,7 @@ cross_file_call_graph:
     calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, bindCottageRoomAndExtrasEvents, buildCottageFurnWorkshopHtml, buildCottageRoomExtrasHtml, buildCottageRoomTabsHtml, buildCottageWeatherOverlayHtml, claimPetWalkGift, ensureAllSubjectBanksLoaded, ensureCottageRooms, ensureSubjectBankLoaded, getActivePetBonuses, getActiveRoomWallArtPos, getAllOwnedWallArts, getComposedTitleText, getGradeMeta, getHeroSkinImg, getMaxActiveMiniPets, getMiniPetDisplayName, loadActiveRoomIntoLegacyState, openArtGalleryModal, openArtSlideshowModal, openHonorPassModal, openPetEggModal, openRandomWallArtModal, renderWallArtTitleHtml, resolveWallArtObj, saveLegacyStateIntoActiveRoom, setActiveRoomWallArt, setActiveRoomWallArtPos, stopVocabRadio, switchActiveGrade, syncLuckyPonyVisitor, syncPinkHamsterSister]
   "game_secret_base.js":
     calls_game_core_js: [getBondInfo, renderHeroLayersHtml, renderStickerIconHtml, renderWatercolorTextHtml, saveState]
-    calls_game_cottage_js: [drawPolaroidWeatherParticles, getTodayStr, openShopAndCottageModal, openShowcaseCabinetModal, showModal, speakText]
+    calls_game_cottage_js: [drawPolaroidCaptionLeftAsync, drawPolaroidWeatherParticles, getTodayStr, openShopAndCottageModal, openShowcaseCabinetModal, showModal, speakText]
     calls_game_party_js: [escapeHtmlSafe]
     calls_game_study_js: [resolveHeroStoryText]
     calls_game_systems_js: [getComposedTitleText, getMiniPetDisplayName]
@@ -447,11 +447,15 @@ persistence_and_localstorage_keys:
   "game_cottage.js":
     - "TOWER_CLEARED_WRONG_KEY=sanrio_rpg_tower_cleared_wrongs_v1"
     - "TOWER_LOCAL_SAVE_KEY=sanrio_rpg_tower_saved_run_v1"
+  "game_secret_base.js":
+    - "SB_AI_SKIT_DAILY_KEY=sanrio_rpg_sb_ai_skit_daily_v1"
   "game_party.js":
     - "sanrio_rpg_client_id"
   "game_study.js":
     - "CHEST_LAST_TAB_KEY=sanrio_chest_tab_v1"
     - "HANZI_STROKE_CACHE_KEY=sanrio_hanzi_strokes_v1"
+    - "MA_COACH_CACHE_KEY=sanrio_rpg_ma_coach_cache_v1"
+    - "MA_COACH_DAILY_KEY=sanrio_rpg_ma_coach_daily_v1"
     - "MOEDICT_CACHE_KEY=sanrio_moedict_cache_v1"
     - "MOEDICT_IDIOM_CACHE_KEY=sanrio_moedict_idiom_v1"
     - "SELF_GOAL_KEY=sanrio_daily_self_goal_v1"

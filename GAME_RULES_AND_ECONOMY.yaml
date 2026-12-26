@@ -1,22 +1,23 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經實碼稽核並同步更新至 v6.50.13 之唯一規則與經濟事實來源（SSOT）。
+# 經實碼稽核並同步更新至 v6.50.43 之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.50.13"
-  app_cache: "sanrio-rpg-app-v6-50-13"
-  bank_cache: "sanrio-rpg-banks-v3"
-  audited_at: "2026-12-20"
-  question_bank_total: "Wave 2 已更新（G4-G6 數學＋G1-G6 社會／自然共 16 檔；總題數待全庫重算）"
+  version: "v6.50.43"
+  app_cache: "sanrio-rpg-app-v6-50-43"
+  bank_cache: "sanrio-rpg-banks-v6"
+  audited_at: "2026-12-26"
+  question_bank_total: "Wave 2 課綱校準（16 檔）＋ G4–G6 英文 MNG 1–3 升級（+252 題主線、+36 題練功房 grammarBugs；G4 464 / G5 461 / G6 464 題）完工；外部英文音檔已於 2026-12-26 完成增量補錄"
   coverage:
     game_data.js: "v6.50.13 (L1-L1382)"
-    game_core.js: "v6.50.12 (7,760+ lines)"
-    game_cottage.js: "v6.50.13 (10,567+ lines)"
-    game_secret_base.js: "v6.49.2 (100%)"
+    game_core.js: "v6.50.41 (7,969 lines)"
+    game_cottage.js: "v6.50.39 (11,061 lines)"
+    game_secret_base.js: "v6.50.42 (4,422 lines)"
     game_party.js: "L1-L4588 (100%)"
-    game_study.js: "L1-L17955 (100%)"
-    game_systems.js: "v6.50.13 (6,750+ lines)"
+    game_study.js: "v6.50.41 (11,157 lines；星光圖書館已拆出至 game_library.js)"
+    game_library.js: "v6.50.34 (6,837 lines，自 game_study.js 拆出)"
+    game_systems.js: "v6.50.43 (6,884 lines)"
     english_arcade.js: "L1-L1201 (100%)"
     game_en_playground.js: "L1-L1132 (100%)"
   global_rate_modifiers:
@@ -71,7 +72,7 @@ economy_and_rewards:
     trigger: "EXP 達門檻或友誼滿 8000 點後累加"
     stars: "升級賀禮 Math.min(180, 30 + lv * 2)；Lv.100 滿級後每滿 3500 paragonExp 贈 +150⭐、+3 孵蛋與隨機道具；友誼滿 8000 後每 200 點贈 +50⭐"
     exp: "Lv.1-30: 60+(lv-1)*20；Lv.31-60: 660+(lv-30)*45；Lv.61-99: 2010+(lv-60)*80"
-    multipliers: "下午茶 Buff teaPartyBuff 下一場 EXP 1.1x（單次消耗）"
+    multipliers: "下午茶元氣加成（teaPartyBuffRuns，v6.50.25 改於戰鬥結算 finishBattle() 統一套用：連續 3 場星星 +10%、冒險經驗 +20%，不被信箱／任務領獎消耗）"
     daily_or_cap: "MAX_LEVEL = 100"
     source: "game_core.js:L528-L598, L601-L618"
 
@@ -103,10 +104,10 @@ economy_and_rewards:
   # ── 3. 小屋寵物、房間互動與榮譽訂製（game_systems.js） ──
   - mode: "寵物散步叼寶、孵蛋溢出、房間互動與留言板"
     trigger: "小屋領散步禮／滿級蛋溢出／留言板全讚／伴手禮心願／下午茶／流星許願"
-    stars: "散步叼寶 round((base(35/50/80) + walkBonus) * walkMult)，當日道具滿 3/3 改補 +25⭐；星光蛋(1,500⭐/15題)滿級 Lv.5 溢出 +800⭐ + 1 隨機道具 + 滿等足跡；彩虹蛋(2,500⭐/10題)：未全齊優先出未擁有 SR/SSR(無則出未擁有 R)直升 Lv.2＋15 友誼，全齊未全滿可自選 1 隻連升 2 級(Lv.4 升滿退 +1,000⭐＋1 道具)＋15 友誼，全 6 隻滿等贈 +1,800⭐＋2 道具＋25 友誼＋足跡；暖蛋儲備(warmEggReserve，上限 6)僅承接額外 🥚 獎勵（不含平常答題與 eggBoost 催化），滿 6 或全滿等後每點額外 🥚 直轉 +15⭐＋1 友誼；留言板全讚 +3⭐；伴手禮心願 +3⭐；2 號甜點吧下午茶花費 200⭐（折扣 150⭐，換下一場 EXP +10% 與友誼 +5/+7）；3 號觀星台許願花費 300⭐（折扣 200⭐，3 籤等機率抽糖果/盾/友誼+12）"
+    stars: "散步叼寶 round((base(35/50/80) + walkBonus) * walkMult)，當日道具滿 3/3 改補 +25⭐；星光蛋(1,500⭐/15題)滿級 Lv.5 溢出 +800⭐ + 1 隨機道具 + 滿等足跡；彩虹蛋(2,500⭐/10題)：未全齊優先出未擁有 SR/SSR(無則出未擁有 R)直升 Lv.2＋15 友誼，全齊未全滿可自選 1 隻連升 2 級(Lv.4 升滿退 +1,000⭐＋1 道具)＋15 友誼，全 6 隻滿等贈 +1,800⭐＋2 道具＋25 友誼＋足跡；暖蛋儲備(warmEggReserve，上限 6)僅承接額外 🥚 獎勵（不含平常答題與 eggBoost 催化），滿 6 或全滿等後每點額外 🥚 直轉 +15⭐＋1 友誼；留言板全讚 +3⭐；伴手禮心願 +3⭐；2 號甜點吧下午茶花費 200⭐（折扣 150⭐，每日 1 次，v6.50.25 升級為連 3 場戰鬥星星 +10% 與經驗 +20% ＋ 友誼 +10/+12(另加甜點車) ＋ 孵蛋 +1）；3 號觀星台許願花費 300⭐（折扣 200⭐，每日 1 次，v6.50.25 升級為保底隨機回禮 100~200⭐ ＋ 孵蛋 +1 ＋ 友誼 +10，另等機率抽三款幸運籤加碼：大吉 糖×1＋盾×1／上吉 糖×1＋蛋再+1／幸運 友誼再+15＋蛋再+1）"
     exp: "0"
     multipliers: "毛絨三寶/汪鼠 walkBonus +20；點心尋寶隊 walkStarMult 1.3x"
-    daily_or_cap: "散步道具每日上限 3 次；留言板全讚每日 1 次；流星許願每日 1 次（本地日期 getTodayStr() 切日）；下午茶 Buff 最多疊 1 層"
+    daily_or_cap: "散步道具每日上限 3 次；留言板全讚每日 1 次；下午茶與流星許願各每日 1 次（本地日期 getTodayStr() 切日）；下午茶元氣連 3 場生效中不可重複開辦"
     source: "game_systems.js:L3760-L3854, L4083-L4091, L4564-L4573, L4938-L4952, L5446-L5564"
 
   - mode: "特訓室、家具／頭像工坊與 12 階榮譽訂製花費（Stars Sinks）"
@@ -337,7 +338,7 @@ v6_33_0_updates:
 
 # ── 英文趣味遊樂場（game_en_playground.js，v6.45.0 低星高友誼陪伴經濟） ──
 en_playground_v6_45_0:
-  mode: "英文趣味遊樂場（甜點屋英文點餐大作戰／句子魔法積木）"
+  mode: "英文趣味遊樂場（共 5 款已全數上線：甜點屋英文點餐大作戰／句子魔法積木／猜猜我是誰／誰是臥底／接龍火車）"
   trigger: "完成一局 5 題互動遊戲（每日獨立高友誼額度，與特別挑戰 3 次額度互不排擠）"
   stars: "每日高友誼前 3 局固定 +20⭐；第 4 局起 +0⭐（低星防通膨）；一次性星級首通印章：⭐ +25⭐ / ⭐⭐ +35⭐ / ⭐⭐⭐ +50⭐"
   exp: "高友誼定位（bondExp）：每日高友誼前 3 局 ⭐ +25💕 / ⭐⭐ +35💕 / ⭐⭐⭐ +50💕；第 4 局起保底 +8💕；首通印章額外 ⭐ +50💕 / ⭐⭐ +80💕 / ⭐⭐⭐ +120💕；當日首局加贈 +2🥚 孵蛋進度（addPetEggProgress(2)）"
@@ -389,7 +390,7 @@ secret_base_v6_49_2:
     economy_impact: "0 stars / 0 EXP (zero inflation; pure companionship & English immersion)"
     race_rules: "max 4 racers, ~35% calmer pace, top/bottom spectators with non-blocking cheer bubbles, staggered natural walk-in & seamless walk-off"
     hide_and_seek_rules: "Scheme 1 clue-based hunt with 4 frameless transparent watercolor floor props (3 hiders + 1 harmless empty surprise decoy) and warm all-buddy celebration finale"
-    modes: ["萌寵小劇場", "萌寵大賽跑", "英文接龍小火車", "基地躲貓貓 (方案一)", "拍立得大合照"]
+    modes: ["萌寵小劇場", "萌寵大賽跑", "英文接龍小火車 (方案 A 退場：✓ 聽完了＋15 秒可重設閒置計時)", "基地躲貓貓 (方案一)", "拍立得大合照 (底部水彩稱號)"]
 
 # v6.50.10 – v6.50.12 Updates (2026-12-20)
 updates_v6_50_10_to_v6_50_12:
@@ -426,3 +427,33 @@ updates_v6_50_10_to_v6_50_12:
     cottage_skit_fix: "修正 game_cottage.js synC3_3_1 / synC3_3_2 觸發條件與角色，由粉紅倉鼠改為薰衣草小龍貓（chiN＋catN＋duckN），與【萌寵星光茶會】實碼對齊"
     hints_and_ssot_sync: "同步更新 game_data.js 全部 8 隻寵物 synergyHint／synergyHintWithSister（補齊 Lv.3+ 條件、雙寵可並存與金馬升級提示），並修正 GAME_RULES_AND_ECONOMY.yaml 舊版寵物被動與 4 組三寵配對資料"
     ui_polish: "openPetEggModal() 連攜橫幅改採暖奶油粉彩配色，多組並存時分行條列清晰顯示"
+
+# v6.50.16 – v6.50.43 Audited Rules, Combat & Content Sync (2026-12-26)
+updates_v6_50_16_to_v6_50_43:
+  v6_50_16_freshness_shuffle_bag:
+    rule: "主線關卡導入純本機 localStorage 新鮮度優先洗牌袋（記憶上限＝該關題數 80%），優先抽尚未近期出現題目；第 9 關採全池抽題，數學維持動態題保留名額"
+    source: "game_core.js:L5018"
+  v6_50_25_tea_party_and_star_wish:
+    tea_party: "費用 200⭐（折扣 150⭐），每日限辦 1 次（本地日期 getTodayStr()）；提供連 3 場戰鬥結算星星 +10%（teaStarExtra）與經驗 +20%（teaExpMult=1.2），加上即時星光友誼 +10（折扣 +12，另加甜點車加成）與孵蛋 +1；元氣加成改於 finishBattle() 統一結算，不被信箱／任務領獎消耗"
+    star_wish: "費用 300⭐（折扣 200⭐），每日限許 1 次；保底回禮隨機 100~200⭐（每 10⭐ 一階）＋ 孵蛋 +1 ＋ 星光友誼 +10，另等機率加碼大吉（幸運糖×1＋備用盾×1）／上吉（幸運糖×1＋孵蛋再+1）／幸運（星光友誼再+15＋孵蛋再+1）"
+    source: "game_core.js:L2695, L7589-L7602; game_systems.js:L6468-L6585"
+  v6_50_27_inner_tower_tactics:
+    combo_snowball: "裏塔 51F+ 連擊雪球：每 5 連對傷害 +15%，上限 +75%"
+    quick_answer_bonus: "裏塔 51F+ 12 秒內速答搶先出手 ×1.35（純獎勵無懲罰）"
+    charge_interrupt: "尾數 0 層第 2 題前、百層大王第 2/5 題前進入蓄力；交出合擊或大招可 ×1.6 破防斷招，未斷招承受蓄力餘波扣 1 格心且鎖血不致死"
+    armor_affix_and_barrier: "堅硬星甲詞綴：普攻 -35%，合擊／大招 +50%；僅第 50 層保留三階段鎖血演出，裏塔 100F/150F 解除硬鎖血讓大爆發直接貫穿"
+    source: "game_core.js:L6702-L6774"
+  v6_50_35_honor_stars_guard:
+    rule: "computeEffectiveHonorStars() 在模組化題庫尚未載入（questions.length === 0）時維持預設 40 題計算 2★/3★ 門檻，避免剛登入誤暴衝有效主線星數"
+    source: "game_systems.js"
+  v6_50_37_to_v6_50_41_english_mng_and_dojo:
+    mng_banks: "G4–G6 英文題庫雙層融入 My Next Grammar 1–3（各 +84 題主線、+12 題練功房 grammarBugs，全 22 課 100% 覆蓋；G4 464 / G5 461 / G6 464 題），並於 2026-12-26 完成 252 句新增 ttsWord 外部 MP3 增量補錄"
+    dojo_scheme1: "英文練功房「汪汪文法小教室」改採方案 1（柔粉底誤說 ➜ 薄荷綠底正解示範＋✏️ 同規則練習），grammarBugs 與 warmup 選項皆於前端隨機洗牌；G4–G6 全部 36 題 MNG grammarBugs 已對齊為 100% 同規則"
+    source: "game_study.js; banks/g4-g6/en.js"
+  v6_50_40_pet_active_only_policy:
+    rule: "寵物技能數值與連攜一律僅計算「陪伴中」（state.activeMiniPets，上限 2～3 隻）之寵物；主線 7–9 關小夥伴應援僅取陪伴中前 2 隻；無限塔 4 員應援優先陪伴中再由其他已持有寵物補位；展示櫃滿等公仔／紀念掛畫／頭像門牌／秘密基地出場則持有即生效（UI 已於寵物屋標題、休息中卡片與護照三處標示）"
+    source: "game_systems.js:L4022-L4172, L4390-L4450, L4771-L4776"
+  v6_50_42_to_v6_50_43_secret_base_and_z_fix:
+    word_train_scheme_a: "秘密基地英文接龍火車完成後於橫幅顯示「✓ 聽完了」鈕並啟動可重設 15 秒閒置計時器（每點單字卡重算），時間到或點擊後自動 resumeCozySecretBase() 清除單字卡、還原家具並恢復自由散步"
+    stacking_context: "index.html #home-hero-stage-bg 與 #battle-arena-grid 鎖定 isolation:isolate + z-index:0，防止換舞台鈕與寵物氣泡捲動穿透頂部 sticky z-30 固定列"
+    source: "game_secret_base.js; index.html"

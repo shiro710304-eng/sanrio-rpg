@@ -1,5 +1,5 @@
 // ============================================================
-// game_secret_base.js — v6.49.11 (89 Dynamic Theatre Scripts + Live Polaroid Snapshot & Showcase Cabinet)
+// game_secret_base.js — v6.50.44 (AI Sticker-Menu Secret Base Theatre + Word Train Scheme-A)
 // 1) Shared 4-column Nameplate Icon Picker Modal (Classic + Owned Pets)
 // 2) Full-Screen 4:3 Secret Base (萌寵秘密基地, 3 Unlockable Destinations)
 //    - Independent Staggered Free-Wandering Engine (4~5 concurrent walkers + breathing idle)
@@ -2316,6 +2316,9 @@ let _sbRuntime = {
   walkerTimers: {},
   movingSet: new Set(),
   chatterTimer: null,
+  trainIdleTimer: null,
+  aiSkitSeq: 0,
+  aiSkitOpen: false,
   rafId: null,
   mode: "idle", // idle | theatre | race | train | hide
   decorMode: false,
@@ -2543,6 +2546,11 @@ function stopSecretBaseActivities() {
   stopSecretBaseWander();
   _sbRuntime.timers.forEach(id => clearTimeout(id));
   _sbRuntime.timers = [];
+  _sbRuntime.aiSkitSeq = (_sbRuntime.aiSkitSeq || 0) + 1;
+  if (_sbRuntime.trainIdleTimer) {
+    clearTimeout(_sbRuntime.trainIdleTimer);
+    _sbRuntime.trainIdleTimer = null;
+  }
   if (_sbRuntime.rafId) {
     cancelAnimationFrame(_sbRuntime.rafId);
     _sbRuntime.rafId = null;
@@ -2782,6 +2790,14 @@ function startSecretBaseTheatre() {
     };
   });
 
+  playSecretBaseTheatreLines_(resolvedLines);
+}
+
+function playSecretBaseTheatreLines_(resolvedLines) {
+  if (!Array.isArray(resolvedLines) || !resolvedLines.length) {
+    resumeCozySecretBase();
+    return;
+  }
   resolvedLines.forEach((line, idx) => {
     _sbLater(() => {
       if (_sbRuntime.mode !== "theatre") return;
@@ -2796,7 +2812,7 @@ function startSecretBaseTheatre() {
       }
       if (typeof SFX !== "undefined") SFX.click();
       showSecretBaseTopBubble(line.who.name, line.text, line.en);
-    }, idx * 3400 + 180);
+    }, idx * 3500 + 180);
   });
 
   _sbLater(() => {
@@ -2805,7 +2821,122 @@ function startSecretBaseTheatre() {
       if (stage) stage.querySelectorAll(".sb-buddy-node").forEach(n => n.classList.remove("sb-hop-fast", "sb-speaker-glow"));
       resumeCozySecretBase();
     }
-  }, resolvedLines.length * 3400 + 2200);
+  }, resolvedLines.length * 3500 + 2300);
+}
+
+const SB_AI_SKIT_DAILY_CAP = 3;
+const SB_AI_SKIT_DAILY_KEY = "sanrio_rpg_sb_ai_skit_daily_v1";
+const SECRET_BASE_AI_THEMES = [
+  { id: "rainy",    icon: "🌧️", label: "下雨天" },
+  { id: "teatime",  icon: "🍰", label: "下午茶" },
+  { id: "camp",     icon: "🏕️", label: "去露營" },
+  { id: "bedtime",  icon: "🌙", label: "睡前聊天" },
+  { id: "party",    icon: "🎉", label: "開派對" },
+  { id: "beach",    icon: "🏖️", label: "去海邊" },
+  { id: "treasure", icon: "🗺️", label: "找寶藏" },
+  { id: "cheer",    icon: "💖", label: "誇誇主人" }
+];
+
+function _sbGetAiSkitDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  try {
+    const raw = localStorage.getItem(SB_AI_SKIT_DAILY_KEY);
+    if (!raw) return 0;
+    const obj = JSON.parse(raw);
+    if (obj && obj.date === today) return Math.max(0, Number(obj.count) || 0);
+  } catch (_) {}
+  return 0;
+}
+
+function _sbMarkAiSkitDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const next = _sbGetAiSkitDailyUsed() + 1;
+  try {
+    localStorage.setItem(SB_AI_SKIT_DAILY_KEY, JSON.stringify({ date: today, count: next }));
+  } catch (_) {}
+  const remEl = document.getElementById("sb-ai-skit-rem-badge");
+  if (remEl) {
+    const rem = Math.max(0, SB_AI_SKIT_DAILY_CAP - next);
+    remEl.textContent = rem > 0 ? `今日剩 ${rem}/${SB_AI_SKIT_DAILY_CAP}` : "今日點菜已滿";
+  }
+  return next;
+}
+
+function _sbCanUseAiSkit() {
+  return !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+}
+
+function startSecretBaseAiStickerSkit(themeId) {
+  const theme = SECRET_BASE_AI_THEMES.find(t => t.id === themeId);
+  if (!theme) return;
+  const buddies = _sbRuntime.buddies || [];
+  if (buddies.length < 2) return;
+
+  // Close drawer locally without full modal rebuild
+  const drawer = document.getElementById("sb-ai-skit-drawer");
+  if (drawer) drawer.classList.add("hidden");
+  _sbRuntime.aiSkitOpen = false;
+
+  if (!_sbCanUseAiSkit() || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+    startSecretBaseTheatre();
+    setSecretBaseBanner("✨ 目前離線或未連雲端，先演一齣基地小劇場給你聽喔！", "bg-white border-amber-300 text-amber-900");
+    return;
+  }
+
+  const used = _sbGetAiSkitDailyUsed();
+  if (used >= SB_AI_SKIT_DAILY_CAP) {
+    startSecretBaseTheatre();
+    setSecretBaseBanner(`✨ 今日點菜 ${SB_AI_SKIT_DAILY_CAP} 次已演完，先看免費基地小劇場喔！`, "bg-white border-pink-300 text-pink-800");
+    return;
+  }
+
+  stopSecretBaseActivities();
+  _sbRuntime.mode = "theatre";
+  const mySeq = (_sbRuntime.aiSkitSeq = (_sbRuntime.aiSkitSeq || 0) + 1);
+  if (typeof SFX !== "undefined") SFX.click();
+
+  const disp = getSecretBaseDisplay(_sbRuntime.activeBaseId);
+  const cast = buddies.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(3, buddies.length));
+  setSecretBaseBanner(`${theme.icon} 小夥伴正在排練「${theme.label}」專屬小劇場…`, "bg-white border-[#C8B2EE] text-[#4A2E7A]");
+
+  fetch(cloudSession.apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "secretBaseSkit",
+      familyKey: cloudSession.familyKey || "",
+      grade: (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4",
+      baseName: disp.name,
+      themeId: theme.id,
+      cinnamonUnlocked: !!(typeof state === "object" && state && state.cinnamonUnlocked),
+      cast: cast.map(b => ({ id: b.petId || b.heroId || b.uid, name: b.name }))
+    })
+  })
+    .then(r => (r && r.ok) ? r.json() : null)
+    .then(data => {
+      if (_sbRuntime.mode !== "theatre" || _sbRuntime.aiSkitSeq !== mySeq) return;
+      if (!data || !data.ok || !Array.isArray(data.lines) || data.lines.length < 2) {
+        startSecretBaseTheatre();
+        setSecretBaseBanner("✨ 靈感小精靈去打盹了，先演一齣基地經典小劇場！", "bg-white border-amber-300 text-amber-900");
+        return;
+      }
+      _sbMarkAiSkitDailyUsed();
+      setSecretBaseBanner(`${theme.icon} 主題點菜開演：${theme.label}`, "bg-white border-[#DF99B6] text-[#7A1F42]");
+      const resolvedLines = data.lines.map((ln, idx) => {
+        const spk = cast[Number(ln.idx)] || cast[idx % cast.length] || buddies[0];
+        return {
+          who: spk,
+          text: resolveSecretBaseText(String(ln.text || "")),
+          en: String(ln.en || "").trim()
+        };
+      });
+      playSecretBaseTheatreLines_(resolvedLines);
+    })
+    .catch(() => {
+      if (_sbRuntime.mode !== "theatre" || _sbRuntime.aiSkitSeq !== mySeq) return;
+      startSecretBaseTheatre();
+      setSecretBaseBanner("✨ 連線忙碌中，先演一齣基地經典小劇場喔！", "bg-white border-amber-300 text-amber-900");
+    });
 }
 
 // ---------- Activity 2: 🏁 萌寵大賽跑 (1~3 Random Boosts + Bottom Cheer Strip) ----------
@@ -3255,6 +3386,18 @@ function startSecretBaseWordTrain() {
     const loopStart = performance.now();
     const speedRad = 0.24;
     const calledWords = [];
+    let trainFinished = false;
+    const scheduleTrainIdleExit = () => {
+      if (_sbRuntime.trainIdleTimer) {
+        clearTimeout(_sbRuntime.trainIdleTimer);
+        _sbRuntime.trainIdleTimer = null;
+      }
+      if (_sbRuntime.mode !== "train" || !trainFinished) return;
+      _sbRuntime.trainIdleTimer = setTimeout(() => {
+        _sbRuntime.trainIdleTimer = null;
+        if (_sbRuntime.mode === "train") resumeCozySecretBase();
+      }, 15000);
+    };
 
     trainChain.forEach((wordObj, idx) => {
       _sbLater(() => {
@@ -3284,6 +3427,7 @@ function startSecretBaseWordTrain() {
           if (typeof speakText === "function") speakText(wordObj.w, "en-US", 0.9);
           el.classList.add("sb-hop-fast");
           _sbLater(() => el.classList.remove("sb-hop-fast"), 700);
+          if (trainFinished) scheduleTrainIdleExit();
         });
         el.appendChild(card);
         el.classList.add("sb-hop-fast");
@@ -3330,9 +3474,25 @@ function startSecretBaseWordTrain() {
       if (elapsed < totalRunMs) {
         _sbRuntime.rafId = requestAnimationFrame(tickTrain);
       } else {
+        trainFinished = true;
         els.forEach(el => { if (el) el.classList.remove("sb-walking"); });
-        setSecretBaseBanner(`🚂 ${actualLen} 節接龍完成！點單字卡聽發音 🔊`, "bg-white border-emerald-400 text-emerald-800");
         _sbRuntime.rafId = null;
+        const banner = document.getElementById("sb-activity-banner");
+        if (banner) {
+          banner.className = "absolute top-2 left-1/2 -translate-x-1/2 z-[74] px-3 py-1.5 rounded-2xl border-2 border-emerald-400 bg-white text-emerald-800 shadow-md text-[11px] sm:text-xs font-black max-w-[94%] text-center leading-snug";
+          banner.style.backgroundColor = "#ffffff";
+          banner.innerHTML = `<span class="inline-flex items-center justify-center flex-wrap gap-1.5">${_sbWc(`🚂 ${actualLen} 節完成！點卡片聽發音`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}<button id="btn-sb-train-done" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-[#D6F0E4] hover:bg-[#C2E8D6] border border-[#79C7A6] text-[#1E5D46] text-[11px] font-black whitespace-nowrap shadow-2xs">✓ 聽完了</button></span>`;
+          banner.classList.remove("hidden");
+          const doneBtn = document.getElementById("btn-sb-train-done");
+          if (doneBtn) {
+            doneBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (typeof SFX !== "undefined") SFX.click();
+              resumeCozySecretBase();
+            });
+          }
+        }
+        scheduleTrainIdleExit();
       }
     };
     _sbRuntime.rafId = requestAnimationFrame(tickTrain);
@@ -3597,7 +3757,7 @@ function buildSecretBaseParticlesHtml(type) {
 }
 
 // ---------- Live Freeze Polaroid Snapshot (Download + Share + Starlight Showcase Cabinet) ----------
-function captureSecretBasePolaroid(targetId) {
+async function captureSecretBasePolaroid(targetId) {
   const stage = document.getElementById("secret-base-stage");
   if (!stage) return;
   const disp = getSecretBaseDisplay(targetId);
@@ -3728,11 +3888,17 @@ function captureSecretBasePolaroid(targetId) {
   const capLeft = `${disp.name}・${titleTxt}`;
   const todayStr = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const capRight = todayStr.replace(/-/g, "/");
-  ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
-  ctx.fillStyle = "#9d174d";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.fillText(capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
+  if (typeof drawPolaroidCaptionLeftAsync === "function") {
+    await drawPolaroidCaptionLeftAsync(ctx, capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210, 26);
+    ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
+    ctx.textBaseline = "middle";
+  } else {
+    ctx.font = "900 26px 'Noto Sans TC', 'PingFang TC', sans-serif";
+    ctx.fillStyle = "#9d174d";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(capLeft, PAD + 8, PAD + imgH + CAP_H / 2 + 2, W - PAD * 2 - 210);
+  }
   ctx.fillStyle = "#ec4899";
   ctx.textAlign = "right";
   ctx.fillText(capRight, W - PAD - 8, PAD + imgH + CAP_H / 2 + 2);
@@ -4055,6 +4221,36 @@ function openSecretBaseModal(requestedBaseId = "") {
         </button>
       </div>
 
+      ${(!_sbRuntime.polaroidMode && buddies.length >= 2) ? (() => {
+        const aiReady = _sbCanUseAiSkit();
+        const remSkit = Math.max(0, SB_AI_SKIT_DAILY_CAP - _sbGetAiSkitDailyUsed());
+        const badgeLbl = !aiReady ? "需連雲端" : (remSkit > 0 ? `今日剩 ${remSkit}/${SB_AI_SKIT_DAILY_CAP}` : "今日點菜已滿");
+        return `
+        <div class="rounded-2xl border-2 border-[#D8C5F2] bg-[#FAF6FF] p-2 space-y-2 shadow-2xs">
+          <button id="btn-sb-ai-skit-toggle" type="button" class="w-full flex items-center justify-between gap-2 text-left">
+            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-[#4A2E7A] min-w-0">
+              ${_sbIcon("✨", "w-5 h-5 object-contain shrink-0")}
+              <span class="truncate">主題貼紙點菜小劇場</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 shrink-0">
+              <span id="sb-ai-skit-rem-badge" class="px-2 py-0.5 rounded-full bg-white border border-[#D0BDF0] text-[10.5px] font-black text-[#5B3A8C] whitespace-nowrap">${badgeLbl}</span>
+              <span id="sb-ai-skit-caret" class="text-xs font-black text-[#6B4B9E]">${_sbRuntime.aiSkitOpen ? "▴" : "▾"}</span>
+            </span>
+          </button>
+          <div id="sb-ai-skit-drawer" class="${_sbRuntime.aiSkitOpen ? "" : "hidden"} pt-1 border-t border-[#E6DAF8] space-y-1.5">
+            <div class="text-[11px] font-bold text-[#6E568E]">點一張主題貼紙，讓場上小夥伴現場即興演一齣專屬短劇！</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${SECRET_BASE_AI_THEMES.map(t => `
+                <button type="button" data-sb-ai-theme="${t.id}" class="sb-ai-theme-btn sanrio-btn py-1.5 px-1 rounded-xl bg-white hover:bg-[#F3EBFF] border border-[#D8C5F2] flex flex-col items-center justify-center gap-0.5 shadow-2xs active:scale-95 transition-transform">
+                  ${_sbIcon(t.icon, "w-6 h-6 object-contain pointer-events-none")}
+                  <span class="text-[11px] font-black text-[#4A2E7A] leading-tight whitespace-nowrap">${_sbEsc(t.label)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </div>`;
+      })() : ""}
+
       <div class="text-center text-[11px] font-bold text-stone-500 ${_sbRuntime.polaroidMode ? "hidden" : ""}">
         目前有 <span class="font-black text-pink-700">${buddies.length}</span> 位夥伴在基地自由散步中・點夥伴也能打招呼喔！
       </div>
@@ -4067,6 +4263,7 @@ function openSecretBaseModal(requestedBaseId = "") {
       _sbRuntime.decorMode = false;
       _sbRuntime.polaroidMode = false;
       _sbRuntime.renameOpen = false;
+      _sbRuntime.aiSkitOpen = false;
       _sbRuntime.draftIcon = "";
     }
   });
@@ -4379,4 +4576,22 @@ function openSecretBaseModal(requestedBaseId = "") {
   if (btnTrain) btnTrain.addEventListener("click", startSecretBaseWordTrain);
   const btnHide = document.getElementById("btn-sb-hide");
   if (btnHide) btnHide.addEventListener("click", startSecretBaseHideAndSeek);
+
+  const btnAiToggle = document.getElementById("btn-sb-ai-skit-toggle");
+  if (btnAiToggle) {
+    btnAiToggle.addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.click();
+      _sbRuntime.aiSkitOpen = !_sbRuntime.aiSkitOpen;
+      const dr = document.getElementById("sb-ai-skit-drawer");
+      const cr = document.getElementById("sb-ai-skit-caret");
+      if (dr) dr.classList.toggle("hidden", !_sbRuntime.aiSkitOpen);
+      if (cr) cr.textContent = _sbRuntime.aiSkitOpen ? "▴" : "▾";
+    });
+  }
+  document.querySelectorAll(".sb-ai-theme-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tid = btn.getAttribute("data-sb-ai-theme");
+      if (tid) startSecretBaseAiStickerSkit(tid);
+    });
+  });
 }

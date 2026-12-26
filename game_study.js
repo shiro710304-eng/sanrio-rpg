@@ -9271,6 +9271,261 @@ function _getSrsLvBadge(entry, todayStr) {
 let _memoryAlarmFilter = "全科";
 let _memoryAlarmNotice = "";
 
+
+// v6.50.44: 記憶小鬧鐘「易錯避雷小抄」（純本機 localStorage 快取 + 每日上限 5 次 + 零暴雷小夥伴分工）
+const MA_COACH_CACHE_KEY = "sanrio_rpg_ma_coach_cache_v1";
+const MA_COACH_DAILY_KEY = "sanrio_rpg_ma_coach_daily_v1";
+const MA_COACH_DAILY_CAP = 5;
+let _maCoachReqSeq = 0;
+
+function _maCanUseAiCoach() {
+  const enabled = !(typeof state === "object" && state && state.aiIdiomHelperEnabled === false);
+  const hasCloud = !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+  return enabled && hasCloud;
+}
+
+function _maGetCoachDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  try {
+    const obj = JSON.parse(localStorage.getItem(MA_COACH_DAILY_KEY) || "null");
+    if (obj && obj.date === today) return Math.max(0, Number(obj.count) || 0);
+  } catch (_) {}
+  return 0;
+}
+
+function _maMarkCoachDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const next = _maGetCoachDailyUsed() + 1;
+  try {
+    localStorage.setItem(MA_COACH_DAILY_KEY, JSON.stringify({ date: today, count: next }));
+  } catch (_) {}
+  return next;
+}
+
+function _maPickCoachSample(sortedList) {
+  const hot = (sortedList || []).filter(w => (Number(w.failCnt) || 0) >= 2);
+  const rest = (sortedList || []).filter(w => (Number(w.failCnt) || 0) < 2);
+  return hot.concat(rest).slice(0, 8);
+}
+
+function _maBuildCoachFingerprint(curSubj, sampleList) {
+  const grade = (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4";
+  const cinFlag = (typeof state === "object" && state && state.cinnamonUnlocked) ? "1" : "0";
+  const core = (sampleList || []).map(w => `${w.subject || ""}:${String(w.q || "").trim().slice(0, 48)}`).join("|");
+  let h = 2166136261;
+  const full = `${grade}|${curSubj}|${cinFlag}|${core}`;
+  for (let i = 0; i < full.length; i++) {
+    h ^= full.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${grade}_${curSubj}_${cinFlag}_${(h >>> 0).toString(36)}`;
+}
+
+function _maLoadCoachCache(fp) {
+  try {
+    const map = JSON.parse(localStorage.getItem(MA_COACH_CACHE_KEY) || "{}");
+    if (map && map[fp] && Array.isArray(map[fp].tips) && map[fp].tips.length) {
+      return map[fp].tips;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function _maSaveCoachCache(fp, tips) {
+  try {
+    const map = JSON.parse(localStorage.getItem(MA_COACH_CACHE_KEY) || "{}");
+    map[fp] = { tips, ts: Date.now() };
+    const keys = Object.keys(map);
+    if (keys.length > 6) {
+      keys.sort((a, b) => ((map[a] && map[a].ts) || 0) - ((map[b] && map[b].ts) || 0));
+      while (keys.length > 6) delete map[keys.shift()];
+    }
+    localStorage.setItem(MA_COACH_CACHE_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function _maGetCoachBuddyMeta(subj) {
+  const cinOk = !!(typeof state === "object" && state && state.cinnamonUnlocked);
+  if (subj === "數學" || subj === "自然") {
+    return {
+      name: "帕恰狗",
+      avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) || "./assets/avatar_pochacco.webp",
+      cardCls: "bg-[#F1FAFE] border-[#A8D6EE]",
+      badgeCls: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]",
+      titleCls: "text-[#17486B]"
+    };
+  }
+  if (subj === "英文" && cinOk) {
+    return {
+      name: "大耳狗",
+      avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) || "./assets/avatar_cinnamon.webp",
+      cardCls: "bg-[#F6F1FE] border-[#CAB6ED]",
+      badgeCls: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]",
+      titleCls: "text-[#4A2E7A]"
+    };
+  }
+  return {
+    name: "布丁狗",
+    avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) || "./assets/avatar_purin.webp",
+    cardCls: "bg-[#FFFBF0] border-[#EBD09B]",
+    badgeCls: "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]",
+    titleCls: "text-[#6E4008]"
+  };
+}
+
+function _maRenderCoachSlotHtml(curSubj, sortedList, viewState) {
+  const wc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  if (!sortedList || sortedList.length < 3) return "";
+  const sample = _maPickCoachSample(sortedList);
+  const fp = _maBuildCoachFingerprint(curSubj, sample);
+  const cachedTips = _maLoadCoachCache(fp);
+  const st = viewState || (cachedTips ? { status: "ok", tips: cachedTips, fromCache: true } : { status: "idle" });
+  const canAi = _maCanUseAiCoach();
+  const rem = Math.max(0, MA_COACH_DAILY_CAP - _maGetCoachDailyUsed());
+
+  if (st.status === "loading") {
+    return wc(`
+      <div class="p-3 rounded-2xl bg-[#F8F5FF] border-2 border-[#D0C2F0] text-center space-y-1">
+        <div class="text-xs font-black text-[#4A2E7A] animate-pulse">🧠 小夥伴正在翻看這 ${sample.length} 題，幫你整理避雷小抄…</div>
+      </div>`);
+  }
+
+  if (st.status === "ok" && Array.isArray(st.tips) && st.tips.length) {
+    const cardsHtml = st.tips.map((t, ti) => {
+      const bm = _maGetCoachBuddyMeta(t.subject);
+      const speakPayload = `${bm.name}提醒你，${t.title}。${t.tip}`;
+      const compareHtml = (t.wrongEx && t.rightEx) ? `
+        <div class="flex flex-wrap items-center gap-1 pt-1 text-[11px] font-black leading-snug">
+          <span class="px-2 py-0.5 rounded-lg bg-[#FFF0F4] border border-[#F2C2D0] text-[#9B2246]">✕ ${_v69Esc(t.wrongEx)}</span>
+          <span class="text-stone-400">➜</span>
+          <span class="px-2 py-0.5 rounded-lg bg-[#EBF9F1] border border-[#A8DEC4] text-[#17593F]">✓ ${_v69Esc(t.rightEx)}</span>
+        </div>` : "";
+      return `
+        <div class="p-2.5 rounded-2xl border-2 ${bm.cardCls} space-y-1.5 shadow-2xs">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img src="${bm.avatar}" alt="${bm.name}" decoding="sync" class="w-7 h-7 rounded-full bg-white border border-white shadow-2xs object-cover shrink-0" />
+              <span class="px-1.5 py-0.5 rounded-full border text-[10px] font-black shrink-0 ${bm.badgeCls}">${_v69Esc(t.subject)}・${bm.name}</span>
+              <span class="text-xs font-black ${bm.titleCls} truncate">${_v69Esc(t.title)}</span>
+            </div>
+            <button type="button" data-ma-coach-say="${_v69Esc(speakPayload)}" class="btn-ma-coach-say sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap">🔊 唸</button>
+          </div>
+          <div class="text-xs font-bold text-stone-700 leading-relaxed">${_v69Esc(t.tip)}</div>
+          ${compareHtml}
+        </div>`;
+    }).join("");
+
+    return wc(`
+      <div class="p-2.5 rounded-2xl bg-[#FAF6FF] border-2 border-[#D4C3F0] space-y-2 shadow-2xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-black text-[#4A2E7A]">✨ 小夥伴的易錯避雷小抄（共 ${st.tips.length} 條）</span>
+          ${canAi ? `<button id="btn-ma-coach-refresh" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-white hover:bg-[#F1E8FD] border border-[#CBB6EC] text-[#5B3A8C] text-[10.5px] font-black whitespace-nowrap">🔄 重新整理${rem > 0 ? ` (${rem}/${MA_COACH_DAILY_CAP})` : ""}</button>` : ""}
+        </div>
+        <div class="space-y-2">${cardsHtml}</div>
+      </div>`);
+  }
+
+  if (st.status === "error" || st.status === "limit" || st.status === "offline") {
+    const msg = st.msg || (st.status === "limit"
+      ? `今日避雷小抄整理次數（${MA_COACH_DAILY_CAP} 次）已用完，明天再請小夥伴幫忙喔！`
+      : (st.status === "offline" ? "目前沒有網路連線，連上網路後小夥伴就能幫你整理避雷小抄喔！" : "小夥伴剛剛分心了一下，稍後再點一次重試喔！"));
+    return wc(`
+      <div class="p-2.5 rounded-2xl bg-[#FFFBF0] border border-[#ECD094] flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-[#7A4A0A] leading-snug">💡 ${_v69Esc(msg)}</span>
+        ${canAi && st.status === "error" ? `<button id="btn-ma-coach-run" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#E5B05A] text-[#7A4A0A] text-[11px] font-black whitespace-nowrap">再試一次</button>` : ""}
+      </div>`);
+  }
+
+  if (!canAi) return "";
+
+  return wc(`
+    <button id="btn-ma-coach-run" type="button" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-[#F6F0FF] via-[#FFF6FA] to-[#FFFBF0] hover:from-[#EDE2FD] hover:to-[#FFF2D9] border-2 border-[#D4C3F0] flex items-center justify-between gap-2 shadow-2xs">
+      <span class="text-xs font-black text-[#4A2E7A] text-left">✨ 請小夥伴整理我的「易錯避雷小抄」（分析前 ${sample.length} 題）</span>
+      <span class="px-2 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[10.5px] font-black text-[#5B3A8C] shrink-0 whitespace-nowrap">今日剩 ${rem}/${MA_COACH_DAILY_CAP}</span>
+    </button>`);
+}
+
+function _maBindAndRenderCoachSlot(curSubj, sortedList, viewState) {
+  const slot = document.getElementById("ma-ai-coach-slot");
+  if (!slot) return;
+  slot.innerHTML = _maRenderCoachSlotHtml(curSubj, sortedList, viewState);
+
+  const runCoachFetch = (forceFresh) => {
+    const sample = _maPickCoachSample(sortedList);
+    if (!sample.length) return;
+    const fp = _maBuildCoachFingerprint(curSubj, sample);
+    if (!forceFresh) {
+      const cached = _maLoadCoachCache(fp);
+      if (cached) {
+        _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "ok", tips: cached, fromCache: true });
+        return;
+      }
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "offline" });
+      return;
+    }
+    if (_maGetCoachDailyUsed() >= MA_COACH_DAILY_CAP) {
+      _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "limit" });
+      return;
+    }
+    const myReq = ++_maCoachReqSeq;
+    _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "loading" });
+
+    const payloadItems = sample.map(w => {
+      const optList = Array.isArray(w.opts) ? w.opts : [];
+      const ansTxt = optList[Number(w.ans) || 0] || "";
+      return {
+        subject: w.subject || "綜合",
+        tag: w.tag || "",
+        q: _v69HeroText(w.q || "").slice(0, 90),
+        ans: String(ansTxt).slice(0, 40),
+        exp: _v69HeroText(w.exp || "").slice(0, 70),
+        failCnt: Math.max(1, Number(w.failCnt) || 1)
+      };
+    });
+
+    fetch(cloudSession.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "wrongBankCoach",
+        familyKey: cloudSession.familyKey || "",
+        grade: (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4",
+        subjectFilter: curSubj,
+        cinnamonUnlocked: !!(typeof state === "object" && state && state.cinnamonUnlocked),
+        items: payloadItems
+      })
+    })
+      .then(r => (r && r.ok) ? r.json() : null)
+      .then(data => {
+        if (_maCoachReqSeq !== myReq || !document.getElementById("ma-ai-coach-slot")) return;
+        if (!data || !data.ok || !Array.isArray(data.tips) || !data.tips.length) {
+          _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "error", msg: (data && data.error) || "" });
+          return;
+        }
+        _maMarkCoachDailyUsed();
+        _maSaveCoachCache(fp, data.tips);
+        _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "ok", tips: data.tips, fromCache: false });
+      })
+      .catch(() => {
+        if (_maCoachReqSeq !== myReq || !document.getElementById("ma-ai-coach-slot")) return;
+        _maBindAndRenderCoachSlot(curSubj, sortedList, { status: "error" });
+      });
+  };
+
+  const btnRun = document.getElementById("btn-ma-coach-run");
+  if (btnRun) btnRun.addEventListener("click", () => { SFX.click(); runCoachFetch(false); });
+  const btnRef = document.getElementById("btn-ma-coach-refresh");
+  if (btnRef) btnRef.addEventListener("click", () => { SFX.click(); runCoachFetch(true); });
+  slot.querySelectorAll(".btn-ma-coach-say").forEach(b => {
+    b.addEventListener("click", () => {
+      const txt = b.getAttribute("data-ma-coach-say") || "";
+      if (txt && typeof speakText === "function") speakText(txt, "zh-TW", 0.94);
+    });
+  });
+}
+
 function openMemoryAlarmModal(subjFilter = null) {
   if (subjFilter !== null) _memoryAlarmFilter = subjFilter;
   const curSubj = SRS_SUBJECTS.includes(_memoryAlarmFilter) ? _memoryAlarmFilter : "全科";
@@ -9293,7 +9548,7 @@ function openMemoryAlarmModal(subjFilter = null) {
 
   const listHtml = sorted.length === 0
     ? `<div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center space-y-1.5">
-         <img src="${ASSETS.badgePerfect}" alt="記憶小鬧鐘清空" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
+         <img src="${ASSETS.badgePerfect}" alt="記憶小鬧鐘清空" decoding="sync" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
          <div class="text-sm font-black text-emerald-900">${curSubj === "全科" ? "記憶小鬧鐘目前空空的，超厲害！" : `「${curSubj}」目前沒有待重溫的題目喔！`}</div>
          <div class="text-xs font-bold text-emerald-700">之後在闖關或星光自選挑戰遇到不熟的題目，都會自動收進來陪你慢慢練熟！</div>
        </div>`
@@ -9358,6 +9613,8 @@ function openMemoryAlarmModal(subjFilter = null) {
         </button>
       </div>
 
+      <div id="ma-ai-coach-slot"></div>
+
       <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-stone-500 px-1">
         <span>點「✓ 我會了」兩下可自主移出（不計星星）</span>
         ${allWb.length > 0 ? `<button id="btn-ma-classic-battle" type="button" class="text-purple-700 underline font-black whitespace-nowrap">⚔️ 重溫戰鬥道場</button>` : ""}
@@ -9366,6 +9623,9 @@ function openMemoryAlarmModal(subjFilter = null) {
       <div class="space-y-2 max-h-[36dvh] overflow-y-auto pr-0.5">${listHtml}</div>
     </div>
   `), false, { backToSpecial: true, focusBackdrop: true });
+
+  _maCoachReqSeq += 1;
+  _maBindAndRenderCoachSlot(curSubj, sorted);
 
   document.querySelectorAll(".ma-subj-tab").forEach(btn => {
     btn.addEventListener("click", () => {
