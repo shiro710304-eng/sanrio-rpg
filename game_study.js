@@ -5014,7 +5014,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
   const modalHeaderTitle = isDex1000Tab
     ? "📘 國小 1000 單字圖鑑"
     : (activePortalObj
-      ? `🏫 英文練功房｜${activePortalObj.label}`
+      ? activePortalObj.label
       : `🏫 英文練功房｜${shortGLabel}`);
   const portalBar = portals.length ? `
     <div class="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-100 via-purple-50 to-pink-100 border-2 border-indigo-300 shadow-xs space-y-1.5">
@@ -5023,7 +5023,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         ${_dojoPortalGrade ? `<button data-portal-g="" class="btn-dojo-portal sanrio-btn px-2.5 py-0.5 rounded-full bg-[#FAD9E6] text-[#7A1F42] text-[11px] font-black shadow-xs border border-[#E49BB2]">↩️ 回主線關卡</button>` : ""}
       </div>
       <div class="grid grid-cols-${Math.min(3, portals.length)} gap-1.5">
-        ${portals.map(p => `<button data-portal-g="${p.g}" class="btn-dojo-portal sanrio-btn py-1.5 px-2 rounded-xl border-2 text-center ${_dojoPortalGrade === p.g ? "bg-[#E2E7FF] border-[#96A2EA] text-[#28357A] shadow-sm" : "bg-white/95 border-indigo-200 text-indigo-900 hover:bg-indigo-50"}"><div class="text-[11px] font-black leading-tight">${p.label}</div><div class="text-[9px] font-bold ${_dojoPortalGrade === p.g ? "text-indigo-100" : "text-stone-500"} mt-0.5">${p.desc}</div></button>`).join("")}
+        ${portals.map(p => `<button data-portal-g="${p.g}" class="btn-dojo-portal sanrio-btn py-1.5 px-2 rounded-xl border-2 text-center ${_dojoPortalGrade === p.g ? "bg-[#E2E7FF] border-[#96A2EA] text-[#28357A] shadow-sm" : "bg-white/95 border-indigo-200 text-indigo-900 hover:bg-indigo-50"}"><div class="text-[11px] font-black leading-tight">${p.label}</div><div class="text-[9px] font-bold ${_dojoPortalGrade === p.g ? "text-[#3B4B96]" : "text-stone-500"} mt-0.5">${p.desc}</div></button>`).join("")}
       </div>
     </div>` : "";
 
@@ -5593,7 +5593,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           <div class="space-y-2">
             <div class="p-2 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-amber-200 flex items-center justify-between gap-1.5 flex-wrap">
               <div class="flex items-center gap-1">
-                <button id="btn-dojo-list-radio" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${radioActive ? "bg-[#FDE2E6] text-[#8E2D3D] border-[#EA9AA8] animate-pulse" : "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]"}">${radioActive ? "⏹️ 停止連唸" : "📻 全頁連唸"}</button>
+                <button id="btn-dojo-list-radio" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border ${radioActive ? "bg-[#FDE2E6] text-[#8E2D3D] border-[#EA9AA8] animate-pulse" : "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]"}">${radioActive ? "■ 停止連唸" : "📻 全頁連唸"}</button>
                 <button id="btn-dojo-list-radio-slow" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-amber-100 text-amber-900 border-amber-300">🐢 慢速連唸</button>
               </div>
               <div class="flex items-center gap-1">
@@ -5700,21 +5700,36 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
 
       // 3-Dog Grammar Coach (Purin makes common mistake -> Pochacco coaches -> kid fixes it)
       const bugs = les.grammarBugs || [];
+      const _shuffleIdx = (len) => {
+        const arr = Array.from({ length: len }, (_, k) => k);
+        for (let k = arr.length - 1; k > 0; k--) {
+          const j = Math.floor(Math.random() * (k + 1));
+          [arr[k], arr[j]] = [arr[j], arr[k]];
+        }
+        return arr;
+      };
       const bugsHtml = bugs.length ? `
         <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2.5">
-          <div class="text-xs font-black text-amber-900">🐶 汪汪文法小教室：幫迷糊的布丁狗抓蟲！（${bugs.length} 題）</div>
+          <div class="text-xs font-black text-amber-900">🐶 汪汪文法小教室：看示範改錯＋同規則小試身手！（${bugs.length} 題）</div>
           <div class="text-xs font-bold text-stone-700 bg-white/80 px-2.5 py-1.5 rounded-xl border border-amber-200">💡 ${escapeHtmlSafe(les.grammarTip || "")}</div>
-          ${bugs.map((bg, bi) => `
+          ${bugs.map((bg, bi) => {
+            const ord = _shuffleIdx((bg.opts || []).length);
+            const hasRight = !!(bg.right && String(bg.right).trim());
+            return `
             <div class="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
-              <div class="text-xs font-bold text-rose-600">🍮 布丁狗誤說：<span class="line-through">${escapeHtmlSafe(bg.wrong)}</span></div>
-              <div class="text-xs font-bold text-sky-800">${escapeHtmlSafe(bg.coach)}</div>
-              <div class="text-xs font-black text-stone-800">👉 ${escapeHtmlSafe(bg.q)}</div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                ${bg.opts.map((opt, oi) => `<button data-bug-idx="${bi}" data-bug-opt="${oi}" class="btn-dojo-bug sanrio-btn py-1.5 px-2 rounded-xl border-2 border-stone-200 bg-stone-50 hover:bg-amber-50 text-xs font-black text-stone-800 text-left">${escapeHtmlSafe(opt)}</button>`).join("")}
+              <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold leading-snug">
+                <span class="text-[#8E2D3D] font-black shrink-0">🍮 誤說</span>
+                <span class="px-2 py-0.5 rounded-lg bg-[#FFF0F4] border border-[#F2C2D0] text-[#9B2246] font-black">${escapeHtmlSafe(bg.wrong)}</span>
+                ${hasRight ? `<span class="text-stone-400 font-black">➜</span><span class="px-2 py-0.5 rounded-lg bg-[#EBF9F1] border border-[#A8DEC4] text-[#17593F] font-black">✅ ${escapeHtmlSafe(bg.right)}</span>` : ""}
               </div>
-              <div id="dojo-bug-fb-${bi}" class="hidden text-xs font-bold px-2 py-1 rounded-lg"></div>
-            </div>
-          `).join("")}
+              <div class="text-xs font-bold text-sky-800 leading-relaxed">${escapeHtmlSafe(bg.coach)}</div>
+              <div class="pt-1 border-t border-amber-100 text-xs font-black text-stone-800">✏️ 換你試試：${escapeHtmlSafe(bg.q)}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                ${ord.map(oi => `<button data-bug-idx="${bi}" data-bug-opt="${oi}" class="btn-dojo-bug sanrio-btn py-1.5 px-2.5 rounded-xl border-2 border-stone-200 bg-stone-50 hover:bg-amber-50 text-xs font-black text-stone-800 text-left">${escapeHtmlSafe(bg.opts[oi])}</button>`).join("")}
+              </div>
+              <div id="dojo-bug-fb-${bi}" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg"></div>
+            </div>`;
+          }).join("")}
         </div>` : "";
 
       // Grammar-verified Sentence Magic (G3-G6)
@@ -5762,7 +5777,14 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
             ${w.ttsWord ? `<button data-dojo-say="${escapeHtmlSafe(w.ttsWord)}" data-rate="0.88" class="btn-dojo-say shrink-0 px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black">🔊</button>` : ""}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-            ${w.opts.map((opt, oi) => `<button data-wu-idx="${wi}" data-opt-idx="${oi}" class="btn-dojo-wu sanrio-btn py-2 px-2.5 rounded-xl border-2 border-stone-200 bg-stone-50 hover:bg-sky-50 text-xs font-black text-stone-800 text-left">${escapeHtmlSafe(opt)}</button>`).join("")}
+            ${(() => {
+              const ord = Array.from({ length: (w.opts || []).length }, (_, k) => k);
+              for (let k = ord.length - 1; k > 0; k--) {
+                const j = Math.floor(Math.random() * (k + 1));
+                [ord[k], ord[j]] = [ord[j], ord[k]];
+              }
+              return ord.map(oi => `<button data-wu-idx="${wi}" data-opt-idx="${oi}" class="btn-dojo-wu sanrio-btn py-2 px-2.5 rounded-xl border-2 border-stone-200 bg-stone-50 hover:bg-sky-50 text-xs font-black text-stone-800 text-left">${escapeHtmlSafe(w.opts[oi])}</button>`).join("");
+            })()}
           </div>
           <div id="dojo-wu-fb-${wi}" class="hidden text-xs font-bold px-2.5 py-1.5 rounded-xl leading-relaxed"></div>
         </div>
@@ -5819,10 +5841,10 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         <div id="dojo-body-slot" data-dojo-mode="${_dojoModeKey}">${bodyHtml}</div>
         <button id="btn-dojo-to-playground" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl border-2 border-[#F4C4D8] bg-gradient-to-r from-[#FFF6FA] via-[#FFFDF9] to-[#FFF8EA] hover:from-[#FDECF4] hover:to-[#FEF1D8] flex items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-8 h-8 object-contain shrink-0" />
+            <img decoding="sync" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-8 h-8 object-contain shrink-0" />
             <div class="min-w-0">
               <div class="text-xs font-black text-[#7A2044] truncate">玩累了換口味？去英文趣味遊樂場</div>
-              <div class="text-[10px] font-bold text-stone-600 truncate">甜點屋點餐＆句子積木，陪小夥伴賺高友誼</div>
+              <div class="text-[10px] font-bold text-stone-600 truncate">甜點點餐、句子積木、猜猜我是誰等 5 款互動遊戲</div>
             </div>
           </div>
           <span class="text-xs font-black text-[#B6416E] shrink-0 whitespace-nowrap">出發 ➜</span>
@@ -5867,7 +5889,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       _dojoHeardThisRender = true;
       const spkBtn = document.getElementById("btn-dojo-spoke-single");
       if (spkBtn && !spkBtn.textContent.includes("已開口")) {
-        spkBtn.textContent = "🗣️ 我唸完囉！";
+        spkBtn.innerHTML = _dojoWc("🗣️ 我唸完囉！");
         spkBtn.className = "btn-dojo-spoke sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs font-black bg-[#FAD9E6] border-[#E49BB2] text-[#7A1F42] animate-pulse";
       }
     }
@@ -6201,14 +6223,14 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         b.className = "btn-dojo-bug sanrio-btn py-1.5 px-2 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-xs font-black text-emerald-900 text-left";
         if (fb) {
           fb.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800";
-          fb.textContent = "🍮 布丁狗：「哇～謝謝你幫我改對了！我記起來囉！」";
+          fb.innerHTML = _dojoWc("🍮 布丁狗：「哇～太厲害了，你也學會這招囉！」");
         }
       } else {
         if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
         b.className = "btn-dojo-bug sanrio-btn py-1.5 px-2 rounded-xl border-2 border-rose-300 bg-rose-50 text-xs font-black text-rose-700 text-left";
         if (fb) {
           fb.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900";
-          fb.textContent = "🐾 帕恰狗：「差一點點！再看一次上面的紅字提示喔～」";
+          fb.innerHTML = _dojoWc("🐾 帕恰狗：「差一點點！再看一次上面的示範和提示喔～」");
         }
       }
     }));
@@ -6233,18 +6255,18 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         b.disabled = true;
         b.className = "btn-match-zh w-full py-2.5 px-2 rounded-xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-800";
         const enBtn = Array.from(document.querySelectorAll(".btn-match-en")).find(x => x.dataset.matchEn === selEn);
-        if (enBtn) { enBtn.disabled = true; enBtn.className = "btn-match-en w-full py-2.5 px-2 rounded-xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-800"; enBtn.textContent = `✅ ${selEn}`; }
+        if (enBtn) { enBtn.disabled = true; enBtn.className = "btn-match-en w-full py-2.5 px-2 rounded-xl bg-emerald-100 border-2 border-emerald-400 text-xs font-black text-emerald-800"; enBtn.innerHTML = _dojoWc(`✅ ${escapeHtmlSafe(selEn)}`); }
         selEn = "";
         if (matchedCnt >= totalMatchPairs) {
-          if (fb) fb.textContent = "🎉 全配對成功！🐾 帕恰狗給你一個超級擊掌！";
+          if (fb) fb.innerHTML = _dojoWc("🎉 全配對成功！🐾 帕恰狗給你一個超級擊掌！");
           const nxtBtn = document.getElementById("btn-dojo-match-next");
           if (nxtBtn) nxtBtn.classList.remove("hidden");
         } else if (fb) {
-          fb.textContent = "🍮 軟綿綿答對了！繼續配對下一個～";
+          fb.innerHTML = _dojoWc("🍮 軟綿綿答對了！繼續配對下一個～");
         }
       } else {
         if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-        if (fb) fb.textContent = "💡 沒關係！再點一次左邊喇叭聽聽看喔～";
+        if (fb) fb.innerHTML = _dojoWc("💡 沒關係！再點一次左邊喇叭聽聽看喔～");
       }
     }));
     const nxtMatchBtn = document.getElementById("btn-dojo-match-next");
@@ -6259,11 +6281,11 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       if (pick === ans) {
         SFX.win();
         if (slot) { slot.textContent = ans; slot.className = "inline-block px-2.5 py-0.5 mx-0.5 rounded-lg bg-emerald-100 border-2 border-emerald-400 text-emerald-800"; }
-        if (fb) { fb.className = "text-xs font-black text-emerald-700"; fb.textContent = "🎉 拼對了！🍮 布丁狗送你一個大讚！"; }
+        if (fb) { fb.className = "text-xs font-black text-emerald-700"; fb.innerHTML = _dojoWc("🎉 拼對了！🍮 布丁狗送你一個大讚！"); }
         setTimeout(() => { _dojoCardIdx = (_dojoCardIdx + 1) % vocabList.length; openEnglishDojoModal(activeSt.stageNum, true); }, 1100);
       } else {
         if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
-        if (fb) { fb.className = "text-xs font-black text-amber-800"; fb.textContent = "💡 差一點點！點「🐢 慢速」再聽聽最前面的聲音喔！"; }
+        if (fb) { fb.className = "text-xs font-black text-amber-800"; fb.innerHTML = _dojoWc("💡 差一點點！點「🐢 慢速」再聽聽最前面的聲音喔！"); }
       }
     }));
 
@@ -6288,7 +6310,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         if (typeof SFX.petBoop === "function") SFX.petBoop(); else SFX.click();
         if (typeof speakText === "function") speakText(en, "en-US", 0.9);
         _dojoHeardThisRender = true;
-        b.textContent = "🗣️ 我唸完囉！";
+        b.innerHTML = _dojoWc("🗣️ 我唸完囉！");
         b.className = "btn-dojo-spoke sanrio-btn px-3.5 py-1.5 rounded-full border-2 text-xs font-black bg-[#FAD9E6] border-[#E49BB2] text-[#7A1F42] animate-pulse";
         return;
       }
@@ -6359,13 +6381,13 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
             SFX.win();
             if (typeof confetti === "function") confetti({ particleCount: 60, spread: 70, origin: { y: 0.55 } });
             qb.className = "btn-pq-opt sanrio-btn py-3.5 px-4 rounded-2xl bg-emerald-100 border-2 border-emerald-500 text-base font-black text-emerald-900 shadow-xs";
-            if (fb) fb.textContent = `🎉 真的有聽懂耶！就是「${target.en}（${target.zh}）」！`;
+            if (fb) fb.innerHTML = _dojoWc(`🎉 真的有聽懂耶！就是「${escapeHtmlSafe(target.en)}（${escapeHtmlSafe(target.zh)}）」！`);
             const doneBtn = document.getElementById("btn-dojo-pq-done");
             if (doneBtn) doneBtn.classList.remove("hidden");
           } else {
             if (typeof SFX.petBoop === "function") SFX.petBoop();
             qb.className = "btn-pq-opt sanrio-btn py-3.5 px-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-base font-black text-rose-400 opacity-75";
-            if (fb) fb.textContent = "💡 差一點點！布丁狗再偷偷唸慢一點給你聽喔～";
+            if (fb) fb.innerHTML = _dojoWc("💡 差一點點！布丁狗再偷偷唸慢一點給你聽喔～");
             setTimeout(() => { if (typeof speakText === "function") speakText(target.en, "en-US", 0.48); }, 260);
           }
         });
@@ -6385,13 +6407,13 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       stopDojoListRadio();
       window._dojoListRadioRunning = true;
       const rBtn = document.getElementById("btn-dojo-list-radio");
-      if (rBtn) { rBtn.textContent = "⏹️ 停止連唸"; rBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-[#FDE2E6] text-[#8E2D3D] border-[#EA9AA8] animate-pulse"; }
+      if (rBtn) { rBtn.textContent = "■ 停止連唸"; rBtn.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-[#FDE2E6] text-[#8E2D3D] border-[#EA9AA8] animate-pulse"; }
       let idx = 0;
       const playNext = () => {
         if (!window._dojoListRadioRunning || idx >= cards.length || !document.getElementById("dojo-list-row-0")) {
           stopDojoListRadio();
           const rb2 = document.getElementById("btn-dojo-list-radio");
-          if (rb2) { rb2.textContent = "📻 全頁連唸"; rb2.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]"; }
+          if (rb2) { rb2.innerHTML = _dojoWc("📻 全頁連唸"); rb2.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]"; }
           return;
         }
         cards.forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
@@ -6410,7 +6432,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       SFX.click();
       if (window._dojoListRadioRunning) {
         stopDojoListRadio();
-        btnListRadio.textContent = "📻 全頁連唸";
+        btnListRadio.innerHTML = _dojoWc("📻 全頁連唸");
         btnListRadio.className = "sanrio-btn px-2.5 py-1 rounded-full text-[11px] font-black border bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]";
       } else {
         startDojoListRadio(0.88);
@@ -6439,7 +6461,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
       if (window._dojoTheaterTimer) { clearTimeout(window._dojoTheaterTimer); window._dojoTheaterTimer = null; }
       document.querySelectorAll(".dojo-dlg-row").forEach(el => el.classList.remove("ring-2", "ring-pink-400", "bg-pink-50/70"));
       const tp = document.getElementById("btn-dojo-theater-play");
-      if (tp) { tp.textContent = "🎬 開演！"; tp.className = "sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FCE1EC] to-[#F5C5D9] hover:from-[#FAD9E6] hover:to-[#F2B5CF] border border-[#E49BB2] text-[#7A1F42] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap border border-[#E49BB2]"; }
+      if (tp) { tp.innerHTML = _dojoWc("🎬 開演！"); tp.className = "sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FCE1EC] to-[#F5C5D9] hover:from-[#FAD9E6] hover:to-[#F2B5CF] border border-[#E49BB2] text-[#7A1F42] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap border border-[#E49BB2]"; }
     };
     stopTheaterPlay();
     const btnTheaterPlay = document.getElementById("btn-dojo-theater-play");
@@ -6450,7 +6472,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         const rows = Array.from(document.querySelectorAll(".dojo-dlg-row"));
         if (!rows.length) return;
         window._dojoTheaterPlaying = true;
-        btnTheaterPlay.textContent = "⏹️ 停演";
+        btnTheaterPlay.textContent = "■ 停演";
         btnTheaterPlay.className = "sanrio-btn px-3 py-1.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-xs font-black shadow-xs flex items-center gap-1 whitespace-nowrap animate-pulse border border-[#EA9AA8]";
         let ri = 0;
         const playRow = () => {
@@ -6506,7 +6528,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         b.className = "btn-dojo-wu sanrio-btn py-2 px-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-xs font-black text-emerald-900 text-left";
         if (fb) {
           fb.className = "text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800";
-          fb.textContent = `✅ ${cheers[wi % cheers.length]}`;
+          fb.innerHTML = _dojoWc(`✅ ${cheers[wi % cheers.length]}`);
         }
         if (wuDoneSet.size >= wuTotal) {
           const pKey = `${activeGrade}_${activeSt.id}`;
@@ -6525,7 +6547,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
           if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.6 } });
           const compBox = document.getElementById("dojo-wu-complete");
           const rEl = document.getElementById("dojo-wu-reward-txt");
-          if (rEl) rEl.textContent = rTxt;
+          if (rEl) rEl.innerHTML = _dojoWc(rTxt);
           if (compBox) compBox.classList.remove("hidden");
           const goBtn = document.getElementById("btn-dojo-go-battle");
           if (goBtn) goBtn.onclick = () => { SFX.click(); _dojoPortalGrade = ""; closeModal(true); startStage(activeSt.id); };
@@ -6537,7 +6559,7 @@ async function openEnglishDojoModal(stageNumOrTab = 1, keepStep = false) {
         b.className = "btn-dojo-wu sanrio-btn py-2 px-2.5 rounded-xl border-2 border-rose-300 bg-rose-50 text-xs font-black text-rose-700 text-left";
         if (fb) {
           fb.className = "text-xs font-bold px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-900";
-          fb.textContent = `💡 沒關係不扣血！小提示：${wObj.hint || "再試試看另一個選項喔！"}`;
+          fb.innerHTML = _dojoWc(`💡 沒關係不扣血！小提示：${escapeHtmlSafe(wObj.hint || "再試試看另一個選項喔！")}`);
         }
       }
     }));

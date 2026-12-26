@@ -959,9 +959,9 @@ function getWatercolorEmojiRegex() {
 function _replaceWatercolorSeg(seg, re, iconCls) {
   return String(seg || "").replace(re, (m, _g1, offset, full) => {
     const after = full.slice(offset + m.length);
-    if (m === "🐾" && /^\s*帕恰狗/.test(after)) return renderHeroEmblemHtml("pochacco", iconCls);
-    if (m === "🍮" && /^\s*布丁狗/.test(after)) return renderHeroEmblemHtml("purin", iconCls);
-    if ((m === "☁️" || m === "☁") && /^\s*大耳狗/.test(after)) return renderHeroEmblemHtml("cinnamon", iconCls);
+    if (m === "🐾" && /^\s*(?:帕恰狗|Pochacco\b)/i.test(after)) return renderHeroEmblemHtml("pochacco", iconCls);
+    if (m === "🍮" && /^\s*(?:布丁狗|Pompompurin\b)/i.test(after)) return renderHeroEmblemHtml("purin", iconCls);
+    if ((m === "☁️" || m === "☁") && /^\s*(?:大耳狗|Cinnamoroll\b)/i.test(after)) return renderHeroEmblemHtml("cinnamon", iconCls);
     return renderStickerIconHtml(m, iconCls);
   });
 }
