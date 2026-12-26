@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="./banks/tts_pronounce_fix.js?v=6.7.3"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.50.41" />
+  <link rel="stylesheet" href="./styles.css?v=6.50.43" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2b2d5c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -110,9 +110,9 @@
       <!-- Compact Enlarged Dual-Hero Showcase Card (v6.50.31 Slimmed & Airy) -->
       <div id="home-hero-card" class="sanrio-card p-3 sm:p-3.5 space-y-2 overflow-hidden bg-white/95 lg:col-span-5 lg:sticky lg:top-[116px]">
         <!-- Illustrated Curtain & Starry Podium Stage (Stage Picker docked in top-right) -->
-        <div class="relative rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[205px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('./assets/stage_default.webp?v=3'); background-size:cover; background-position:center bottom; aspect-ratio:3/2;">
-          <button id="btn-open-stage-picker" type="button" title="換舞台" aria-label="換舞台" class="sanrio-btn absolute top-2 right-2 z-30 w-7 h-7 rounded-full border border-white/80 bg-white/65 hover:bg-white/90 backdrop-blur-[2px] shadow-2xs flex items-center justify-center"><img src="assets/images/icons/icon_ui_stage.webp" alt="換舞台" class="w-4 h-4 object-contain opacity-85" /></button>
-          <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 max-w-[82%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none"></div>
+        <div class="relative z-0 rounded-2xl border-2 border-pink-200/90 overflow-hidden aspect-[16/9] sm:aspect-[21/9] max-h-[205px] w-full flex items-end justify-center bg-purple-50" id="home-hero-stage-bg" style="background-image:url('./assets/stage_default.webp?v=3'); background-size:cover; background-position:center bottom; aspect-ratio:3/2; isolation:isolate; z-index:0;">
+          <button id="btn-open-stage-picker" type="button" title="換舞台" aria-label="換舞台" class="sanrio-btn absolute top-2 right-2 w-7 h-7 rounded-full border border-white/80 bg-white/65 hover:bg-white/90 backdrop-blur-[2px] shadow-2xs flex items-center justify-center" style="z-index:25;"><img src="assets/images/icons/icon_ui_stage.webp" alt="換舞台" class="w-4 h-4 object-contain opacity-85" /></button>
+          <div id="home-pet-bubble" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[82%] px-3 py-1 rounded-full bg-white/95 border-2 border-pink-300 text-[11px] font-black text-pink-700 shadow-md whitespace-nowrap truncate pointer-events-none" style="z-index:25;"></div>
           <div id="home-heroes-row" class="absolute inset-0 pointer-events-none">
             <div id="home-partner2-stage" class="hidden absolute z-10" style="width:22%;aspect-ratio:1/1;left:13.5%;bottom:32%;"></div>
             <div id="home-lead-stage" class="absolute anim-hero-idle z-20" style="width:32.5%;aspect-ratio:1/1;left:33.75%;bottom:25%;"></div>
@@ -292,7 +292,7 @@
         </div>
 
         <div id="battle-main-grid" class="max-w-3xl mx-auto space-y-3 sm:space-y-4">
-        <div id="battle-arena-grid" class="grid grid-cols-[56%_44%] sm:grid-cols-[55%_45%] gap-1.5 sm:gap-4 items-end py-2 sm:py-4 px-1.5 sm:px-4 rounded-2xl bg-white/55 border-2 border-white shadow-inner relative min-h-[155px] sm:min-h-[260px]">
+        <div id="battle-arena-grid" class="grid grid-cols-[56%_44%] sm:grid-cols-[55%_45%] gap-1.5 sm:gap-4 items-end py-2 sm:py-4 px-1.5 sm:px-4 rounded-2xl bg-white/55 border-2 border-white shadow-inner relative z-0 min-h-[155px] sm:min-h-[260px]" style="isolation:isolate; z-index:0;">
           <!-- Left: Heroes (min-w-0 + shrink-0 prevents Boss width from ever squishing partner!) -->
           <div class="flex flex-col items-center min-w-0">
             <div class="w-full max-w-[220px] mb-1.5 sm:mb-2">
@@ -514,18 +514,18 @@
     </div>
   </div>
 
-  <script src="./game_data.js?v=6.50.41"></script>
-  <script src="./game_core.js?v=6.50.41"></script>
-  <script src="./game_cottage.js?v=6.50.41"></script>
-  <script src="./game_secret_base.js?v=6.50.41"></script>
-  <script src="./game_party.js?v=6.50.41"></script>
-  <script src="./game_study.js?v=6.50.41"></script>
-  <script src="./game_library.js?v=6.50.41"></script>
-  <script src="./game_systems.js?v=6.50.41"></script>
+  <script src="./game_data.js?v=6.50.43"></script>
+  <script src="./game_core.js?v=6.50.43"></script>
+  <script src="./game_cottage.js?v=6.50.43"></script>
+  <script src="./game_secret_base.js?v=6.50.43"></script>
+  <script src="./game_party.js?v=6.50.43"></script>
+  <script src="./game_study.js?v=6.50.43"></script>
+  <script src="./game_library.js?v=6.50.43"></script>
+  <script src="./game_systems.js?v=6.50.43"></script>
 
-  <script src="./english_arcade.js?v=6.50.41">
+  <script src="./english_arcade.js?v=6.50.43">
   </script>
-  <script src="./game_en_playground.js?v=6.50.41"></script>
+  <script src="./game_en_playground.js?v=6.50.43"></script>
   <button id="btn-scroll-top" type="button" title="回到最頂端" aria-label="回到最頂端" class="hidden fixed bottom-5 right-4 z-30 w-11 h-11 rounded-full bg-white/90 hover:bg-pink-50 border-2 border-pink-300 text-pink-600 shadow-lg flex items-center justify-center text-lg font-black transition-opacity"><img src="assets/images/icons/icon_ui_arrow_up.webp" alt="回到頂端" class="w-6 h-6 object-contain" /></button>
 </body>
 </html>
