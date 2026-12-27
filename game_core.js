@@ -330,7 +330,7 @@ function openHomeStagePickerModal() {
       <button type="button" data-home-stage="${st.id}" ${unlocked ? "" : "disabled"} class="home-stage-pick-btn sanrio-btn w-full p-2.5 rounded-2xl border-2 text-left flex flex-col gap-2 ${cardCls}">
         <div class="relative w-full aspect-[2/1] rounded-xl overflow-hidden border border-[#E8DCC8] bg-[#FAF5EC]">
           <img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${st.img}" class="w-full h-full object-cover" ${imgStyle} alt="${st.name}" />
-          ${isNextLocked ? `<span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-[#FFFDF9]/95 border border-[#E3B77E] text-[#6E3B09] text-[11px] font-black shadow-2xs">✨ 再 ${needLv} 級解鎖</span>` : ""}
+          ${isNextLocked ? `<span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full border border-[#E3B77E] text-[#6E3B09] text-[11px] font-black shadow-2xs" style="background:rgba(255,253,249,0.95);">✨ 再 ${needLv} 級解鎖</span>` : ""}
         </div>
         <div class="flex items-center justify-between gap-2 px-0.5">
           <div class="min-w-0 flex-1">
@@ -3657,10 +3657,10 @@ function renderMap() {
     } else {
       const sCnt = Math.min(3, mastery.stars || 0);
       const starPillHtml = sCnt > 0
-        ? `<span class="px-1.5 py-[1px] rounded-full bg-[#FFF5DC]/95 border border-[#E5B869] text-[#9A5B06] text-[9px] sm:text-[10px] font-black leading-tight whitespace-nowrap shadow-xs tracking-tight">${"★".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
+        ? `<span class="px-1.5 py-[1px] rounded-full border border-[#E5B869] text-[#9A5B06] text-[9px] sm:text-[10px] font-black leading-tight whitespace-nowrap shadow-xs tracking-tight" style="background:rgba(255,245,220,0.95);">${"★".repeat(sCnt)}${"☆".repeat(3 - sCnt)}</span>`
         : "";
       const luckyPillHtml = isLucky
-        ? `<span class="px-1.5 py-[1px] rounded-full bg-[#FFE2E8]/95 border border-[#E7899C] text-[#8E223A] text-[8px] sm:text-[9px] font-black leading-tight whitespace-nowrap shadow-xs inline-flex items-center gap-0.5">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>`
+        ? `<span class="px-1.5 py-[1px] rounded-full border border-[#E7899C] text-[#8E223A] text-[8px] sm:text-[9px] font-black leading-tight whitespace-nowrap shadow-xs inline-flex items-center gap-0.5" style="background:rgba(255,226,232,0.95);">${renderStickerIconHtml("🔥", "w-2.5 h-2.5 object-contain")}雙倍</span>`
         : "";
       const topBadgesHtml = (starPillHtml || luckyPillHtml)
         ? `<div class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-0.5 whitespace-nowrap">${starPillHtml}${luckyPillHtml}</div>`
@@ -6360,6 +6360,7 @@ function renderCurrentQuestion() {
   const spkHint = document.getElementById("btn-speak-hint-inline");
   if (spkHint) spkHint.addEventListener("click", (ev) => { ev.stopPropagation(); speakText(safeHintTxt); });
   if (typeof clearBattleDrama === "function") clearBattleDrama();
+  invalidatePendingAiAnalogy();
   document.getElementById("q-feedback").classList.add("hidden");
   const bagDrawer = document.getElementById("battle-bag-drawer");
   if (bagDrawer) bagDrawer.classList.add("hidden");
@@ -6419,6 +6420,271 @@ function spawnBattleFX(text, isCrit = false) {
     <div class="anim-float-dmg absolute top-2 left-1/2 font-black text-xl sm:text-2xl ${isCrit ? "text-amber-500" : "text-rose-500"} drop-shadow-sm whitespace-nowrap">${text}</div>
   `;
   setTimeout(() => { fx.innerHTML = ""; }, 950);
+}
+
+
+// ============================================================================
+// v6.50.46 (Batch 3): 💡 答錯解析「換個生活比喻講給我聽」共用引擎（戰鬥＋記憶小鬧鐘共用）
+// - 嚴格角色↔頭像一致：誰講話就顯示誰的頭像（resolveAiBuddyMeta_）
+// - 雙層快取（本機 localStorage 30 筆 + GAS 6 小時 SHA-256），命中快取不扣日次數
+// - 切題作廢序號 (_aiAnalogyReqSeq)，不拖慢戰鬥節奏、零星星防通膨
+// ============================================================================
+const AI_ANALOGY_CACHE_KEY = "sanrio_rpg_ai_analogy_cache_v1";
+const AI_ANALOGY_DAILY_KEY = "sanrio_rpg_ai_analogy_daily_v1";
+const AI_ANALOGY_DAILY_CAP = 10;
+let _aiAnalogyReqSeq = 0;
+
+function resolveAiBuddyMeta_(subject, textForSpeakerDetect = "", explicitBuddyId = "") {
+  const cinOk = !!(typeof state === "object" && state && (state.cinnamonUnlocked || state.cinnamorollUnlocked));
+  let bId = String(explicitBuddyId || "").trim();
+  const txt = String(textForSpeakerDetect || "").trim();
+  // Text speaker ALWAYS wins so avatar never mismatches who is talking!
+  if (/^(?:🐾\s*)?帕恰狗|帕恰狗(?:說|提醒|建議|告訴|幫你|悄悄)/.test(txt)) {
+    bId = "pochacco";
+  } else if (cinOk && /^(?:☁️?\s*)?大耳狗|大耳狗(?:說|提醒|建議|告訴|幫你|悄悄)/.test(txt)) {
+    bId = "cinnamon";
+  } else if (/^(?:🍮\s*)?布丁狗|布丁狗(?:說|提醒|建議|告訴|幫你|悄悄)/.test(txt)) {
+    bId = "purin";
+  }
+  if (bId !== "purin" && bId !== "pochacco" && bId !== "cinnamon") {
+    bId = (subject === "數學" || subject === "自然")
+      ? "pochacco"
+      : ((subject === "英文" && cinOk) ? "cinnamon" : "purin");
+  }
+  if (bId === "cinnamon" && !cinOk) bId = "purin";
+
+  if (bId === "pochacco") {
+    return {
+      id: "pochacco",
+      name: "帕恰狗",
+      avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) || "./assets/avatar_pochacco.webp",
+      cardCls: "bg-[#F1FAFE] border-[#A8D6EE]",
+      badgeCls: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]",
+      titleCls: "text-[#17486B]"
+    };
+  }
+  if (bId === "cinnamon") {
+    return {
+      id: "cinnamon",
+      name: "大耳狗",
+      avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) || "./assets/avatar_cinnamon.webp",
+      cardCls: "bg-[#F6F1FE] border-[#CAB6ED]",
+      badgeCls: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]",
+      titleCls: "text-[#4A2E7A]"
+    };
+  }
+  return {
+    id: "purin",
+    name: "布丁狗",
+    avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) || "./assets/avatar_purin.webp",
+    cardCls: "bg-[#FFFBF0] border-[#EBD09B]",
+    badgeCls: "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]",
+    titleCls: "text-[#6E4008]"
+  };
+}
+
+function invalidatePendingAiAnalogy() {
+  _aiAnalogyReqSeq += 1;
+}
+
+function _aiAnalogyCanUse() {
+  const enabled = !(typeof state === "object" && state && state.aiIdiomHelperEnabled === false);
+  const hasCloud = !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+  return enabled && hasCloud;
+}
+
+function _aiAnalogyDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  try {
+    const obj = JSON.parse(localStorage.getItem(AI_ANALOGY_DAILY_KEY) || "null");
+    if (obj && obj.date === today) return Math.max(0, Number(obj.count) || 0);
+  } catch (_) {}
+  return 0;
+}
+
+function _aiAnalogyMarkDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const next = _aiAnalogyDailyUsed() + 1;
+  try {
+    localStorage.setItem(AI_ANALOGY_DAILY_KEY, JSON.stringify({ date: today, count: next }));
+  } catch (_) {}
+  return next;
+}
+
+function _aiAnalogyFingerprint(grade, subject, qText, wrongChosen) {
+  const cinFlag = (typeof state === "object" && state && state.cinnamonUnlocked) ? "1" : "0";
+  const full = `${grade}|${subject}|${cinFlag}|${String(qText || "").trim().slice(0, 90)}|${String(wrongChosen || "").trim().slice(0, 40)}`;
+  let h = 2166136261;
+  for (let i = 0; i < full.length; i++) {
+    h ^= full.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `an_${(h >>> 0).toString(36)}`;
+}
+
+function _aiAnalogyLoadCache(fp) {
+  try {
+    const map = JSON.parse(localStorage.getItem(AI_ANALOGY_CACHE_KEY) || "{}");
+    if (map && map[fp] && map[fp].analogy) return map[fp];
+  } catch (_) {}
+  return null;
+}
+
+function _aiAnalogySaveCache(fp, entry) {
+  try {
+    const map = JSON.parse(localStorage.getItem(AI_ANALOGY_CACHE_KEY) || "{}");
+    map[fp] = Object.assign({}, entry, { ts: Date.now() });
+    const keys = Object.keys(map);
+    if (keys.length > 30) {
+      keys.sort((a, b) => ((map[a] && map[a].ts) || 0) - ((map[b] && map[b].ts) || 0));
+      while (keys.length > 30) delete map[keys.shift()];
+    }
+    localStorage.setItem(AI_ANALOGY_CACHE_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function mountWrongAnalogyButton(containerEl, opts = {}) {
+  if (!containerEl) return;
+  const qText = String(opts.q || "").trim();
+  const correctAns = String(opts.correctAns || "").trim();
+  const wrongChosen = String(opts.wrongChosen || "").trim();
+  const origExplain = String(opts.origExplain || "").trim();
+  const subject = String(opts.subject || "綜合").trim();
+  if (!qText || !correctAns) return;
+
+  const grade = (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4";
+  const fp = _aiAnalogyFingerprint(grade, subject, qText, wrongChosen);
+  const cached = _aiAnalogyLoadCache(fp);
+  const canAi = _aiAnalogyCanUse();
+  if (!cached && !canAi) return;
+
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+  const wc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  const defaultBuddy = resolveAiBuddyMeta_(subject, "", "");
+
+  const slot = document.createElement("div");
+  slot.className = "mt-2.5 pt-2 border-t border-amber-200/70";
+  containerEl.appendChild(slot);
+
+  const renderSlot = (st) => {
+    if (!slot || !document.body.contains(slot)) return;
+    if (st.status === "loading") {
+      slot.innerHTML = wc(`
+        <div class="p-2.5 rounded-2xl bg-[#F8F5FF] border border-[#D4C3F0] flex items-center gap-2">
+          <img src="${defaultBuddy.avatar}" alt="${defaultBuddy.name}" decoding="sync" class="w-7 h-7 rounded-full bg-white border border-white shadow-2xs object-cover shrink-0 animate-bounce" />
+          <span class="text-xs font-black text-[#4A2E7A] animate-pulse">${defaultBuddy.name}正在想一個超好懂的生活比喻…</span>
+        </div>`);
+      return;
+    }
+    if (st.status === "ok" && st.analogy) {
+      const bm = resolveAiBuddyMeta_(subject, st.analogy, st.buddyId || defaultBuddy.id);
+      const speakPayload = `${bm.name}用生活比喻講給你聽：${st.analogy}${st.takeaway ? "。記住口訣：" + st.takeaway : ""}`;
+      slot.innerHTML = wc(`
+        <div class="p-2.5 rounded-2xl border-2 ${bm.cardCls} space-y-1.5 shadow-2xs text-left">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img src="${bm.avatar}" alt="${bm.name}" decoding="sync" class="w-7 h-7 rounded-full bg-white border border-white shadow-2xs object-cover shrink-0" />
+              <span class="px-2 py-0.5 rounded-full border text-[10.5px] font-black shrink-0 ${bm.badgeCls}">${bm.name}的生活比喻</span>
+            </div>
+            <button type="button" class="btn-ai-analogy-say sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black whitespace-nowrap">🔊 唸給我聽</button>
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">${esc(st.analogy)}</div>
+          ${st.takeaway ? `<div class="inline-block px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-[11px] font-black ${bm.titleCls}">✨ 口訣：${esc(st.takeaway)}</div>` : ""}
+        </div>`);
+      const sayBtn = slot.querySelector(".btn-ai-analogy-say");
+      if (sayBtn) {
+        sayBtn.addEventListener("click", () => {
+          if (typeof SFX !== "undefined") SFX.click();
+          if (typeof speakText === "function") speakText(speakPayload, "zh-TW", 0.94);
+        });
+      }
+      return;
+    }
+    if (st.status === "error" || st.status === "offline" || st.status === "limit") {
+      const msg = st.msg || (st.status === "limit"
+        ? `今日生活比喻小幫手已用滿 ${AI_ANALOGY_DAILY_CAP} 次囉，明天再來請小夥伴講解！`
+        : (st.status === "offline" ? "目前沒有網路連線，連上網路就能聽生活比喻喔！" : "小夥伴剛剛靈感打盹了，再點一次試試看！"));
+      slot.innerHTML = wc(`
+        <div class="p-2 rounded-xl bg-[#FFFBF0] border border-[#ECD094] flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-[#7A4A0A] leading-snug">💡 ${esc(msg)}</span>
+          ${st.status === "error" ? `<button type="button" class="btn-ai-analogy-go sanrio-btn shrink-0 px-2.5 py-0.5 rounded-full bg-white border border-[#E5B05A] text-[#7A4A0A] text-[11px] font-black whitespace-nowrap">再試一次</button>` : ""}
+        </div>`);
+      const retryBtn = slot.querySelector(".btn-ai-analogy-go");
+      if (retryBtn) retryBtn.addEventListener("click", triggerFetch);
+      return;
+    }
+
+    const rem = Math.max(0, AI_ANALOGY_DAILY_CAP - _aiAnalogyDailyUsed());
+    slot.innerHTML = wc(`
+      <button type="button" class="btn-ai-analogy-go sanrio-btn w-full py-1.5 px-3 rounded-xl bg-[#F8F5FF] hover:bg-[#EFE9FD] border border-[#D4C3F0] text-[#4A2E7A] text-xs font-black flex items-center justify-between gap-2 shadow-2xs">
+        <span class="inline-flex items-center gap-1.5 min-w-0">
+          <img src="${defaultBuddy.avatar}" alt="${defaultBuddy.name}" decoding="sync" class="w-5 h-5 rounded-full bg-white border border-white object-cover shrink-0" />
+          <span class="truncate">💡 還是不太懂？請${defaultBuddy.name}換個生活比喻講給我聽</span>
+        </span>
+        <span class="px-2 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[10px] font-black text-[#5B3A8C] shrink-0 whitespace-nowrap">${cached ? "已備好" : `剩 ${rem}/${AI_ANALOGY_DAILY_CAP}`}</span>
+      </button>`);
+    const goBtn = slot.querySelector(".btn-ai-analogy-go");
+    if (goBtn) goBtn.addEventListener("click", triggerFetch);
+  };
+
+  const triggerFetch = () => {
+    if (typeof SFX !== "undefined") SFX.click();
+    const hit = _aiAnalogyLoadCache(fp);
+    if (hit) {
+      renderSlot({ status: "ok", buddyId: hit.buddyId, analogy: hit.analogy, takeaway: hit.takeaway });
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      renderSlot({ status: "offline" });
+      return;
+    }
+    if (_aiAnalogyDailyUsed() >= AI_ANALOGY_DAILY_CAP) {
+      renderSlot({ status: "limit" });
+      return;
+    }
+    const mySeq = ++_aiAnalogyReqSeq;
+    renderSlot({ status: "loading" });
+
+    fetch(cloudSession.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "explainAnalogy",
+        familyKey: cloudSession.familyKey || "",
+        grade: grade,
+        subject: subject,
+        q: qText.slice(0, 180),
+        correctAns: correctAns.slice(0, 80),
+        wrongChosen: wrongChosen.slice(0, 80),
+        origExplain: origExplain.slice(0, 160),
+        buddyId: defaultBuddy.id,
+        buddyName: defaultBuddy.name,
+        cinnamonUnlocked: !!(typeof state === "object" && state && (state.cinnamonUnlocked || state.cinnamorollUnlocked))
+      })
+    })
+      .then(r => (r && r.ok) ? r.json() : null)
+      .then(data => {
+        if (_aiAnalogyReqSeq !== mySeq || !document.body.contains(slot)) return;
+        if (!data || !data.ok || !data.analogy) {
+          renderSlot({ status: "error", msg: (data && data.error) || "" });
+          return;
+        }
+        _aiAnalogyMarkDailyUsed();
+        const savedEntry = {
+          buddyId: data.buddyId || defaultBuddy.id,
+          analogy: data.analogy,
+          takeaway: data.takeaway || ""
+        };
+        _aiAnalogySaveCache(fp, savedEntry);
+        renderSlot({ status: "ok", ...savedEntry });
+      })
+      .catch(() => {
+        if (_aiAnalogyReqSeq !== mySeq || !document.body.contains(slot)) return;
+        renderSlot({ status: "error" });
+      });
+  };
+
+  renderSlot({ status: "idle" });
 }
 
 function handleAnswer(chosenIdx) {
@@ -7159,6 +7425,23 @@ function handleAnswer(chosenIdx) {
       const _dmgHdrHtml = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(_dmgHdrRaw, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0") : _dmgHdrRaw;
       fbText.innerHTML = `<div class="font-black ${battle._lastWrongHadShield ? "text-sky-600" : "text-rose-600"}">${_dmgHdrHtml}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
     }
+  }
+
+  // v6.50.46 Batch 3: 答錯解析「換個生活比喻講給我聽」（僅限單人答錯，不干擾答對節奏）
+  if (!isCorrect && fbText && battle && (battle.mode === "stage" || battle.mode === "purify" || battle.mode === "dungeon" || battle.mode === "tower")) {
+    const _anSubj = (q && q.subject) || (battle.stage && battle.stage.subject) || "綜合";
+    const _anOpts = (q && Array.isArray(q.shuffledOpts)) ? q.shuffledOpts : ((q && Array.isArray(q.opts)) ? q.opts : []);
+    const _anCorrectTxt = _anOpts[q.correctIdx] != null ? String(_anOpts[q.correctIdx]) : "";
+    const _anWrongTxt = _anOpts[chosenIdx] != null ? String(_anOpts[chosenIdx]) : "";
+    const _anQStem = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(String(q.q || "")) : String(q.q || "");
+    const _anOrigExp = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText(String(q.explain || q.exp || "")) : String(q.explain || q.exp || "");
+    mountWrongAnalogyButton(fbText, {
+      subject: _anSubj,
+      q: _anQStem,
+      correctAns: _anCorrectTxt,
+      wrongChosen: _anWrongTxt,
+      origExplain: _anOrigExp
+    });
   }
 
   // v6.8.2 Gentle Dojo step on 2+ consecutive wrong answers in English main stage (E1-E6)

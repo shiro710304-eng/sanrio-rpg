@@ -236,7 +236,7 @@ function openRadarAndBackupModal() {
   const SELF_GOAL_KEY = "sanrio_daily_self_goal_v1";
   const SELF_GOALS = [
     { id: "g1", label: "🌸 輕鬆玩 1 關" },
-    { id: "g2", label: `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_chest_mini.webp" alt="" class="w-4 h-4 inline-block object-contain align-[-3px] mr-0.5" />逛逛寶箱` },
+    { id: "g2", label: `<img decoding="sync" src="./assets/images/icons/icon_ui_chest_mini.webp" alt="" class="w-4 h-4 inline-block object-contain align-[-3px] mr-0.5" />逛逛寶箱` },
     { id: "g3", label: "⭐ 挑戰滿三星" }
   ];
   const GOAL_PICK_LINES = [
@@ -930,6 +930,386 @@ const ZH_COLLOQUIAL_IDIOM_MAP = [
   { keys: ["數字","一","二","三","四","五","七","八","九","十","百","千","萬"], idioms: ["一舉兩得","兩全其美","三思而行","四面八方","五花八門","七嘴八舌","八仙過海","九牛一毛","十全十美","百發百中","千奇百怪","萬眾一心"] }
 ];
 
+
+// ============================================================================
+// v6.50.46 (Batch 3): ✏️ 國語小助手「布丁狗造句小教練」（語音預覽＋開頭靈感＋拍紙本作業＋得意造句收藏）
+// ============================================================================
+const ZH_SENT_DAILY_KEY = "sanrio_rpg_zh_sent_daily_v1";
+const ZH_SENT_SAVED_KEY = "sanrio_rpg_zh_my_sentences_v1";
+const ZH_SENT_DAILY_CAP = 6;
+const ZH_SENT_SAVED_MAX = 8;
+let _zhSentReqSeq = 0;
+
+function _zhSentGetDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  try {
+    const obj = JSON.parse(localStorage.getItem(ZH_SENT_DAILY_KEY) || "null");
+    if (obj && obj.date === today) return Math.max(0, Number(obj.count) || 0);
+  } catch (_) {}
+  return 0;
+}
+
+function _zhSentMarkDailyUsed() {
+  const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+  const next = _zhSentGetDailyUsed() + 1;
+  try {
+    localStorage.setItem(ZH_SENT_DAILY_KEY, JSON.stringify({ date: today, count: next }));
+  } catch (_) {}
+  return next;
+}
+
+function _zhSentLoadSaved() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(ZH_SENT_SAVED_KEY) || "[]");
+    if (Array.isArray(arr)) return arr.filter(x => x && x.term && x.sentence);
+  } catch (_) {}
+  return [];
+}
+
+function _zhSentSaveEntry(term, sentence) {
+  const list = _zhSentLoadSaved().filter(x => !(x.term === term && x.sentence === sentence));
+  const today = (typeof getTodayStr === "function") ? getTodayStr().replace(/-/g, "/") : "";
+  list.unshift({ id: "zs_" + Date.now().toString(36), term, sentence, date: today });
+  try {
+    localStorage.setItem(ZH_SENT_SAVED_KEY, JSON.stringify(list.slice(0, ZH_SENT_SAVED_MAX)));
+  } catch (_) {}
+}
+
+function _zhSentBuildStarters(term, cat) {
+  const c = String(cat || "");
+  if (/情緒|心情|性格/.test(c)) {
+    return [`聽到這個好消息後，我開心地`, `比賽開始前，站在起跑線上的大家`, `面對這個小挑戰，布丁狗依然`];
+  }
+  if (/自然|景物|季節|時間/.test(c)) {
+    return [`週末跟著家人去郊外散步時，眼前的風景`, `傍晚微風輕輕吹過，天邊的雲朵`, `春天來了，公園裡的花草樹木`];
+  }
+  if (/學習|努力|態度|合作/.test(c)) {
+    return [`為了把這件事做好，班上同學決定`, `雖然一開始有點不熟練，但他還是`, `每天放學後，我都會花一點時間`];
+  }
+  return [
+    `今天放學回家的路上，我看到`,
+    `週末和家人一起出去玩時，大家`,
+    `在故事書裡，主角遇見難題後決定`
+  ];
+}
+
+function _zhBindSentenceCoachSlot(slotEl) {
+  if (!slotEl) return;
+  const term = String(slotEl.getAttribute("data-sc-term") || "").trim();
+  const meaning = String(slotEl.getAttribute("data-sc-meaning") || "").trim();
+  const cat = String(slotEl.getAttribute("data-sc-cat") || "").trim();
+  if (!term) return;
+
+  const canAi = !(typeof state === "object" && state && state.aiIdiomHelperEnabled === false)
+    && !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+  if (!canAi) return;
+
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+  const wc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  const purinAv = (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) || "./assets/avatar_purin.webp";
+  const starters = _zhSentBuildStarters(term, cat);
+
+  let expanded = false;
+  let draftText = "";
+  let inputMode = "text";
+  let starterIdx = 0;
+  let coachState = null;
+  let savedJustNow = false;
+  let listening = false;
+  let composing = false;
+
+  const renderSlot = () => {
+    if (!slotEl || !document.body.contains(slotEl)) return;
+    const rem = Math.max(0, ZH_SENT_DAILY_CAP - _zhSentGetDailyUsed());
+    const mySavedForTerm = _zhSentLoadSaved().filter(x => x.term === term);
+
+    if (!expanded) {
+      slotEl.innerHTML = wc(`
+        <button type="button" class="btn-zh-sc-expand sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-[#FFF6FA] via-[#FAF4FF] to-[#FFFBF0] hover:from-[#FCEBF2] hover:to-[#FFF2D9] border-2 border-[#DFB9E8] flex items-center justify-between gap-2 shadow-2xs">
+          <span class="inline-flex items-center gap-1.5 text-xs font-black text-[#58266E] min-w-0">
+            <img src="${purinAv}" alt="布丁狗" decoding="sync" class="w-6 h-6 rounded-full bg-white border border-amber-300 object-cover shrink-0" />
+            <span class="truncate">✏️ 用「${esc(term)}」造個句子給布丁狗看</span>
+          </span>
+          <span class="px-2 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[10.5px] font-black text-[#5B3A8C] shrink-0 whitespace-nowrap">今日剩 ${rem}/${ZH_SENT_DAILY_CAP}</span>
+        </button>`);
+      const exBtn = slotEl.querySelector(".btn-zh-sc-expand");
+      if (exBtn) exBtn.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); expanded = true; renderSlot(); });
+      return;
+    }
+
+    let fbHtml = "";
+    if (coachState && coachState.status === "loading") {
+      fbHtml = `
+        <div class="p-3 rounded-2xl bg-[#FFFBF0] border border-[#EBD09B] flex items-center gap-2">
+          <img src="${purinAv}" alt="布丁狗" decoding="sync" class="w-8 h-8 rounded-full bg-white border border-amber-300 object-cover shrink-0 animate-bounce" />
+          <span class="text-xs font-black text-[#7A4A0A] animate-pulse">布丁狗正戴上小眼鏡仔細看你的造句…</span>
+        </div>`;
+    } else if (coachState && coachState.status === "filtered") {
+      fbHtml = `
+        <div class="p-3 rounded-2xl bg-[#FFF5F8] border border-[#F0C6D6] text-xs font-black text-[#6E1F3F] text-center">
+          🛡️ 這句話有點不太適合小學生喔，我們換個開心的生活句子試試看吧！
+        </div>`;
+    } else if (coachState && (coachState.status === "error" || coachState.status === "limit" || coachState.status === "offline")) {
+      const m = coachState.msg || (coachState.status === "limit"
+        ? `今天的造句小教練已練滿 ${ZH_SENT_DAILY_CAP} 次囉，明天再來寫給布丁狗看！`
+        : (coachState.status === "offline" ? "目前沒有網路，連上網路就能讓布丁狗幫你看造句喔！" : "布丁狗剛剛揉了一下眼睛，請再送一次試試！"));
+      fbHtml = `<div class="p-2.5 rounded-xl bg-[#FFFBF0] border border-[#ECD094] text-xs font-bold text-[#7A4A0A]">💡 ${esc(m)}</div>`;
+    } else if (coachState && coachState.status === "ok") {
+      const st = coachState;
+      const compareHtml = (st.wrongPart && st.rightPart) ? `
+        <div class="flex flex-wrap items-center gap-1 pt-1 text-[11px] font-black leading-snug">
+          <span class="px-2 py-0.5 rounded-lg bg-[#FFF0F4] border border-[#F2C2D0] text-[#9B2246]">✕ ${esc(st.wrongPart)}</span>
+          <span class="text-stone-400">➜</span>
+          <span class="px-2 py-0.5 rounded-lg bg-[#EBF9F1] border border-[#A8DEC4] text-[#17593F]">✓ ${esc(st.rightPart)}</span>
+        </div>` : "";
+      fbHtml = `
+        <div class="p-3 rounded-2xl border-2 ${st.passed ? "bg-[#F0FAF4] border-[#8CD2B0]" : "bg-[#FFFBF0] border-[#EBD09B]"} space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <img src="${purinAv}" alt="布丁狗" decoding="sync" class="w-8 h-8 rounded-full bg-white border-2 border-amber-300 object-cover shrink-0" />
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-black border ${st.passed ? "bg-[#D6F0E4] border-[#7BC2A4] text-[#1E5D46]" : "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]"}">${st.passed ? "🏆 小作家過關章！" : "✨ 這樣改更閃亮"}</span>
+            </div>
+            <button type="button" class="btn-zh-sc-say-fb sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🔊 唸回饋</button>
+          </div>
+          ${st.transcribed && inputMode === "photo" ? `<div class="text-[11px] font-bold text-stone-500 bg-white/80 px-2.5 py-1 rounded-xl border border-stone-200">📷 辨識句子：「${esc(st.transcribed)}」</div>` : ""}
+          <div class="text-xs sm:text-sm font-black text-stone-800 leading-relaxed">🌟 ${esc(st.praise)}</div>
+          ${st.suggestion ? `<div class="text-xs font-bold text-stone-700 leading-relaxed">💡 ${esc(st.suggestion)}</div>` : ""}
+          ${compareHtml}
+          ${st.bonusExample ? `<div class="p-2 rounded-xl bg-white/90 border border-sky-200 text-xs font-bold text-[#1A5478]">📖 布丁狗參考句：${esc(st.bonusExample)}</div>` : ""}
+          ${st.passed && st.transcribed ? `
+            <div class="flex justify-end">
+              <button type="button" class="btn-zh-sc-save sanrio-btn px-3 py-1 rounded-full text-[11px] font-black border ${savedJustNow ? "bg-[#D6F0E4] border-[#7BC2A4] text-[#1E5D46]" : "bg-white hover:bg-pink-50 border-[#DF8EAA] text-[#6E1F3F]"}">${savedJustNow ? "✓ 已收進我的得意造句" : "⭐ 收進我的得意造句"}</button>
+            </div>` : ""}
+        </div>`;
+    }
+
+    const savedListHtml = mySavedForTerm.length ? `
+      <div class="p-2 rounded-xl bg-white/90 border border-[#EEDAB8] space-y-1">
+        <div class="text-[10.5px] font-black text-[#7A4A0A]">⭐ 你之前寫過的得意造句：</div>
+        ${mySavedForTerm.slice(0, 2).map(s => `<div class="text-xs font-bold text-stone-700 leading-snug">「${esc(s.sentence)}」<span class="text-[10px] text-stone-400 ml-1">${esc(s.date)}</span></div>`).join("")}
+      </div>` : "";
+
+    slotEl.innerHTML = wc(`
+      <div class="p-3 rounded-2xl bg-[#FAF6FF] border-2 border-[#D8C5F2] space-y-2.5 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-1.5 text-xs font-black text-[#4A2E7A]">
+            <img src="${purinAv}" alt="布丁狗" decoding="sync" class="w-6 h-6 rounded-full bg-white border border-amber-300 object-cover shrink-0" />
+            <span>布丁狗造句小教練（今日剩 ${rem}/${ZH_SENT_DAILY_CAP}）</span>
+          </div>
+          <button type="button" class="btn-zh-sc-collapse px-2 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[11px] font-black text-stone-500">收起 ▴</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" class="btn-zh-sc-voice sanrio-btn px-2.5 py-1.5 rounded-xl border-2 text-xs font-black inline-flex items-center gap-1 ${listening ? "bg-[#FDE2E6] border-[#EA9AA8] text-[#8E2D3D] animate-pulse" : "bg-[#FFF0C8] hover:bg-[#FFE3A3] border-[#E5B05A] text-[#7A4A0A]"}">
+            ${listening ? "🎙️ 聆聽中…講完會先顯示" : "🎙️ 用說的造句（先預覽）"}
+          </button>
+          <button type="button" class="btn-zh-sc-starter sanrio-btn px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#F3EBFF] border border-[#D4C3F0] text-[#4A2E7A] text-xs font-black">💡 給我開頭靈感</button>
+          <label class="btn-zh-sc-photo-lbl sanrio-btn cursor-pointer px-2.5 py-1.5 rounded-xl bg-[#EBF7FD] hover:bg-[#D7EFFA] border border-[#96CBEB] text-[#1A5478] text-xs font-black inline-flex items-center gap-1">
+            <span>📷 拍造句本</span>
+            <input type="file" accept="image/*" capture="environment" class="inp-zh-sc-photo hidden" />
+          </label>
+        </div>
+
+        <div class="space-y-1.5">
+          <textarea rows="2" maxlength="70" placeholder="用「${esc(term)}」說或寫一句話（語音說完可先檢查再送出喔！）" class="inp-zh-sc-text w-full px-3 py-2 rounded-xl border-2 border-[#D8C5F2] bg-white text-xs sm:text-sm font-bold text-stone-800 resize-none focus:outline-none focus:border-[#A888DC]">${esc(draftText)}</textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-bold text-[#6E568E]">${inputMode === "voice" ? "🎙️ 語音模式：會包容同音錯字喔！" : "不打分數，布丁狗只給你鼓勵和小建議～"}</span>
+            <button type="button" class="btn-zh-sc-submit sanrio-btn px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#FAD9E6] to-[#FFE8C8] hover:from-[#F6C4D8] hover:to-[#FCDCA8] border-2 border-[#DF8EAA] text-[#6E1F3F] text-xs font-black whitespace-nowrap shadow-2xs">🍮 給布丁狗看</button>
+          </div>
+        </div>
+
+        ${fbHtml}
+        ${savedListHtml}
+      </div>`);
+
+    const ta = slotEl.querySelector(".inp-zh-sc-text");
+    if (ta) {
+      ta.addEventListener("compositionstart", () => { composing = true; });
+      ta.addEventListener("compositionend", () => { composing = false; draftText = ta.value; });
+      ta.addEventListener("input", () => { draftText = ta.value; if (inputMode !== "voice") inputMode = "text"; });
+    }
+    const colBtn = slotEl.querySelector(".btn-zh-sc-collapse");
+    if (colBtn) colBtn.addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); expanded = false; renderSlot(); });
+
+    const stBtn = slotEl.querySelector(".btn-zh-sc-starter");
+    if (stBtn) stBtn.addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.click();
+      draftText = starters[starterIdx % starters.length];
+      starterIdx += 1;
+      inputMode = "text";
+      renderSlot();
+      const ta2 = slotEl.querySelector(".inp-zh-sc-text");
+      if (ta2) { ta2.focus(); ta2.selectionStart = ta2.selectionEnd = ta2.value.length; }
+    });
+
+    const vBtn = slotEl.querySelector(".btn-zh-sc-voice");
+    if (vBtn) vBtn.addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.click();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        coachState = { status: "error", msg: "這個瀏覽器不支援語音輸入，請直接打字、手寫或拍造句本喔！" };
+        renderSlot();
+        return;
+      }
+      if (listening) return;
+      try {
+        const rec = new SR();
+        rec.lang = "zh-TW";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        listening = true;
+        renderSlot();
+        rec.onresult = (ev) => {
+          const spoken = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "";
+          const clean = String(spoken).trim().slice(0, 70);
+          if (clean) {
+            draftText = (draftText && starters.includes(draftText.trim())) ? (draftText + clean).slice(0, 70) : clean;
+            inputMode = "voice";
+          }
+        };
+        rec.onend = () => { listening = false; renderSlot(); };
+        rec.onerror = () => { listening = false; renderSlot(); };
+        rec.start();
+      } catch (_) {
+        listening = false;
+        renderSlot();
+      }
+    });
+
+    const sendCoachReq = (modeNow, textVal, imgB64) => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        coachState = { status: "offline" };
+        renderSlot();
+        return;
+      }
+      if (_zhSentGetDailyUsed() >= ZH_SENT_DAILY_CAP) {
+        coachState = { status: "limit" };
+        renderSlot();
+        return;
+      }
+      if (modeNow !== "photo") {
+        const t = String(textVal || "").trim();
+        if (t.length < 4) {
+          coachState = { status: "error", msg: "句子再寫長一點點（至少 4 個字），布丁狗比較好幫你看喔！" };
+          renderSlot();
+          return;
+        }
+        if (typeof isKidSafeDictText === "function" && !isKidSafeDictText(t)) {
+          coachState = { status: "filtered" };
+          renderSlot();
+          return;
+        }
+      }
+      const mySeq = ++_zhSentReqSeq;
+      savedJustNow = false;
+      coachState = { status: "loading" };
+      renderSlot();
+
+      fetch(cloudSession.apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "coachSentence",
+          familyKey: cloudSession.familyKey || "",
+          grade: (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4",
+          term: term,
+          meaning: meaning,
+          inputMode: modeNow,
+          sentence: modeNow === "photo" ? "" : String(textVal || "").trim().slice(0, 80),
+          imageBase64: modeNow === "photo" ? imgB64 : "",
+          cinnamonUnlocked: !!(typeof state === "object" && state && (state.cinnamonUnlocked || state.cinnamorollUnlocked))
+        })
+      })
+        .then(r => (r && r.ok) ? r.json() : null)
+        .then(data => {
+          if (_zhSentReqSeq !== mySeq || !document.body.contains(slotEl)) return;
+          if (!data || !data.ok) {
+            coachState = { status: "error", msg: (data && data.error) || "" };
+            renderSlot();
+            return;
+          }
+          if (data.safe === false) {
+            coachState = { status: "filtered" };
+            renderSlot();
+            return;
+          }
+          _zhSentMarkDailyUsed();
+          coachState = {
+            status: "ok",
+            transcribed: data.transcribed || textVal || "",
+            passed: !!data.passed,
+            praise: data.praise || "",
+            suggestion: data.suggestion || "",
+            wrongPart: data.wrongPart || "",
+            rightPart: data.rightPart || "",
+            bonusExample: data.bonusExample || ""
+          };
+          if (coachState.passed && typeof SFX !== "undefined") SFX.win();
+          renderSlot();
+        })
+        .catch(() => {
+          if (_zhSentReqSeq !== mySeq || !document.body.contains(slotEl)) return;
+          coachState = { status: "error" };
+          renderSlot();
+        });
+    };
+
+    const subBtn = slotEl.querySelector(".btn-zh-sc-submit");
+    if (subBtn) subBtn.addEventListener("click", () => {
+      if (composing) return;
+      if (typeof SFX !== "undefined") SFX.click();
+      sendCoachReq(inputMode === "voice" ? "voice" : "text", draftText, "");
+    });
+
+    const photoInp = slotEl.querySelector(".inp-zh-sc-photo");
+    if (photoInp) photoInp.addEventListener("change", async () => {
+      const f = photoInp.files && photoInp.files[0];
+      if (!f) return;
+      if (typeof SFX !== "undefined") SFX.click();
+      inputMode = "photo";
+      coachState = { status: "loading" };
+      renderSlot();
+      try {
+        let b64 = "";
+        if (typeof compressImageToBase64 === "function") {
+          b64 = await compressImageToBase64(f, 1024, 0.78);
+        } else {
+          b64 = await new Promise((res, rej) => {
+            const rd = new FileReader();
+            rd.onload = () => res(String(rd.result || "").replace(/^data:[^;]+;base64,/, ""));
+            rd.onerror = rej;
+            rd.readAsDataURL(f);
+          });
+        }
+        sendCoachReq("photo", "", b64);
+      } catch (_) {
+        coachState = { status: "error", msg: "照片讀取失敗，請再拍一次清楚的造句本喔！" };
+        renderSlot();
+      }
+    });
+
+    const sayFbBtn = slotEl.querySelector(".btn-zh-sc-say-fb");
+    if (sayFbBtn && coachState && coachState.status === "ok") {
+      sayFbBtn.addEventListener("click", () => {
+        if (typeof SFX !== "undefined") SFX.click();
+        const txt = `布丁狗說：${coachState.praise}${coachState.suggestion ? "。" + coachState.suggestion : ""}`;
+        if (typeof speakText === "function") speakText(txt, "zh-TW", 0.94);
+      });
+    }
+    const saveSentBtn = slotEl.querySelector(".btn-zh-sc-save");
+    if (saveSentBtn && coachState && coachState.transcribed) {
+      saveSentBtn.addEventListener("click", () => {
+        if (typeof SFX !== "undefined") SFX.win();
+        _zhSentSaveEntry(term, coachState.transcribed);
+        savedJustNow = true;
+        renderSlot();
+      });
+    }
+  };
+
+  renderSlot();
+}
+
 async function openZhHelperModal(opts = {}) {
   const fromCottage = !!opts.fromCottage;
   const cardOnly = !!opts.cardOnly;
@@ -942,7 +1322,7 @@ async function openZhHelperModal(opts = {}) {
   const modalTitle = cardOnly ? "📒 國語小詞本・詳解卡" : "🍮 布丁狗生字＆成語小助手";
 
   const zhWcImg = (file, alt = "", cls = "w-4 h-4 inline-block object-contain shrink-0") =>
-    `<img src="assets/images/icons/${file}" alt="${escapeHtmlSafe(alt)}" loading="lazy" decoding="async" class="${cls}" />`;
+    `<img src="assets/images/icons/${file}" alt="${escapeHtmlSafe(alt)}" decoding="sync" class="${cls}" />`;
 
   // v6.46.2: When cardOnly is true, mount inside an independent z-[9999] overlay above Magic Chest
   // and stash #modal-body children in a DocumentFragment to avoid duplicate IDs while preserving listeners!
@@ -1435,6 +1815,7 @@ async function openZhHelperModal(opts = {}) {
                 ${antList.map(a => `<button type="button" data-jump-word="${escapeHtmlSafe(a)}" class="btn-jump-word px-2.5 py-1 rounded-full bg-[#FFF5F7] hover:bg-[#FCE6EC] border border-[#F0BFC9] text-[#8B243E] text-xs font-black">${escapeHtmlSafe(a)}</button>`).join("")}
               </div>` : ""}
           </div>` : ""}
+        ${!cardOnly ? `<div class="zh-sentence-coach-slot" data-sc-term="${escapeHtmlSafe(word)}" data-sc-meaning="${escapeHtmlSafe(meaning)}" data-sc-cat="${escapeHtmlSafe(cat || "")}"></div>` : ""}
       </div>`;
   };
 
@@ -1504,6 +1885,7 @@ async function openZhHelperModal(opts = {}) {
                 ${antList.map(a => `<button type="button" data-jump-idiom="${escapeHtmlSafe(a)}" data-push-hist="1" class="btn-jump-idiom px-2.5 py-1 rounded-full bg-[#FFF5F7] hover:bg-[#FCE6EC] border border-[#F0BFC9] text-[#8B243E] text-xs font-black">${escapeHtmlSafe(a)}</button>`).join("")}
               </div>` : ""}
           </div>` : ""}
+        ${!cardOnly ? `<div class="zh-sentence-coach-slot" data-sc-term="${escapeHtmlSafe(title)}" data-sc-meaning="${escapeHtmlSafe(meaning)}" data-sc-cat="${escapeHtmlSafe(cat || "")}"></div>` : ""}
       </div>`;
   };
 
@@ -2507,6 +2889,7 @@ async function openZhHelperModal(opts = {}) {
     };
     bindVoiceBtn("btn-zh-voice", inp, (sp) => runWordSearch(sp));
     bindVoiceBtn("btn-idiom-voice", inpI, (sp) => goIdiomSearch(sp));
+    document.querySelectorAll(".zh-sentence-coach-slot").forEach(el => _zhBindSentenceCoachSlot(el));
 
     const btnRoll = document.getElementById("btn-zh-roll-egg");
     if (btnRoll) btnRoll.onclick = () => { SFX.click(); const _n = Math.max(1, polyKeys.length); let _nx = Math.floor(Math.random() * _n); if (_n > 1 && _nx === surpriseIdx % _n) _nx = (_nx + 1) % _n; surpriseIdx = _nx; renderHelper(); };
@@ -4795,7 +5178,7 @@ function openNightMarketOrderGame() {
               <!-- Rank Atmosphere Badge + Twinkling Fairy Lights -->
               <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(rank.badge, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : rank.badge}</div>
               ${rank.tier >= 1 ? `<div class="absolute top-[33%] left-[37%] right-[35%] z-20 flex justify-between pointer-events-none text-[11px]"><span class="truck-fairy-twinkle">✨</span><span class="truck-fairy-twinkle" style="animation-delay:0.4s;">💛</span><span class="truck-fairy-twinkle" style="animation-delay:0.8s;">✨</span></div>` : ""}
-              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-[#FDECC8]/95 border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow">👑 五星認證</div>` : ""}
+              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow" style="background:rgba(253,236,200,0.95);">👑 五星認證</div>` : ""}
 
               <!-- Layer 2A: Captain tucked cleanly inside service window (bottom clipped right at wooden sill 60.5%) -->
               <div class="absolute z-10 overflow-hidden pointer-events-none" style="left:43.5%; top:${captainId === "cinnamon" ? "32.5%" : "37%"}; width:18%; height:${captainId === "cinnamon" ? "28%" : "23.5%"};">
@@ -6599,7 +6982,7 @@ function openSpecialHubModal(activeTab = null) {
       <div class="space-y-2.5">
         <button id="hub-go-starlight-exam" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_target.webp" alt="星光自選挑戰" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_mode_target.webp" alt="星光自選挑戰" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-amber-950 whitespace-nowrap">星光自選挑戰</span>
@@ -6613,7 +6996,7 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-purify" class="sanrio-btn w-full p-3 rounded-2xl border-2 ${dueWrongCnt > 0 ? "border-rose-400 bg-gradient-to-r from-rose-50 via-pink-50 to-purple-50 hover:from-rose-100 hover:to-purple-100" : "border-purple-300 bg-gradient-to-r from-purple-50 via-white to-pink-50 hover:bg-purple-100"} flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_clock.webp" alt="記憶小鬧鐘" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_mode_clock.webp" alt="記憶小鬧鐘" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-purple-900 whitespace-nowrap">記憶小鬧鐘</span>
@@ -6627,7 +7010,7 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-en-dojo" class="sanrio-btn w-full p-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-amber-50 to-pink-50 hover:from-sky-100 hover:to-pink-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_school.webp" alt="星光英文練功房" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_mode_school.webp" alt="星光英文練功房" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-sky-900 whitespace-nowrap">星光英文練功房</span>
@@ -6644,44 +7027,44 @@ function openSpecialHubModal(activeTab = null) {
     panelHtml = `
       <div class="grid grid-cols-2 gap-2.5">
         <button id="hub-go-tower" class="sanrio-btn p-3 rounded-2xl border-2 border-[#D0D3EE] bg-[#FFFDF9] hover:bg-indigo-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_tower.webp" alt="星光無限塔" class="w-12 h-12 object-contain drop-shadow-xs" />
+          <img decoding="sync" src="./assets/images/icons/icon_mode_tower.webp" alt="星光無限塔" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-indigo-900 whitespace-nowrap">星光無限塔</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E4E7FA] text-[#3B3F8A]">最高第 ${bestFloor} 層</span>
         </button>
 
         <button id="hub-go-coop" class="sanrio-btn p-3 rounded-2xl border-2 border-[#C2E2DA] bg-[#FFFDF9] hover:bg-teal-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_party.webp" alt="雙人派對＆連線" class="w-12 h-12 object-contain drop-shadow-xs" />
+          <img decoding="sync" src="./assets/images/icons/icon_mode_party.webp" alt="雙人派對＆連線" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-teal-900 whitespace-nowrap">雙人派對＆連線</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D7F0E9] text-[#1D5C50]">同機5玩法＋連線PK</span>
         </button>
 
         <button id="hub-go-monopoly" class="sanrio-btn p-3 rounded-2xl border-2 border-[#EED2DC] bg-[#FFFDF9] hover:bg-pink-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="三麗鷗大富翁" class="w-12 h-12 object-contain drop-shadow-xs" />
+          <img decoding="sync" src="./assets/images/icons/icon_mode_monopoly.webp" alt="三麗鷗大富翁" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-pink-900 whitespace-nowrap">三麗鷗大富翁</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FCE2EB] text-[#8A2F50]">完賽 ${state.monopolyClears || 0} 局</span>
         </button>
 
         <button id="hub-go-tf" class="sanrio-btn p-3 rounded-2xl border-2 border-[#F0CFD4] bg-[#FFFDF9] hover:bg-rose-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_blitz.webp" alt="是非快打作戰" class="w-12 h-12 object-contain drop-shadow-xs" />
+          <img decoding="sync" src="./assets/images/icons/icon_mode_blitz.webp" alt="是非快打作戰" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-rose-900 whitespace-nowrap">是非快打作戰</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D]">最高 ${state.bestTfScore || 0} 題</span>
         </button>
 
         <button id="hub-go-match" class="sanrio-btn p-3 rounded-2xl border-2 border-[#ECDAB8] bg-[#FFFDF9] hover:bg-amber-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_memory.webp" alt="知識配對連連看" class="w-12 h-12 object-contain drop-shadow-xs" />
+          <img decoding="sync" src="./assets/images/icons/icon_mode_memory.webp" alt="知識配對連連看" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-amber-900 whitespace-nowrap">知識配對連連看</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDEFD1] text-[#7A4B0E]">過關 ${state.matchClears || 0} 次</span>
         </button>
 
         <button id="hub-go-math" class="sanrio-btn p-3 rounded-2xl border-2 border-[#C5DFEE] bg-[#FFFDF9] hover:bg-sky-50/60 flex flex-col items-center justify-center gap-1 text-center shadow-2xs">
-          <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_math.webp" alt="數學心算大鍵盤" class="w-12 h-12 object-contain drop-shadow-xs" />
+          <img decoding="sync" src="./assets/images/icons/icon_mode_math.webp" alt="數學心算大鍵盤" class="w-12 h-12 object-contain drop-shadow-xs" />
           <span class="text-sm font-black text-sky-900 whitespace-nowrap">數學心算大鍵盤</span>
           <span class="inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#DCF0FA] text-[#1D5475]">最高 ${state.bestMathScore || 0} 題</span>
         </button>
 
         <button id="hub-go-en-camp" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-[#DCCCF0] bg-gradient-to-r from-[#F9F6FF] via-[#FFFDF9] to-[#F3F8FF] hover:from-[#F2ECFF] hover:to-[#EBF3FF] flex items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_park_training.webp" alt="英文互動特訓營" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_park_training.webp" alt="英文互動特訓營" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-violet-900 whitespace-nowrap">英文互動特訓營</span>
@@ -6695,7 +7078,7 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-en-playground" class="sanrio-btn col-span-2 p-3 rounded-2xl border-2 border-[#F4C4D8] bg-gradient-to-r from-[#FFF6FA] via-[#FFFDF9] to-[#FFF8EA] hover:from-[#FDECF4] hover:to-[#FEF1D8] flex items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_stage_circus.webp" alt="英文趣味遊樂場" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-[#7A2044] whitespace-nowrap">英文趣味遊樂場</span>
@@ -6715,7 +7098,7 @@ function openSpecialHubModal(activeTab = null) {
         </div>
         <button id="hub-go-dungeon" class="sanrio-btn w-full p-3.5 rounded-2xl border-2 border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-pink-50 to-amber-50 hover:from-fuchsia-100 hover:to-amber-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_scroll.webp" alt="AI 拍照專屬副本館" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_mode_scroll.webp" alt="AI 拍照專屬副本館" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-fuchsia-900 whitespace-nowrap">AI 拍照專屬副本館</span>
@@ -6729,7 +7112,7 @@ function openSpecialHubModal(activeTab = null) {
 
         <button id="hub-go-vocab-dojo" class="sanrio-btn w-full p-3.5 rounded-2xl border-2 border-indigo-300 bg-gradient-to-r from-sky-50 via-indigo-50 to-purple-50 hover:from-sky-100 hover:to-purple-100 flex items-center justify-between gap-2 shadow-sm">
           <div class="flex items-center gap-2.5 text-left min-w-0">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_book.webp" alt="AI 拍照英文單字道場" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
+            <img decoding="sync" src="./assets/images/icons/icon_mode_book.webp" alt="AI 拍照英文單字道場" class="w-11 h-11 object-contain shrink-0 drop-shadow-xs" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-black text-indigo-900 whitespace-nowrap">AI 拍照英文單字道場</span>
@@ -8661,7 +9044,7 @@ async function openMatchLauncher() {
     <div class="space-y-3 text-center">
       <div class="p-2.5 rounded-2xl bg-[#FFFDF4] border border-[#EAD9B0] text-left text-xs space-y-1.5">
         <div class="flex items-center justify-between">
-          <span class="font-black text-amber-900 inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_book.webp" alt="" class="w-4 h-4 object-contain" /><span>3 步驟馬上上手</span></span>
+          <span class="font-black text-amber-900 inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_mode_book.webp" alt="" class="w-4 h-4 object-contain" /><span>3 步驟馬上上手</span></span>
           <button id="btn-match-rule-speak" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-[#FFF0CC] hover:bg-[#FDE4AC] border border-[#E5C17B] text-[#7A4B0E] text-[11px] font-black">🔊 唸規則</button>
         </div>
         <div class="text-stone-700 font-bold flex items-start">${_stepDot(1)}<span>先點左邊卡片，再點右邊正確配對，5 組全消除過關！</span></div>
@@ -9273,7 +9656,7 @@ let _memoryAlarmNotice = "";
 
 
 // v6.50.44: 記憶小鬧鐘「易錯避雷小抄」（純本機 localStorage 快取 + 每日上限 5 次 + 零暴雷小夥伴分工）
-const MA_COACH_CACHE_KEY = "sanrio_rpg_ma_coach_cache_v1";
+const MA_COACH_CACHE_KEY = "sanrio_rpg_ma_coach_cache_v2";
 const MA_COACH_DAILY_KEY = "sanrio_rpg_ma_coach_daily_v1";
 const MA_COACH_DAILY_CAP = 5;
 let _maCoachReqSeq = 0;
@@ -9344,20 +9727,29 @@ function _maSaveCoachCache(fp, tips) {
   } catch (_) {}
 }
 
-function _maGetCoachBuddyMeta(subj) {
+function _maGetCoachBuddyMeta(subj, tipText = "", explicitBuddyId = "") {
+  if (typeof resolveAiBuddyMeta_ === "function") {
+    return resolveAiBuddyMeta_(subj, tipText, explicitBuddyId);
+  }
   const cinOk = !!(typeof state === "object" && state && state.cinnamonUnlocked);
-  if (subj === "數學" || subj === "自然") {
+  const txt = String(tipText || "");
+  let bId = explicitBuddyId || "";
+  if (/帕恰狗/.test(txt) && !/布丁狗|大耳狗/.test(txt)) bId = "pochacco";
+  else if (cinOk && /大耳狗/.test(txt) && !/布丁狗|帕恰狗/.test(txt)) bId = "cinnamon";
+  else if (/布丁狗/.test(txt) && !/帕恰狗|大耳狗/.test(txt)) bId = "purin";
+  if (!bId) bId = (subj === "數學" || subj === "自然") ? "pochacco" : ((subj === "英文" && cinOk) ? "cinnamon" : "purin");
+  if (bId === "pochacco") {
     return {
-      name: "帕恰狗",
+      id: "pochacco", name: "帕恰狗",
       avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) || "./assets/avatar_pochacco.webp",
       cardCls: "bg-[#F1FAFE] border-[#A8D6EE]",
       badgeCls: "bg-[#D7EFFA] text-[#1A5478] border-[#7DBBE0]",
       titleCls: "text-[#17486B]"
     };
   }
-  if (subj === "英文" && cinOk) {
+  if (bId === "cinnamon" && cinOk) {
     return {
-      name: "大耳狗",
+      id: "cinnamon", name: "大耳狗",
       avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) || "./assets/avatar_cinnamon.webp",
       cardCls: "bg-[#F6F1FE] border-[#CAB6ED]",
       badgeCls: "bg-[#EAE0FA] text-[#4C2A78] border-[#B99BE2]",
@@ -9365,7 +9757,7 @@ function _maGetCoachBuddyMeta(subj) {
     };
   }
   return {
-    name: "布丁狗",
+    id: "purin", name: "布丁狗",
     avatar: (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) || "./assets/avatar_purin.webp",
     cardCls: "bg-[#FFFBF0] border-[#EBD09B]",
     badgeCls: "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]",
@@ -9392,7 +9784,7 @@ function _maRenderCoachSlotHtml(curSubj, sortedList, viewState) {
 
   if (st.status === "ok" && Array.isArray(st.tips) && st.tips.length) {
     const cardsHtml = st.tips.map((t, ti) => {
-      const bm = _maGetCoachBuddyMeta(t.subject);
+      const bm = _maGetCoachBuddyMeta(t.subject, t.tip || "", t.buddyId || "");
       const speakPayload = `${bm.name}提醒你，${t.title}。${t.tip}`;
       const compareHtml = (t.wrongEx && t.rightEx) ? `
         <div class="flex flex-wrap items-center gap-1 pt-1 text-[11px] font-black leading-snug">
@@ -9847,12 +10239,23 @@ function startMemoryAlarmQuiz(entries, modeLabel = "⏰ 記憶小鬧鐘") {
           const _maWc = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-2px] mr-0.5 shrink-0") : s;
           const expTxt = item.exp ? `<div class="text-stone-700 leading-relaxed">${_maWc("💡 解析：")}${_v69Esc(_v69HeroText(item.exp))}</div>` : "";
           fb.innerHTML = `<div class="font-black">${_maWc(`${ok ? "✅ 答對了！" : "❌ 再記一次！"} ${res.label}`)}</div>${expTxt}`;
+          if (!ok && typeof mountWrongAnalogyButton === "function") {
+            const _maOpts = Array.isArray(item.opts) ? item.opts : [];
+            mountWrongAnalogyButton(fb, {
+              subject: item.subject || "綜合",
+              q: _v69HeroText(item.q || ""),
+              correctAns: String(_maOpts[Number(item.ans) || 0] || ""),
+              wrongChosen: String(_maOpts[oi] || ""),
+              origExplain: _v69HeroText(item.exp || "")
+            });
+          }
         }
         const nxt = document.getElementById("ma-q-next");
         if (nxt) {
           nxt.classList.remove("hidden");
           nxt.addEventListener("click", () => {
             if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+            if (typeof invalidatePendingAiAnalogy === "function") invalidatePendingAiAnalogy();
             SFX.click();
             qState.idx += 1;
             renderQ();
@@ -10689,6 +11092,11 @@ function openParentCenterModal(activeTab = "weekly", opts = null) {
           <div class="flex flex-wrap gap-1">
             ${PARENT_QUICK_NOTES.map(n => `<button type="button" data-parent-note="${escapeHtmlSafe(n)}" class="btn-pr-quick sanrio-btn px-2 py-1 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">${escapeHtmlSafe(n)}</button>`).join("")}
           </div>
+          ${(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey) ? `
+          <div class="space-y-1.5">
+            <button id="btn-pr-ai-draft" type="button" class="sanrio-btn w-full py-1.5 px-3 rounded-xl bg-[#F8F5FF] hover:bg-[#EFE9FD] border border-[#D4C3F0] text-[#4A2E7A] text-xs font-black flex items-center justify-center gap-1.5 shadow-2xs">✨ 請 AI 依本週足跡擬 2 句暖心草稿（不說教・40 字內）</button>
+            <div id="pr-ai-draft-slot" class="hidden space-y-1.5"></div>
+          </div>` : ""}
           <textarea id="inp-pr-msg" rows="2" maxlength="40" placeholder="點上方快速語或手寫一句鼓勵孩子的話（限 40 字）" class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-white text-xs sm:text-sm font-bold resize-none">${PARENT_QUICK_NOTES[0]}</textarea>
           <div id="pr-mail-err" class="text-xs font-black text-rose-600 min-h-[14px]"></div>
           <button id="btn-pr-send-mail" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FAD9E6] via-[#FCE4EC] to-[#FFF0C8] hover:from-[#F6C4D8] hover:to-[#FFE1A0] border-2 border-[#DF8EAA] text-[#6E1F3F] font-black text-sm shadow-2xs">
@@ -11157,6 +11565,72 @@ function openParentCenterModal(activeTab = "weekly", opts = null) {
           if (msgInput) msgInput.value = b.getAttribute("data-parent-note") || "";
         });
       });
+      const aiDraftBtn = document.getElementById("btn-pr-ai-draft");
+      const aiDraftSlot = document.getElementById("pr-ai-draft-slot");
+      if (aiDraftBtn && aiDraftSlot) {
+        const PR_DRAFT_DAILY_KEY = "sanrio_rpg_pr_draft_daily_v1";
+        const PR_DRAFT_CAP = 5;
+        aiDraftBtn.addEventListener("click", () => {
+          SFX.click();
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            aiDraftSlot.classList.remove("hidden");
+            aiDraftSlot.innerHTML = `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">💡 目前離線中，可直接點上方快速鼓勵語喔！</div>`;
+            return;
+          }
+          const td = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+          let usedD = 0;
+          try { const o = JSON.parse(localStorage.getItem(PR_DRAFT_DAILY_KEY) || "null"); if (o && o.date === td) usedD = Number(o.count) || 0; } catch (_) {}
+          if (usedD >= PR_DRAFT_CAP) {
+            aiDraftSlot.classList.remove("hidden");
+            aiDraftSlot.innerHTML = `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">💡 今日草稿靈感已達 ${PR_DRAFT_CAP} 次上限，可直接微調上方句子！</div>`;
+            return;
+          }
+          aiDraftBtn.disabled = true;
+          aiDraftSlot.classList.remove("hidden");
+          aiDraftSlot.innerHTML = `<div class="p-2 rounded-xl bg-[#F8F5FF] border border-[#D4C3F0] text-xs font-black text-[#4A2E7A] animate-pulse text-center">✨ 正在為你擬 2 句本週專屬鼓勵信…</div>`;
+          fetch(cloudSession.apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "draftParentLetter",
+              familyKey: cloudSession.familyKey || "",
+              grade: (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4",
+              senderRole: pickedRole,
+              activeDays: activeDaysCnt,
+              correctCnt: correctCnt,
+              subjects: subjList,
+              towerFloors: towerFloors,
+              libStamps: totalLibStamps,
+              petCnt: petCnt,
+              cinnamonUnlocked: !!(state && state.cinnamonUnlocked)
+            })
+          })
+            .then(r => (r && r.ok) ? r.json() : null)
+            .then(data => {
+              aiDraftBtn.disabled = false;
+              if (!data || !data.ok || !Array.isArray(data.drafts) || !data.drafts.length) {
+                aiDraftSlot.innerHTML = `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">💡 ${escapeHtmlSafe((data && data.error) || "靈感整理失敗，請再試一次！")}</div>`;
+                return;
+              }
+              try { localStorage.setItem(PR_DRAFT_DAILY_KEY, JSON.stringify({ date: td, count: usedD + 1 })); } catch (_) {}
+              aiDraftSlot.innerHTML = data.drafts.map(d => `
+                <button type="button" data-pr-draft-txt="${escapeHtmlSafe(d.text)}" class="btn-pr-use-draft sanrio-btn w-full p-2 rounded-xl bg-white hover:bg-[#FFF5F8] border border-[#DFB9E8] text-left space-y-0.5 shadow-2xs">
+                  <div class="text-[10.5px] font-black text-[#5B3A8C]">✨ ${escapeHtmlSafe(d.style)}（點一下帶入）</div>
+                  <div class="text-xs font-bold text-stone-800 leading-snug">${escapeHtmlSafe(d.text)}</div>
+                </button>`).join("");
+              aiDraftSlot.querySelectorAll(".btn-pr-use-draft").forEach(db => {
+                db.addEventListener("click", () => {
+                  SFX.click();
+                  if (msgInput) msgInput.value = db.getAttribute("data-pr-draft-txt") || "";
+                });
+              });
+            })
+            .catch(() => {
+              aiDraftBtn.disabled = false;
+              aiDraftSlot.innerHTML = `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">💡 連線忙碌中，請稍後再試或點上方快速語！</div>`;
+            });
+        });
+      }
       const sendBtn = document.getElementById("btn-pr-send-mail");
       if (sendBtn) {
         sendBtn.addEventListener("click", () => {

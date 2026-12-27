@@ -258,7 +258,7 @@ function openDungeonHub(dgTab = "active", dgSubj = "全部", showAllGrades = fal
   const subjTabs = ["全部", "國語", "數學", "自然", "社會", "英文", "綜合"];
   const listHtml = list.length === 0
     ? `<div class="p-5 rounded-2xl bg-stone-50 border-2 border-dashed border-stone-200 text-center text-xs font-bold text-stone-500 space-y-1.5">
-         <img src="${dgTab === "archived" ? "./assets/images/icons/icon_cot_bag.webp" : ASSETS.iconModalBook}" alt="副本列表" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
+         <img src="${dgTab === "archived" ? "./assets/images/icons/icon_cot_bag.webp" : ASSETS.iconModalBook}" alt="副本列表" decoding="sync" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
          <div>${dgTab === "archived" ? "目前沒有已封存的副本喔！" : "這個分類還沒有專屬副本！點上方「📷 拍照建副本」或「☁️ 挑選雲端」吧！"}</div>
        </div>`
     : list.map(d => `
@@ -2289,7 +2289,7 @@ function openVocabDojoHub(activeTab = "active") {
 
   const listHtml = showList.length === 0
     ? `<div class="text-center py-6 px-4 rounded-2xl bg-indigo-50/60 border-2 border-dashed border-indigo-200 space-y-3">
-         <img src="${activeTab === "archived" ? "./assets/images/icons/icon_cot_bag.webp" : ASSETS.iconModalBook}" alt="英文單字本" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
+         <img src="${activeTab === "archived" ? "./assets/images/icons/icon_cot_bag.webp" : ASSETS.iconModalBook}" alt="英文單字本" decoding="sync" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
          <div class="text-sm font-black text-indigo-900">${activeTab === "archived" ? "目前沒有已封存的單字本" : "還沒有建立英文單字本喔！"}</div>
          <p class="text-xs font-bold text-stone-600">${activeTab === "archived" ? "練完的單字本封存後會收在這裡，需要時隨時還原！" : "拍下課本單字表，或直接一鍵載入本年級單字馬上開練！"}</p>
          ${activeTab === "active" ? `
@@ -5154,7 +5154,7 @@ function openArtSlideshowModal(startIdx = 0) {
         <div class="relative rounded-2xl overflow-hidden border-4 border-amber-200 bg-white shadow-md">
           <img src="${a.img}" class="w-full aspect-[4/3] object-cover" alt="${a.title}" />
           <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black shadow-2xs ${aRar.badgeCls}">${aRar.label}</span>
-          ${storyMode ? `<span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-[#FFF8E8]/95 border border-[#E5B869] text-[#7A4212] shadow-2xs inline-flex items-center gap-1"><img src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>故事朗讀中…</span></span>` : ""}
+          ${storyMode ? `<span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-black border border-[#E5B869] text-[#7A4212] shadow-2xs inline-flex items-center gap-1" style="background:rgba(255,248,232,0.95);"><img src="./assets/images/icons/icon_ui_speaker.webp" alt="" class="w-3.5 h-3.5 object-contain shrink-0 pointer-events-none select-none" /><span>故事朗讀中…</span></span>` : ""}
         </div>
         <div class="text-base font-black text-pink-800 inline-flex items-center justify-center gap-1">${renderWallArtTitleHtml(a)}</div>
         <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed px-2">${a.story || ""}</p>
@@ -5233,7 +5233,7 @@ function openArtGalleryModal(startKey = "", fromCottage = true) {
   if (!list.length) {
     showModal("🖼️ 收藏畫作畫廊", `
       <div class="space-y-3 text-center py-2">
-        <img src="./assets/images/icons/icon_park_art.webp" alt="畫作畫廊" loading="lazy" decoding="async" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
+        <img src="./assets/images/icons/icon_park_art.webp" alt="畫作畫廊" decoding="sync" class="w-16 h-16 mx-auto object-contain drop-shadow-sm" />
         <p class="text-sm font-bold text-stone-600">目前還沒有收藏插畫，去「🌟 星星樂園 → 插畫扭蛋」抽一張掛在小屋吧！</p>
         <button id="btn-gallery-go-gacha" class="sanrio-btn px-4 py-2 rounded-xl bg-[#FCE1EC] hover:bg-[#F8CEE0] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black">🎨 前往插畫扭蛋</button>
       </div>
@@ -6721,7 +6721,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.45";
+const APP_VERSION = "v6.50.46";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;
