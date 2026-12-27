@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_library.js (v6.50.8)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_library.js (v6.50.45)
 // 自 game_study.js 拆出：星光圖書館書架大廳與第 2～6 冊主題圖鑑及附屬小遊戲。
 function _libWc(tok, cls = "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") {
   return (typeof renderStickerIconHtml === "function") ? renderStickerIconHtml(tok, cls) : tok;
@@ -226,8 +226,30 @@ async function openThemePokedexHubModal(opts = {}) {
     showModal("✨ 星光圖書館", `
       <div class="space-y-3">
         <div class="px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-sky-50 border border-amber-200 text-center text-xs sm:text-sm font-black text-amber-950">
-          📚 挑一本喜歡的繪本圖鑑翻開看看吧！
+          ${_libWc("📚")}挑一本喜歡的繪本圖鑑翻開看看吧！
         </div>
+        ${(() => {
+          const savedCnt = (typeof _libStoryLoadShelf === "function") ? _libStoryLoadShelf().length : 0;
+          const remToday = (typeof _libStoryGetDailyRem === "function") ? _libStoryGetDailyRem() : 3;
+          const totalLit = fPass.eaten.length + cPass.worn.length + pPass.seen.length + aPass.seen.length + sPass.seen.length + lPass.seen.length;
+          return `
+          <button id="btn-shelf-open-storybook" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl bg-gradient-to-r from-[#FFF4F8] via-[#FAF5FF] to-[#FFF9EB] hover:from-[#FCEBF2] hover:to-[#FFF3D8] border-2 border-[#DFB9E8] flex items-center justify-between gap-2 text-left shadow-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-white border border-[#E5C8EE] flex items-center justify-center shrink-0 shadow-2xs">
+                ${_libWc("📖", "w-7 h-7 object-contain")}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs sm:text-sm font-black text-[#58266E]">${_libWc("✨", "w-3.5 h-3.5 inline-block object-contain align-[-2px]")}魔法繪本工坊</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-[#FCE5F0] border border-[#E7A8C4] text-[#7D2B4C] text-[10px] font-black whitespace-nowrap">NEW</span>
+                  ${savedCnt > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[#5B3A8C] text-[10px] font-black whitespace-nowrap">小書架 ${savedCnt}/5</span>` : ""}
+                </div>
+                <div class="text-[11px] font-bold text-[#6E568E] truncate mt-0.5">挑 3 張已點亮圖鑑（${totalLit} 張可選），跟小夥伴編 3 頁繪本！</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#EFE4FC] border border-[#C6A7EC] text-[#4A2E7A] text-xs font-black shrink-0 whitespace-nowrap">${remToday > 0 ? `開編 ▸` : `看書架 ▸`}</span>
+          </button>`;
+        })()}
         <div class="grid grid-cols-2 gap-2.5 pt-0.5">
           ${books.map(b => {
             const pct = b.total ? Math.min(100, Math.round((b.done / b.total) * 100)) : 0;
@@ -263,6 +285,11 @@ async function openThemePokedexHubModal(opts = {}) {
       _themeDexActiveTab = t;
       openThemePokedexHubModal({ fromCottage, tab: t, keepTab: true });
     }));
+    const sbOpenBtn = document.getElementById("btn-shelf-open-storybook");
+    if (sbOpenBtn) sbOpenBtn.addEventListener("click", () => {
+      SFX.click();
+      openLibraryStorybookModal({ fromCottage });
+    });
     return;
   }
 
@@ -6834,4 +6861,1006 @@ function openLandmarksPostcardGame(onDone) {
   };
 
   render();
+}
+
+
+// ============================================================================
+// v6.50.45 (Batch 2): 📖 星光圖書館「魔法繪本工坊：挑 3 張圖鑑編 3 頁迷你繪本」
+// - 手機全屏 (fullScreen: true) ＋ 上圖下文 ＋ 扇形三圖封面 (Page 0) ＋ 頁 1~3
+// - 同行主角自由選（布丁狗／帕恰狗／已解鎖大耳狗 ＋ 所有已領養小屋寵物與自訂暱稱）
+// - 本機 localStorage 睡前小書架（最多 5 本，0 字元進雲端）、0 星星防通膨、每日 3 本上限
+// - 100% 局部 DOM 更新（#lib-storybook-root）、水彩小圖 decoding="sync"、純點擊式 TTS
+// ============================================================================
+const LIB_STORY_DAILY_KEY = "sanrio_rpg_lib_story_daily_v1";
+const LIB_STORY_SHELF_KEY = "sanrio_rpg_lib_story_shelf_v1";
+const LIB_STORY_DAILY_CAP = 3;
+const LIB_STORY_SHELF_MAX = 5;
+
+function _libStoryTodayStr() {
+  return (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
+}
+
+function _libStoryGetDailyUsed() {
+  const today = _libStoryTodayStr();
+  try {
+    const obj = JSON.parse(localStorage.getItem(LIB_STORY_DAILY_KEY) || "null");
+    if (obj && obj.date === today) return Math.max(0, Number(obj.count) || 0);
+  } catch (_) {}
+  return 0;
+}
+
+function _libStoryGetDailyRem() {
+  return Math.max(0, LIB_STORY_DAILY_CAP - _libStoryGetDailyUsed());
+}
+
+function _libStoryMarkDailyUsed() {
+  const today = _libStoryTodayStr();
+  const next = _libStoryGetDailyUsed() + 1;
+  try {
+    localStorage.setItem(LIB_STORY_DAILY_KEY, JSON.stringify({ date: today, count: next }));
+  } catch (_) {}
+  return next;
+}
+
+function _libStoryLoadShelf() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LIB_STORY_SHELF_KEY) || "[]");
+    if (Array.isArray(arr)) return arr.filter(b => b && b.id && b.title && Array.isArray(b.pages) && b.pages.length >= 3);
+  } catch (_) {}
+  return [];
+}
+
+function _libStorySaveShelf(list) {
+  try {
+    localStorage.setItem(LIB_STORY_SHELF_KEY, JSON.stringify((list || []).slice(0, LIB_STORY_SHELF_MAX)));
+  } catch (_) {}
+}
+
+function _libStoryCanUseAi() {
+  const enabled = !(typeof state === "object" && state && state.aiIdiomHelperEnabled === false);
+  const hasCloud = !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+  return enabled && hasCloud;
+}
+
+function _libStoryStopSpeech() {
+  if (typeof stopAllTtsAndAudio === "function") {
+    try { stopAllTtsAndAudio(); } catch (_) {}
+  } else if (typeof window !== "undefined" && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+}
+
+function _libStoryCollectAllCards() {
+  const fPass = ensureTwFoodPassport();
+  const cPass = ensureCostumePassport();
+  const pPass = ensurePlantPassport();
+  const aPass = ensureAnimalPassport();
+  const sPass = ensureSkyPassport();
+  const lPass = ensureLandmarksPassport();
+
+  const vols = [
+    { key: "food",      title: "台灣美食", miniImg: "./assets/images/shelf_mini_v1.webp?v=6.27.2", list: window.SANRIO_TAIWAN_FOOD_POKEDEX, litSet: new Set(fPass.eaten || []) },
+    { key: "costumes",  title: "文化服飾", miniImg: "./assets/images/shelf_mini_v2.webp?v=6.27.2", list: window.SANRIO_COSTUMES_POKEDEX,     litSet: new Set(cPass.worn || []) },
+    { key: "plants",    title: "四季花草", miniImg: "./assets/images/shelf_mini_v3.webp?v=6.27.2", list: window.SANRIO_PLANTS_POKEDEX,       litSet: new Set(pPass.seen || []) },
+    { key: "animals",   title: "野生動物", miniImg: "./assets/images/shelf_mini_v4.webp?v=6.27.2", list: window.SANRIO_ANIMALS_POKEDEX,      litSet: new Set(aPass.seen || []) },
+    { key: "sky",       title: "星空氣象", miniImg: "./assets/images/shelf_mini_v5.webp?v=6.27.2", list: window.SANRIO_SKY_POKEDEX,          litSet: new Set(sPass.seen || []) },
+    { key: "landmarks", title: "台灣地標", miniImg: "./assets/images/shelf_mini_v6.webp?v=6.27.2", list: window.SANRIO_LANDMARKS_POKEDEX,    litSet: new Set(lPass.seen || []) }
+  ];
+
+  const allCards = [];
+  vols.forEach(v => {
+    const arr = Array.isArray(v.list) ? v.list : [];
+    arr.forEach(item => {
+      if (!item || !item.id || !item.zh) return;
+      const rawNote = item.story || item.note || item.funFact || "";
+      allCards.push({
+        id: `${v.key}::${item.id}`,
+        rawId: item.id,
+        volKey: v.key,
+        volTitle: v.title,
+        zh: String(item.zh).trim(),
+        en: String(item.en || "").trim(),
+        image: String(item.image || ""),
+        note: String(rawNote).trim().slice(0, 70),
+        lit: v.litSet.has(item.id),
+        isTrial: false
+      });
+    });
+  });
+
+  // Beginner-friendly guard: if 0 cards lit across all 6 volumes, unlock 3 cheerful trial cards so new players can play immediately
+  const litCards = allCards.filter(c => c.lit);
+  if (litCards.length === 0 && allCards.length >= 3) {
+    const trialTargets = [
+      allCards.find(c => c.volKey === "food") || allCards[0],
+      allCards.find(c => c.volKey === "animals") || allCards[1],
+      allCards.find(c => c.volKey === "landmarks") || allCards[2]
+    ].filter(Boolean);
+    const seenT = new Set();
+    trialTargets.forEach(tc => {
+      if (!seenT.has(tc.id)) {
+        seenT.add(tc.id);
+        tc.lit = true;
+        tc.isTrial = true;
+      }
+    });
+  }
+
+  return { vols, allCards };
+}
+
+function _libStoryGetCompanionPool() {
+  const cinOk = !!(typeof state === "object" && state && (state.cinnamonUnlocked || state.cinnamorollUnlocked));
+  const list = [
+    {
+      id: "hero_purin",
+      kind: "hero",
+      name: "布丁狗",
+      img: (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) || "./assets/avatar_purin.webp",
+      ring: "border-[#E5B85B]"
+    },
+    {
+      id: "hero_pochacco",
+      kind: "hero",
+      name: "帕恰狗",
+      img: (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) || "./assets/avatar_pochacco.webp",
+      ring: "border-[#7CC4A0]"
+    }
+  ];
+  if (cinOk) {
+    list.push({
+      id: "hero_cinnamon",
+      kind: "hero",
+      name: "大耳狗",
+      img: (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) || "./assets/avatar_cinnamon.webp",
+      ring: "border-[#8FC2E8]"
+    });
+  }
+  const ownedMap = (typeof state === "object" && state && state.ownedMiniPets) ? state.ownedMiniPets : {};
+  if (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) {
+    MINI_PETS.forEach(pet => {
+      if (!pet || !(ownedMap[pet.id] > 0)) return;
+      const dName = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(pet) : (pet.name || "小跟班");
+      list.push({
+        id: `pet_${pet.id}`,
+        kind: "pet",
+        petId: pet.id,
+        name: dName,
+        img: pet.img || `./assets/${pet.id}.webp`,
+        ring: "border-[#E59BB5]"
+      });
+    });
+  }
+  return list;
+}
+
+function _libStoryBuildOfflineFallback(buddy, pickedCards) {
+  const c1 = pickedCards[0];
+  const c2 = pickedCards[1] || pickedCards[0];
+  const c3 = pickedCards[2] || pickedCards[1] || pickedCards[0];
+  const bName = (buddy && buddy.name) || "布丁狗";
+  const enPick = c3.en || c1.en || "adventure";
+  const shortEn = enPick.length <= 18 ? `I love ${enPick}!` : "What a wonderful day!";
+  const shortEnZh = enPick.length <= 18 ? `我最喜歡「${c3.zh}」了！` : "真是美好的一天！";
+  return {
+    title: `${bName}與${c1.zh}的星光旅行`,
+    isOfflineStory: true,
+    pages: [
+      {
+        stageTag: "出發相遇",
+        text: `陽光暖暖的早晨，${bName}背起小背包走出小屋，第一眼就遇見了超有特色的「${c1.zh}」！${bName}開心地說：「今天一定會有很棒的發現喔！」`,
+        buddyBubble: "一起出發吧！",
+        enLine: "",
+        enZh: ""
+      },
+      {
+        stageTag: "趣味插曲",
+        text: `走著走著，微風送來一陣驚喜，原來前面出現了「${c2.zh}」！${bName}瞪大眼睛仔細欣賞，還把這個可愛的秘密悄悄記在小本子裡。`,
+        buddyBubble: "哇～好特別！",
+        enLine: "",
+        enZh: ""
+      },
+      {
+        stageTag: "溫馨收尾",
+        text: `傍晚時分，${bName}帶著滿滿回憶來到「${c3.zh}」旁邊休息。今天認識了這麼多奇妙的朋友，真是讓人微笑的閃亮小旅行！`,
+        buddyBubble: "最棒的一天！",
+        enLine: shortEn,
+        enZh: shortEnZh
+      }
+    ]
+  };
+}
+
+function _libStoryRenderFanHtml(cards, size = "lg") {
+  const cList = (cards || []).slice(0, 3);
+  const items = [
+    cList[0] || null,
+    cList[1] || cList[0] || null,
+    cList[2] || cList[1] || cList[0] || null
+  ].filter(Boolean);
+
+  if (size === "sm") {
+    const cfg = [
+      { rot: "-10deg", tx: "-12px", ty: "3px", z: 1 },
+      { rot: "0deg",   tx: "0px",   ty: "-2px", z: 3 },
+      { rot: "10deg",  tx: "12px",  ty: "3px", z: 2 }
+    ];
+    return `
+      <div class="relative w-16 h-14 shrink-0 flex items-center justify-center">
+        ${items.map((c, i) => {
+          const cf = cfg[i] || cfg[1];
+          return `
+            <div class="absolute w-10 h-11 rounded-lg bg-white border border-[#E5C9A8] shadow-xs p-0.5 flex items-center justify-center" style="transform:translate(${cf.tx},${cf.ty}) rotate(${cf.rot}); z-index:${cf.z};">
+              <img src="${escapeHtmlSafe(c.image || "")}" alt="${escapeHtmlSafe(c.zh || "")}" decoding="sync" class="w-full h-full object-contain" />
+            </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  // Cover Page (Page 0) large 3-card fan
+  const cfgLg = [
+    { rot: "-10deg", tx: "-62%", ty: "10px", scale: "0.90", z: 1 },
+    { rot: "0deg",   tx: "0%",   ty: "-4px", scale: "1.02", z: 3 },
+    { rot: "10deg",  tx: "62%",  ty: "10px", scale: "0.90", z: 2 }
+  ];
+  return `
+    <div class="relative w-full h-[178px] sm:h-[204px] flex items-center justify-center select-none">
+      ${items.map((c, i) => {
+        const cf = cfgLg[i] || cfgLg[1];
+        return `
+          <div class="absolute w-[112px] sm:w-[128px] rounded-2xl bg-white border-2 border-[#EED3B1] shadow-md p-1.5 flex flex-col items-center gap-1" style="transform:translate(${cf.tx},${cf.ty}) rotate(${cf.rot}) scale(${cf.scale}); z-index:${cf.z};">
+            <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] overflow-hidden flex items-center justify-center p-1">
+              <img src="${escapeHtmlSafe(c.image || "")}" alt="${escapeHtmlSafe(c.zh || "")}" decoding="sync" class="w-full h-full object-contain" />
+            </div>
+            <div class="text-[10.5px] font-black text-[#5C3A1E] truncate w-full text-center leading-tight">${escapeHtmlSafe(c.zh || "")}</div>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+async function openLibraryStorybookModal(opts = {}) {
+  const fromCottage = !!(opts && opts.fromCottage);
+
+  // Ensure all 6 pokedex banks are loaded
+  const needAny = !Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX)
+    || !Array.isArray(window.SANRIO_COSTUMES_POKEDEX)
+    || !Array.isArray(window.SANRIO_PLANTS_POKEDEX)
+    || !Array.isArray(window.SANRIO_ANIMALS_POKEDEX)
+    || !Array.isArray(window.SANRIO_SKY_POKEDEX)
+    || !Array.isArray(window.SANRIO_LANDMARKS_POKEDEX);
+  if (needAny) {
+    await Promise.all([
+      typeof loadTaiwanFoodPokedexBank === "function" ? loadTaiwanFoodPokedexBank() : Promise.resolve(),
+      typeof loadCostumePokedexBank === "function" ? loadCostumePokedexBank() : Promise.resolve(),
+      typeof loadPlantPokedexBank === "function" ? loadPlantPokedexBank() : Promise.resolve(),
+      typeof loadAnimalPokedexBank === "function" ? loadAnimalPokedexBank() : Promise.resolve(),
+      typeof loadSkyPokedexBank === "function" ? loadSkyPokedexBank() : Promise.resolve(),
+      typeof loadLandmarksPokedexBank === "function" ? loadLandmarksPokedexBank() : Promise.resolve()
+    ]);
+  }
+
+  const { vols, allCards } = _libStoryCollectAllCards();
+  const cardById = Object.fromEntries(allCards.map(c => [c.id, c]));
+  const companions = _libStoryGetCompanionPool();
+  const defaultHeroId = `hero_${(typeof state === "object" && state && state.hero) || "purin"}`;
+
+  let view = "picker"; // "picker" | "generating" | "reader"
+  let pickerTab = "create"; // "create" | "shelf"
+  let volFilter = "all";
+  let selectedBuddyId = (companions.find(b => b.id === defaultHeroId) || companions[0]).id;
+  let selectedCardIds = [];
+  let pickerToast = "";
+  let currentBook = null; // { id, title, date, buddy, cards, pages, stamped, isOfflineStory }
+  let pageIdx = 0; // 0 = cover, 1..3 = story pages
+  let genSeq = 0;
+  let armedDeleteId = "";
+
+  const returnToShelf = () => {
+    _libStoryStopSpeech();
+    genSeq += 1;
+    _themeDexActiveTab = "shelf";
+    openThemePokedexHubModal({ fromCottage, tab: "shelf", keepTab: true });
+  };
+
+  showModal("📖 魔法繪本工坊", `<div id="lib-storybook-root" class="min-h-full"></div>`, false, {
+    fullScreen: true,
+    eyebrow: "✨ 星光圖書館",
+    backLabel: "← 書架",
+    onBack: returnToShelf,
+    closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
+    onClose: () => {
+      _libStoryStopSpeech();
+      genSeq += 1;
+      if (fromCottage && typeof openShopAndCottageModal === "function") openShopAndCottageModal();
+      else closeModal(true);
+    }
+  });
+
+  const wcHtml = (html) => (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(html) : html;
+  const getBuddy = () => companions.find(b => b.id === selectedBuddyId) || companions[0];
+
+  const startGenerateStorybook = (forceOffline = false) => {
+    if (selectedCardIds.length === 0) {
+      pickerToast = "先挑 1～3 張已點亮的圖鑑，或點「隨機挑 3 張」就能開編喔！";
+      renderRoot();
+      return;
+    }
+    const buddy = getBuddy();
+    const pickedCards = selectedCardIds.map(id => cardById[id]).filter(Boolean).slice(0, 3);
+    if (!pickedCards.length) return;
+
+    const launchBook = (resTitle, resPages, isOfflineStory, noteToast = "") => {
+      const pageCards = [
+        pickedCards[0],
+        pickedCards[1] || pickedCards[0],
+        pickedCards[2] || pickedCards[1] || pickedCards[0]
+      ];
+      currentBook = {
+        id: "sbk_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+        title: resTitle,
+        date: _libStoryTodayStr().replace(/-/g, "/"),
+        buddy: { id: buddy.id, name: buddy.name, img: buddy.img },
+        cards: pageCards.map(c => ({ id: c.id, zh: c.zh, en: c.en, image: c.image, volTitle: c.volTitle })),
+        pages: resPages,
+        stamped: false,
+        isOfflineStory: !!isOfflineStory,
+        noteToast: noteToast
+      };
+      pageIdx = 0;
+      view = "reader";
+      if (typeof SFX !== "undefined") SFX.win();
+      if (typeof grantPokedexDailyPraise === "function") grantPokedexDailyPraise("創作星光繪本");
+      renderRoot();
+    };
+
+    const canAi = _libStoryCanUseAi();
+    const isOnline = (typeof navigator === "undefined") || navigator.onLine !== false;
+    const rem = _libStoryGetDailyRem();
+
+    if (forceOffline || !canAi || !isOnline || rem <= 0) {
+      const fb = _libStoryBuildOfflineFallback(buddy, pickedCards);
+      const reason = !isOnline
+        ? "目前為離線模式，先用溫馨故事版陪你一起看繪本！"
+        : (!canAi
+          ? "未連線雲端 AI，先為你開一本溫馨離線小繪本！"
+          : (rem <= 0 ? `今日 AI 專屬創作 ${LIB_STORY_DAILY_CAP} 本已達上限，先用溫馨故事版繼續玩喔！` : ""));
+      launchBook(fb.title, fb.pages, true, reason);
+      return;
+    }
+
+    const mySeq = ++genSeq;
+    view = "generating";
+    pickerToast = "";
+    renderRoot();
+
+    fetch(cloudSession.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "libraryStorybook",
+        familyKey: cloudSession.familyKey || "",
+        grade: (typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4",
+        cinnamonUnlocked: !!(typeof state === "object" && state && (state.cinnamonUnlocked || state.cinnamorollUnlocked)),
+        buddy: { id: buddy.id, name: buddy.name, kind: buddy.kind },
+        cards: pickedCards.map(c => ({ id: c.rawId, vol: c.volTitle, zh: c.zh, en: c.en, note: c.note }))
+      })
+    })
+      .then(r => (r && r.ok) ? r.json() : null)
+      .then(data => {
+        if (genSeq !== mySeq || !document.getElementById("lib-storybook-root")) return;
+        if (!data || !data.ok || !Array.isArray(data.pages) || data.pages.length < 3) {
+          const fb = _libStoryBuildOfflineFallback(buddy, pickedCards);
+          launchBook(fb.title, fb.pages, true, "靈感小精靈去打盹了，先為你送上溫馨故事版喔！");
+          return;
+        }
+        _libStoryMarkDailyUsed();
+        launchBook(data.title, data.pages, false, "");
+      })
+      .catch(() => {
+        if (genSeq !== mySeq || !document.getElementById("lib-storybook-root")) return;
+        const fb = _libStoryBuildOfflineFallback(buddy, pickedCards);
+        launchBook(fb.title, fb.pages, true, "網路有點忙碌，先為你送上溫馨故事版喔！");
+      });
+  };
+
+  const renderPickerHtml = () => {
+    const shelf = _libStoryLoadShelf();
+    const rem = _libStoryGetDailyRem();
+    const canAi = _libStoryCanUseAi();
+    const litAll = allCards.filter(c => c.lit);
+    const volFiltered = volFilter === "all" ? allCards : allCards.filter(c => c.volKey === volFilter);
+    const sortedCards = [
+      ...volFiltered.filter(c => c.lit),
+      ...volFiltered.filter(c => !c.lit)
+    ];
+
+    const tabsHtml = `
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-sbk-tab="create" class="sbk-tab-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${pickerTab === "create" ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F] shadow-2xs" : "bg-white border-[#F0D6DF] text-[#7D5566]"}">
+          ${_libWc("✏️", "w-4 h-4 object-contain")}<span>編新繪本</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-white/85 text-[10px] font-black text-[#7A1F42]">${canAi ? `剩 ${rem}/${LIB_STORY_DAILY_CAP}` : "離線版"}</span>
+        </button>
+        <button type="button" data-sbk-tab="shelf" class="sbk-tab-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${pickerTab === "shelf" ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78] shadow-2xs" : "bg-white border-[#E0D4F2] text-[#655282]"}">
+          ${_libWc("📚", "w-4 h-4 object-contain")}<span>我的小書架</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-white/85 text-[10px] font-black text-[#4C2A78]">${shelf.length}/${LIB_STORY_SHELF_MAX}</span>
+        </button>
+      </div>`;
+
+    if (pickerTab === "shelf") {
+      return `
+        <div class="space-y-3">
+          ${tabsHtml}
+          ${shelf.length === 0 ? `
+            <div class="p-6 rounded-3xl bg-[#FFFBF2] border-2 border-[#EEDAB8] text-center space-y-2.5">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-white border border-[#EEDAB8] flex items-center justify-center">${_libWc("📖", "w-9 h-9 object-contain")}</div>
+              <div class="text-sm font-black text-[#6B4220]">睡前小書架還是空的喔！</div>
+              <div class="text-xs font-bold text-stone-500 leading-relaxed">挑選 3 張已點亮的圖鑑，編出專屬迷你繪本並收進書架，最多可珍藏 ${LIB_STORY_SHELF_MAX} 本隨時翻閱！</div>
+              <button id="btn-sbk-goto-create" type="button" class="sanrio-btn px-4 py-2 rounded-full bg-[#FAD9E6] border-2 border-[#DF8EAA] text-[#6E1F3F] text-xs font-black">✨ 現在去編第一本</button>
+            </div>
+          ` : `
+            <div class="text-[11px] font-bold text-stone-500 px-1">點書本即可重新翻頁朗讀（純存本機，最多珍藏 ${LIB_STORY_SHELF_MAX} 本）</div>
+            <div class="space-y-2.5">
+              ${shelf.map(bk => {
+                const isArmed = armedDeleteId === bk.id;
+                return `
+                <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED5E2] flex items-center gap-2.5 shadow-2xs">
+                  <button type="button" data-sbk-open-saved="${escapeHtmlSafe(bk.id)}" class="sbk-open-saved flex items-center gap-2.5 flex-1 min-w-0 text-left">
+                    ${_libStoryRenderFanHtml(bk.cards, "sm")}
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="text-sm font-black text-[#58266E] truncate">${escapeHtmlSafe(bk.title)}</div>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${bk.buddy && bk.buddy.img ? `<img src="${escapeHtmlSafe(bk.buddy.img)}" alt="" decoding="sync" class="w-4 h-4 rounded-full object-cover border border-pink-200 bg-white shrink-0" />` : ""}
+                        <span class="text-[11px] font-bold text-[#7D5566] truncate">同行：${escapeHtmlSafe((bk.buddy && bk.buddy.name) || "布丁狗")}</span>
+                        <span class="text-[10.5px] font-bold text-stone-400">・${escapeHtmlSafe(bk.date || "")}</span>
+                      </div>
+                    </div>
+                  </button>
+                  <button type="button" data-sbk-del="${escapeHtmlSafe(bk.id)}" class="sbk-del-btn sanrio-btn shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-black whitespace-nowrap ${isArmed ? "bg-[#FDE2E6] border-[#EA9AA8] text-[#8E2D3D]" : "bg-stone-50 hover:bg-rose-50 border-stone-200 text-stone-500"}">${isArmed ? "確定刪除？" : "收起"}</button>
+                </div>`;
+              }).join("")}
+            </div>
+          `}
+        </div>`;
+    }
+
+    const pickedObjs = selectedCardIds.map(id => cardById[id]).filter(Boolean);
+    const hasTrialOnly = litAll.length > 0 && litAll.every(c => c.isTrial);
+
+    return `
+      <div class="space-y-3">
+        ${tabsHtml}
+
+        <!-- Step 1: Companion Picker -->
+        <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-[#F0D6DF] space-y-2 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-[#7A1F42]">1️⃣ 挑選今天同行的小夥伴</span>
+            <span class="text-[11px] font-black text-[#A04568]">已選：${escapeHtmlSafe(getBuddy().name)}</span>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-1" style="scrollbar-width:thin;">
+            ${companions.map(b => {
+              const on = b.id === selectedBuddyId;
+              return `
+                <button type="button" data-sbk-buddy="${escapeHtmlSafe(b.id)}" class="sbk-buddy-btn sanrio-btn shrink-0 px-2 py-1.5 rounded-2xl border-2 flex flex-col items-center gap-1 min-w-[66px] transition-all ${on ? `bg-[#FFF1F6] ${b.ring} ring-2 ring-pink-200 shadow-2xs` : "bg-white border-stone-200 opacity-80 hover:opacity-100"}">
+                  <div class="w-10 h-10 rounded-full bg-white border border-pink-100 overflow-hidden flex items-center justify-center p-0.5">
+                    <img src="${escapeHtmlSafe(b.img)}" alt="${escapeHtmlSafe(b.name)}" decoding="sync" class="w-full h-full object-contain" />
+                  </div>
+                  <span class="text-[11px] font-black ${on ? "text-[#7A1F42]" : "text-stone-600"} whitespace-nowrap max-w-[68px] truncate">${escapeHtmlSafe(b.name)}</span>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Step 2: Pick 1~3 Lit Cards Across 6 Volumes -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-black text-[#58266E]">2️⃣ 挑 1～3 張已點亮圖鑑（已亮 ${litAll.length} 張）</span>
+            <button id="btn-sbk-random" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#FFF0C8] hover:bg-[#FFE3A3] border border-[#E5B05A] text-[#7A4A0A] text-[11px] font-black inline-flex items-center gap-1 whitespace-nowrap">
+              ${_libWc("🎲", "w-3.5 h-3.5 object-contain")}<span>幫我隨機挑 3 張</span>
+            </button>
+          </div>
+
+          ${hasTrialOnly ? `<div class="px-3 py-1.5 rounded-xl bg-[#FFF8E6] border border-[#E8CE96] text-[11px] font-bold text-[#7A4A0A]">✨ 新手體驗：先借你 3 張人氣體驗卡玩玩看！去翻閱 6 冊圖鑑蓋章，就能解鎖更多故事主角喔！</div>` : ""}
+
+          ${pickerToast ? `<div class="px-3 py-1.5 rounded-xl bg-[#FFF1F5] border border-[#EAB8CB] text-xs font-black text-[#8F2652] text-center">${escapeHtmlSafe(pickerToast)}</div>` : ""}
+
+          <!-- 6-Volume Filter Chips -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1" style="scrollbar-width:thin;">
+            <button type="button" data-sbk-vol="all" class="sbk-vol-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border ${volFilter === "all" ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-white border-stone-200 text-stone-600"}">全部 (${litAll.length})</button>
+            ${vols.map(v => {
+              const cnt = allCards.filter(c => c.volKey === v.key && c.lit).length;
+              return `
+                <button type="button" data-sbk-vol="${v.key}" class="sbk-vol-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black border inline-flex items-center gap-1 ${volFilter === v.key ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F]" : "bg-white border-stone-200 text-stone-600"}">
+                  <img src="${escapeHtmlSafe(v.miniImg)}" alt="" decoding="sync" class="w-3.5 h-3.5 object-contain" />
+                  <span>${escapeHtmlSafe(v.title)} (${cnt})</span>
+                </button>`;
+            }).join("")}
+          </div>
+
+          <!-- Cards Grid -->
+          <div class="grid grid-cols-3 gap-2">
+            ${sortedCards.slice(0, 60).map(c => {
+              const selIdx = selectedCardIds.indexOf(c.id);
+              const isSel = selIdx >= 0;
+              if (!c.lit) {
+                return `
+                  <button type="button" data-sbk-locked="${escapeHtmlSafe(c.volTitle)}" class="sbk-locked-card relative p-1.5 rounded-2xl bg-stone-100/85 border border-stone-200 flex flex-col items-center gap-1 opacity-65">
+                    <span class="absolute top-1.5 right-1.5">${_libWc("🔒", "w-3.5 h-3.5 object-contain")}</span>
+                    <div class="w-full aspect-square rounded-xl bg-white/70 flex items-center justify-center p-1 overflow-hidden">
+                      <img src="${escapeHtmlSafe(c.image)}" alt="尚未點亮" loading="lazy" class="w-full h-full object-contain grayscale opacity-35" />
+                    </div>
+                    <div class="text-[11px] font-black text-stone-400 truncate w-full text-center">未點亮</div>
+                  </button>`;
+              }
+              const dimmed = !isSel && selectedCardIds.length >= 3;
+              return `
+                <button type="button" data-sbk-card="${escapeHtmlSafe(c.id)}" class="sbk-card-btn sanrio-btn relative p-1.5 rounded-2xl bg-[#FFFDF7] border-2 ${isSel ? "border-[#D879A3] ring-2 ring-pink-200 shadow-xs" : "border-[#EAD8B8] hover:border-[#DF99B6]"} ${dimmed ? "opacity-55" : ""} flex flex-col items-center gap-1 transition">
+                  ${isSel ? `<span class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-[#D6F0E4] border border-[#7BC2A4] text-[#1E5D46] text-[11px] font-black flex items-center justify-center shadow-2xs">${selIdx + 1}</span>` : ""}
+                  ${c.isTrial ? `<span class="absolute top-1 left-1 z-10 px-1.5 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[9px] font-black leading-none">體驗</span>` : ""}
+                  <div class="w-full aspect-square rounded-xl bg-[#FFFDF7] flex items-center justify-center p-1 overflow-hidden">
+                    <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" loading="lazy" class="w-full h-full object-contain" />
+                  </div>
+                  <div class="text-[11.5px] font-black text-stone-800 truncate w-full text-center leading-tight">${escapeHtmlSafe(c.zh)}</div>
+                  <div class="text-[9.5px] font-bold text-[#8A623C] truncate w-full text-center leading-none">${escapeHtmlSafe(c.volTitle)}</div>
+                </button>`;
+            }).join("")}
+          </div>
+          ${sortedCards.length > 60 ? `<div class="text-center text-[11px] font-bold text-stone-400">切換上方冊別標籤可瀏覽更多圖鑑喔！</div>` : ""}
+        </div>
+
+        <!-- Sticky Bottom 3-Slot Bookmark Tray -->
+        <div class="sticky bottom-0 z-20 -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 mt-3 px-3 sm:px-5 py-2.5 bg-[#F8EFE2] border-t-2 border-[#DFB98C] shadow-[0_-4px_14px_rgba(110,70,30,0.12)]" style="padding-bottom: max(10px, env(safe-area-inset-bottom));">
+          <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${[0, 1, 2].map(i => {
+                const c = pickedObjs[i];
+                if (c) {
+                  return `
+                    <button type="button" data-sbk-rm="${escapeHtmlSafe(c.id)}" class="sbk-rm-btn relative w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-[#DF8EAA] p-1 flex items-center justify-center shadow-2xs" title="點擊移除 ${escapeHtmlSafe(c.zh)}">
+                      <img src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" decoding="sync" class="w-full h-full object-contain" />
+                      <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#FCE1E6] border border-[#E593A5] text-[#9B2C42] text-[10px] font-black flex items-center justify-center leading-none">×</span>
+                    </button>`;
+                }
+                return `<div class="w-12 h-12 rounded-xl bg-[#FFFDF9] border-2 border-dashed border-[#C79B6B] flex items-center justify-center text-[11px] font-black text-[#A77747]">${i + 1}</div>`;
+              }).join("")}
+            </div>
+            <button id="btn-sbk-create" type="button" ${pickedObjs.length === 0 ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-3 rounded-2xl font-black text-xs sm:text-sm transition ${pickedObjs.length > 0 ? "bg-gradient-to-r from-[#FAD9E6] to-[#FFE8C8] hover:from-[#F6C4D8] hover:to-[#FCDCA8] border-2 border-[#DF8EAA] text-[#6E1F3F] shadow-xs" : "bg-[#EFE6D8] border border-[#D8C3A6] text-[#9B8163] cursor-not-allowed"}">
+              ${pickedObjs.length > 0 ? `✨ 編出 3 頁繪本！(${pickedObjs.length}/3)` : "先挑 1～3 張圖鑑"}
+            </button>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  const renderGeneratingHtml = () => {
+    const buddy = getBuddy();
+    const pickedCards = selectedCardIds.map(id => cardById[id]).filter(Boolean);
+    const names = pickedCards.map(c => `「${c.zh}」`).join("、");
+    return `
+      <div class="min-h-[72dvh] flex flex-col items-center justify-center text-center p-4 space-y-4">
+        ${_libStoryRenderFanHtml(pickedCards, "lg")}
+        <div class="flex items-center justify-center gap-2">
+          <div class="w-12 h-12 rounded-full bg-white border-2 border-[#E5A7BE] p-0.5 overflow-hidden shadow-sm animate-bounce">
+            <img src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" decoding="sync" class="w-full h-full object-contain" />
+          </div>
+          <div class="px-3.5 py-2 rounded-2xl bg-white border-2 border-[#D4C3F0] text-xs sm:text-sm font-black text-[#4A2E7A] shadow-2xs">
+            ${escapeHtmlSafe(buddy.name)}正在努力寫繪本故事喔…
+          </div>
+        </div>
+        <div class="text-xs font-bold text-stone-500 max-w-xs leading-relaxed">
+          把 ${escapeHtmlSafe(names)} 串成一本 3 頁專屬迷你繪本！
+        </div>
+        <button id="btn-sbk-cancel-gen" type="button" class="sanrio-btn px-4 py-1.5 rounded-full bg-white border border-stone-300 text-stone-600 text-xs font-black">先回選材頁</button>
+      </div>`;
+  };
+
+  const renderReaderHtml = () => {
+    if (!currentBook) return renderPickerHtml();
+    const bk = currentBook;
+    const shelf = _libStoryLoadShelf();
+    const isSaved = shelf.some(x => x.id === bk.id);
+    const dots = [0, 1, 2, 3].map(di => {
+      const act = di === pageIdx;
+      return `<button type="button" data-sbk-goto="${di}" aria-label="${di === 0 ? "封面" : `第 ${di} 頁`}" class="sbk-dot-btn h-2.5 rounded-full transition-all ${act ? "w-6 bg-[#DF8EAA]" : "w-2.5 bg-[#EBD3DE] hover:bg-[#E2B5C7]"}"></button>`;
+    }).join("");
+
+    // Page 0: 3-Card Fan Cover
+    if (pageIdx === 0) {
+      return `
+        <div id="sbk-reader-shell" class="min-h-[78dvh] flex flex-col justify-between gap-3 py-1">
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-sbk-back-picker" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-pink-200 text-[#7A1F42] text-xs font-black whitespace-nowrap">← 換圖鑑／書架</button>
+            <div class="flex items-center gap-1.5">${dots}</div>
+            <span class="px-2 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[10.5px] font-black whitespace-nowrap">${bk.isOfflineStory ? "溫馨故事版" : "專屬繪本"}</span>
+          </div>
+
+          ${bk.noteToast ? `<div class="px-3 py-1.5 rounded-xl bg-[#FFF8E6] border border-[#E8CE96] text-[11px] font-bold text-[#7A4A0A] text-center">${escapeHtmlSafe(bk.noteToast)}</div>` : ""}
+
+          <!-- Hardcover Storybook Cover -->
+          <div class="flex-1 rounded-3xl border-[3px] border-[#E8C594] bg-gradient-to-b from-[#FFFDF7] via-[#FFF6FA] to-[#FFF9EC] p-4 shadow-md flex flex-col items-center justify-center text-center space-y-3 relative overflow-hidden">
+            <div class="px-3 py-0.5 rounded-full bg-white/95 border border-[#EED3B1] text-[11px] font-black text-[#8A5A2B]">✨ 星光圖書館・迷你繪本</div>
+            ${_libStoryRenderFanHtml(bk.cards, "lg")}
+            <div class="space-y-1.5 pt-1">
+              <div class="text-xl sm:text-2xl font-black text-[#6E1F3F] leading-snug px-2">《${escapeHtmlSafe(bk.title)}》</div>
+              <div class="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#F0D2DC] shadow-2xs">
+                ${bk.buddy && bk.buddy.img ? `<img src="${escapeHtmlSafe(bk.buddy.img)}" alt="" decoding="sync" class="w-5 h-5 rounded-full object-contain bg-white" />` : ""}
+                <span class="text-xs font-black text-[#7D2B4C]">作者：小主人 × ${escapeHtmlSafe((bk.buddy && bk.buddy.name) || "布丁狗")}</span>
+                <span class="text-[11px] font-bold text-stone-400">・${escapeHtmlSafe(bk.date || "")}</span>
+              </div>
+            </div>
+            <button id="btn-sbk-say-cover" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-[#FFF0C8] hover:bg-[#FFE3A3] border border-[#E5B05A] text-[#7A4A0A] text-xs font-black inline-flex items-center gap-1">
+              ${_libWc("🔊", "w-4 h-4 object-contain")}<span>唸書名</span>
+            </button>
+          </div>
+
+          <button id="btn-sbk-next" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FFE8C8] hover:from-[#F6C4D8] hover:to-[#FCDCA8] border-2 border-[#DF8EAA] text-[#6E1F3F] text-sm sm:text-base font-black shadow-xs flex items-center justify-center gap-1.5">
+            ${_libWc("📖", "w-5 h-5 object-contain")}<span>翻開第 1 頁 ➜</span>
+          </button>
+        </div>`;
+    }
+
+    // Pages 1..3: Full-Screen Top-Image / Bottom-Text Picture Book Page
+    const pi = pageIdx - 1;
+    const pg = bk.pages[pi] || bk.pages[0];
+    const card = (bk.cards && bk.cards[pi]) || (bk.cards && bk.cards[0]) || { zh: "", image: "" };
+    const isLast = pageIdx === 3;
+
+    return `
+      <div id="sbk-reader-shell" class="min-h-[78dvh] flex flex-col justify-between gap-2.5 py-0.5">
+        <!-- Top Slim Progress Row -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 shrink-0">${dots}</div>
+          <div class="text-xs font-black text-[#6E1F3F] truncate flex-1 text-right">《${escapeHtmlSafe(bk.title)}》</div>
+        </div>
+
+        <!-- TOP HALF: 1:1 Watercolor Picture Book Illustration Frame -->
+        <div class="relative w-full h-[35dvh] min-h-[195px] max-h-[290px] rounded-3xl border-[3px] border-[#EED3B1] bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center p-3 select-none">
+          <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[11px] font-black shadow-2xs">第 ${pageIdx} 頁・${escapeHtmlSafe(pg.stageTag || "")}</span>
+          ${(isLast && bk.stamped) ? `
+            <span class="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full border-2 border-[#D96B84] bg-[#FFF5F7] text-[#A22B48] text-[11px] font-black shadow-xs" style="transform:rotate(-7deg);">✦ 故事完成</span>
+          ` : ""}
+          <img src="${escapeHtmlSafe(card.image || "")}" alt="${escapeHtmlSafe(card.zh || "")}" decoding="sync" class="max-w-full max-h-full object-contain" />
+          <span class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-white border border-[#E8CE96] text-[#5C3A1E] text-[11px] font-black shadow-2xs">${escapeHtmlSafe(card.zh || "")}</span>
+          <div class="absolute bottom-2 right-2 z-10 flex items-center gap-1.5 max-w-[62%]">
+            ${pg.buddyBubble ? `<span class="px-2.5 py-1 rounded-2xl bg-white border-2 border-[#EAB8CB] text-[#7A1F42] text-[11px] font-black shadow-xs leading-tight">${escapeHtmlSafe(pg.buddyBubble)}</span>` : ""}
+            ${bk.buddy && bk.buddy.img ? `<div class="w-10 h-10 rounded-full bg-white border-2 border-[#E5A7BE] p-0.5 overflow-hidden shadow-sm shrink-0"><img src="${escapeHtmlSafe(bk.buddy.img)}" alt="${escapeHtmlSafe(bk.buddy.name)}" decoding="sync" class="w-full h-full object-contain" /></div>` : ""}
+          </div>
+        </div>
+
+        <!-- BOTTOM HALF: Large Storybook Prose Card (Supports A+ Local Font Scaling) -->
+        <div class="flex-1 rounded-3xl border-2 border-[#F0D2DC] bg-[#FFFDF9] p-3.5 shadow-xs flex flex-col justify-between gap-2.5 overflow-y-auto" style="overscroll-behavior:contain;">
+          <div class="space-y-2.5">
+            <p class="dex-detail-prose text-[16px] sm:text-lg font-bold text-[#3F2A1D] leading-[1.8] tracking-wide">${escapeHtmlSafe(pg.text || "")}</p>
+            ${(isLast && pg.enLine) ? `
+              <div class="p-2.5 rounded-2xl bg-[#EFF8FF] border border-[#B6DDF0] flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13.5px] sm:text-sm font-black text-[#1A5478] break-words">${escapeHtmlSafe(pg.enLine)}</div>
+                  ${pg.enZh ? `<div class="text-[11px] font-bold text-stone-500 mt-0.5">${escapeHtmlSafe(pg.enZh)}</div>` : ""}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button id="btn-sbk-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#D7EFFA] hover:bg-[#C2E5F7] border border-[#7DBBE0] text-[#1A5478] text-xs font-black inline-flex items-center gap-0.5">${_libWc("🔊", "w-3.5 h-3.5 object-contain")}<span>唸</span></button>
+                  <button id="btn-sbk-say-en-slow" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-[#FFF0C8] hover:bg-[#FFE3A3] border border-[#E5B05A] text-[#7A4A0A] text-xs font-black inline-flex items-center gap-0.5">${_libWc("🐢", "w-3.5 h-3.5 object-contain")}<span>慢</span></button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#F6E4EC]">
+            <span class="text-[11px] font-bold text-stone-400">左右滑動也能翻頁喔</span>
+            <button id="btn-sbk-say-page" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#FFF0C8] hover:bg-[#FFE3A3] border border-[#E5B05A] text-[#7A4A0A] text-xs font-black inline-flex items-center gap-1 whitespace-nowrap">
+              ${_libWc("🔊", "w-4 h-4 object-contain")}<span>唸這一頁</span>
+            </button>
+          </div>
+
+          ${(isLast && bk.stamped) ? `
+            <div class="p-2.5 rounded-2xl bg-[#FFF6FA] border-2 border-[#EAB8CB] space-y-2">
+              <div class="text-xs font-black text-[#7A1F42] text-center">✨ 今天的專屬迷你繪本完成囉！</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-sbk-save-shelf" type="button" class="sanrio-btn py-2 px-2 rounded-xl border-2 text-xs font-black inline-flex items-center justify-center gap-1 ${isSaved ? "bg-[#D6F0E4] border-[#7BC2A4] text-[#1E5D46]" : "bg-[#EAE0FA] hover:bg-[#DDD0F7] border-[#B99BE2] text-[#4C2A78]"}">
+                  ${_libWc("📚", "w-4 h-4 object-contain")}<span>${isSaved ? `已珍藏 (${shelf.length}/${LIB_STORY_SHELF_MAX})` : `收進小書架 (${shelf.length}/${LIB_STORY_SHELF_MAX})`}</span>
+                </button>
+                <button id="btn-sbk-make-another" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF5F8] border-2 border-[#EAB8CB] text-[#7A1F42] text-xs font-black inline-flex items-center justify-center gap-1">
+                  ${_libWc("🔄", "w-4 h-4 object-contain")}<span>再編一本</span>
+                </button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- Fixed Bottom Page-Turn Bar -->
+        <div class="grid grid-cols-3 items-center gap-2 pt-0.5">
+          <button id="btn-sbk-prev" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-white hover:bg-[#FFF5F8] border-2 border-[#F0D2DC] text-[#7A1F42] text-xs sm:text-sm font-black whitespace-nowrap">◀ ${pageIdx === 1 ? "封面" : "上一頁"}</button>
+          <div class="text-center text-xs sm:text-sm font-black text-[#7A4A0A] tabular-nums">${pageIdx} / 3</div>
+          ${!isLast ? `
+            <button id="btn-sbk-next" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-[#FAD9E6] to-[#FFE8C8] hover:from-[#F6C4D8] hover:to-[#FCDCA8] border-2 border-[#DF8EAA] text-[#6E1F3F] text-xs sm:text-sm font-black whitespace-nowrap">下一頁 ▶</button>
+          ` : (!bk.stamped ? `
+            <button id="btn-sbk-stamp" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] hover:from-[#FFE3A3] hover:to-[#F6C4D8] border-2 border-[#E5B05A] text-[#6E1F3F] text-xs sm:text-sm font-black whitespace-nowrap">✨ 蓋完成章</button>
+          ` : `
+            <button id="btn-sbk-open-shelf-after" type="button" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-[#EAE0FA] hover:bg-[#DDD0F7] border-2 border-[#B99BE2] text-[#4C2A78] text-xs sm:text-sm font-black whitespace-nowrap">📚 回小書架</button>
+          `)}
+        </div>
+      </div>`;
+  };
+
+  const renderRoot = () => {
+    const root = document.getElementById("lib-storybook-root");
+    if (!root) return;
+    let html = "";
+    if (view === "generating") html = renderGeneratingHtml();
+    else if (view === "reader") html = renderReaderHtml();
+    else html = renderPickerHtml();
+    root.innerHTML = wcHtml(html);
+
+    // Picker bindings
+    root.querySelectorAll(".sbk-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        pickerTab = btn.getAttribute("data-sbk-tab") || "create";
+        armedDeleteId = "";
+        pickerToast = "";
+        renderRoot();
+      });
+    });
+    const gotoCreate = document.getElementById("btn-sbk-goto-create");
+    if (gotoCreate) gotoCreate.addEventListener("click", () => { SFX.click(); pickerTab = "create"; renderRoot(); });
+
+    root.querySelectorAll(".sbk-buddy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        selectedBuddyId = btn.getAttribute("data-sbk-buddy") || selectedBuddyId;
+        renderRoot();
+      });
+    });
+    root.querySelectorAll(".sbk-vol-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        volFilter = btn.getAttribute("data-sbk-vol") || "all";
+        renderRoot();
+      });
+    });
+    root.querySelectorAll(".sbk-card-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = btn.getAttribute("data-sbk-card");
+        if (!cid) return;
+        const pos = selectedCardIds.indexOf(cid);
+        if (pos >= 0) {
+          SFX.click();
+          selectedCardIds.splice(pos, 1);
+          pickerToast = "";
+        } else if (selectedCardIds.length >= 3) {
+          SFX.click();
+          pickerToast = "已經挑滿 3 張囉！點下面托盤的「×」可以換別張～";
+        } else {
+          SFX.click();
+          selectedCardIds.push(cid);
+          pickerToast = "";
+        }
+        renderRoot();
+      });
+    });
+    root.querySelectorAll(".sbk-locked-card").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        const vt = btn.getAttribute("data-sbk-locked") || "圖鑑";
+        pickerToast = `先去「${vt}」翻開這張圖鑑蓋章點亮，就能把牠編進繪本裡喔！`;
+        renderRoot();
+      });
+    });
+    root.querySelectorAll(".sbk-rm-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        SFX.click();
+        const cid = btn.getAttribute("data-sbk-rm");
+        selectedCardIds = selectedCardIds.filter(x => x !== cid);
+        pickerToast = "";
+        renderRoot();
+      });
+    });
+    const rndBtn = document.getElementById("btn-sbk-random");
+    if (rndBtn) rndBtn.addEventListener("click", () => {
+      SFX.click();
+      const litPool = allCards.filter(c => c.lit);
+      if (!litPool.length) return;
+      const shuffled = litPool.slice().sort(() => Math.random() - 0.5);
+      // Prefer picking from distinct volumes when possible for fun crossover stories!
+      const picked = [];
+      const usedVols = new Set();
+      shuffled.forEach(c => {
+        if (picked.length < 3 && !usedVols.has(c.volKey)) {
+          picked.push(c);
+          usedVols.add(c.volKey);
+        }
+      });
+      shuffled.forEach(c => {
+        if (picked.length < 3 && !picked.some(x => x.id === c.id)) picked.push(c);
+      });
+      selectedCardIds = picked.map(c => c.id);
+      pickerToast = `✨ 幫你挑好 ${picked.map(c => `「${c.zh}」`).join("＋")} 囉！`;
+      renderRoot();
+    });
+    const createBtn = document.getElementById("btn-sbk-create");
+    if (createBtn) createBtn.addEventListener("click", () => {
+      SFX.click();
+      startGenerateStorybook(false);
+    });
+
+    // Bookshelf open & two-step delete
+    root.querySelectorAll(".sbk-open-saved").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const bid = btn.getAttribute("data-sbk-open-saved");
+        const found = _libStoryLoadShelf().find(x => x.id === bid);
+        if (!found) return;
+        SFX.click();
+        currentBook = Object.assign({}, found, { stamped: true, noteToast: "" });
+        pageIdx = 0;
+        view = "reader";
+        renderRoot();
+      });
+    });
+    root.querySelectorAll(".sbk-del-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const bid = btn.getAttribute("data-sbk-del");
+        if (!bid) return;
+        SFX.click();
+        if (armedDeleteId !== bid) {
+          armedDeleteId = bid;
+          renderRoot();
+          return;
+        }
+        const nextList = _libStoryLoadShelf().filter(x => x.id !== bid);
+        _libStorySaveShelf(nextList);
+        armedDeleteId = "";
+        renderRoot();
+      });
+    });
+
+    // Generating cancel
+    const cancelGen = document.getElementById("btn-sbk-cancel-gen");
+    if (cancelGen) cancelGen.addEventListener("click", () => {
+      SFX.click();
+      genSeq += 1;
+      view = "picker";
+      renderRoot();
+    });
+
+    // Reader bindings
+    const backPicker = document.getElementById("btn-sbk-back-picker");
+    if (backPicker) backPicker.addEventListener("click", () => {
+      _libStoryStopSpeech();
+      SFX.click();
+      view = "picker";
+      renderRoot();
+    });
+    root.querySelectorAll(".sbk-dot-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        _libStoryStopSpeech();
+        SFX.click();
+        pageIdx = Math.max(0, Math.min(3, Number(btn.getAttribute("data-sbk-goto")) || 0));
+        renderRoot();
+      });
+    });
+    const prevBtn = document.getElementById("btn-sbk-prev");
+    if (prevBtn) prevBtn.addEventListener("click", () => {
+      _libStoryStopSpeech();
+      SFX.click();
+      if (pageIdx > 0) { pageIdx -= 1; renderRoot(); }
+    });
+    const nextBtn = document.getElementById("btn-sbk-next");
+    if (nextBtn) nextBtn.addEventListener("click", () => {
+      _libStoryStopSpeech();
+      SFX.click();
+      if (pageIdx < 3) { pageIdx += 1; renderRoot(); }
+    });
+    const stampBtn = document.getElementById("btn-sbk-stamp");
+    if (stampBtn && currentBook) stampBtn.addEventListener("click", () => {
+      if (typeof SFX !== "undefined") SFX.win();
+      currentBook.stamped = true;
+      if (typeof confetti === "function") confetti({ particleCount: 50, spread: 64, origin: { y: 0.55 } });
+      renderRoot();
+    });
+    const saveShelfBtn = document.getElementById("btn-sbk-save-shelf");
+    if (saveShelfBtn && currentBook) saveShelfBtn.addEventListener("click", () => {
+      SFX.click();
+      const shelf = _libStoryLoadShelf();
+      if (shelf.some(x => x.id === currentBook.id)) {
+        pickerTab = "shelf";
+        view = "picker";
+        _libStoryStopSpeech();
+        renderRoot();
+        return;
+      }
+      const toStore = {
+        id: currentBook.id,
+        title: currentBook.title,
+        date: currentBook.date,
+        buddy: currentBook.buddy,
+        cards: currentBook.cards,
+        pages: currentBook.pages,
+        stamped: true,
+        isOfflineStory: !!currentBook.isOfflineStory
+      };
+      shelf.unshift(toStore);
+      while (shelf.length > LIB_STORY_SHELF_MAX) shelf.pop();
+      _libStorySaveShelf(shelf);
+      if (typeof SFX !== "undefined") SFX.win();
+      renderRoot();
+    });
+    const makeAnotherBtn = document.getElementById("btn-sbk-make-another");
+    if (makeAnotherBtn) makeAnotherBtn.addEventListener("click", () => {
+      _libStoryStopSpeech();
+      SFX.click();
+      selectedCardIds = [];
+      pickerTab = "create";
+      pickerToast = "";
+      view = "picker";
+      renderRoot();
+    });
+    const openShelfAfter = document.getElementById("btn-sbk-open-shelf-after");
+    if (openShelfAfter) openShelfAfter.addEventListener("click", () => {
+      _libStoryStopSpeech();
+      SFX.click();
+      pickerTab = "shelf";
+      view = "picker";
+      renderRoot();
+    });
+
+    // Click-only TTS buttons
+    const sayCover = document.getElementById("btn-sbk-say-cover");
+    if (sayCover && currentBook) sayCover.addEventListener("click", () => {
+      SFX.click();
+      if (typeof speakText === "function") speakText(`${currentBook.title}。同行夥伴，${(currentBook.buddy && currentBook.buddy.name) || "布丁狗"}。`, "zh-TW", 0.92);
+    });
+    const sayPage = document.getElementById("btn-sbk-say-page");
+    if (sayPage && currentBook && pageIdx >= 1) sayPage.addEventListener("click", () => {
+      SFX.click();
+      const pg = currentBook.pages[pageIdx - 1];
+      if (pg && pg.text && typeof speakText === "function") speakText(pg.text, "zh-TW", 0.92);
+    });
+    const sayEn = document.getElementById("btn-sbk-say-en");
+    if (sayEn && currentBook && pageIdx === 3) sayEn.addEventListener("click", () => {
+      SFX.click();
+      const pg = currentBook.pages[2];
+      if (pg && pg.enLine && typeof speakText === "function") speakText(pg.enLine, "en-US", 0.90);
+    });
+    const sayEnSlow = document.getElementById("btn-sbk-say-en-slow");
+    if (sayEnSlow && currentBook && pageIdx === 3) sayEnSlow.addEventListener("click", () => {
+      SFX.click();
+      const pg = currentBook.pages[2];
+      if (pg && pg.enLine) {
+        if (typeof speakSlow === "function") speakSlow(pg.enLine);
+        else if (typeof speakText === "function") speakText(pg.enLine, "en-US", 0.56);
+      }
+    });
+
+    // Touch swipe page-turn on reader shell
+    const shell = document.getElementById("sbk-reader-shell");
+    if (shell) {
+      let sx = 0, sy = 0;
+      shell.addEventListener("touchstart", (ev) => {
+        if (ev.touches && ev.touches.length === 1) {
+          sx = ev.touches[0].clientX;
+          sy = ev.touches[0].clientY;
+        }
+      }, { passive: true });
+      shell.addEventListener("touchend", (ev) => {
+        if (!ev.changedTouches || !ev.changedTouches.length) return;
+        const dx = ev.changedTouches[0].clientX - sx;
+        const dy = ev.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && pageIdx < 3) {
+            _libStoryStopSpeech();
+            SFX.click();
+            pageIdx += 1;
+            renderRoot();
+          } else if (dx > 0 && pageIdx > 0) {
+            _libStoryStopSpeech();
+            SFX.click();
+            pageIdx -= 1;
+            renderRoot();
+          }
+        }
+      }, { passive: true });
+    }
+  };
+
+  renderRoot();
 }
