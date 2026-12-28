@@ -1968,7 +1968,7 @@ document.addEventListener("DOMContentLoaded", function () {
       showModal("⚠️ 確定要離開連線對戰嗎？", `
         <div class="text-center space-y-3 py-1">
           <img src="${ASSETS.iconModalPortal}" alt="離開連線對戰" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
-          <p class="text-sm font-black text-stone-800">目前正在連線房間 <b>#${escapeHtmlSafe(onlineRoom.code)}</b> 對戰中！</p>
+          <p class="text-sm font-black text-stone-800">目前正在連線房間 <b>${String(onlineRoom.code || "").startsWith("vip_") ? "👑 專屬 VIP 房" : `#${escapeHtmlSafe(onlineRoom.code)}`}</b> 對戰中！</p>
           <p class="text-xs font-bold text-stone-500">直接離開會通知對手結束本局（若只是誤觸，請點「繼續對戰」）。</p>
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button id="ol-leave-stay" class="sanrio-btn py-2.5 rounded-2xl bg-[#DCF2E5] text-[#1E563B] border border-[#9AD0B3] font-black text-sm">🛡️ 繼續對戰</button>
@@ -6721,7 +6721,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.46";
+const APP_VERSION = "v6.50.47";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

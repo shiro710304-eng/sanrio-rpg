@@ -1,9 +1,509 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.50.47)
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
 const FIREBASE_RTDB_URL = "https://sanrio-rpg-default-rtdb.asia-southeast1.firebasedatabase.app";
 const COOP_DAILY_REWARD_CAP = 5;
+
+// =========================================================================
+// v6.50.47: 方案 B 出題範圍篩選（年級 × 科目 × 上下學期／自選 1–6 關）
+//           ＋ 房主統一抽題寫入房間（防暴雷佔位符）＋ 跨年級錯題本保護
+//           ＋ 連線固定專屬 VIP 房（依 familyKey 雜湊隔離，預留 vipAllowed 權限）
+// =========================================================================
+const PARTY_GRADE_LIST = [
+  { code: "G1", short: "小一", full: "一年級", num: 1 },
+  { code: "G2", short: "小二", full: "二年級", num: 2 },
+  { code: "G3", short: "小三", full: "三年級", num: 3 },
+  { code: "G4", short: "小四", full: "四年級", num: 4 },
+  { code: "G5", short: "小五", full: "五年級", num: 5 },
+  { code: "G6", short: "小六", full: "六年級", num: 6 }
+];
+const PARTY_SUBJ_LIST = ["全五科", "國語", "數學", "自然", "社會", "英文"];
+const PARTY_SCOPE_LIST = [
+  { id: "all",    label: "全學年" },
+  { id: "sem1",   label: "上學期" },
+  { id: "sem2",   label: "下學期" },
+  { id: "custom", label: "自選 ▾" }
+];
+const PARTY_VIP_SCOPE_KEY = "sanrio_rpg_vip_scope_v1";
+const PARTY_VIP_STALE_MS = 3 * 60 * 1000; // 3 分鐘無心跳自動視為過期空房
+let _partyLauncherScopeOpen = false; // 預設收合為 1 行摘要條
+
+function getPartyGradeMetaSafe(code) {
+  const norm = String(code || (typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4")).trim().toUpperCase();
+  return PARTY_GRADE_LIST.find(g => g.code === norm) || PARTY_GRADE_LIST[3];
+}
+
+function getPartyMajorGradeCode() {
+  if (typeof state === "object" && state && state.majorGrade) return getPartyGradeMetaSafe(state.majorGrade).code;
+  return getPartyGradeMetaSafe(typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4").code;
+}
+
+function normalizePartyCustomStages(arr) {
+  const clean = Array.from(new Set(
+    (Array.isArray(arr) ? arr : [])
+      .map(x => Number(x))
+      .filter(n => Number.isInteger(n) && n >= 1 && n <= 6)
+  )).sort((a, b) => a - b);
+  return clean.length ? clean : [1, 2, 3];
+}
+
+function normalizePartyScope(raw) {
+  const r = (raw && typeof raw === "object") ? raw : {};
+  const defG = getPartyGradeMetaSafe(typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4").code;
+  const grade = PARTY_GRADE_LIST.some(g => g.code === r.grade) ? r.grade : defG;
+  const subject = PARTY_SUBJ_LIST.includes(r.subject) ? r.subject : "全五科";
+  const scopeMode = ["all", "sem1", "sem2", "custom"].includes(r.scopeMode) ? r.scopeMode : "all";
+  const customStages = normalizePartyCustomStages(r.customStages);
+  return { grade, subject, scopeMode, customStages };
+}
+
+function extractStageNumFromId(stageId, fallbackNum = 0) {
+  const m = String(stageId || "").match(/(\d+)$/);
+  if (m) return Number(m[1]);
+  return Number(fallbackNum) || 0;
+}
+
+function getAllowedStageNumsForScope(scopeMode, customStages) {
+  if (scopeMode === "sem1") return new Set([1, 2, 3, 7]);
+  if (scopeMode === "sem2") return new Set([4, 5, 6, 8]);
+  if (scopeMode === "custom") return new Set(normalizePartyCustomStages(customStages));
+  return new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+}
+
+function formatStageNumsLabel(nums) {
+  const arr = normalizePartyCustomStages(nums);
+  if (arr.length === 1) return `第${arr[0]}關`;
+  let isConsecutive = true;
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] !== arr[i - 1] + 1) { isConsecutive = false; break; }
+  }
+  if (isConsecutive) return `第${arr[0]}–${arr[arr.length - 1]}關`;
+  return `第${arr.join("、")}關`;
+}
+
+function formatPartyScopeText(scopeMode, customStages, verbose = false) {
+  if (scopeMode === "sem1") return verbose ? "上學期 1–3關" : "上學期";
+  if (scopeMode === "sem2") return verbose ? "下學期 4–6關" : "下學期";
+  if (scopeMode === "custom") return formatStageNumsLabel(customStages);
+  return "全學年";
+}
+
+function formatPartySubjectShort(subj) {
+  return (!subj || subj === "全五科" || subj === "全科") ? "全科" : subj;
+}
+
+function formatPartyScopeSummary(scope) {
+  const s = normalizePartyScope(scope);
+  return `${getPartyGradeMetaSafe(s.grade).full}・${formatPartySubjectShort(s.subject)}・${formatPartyScopeText(s.scopeMode, s.customStages, false)}`;
+}
+
+function resolvePartyTextForViewer(rawText) {
+  const s = String(rawText == null ? "" : rawText);
+  if (typeof resolveHeroStoryText === "function") return resolveHeroStoryText(s);
+  const cinOk = !!(typeof state === "object" && state && (state.cinnamonUnlocked || state.cinnamorollUnlocked));
+  return s
+    .replace(/\{\{CIN_EN\}\}/g, cinOk ? "Cinnamoroll" : "Momo")
+    .replace(/\{\{CIN_ZH\}\}/g, cinOk ? "大耳狗" : "雲朵好友");
+}
+
+function maskCinForSharedPack(rawText) {
+  return String(rawText == null ? "" : rawText)
+    .replace(/大耳狗/g, "{{CIN_ZH}}")
+    .replace(/cinnamoroll/gi, "{{CIN_EN}}");
+}
+
+async function ensurePartyScopeBanksLoaded(gradeCode, subj) {
+  const g = getPartyGradeMetaSafe(gradeCode).code;
+  const isAll = !subj || subj === "全五科" || subj === "全科";
+  if (isAll && typeof ensureAllSubjectBanksLoaded === "function") {
+    await ensureAllSubjectBanksLoaded(g).catch(() => {});
+  } else if (!isAll && typeof ensureSubjectBankLoaded === "function") {
+    await ensureSubjectBankLoaded(g, subj).catch(() => {});
+  }
+}
+
+function buildPartyScopeBoxHtml(prefix, scope, isOpen, opts = {}) {
+  const s = normalizePartyScope(scope);
+  const showSameQ = !!opts.showSameQ;
+  const sameQ = opts.sameQ !== false;
+  const customVisible = s.scopeMode === "custom";
+  const wc = (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe : (x => x);
+  const summaryTxt = formatPartyScopeSummary(s);
+
+  return wc(`
+    <div id="${prefix}-scope-box" class="rounded-2xl border-2 border-[#EEDAB8] bg-[#FFFDF9] p-2 space-y-2 shadow-2xs">
+      <button type="button" id="${prefix}-scope-toggle" class="w-full flex items-center justify-between gap-2 text-left">
+        <span class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-black text-[#5C3A1E] min-w-0">
+          <img src="./assets/images/icons/icon_mode_book.webp" alt="" decoding="sync" class="w-4 h-4 object-contain shrink-0" />
+          <span id="${prefix}-scope-summary" class="truncate">出題：${escapeHtmlSafe(summaryTxt)}</span>
+        </span>
+        <span id="${prefix}-scope-caret" class="shrink-0 px-2.5 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[11px] font-black whitespace-nowrap">${isOpen ? "收起 ▴" : "調整 ▾"}</span>
+      </button>
+
+      <div id="${prefix}-scope-panel" class="${isOpen ? "" : "hidden"} pt-2 border-t border-[#F0E2CC] space-y-2 text-left">
+        <!-- Row 1: Grade (Cream Yellow) -->
+        <div class="space-y-1">
+          <div class="text-[11px] font-black text-[#7A4A0A]">年級</div>
+          <div class="grid grid-cols-6 gap-1">
+            ${PARTY_GRADE_LIST.map(g => {
+              const on = s.grade === g.code;
+              return `<button type="button" data-sc-grade="${g.code}" class="${prefix}-sc-grade-btn py-1.5 px-0.5 rounded-xl border-2 font-black text-xs text-center whitespace-nowrap transition-colors ${on ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A] shadow-2xs" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-600"}">${g.short}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Row 2: Subject (Pastel Sky Blue) -->
+        <div class="space-y-1">
+          <div class="text-[11px] font-black text-[#1A5478]">科目</div>
+          <div class="grid grid-cols-6 gap-1">
+            ${PARTY_SUBJ_LIST.map(sub => {
+              const on = s.subject === sub;
+              const lbl = sub === "全五科" ? "全科" : sub;
+              return `<button type="button" data-sc-subj="${sub}" class="${prefix}-sc-subj-btn py-1.5 px-0.5 rounded-xl border-2 font-black text-xs text-center whitespace-nowrap transition-colors ${on ? "bg-[#D7EFFA] border-[#7DBBE0] text-[#1A5478] shadow-2xs" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-600"}">${lbl}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Row 3: Semester & Scope (Soft Pink) -->
+        <div class="space-y-1">
+          <div class="text-[11px] font-black text-[#6E1F3F]">學期與範圍</div>
+          <div class="grid grid-cols-4 gap-1">
+            ${PARTY_SCOPE_LIST.map(sc => {
+              const on = s.scopeMode === sc.id;
+              return `<button type="button" data-sc-mode="${sc.id}" class="${prefix}-sc-mode-btn py-1.5 px-1 rounded-xl border-2 font-black text-xs text-center whitespace-nowrap transition-colors ${on ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F] shadow-2xs" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-600"}">${sc.label}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Row 4: Custom 1-6 Stages (only when 自選 is selected) -->
+        <div id="${prefix}-sc-custom-row" class="${customVisible ? "" : "hidden"} grid grid-cols-6 gap-1 pt-0.5">
+          ${[1, 2, 3, 4, 5, 6].map(num => {
+            const on = s.customStages.includes(num);
+            return `<button type="button" data-sc-stage="${num}" class="${prefix}-sc-stage-btn py-1.5 px-0.5 rounded-lg border-2 font-black text-[11px] text-center whitespace-nowrap transition-colors ${on ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F]" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-500"}">第${num}關</button>`;
+          }).join("")}
+        </div>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+          <span class="text-[10.5px] font-bold text-stone-500">💡 上學期含 1–3關與第7關；下學期含 4–6關與第8關</span>
+          ${showSameQ ? `<button type="button" id="${prefix}-sc-sameq" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${sameQ ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]"}">${sameQ ? "🎯 房主統一抽題" : "📚 各自年級出題"}</button>` : ""}
+        </div>
+      </div>
+    </div>`);
+}
+
+function bindPartyScopeBox(container, prefix, getScopeFn, onChangeFn, opts = {}) {
+  if (!container) return;
+  const panel = container.querySelector(`#${prefix}-scope-panel`);
+  const toggleBtn = container.querySelector(`#${prefix}-scope-toggle`);
+  const caret = container.querySelector(`#${prefix}-scope-caret`);
+  const summaryEl = container.querySelector(`#${prefix}-scope-summary`);
+  const customRow = container.querySelector(`#${prefix}-sc-custom-row`);
+
+  const syncVisual = () => {
+    const s = normalizePartyScope(getScopeFn());
+    if (summaryEl) summaryEl.textContent = `出題：${formatPartyScopeSummary(s)}`;
+    container.querySelectorAll(`.${prefix}-sc-grade-btn`).forEach(b => {
+      const on = b.dataset.scGrade === s.grade;
+      b.className = `${prefix}-sc-grade-btn py-1.5 px-0.5 rounded-xl border-2 font-black text-xs text-center whitespace-nowrap transition-colors ${on ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A] shadow-2xs" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-600"}`;
+    });
+    container.querySelectorAll(`.${prefix}-sc-subj-btn`).forEach(b => {
+      const on = b.dataset.scSubj === s.subject;
+      b.className = `${prefix}-sc-subj-btn py-1.5 px-0.5 rounded-xl border-2 font-black text-xs text-center whitespace-nowrap transition-colors ${on ? "bg-[#D7EFFA] border-[#7DBBE0] text-[#1A5478] shadow-2xs" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-600"}`;
+    });
+    container.querySelectorAll(`.${prefix}-sc-mode-btn`).forEach(b => {
+      const on = b.dataset.scMode === s.scopeMode;
+      b.className = `${prefix}-sc-mode-btn py-1.5 px-1 rounded-xl border-2 font-black text-xs text-center whitespace-nowrap transition-colors ${on ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F] shadow-2xs" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-600"}`;
+    });
+    if (customRow) customRow.classList.toggle("hidden", s.scopeMode !== "custom");
+    container.querySelectorAll(`.${prefix}-sc-stage-btn`).forEach(b => {
+      const on = s.customStages.includes(Number(b.dataset.scStage));
+      b.className = `${prefix}-sc-stage-btn py-1.5 px-0.5 rounded-lg border-2 font-black text-[11px] text-center whitespace-nowrap transition-colors ${on ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F]" : "bg-[#FFFDF9] border-[#E8DAC6] text-stone-500"}`;
+    });
+  };
+
+  if (toggleBtn && panel) {
+    toggleBtn.addEventListener("click", () => {
+      SFX.click();
+      const willOpen = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !willOpen);
+      if (caret) caret.textContent = willOpen ? "收起 ▴" : "調整 ▾";
+      if (opts.persistOpenState !== false) _partyLauncherScopeOpen = willOpen;
+      if (typeof opts.onToggleOpen === "function") opts.onToggleOpen(willOpen);
+    });
+  }
+
+  container.querySelectorAll(`.${prefix}-sc-grade-btn`).forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const cur = normalizePartyScope(getScopeFn());
+    const next = { ...cur, grade: b.dataset.scGrade };
+    onChangeFn(next);
+    syncVisual();
+    ensurePartyScopeBanksLoaded(next.grade, next.subject).catch(() => {});
+  }));
+
+  container.querySelectorAll(`.${prefix}-sc-subj-btn`).forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const cur = normalizePartyScope(getScopeFn());
+    const next = { ...cur, subject: b.dataset.scSubj };
+    onChangeFn(next);
+    syncVisual();
+    ensurePartyScopeBanksLoaded(next.grade, next.subject).catch(() => {});
+  }));
+
+  container.querySelectorAll(`.${prefix}-sc-mode-btn`).forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const cur = normalizePartyScope(getScopeFn());
+    const next = { ...cur, scopeMode: b.dataset.scMode };
+    onChangeFn(next);
+    syncVisual();
+  }));
+
+  container.querySelectorAll(`.${prefix}-sc-stage-btn`).forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const num = Number(b.dataset.scStage);
+    const cur = normalizePartyScope(getScopeFn());
+    let list = cur.customStages.slice();
+    const idx = list.indexOf(num);
+    if (idx >= 0) {
+      if (list.length <= 1) return; // Guard: keep at least 1 stage selected
+      list.splice(idx, 1);
+    } else {
+      list.push(num);
+    }
+    const next = { ...cur, scopeMode: "custom", customStages: normalizePartyCustomStages(list) };
+    onChangeFn(next);
+    syncVisual();
+  }));
+
+  const sameQBtn = container.querySelector(`#${prefix}-sc-sameq`);
+  if (sameQBtn && typeof opts.onToggleSameQ === "function") {
+    sameQBtn.addEventListener("click", () => {
+      SFX.click();
+      const nowSame = opts.onToggleSameQ();
+      sameQBtn.className = `sanrio-btn shrink-0 px-2 py-0.5 rounded-full border text-[10.5px] font-black whitespace-nowrap ${nowSame ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]"}`;
+      sameQBtn.innerHTML = _olWcTxt(nowSame ? "🎯 房主統一抽題" : "📚 各自年級出題", "w-3.5 h-3.5 inline-block object-contain align-[-2px]");
+    });
+  }
+}
+
+// --- Fixed Exclusive VIP Room Helpers (familyKey hash + vipAllowed hook) ---
+function computePartyVipHash(str) {
+  const s = "sanrio_vip_v1::" + String(str || "").trim();
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b1;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= (c + i * 17);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0")).slice(0, 12);
+}
+
+function isOnlineVipAllowed() {
+  return !!(typeof cloudSession === "object" && cloudSession && String(cloudSession.familyKey || "").trim() && cloudSession.vipAllowed !== false);
+}
+
+function getOnlineVipRoomCode() {
+  if (!isOnlineVipAllowed()) return "";
+  return "vip_" + computePartyVipHash(cloudSession.familyKey);
+}
+
+function isVipRoomCode(code) {
+  return String(code || "").startsWith("vip_");
+}
+
+function formatOnlineRoomLabel(code) {
+  return isVipRoomCode(code) ? "👑 專屬 VIP 房" : `房號 ${code}`;
+}
+
+function loadPartyVipSavedPrefs() {
+  const def = normalizePartyScope(getCoopPrefs());
+  try {
+    const raw = localStorage.getItem(PARTY_VIP_SCOPE_KEY);
+    if (raw) {
+      const obj = JSON.parse(raw);
+      return {
+        ...normalizePartyScope(obj),
+        mode: ONLINE_MODE_LIST.some(m => m.id === obj.mode) ? obj.mode : (state._lastOnlineMode || "territory"),
+        sameQ: obj.sameQ !== false
+      };
+    }
+  } catch (_) {}
+  return { ...def, mode: state._lastOnlineMode || "territory", sameQ: true };
+}
+
+function savePartyVipSavedPrefs(obj) {
+  try {
+    const clean = {
+      ...normalizePartyScope(obj),
+      mode: ONLINE_MODE_LIST.some(m => m.id === obj.mode) ? obj.mode : "territory",
+      sameQ: obj.sameQ !== false
+    };
+    localStorage.setItem(PARTY_VIP_SCOPE_KEY, JSON.stringify(clean));
+  } catch (_) {}
+}
+
+// --- Host-Side Compact Question Pack Builder & Hydrator ---
+function compactPartyQuestion(q) {
+  const out = {
+    q: maskCinForSharedPack(q.q || ""),
+    o: (Array.isArray(q.opts) ? q.opts : []).map(x => maskCinForSharedPack(String(x || ""))),
+    a: Number(q.ans) || 0,
+    s: String(q.subject || "綜合")
+  };
+  if (q.tag) out.t = String(q.tag).slice(0, 18);
+  if (q.explain) out.e = maskCinForSharedPack(String(q.explain)).slice(0, 120);
+  if (q.ttsWord) out.tw = maskCinForSharedPack(String(q.ttsWord));
+  return out;
+}
+
+function hydrateCompactPartyQuestion(cq, rng) {
+  if (!cq) return null;
+  const opts = Array.isArray(cq.o) ? cq.o : (Array.isArray(cq.opts) ? cq.opts : []);
+  if (!cq.q || opts.length < 2) return null;
+  const obj = {
+    q: String(cq.q),
+    opts: opts.map(String),
+    ans: Number(cq.a != null ? cq.a : cq.ans) || 0,
+    subject: String(cq.s || cq.subject || "綜合"),
+    tag: String(cq.t || cq.tag || ""),
+    explain: String(cq.e || cq.explain || ""),
+    ttsWord: String(cq.tw || cq.ttsWord || "")
+  };
+  return prepareQuestionSeeded(obj, rng);
+}
+
+function buildPartyMatchPairsForScope(gradeCode, subj, scopeMode, customStages, rng = Math.random) {
+  const gCode = getPartyGradeMetaSafe(gradeCode).code;
+  const isAll = !subj || subj === "全五科" || subj === "全科" || subj === "數學";
+  const allowedNums = getAllowedStageNumsForScope(scopeMode, customStages);
+  const badMatchStemRe = /哪一句話|文法.*正確|完全正確|下列何者|何者正確|何者錯誤|何者不是|選出正確/;
+  const badEnPhonicsRe = /發音|音節|子音|母音|哪個字|不同|相同|填空|底線|劃線|拼法|拼寫|複數|過去式|進行式|文法|時態|介系詞|代名詞|助動詞|____/;
+  const isPureEn = (t) => /^[A-Za-z][A-Za-z0-9\s'?!.,-]{0,26}$/.test(String(t || "").replace(/^💬\s*/, "").trim());
+  const modMap = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gCode];
+  const isFullYear = (!scopeMode || scopeMode === "all");
+
+  // Prefer matchPairs directly when full year (or matchPairs tagged with stage)
+  if (modMap && isFullYear) {
+    const curPairs = [];
+    const wantSubs = isAll ? ["國語", "社會", "自然"] : [subj];
+    wantSubs.forEach(sb => {
+      if (modMap[sb] && Array.isArray(modMap[sb].matchPairs)) {
+        curPairs.push(...modMap[sb].matchPairs.filter(p => p && !badMatchStemRe.test(String(p.left || "")) && (subj !== "英文" || !badEnPhonicsRe.test(String(p.left || "")))));
+      }
+    });
+    if (curPairs.length >= 5) {
+      const pickedPairs = seededShuffle(curPairs, rng).slice(0, 5);
+      const mapped = pickedPairs.map((p, idx) => ({ id: idx, left: maskCinForSharedPack(p.left), right: maskCinForSharedPack(p.right), subject: p.tag || subj }));
+      return { pairs: mapped, rightOrder: seededShuffle([...mapped], rng) };
+    }
+  }
+
+  // Otherwise derive clean pairs from scope-filtered questions!
+  const scopedPool = buildCoopPool(isAll ? "全五科" : subj, { grade: gCode, scopeMode, customStages, rng, preservePlaceholders: true });
+  const filteredPool = isAll ? scopedPool.filter(q => q.subject !== "數學") : scopedPool;
+  const pairs = [];
+  const usedA = new Set();
+  const usedQ = new Set();
+  const isEnSubj = subj === "英文";
+  for (const q of filteredPool) {
+    if (pairs.length >= 5) break;
+    const rawQ = String(q.q || "").trim();
+    if (badMatchStemRe.test(rawQ)) continue;
+    if (isEnSubj && badEnPhonicsRe.test(rawQ)) continue;
+    const rightTxt = String((q.opts && q.opts[q.ans]) || "").trim();
+    let leftTxt = (typeof cleanMatchLeftPrompt === "function") ? cleanMatchLeftPrompt(rawQ).replace(/^「|」$/g, "").trim() : rawQ.replace(/^【[^】]+】\s*/g, "").slice(0, 18);
+    if (!leftTxt || !rightTxt || leftTxt.length > 22 || rightTxt.length > 20) continue;
+    if (isEnSubj && !isPureEn(leftTxt) && !isPureEn(rightTxt)) continue;
+    if (usedQ.has(leftTxt) || usedA.has(rightTxt)) continue;
+    usedQ.add(leftTxt); usedA.add(rightTxt);
+    pairs.push({ id: pairs.length, left: leftTxt, right: rightTxt, subject: q.subject || subj });
+  }
+  if (pairs.length < 5 && modMap) {
+    const curPairs = [];
+    const wantSubs = isAll ? ["國語", "社會", "自然"] : [subj];
+    wantSubs.forEach(sb => {
+      if (modMap[sb] && Array.isArray(modMap[sb].matchPairs)) {
+        curPairs.push(...modMap[sb].matchPairs.filter(p => p && !badMatchStemRe.test(String(p.left || ""))));
+      }
+    });
+    for (const p of seededShuffle(curPairs, rng)) {
+      if (pairs.length >= 5) break;
+      const lt = maskCinForSharedPack(p.left);
+      const rt = maskCinForSharedPack(p.right);
+      if (usedQ.has(lt) || usedA.has(rt)) continue;
+      usedQ.add(lt); usedA.add(rt);
+      pairs.push({ id: pairs.length, left: lt, right: rt, subject: p.tag || subj });
+    }
+  }
+  if (pairs.length < 5) {
+    const gNum = getPartyGradeMetaSafe(gCode).num;
+    for (let k = 0; k < 30 && pairs.length < 5; k++) {
+      const mp = genSeededMathProblem(rng, gNum);
+      const rStr = String(mp.ans);
+      if (usedA.has(rStr)) continue;
+      usedA.add(rStr);
+      pairs.push({ id: pairs.length, left: mp.expr, right: rStr, subject: "數學" });
+    }
+  }
+  return { pairs, rightOrder: seededShuffle([...pairs], rng) };
+}
+
+async function buildOnlineQuestionPack(d) {
+  const mode = d.mode || "territory";
+  const gCode = getPartyGradeMetaSafe(d.grade || CLOUD_GRADE).code;
+  const subj = d.subject || "全五科";
+  const scopeMode = d.scopeMode || "all";
+  const customStages = normalizePartyCustomStages(d.customStages);
+  const seed = Number(d.seed) || 123456;
+  const rng = mulberry32(seed);
+
+  await ensurePartyScopeBanksLoaded(gCode, mode === "spell_pk" ? "英文" : (mode === "match_race" && subj === "數學" ? "全五科" : subj));
+
+  if (mode === "math_pk") {
+    return { mode, grade: gCode, v: 1 };
+  }
+  if (mode === "match_race") {
+    const boards = [0, 1, 2].map(bIdx => {
+      const bd = buildPartyMatchPairsForScope(gCode, subj === "數學" ? "全五科" : subj, scopeMode, customStages, mulberry32(seed + 500 + bIdx * 17));
+      return {
+        p: (bd.pairs || []).map(x => [x.left, x.right, x.subject || ""]),
+        ro: (bd.rightOrder || []).map(x => x.id)
+      };
+    });
+    return { mode, grade: gCode, v: 1, boards };
+  }
+  if (mode === "spell_pk") {
+    const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
+    const bank = Array.isArray(spellMap[gCode]) ? spellMap[gCode] : SPELL_BANK_G4;
+    const picked = seededShuffle(bank, mulberry32(seed + 888)).slice(0, 8);
+    const words = picked.map((item, idx) => {
+      const dist = seededShuffle(bank.filter(x => x.w !== item.w), mulberry32(seed + idx * 19)).slice(0, 3);
+      return { w: item.w, zh: item.zh, icon: item.icon || "🔤", dist: dist.map(x => ({ w: x.w, zh: x.zh, icon: x.icon || "🔤" })) };
+    });
+    return { mode, grade: gCode, v: 1, words };
+  }
+
+  const maxMain = mode === "tf_pk" ? 45 : (mode === "territory" ? 22 : (mode === "tug" ? 36 : 32));
+  const mainPool = buildCoopPool(subj, {
+    grade: gCode, scopeMode, customStages, rng,
+    noDoubleNeg: mode === "tf_pk",
+    preservePlaceholders: true
+  }).slice(0, maxMain).map(compactPartyQuestion);
+
+  const pack = { mode, grade: gCode, v: 1, pool: mainPool };
+  if (mode === "territory") {
+    pack.heroPool = buildCoopPool(subj, {
+      grade: gCode, scopeMode, customStages, tier: "hero",
+      rng: mulberry32(seed + 99), preservePlaceholders: true
+    }).slice(0, 12).map(compactPartyQuestion);
+  }
+  return pack;
+}
+
 const TF_DOUBLE_NEG_RE = /何者錯誤|何者正確|何者不|哪一個不|以上皆|何者為非|下列何者無|何者敘述錯誤|何者敘述正確|何者不正確|何者不是/;
 const LOCAL_MODE_LIST = [
   { id: "tug",       img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽", desc: "連擊雙倍拉扯，拉到底就贏！",   accent: "pink",
@@ -40,7 +540,8 @@ const ONLINE_MODE_TIPS = {
 
 // v6.47.2 Unified safe question HTML renderer for all party & online modes
 function renderPartyQuestionHtml(rawQ) {
-  const cleaned = typeof cleanMiniPrompt === "function" ? cleanMiniPrompt(rawQ) : String(rawQ || "");
+  const resolved = resolvePartyTextForViewer(rawQ);
+  const cleaned = typeof cleanMiniPrompt === "function" ? cleanMiniPrompt(resolved) : String(resolved || "");
   if (typeof renderSafeQuestionHtml === "function") return renderSafeQuestionHtml(cleaned);
   return escapeHtmlSafe(cleaned);
 }
@@ -443,7 +944,8 @@ function isDoubleNegativeQuestion(qText) {
 }
 
 function formatTfPromptHtml(rawQ, shownAns) {
-  const cleaned = cleanMiniPrompt(rawQ);
+  const cleaned = cleanMiniPrompt(resolvePartyTextForViewer(rawQ));
+  shownAns = resolvePartyTextForViewer(shownAns);
   const ansChip = `<span class="inline-block px-1.5 py-0.5 mx-0.5 rounded-lg bg-pink-100 border border-pink-300 text-pink-700 font-black">${escapeHtmlSafe(shownAns)}</span>`;
   const blankRe = /（\s*）|\(\s*\)|_{2,}|＿＿+|【\s*】/;
   if (blankRe.test(cleaned)) {
@@ -491,21 +993,29 @@ function getCoopDailyQuotaLeft() {
   return Math.max(0, COOP_DAILY_REWARD_CAP - (state.coopDaily.count || 0));
 }
 
-function consumeCoopDailyReward(rawStars) {
+function consumeCoopDailyReward(rawStars, playGradeCode = null) {
   const left = getCoopDailyQuotaLeft();
   state.coopDaily.count = (state.coopDaily.count || 0) + 1;
-  const reviewAdj = (typeof applyReviewStarRate === "function") ? applyReviewStarRate(rawStars) : rawStars;
+  const majNum = getPartyGradeMetaSafe(getPartyMajorGradeCode()).num;
+  const playNum = getPartyGradeMetaSafe(playGradeCode || CLOUD_GRADE).num;
+  const isLowerReview = playNum < majNum;
+  const reviewAdj = isLowerReview ? Math.max(1, Math.round(rawStars * 0.3)) : rawStars;
   return {
     stars: left > 0 ? reviewAdj : Math.max(3, Math.round(reviewAdj * 0.2)),
     wasFullQuota: left > 0,
-    leftAfter: Math.max(0, left - 1)
+    leftAfter: Math.max(0, left - 1),
+    isLowerReview
   };
 }
 
 function getCoopPrefs() {
+  const defG = getPartyGradeMetaSafe(typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4").code;
   if (!state.coopPrefs || typeof state.coopPrefs !== "object") {
-    state.coopPrefs = { subject: "全五科", p1Name: "布丁狗", p2Name: "帕恰狗", p1Hero: "purin", p2Hero: "pochacco", handicap: false, faceToFace: true, tugBo3: false, bombGoal: 12, localMode: "tug", mathAutoSubmit: true };
+    state.coopPrefs = { grade: defG, subject: "全五科", scopeMode: "all", customStages: [1, 2, 3], p1Name: "布丁狗", p2Name: "帕恰狗", p1Hero: "purin", p2Hero: "pochacco", handicap: false, faceToFace: true, tugBo3: false, bombGoal: 12, localMode: "tug", mathAutoSubmit: true };
   }
+  if (!PARTY_GRADE_LIST.some(g => g.code === state.coopPrefs.grade)) state.coopPrefs.grade = defG;
+  if (!["all", "sem1", "sem2", "custom"].includes(state.coopPrefs.scopeMode)) state.coopPrefs.scopeMode = "all";
+  state.coopPrefs.customStages = normalizePartyCustomStages(state.coopPrefs.customStages);
   if (typeof state.coopPrefs.tugBo3 !== "boolean") state.coopPrefs.tugBo3 = false;
   if (state.coopPrefs.bombGoal !== 12 && state.coopPrefs.bombGoal !== 18) state.coopPrefs.bombGoal = 12;
   if (!state.coopPrefs.localMode) state.coopPrefs.localMode = "tug";
@@ -552,10 +1062,12 @@ function recordCoopWrong(list, q) {
   }
 }
 
-function buildWrongReviewHtml(wrongList) {
+function buildWrongReviewHtml(wrongList, opts = {}) {
   if (!wrongList || !wrongList.length) {
     return `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-700">✨ 本場零失誤！太厲害了！</div>`;
   }
+  const isCrossGrade = !!(opts && opts.crossGrade);
+  const gLbl = (opts && opts.roomGradeLabel) || "";
   return `
     <details class="text-left rounded-2xl border-2 border-purple-200 bg-purple-50/70 p-2.5">
       <summary class="cursor-pointer text-xs font-black text-purple-800 flex items-center justify-between gap-2">
@@ -566,16 +1078,19 @@ function buildWrongReviewHtml(wrongList) {
         ${wrongList.map((w, i) => `
           <div class="p-2 rounded-xl bg-white border border-purple-100 text-xs space-y-1">
             <div class="font-black text-stone-800">${i + 1}. ${renderPartyQuestionHtml(w.q)}</div>
-            <div class="text-emerald-700 font-black">✅ 正解：${escapeHtmlSafe((w.opts && w.opts[w.ans]) || "")}</div>
-            ${w.explain ? `<div class="text-stone-600 text-[11px]">💡 ${escapeHtmlSafe(w.explain)}</div>` : ""}
+            <div class="text-emerald-700 font-black">✅ 正解：${escapeHtmlSafe(resolvePartyTextForViewer((w.opts && w.opts[w.ans]) || w.ans || ""))}</div>
+            ${w.explain ? `<div class="text-stone-600 text-[11px]">💡 ${escapeHtmlSafe(resolvePartyTextForViewer(w.explain))}</div>` : ""}
           </div>
         `).join("")}
       </div>
-      <button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-[#EAE0FA] hover:bg-[#EAE0FA] text-[#4C2A78] text-xs font-black border border-[#B99BE2]">✨ 全部收進我的重溫題庫（+${wrongList.length} 題）</button>
+      ${isCrossGrade
+        ? `<div class="mt-2 p-2 rounded-xl bg-[#FFF8E6] border border-[#E8CE96] text-[#7A4A0A] text-[11px] font-bold text-center">💡 本場為跨年級同樂${gLbl ? `（${escapeHtmlSafe(gLbl)}）` : ""}，不會自動寫入你的記憶小鬧鐘喔！</div>`
+        : `<button id="btn-coop-save-wrongs" class="sanrio-btn mt-2 w-full py-2 rounded-xl bg-[#EAE0FA] hover:bg-[#DDD0F7] text-[#4C2A78] text-xs font-black border border-[#B99BE2]">✨ 全部收進我的重溫題庫（+${wrongList.length} 題）</button>`}
     </details>`;
 }
 
-function bindSaveWrongsBtn(wrongList) {
+function bindSaveWrongsBtn(wrongList, isCrossGrade = false) {
+  if (isCrossGrade) return;
   const btn = document.getElementById("btn-coop-save-wrongs");
   if (!btn || !wrongList || !wrongList.length) return;
   btn.addEventListener("click", () => {
@@ -610,21 +1125,80 @@ function isVersionNeutralForCoop(q) {
 }
 function buildCoopPool(subj, opts = {}) {
   const _isAllSubj = !subj || subj === "全五科" || subj === "全科";
-  let srcStages = _isAllSubj ? STAGES : STAGES.filter(s => s.subject === subj);
-  if (!srcStages.length) srcStages = STAGES;
+  const gradeCode = getPartyGradeMetaSafe(opts.grade || (typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4")).code;
+  const scopeMode = opts.scopeMode || "all";
+  const allowedNums = getAllowedStageNumsForScope(scopeMode, opts.customStages);
   const tierFilter = opts.tier || null;
   const rng = opts.rng || Math.random;
+  const preserveCin = !!opts.preservePlaceholders;
+  const wantSubjects = _isAllSubj ? ["國語", "數學", "自然", "社會", "英文"] : [subj];
+
+  const sanitizeQ = (q, subjName, sNum, sTier) => {
+    const qText = preserveCin ? maskCinForSharedPack(q.q) : q.q;
+    const optsArr = (Array.isArray(q.opts) ? q.opts : []).map(o => preserveCin ? maskCinForSharedPack(o) : o);
+    const expTxt = preserveCin ? maskCinForSharedPack(q.explain || q.exp || "") : (q.explain || q.exp || "");
+    const twTxt = preserveCin ? maskCinForSharedPack(q.ttsWord || "") : (q.ttsWord || "");
+    return {
+      ...q,
+      q: qText,
+      opts: optsArr,
+      explain: expTxt,
+      ttsWord: twTxt,
+      subject: subjName,
+      stageNum: sNum,
+      stageTier: sTier || (sNum >= 9 ? "hero" : (sNum >= 7 || sNum === 3 || sNum === 6 ? "elite" : "normal"))
+    };
+  };
+
+  let allScopedRaw = [];
   let raw = [];
-  srcStages.forEach(s => {
-    if (tierFilter && s.tier !== tierFilter) return;
-    (s.questions || []).filter(q => !q.listenOnly).forEach(q => raw.push({ ...q, subject: s.subject, stageTier: s.tier || "normal" }));
-  });
-  if (raw.length < 8) raw = srcStages.flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, stageTier: s.tier || "normal" })));
+
+  // Primary: read directly from SANRIO_SUBJECT_BANKS[gradeCode] so main-line STAGES / CLOUD_GRADE are NEVER mutated!
+  const bankMap = window.SANRIO_SUBJECT_BANKS && window.SANRIO_SUBJECT_BANKS[gradeCode];
+  if (bankMap) {
+    wantSubjects.forEach(sb => {
+      const bo = bankMap[sb];
+      if (!bo || !bo.stages || typeof bo.stages !== "object") return;
+      Object.keys(bo.stages).forEach(stId => {
+        const sNum = extractStageNumFromId(stId, 0);
+        if (scopeMode !== "all" && sNum > 0 && !allowedNums.has(sNum)) return;
+        const sTier = sNum === 9 ? "hero" : ((sNum === 3 || sNum === 6 || sNum === 7 || sNum === 8) ? "elite" : "normal");
+        const arr = Array.isArray(bo.stages[stId]) ? bo.stages[stId] : [];
+        arr.filter(q => q && !q.listenOnly && q.q && Array.isArray(q.opts) && q.opts.length >= 2).forEach(q => {
+          const item = sanitizeQ(q, sb, sNum, sTier);
+          allScopedRaw.push(item);
+          if (!tierFilter || item.stageTier === tierFilter || (tierFilter === "hero" && (sNum === 9 || sNum === 6 || sNum === 3 || q.tier === "hard"))) {
+            raw.push(item);
+          }
+        });
+      });
+    });
+  }
+
+  // Fallback: read from hydrated STAGES when grade matches CLOUD_GRADE and modular bank isn't present
+  if (!allScopedRaw.length && gradeCode === (typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "")) {
+    let srcStages = _isAllSubj ? STAGES : STAGES.filter(s => s.subject === subj);
+    if (!srcStages.length) srcStages = STAGES;
+    srcStages.forEach(s => {
+      const sNum = extractStageNumFromId(s.id, s.stageNum);
+      if (scopeMode !== "all" && sNum > 0 && !allowedNums.has(sNum)) return;
+      (s.questions || []).filter(q => q && !q.listenOnly).forEach(q => {
+        const item = sanitizeQ(q, s.subject, sNum, s.tier || "normal");
+        allScopedRaw.push(item);
+        if (!tierFilter || s.tier === tierFilter || (tierFilter === "hero" && (sNum === 9 || sNum === 6 || sNum === 3 || q.tier === "hard"))) {
+          raw.push(item);
+        }
+      });
+    });
+  }
+
+  if (raw.length < 8 && allScopedRaw.length) raw = allScopedRaw.slice();
+
   // Exclude version-specific textbook reading questions (safe fallback if < 8)
   const neutral = raw.filter(isVersionNeutralForCoop);
   if (neutral.length >= 8) raw = neutral;
   if (opts.shortOnly) {
-    const shortOnes = raw.filter(q => cleanMiniPrompt(q.q).length <= 45 && !(q.subject === "數學" && q.tier === "hard"));
+    const shortOnes = raw.filter(q => cleanMiniPrompt(resolvePartyTextForViewer(q.q)).length <= 45 && !(q.subject === "數學" && q.tier === "hard"));
     if (shortOnes.length >= 12) raw = shortOnes;
   }
   if (opts.noDoubleNeg) {
@@ -632,17 +1206,16 @@ function buildCoopPool(subj, opts = {}) {
     const cleanOnes = raw.filter(q => !isDoubleNegativeQuestion(q.q) && !listenStemRe.test(String(q.q || "")));
     if (cleanOnes.length >= 10) raw = cleanOnes;
   }
-  if (!raw.length) {
-    // Fallback: collect from all loaded STAGES or synthesize seeded math questions so pool is never empty
-    raw = (Array.isArray(STAGES) ? STAGES : []).flatMap(s => (s.questions || []).filter(q => !q.listenOnly).map(q => ({ ...q, subject: s.subject, stageTier: s.tier || "normal" })));
+  if (!raw.length && gradeCode === (typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "")) {
+    raw = (Array.isArray(STAGES) ? STAGES : []).flatMap(s => (s.questions || []).filter(q => q && !q.listenOnly).map(q => sanitizeQ(q, s.subject, extractStageNumFromId(s.id, s.stageNum), s.tier || "normal")));
   }
   if (!raw.length) {
-    const _gNum = (typeof getGradeMeta === "function" && typeof CLOUD_GRADE === "string") ? getGradeMeta(CLOUD_GRADE).num : 2;
+    const _gNum = getPartyGradeMetaSafe(gradeCode).num;
     for (let _i = 0; _i < 16; _i++) {
       const _p = genSeededMathProblem(rng, _gNum);
       const _ans = Number(_p.ans);
       const _opts = [String(_ans), String(_ans + 1), String(Math.max(0, _ans - 1)), String(_ans + 2)];
-      raw.push({ q: `${_p.expr} = ?`, opts: _opts, ans: 0, subject: "數學", tag: "心算快答", stageTier: "normal" });
+      raw.push({ q: `${_p.expr} = ?`, opts: _opts, ans: 0, subject: "數學", tag: "心算快答", stageTier: "normal", stageNum: 1 });
     }
   }
   return seededShuffle(raw, rng).map(q => prepareQuestionSeeded(q, rng));
@@ -788,9 +1361,8 @@ function buildMiniRaceTrackHtml(myName, myVal, oppName, oppVal, maxVal, unitLabe
 
 // ---------- LAUNCHER MODAL ----------
 async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
-  if (typeof ensureAllSubjectBanksLoaded === "function" && typeof CLOUD_GRADE === "string") {
-    ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {});
-  }
+  const _initPrefs = getCoopPrefs();
+  ensurePartyScopeBanksLoaded(_initPrefs.grade, _initPrefs.subject).catch(() => {});
   const prefs = getCoopPrefs();
   const left = getCoopDailyQuotaLeft();
   const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
@@ -836,9 +1408,7 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
     return wc(`
       <div class="space-y-2.5">
         <div class="p-2.5 rounded-2xl bg-teal-50/70 border-2 border-teal-200 space-y-2">
-          <div class="grid grid-cols-6 gap-1">
-            ${subjs.map(s => `<button type="button" data-cp-subj="${s}" class="cp-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-[13px] text-center whitespace-nowrap ${prefs.subject === s ? 'bg-teal-100 text-teal-950 border-teal-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
-          </div>
+          ${buildPartyScopeBoxHtml("cp", prefs, _partyLauncherScopeOpen)}
           <div class="grid grid-cols-2 gap-2">
             <div class="flex items-center gap-1.5 bg-white rounded-xl border-2 border-amber-200 px-2 py-1.5 min-w-0">
               <button type="button" id="cp-p1-hero-btn" title="點擊切換 P1 角色或小屋寵物" class="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-100 border border-amber-300 active:scale-95">
@@ -900,6 +1470,8 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
     const sameQ = state._lastOnlineSameQ !== false;
     const myAv = resolvePartyAvatar(state.coopOnlineHero || state.hero || "purin");
     const nickVal = state.coopOnlineNick || myAv.name;
+    const vipOk = isOnlineVipAllowed();
+    const vipSaved = vipOk ? loadPartyVipSavedPrefs() : null;
     return wc(`
       <div class="space-y-2.5">
         <div class="p-2.5 rounded-2xl bg-purple-50/70 border-2 border-purple-200 space-y-2">
@@ -919,6 +1491,14 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
               <input id="ol-pwd" type="tel" inputmode="numeric" maxlength="4" placeholder="留空表示免密碼" class="w-full min-w-0 text-sm font-black text-stone-800 outline-none bg-transparent" />
             </label>
           </div>
+          ${vipOk ? `
+            <button type="button" id="btn-ol-vip-enter" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#FFF0C8] via-[#FCE6EE] to-[#FFF0C8] hover:from-[#FFE4A6] hover:to-[#F9D6E4] border-2 border-[#E5B05A] text-[#6E3B09] flex items-center justify-between gap-2 shadow-xs">
+              <span class="inline-flex items-center gap-1.5 text-sm font-black min-w-0">
+                <span>👑 專屬 VIP 房</span>
+                <span class="text-[11px] font-bold text-[#8A5A1A] truncate">（${escapeHtmlSafe(formatPartyScopeSummary(vipSaved))}）</span>
+              </span>
+              <span class="shrink-0 px-2 py-0.5 rounded-full bg-white border border-[#E5B05A] text-[10.5px] font-black text-[#7A4A0A] whitespace-nowrap">免房號秒進 ➜</span>
+            </button>` : ""}
           <div class="flex items-center gap-2">
             <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(codePrefill || "")}" placeholder="輸入朋友的 4 碼房號" class="flex-1 min-w-0 box-border px-3 py-2 rounded-xl bg-white border-2 border-emerald-300 text-center text-base font-black tracking-[0.2em] text-emerald-950 outline-none" />
             <button type="button" id="btn-ol-join" class="sanrio-btn shrink-0 px-4 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-950 font-black text-sm whitespace-nowrap shadow-2xs">加入 ➜</button>
@@ -929,13 +1509,9 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
         <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-purple-200 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-xs sm:text-sm font-black text-purple-950 inline-flex items-center gap-1">🏠 自己當房主開新房</span>
-            <button type="button" id="btn-ol-sameq" class="sanrio-btn px-2.5 py-1 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${sameQ ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}">
-              ${sameQ ? '🎯 同題公平對戰' : '📚 跨年級各自出題'}
-            </button>
+            <span id="ol-sameq-hint" class="text-[10.5px] font-black text-purple-700">${sameQ ? "🎯 房主統一抽題" : "📚 各自年級出題"}</span>
           </div>
-          <div class="grid grid-cols-6 gap-1">
-            ${subjs.map(s => `<button type="button" data-ol-subj="${s}" class="ol-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-[13px] text-center whitespace-nowrap ${prefs.subject === s ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}">${s}</button>`).join("")}
-          </div>
+          ${buildPartyScopeBoxHtml("ol", prefs, _partyLauncherScopeOpen, { showSameQ: true, sameQ })}
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             ${ONLINE_MODE_LIST.map(m => `
               <div data-ol-mode="${m.id}" class="ol-mode-btn relative p-2 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${selOnlineMode === m.id ? 'bg-purple-100 border-purple-400 ring-2 ring-purple-200 shadow-xs' : 'bg-white border-stone-200 hover:bg-purple-50/40'}">
@@ -966,15 +1542,13 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
     if (p1In) p1In.addEventListener("change", () => { prefs.p1Name = p1In.value.trim() || "布丁狗"; saveState(); });
     if (p2In) p2In.addEventListener("change", () => { prefs.p2Name = p2In.value.trim() || "帕恰狗"; saveState(); });
 
-    slot.querySelectorAll(".cp-subj-btn").forEach(b => b.addEventListener("click", () => {
-      SFX.click();
-      prefs.subject = b.dataset.cpSubj;
+    bindPartyScopeBox(slot, "cp", () => prefs, (nextScope) => {
+      prefs.grade = nextScope.grade;
+      prefs.subject = nextScope.subject;
+      prefs.scopeMode = nextScope.scopeMode;
+      prefs.customStages = nextScope.customStages;
       saveState();
-      slot.querySelectorAll(".cp-subj-btn").forEach(x => {
-        const on = x.dataset.cpSubj === prefs.subject;
-        x.className = `cp-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${on ? 'bg-teal-100 text-teal-950 border-teal-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}`;
-      });
-    }));
+    });
 
     const p1Btn = slot.querySelector("#cp-p1-hero-btn");
     if (p1Btn) p1Btn.addEventListener("click", () => {
@@ -1112,23 +1686,28 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
       pwdToggle.className = `sanrio-btn shrink-0 px-2.5 py-2 rounded-xl border text-xs font-black whitespace-nowrap ${!hidden ? 'bg-purple-100 border-purple-400 text-purple-950' : 'bg-white border-purple-200 text-purple-900'}`;
     });
 
-    slot.querySelectorAll(".ol-subj-btn").forEach(b => b.addEventListener("click", () => {
-      SFX.click();
-      prefs.subject = b.dataset.olSubj;
+    bindPartyScopeBox(slot, "ol", () => prefs, (nextScope) => {
+      prefs.grade = nextScope.grade;
+      prefs.subject = nextScope.subject;
+      prefs.scopeMode = nextScope.scopeMode;
+      prefs.customStages = nextScope.customStages;
       saveState();
-      slot.querySelectorAll(".ol-subj-btn").forEach(x => {
-        const on = x.dataset.olSubj === prefs.subject;
-        x.className = `ol-subj-btn py-1.5 px-1 rounded-full border-2 font-black text-xs text-center whitespace-nowrap ${on ? 'bg-purple-100 text-purple-950 border-purple-400 shadow-2xs' : 'bg-white text-stone-700 border-stone-200'}`;
-      });
-    }));
+    }, {
+      onToggleSameQ: () => {
+        state._lastOnlineSameQ = !(state._lastOnlineSameQ !== false);
+        const nowOn = state._lastOnlineSameQ !== false;
+        const hEl = slot.querySelector("#ol-sameq-hint");
+        if (hEl) hEl.innerHTML = wc(nowOn ? "🎯 房主統一抽題" : "📚 各自年級出題");
+        return nowOn;
+      }
+    });
 
-    const sameQBtn = slot.querySelector("#btn-ol-sameq");
-    if (sameQBtn) sameQBtn.addEventListener("click", () => {
+    const vipBtn = slot.querySelector("#btn-ol-vip-enter");
+    if (vipBtn) vipBtn.addEventListener("click", () => {
       SFX.click();
-      state._lastOnlineSameQ = !(state._lastOnlineSameQ !== false);
-      const on = state._lastOnlineSameQ !== false;
-      sameQBtn.className = `sanrio-btn px-2.5 py-1 rounded-full border-2 text-xs font-black inline-flex items-center gap-1 ${on ? 'bg-purple-100 text-purple-950 border-purple-400' : 'bg-amber-100 text-amber-950 border-amber-400'}`;
-      sameQBtn.innerHTML = wc(on ? '🎯 同題公平對戰' : '📚 跨年級各自出題');
+      const nick = (nickIn?.value || "").trim() || defaultNick;
+      state.coopOnlineNick = nick; saveState();
+      enterVipOnlineRoom(nick);
     });
 
     slot.querySelectorAll(".ol-rule-btn").forEach(b => b.addEventListener("click", (ev) => {
@@ -1251,13 +1830,14 @@ function runLocalCoopCountdown(isSplit, subtitle, onGo) {
 async function startCoopGame(subMode) {
   cleanupCoopAndOnline();
   syncCoopFontBtnLabel();
-  if (typeof ensureAllSubjectBanksLoaded === "function" && typeof CLOUD_GRADE === "string") {
-    await ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {});
-  }
   const prefs = getCoopPrefs();
+  const playGrade = getPartyGradeMetaSafe(prefs.grade || CLOUD_GRADE).code;
+  const playScopeMode = prefs.scopeMode || "all";
+  const playCustomStages = normalizePartyCustomStages(prefs.customStages);
+  await ensurePartyScopeBanksLoaded(playGrade, prefs.subject);
   const shortOnly = (subMode === "tug" || (subMode === "vs" && prefs.faceToFace));
-  const pool = buildCoopPool(prefs.subject, { shortOnly });
-  const heroPool = buildCoopPool(prefs.subject, { tier: "hero" });
+  const pool = buildCoopPool(prefs.subject, { grade: playGrade, scopeMode: playScopeMode, customStages: playCustomStages, shortOnly });
+  const heroPool = buildCoopPool(prefs.subject, { grade: playGrade, scopeMode: playScopeMode, customStages: playCustomStages, tier: "hero" });
 
   const bonusIdxs = shuffle([0,1,2,3,4,5,6,7,8]).slice(0, 2);
   const bonusTiles = {};
@@ -1278,7 +1858,7 @@ async function startCoopGame(subMode) {
   const bombGoal = prefs.bombGoal === 18 ? 18 : 12;
   const firstBombFuse = subMode === "bomb" ? getBombTurnFuseInfo(0, pool[0]) : { total: 18, bonusTag: "" };
   coop = {
-    subMode, subj: prefs.subject, p1Name, p2Name, p1Icon, p2Icon, p1Hero: p1Av.id, p2Hero: p2Av.id, p1Img: p1Av.img, p2Img: p2Av.img,
+    subMode, subj: prefs.subject, grade: playGrade, scopeMode: playScopeMode, customStages: playCustomStages, p1Name, p2Name, p1Icon, p2Icon, p1Hero: p1Av.id, p2Hero: p2Av.id, p1Img: p1Av.img, p2Img: p2Av.img,
     handicap: !!prefs.handicap, faceToFace: !!prefs.faceToFace,
     pool, heroPool, idx: 0, heroIdx: 0,
     p1: 0, p2: 0, p1Streak: 0, p2Streak: 0, teamCombo: 0,
@@ -1313,7 +1893,7 @@ async function startCoopGame(subMode) {
   const titles = { tug: tugBo3 ? "🏆 拔河冠軍賽（3戰2勝）" : "🪢 星光拔河賽", territory: "🏁 3×3奪地戰", bomb: "💣 接力傳炸彈", boss: "🤝 合作打魔王（1,800 體力）", vs: "⚡ 是非搶答" };
   const _wcP = (s) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(s, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5") : s;
   document.getElementById("coop-title").innerHTML = _wcP(titles[subMode] || "雙人派對");
-  document.getElementById("coop-mode-badge").innerHTML = _wcP(`🎮 同機雙人｜${coop.subj}`);
+  document.getElementById("coop-mode-badge").innerHTML = _wcP(`🎮 ${getPartyGradeMetaSafe(coop.grade).short}・${formatPartySubjectShort(coop.subj)}・${formatPartyScopeText(coop.scopeMode, coop.customStages)}`);
 
   if ((subMode === "tug" || subMode === "vs") && coop.faceToFace) {
     document.getElementById("coop-classic-card").classList.add("hidden");
@@ -2373,7 +2953,7 @@ function finishCoopGame(outcome = "") {
   if (totalLocalHits <= 0) {
     rew = { stars: 5, wasFullQuota: true, leftAfter: getCoopDailyQuotaLeft(), consolation: true };
   } else {
-    rew = consumeCoopDailyReward(baseStars + winBonus);
+    rew = consumeCoopDailyReward(baseStars + winBonus, st.grade || CLOUD_GRADE);
     if (typeof addPetEggProgress === "function") addPetEggProgress(2);
     state.totalCorrect = (state.totalCorrect || 0) + Math.min(15, totalLocalHits);
   }
@@ -2418,11 +2998,12 @@ function finishCoopGame(outcome = "") {
       </p>
       <div class="inline-block px-4 py-2 rounded-2xl bg-[#FFF6DC] border-2 border-[#E6C782] text-xs sm:text-sm font-black text-[#6E440B]">
         獲得 +${rew.stars} ⭐ ｜ +${actualExp} 經驗 ｜ +${actualBond} 星光友誼
+        ${rew.isLowerReview ? `<div class="text-[10px] text-sky-700 mt-0.5">（本場為${getPartyGradeMetaSafe(st.grade || CLOUD_GRADE).full}溫故知新，星星依重溫倍率發放）</div>` : ""}
         ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整經驗、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-800 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${_localGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_localGentleRes.text}</div>` : ""}
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 ${coopExp.newLevel} 級！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
-      ${buildWrongReviewHtml(st.wrongList)}
+      ${buildWrongReviewHtml(st.wrongList, { crossGrade: (st.grade || CLOUD_GRADE) !== getPartyMajorGradeCode(), roomGradeLabel: getPartyGradeMetaSafe(st.grade || CLOUD_GRADE).full })}
       <div class="space-y-2 pt-1">
         <button id="btn-coop-again" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#FCE1EC] hover:bg-[#F9D0E2] border-2 border-[#E39BB8] text-[#7D2B4C] font-black text-sm shadow-2xs">🔄 再玩一場（同玩法）</button>
         <div class="grid grid-cols-2 gap-2">
@@ -2433,7 +3014,7 @@ function finishCoopGame(outcome = "") {
     </div>
   `), false, { lockClose: true, hideFontBtn: true });
 
-  bindSaveWrongsBtn(st.wrongList);
+  bindSaveWrongsBtn(st.wrongList, (st.grade || CLOUD_GRADE) !== getPartyMajorGradeCode());
   document.getElementById("btn-coop-again").addEventListener("click", () => {
     SFX.click(); closeModal(true);
     if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest()) return;
@@ -2581,21 +3162,28 @@ function buildFreshRoundFields(roundId) {
     bombGoal: 12,
     cheerBonus: 0,
     cheerUsedToken: 0,
+    packRoundId: 0,
+    questionPack: null,
     restNotice: ""
   };
 }
 
-async function createOnlineRoom(mode, subject, sameQ, nick, pwd) {
+async function createOnlineRoom(mode, subject, sameQ, nick, pwd, scopeOverride = null) {
   setOnlineStatusMsg("⏳ 正在建立連線房間...");
   try {
+    const prefs = getCoopPrefs();
+    const sc = normalizePartyScope(scopeOverride || { grade: prefs.grade, subject, scopeMode: prefs.scopeMode, customStages: prefs.customStages });
     const code = String(1000 + Math.floor(Math.random() * 9000));
     const roomData = {
       code,
+      isVip: false,
       pwd: pwd || "",
       mode,
-      subject,
+      subject: sc.subject,
       sameQ: !!sameQ,
-      grade: CLOUD_GRADE,
+      grade: sc.grade,
+      scopeMode: sc.scopeMode,
+      customStages: sc.customStages,
       status: "waiting", // waiting | readying | countdown | playing | finished
       createdAt: Date.now(),
       hostUid: getOnlineClientId(),
@@ -2614,6 +3202,116 @@ async function createOnlineRoom(mode, subject, sameQ, nick, pwd) {
     enterOnlineReadyRoom(code, "host", roomData);
   } catch (err) {
     setOnlineStatusMsg("❌ 建立房間失敗，請確認網路連線或 Firebase 規則設定。");
+  }
+}
+
+
+async function enterVipOnlineRoom(nick) {
+  if (!isOnlineVipAllowed()) {
+    setOnlineStatusMsg("🔒 請先於雲端設定輸入家庭通行碼，即可開啟專屬 VIP 房喔！");
+    return;
+  }
+  const vipCode = getOnlineVipRoomCode();
+  const myUid = getOnlineClientId();
+  const vipPrefs = loadPartyVipSavedPrefs();
+  setOnlineStatusMsg("👑 正在連線專屬 VIP 房...");
+
+  const makeFreshVip = async () => {
+    const roomData = {
+      code: vipCode,
+      isVip: true,
+      pwd: "",
+      mode: vipPrefs.mode || "territory",
+      subject: vipPrefs.subject || "全五科",
+      sameQ: vipPrefs.sameQ !== false,
+      grade: vipPrefs.grade || getPartyMajorGradeCode(),
+      scopeMode: vipPrefs.scopeMode || "all",
+      customStages: normalizePartyCustomStages(vipPrefs.customStages),
+      status: "waiting",
+      createdAt: Date.now(),
+      hostUid: myUid,
+      hostHeartbeat: Date.now(),
+      guestUid: "",
+      guestHeartbeat: 0,
+      host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "purin", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+      guest: null,
+      chat: [],
+      sticker: null,
+      lastMsg: "👑 專屬 VIP 房已開啟，等另一支手機點擊進入！",
+      ...buildFreshRoundFields(1)
+    };
+    await fbReq("PUT", `rooms/${vipCode}`, roomData);
+    _lastOnlineRoomCode = vipCode;
+    enterOnlineReadyRoom(vipCode, "host", roomData);
+  };
+
+  try {
+    const data = await fbReq("GET", `rooms/${vipCode}`);
+    const now = Date.now();
+    const hostAlive = !!(data && data.hostHeartbeat && (now - data.hostHeartbeat < PARTY_VIP_STALE_MS));
+    const guestAlive = !!(data && data.guestHeartbeat && (now - data.guestHeartbeat < PARTY_VIP_STALE_MS));
+
+    // Empty / closed / stale room -> claim cleanly as Host!
+    if (!data || !data.code || data.status === "closed" || (!hostAlive && !guestAlive)) {
+      await makeFreshVip();
+      return;
+    }
+
+    // Reconnect same device cleanly
+    if (data.hostUid === myUid || data.guestUid === myUid) {
+      const myRole = data.hostUid === myUid ? "host" : "guest";
+      const hbKey = myRole === "host" ? "hostHeartbeat" : "guestHeartbeat";
+      if (data.status === "finished") {
+        const nextRound = (data.roundId || 1) + 1;
+        const resetPatch = {
+          status: (data.host && data.guest) ? "readying" : "waiting",
+          host: { ...(data.host || {}), score: 0, ready: false },
+          ...(data.guest ? { guest: { ...data.guest, score: 0, ready: false } } : {}),
+          [hbKey]: now,
+          lastMsg: "🔄 回到 VIP 準備室！",
+          ...buildFreshRoundFields(nextRound)
+        };
+        await fbReq("PATCH", `rooms/${vipCode}`, resetPatch).catch(() => {});
+        _lastOnlineRoomCode = vipCode;
+        enterOnlineReadyRoom(vipCode, myRole, { ...data, ...resetPatch });
+        return;
+      }
+      const rPatch = { [hbKey]: now };
+      await fbReq("PATCH", `rooms/${vipCode}`, rPatch).catch(() => {});
+      _lastOnlineRoomCode = vipCode;
+      if (data.status === "playing") {
+        closeModal(true);
+        startOnlineMatch(vipCode, myRole, { ...data, ...rPatch }, true);
+      } else {
+        enterOnlineReadyRoom(vipCode, myRole, { ...data, ...rPatch });
+      }
+      return;
+    }
+
+    // Waiting with alive host -> auto-join as Guest!
+    if (data.status === "waiting" && hostAlive) {
+      const patch = {
+        guestUid: myUid,
+        guestHeartbeat: now,
+        guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "pochacco", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+        status: "readying",
+        lastMsg: `👑 ${nick} 已進入 VIP 房！請雙方按準備！`
+      };
+      await fbReq("PATCH", `rooms/${vipCode}`, patch);
+      _lastOnlineRoomCode = vipCode;
+      enterOnlineReadyRoom(vipCode, "guest", { ...data, ...patch });
+      return;
+    }
+
+    // Finished room idle > 30s -> reset fresh as Host
+    if (data.status === "finished" && (!hostAlive || (now - (data.hostHeartbeat || 0) > 30000))) {
+      await makeFreshVip();
+      return;
+    }
+
+    setOnlineStatusMsg("👑 專屬 VIP 房目前正在對戰中，請稍候再進喔！");
+  } catch (err) {
+    setOnlineStatusMsg("❌ 連線專屬 VIP 房失敗，請檢查網路狀態。");
   }
 }
 
@@ -2845,9 +3543,10 @@ function bindMiniChatBox(code, role, initialChat) {
 // --- READY ROOM (Auto-Arbitration + Local 3-2-1 + Live Game Switcher + Room Chat) ---
 function enterOnlineReadyRoom(code, role, data) {
   cleanupCoopAndOnline();
-  if (typeof ensureAllSubjectBanksLoaded === "function") {
-    if (typeof CLOUD_GRADE === "string") ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {});
-    if (data && data.sameQ && data.grade && data.grade !== CLOUD_GRADE) ensureAllSubjectBanksLoaded(data.grade).catch(() => {});
+  if (role === "host" && data) {
+    ensurePartyScopeBanksLoaded(data.grade || CLOUD_GRADE, data.subject || "全五科").catch(() => {});
+  } else if (data && !data.sameQ) {
+    ensurePartyScopeBanksLoaded(CLOUD_GRADE, data.subject || "全五科").catch(() => {});
   }
   onlineRoom = {
     code, role, data,
@@ -2860,7 +3559,7 @@ function enterOnlineReadyRoom(code, role, data) {
   const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
 
   const getReadySig = (d) => JSON.stringify([
-    d.status, d.roundId, d.mode, d.subject, d.sameQ,
+    d.status, d.roundId, d.mode, d.grade, d.subject, d.scopeMode, d.customStages, d.sameQ,
     d.host ? [d.host.name, d.host.title || "", d.host.hero, !!d.host.ready] : null,
     d.guest ? [d.guest.name, d.guest.title || "", d.guest.hero, !!d.guest.ready] : null
   ]);
@@ -2914,37 +3613,51 @@ function enterOnlineReadyRoom(code, role, data) {
     // Host live switcher panel inside Ready Room (preserves open state across peer ready/chat updates!)
     const prevSwEl = document.getElementById("ol-host-switcher");
     if (prevSwEl) onlineRoom._switcherOpen = !!prevSwEl.open;
+    const curRoomScope = normalizePartyScope({ grade: d.grade, subject: d.subject, scopeMode: d.scopeMode, customStages: d.customStages });
     const hostSwitchHtml = (role === "host" && !isCountdown) ? `
-      <details id="ol-host-switcher" ${onlineRoom._switcherOpen ? "open" : ""} class="text-left rounded-2xl border border-indigo-200 bg-white p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-indigo-800 flex items-center justify-between">
-          <span>🎛️ 房主即時切換遊戲／科目（免重連！）</span>
-          <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px]">展開切換</span>
+      <details id="ol-host-switcher" ${onlineRoom._switcherOpen ? "open" : ""} class="text-left rounded-2xl border-2 border-[#EEDAB8] bg-[#FFFDF9] p-2">
+        <summary class="cursor-pointer list-none text-xs font-black text-[#5C3A1E] flex items-center justify-between gap-2">
+          <span>🎛️ 房主調整玩法與出題範圍</span>
+          <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[10.5px]">✏️ 換範圍</span>
         </summary>
         <div class="mt-2 space-y-2">
           <div class="grid grid-cols-2 gap-1.5">
             ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
           </div>
-          <div class="flex flex-wrap gap-1">
-            ${subjs.map(s => `<button type="button" data-sw-subj="${s}" class="ol-sw-subj px-2 py-0.5 rounded-full border text-[10px] font-black ${d.subject === s ? 'bg-[#D9F3E6] text-[#1A593F] border-[#8CCFB0]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${s}</button>`).join("")}
-            <button type="button" id="btn-sw-sameq" class="px-2 py-0.5 rounded-full border text-[10px] font-black ${d.sameQ ? 'bg-[#FAD9E6] text-[#7A2346] border-[#DF8EAA]' : 'bg-amber-100 text-amber-900 border-amber-300'}">${d.sameQ ? '🎯 同題對戰' : '📚 跨年級'}</button>
+          <div id="ol-ready-scope-mount">
+            ${buildPartyScopeBoxHtml("rm", curRoomScope, true, { showSameQ: true, sameQ: d.sameQ !== false })}
           </div>
         </div>
       </details>` : "";
 
-    showModal(isCountdown ? "🚀 雙方準備完畢！倒數開戰" : `🌐 連線準備室｜房號 ${code}（第 ${d.roundId || 1} 局）`, _olWc(`
+    const _rmScope = normalizePartyScope({ grade: d.grade, subject: d.subject, scopeMode: d.scopeMode, customStages: d.customStages });
+    const _rmIsVip = isVipRoomCode(code);
+    const _rmTitle = isCountdown
+      ? "🚀 雙方準備完畢！倒數開戰"
+      : `${_rmIsVip ? "👑 專屬 VIP 準備室" : `🌐 連線準備室｜房號 ${code}`}（第 ${d.roundId || 1} 局）`;
+    showModal(_rmTitle, _olWc(`
       <div class="text-center space-y-2.5 py-0.5">
-        <div class="text-xs font-black text-indigo-700">${ONLINE_MODE_MAP[d.mode] || d.mode}｜${escapeHtmlSafe(d.subject)}｜${d.sameQ ? '🎯 同題公平對戰' : '📚 跨年級各自出題'}</div>
+        <div class="flex items-center justify-center flex-wrap gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-full bg-[#EAE0FA] border border-[#B99BE2] text-[#4C2A78] text-xs font-black">${escapeHtmlSafe(ONLINE_MODE_MAP[d.mode] || d.mode)}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-xs font-black">${escapeHtmlSafe(d.sameQ !== false ? getPartyGradeMetaSafe(_rmScope.grade).full : "各自年級")}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#D7EFFA] border border-[#7DBBE0] text-[#1A5478] text-xs font-black">${escapeHtmlSafe(formatPartySubjectShort(_rmScope.subject))}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#FAD9E6] border border-[#DF8EAA] text-[#6E1F3F] text-xs font-black">${escapeHtmlSafe(formatPartyScopeText(_rmScope.scopeMode, _rmScope.customStages, true))}</span>
+        </div>
         <div class="p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-bold text-amber-900 text-left leading-snug">${escapeHtmlSafe(ONLINE_MODE_TIPS[d.mode] || "")}</div>
         <div id="ol-rest-notice-banner" class="${formatLiveRestNotice(d) ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(formatLiveRestNotice(d))}</div>
 
-        ${!bothIn ? `
+        ${!bothIn ? (_rmIsVip ? `
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-[#FFF8E6] via-[#FFF4F8] to-[#FFF8E6] border-2 border-[#E5B05A] space-y-1">
+            <div class="text-base font-black text-[#6E3B09]">👑 專屬 VIP 房已就緒！</div>
+            <div class="text-xs font-bold text-[#7A4A0A]">免報房號！請另一支手機直接點「專屬 VIP 房」就會自動入座囉～</div>
+          </div>` : `
           <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-300 space-y-1">
             <div class="text-[11px] font-bold text-indigo-700">告訴朋友這 4 碼房號</div>
             <div class="text-4xl font-black tracking-[0.25em] text-indigo-900">${code}</div>
             ${d.pwd ? `<div class="text-xs font-black text-rose-600">🔒 房間密碼：${escapeHtmlSafe(d.pwd)}</div>` : `<div class="text-[11px] text-stone-500">無密碼（輸入房號即可進房）</div>`}
             <button id="btn-ol-copy-link" class="sanrio-btn mt-1 w-full py-2 rounded-xl bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-xs shadow-2xs">📋 複製 LINE 邀請連結</button>
             <div id="ol-copy-fb" class="text-[11px] font-black text-emerald-700 min-h-[14px]"></div>
-          </div>` : ""}
+          </div>`) : ""}
 
         <div class="grid grid-cols-2 gap-2">
           ${renderCard(host, true)}
@@ -3029,20 +3742,52 @@ function enterOnlineReadyRoom(code, role, data) {
       const curD = onlineRoom.data;
       const patch = {
         ...changes,
+        packRoundId: 0,
+        questionPack: null,
         host: { ...(curD.host || {}), ready: false },
         ...(curD.guest ? { guest: { ...curD.guest, ready: false } } : {}),
-        lastMsg: `📢 房主已更新設定！請雙方重新按準備`
+        lastMsg: `📢 房主已更新出題範圍！請雙方重新按準備`
       };
       onlineRoom.data = { ...curD, ...patch };
+      if (isVipRoomCode(code)) {
+        savePartyVipSavedPrefs({
+          grade: onlineRoom.data.grade,
+          subject: onlineRoom.data.subject,
+          scopeMode: onlineRoom.data.scopeMode,
+          customStages: onlineRoom.data.customStages,
+          mode: onlineRoom.data.mode,
+          sameQ: onlineRoom.data.sameQ !== false
+        });
+      }
       await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
       renderReadyUI(onlineRoom.data, true);
     };
     document.querySelectorAll(".ol-sw-mode").forEach(b => b.addEventListener("click", () => applyHostSwitch({ mode: b.dataset.swMode })));
-    document.querySelectorAll(".ol-sw-subj").forEach(b => b.addEventListener("click", () => applyHostSwitch({ subject: b.dataset.swSubj })));
     const swDetails = document.getElementById("ol-host-switcher");
     if (swDetails) swDetails.addEventListener("toggle", () => { if (onlineRoom) onlineRoom._switcherOpen = !!swDetails.open; });
-    const swSameQ = document.getElementById("btn-sw-sameq");
-    if (swSameQ) swSameQ.addEventListener("click", () => applyHostSwitch({ sameQ: !onlineRoom.data.sameQ }));
+    const readyScopeMount = document.getElementById("ol-ready-scope-mount");
+    if (readyScopeMount) {
+      bindPartyScopeBox(readyScopeMount, "rm", () => ({
+        grade: onlineRoom.data.grade,
+        subject: onlineRoom.data.subject,
+        scopeMode: onlineRoom.data.scopeMode,
+        customStages: onlineRoom.data.customStages
+      }), (nextSc) => {
+        applyHostSwitch({
+          grade: nextSc.grade,
+          subject: nextSc.subject,
+          scopeMode: nextSc.scopeMode,
+          customStages: nextSc.customStages
+        });
+      }, {
+        persistOpenState: false,
+        onToggleSameQ: () => {
+          const nextSame = !(onlineRoom.data.sameQ !== false);
+          applyHostSwitch({ sameQ: nextSame });
+          return nextSame;
+        }
+      });
+    }
     syncOnlineRestNoticeBannerDom(d);
     startOnlineRestCountdownTick();
 
@@ -3058,9 +3803,26 @@ function enterOnlineReadyRoom(code, role, data) {
   };
 
   // LOCAL RELATIVE 3-2-1 COUNTDOWN (100% immune to phone clock skew!)
+  const ensureHostQuestionPackUploaded = async (snapObj) => {
+    if (role !== "host" || !snapObj || snapObj.sameQ === false) return snapObj;
+    if (snapObj.questionPack && snapObj.packRoundId === snapObj.roundId) return snapObj;
+    try {
+      const pack = await buildOnlineQuestionPack(snapObj);
+      const pPatch = { packRoundId: snapObj.roundId || 1, questionPack: pack };
+      if (onlineRoom && onlineRoom.data) onlineRoom.data = { ...onlineRoom.data, ...pPatch };
+      await fbReq("PATCH", `rooms/${code}`, pPatch).catch(() => {});
+      return { ...snapObj, ...pPatch };
+    } catch (e) {
+      return snapObj;
+    }
+  };
+
   const beginLocalRelativeOnlineCountdown = (snap) => {
     if (!onlineRoom || onlineRoom.cdTimerId || onlineRoom.started) return;
     renderReadyUI({ ...snap, status: "countdown" }, true);
+    if (role === "host" && snap.sameQ !== false) {
+      ensureHostQuestionPackUploaded(snap).catch(() => {});
+    }
     const steps = ["3", "2", "1", "GO!"];
     let stepIdx = 0;
     SFX.click();
@@ -3183,11 +3945,31 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     return; // Prevent duplicate startOnlineMatch race condition!
   }
   _startingOnlineMatchKey = roundKey;
-  if (typeof ensureAllSubjectBanksLoaded === "function") {
-    const _loadTasks = [];
-    if (typeof CLOUD_GRADE === "string") _loadTasks.push(ensureAllSubjectBanksLoaded(CLOUD_GRADE).catch(() => {}));
-    if (data && data.sameQ && data.grade && data.grade !== CLOUD_GRADE) _loadTasks.push(ensureAllSubjectBanksLoaded(data.grade).catch(() => {}));
-    if (_loadTasks.length) await Promise.all(_loadTasks);
+  // v6.50.47: 房主統一抽題寫入房間；房客優先等房間題包（免切年級、免載入他年級題庫）
+  if (data && data.sameQ !== false && data.mode !== "math_pk") {
+    if (role === "host" && !(data.questionPack && data.packRoundId === data.roundId)) {
+      try {
+        const builtPack = await buildOnlineQuestionPack(data);
+        data = { ...data, packRoundId: data.roundId || 1, questionPack: builtPack };
+        await fbReq("PATCH", `rooms/${code}`, { packRoundId: data.packRoundId, questionPack: builtPack }).catch(() => {});
+      } catch (e) {}
+    } else if (role === "guest" && !(data.questionPack && data.packRoundId === data.roundId)) {
+      for (let _wi = 0; _wi < 8; _wi++) {
+        await new Promise(r => setTimeout(r, 450));
+        try {
+          const fresh = await fbReq("GET", `rooms/${code}`);
+          if (fresh && fresh.questionPack && fresh.packRoundId === (data.roundId || 1)) {
+            data = fresh;
+            break;
+          }
+        } catch (e) {}
+      }
+    }
+  }
+  const _hasRoomPack = !!(data && data.sameQ !== false && data.questionPack && data.packRoundId === (data.roundId || 1));
+  if (!_hasRoomPack) {
+    const _fallbackG = (data && data.sameQ !== false) ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE;
+    await ensurePartyScopeBanksLoaded(_fallbackG, data && data.mode === "spell_pk" ? "英文" : (data && data.subject)).catch(() => {});
   }
   if (_startingOnlineMatchKey === roundKey) _startingOnlineMatchKey = "";
   _activeOnlineMatchKey = roundKey;
@@ -3201,39 +3983,41 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     if (onlineRoom.heartbeatId) clearInterval(onlineRoom.heartbeatId);
   }
 
-  const useSeed = data.sameQ ? data.seed : (data.seed + (role === "guest" ? 7777 : 0));
+  const useSeed = data.sameQ !== false ? data.seed : (data.seed + (role === "guest" ? 7777 : 0));
   const rng = mulberry32(useSeed);
-  const pool = buildCoopPool(data.subject, { rng, noDoubleNeg: data.mode === "tf_pk" });
-  const heroPool = buildCoopPool(data.subject, { tier: "hero", rng: mulberry32(useSeed + 99) });
+  const _roomGrade = getPartyGradeMetaSafe(data.sameQ !== false ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE).code;
+  const _roomScope = data.scopeMode || "all";
+  const _roomCustom = normalizePartyCustomStages(data.customStages);
+  const _pack = _hasRoomPack ? data.questionPack : null;
+
+  let pool = (_pack && Array.isArray(_pack.pool) && _pack.pool.length)
+    ? _pack.pool.map(cq => hydrateCompactPartyQuestion(cq, mulberry32(useSeed + 7))).filter(Boolean)
+    : buildCoopPool(data.subject, { grade: _roomGrade, scopeMode: _roomScope, customStages: _roomCustom, rng, noDoubleNeg: data.mode === "tf_pk" });
+  if (!pool.length) {
+    pool = buildCoopPool(data.subject, { grade: _roomGrade, scopeMode: _roomScope, customStages: _roomCustom, rng, noDoubleNeg: data.mode === "tf_pk" });
+  }
+  const heroPool = (_pack && Array.isArray(_pack.heroPool) && _pack.heroPool.length)
+    ? _pack.heroPool.map(cq => hydrateCompactPartyQuestion(cq, mulberry32(useSeed + 13))).filter(Boolean)
+    : buildCoopPool(data.subject, { grade: _roomGrade, scopeMode: _roomScope, customStages: _roomCustom, tier: "hero", rng: mulberry32(useSeed + 99) });
   const mathRng = mulberry32(useSeed + 333);
-  const mathGradeNum = (typeof getGradeMeta === "function") ? getGradeMeta(data.sameQ ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE).num : 3;
+  const mathGradeNum = getPartyGradeMetaSafe(_roomGrade).num;
   const mathPool = Array.from({ length: 80 }, () => genSeededMathProblem(mathRng, mathGradeNum));
+
   // Build 3-board match race pool (15 pairs) & 8-word English PK pool
-  const matchBoards = [0, 1, 2].map(bIdx => {
-    const _mRng = mulberry32(useSeed + 500 + bIdx * 17);
-    let _bd = buildCleanMatchPairs(data.subject === "數學" ? "全科" : data.subject, _mRng);
-    if (!_bd || !Array.isArray(_bd.pairs) || _bd.pairs.length < 5) {
-      _bd = buildCleanMatchPairs("全科", mulberry32(useSeed + 600 + bIdx * 19));
-    }
-    if (!_bd || !Array.isArray(_bd.pairs) || _bd.pairs.length < 5) {
-      const _fbPairs = [];
-      const _usedAns = new Set();
-      const _fRng = mulberry32(useSeed + 700 + bIdx * 23);
-      for (let _k = 0; _k < 30 && _fbPairs.length < 5; _k++) {
-        const _mp = genSeededMathProblem(_fRng, mathGradeNum);
-        const _r = String(_mp.ans);
-        if (_usedAns.has(_r)) continue;
-        _usedAns.add(_r);
-        _fbPairs.push({ id: _fbPairs.length, left: _mp.expr, right: _r, subject: "數學" });
-      }
-      _bd = { pairs: _fbPairs, rightOrder: seededShuffle([..._fbPairs], _fRng) };
-    }
-    return _bd;
-  });
+  const matchBoards = (_pack && Array.isArray(_pack.boards) && _pack.boards.length === 3)
+    ? _pack.boards.map((bd, bIdx) => {
+        const pairs = (bd.p || []).map((row, idx) => ({ id: idx, left: resolvePartyTextForViewer(row[0]), right: resolvePartyTextForViewer(row[1]), subject: row[2] || "" }));
+        const roIds = Array.isArray(bd.ro) && bd.ro.length === pairs.length ? bd.ro : pairs.map(x => x.id);
+        const rightOrder = roIds.map(id => pairs.find(p => p.id === id)).filter(Boolean);
+        return { pairs, rightOrder: rightOrder.length === pairs.length ? rightOrder : seededShuffle([...pairs], mulberry32(useSeed + bIdx)) };
+      })
+    : [0, 1, 2].map(bIdx => buildPartyMatchPairsForScope(_roomGrade, data.subject === "數學" ? "全五科" : data.subject, _roomScope, _roomCustom, mulberry32(useSeed + 500 + bIdx * 17)));
+
   const spellMap = { G1: SPELL_BANK_G1, G2: SPELL_BANK_G2, G3: SPELL_BANK_G3, G4: SPELL_BANK_G4, G5: SPELL_BANK_G5, G6: SPELL_BANK_G6 };
-  const spGrade = data.sameQ ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE;
-  const spellBank = spellMap[spGrade] || SPELL_BANK_G4;
-  const spellPool = seededShuffle(spellBank, mulberry32(useSeed + 888)).slice(0, 8);
+  const spellBank = spellMap[_roomGrade] || SPELL_BANK_G4;
+  const spellPool = (_pack && Array.isArray(_pack.words) && _pack.words.length)
+    ? _pack.words.map(w => ({ w: w.w, zh: w.zh, icon: w.icon || "🔤", _packedDist: Array.isArray(w.dist) ? w.dist : null }))
+    : seededShuffle(spellBank, mulberry32(useSeed + 888)).slice(0, 8);
 
   const restoredScore = isReconnect ? Number((data[role] && data[role].score) || 0) : 0;
   onlineRoom = {
@@ -3278,7 +4062,7 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     p2Img: _gAv.img
   });
   syncCoopFontBtnLabel();
-  document.getElementById("coop-mode-badge").innerHTML = _olWcTxt(`🌐 房號 ${code}｜第 ${data.roundId || 1} 局`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5");
+  document.getElementById("coop-mode-badge").innerHTML = _olWcTxt(`${isVipRoomCode(code) ? "👑 專屬 VIP" : `🌐 ${code}`}｜${getPartyGradeMetaSafe(_roomGrade).short}・${formatPartyScopeText(_roomScope, _roomCustom)}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5");
   document.getElementById("coop-title").innerHTML = _olWcTxt(`${ONLINE_MODE_MAP[data.mode] || "連線對戰"}`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5");
 
   // LOCAL RELATIVE TIMERS (Zero phone clock skew!)
@@ -3399,7 +4183,7 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
       }
     }, 1000);
   } else {
-    document.getElementById("coop-timer-box").textContent = `🌐 #${code}`;
+    document.getElementById("coop-timer-box").textContent = isVipRoomCode(code) ? "👑 VIP" : `🌐 #${code}`;
   }
 
   subscribeOnlineRoom(code, (snap) => {
@@ -4004,7 +4788,7 @@ function renderOnlineArena() {
   // --- ONLINE MODE 6: BOMB RELAY (Local-Arrival Fuse + Partner Cheer +1s) ---
   if (d.mode === "bomb") {
     if (!Array.isArray(onlineRoom.pool) || !onlineRoom.pool.length) {
-      onlineRoom.pool = buildCoopPool(d.subject || "全五科", { rng: mulberry32((d.seed || 1234) + 1) });
+      onlineRoom.pool = buildCoopPool(d.subject || "全五科", { grade: d.grade || CLOUD_GRADE, scopeMode: d.scopeMode || "all", customStages: d.customStages, rng: mulberry32((d.seed || 1234) + 1) });
     }
     const q = onlineRoom.pool[(d.qIdx || 0) % Math.max(1, onlineRoom.pool.length)];
     if (!q) return;
@@ -4253,7 +5037,7 @@ function renderOnlineArena() {
     if (isListenQ) {
       const spKey = `${d.roundId || 1}_${onlineRoom.spellIdx}`;
       const heardThis = onlineRoom._heardSpellKey === spKey;
-      const distractors = seededShuffle(onlineRoom.spellBank.filter(x => x.w !== item.w), mulberry32((d.seed||1) + onlineRoom.spellIdx * 19)).slice(0, 3);
+      const distractors = (Array.isArray(item._packedDist) && item._packedDist.length >= 3) ? item._packedDist.slice(0, 3) : seededShuffle(onlineRoom.spellBank.filter(x => x.w !== item.w), mulberry32((d.seed||1) + onlineRoom.spellIdx * 19)).slice(0, 3);
       const opts = seededShuffle([item, ...distractors], mulberry32((d.seed||1) + onlineRoom.spellIdx * 37));
       dyn.innerHTML = `
         <div class="space-y-2.5">
@@ -4457,7 +5241,8 @@ function finishOnlineMatch(reason = "") {
   } else {
     const baseStars = (isHighTier ? 40 : (isSpellTier ? 35 : 30)) + (isWin ? 10 : 0);
     baseExp = isHighTier ? 60 : (isSpellTier ? 55 : 45);
-    rew = consumeCoopDailyReward(baseStars);
+    const _olEffectiveGrade = (snap.sameQ !== false) ? (snap.grade || CLOUD_GRADE) : CLOUD_GRADE;
+    rew = consumeCoopDailyReward(baseStars, _olEffectiveGrade);
     if (typeof addPetEggProgress === "function") addPetEggProgress(2);
     if (snap.mode === "match_race") state.matchClears = (state.matchClears || 0) + 1;
     if (snap.mode === "spell_pk") state.spellClears = (state.spellClears || 0) + 1;
@@ -4483,7 +5268,9 @@ function finishOnlineMatch(reason = "") {
   const _sgAv = resolvePartyAvatar(snap.guest && snap.guest.hero);
   const _initRestTxt = formatLiveRestNotice(snap);
 
-  showModal(`🌐 連線對戰結算｜房號 ${roomCode}`, _olWc(`
+  const _olEffectiveG = (snap.sameQ !== false) ? getPartyGradeMetaSafe(snap.grade || CLOUD_GRADE).code : getPartyGradeMetaSafe(CLOUD_GRADE).code;
+  const _olCrossGrade = _olEffectiveG !== getPartyMajorGradeCode();
+  showModal(`${isVipRoomCode(roomCode) ? "👑 專屬 VIP 結算" : `🌐 連線對戰結算｜房號 ${roomCode}`}`, _olWc(`
     <div class="text-center space-y-2.5 py-0.5">
       <button id="ol-partner-back-banner" type="button" class="hidden sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-[#D9F3E6] to-[#E6E3FA] border-2 border-[#79C7A6] text-[#16543E] text-xs sm:text-sm font-black shadow-xs animate-pulse">✨ 對方已回到準備室等你囉！點我直接跟上 ➜</button>
       <div class="text-xl sm:text-2xl font-black text-indigo-600">${headline}</div>
@@ -4504,12 +5291,13 @@ function finishOnlineMatch(reason = "") {
       <div id="ol-rest-notice-banner" class="${_initRestTxt ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(_initRestTxt)}</div>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
         獲得 +${rew.stars} ⭐ ｜ +${baseExp} 經驗 ｜ +${actualBond} 星光友誼
+        ${rew.isLowerReview ? `<div class="text-[10px] text-sky-700 mt-0.5">（本場為${getPartyGradeMetaSafe(_olEffectiveG).full}溫故知新，星星依重溫倍率發放）</div>` : ""}
         ${!rew.wasFullQuota ? '<div class="text-[10px] text-emerald-700 mt-0.5">（今日 5 場滿星已領滿 ✨ 繼續同樂依然可拿完整經驗、孵蛋與星光友誼，外加暖心練習星！）</div>' : `<div class="text-[10px] text-amber-700 mt-0.5">今日剩餘滿星雙人額度：${rew.leftAfter} / ${COOP_DAILY_REWARD_CAP} 場</div>`}
       </div>
       ${_olGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_olGentleRes.text}</div>` : ""}
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 ${coopExp.newLevel} 級！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
       <button id="btn-ol-same-room" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm shadow-2xs">🔄 再玩一局（回房間準備・可換遊戲）</button>
-      ${buildWrongReviewHtml(wrongs)}
+      ${buildWrongReviewHtml(wrongs, { crossGrade: _olCrossGrade, roomGradeLabel: getPartyGradeMetaSafe(_olEffectiveG).full })}
       ${buildMiniChatBoxHtml()}
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="btn-ol-party" class="sanrio-btn py-2.5 px-2 rounded-2xl bg-[#E8F4FA] hover:bg-[#D5EAF5] border-2 border-[#A6CEE3] text-[#1A5276] font-black text-xs sm:text-sm">🌐 返回連線大廳</button>
@@ -4518,7 +5306,7 @@ function finishOnlineMatch(reason = "") {
     </div>
   `), false, { lockClose: true, gameMode: true });
 
-  bindSaveWrongsBtn(wrongs);
+  bindSaveWrongsBtn(wrongs, _olCrossGrade);
   bindMiniChatBox(roomCode, myRole, savedChat);
   startOnlineRestCountdownTick();
 

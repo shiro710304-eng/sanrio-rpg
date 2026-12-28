@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.46"
-  generated_at: "2026-12-27 17:26"
+  app_version: "v6.50.47"
+  generated_at: "2026-12-28 15:20"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-46"
+  app_cache: "sanrio-rpg-app-v6-50-47"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.46"
+    - "./styles.css?v=6.50.47"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.46"
-    - "./game_core.js?v=6.50.46"
-    - "./game_cottage.js?v=6.50.46"
-    - "./game_secret_base.js?v=6.50.46"
-    - "./game_party.js?v=6.50.46"
-    - "./game_study.js?v=6.50.46"
-    - "./game_library.js?v=6.50.46"
-    - "./game_systems.js?v=6.50.46"
-    - "./english_arcade.js?v=6.50.46"
-    - "./game_en_playground.js?v=6.50.46"
+    - "./game_data.js?v=6.50.47"
+    - "./game_core.js?v=6.50.47"
+    - "./game_cottage.js?v=6.50.47"
+    - "./game_secret_base.js?v=6.50.47"
+    - "./game_party.js?v=6.50.47"
+    - "./game_study.js?v=6.50.47"
+    - "./game_library.js?v=6.50.47"
+    - "./game_systems.js?v=6.50.47"
+    - "./english_arcade.js?v=6.50.47"
+    - "./game_en_playground.js?v=6.50.47"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -202,41 +202,41 @@ script_load_order_and_inventory:
       - "... +12 more functions"
   - order: 6
     file: "game_party.js"
-    lines: 4588
-    size_kb: 267.9
-    top_level_function_count: 84
+    lines: 5376
+    size_kb: 306.5
+    top_level_function_count: 111
     key_functions:
-      - "renderPartyQuestionHtml (L42)"
-      - "getBombTurnFuseInfo (L49)"
-      - "rollBombCheerSec (L66)"
-      - "getPartySelectableAvatars (L81)"
-      - "resolvePartyAvatar (L113)"
-      - "isDefaultPartyAvatarName (L128)"
-      - "showPartyRulePopup (L141)"
-      - "showPartyAvatarPicker (L167)"
-      - "showOnlinePasswordPrompt (L212)"
-      - "escapeHtmlSafe (L252)"
-      - "escapeHtml (L257)"
-      - "getCoopFontLevel (L259)"
-      - "getCoopFontClasses (L264)"
-      - "cycleCoopFontScale (L286)"
-      - "syncCoopFontBtnLabel (L309)"
-      - "configureCoopStageBanner (L321)"
-      - "renderPartySpeakerBtnHtml (L339)"
-      - "formatLiveRestNotice (L343)"
-      - "syncOnlineRestNoticeBannerDom (L356)"
-      - "startOnlineRestCountdownTick (L369)"
-      - "showOnlineRoomClosedModal (L378)"
-      - "showOnlineGuestLeftModal (L397)"
-      - "isDoubleNegativeQuestion (L441)"
-      - "formatTfPromptHtml (L445)"
-      - "mulberry32 (L464)"
-      - "seededShuffle (L474)"
-      - "prepareQuestionSeeded (L483)"
-      - "getCoopDailyQuotaLeft (L488)"
-      - "consumeCoopDailyReward (L494)"
-      - "getCoopPrefs (L505)"
-      - "... +54 more functions"
+      - "getPartyGradeMetaSafe (L32)"
+      - "getPartyMajorGradeCode (L37)"
+      - "normalizePartyCustomStages (L42)"
+      - "normalizePartyScope (L51)"
+      - "extractStageNumFromId (L61)"
+      - "getAllowedStageNumsForScope (L67)"
+      - "formatStageNumsLabel (L74)"
+      - "formatPartyScopeText (L85)"
+      - "formatPartySubjectShort (L92)"
+      - "formatPartyScopeSummary (L96)"
+      - "resolvePartyTextForViewer (L101)"
+      - "maskCinForSharedPack (L110)"
+      - "ensurePartyScopeBanksLoaded (L116)"
+      - "buildPartyScopeBoxHtml (L126)"
+      - "bindPartyScopeBox (L195)"
+      - "computePartyVipHash (L291)"
+      - "isOnlineVipAllowed (L305)"
+      - "getOnlineVipRoomCode (L309)"
+      - "isVipRoomCode (L314)"
+      - "formatOnlineRoomLabel (L318)"
+      - "loadPartyVipSavedPrefs (L322)"
+      - "savePartyVipSavedPrefs (L338)"
+      - "compactPartyQuestion (L350)"
+      - "hydrateCompactPartyQuestion (L363)"
+      - "buildPartyMatchPairsForScope (L379)"
+      - "buildOnlineQuestionPack (L455)"
+      - "renderPartyQuestionHtml (L542)"
+      - "getBombTurnFuseInfo (L550)"
+      - "rollBombCheerSec (L567)"
+      - "getPartySelectableAvatars (L582)"
+      - "... +81 more functions"
   - order: 7
     file: "game_study.js"
     lines: 11891
@@ -345,8 +345,8 @@ cross_file_call_graph:
   "game_party.js":
     calls_game_core_js: [backToMap, getWatercolorEmojiRegex, grantExp, renderHUD, renderHeroEmblemHtml, renderSafeQuestionHtml, renderStickerIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, saveState, shuffle, spawnPartyConfetti]
     calls_game_cottage_js: [claimGentleSubjectInviteBonus, closeModal, getTodayStr, recordRecentSubjectPlay, showModal, speakText]
-    calls_game_study_js: [addOrUpdateWrongBankEntry, buildCleanMatchPairs, cleanMiniPrompt, getPhonicsInfo, speakSlow]
-    calls_game_systems_js: [addPetEggProgress, applyReviewStarRate, ensureAllSubjectBanksLoaded, getComposedTitleText, getGradeMeta, getMiniPetDisplayName, maybeTriggerPendingEyeRest]
+    calls_game_study_js: [addOrUpdateWrongBankEntry, cleanMatchLeftPrompt, cleanMiniPrompt, getPhonicsInfo, resolveHeroStoryText, speakSlow]
+    calls_game_systems_js: [addPetEggProgress, ensureAllSubjectBanksLoaded, ensureSubjectBankLoaded, getComposedTitleText, getMiniPetDisplayName, maybeTriggerPendingEyeRest]
   "game_study.js":
     calls_game_core_js: [activateSubjectLoadout, cloneDefaultState, getAdaptiveFontClass, getCollectionBonuses, getLevelAtkBonus, getStageMasteryInfo, getTreasureBonuses, grantExp, invalidatePendingAiAnalogy, isStageUnlocked, mountWrongAnalogyButton, openCloudModal, pushToCloud, randInt, renderHUD, renderHeroLayersHtml, renderMap, renderStickerIconHtml, renderVictoryStageBannerHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, resolveAiBuddyMeta_, saveState, shuffle, startPurifyMode, startStage, stopAllTtsAndAudio]
     calls_game_cottage_js: [_dispatchSafeTts, _tryPlayEnMp3, applyModalLocalFont, claimGentleSubjectInviteBonus, closeModal, dispatchCompanionStudyQuest, ensureDaily, ensureParentVouchers, ensurePetWishState, ensureTowerWeekly, flashSpeakBtn, getActiveCaptainVisual, getTodayStr, getUnclaimedAchievements, getWeekKey, markCompanionQuestDone, markDailyAction, openAchievementsModal, openCollectionModal, openDailyModal, openShopAndCottageModal, openStarHubModal, pickBestTtsVoice, pushMailboxItem, recordRecentSubjectPlay, recordSpecialPlayProgress, showModal, spawnFloatingCottageFx, speakText, startTowerMode, stopAllSpeechAndAudio, stopMathTimer, stopMonopolyTimers, stopTfTimer, syncDailyProgress, syncOverlayScrollLock]
@@ -452,6 +452,7 @@ persistence_and_localstorage_keys:
   "game_secret_base.js":
     - "SB_AI_SKIT_DAILY_KEY=sanrio_rpg_sb_ai_skit_daily_v1"
   "game_party.js":
+    - "PARTY_VIP_SCOPE_KEY=sanrio_rpg_vip_scope_v1"
     - "sanrio_rpg_client_id"
   "game_study.js":
     - "CHEST_LAST_TAB_KEY=sanrio_chest_tab_v1"
