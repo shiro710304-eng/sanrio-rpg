@@ -5,7 +5,7 @@
 # ============================================================================
 meta:
   app_version: "v6.50.47"
-  generated_at: "2026-12-28 16:31"
+  generated_at: "2026-12-28 16:33"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
@@ -128,8 +128,8 @@ script_load_order_and_inventory:
       - "... +161 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 11061
-    size_kb: 667.5
+    lines: 11145
+    size_kb: 672.5
     top_level_function_count: 137
     key_functions:
       - "syncOverlayScrollLock (L12)"

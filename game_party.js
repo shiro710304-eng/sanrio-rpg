@@ -520,10 +520,10 @@ const LOCAL_MODE_LIST = [
 const ONLINE_MODE_LIST = [
   { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰", desc: "限時九宮格連線＋搶地券" },
   { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "即時答題把大布丁拉過來！" },
-  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非搶答", desc: "60秒快答對錯，5連對雙倍分" },
+  { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非搶答", desc: "60秒快答對錯，5連對雙倍" },
   { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "心算對決", desc: "60秒大鍵盤快算＋自動送出＋連對加分" },
   { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王", desc: "2,000血水晶龍聯手放大招" },
-  { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",     desc: "答對傳炸彈＋隊友2次驚喜加油" },
+  { id: "bomb",       icon: "💣", img: "./assets/images/icons/icon_mode_bomb.webp",      name: "接力傳炸彈",     desc: "答對傳炸彈＋隊友2次加油" },
   { id: "match_race", icon: "🃏", img: "./assets/images/icons/icon_mode_memory.webp",    name: "配對競速賽", desc: "3盤連連看比誰先清空！" },
   { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "聽力大對決", desc: "聽聲音拼英文單字，有提示不卡關" }
 ];
@@ -1492,12 +1492,12 @@ async function openCoopLauncher(activeTab = "local", prefillRoomCode = "") {
             </label>
           </div>
           ${vipOk ? `
-            <button type="button" id="btn-ol-vip-enter" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#FFF0C8] via-[#FCE6EE] to-[#FFF0C8] hover:from-[#FFE4A6] hover:to-[#F9D6E4] border-2 border-[#E5B05A] text-[#6E3B09] flex items-center justify-between gap-2 shadow-xs">
-              <span class="inline-flex items-center gap-1.5 text-sm font-black min-w-0">
-                <span>👑 專屬 VIP 房</span>
-                <span class="text-[11px] font-bold text-[#8A5A1A] truncate">（${escapeHtmlSafe(formatPartyScopeSummary(vipSaved))}）</span>
-              </span>
-              <span class="shrink-0 px-2 py-0.5 rounded-full bg-white border border-[#E5B05A] text-[10.5px] font-black text-[#7A4A0A] whitespace-nowrap">免房號秒進 ➜</span>
+            <button type="button" id="btn-ol-vip-enter" class="sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-[#FFF0C8] via-[#FCE6EE] to-[#FFF0C8] hover:from-[#FFE4A6] hover:to-[#F9D6E4] border-2 border-[#E5B05A] text-[#6E3B09] flex flex-col gap-0.5 shadow-xs text-left">
+              <div class="flex items-center justify-between gap-2 w-full">
+                <span class="text-sm font-black whitespace-nowrap">👑 專屬 VIP 房</span>
+                <span class="shrink-0 px-2 py-0.5 rounded-full bg-white border border-[#E5B05A] text-[10.5px] font-black text-[#7A4A0A] whitespace-nowrap">免房號秒進 ➜</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#8A5A1A] truncate w-full">${escapeHtmlSafe(formatPartyScopeSummary(vipSaved))}</div>
             </button>` : ""}
           <div class="flex items-center gap-2">
             <input id="ol-join-code" type="tel" inputmode="numeric" maxlength="4" value="${escapeHtmlSafe(codePrefill || "")}" placeholder="輸入朋友的 4 碼房號" class="flex-1 min-w-0 box-border px-3 py-2 rounded-xl bg-white border-2 border-emerald-300 text-center text-base font-black tracking-[0.2em] text-emerald-950 outline-none" />
@@ -3311,7 +3311,7 @@ async function enterVipOnlineRoom(nick) {
 
     setOnlineStatusMsg("👑 專屬 VIP 房目前正在對戰中，請稍候再進喔！");
   } catch (err) {
-    setOnlineStatusMsg("❌ 連線專屬 VIP 房失敗，請檢查網路狀態。");
+    setOnlineStatusMsg("❌ 連線專屬 VIP 房失敗（" + String((err && err.message) || err || "請檢查網路") + "）");
   }
 }
 

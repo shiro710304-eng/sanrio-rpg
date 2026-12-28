@@ -7837,16 +7837,44 @@ function sanitizeFriendMailText(raw) {
 function buildCottagePostcardSnapshot() {
   const hasCinn = !!(state && state.cinnamonUnlocked);
   const heroId = (hasCinn || state.hero !== "cinnamon") && typeof HEROES !== "undefined" && HEROES[state.hero] ? state.hero : "purin";
-  const furnIds = Array.isArray(state.placedFurniture) ? state.placedFurniture.map(f => (typeof f === "string" ? f : (f && f.id))).filter(Boolean).slice(0, 4) : [];
+  const rawFurn = Array.isArray(state.placedFurniture)
+    ? state.placedFurniture.map(f => (typeof f === "string" ? f : (f && f.id))).filter(Boolean).slice(0, 8)
+    : [];
+  const fPosMap = (state.furniturePos && typeof state.furniturePos === "object") ? state.furniturePos : {};
+  const furnItems = rawFurn.map(fid => {
+    const p = fPosMap[fid];
+    if (!p || typeof p !== "object") return { id: fid };
+    return {
+      id: fid,
+      l: typeof p.left === "number" ? Math.round(p.left * 10) / 10 : undefined,
+      b: typeof p.bottom === "number" ? Math.round(p.bottom * 10) / 10 : undefined,
+      s: typeof p.scale === "number" ? Math.round(p.scale * 100) / 100 : undefined,
+      fx: p.flipX ? 1 : 0
+    };
+  });
+  const maxPets = (typeof getMaxActiveMiniPets === "function") ? getMaxActiveMiniPets() : 3;
+  const activePets = (Array.isArray(state.activeMiniPets) ? state.activeMiniPets : [])
+    .filter(pid => pid && (!state.ownedMiniPets || Number(state.ownedMiniPets[pid]) > 0))
+    .slice(0, maxPets)
+    .map(pid => {
+      const pObj = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS.find(x => x.id === pid) : null;
+      const dispName = (pObj && typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(pObj) : (pObj ? pObj.name : "");
+      return { id: pid, name: String(dispName || "").slice(0, 10) };
+    });
+  const wallObj = (typeof resolveWallArtObj === "function") ? resolveWallArtObj(state.wallArt) : null;
   const titleTxt = (typeof getComposedTitleText === "function") ? getComposedTitleText() : "知識小冒險家";
   return {
     bgId: state.activeBg || "bg_default",
+    roomId: state.activeRoomId || "room1",
     weather: state.activeWeather || "none",
     hero: heroId,
     isCin: heroId === "cinnamon",
     activeSkin: state.activeSkin || "default",
+    wallArtId: wallObj ? wallObj.id : (typeof state.wallArt === "string" ? state.wallArt : ""),
     title: String(titleTxt || "").slice(0, 22),
-    furnIds
+    furnIds: rawFurn.slice(0, 4),
+    furnItems,
+    activePets
   };
 }
 
@@ -7855,29 +7883,84 @@ function renderPostcardPreviewHtml(pc) {
   const themes = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES)) ? COTTAGE_THEMES : [];
   const bgObj = themes.find(b => b && b.id === pc.bgId) || themes[0];
   const bgUrl = bgObj ? bgObj.img : "";
-  // Zero-spoiler protection: if sender used Cinnamoroll but receiver has not unlocked Cinnamoroll, render safely
   const receiverHasCin = !!(state && state.cinnamonUnlocked);
   const safeHeroId = (pc.hero === "cinnamon" && !receiverHasCin) ? "pochacco" : (pc.hero || "purin");
-  const cloudMaskHint = (pc.hero === "cinnamon" && !receiverHasCin) ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-100/95 text-sky-800 text-[10px] font-black shadow">☁️ 神秘雲朵好友來訪</span>` : "";
+  const cloudMaskHint = (pc.hero === "cinnamon" && !receiverHasCin)
+    ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-100/95 text-sky-800 text-[10px] font-black shadow">☁️ 神秘雲朵好友來訪</span>`
+    : "";
   const weatherLabelMap = { none: "", starlight: "✨ 星光夜", sakura: "🌸 櫻花雨", snow: "❄️ 暖雪紛飛", rainbow: "🌈 彩虹晴空", hearts: "💖 愛心泡泡" };
   const wLabel = weatherLabelMap[pc.weather] || "";
+
+  let wallArtHtml = "";
+  if (pc.wallArtId && typeof resolveWallArtObj === "function") {
+    const waObj = resolveWallArtObj(pc.wallArtId);
+    if (waObj && waObj.img) {
+      wallArtHtml = `<div class="absolute top-[11%] left-[12%] w-[19%] aspect-[4/3] rounded-lg border-2 border-amber-200 bg-white overflow-hidden shadow-xs z-[5] pointer-events-none"><img referrerpolicy="no-referrer" src="${waObj.img}" alt="" class="w-full h-full object-cover" /></div>`;
+    }
+  }
+
+  const shopPool = (typeof SHOP_ITEMS !== "undefined" && Array.isArray(SHOP_ITEMS)) ? SHOP_ITEMS : [];
+  const furnEntries = Array.isArray(pc.furnItems) && pc.furnItems.length
+    ? pc.furnItems
+    : (Array.isArray(pc.furnIds) ? pc.furnIds.map(id => ({ id })) : []);
+  const fallbackSpots = [
+    { left: 6, bottom: 5, width: 17 },
+    { left: 74, bottom: 6, width: 17 },
+    { left: 20, bottom: 3, width: 15 },
+    { left: 63, bottom: 4, width: 15 }
+  ];
+  const furnLayersHtml = furnEntries.slice(0, 6).map((fe, idx) => {
+    const fid = typeof fe === "string" ? fe : (fe && fe.id);
+    const it = shopPool.find(x => x && x.id === fid && x.img);
+    if (!it) return "";
+    const fb = fallbackSpots[idx % fallbackSpots.length];
+    const leftPct = (typeof fe.l === "number") ? Math.max(2, Math.min(80, fe.l)) : (typeof it.defLeft === "number" ? it.defLeft : fb.left);
+    const botPct = (typeof fe.b === "number") ? Math.max(2, Math.min(34, fe.b)) : (typeof it.defBottom === "number" ? it.defBottom : fb.bottom);
+    const sc = (typeof fe.s === "number" && fe.s > 0.4 && fe.s < 1.8) ? fe.s : 1;
+    const wPct = Math.max(8, Math.min(28, (it.defWidth || fb.width) * sc * 0.85));
+    const flipCss = fe.fx ? "transform:scaleX(-1);" : "";
+    const zIdx = it.isRug ? 4 : Math.max(6, Math.min(14, 15 - Math.round(botPct / 3)));
+    return `<img referrerpolicy="no-referrer" src="${it.img}" alt="" style="left:${leftPct}%;bottom:${botPct}%;width:${wPct.toFixed(1)}%;z-index:${zIdx};${flipCss}" class="absolute h-auto object-contain sprite-cutout pointer-events-none" />`;
+  }).join("");
+
+  const petPool = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS : [];
+  const petSpots = [
+    { left: 10, bottom: 5, w: 13.5 },
+    { left: 77, bottom: 5, w: 13.5 },
+    { left: 66, bottom: 18, w: 12.5 }
+  ];
+  const petsHtml = (Array.isArray(pc.activePets) ? pc.activePets : []).slice(0, 3).map((pe, idx) => {
+    const pid = typeof pe === "string" ? pe : (pe && pe.id);
+    const pObj = petPool.find(x => x && x.id === pid);
+    if (!pObj || !pObj.img) return "";
+    if (!receiverHasCin && (pid === "pet_cinnamon" || /cinnamon/i.test(pid))) return "";
+    const sp = petSpots[idx % petSpots.length];
+    return `<img referrerpolicy="no-referrer" src="${pObj.img}" alt="" style="left:${sp.left}%;bottom:${sp.bottom}%;width:${sp.w}%;z-index:18;" class="absolute h-auto object-contain sprite-cutout pointer-events-none" />`;
+  }).join("");
+
   const heroVisual = (typeof renderHeroLayersHtml === "function")
     ? `<div class="w-16 h-16 relative">${renderHeroLayersHtml(safeHeroId)}</div>`
     : `<div class="text-3xl">${safeHeroId === "pochacco" ? "🐾" : "🍮"}</div>`;
-  return `
+  const rawCard = `
     <div class="p-2 rounded-2xl bg-white border-2 border-pink-200 shadow-xs space-y-1.5">
-      <div class="relative w-full h-28 rounded-xl overflow-hidden bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border border-pink-100 flex items-end justify-center pb-1.5">
-        ${bgUrl ? `<img referrerpolicy="no-referrer" src="${bgUrl}" alt="好友小屋明信片" class="absolute inset-0 w-full h-full object-cover opacity-90 pointer-events-none" />` : ""}
-        <div class="relative z-10 flex items-end gap-2">${heroVisual}</div>
-        <div class="absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
-          <span class="px-2 py-0.5 rounded-full bg-white/90 text-pink-700 text-[10px] font-black shadow-xs">📸 小屋明信片</span>
-          ${wLabel ? `<span class="px-1.5 py-0.5 rounded-full bg-indigo-900/75 text-white text-[10px] font-bold">${wLabel}</span>` : ""}
+      <div class="relative aspect-[16/9] max-h-40 w-full mx-auto rounded-xl overflow-hidden bg-gradient-to-br from-amber-50 via-pink-50 to-sky-50 border border-pink-100">
+        ${bgUrl ? `<img referrerpolicy="no-referrer" src="${bgUrl}" alt="好友小屋明信片" class="absolute inset-0 w-full h-full object-cover opacity-95 pointer-events-none" />` : ""}
+        ${wallArtHtml}
+        ${furnLayersHtml}
+        ${petsHtml}
+        <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-20 flex items-end gap-2 pointer-events-none">${heroVisual}</div>
+        <div class="absolute top-1.5 left-1.5 z-30 flex items-center gap-1">
+          <span class="px-2 py-0.5 rounded-full bg-white/95 text-pink-700 text-[10px] font-black shadow-xs">📸 小屋明信片</span>
+          ${wLabel ? `<span class="px-1.5 py-0.5 rounded-full border border-amber-200 text-amber-900 text-[10px] font-black" style="background:rgba(255,253,249,0.95);">${wLabel}</span>` : ""}
         </div>
-        ${cloudMaskHint ? `<div class="absolute top-1.5 right-1.5 z-10">${cloudMaskHint}</div>` : ""}
+        ${cloudMaskHint ? `<div class="absolute top-1.5 right-1.5 z-30">${cloudMaskHint}</div>` : ""}
       </div>
       ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtmlSafe(pc.title)}</div>` : ""}
     </div>
   `;
+  return (typeof renderWatercolorHtmlSafe === "function")
+    ? renderWatercolorHtmlSafe(rawCard, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0")
+    : rawCard;
 }
 
 function ensureMailbox() {
@@ -8701,7 +8784,7 @@ function openMailboxModal(opts = {}) {
             ` : ""}
             ${m.category === "friend" && m.fromAddr ? `
               <button type="button" data-mail-reply="${escapeHtmlSafe(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
-              <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold">🔇</button>
+              <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold inline-flex items-center"><img src="./assets/images/icons/icon_ui_mute.webp" alt="靜音" decoding="sync" class="w-3.5 h-3.5 object-contain" onerror="this.replaceWith('靜音')" /></button>
             ` : ""}
             ${!m.claimed ? (isQuest && !m.questDone ? `
               <button type="button" data-mail-dismiss="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 text-xs font-bold">
@@ -8731,7 +8814,8 @@ function openMailboxModal(opts = {}) {
     `;
   }).join("");
 
-  showModal("小夥伴的小信箱", `
+  const _mbWc = (h) => (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(h, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : h;
+  showModal("小夥伴的小信箱", _mbWc(`
     <div class="space-y-2.5">
       ${addrBarHtml}
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#FBF2E6] border border-[#EEDAB8]">
@@ -8790,7 +8874,7 @@ function openMailboxModal(opts = {}) {
         ` : ""}
       </div>
     </div>
-  `, false, {
+  `), false, {
     titleIconImg: "./assets/images/icon_mail_empty.webp",
     closeLabel: fromCottage ? "🏠 回小屋" : "關閉",
     onClose: () => {
