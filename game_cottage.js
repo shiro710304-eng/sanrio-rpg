@@ -7834,6 +7834,123 @@ function sanitizeFriendMailText(raw) {
   return { ok: true, text: s };
 }
 
+
+// v6.50.49: 640x360 JPEG 拍立得明信片定格（上限 160K 字元，超標降級，失敗退回精簡快照）
+function captureCottagePostcardDataUrl(maxChars = 160000) {
+  return new Promise((resolve) => {
+    try {
+      const stage = document.getElementById("cottage-stage");
+      if (!stage) { resolve(""); return; }
+      const W = 640, H = 360;
+      const cvs = document.createElement("canvas");
+      cvs.width = W;
+      cvs.height = H;
+      const ctx = cvs.getContext("2d");
+      if (!ctx) { resolve(""); return; }
+
+      const sRect = stage.getBoundingClientRect();
+      if (!sRect.width || !sRect.height) { resolve(""); return; }
+
+      ctx.fillStyle = "#FFFDF9";
+      ctx.fillRect(0, 0, W, H);
+
+      const drawCover = (img, dx, dy, dw, dh) => {
+        if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return false;
+        const sc = Math.max(dw / img.naturalWidth, dh / img.naturalHeight);
+        const cw = img.naturalWidth * sc;
+        const ch = img.naturalHeight * sc;
+        ctx.drawImage(img, dx + (dw - cw) / 2, dy + (dh - ch) / 2, cw, ch);
+        return true;
+      };
+
+      const drawContain = (img, dx, dy, dw, dh, flipX = false) => {
+        if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return false;
+        const sc = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
+        const cw = img.naturalWidth * sc;
+        const ch = img.naturalHeight * sc;
+        ctx.save();
+        if (flipX) {
+          ctx.translate(dx + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(img, (dw - cw) / 2, (dh - ch) / 2, cw, ch);
+        } else {
+          ctx.drawImage(img, dx + (dw - cw) / 2, dy + (dh - ch) / 2, cw, ch);
+        }
+        ctx.restore();
+        return true;
+      };
+
+      const bgImg = stage.querySelector("img[alt='小屋場景']");
+      if (!drawCover(bgImg, 0, 0, W, H)) {
+        const themes = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES)) ? COTTAGE_THEMES : [];
+        const bgObj = themes.find(b => b && b.id === (state.activeBg || "bg_default")) || themes[0];
+        if (bgObj && bgObj.img) {
+          const tmp = new Image();
+          tmp.crossOrigin = "anonymous";
+          tmp.src = bgObj.img;
+          if (tmp.complete && tmp.naturalWidth) drawCover(tmp, 0, 0, W, H);
+        }
+      }
+
+      const nodes = [];
+      stage.querySelectorAll(".furn-node, .cottage-minipet, #cottage-pet-lead, #cottage-pet-partner, #cottage-pet-third, [data-wall-art-node]").forEach(el => {
+        if (!el || el.classList.contains("hidden")) return;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1) return;
+        const z = Number(window.getComputedStyle(el).zIndex) || 10;
+        nodes.push({ el, r, z });
+      });
+      stage.querySelectorAll("img").forEach(im => {
+        if (im === bgImg) return;
+        const parent = im.parentElement;
+        if (!parent || parent.closest(".furn-node, .cottage-minipet, #cottage-pet-lead, #cottage-pet-partner, #cottage-pet-third")) return;
+        const r = im.getBoundingClientRect();
+        if (r.width >= 30 && r.height >= 24 && r.top < sRect.top + sRect.height * 0.55) {
+          const z = Number(window.getComputedStyle(parent).zIndex) || 6;
+          nodes.push({ el: im, r, z, isCover: true });
+        }
+      });
+      nodes.sort((a, b) => a.z - b.z);
+
+      for (const nd of nodes) {
+        const dx = ((nd.r.left - sRect.left) / sRect.width) * W;
+        const dy = ((nd.r.top - sRect.top) / sRect.height) * H;
+        const dw = (nd.r.width / sRect.width) * W;
+        const dh = (nd.r.height / sRect.height) * H;
+        const imgs = nd.el.tagName === "IMG" ? [nd.el] : Array.from(nd.el.querySelectorAll("img"));
+        for (const im of imgs) {
+          if (im.classList.contains("hidden")) continue;
+          const tr = window.getComputedStyle(im).transform || "";
+          const flipX = tr.includes("matrix(-1") || tr.includes("scaleX(-1)");
+          if (nd.isCover) drawCover(im, dx, dy, dw, dh);
+          else drawContain(im, dx, dy, dw, dh, flipX);
+        }
+      }
+
+      const qualities = [0.72, 0.62, 0.52];
+      for (const q of qualities) {
+        const url = cvs.toDataURL("image/jpeg", q);
+        if (url && url.startsWith("data:image/jpeg;base64,") && url.length <= maxChars) {
+          resolve(url);
+          return;
+        }
+      }
+      const cvs2 = document.createElement("canvas");
+      cvs2.width = 480;
+      cvs2.height = 270;
+      const ctx2 = cvs2.getContext("2d");
+      if (ctx2) {
+        ctx2.drawImage(cvs, 0, 0, 480, 270);
+        const url2 = cvs2.toDataURL("image/jpeg", 0.65);
+        if (url2 && url2.length <= maxChars) { resolve(url2); return; }
+      }
+      resolve("");
+    } catch (_) {
+      resolve("");
+    }
+  });
+}
+
 function buildCottagePostcardSnapshot() {
   const hasCinn = !!(state && state.cinnamonUnlocked);
   const heroId = (hasCinn || state.hero !== "cinnamon") && typeof HEROES !== "undefined" && HEROES[state.hero] ? state.hero : "purin";
@@ -7960,6 +8077,19 @@ function renderPostcardPreviewHtml(pc) {
       ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtmlSafe(pc.title)}</div>` : ""}
     </div>
   `;
+  if (pc.snapshotImg && typeof pc.snapshotImg === "string" && pc.snapshotImg.startsWith("data:image/jpeg;base64,")) {
+    const safeSrc = pc.snapshotImg.replace(/"/g, "&quot;");
+    const snapCard = `
+      <div class="p-2 rounded-2xl bg-white border-2 border-pink-200 shadow-xs space-y-1.5">
+        <div class="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-amber-50 border border-pink-100 cursor-pointer pc-snap-zoom" data-snap-src="${safeSrc}">
+          <img src="${safeSrc}" alt="小屋拍立得明信片" class="w-full h-full object-cover block" />
+          <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-white/95 text-pink-700 text-[10px] font-black shadow-xs">📸 小屋明信片</span>
+          <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-black text-stone-700 border border-amber-200" style="background:rgba(255,253,249,0.92);">🔍 點擊放大</span>
+        </div>
+        ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtmlSafe(pc.title)}</div>` : ""}
+      </div>`;
+    return (typeof renderWatercolorHtmlSafe === "function") ? renderWatercolorHtmlSafe(snapCard, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0") : snapCard;
+  }
   return (typeof renderWatercolorHtmlSafe === "function")
     ? renderWatercolorHtmlSafe(rawCard, "w-3.5 h-3.5 inline-block object-contain align-[-2px] shrink-0")
     : rawCard;
@@ -8447,7 +8577,12 @@ async function sendFriendMailToCloud(targetAddrRaw, nickRaw, msgRaw, includePost
     sender: `💌 ${String(myName).slice(0, 12)}`,
     body: clean.text,
     hasCookie: true,
-    postcard: includePostcard ? buildCottagePostcardSnapshot() : null,
+    postcard: includePostcard ? await (async () => {
+      const snap = buildCottagePostcardSnapshot();
+      const imgData = (typeof captureCottagePostcardDataUrl === "function") ? await captureCottagePostcardDataUrl(160000) : "";
+      if (imgData) snap.snapshotImg = imgData;
+      return snap;
+    })() : null,
     ts: Date.now()
   };
 
@@ -9092,6 +9227,22 @@ function openMailboxModal(opts = {}) {
         const noteTxt = target.companionNote ? `。親子陪伴小約定：${resolveMailboxText(target.companionNote)}` : "";
         speakText(`${cleanSender}寄來的信。${resolveMailboxText(target.title || "")}。${bodyTxt}${noteTxt}`);
       }
+    });
+  });
+
+  document.querySelectorAll(".pc-snap-zoom").forEach(el => {
+    el.addEventListener("click", () => {
+      const src = el.getAttribute("data-snap-src") || "";
+      if (!src) return;
+      SFX.click();
+      const old = document.getElementById("pc-snap-lightbox");
+      if (old) old.remove();
+      const box = document.createElement("div");
+      box.id = "pc-snap-lightbox";
+      box.className = "fixed inset-0 z-[130] bg-stone-950/80 flex items-center justify-center p-4";
+      box.innerHTML = `<div class="w-full max-w-xl rounded-3xl bg-white p-3 border-4 border-pink-200 shadow-2xl space-y-2.5"><img src="${src}" alt="小屋明信片放大" class="w-full aspect-[16/9] object-contain rounded-2xl bg-amber-50" /><button type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-[#FCE1EC] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm">關閉預覽</button></div>`;
+      box.addEventListener("click", (e) => { if (e.target === box || e.target.tagName === "BUTTON") box.remove(); });
+      document.body.appendChild(box);
     });
   });
 

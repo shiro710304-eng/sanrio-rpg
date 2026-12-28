@@ -26,7 +26,75 @@ const PARTY_SCOPE_LIST = [
   { id: "custom", label: "自選 ▾" }
 ];
 const PARTY_VIP_SCOPE_KEY = "sanrio_rpg_vip_scope_v1";
-const PARTY_VIP_STALE_MS = 3 * 60 * 1000; // 3 分鐘無心跳自動視為過期空房
+const PARTY_VIP_STALE_MS = 3 * 60 * 1000;
+
+// =========================================================================
+// v6.50.49: 連線 2～4 人派對房骨架（players/{uid} 分支防互蓋＋協力魔王總輸出倒推）
+// - 拔河（tug）維持 2 人限定，滿 3～4 人時自動反灰提示
+// - 既有 2 人房節點完全向下相容
+// =========================================================================
+const PARTY_MAX_PLAYERS = 4;
+const PARTY_PLAYER_COLORS = [
+  { key: "yellow", label: "奶油黃", bg: "bg-amber-100", border: "border-amber-400", text: "text-amber-950" },
+  { key: "blue",   label: "粉藍",   bg: "bg-sky-100",   border: "border-sky-400",   text: "text-sky-950" },
+  { key: "pink",   label: "柔粉",   bg: "bg-pink-100",  border: "border-pink-400",  text: "text-pink-950" },
+  { key: "mint",   label: "薄荷綠", bg: "bg-emerald-100",border: "border-emerald-400",text: "text-emerald-950" }
+];
+
+function getRoomPlayersArray(d) {
+  if (!d) return [];
+  if (d.players && typeof d.players === "object") {
+    const arr = Object.entries(d.players)
+      .filter(([, p]) => p && typeof p === "object")
+      .map(([uid, p]) => ({ uid, ...p }));
+    arr.sort((a, b) => (a.slot || 99) - (b.slot || 99) || (a.joinedAt || 0) - (b.joinedAt || 0));
+    if (arr.length > 0) return arr;
+  }
+  const out = [];
+  if (d.host) out.push({ uid: d.hostUid || "host", role: "host", slot: 1, ...d.host });
+  if (d.guest) out.push({ uid: d.guestUid || "guest", role: "guest", slot: 2, ...d.guest });
+  return out;
+}
+
+function getRoomBossRemainingHp(d) {
+  const maxHp = Number((d && d.bossMaxHp) || 2000);
+  if (d && d.players && typeof d.players === "object") {
+    const totalDmg = Object.values(d.players).reduce((s, p) => s + Math.max(0, Number((p && p.dmgDealt) || 0)), 0);
+    if (totalDmg > 0) return Math.max(0, maxHp - totalDmg);
+  }
+  return Math.max(0, Number((d && d.bossHp) ?? maxHp));
+}
+
+function getRoomBossScaledMaxHp(playerCount) {
+  const n = Math.max(2, Math.min(4, Number(playerCount) || 2));
+  if (n === 3) return 2800;
+  if (n === 4) return 3600;
+  return 2000;
+}
+
+function buildPartyMultiScoreStripHtml(d, myUid) {
+  const list = getRoomPlayersArray(d);
+  if (list.length <= 2) return "";
+  const sorted = [...list].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+  const topScore = Number((sorted[0] && sorted[0].score) || 0);
+  return `
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      ${list.map((p, idx) => {
+        const col = PARTY_PLAYER_COLORS[idx % PARTY_PLAYER_COLORS.length];
+        const isMe = p.uid === myUid;
+        const isTop = topScore > 0 && (Number(p.score) || 0) === topScore;
+        return `
+          <div class="p-1.5 rounded-xl border-2 ${col.bg} ${col.border} flex items-center gap-1.5 min-w-0 ${isMe ? "ring-2 ring-indigo-400" : ""}">
+            <img src="${resolvePartyAvatar(p.hero).img}" decoding="sync" class="w-7 h-7 rounded-full bg-white object-contain shrink-0" alt="" />
+            <div class="min-w-0 flex-1 leading-tight">
+              <div class="text-[11px] font-black ${col.text} truncate">${isTop ? "👑 " : ""}${escapeHtmlSafe(p.name || "玩家")}${isMe ? "(你)" : ""}</div>
+              <div class="text-[10px] font-black text-stone-700 tabular-nums">${Number(p.score) || 0} 分</div>
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+ // 3 分鐘無心跳自動視為過期空房
 let _partyLauncherScopeOpen = false; // 預設收合為 1 行摘要條
 
 function getPartyGradeMetaSafe(code) {
@@ -3357,7 +3425,22 @@ async function joinOnlineRoom(code, nick, pwd) {
         }
         return;
       }
-      setOnlineStatusMsg("⚠️ 這個房間已經有人加入或開戰囉！");
+      if (data.status === "playing") { setOnlineStatusMsg("⚠️ 這間房已經開戰囉，請等下一局或另開新房！"); return; }
+      const _curPlayers = getRoomPlayersArray(data);
+      if (_curPlayers.length >= PARTY_MAX_PLAYERS) { setOnlineStatusMsg("⚠️ 派對房已滿員（最多 4 人）！"); return; }
+      const nextSlot = _curPlayers.length + 1;
+      const guestPatch = {
+        guestUid: myUid,
+        guestHeartbeat: Date.now(),
+        guest: data.guest || { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "pochacco", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+        [`players/${myUid}`]: { name: nick, role: "guest", slot: nextSlot, joinedAt: Date.now(), hero: state.coopOnlineHero || state.hero || "pochacco", score: 0, dmgDealt: 0, ready: false },
+        status: "readying",
+        lastMsg: `🎉 ${nick} 加入派對房（目前 ${nextSlot}/4 人）！`
+      };
+      await fbReq("PATCH", `rooms/${code}`, guestPatch).catch(() => {});
+      _lastOnlineRoomCode = code;
+      enterOnlineReadyRoom(code, "guest", { ...data, ...guestPatch });
+      return;
       return;
     }
     const patch = {
@@ -3622,7 +3705,7 @@ function enterOnlineReadyRoom(code, role, data) {
         </summary>
         <div class="mt-2 space-y-2">
           <div class="grid grid-cols-2 gap-1.5">
-            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
+            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" ${m.id === "tug" && getRoomPlayersArray(d).length >= 3 ? "disabled" : ""} class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
           </div>
           <div id="ol-ready-scope-mount">
             ${buildPartyScopeBoxHtml("rm", curRoomScope, true, { showSameQ: true, sameQ: d.sameQ !== false })}
@@ -4269,9 +4352,9 @@ function updateOnlineScoreBanner(d) {
 
   const _olCenterEl = document.getElementById("coop-center-label");
   if (d.mode === "boss") {
-    const bMax = d.bossMaxHp || 2000;
-    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王體力 ${(d.bossHp ?? bMax).toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`);
-    document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round(((d.bossHp ?? bMax) / bMax) * 100))}%`;
+    const bMax = d.bossMaxHp || 2000; const _remBossHp = getRoomBossRemainingHp(d);
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王體力 ${_remBossHp.toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`);
+    document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round((_remBossHp / bMax) * 100))}%`;
   } else if (d.mode === "tug") {
     const pct = Math.max(6, Math.min(94, 50 + ((d.ropePos || 0) / 6) * 44));
     if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(`🪢 拔河拉鋸 (${d.ropePos || 0}/6)`);

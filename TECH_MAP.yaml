@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.48"
-  generated_at: "2026-12-28 17:02"
+  app_version: "v6.50.49"
+  generated_at: "2026-12-28 17:49"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-48"
+  app_cache: "sanrio-rpg-app-v6-50-49"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.48"
+    - "./styles.css?v=6.50.49"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.48"
-    - "./game_core.js?v=6.50.48"
-    - "./game_cottage.js?v=6.50.48"
-    - "./game_secret_base.js?v=6.50.48"
-    - "./game_party.js?v=6.50.48"
-    - "./game_study.js?v=6.50.48"
-    - "./game_library.js?v=6.50.48"
-    - "./game_systems.js?v=6.50.48"
-    - "./english_arcade.js?v=6.50.48"
-    - "./game_en_playground.js?v=6.50.48"
+    - "./game_data.js?v=6.50.49"
+    - "./game_core.js?v=6.50.49"
+    - "./game_cottage.js?v=6.50.49"
+    - "./game_secret_base.js?v=6.50.49"
+    - "./game_party.js?v=6.50.49"
+    - "./game_study.js?v=6.50.49"
+    - "./game_library.js?v=6.50.49"
+    - "./game_systems.js?v=6.50.49"
+    - "./english_arcade.js?v=6.50.49"
+    - "./game_en_playground.js?v=6.50.49"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -128,9 +128,9 @@ script_load_order_and_inventory:
       - "... +161 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 11144
-    size_kb: 672.8
-    top_level_function_count: 137
+    lines: 11295
+    size_kb: 680.0
+    top_level_function_count: 138
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
@@ -162,7 +162,7 @@ script_load_order_and_inventory:
       - "_getPastLocalDateStrs (L2357)"
       - "recordRecentSubjectPlay (L2367)"
       - "getLeastPlayedSubjects7d (L2382)"
-      - "... +107 more functions"
+      - "... +108 more functions"
   - order: 5
     file: "game_secret_base.js"
     lines: 4597
@@ -202,41 +202,41 @@ script_load_order_and_inventory:
       - "... +12 more functions"
   - order: 6
     file: "game_party.js"
-    lines: 5376
-    size_kb: 306.5
-    top_level_function_count: 111
+    lines: 5459
+    size_kb: 311.0
+    top_level_function_count: 115
     key_functions:
-      - "getPartyGradeMetaSafe (L32)"
-      - "getPartyMajorGradeCode (L37)"
-      - "normalizePartyCustomStages (L42)"
-      - "normalizePartyScope (L51)"
-      - "extractStageNumFromId (L61)"
-      - "getAllowedStageNumsForScope (L67)"
-      - "formatStageNumsLabel (L74)"
-      - "formatPartyScopeText (L85)"
-      - "formatPartySubjectShort (L92)"
-      - "formatPartyScopeSummary (L96)"
-      - "resolvePartyTextForViewer (L101)"
-      - "maskCinForSharedPack (L110)"
-      - "ensurePartyScopeBanksLoaded (L116)"
-      - "buildPartyScopeBoxHtml (L126)"
-      - "bindPartyScopeBox (L195)"
-      - "computePartyVipHash (L291)"
-      - "isOnlineVipAllowed (L305)"
-      - "getOnlineVipRoomCode (L309)"
-      - "isVipRoomCode (L314)"
-      - "formatOnlineRoomLabel (L318)"
-      - "loadPartyVipSavedPrefs (L322)"
-      - "savePartyVipSavedPrefs (L338)"
-      - "compactPartyQuestion (L350)"
-      - "hydrateCompactPartyQuestion (L363)"
-      - "buildPartyMatchPairsForScope (L379)"
-      - "buildOnlineQuestionPack (L455)"
-      - "renderPartyQuestionHtml (L542)"
-      - "getBombTurnFuseInfo (L550)"
-      - "rollBombCheerSec (L567)"
-      - "getPartySelectableAvatars (L582)"
-      - "... +81 more functions"
+      - "getRoomPlayersArray (L44)"
+      - "getRoomBossRemainingHp (L59)"
+      - "getRoomBossScaledMaxHp (L68)"
+      - "buildPartyMultiScoreStripHtml (L75)"
+      - "getPartyGradeMetaSafe (L100)"
+      - "getPartyMajorGradeCode (L105)"
+      - "normalizePartyCustomStages (L110)"
+      - "normalizePartyScope (L119)"
+      - "extractStageNumFromId (L129)"
+      - "getAllowedStageNumsForScope (L135)"
+      - "formatStageNumsLabel (L142)"
+      - "formatPartyScopeText (L153)"
+      - "formatPartySubjectShort (L160)"
+      - "formatPartyScopeSummary (L164)"
+      - "resolvePartyTextForViewer (L169)"
+      - "maskCinForSharedPack (L178)"
+      - "ensurePartyScopeBanksLoaded (L184)"
+      - "buildPartyScopeBoxHtml (L194)"
+      - "bindPartyScopeBox (L263)"
+      - "computePartyVipHash (L359)"
+      - "isOnlineVipAllowed (L373)"
+      - "getOnlineVipRoomCode (L377)"
+      - "isVipRoomCode (L382)"
+      - "formatOnlineRoomLabel (L386)"
+      - "loadPartyVipSavedPrefs (L390)"
+      - "savePartyVipSavedPrefs (L406)"
+      - "compactPartyQuestion (L418)"
+      - "hydrateCompactPartyQuestion (L431)"
+      - "buildPartyMatchPairsForScope (L447)"
+      - "buildOnlineQuestionPack (L523)"
+      - "... +85 more functions"
   - order: 7
     file: "game_study.js"
     lines: 11891
