@@ -7870,6 +7870,8 @@ function buildCottagePostcardSnapshot() {
     hero: heroId,
     isCin: heroId === "cinnamon",
     activeSkin: state.activeSkin || "default",
+    heroEquips: (state.heroEquips && typeof state.heroEquips === "object") ? JSON.parse(JSON.stringify(state.heroEquips)) : null,
+    heroWeaponMode: (state.heroWeaponMode && typeof state.heroWeaponMode === "object") ? JSON.parse(JSON.stringify(state.heroWeaponMode)) : null,
     wallArtId: wallObj ? wallObj.id : (typeof state.wallArt === "string" ? state.wallArt : ""),
     title: String(titleTxt || "").slice(0, 22),
     furnIds: rawFurn.slice(0, 4),
@@ -7939,7 +7941,7 @@ function renderPostcardPreviewHtml(pc) {
   }).join("");
 
   const heroVisual = (typeof renderHeroLayersHtml === "function")
-    ? `<div class="w-16 h-16 relative">${renderHeroLayersHtml(safeHeroId)}</div>`
+    ? `<div class="w-20 h-20 sm:w-24 sm:h-24 relative flex items-end justify-center">${renderHeroLayersHtml(safeHeroId)}</div>`
     : `<div class="text-3xl">${safeHeroId === "pochacco" ? "🐾" : "🍮"}</div>`;
   const rawCard = `
     <div class="p-2 rounded-2xl bg-white border-2 border-pink-200 shadow-xs space-y-1.5">
@@ -8349,14 +8351,10 @@ function toggleMailboxPin(mailId) {
 }
 
 function deleteMailboxSystemItem(mailId) {
-  ensureMailbox();
-  const idx = state.mailbox.findIndex(m => m && m.id === mailId);
+  if (!state || !Array.isArray(state.mailbox) || !mailId) return false;
+  const idx = state.mailbox.findIndex(m => m && m.id === mailId && !m.pinned && m.claimed);
   if (idx < 0) return false;
-  const target = state.mailbox[idx];
-  if (!target.claimed || target.pinned) return false;
-  if (target.category === "friend" || target.fromAddr) return false;
   state.mailbox.splice(idx, 1);
-  saveState();
   return true;
 }
 
@@ -8804,8 +8802,9 @@ function openMailboxModal(opts = {}) {
                 const leftDays = Math.max(1, Math.ceil((expTs - Date.now()) / 86400000));
                 cdHtml = `<span class="text-[11px] font-bold text-stone-400">· ${leftDays <= 1 ? "明天清理" : `${leftDays}天後清理`}</span>`;
               }
-              const canDel = !m.pinned && m.category !== "friend" && !m.fromAddr;
-              const delHtml = canDel ? `<button type="button" data-mail-del="${escapeHtmlSafe(m.id)}" title="刪除這封系統信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-50 hover:bg-rose-50 border border-stone-200 text-stone-400 hover:text-rose-600 text-[11px] font-bold transition-colors">🗑️</button>` : "";
+              const canDel = !m.pinned && !!m.claimed;
+              const delTitle = m.category === "friend" || m.fromAddr ? "刪除這封好友信（兩段式確認）" : "刪除這封系統信（兩段式確認）";
+              const delHtml = canDel ? `<button type="button" data-mail-del="${escapeHtmlSafe(m.id)}" title="${delTitle}" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-50 hover:bg-rose-50 border border-stone-200 text-stone-400 hover:text-rose-600 text-[11px] font-bold transition-colors">🗑️</button>` : "";
               return `<span class="text-[11px] font-black text-emerald-700">✅ 已收下</span>${cdHtml}${delHtml}`;
             })()}
           </div>
@@ -9132,7 +9131,7 @@ function openMailboxModal(opts = {}) {
       const mid = btn.getAttribute("data-mail-del");
       if (deleteMailboxSystemItem(mid)) {
         openMailboxModal({ fromCottage, _skipSync: true });
-        showMailToast("🗑️ 已清理這封系統信");
+        showMailToast("🗑️ 已刪除這封信件");
       }
     });
   });
