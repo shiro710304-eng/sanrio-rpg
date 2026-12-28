@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.51"
-  generated_at: "2026-12-28 21:37"
+  app_version: "v6.50.53"
+  generated_at: "2026-12-28 23:11"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-51"
+  app_cache: "sanrio-rpg-app-v6-50-53"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.51"
+    - "./styles.css?v=6.50.53"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.51"
-    - "./game_core.js?v=6.50.51"
-    - "./game_cottage.js?v=6.50.51"
-    - "./game_secret_base.js?v=6.50.51"
-    - "./game_party.js?v=6.50.51"
-    - "./game_study.js?v=6.50.51"
-    - "./game_library.js?v=6.50.51"
-    - "./game_systems.js?v=6.50.51"
-    - "./english_arcade.js?v=6.50.51"
-    - "./game_en_playground.js?v=6.50.51"
+    - "./game_data.js?v=6.50.53"
+    - "./game_core.js?v=6.50.53"
+    - "./game_cottage.js?v=6.50.53"
+    - "./game_secret_base.js?v=6.50.53"
+    - "./game_party.js?v=6.50.53"
+    - "./game_study.js?v=6.50.53"
+    - "./game_library.js?v=6.50.53"
+    - "./game_systems.js?v=6.50.53"
+    - "./english_arcade.js?v=6.50.53"
+    - "./game_en_playground.js?v=6.50.53"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -91,9 +91,9 @@ script_load_order_and_inventory:
       - "getLibraryAchStats (L340)"
   - order: 3
     file: "game_core.js"
-    lines: 8252
-    size_kb: 454.2
-    top_level_function_count: 191
+    lines: 8331
+    size_kb: 457.8
+    top_level_function_count: 193
     key_functions:
       - "playTone (L8)"
       - "spawnPartyConfetti (L53)"
@@ -125,7 +125,7 @@ script_load_order_and_inventory:
       - "cloneDefaultState (L1031)"
       - "migrateSave (L1034)"
       - "loadState (L1092)"
-      - "... +161 more functions"
+      - "... +163 more functions"
   - order: 4
     file: "game_cottage.js"
     lines: 11476
@@ -276,40 +276,40 @@ script_load_order_and_inventory:
       - "... +90 more functions"
   - order: 8
     file: "game_systems.js"
-    lines: 6888
-    size_kb: 404.6
+    lines: 6898
+    size_kb: 405.3
     top_level_function_count: 116
     key_functions:
       - "compressImageToBase64 (L16)"
       - "parseDungeonQuestionsJson (L43)"
       - "inferDungeonSubject (L73)"
       - "fetchCloudDungeonListRaw (L84)"
-      - "syncCloudDungeons (L100)"
-      - "openCloudDungeonPicker (L121)"
-      - "openDungeonHub (L250)"
-      - "openDungeonCreator (L356)"
-      - "openDungeonPreview (L466)"
-      - "startDungeonBattle (L547)"
-      - "getHeroSkinImg (L629)"
-      - "computeEffectiveHonorStars (L635)"
-      - "syncHonorUnlocks (L663)"
-      - "getSpecialFullQuotaLeft (L700)"
-      - "applySpecialQuotaStars (L708)"
-      - "openHonorPreview (L715)"
-      - "openHonorPassModal (L744)"
-      - "getGradeMeta (L922)"
-      - "isReviewMode (L926)"
-      - "applyReviewStarRate (L932)"
-      - "ensureGradeBucket (L937)"
-      - "syncActiveGradeIntoBucket (L945)"
-      - "bindBucketToActiveGrade (L957)"
-      - "migrateLegacyGradesIfNeeded (L966)"
-      - "hydrateModularSubjectIntoStages (L1009)"
-      - "ensureSubjectBankLoaded (L1028)"
-      - "ensureAllSubjectBanksLoaded (L1066)"
-      - "loadZhHelperBank (L1071)"
-      - "loadZhIdiomsExtBank (L1100)"
-      - "loadEnVocab1000Bank (L1125)"
+      - "syncCloudDungeons (L101)"
+      - "openCloudDungeonPicker (L122)"
+      - "openDungeonHub (L251)"
+      - "openDungeonCreator (L357)"
+      - "openDungeonPreview (L472)"
+      - "startDungeonBattle (L553)"
+      - "getHeroSkinImg (L635)"
+      - "computeEffectiveHonorStars (L641)"
+      - "syncHonorUnlocks (L669)"
+      - "getSpecialFullQuotaLeft (L706)"
+      - "applySpecialQuotaStars (L714)"
+      - "openHonorPreview (L721)"
+      - "openHonorPassModal (L750)"
+      - "getGradeMeta (L928)"
+      - "isReviewMode (L932)"
+      - "applyReviewStarRate (L938)"
+      - "ensureGradeBucket (L943)"
+      - "syncActiveGradeIntoBucket (L951)"
+      - "bindBucketToActiveGrade (L963)"
+      - "migrateLegacyGradesIfNeeded (L972)"
+      - "hydrateModularSubjectIntoStages (L1015)"
+      - "ensureSubjectBankLoaded (L1034)"
+      - "ensureAllSubjectBanksLoaded (L1072)"
+      - "loadZhHelperBank (L1077)"
+      - "loadZhIdiomsExtBank (L1106)"
+      - "loadEnVocab1000Bank (L1131)"
       - "... +86 more functions"
   - order: 9
     file: "english_arcade.js"

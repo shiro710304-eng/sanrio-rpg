@@ -82,6 +82,7 @@ function inferDungeonSubject(d) {
 }
 
 async function fetchCloudDungeonListRaw() {
+  if (typeof cloudSession === "object" && cloudSession && cloudSession.aiAllowed === false) return { ok: false, dungeons: [] };
   const apiUrl = getActiveCloudUrl();
   if (!apiUrl) return { ok: false, dungeons: [] };
   try {
@@ -439,6 +440,11 @@ function openDungeonCreator() {
     st.textContent = aiQuality === "precise"
       ? `🧠 正在深度思考驗算並出題（適合數學難題，約 15～25 秒）...`
       : `⚡ 正在壓縮 ${files.length} 張照片並請 AI 出題中（約 10～16 秒）...`;
+    if (typeof cloudSession === "object" && cloudSession && cloudSession.aiAllowed === false) {
+      st.className = "text-xs font-bold text-amber-800";
+      st.textContent = "🔒 目前為純存檔通行碼，未開放 AI 拍照出題功能（可使用免費貼上 JSON 匯入喔！）";
+      return;
+    }
     try {
       const images = [];
       for (const f of files) images.push(await compressImageToBase64(f));
@@ -2531,6 +2537,9 @@ function openVocabCreatorModal(mergeTargetId = "", initialTab = "photo") {
   };
 
   const callVocabApi = async (payload) => {
+    if (typeof cloudSession === "object" && cloudSession && cloudSession.aiAllowed === false) {
+      throw new Error("目前為純存檔通行碼，未開放 AI 單字辨識功能喔！");
+    }
     if (!apiUrl) throw new Error("尚未設定雲端後端 API 網址");
     const res = await fetch(apiUrl, {
       method: "POST",
@@ -5610,6 +5619,7 @@ async function fetchDailyCottageAiBundle(forceReplyNote = "") {
   if (!forceReplyNote && cache && cache.date === today && cache.cityId === city.id && Array.isArray(cache.notes) && cache.notes.length > 0) {
     return cache;
   }
+  if (typeof cloudSession === "object" && cloudSession && cloudSession.aiAllowed === false) return null;
   const apiUrl = getActiveCloudUrl();
   if (!apiUrl || !apiUrl.startsWith("https://")) return null;
 
@@ -6725,7 +6735,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.51";
+const APP_VERSION = "v6.50.53";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

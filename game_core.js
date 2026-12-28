@@ -1260,6 +1260,7 @@ async function syncCloudQuestions(silent = true) {
     const sep = apiUrl.includes("?") ? "&" : "?";
     const resp = await fetch(`${apiUrl}${sep}action=getQuestions&grade=${encodeURIComponent(CLOUD_GRADE)}&familyKey=${encodeURIComponent((cloudSession.familyKey || "").trim())}`, { credentials: "omit", redirect: "follow", cache: "no-store" });
     const data = await resp.json();
+    if (data) applyCloudAccessFlags(data);
     if (data && data.ok && Array.isArray(data.questions)) {
       try { localStorage.setItem("sanrio_cloud_q_" + CLOUD_GRADE, JSON.stringify(data.questions)); } catch (e) {}
       const added = mergeCloudQuestions(data.questions);
@@ -1586,18 +1587,49 @@ function loadCloudCfg() {
     const raw = localStorage.getItem(CLOUD_CFG_KEY);
     if (raw) {
       const obj = JSON.parse(raw);
-      return { apiUrl: (obj.apiUrl && obj.apiUrl !== "https://script.google.com/macros/s/AKfycbypM2jcfHF_GO7FeVv6DzBehlLeuMBpkaOWZ376QweY0ebVUKeT2NrHwOt5VTHdXTPYeg/exec") ? obj.apiUrl : DEFAULT_CLOUD_API_URL, familyKey: obj.familyKey || "", username: obj.username || "", pin: obj.pin || "", loggedIn: !!obj.loggedIn };
+      return {
+        apiUrl: DEFAULT_CLOUD_API_URL,
+        familyKey: obj.familyKey || "",
+        username: obj.username || "",
+        pin: obj.pin || "",
+        loggedIn: !!obj.loggedIn,
+        accessRole: obj.accessRole || "",
+        vipAllowed: obj.vipAllowed !== false,
+        aiAllowed: obj.aiAllowed !== false
+      };
     }
   } catch (e) {}
-  return { apiUrl: DEFAULT_CLOUD_API_URL, familyKey: "", username: "", pin: "", loggedIn: false };
+  return { apiUrl: DEFAULT_CLOUD_API_URL, familyKey: "", username: "", pin: "", loggedIn: false, accessRole: "", vipAllowed: true, aiAllowed: true };
 }
 
 function saveCloudCfg() {
   try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudSession)); } catch (e) {}
 }
 
+function applyCloudAccessFlags(res) {
+  if (!res || typeof res !== "object" || !cloudSession) return;
+  let changed = false;
+  if (typeof res.accessRole === "string" && res.accessRole !== cloudSession.accessRole) {
+    cloudSession.accessRole = res.accessRole;
+    changed = true;
+  }
+  if (typeof res.vipAllowed === "boolean" && res.vipAllowed !== cloudSession.vipAllowed) {
+    cloudSession.vipAllowed = res.vipAllowed;
+    changed = true;
+  }
+  if (typeof res.aiAllowed === "boolean" && res.aiAllowed !== cloudSession.aiAllowed) {
+    cloudSession.aiAllowed = res.aiAllowed;
+    changed = true;
+  }
+  if (changed) saveCloudCfg();
+}
+
+function isCloudAiAllowed() {
+  return !!(typeof cloudSession === "object" && cloudSession && getActiveCloudUrl() && String(cloudSession.familyKey || "").trim() && cloudSession.aiAllowed !== false);
+}
+
 function getActiveCloudUrl() {
-  return (cloudSession.apiUrl || DEFAULT_CLOUD_API_URL || "").trim();
+  return (DEFAULT_CLOUD_API_URL || "").trim();
 }
 
 const CLOUD_SAVE_MAX_CHARS = 48000;
@@ -1967,7 +1999,7 @@ function buildCloudSaveJson(forDisplayOnly = false) {
 async function cloudRequest(payload) {
   const url = getActiveCloudUrl();
   if (!url || !url.startsWith("https://")) {
-    throw new Error("尚未設定有效的 Google Apps Script 網址");
+    throw new Error("雲端連線設定尚未就緒，請稍後再試");
   }
   const bodyStr = JSON.stringify({ ...payload, familyKey: (cloudSession.familyKey || "").trim() });
   let lastErr = null;
@@ -1986,7 +2018,9 @@ async function cloudRequest(payload) {
       });
       if (tid) clearTimeout(tid);
       if (!res.ok) throw new Error("雲端連線失敗 (" + res.status + ")");
-      return await res.json();
+      const data = await res.json();
+      applyCloudAccessFlags(data);
+      return data;
     } catch (e) {
       if (tid) clearTimeout(tid);
       lastErr = e;
@@ -2170,6 +2204,7 @@ function openCloudModal() {
         <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 space-y-2 text-center">
           <div class="text-2xl">☁️✨</div>
           <div class="text-base font-black text-emerald-900">已登入冒險帳號：${escapeHtmlSafe(cloudSession.username)}（主修 ${state.majorGrade || CLOUD_GRADE}）</div>
+          ${cloudSession.familyKey ? `<div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black border ${cloudSession.vipAllowed === false ? "bg-[#F5F2EE] text-stone-700 border-stone-300" : "bg-[#FFF0C8] text-[#7A4A0A] border-[#E5B05A]"}">${cloudSession.vipAllowed === false ? "💾 純存檔通行碼（雲端存檔＋一般連線）" : "👑 完整通行碼（全功能＋專屬 VIP 房＋AI）"}</div>` : ""}
           <div class="flex flex-wrap items-center justify-center gap-1.5">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black ${cloudMeta.pendingSync ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-white/90 text-emerald-700 border border-emerald-200'}">
               ${cloudMeta.pendingSync ? "⚠️ 有待補傳進度（連網後將自動同步）" : `✅ 最後同步：${formatSyncClock(cloudMeta.lastSyncAt)}`}
@@ -2234,15 +2269,15 @@ function openCloudModal() {
         <button id="btn-sync-cloud-q" class="sanrio-btn px-3 py-1.5 rounded-xl bg-[#E2E4FA] hover:bg-[#D4D7F8] text-[#373982] border border-[#9AA0DF] text-xs font-black">🔄 同步雲端題庫</button>
         <div id="cloud-q-status-msg" class="w-full text-[11px] font-bold text-purple-700 hidden"></div>
       </div>
-      <details class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs" ${!curUrl ? "open" : ""}>
-        <summary class="font-black text-amber-900 cursor-pointer">⚙️ 家長設定：Google Apps Script 雲端網址${curUrl ? "（已設定）" : "（尚未設定）"}</summary>
+      <details class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs" ${!cloudSession.familyKey ? "open" : ""}>
+        <summary id="cloud-passcode-summary" class="font-black text-amber-900 cursor-pointer">🔑 雲端通行碼設定${cloudSession.familyKey ? (cloudSession.vipAllowed === false ? "（💾 純存檔模式）" : "（👑 完整通行碼）") : "（尚未輸入）"}</summary>
         <div class="mt-2 space-y-2">
-          <input id="inp-cloud-url" type="url" value="${curUrl}" placeholder="貼上 https://script.google.com/macros/s/.../exec" class="w-full px-3 py-1.5 rounded-xl border border-amber-300 bg-white font-mono text-[11px]" />
-          <div class="pt-1">
-            <label class="block text-[11px] font-black text-amber-900 mb-1">🏠 家庭通行碼（FAMILY_KEY，每台裝置輸一次即可）</label>
-            <input id="cloud-family-key" type="password" value="${(cloudSession.familyKey || "").replace(/"/g, "&quot;")}" placeholder="若後端有設 FAMILY_KEY 請輸入" class="w-full px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold" />
+          <div>
+            <label for="cloud-family-key" class="block text-[11px] font-black text-amber-900 mb-1">🔑 通行碼（每台裝置輸入一次即可）</label>
+            <input id="cloud-family-key" type="password" value="${(cloudSession.familyKey || "").replace(/"/g, "&quot;")}" placeholder="請輸入雲端通行碼" class="w-full px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold" />
           </div>
-          <button id="btn-save-cloud-url" class="sanrio-btn px-3 py-1 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] font-black text-xs">儲存設定</button>
+          <button id="btn-save-cloud-url" type="button" class="sanrio-btn px-3 py-1 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] font-black text-xs">儲存並驗證通行碼</button>
+          <div id="cloud-cfg-verify-msg" class="text-[11px] font-bold text-amber-800 empty:hidden"></div>
         </div>
       </details>
       <div class="pt-1 text-right">
@@ -2293,13 +2328,53 @@ function openCloudModal() {
 
   const saveUrlBtn = document.getElementById("btn-save-cloud-url");
   if (saveUrlBtn) {
-    saveUrlBtn.addEventListener("click", () => {
-      cloudSession.apiUrl = (document.getElementById("inp-cloud-url").value || "").trim();
-    const fkEl = document.getElementById("cloud-family-key"); if (fkEl) cloudSession.familyKey = (fkEl.value || "").trim();
+    saveUrlBtn.addEventListener("click", async () => {
+      cloudSession.apiUrl = DEFAULT_CLOUD_API_URL;
+      const fkEl = document.getElementById("cloud-family-key");
+      if (fkEl) cloudSession.familyKey = (fkEl.value || "").trim();
+      cloudSession.accessRole = "";
+      cloudSession.vipAllowed = !!cloudSession.familyKey;
+      cloudSession.aiAllowed = !!cloudSession.familyKey;
       saveCloudCfg();
       SFX.click();
-      const m = document.getElementById("cloud-status-msg");
-      if (m) { m.className = "text-xs font-bold text-emerald-700"; m.textContent = "✅ 已儲存雲端伺服器網址！"; }
+      const sumEl = document.getElementById("cloud-passcode-summary");
+      const vm = document.getElementById("cloud-cfg-verify-msg") || document.getElementById("cloud-status-msg");
+      if (!cloudSession.familyKey) {
+        if (sumEl) sumEl.textContent = "🔑 雲端通行碼設定（尚未輸入）";
+        if (vm) { vm.className = "text-[11px] font-bold text-amber-800"; vm.textContent = "ℹ️ 已清除通行碼"; }
+        return;
+      }
+      saveUrlBtn.disabled = true;
+      if (vm) { vm.className = "text-[11px] font-bold text-sky-700"; vm.textContent = "⏳ 正在驗證通行碼..."; }
+      try {
+        const res = await cloudRequest({ action: "checkAccess" });
+        if (res && res.ok) {
+          SFX.win();
+          if (sumEl) {
+            sumEl.textContent = res.accessRole === "save_only"
+              ? "🔑 雲端通行碼設定（💾 純存檔模式）"
+              : "🔑 雲端通行碼設定（👑 完整通行碼）";
+          }
+          if (vm) {
+            vm.className = "text-[11px] font-bold text-emerald-700";
+            vm.textContent = res.accessRole === "save_only"
+              ? "✅ 驗證成功：純存檔通行碼（開放雲端存檔與一般連線）"
+              : "✅ 驗證成功：完整通行碼（全功能＋專屬 VIP 房＋AI）";
+          }
+        } else {
+          cloudSession.accessRole = "";
+          cloudSession.vipAllowed = false;
+          cloudSession.aiAllowed = false;
+          saveCloudCfg();
+          SFX.hit();
+          if (sumEl) sumEl.textContent = "🔑 雲端通行碼設定（驗證未通過）";
+          if (vm) { vm.className = "text-[11px] font-bold text-rose-600"; vm.textContent = (res && res.error) ? res.error : "❌ 通行碼驗證失敗，請重新確認"; }
+        }
+      } catch (e) {
+        if (vm) { vm.className = "text-[11px] font-bold text-amber-800"; vm.textContent = "✅ 已儲存本機設定（稍後登入時將自動驗證通行碼）"; }
+      } finally {
+        saveUrlBtn.disabled = false;
+      }
     });
   }
 
@@ -2337,11 +2412,12 @@ function openCloudModal() {
     submitBtn.addEventListener("click", async () => {
       const user = (document.getElementById("inp-cloud-user").value || "").trim();
       const pin = (document.getElementById("inp-cloud-pin").value || "").trim();
-      const urlInp = document.getElementById("inp-cloud-url");
-      if (urlInp && urlInp.value.trim()) cloudSession.apiUrl = urlInp.value.trim();
+      cloudSession.apiUrl = DEFAULT_CLOUD_API_URL;
+      const fkInp = document.getElementById("cloud-family-key");
+      if (fkInp) cloudSession.familyKey = (fkInp.value || "").trim();
       const msg = document.getElementById("cloud-status-msg");
 
-      if (!getActiveCloudUrl()) { msg.textContent = "⚠️ 請先在下方貼上 Google Apps Script 網址！"; return; }
+      if (!getActiveCloudUrl()) { msg.textContent = "⚠️ 雲端連線服務尚未就緒，請稍後再試！"; return; }
       if (!user || pin.length < 4) { msg.textContent = "⚠️ 請輸入冒險暱稱與至少 4 碼小密碼！"; return; }
 
       submitBtn.disabled = true;
@@ -2402,6 +2478,9 @@ function openCloudModal() {
     regBtn.addEventListener("click", async () => {
       const user = (document.getElementById("inp-cloud-user").value || "").trim();
       const pin = (document.getElementById("inp-cloud-pin").value || "").trim();
+      cloudSession.apiUrl = DEFAULT_CLOUD_API_URL;
+      const fkInp = document.getElementById("cloud-family-key");
+      if (fkInp) cloudSession.familyKey = (fkInp.value || "").trim();
       const msg = document.getElementById("cloud-status-msg");
       if (!user || pin.length < 4) {
         msg.className = "text-xs font-bold text-rose-600";
@@ -6489,7 +6568,7 @@ function invalidatePendingAiAnalogy() {
 
 function _aiAnalogyCanUse() {
   const enabled = !(typeof state === "object" && state && state.aiIdiomHelperEnabled === false);
-  const hasCloud = !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+  const hasCloud = !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey && cloudSession.aiAllowed !== false);
   return enabled && hasCloud;
 }
 
