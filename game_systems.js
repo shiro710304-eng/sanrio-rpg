@@ -1980,11 +1980,15 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("ol-leave-go").addEventListener("click", () => {
         SFX.click();
         if (onlineRoom && onlineRoom.code && onlineRoom.data) {
-          const me = onlineRoom.data[onlineRoom.role] || { name: "對方" };
-          if (onlineRoom.role === "host") {
-            fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "closed", closedBy: "host", closedByName: me.name || "房主", lastMsg: `房主 ${me.name} 已離開房間` }).catch(() => {});
+          if (typeof leaveOnlineRoomCleanly === "function") {
+            leaveOnlineRoomCleanly(onlineRoom.code, onlineRoom.role, onlineRoom.myUid || "", onlineRoom.data, true);
           } else {
-            fbReq("PATCH", `rooms/${onlineRoom.code}`, { guest: null, guestUid: "", status: "waiting", guestLeftInMatch: true, guestLeftName: me.name || "好友", guestLeftTs: Date.now(), lastMsg: `${me.name} 已中途離開房間` }).catch(() => {});
+            const me = onlineRoom.data[onlineRoom.role] || { name: "對方" };
+            if (onlineRoom.role === "host") {
+              fbReq("PATCH", `rooms/${onlineRoom.code}`, { status: "closed", closedBy: "host", closedByName: me.name || "房主", lastMsg: `房主 ${me.name} 已離開房間` }).catch(() => {});
+            } else {
+              fbReq("PATCH", `rooms/${onlineRoom.code}`, { guest: null, guestUid: "", status: "waiting", guestLeftInMatch: true, guestLeftName: me.name || "好友", guestLeftTs: Date.now(), lastMsg: `${me.name} 已中途離開房間` }).catch(() => {});
+            }
           }
         }
         if (typeof cleanupCoopAndOnline === "function") cleanupCoopAndOnline();
@@ -6721,7 +6725,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.50";
+const APP_VERSION = "v6.50.51";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

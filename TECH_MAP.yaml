@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.50"
-  generated_at: "2026-12-28 20:47"
+  app_version: "v6.50.51"
+  generated_at: "2026-12-28 21:37"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-50"
+  app_cache: "sanrio-rpg-app-v6-50-51"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.50"
+    - "./styles.css?v=6.50.51"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.50"
-    - "./game_core.js?v=6.50.50"
-    - "./game_cottage.js?v=6.50.50"
-    - "./game_secret_base.js?v=6.50.50"
-    - "./game_party.js?v=6.50.50"
-    - "./game_study.js?v=6.50.50"
-    - "./game_library.js?v=6.50.50"
-    - "./game_systems.js?v=6.50.50"
-    - "./english_arcade.js?v=6.50.50"
-    - "./game_en_playground.js?v=6.50.50"
+    - "./game_data.js?v=6.50.51"
+    - "./game_core.js?v=6.50.51"
+    - "./game_cottage.js?v=6.50.51"
+    - "./game_secret_base.js?v=6.50.51"
+    - "./game_party.js?v=6.50.51"
+    - "./game_study.js?v=6.50.51"
+    - "./game_library.js?v=6.50.51"
+    - "./game_systems.js?v=6.50.51"
+    - "./english_arcade.js?v=6.50.51"
+    - "./game_en_playground.js?v=6.50.51"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -202,41 +202,41 @@ script_load_order_and_inventory:
       - "... +12 more functions"
   - order: 6
     file: "game_party.js"
-    lines: 5459
-    size_kb: 311.0
-    top_level_function_count: 115
+    lines: 6265
+    size_kb: 353.8
+    top_level_function_count: 135
     key_functions:
-      - "getRoomPlayersArray (L44)"
-      - "getRoomBossRemainingHp (L59)"
-      - "getRoomBossScaledMaxHp (L68)"
-      - "buildPartyMultiScoreStripHtml (L75)"
-      - "getPartyGradeMetaSafe (L100)"
-      - "getPartyMajorGradeCode (L105)"
-      - "normalizePartyCustomStages (L110)"
-      - "normalizePartyScope (L119)"
-      - "extractStageNumFromId (L129)"
-      - "getAllowedStageNumsForScope (L135)"
-      - "formatStageNumsLabel (L142)"
-      - "formatPartyScopeText (L153)"
-      - "formatPartySubjectShort (L160)"
-      - "formatPartyScopeSummary (L164)"
-      - "resolvePartyTextForViewer (L169)"
-      - "maskCinForSharedPack (L178)"
-      - "ensurePartyScopeBanksLoaded (L184)"
-      - "buildPartyScopeBoxHtml (L194)"
-      - "bindPartyScopeBox (L263)"
-      - "computePartyVipHash (L359)"
-      - "isOnlineVipAllowed (L373)"
-      - "getOnlineVipRoomCode (L377)"
-      - "isVipRoomCode (L382)"
-      - "formatOnlineRoomLabel (L386)"
-      - "loadPartyVipSavedPrefs (L390)"
-      - "savePartyVipSavedPrefs (L406)"
-      - "compactPartyQuestion (L418)"
-      - "hydrateCompactPartyQuestion (L431)"
-      - "buildPartyMatchPairsForScope (L447)"
-      - "buildOnlineQuestionPack (L523)"
-      - "... +85 more functions"
+      - "getPlayerColorBySlot (L48)"
+      - "getDefaultTugTeam (L53)"
+      - "getRoomPlayersArray (L61)"
+      - "getRoomTugInfo (L113)"
+      - "allocateFreePartySlot (L158)"
+      - "makePartyPlayerObj (L163)"
+      - "applyFlatPatchLocal (L186)"
+      - "getMyRoomUid (L215)"
+      - "getMyRoomPlayer (L219)"
+      - "isPartyPlayerAlive (L224)"
+      - "getCurrentTurnPlayer (L231)"
+      - "isMyOnlineTurn (L240)"
+      - "getNextTurnPlayer (L246)"
+      - "getPlayerTileCounts (L260)"
+      - "evaluateTerritoryResult (L270)"
+      - "getRoomBossScaledMaxHp (L303)"
+      - "getRoomBossTotalDmg (L310)"
+      - "getRoomBossRemainingHp (L324)"
+      - "getRoomBossTotalHits (L333)"
+      - "buildPartyMultiScoreStripHtml (L340)"
+      - "buildPartyMultiRaceBarsHtml (L364)"
+      - "buildPartyTurnChipsHtml (L390)"
+      - "resetAllPlayersForRoundPatch (L419)"
+      - "leaveOnlineRoomCleanly (L437)"
+      - "getPartyGradeMetaSafe (L488)"
+      - "getPartyMajorGradeCode (L493)"
+      - "normalizePartyCustomStages (L498)"
+      - "normalizePartyScope (L507)"
+      - "extractStageNumFromId (L517)"
+      - "getAllowedStageNumsForScope (L523)"
+      - "... +105 more functions"
   - order: 7
     file: "game_study.js"
     lines: 11891
@@ -276,8 +276,8 @@ script_load_order_and_inventory:
       - "... +90 more functions"
   - order: 8
     file: "game_systems.js"
-    lines: 6884
-    size_kb: 404.3
+    lines: 6888
+    size_kb: 404.6
     top_level_function_count: 116
     key_functions:
       - "compressImageToBase64 (L16)"
@@ -355,7 +355,7 @@ cross_file_call_graph:
   "game_systems.js":
     calls_game_core_js: [addBagItemWithCap, backToMap, canUseConfidentBet, checkCinnamonUnlockEvent, checkCloudNewerOnStartup, cloudRequest, ensureDailyDoubleState, finishBattle, finishHeroDefeat, finishStageNotPassed, formatSquadText, getActiveCloudUrl, getAvatarInnerHtml, getBattleVitalMeta, getBondInfo, getCinnamonUnlockProgress, getCollectionBonuses, getPetRarityMeta, getRoomTabDisplay, getSafeBattleHint, getThemeMetaForBg, getTreasureBonuses, grantExp, grantRandomBattleItem, handleAnswer, loadCachedCloudQuestions, openBattleView, openCinnamonAwakenModal, openCinnamonCutsceneModal, openCloudModal, openHomeStagePickerModal, openMysteryHeroClueModal, pushToCloud, renderBattleSkills, renderBattleStatus, renderConfidentBetUI, renderCurrentQuestion, renderHUD, renderHeroEmblemHtml, renderHintButton, renderMap, renderPetEmblemHtml, renderSoftLocationPinSvg, renderStickerIconHtml, renderWatercolorHtmlSafe, renderWatercolorTextHtml, saveState, showBattleDrama, shuffle, startPurifyMode, startStage, stopAllTtsAndAudio, switchWorld, syncCloudQuestions]
     calls_game_cottage_js: [_dispatchSafeTts, _tryPlayEnMp3, advanceTowerToNextFloor, closeModal, ensureDaily, ensurePetWishState, finishTowerBattle, getFurnCoords, getSelectedCityObj, getSouvenirWishPetName, getTodayFoodWord, getTodayPetEnglish, getTodayStr, getUnclaimedAchievements, markDailyAction, openAchievementsModal, openCollectionModal, openDailyModal, openShopAndCottageModal, openStarHubModal, openTowerBlessingModal, openTowerLeaveConfirm, pauseTowerRun, pickBestTtsVoice, recordSpecialPlayProgress, runCottageBubbleRelay, showCottageBubble, showModal, spawnFloatingCottageFx, speakText, stopAllSpeechAndAudio, stopMathTimer, stopMonopolyTimers, stopTfTimer]
-    calls_game_party_js: [cleanupCoopAndOnline, escapeHtmlSafe, fbReq, openCoopLauncher, renderBombLocal, renderCoopState, renderFaceToFaceSplit, renderOnlineArena, renderTerritoryLocal]
+    calls_game_party_js: [cleanupCoopAndOnline, escapeHtmlSafe, fbReq, leaveOnlineRoomCleanly, openCoopLauncher, renderBombLocal, renderCoopState, renderFaceToFaceSplit, renderOnlineArena, renderTerritoryLocal]
     calls_game_study_js: [getDueWrongEntries, getEnNormRate, getEnSlowRate, getPhonicsInfo, openGuideModal, openMatchLauncher, openMathKeypadLauncher, openMemoryAlarmModal, openParentCenterEntry, openParentCenterModal, openSpecialHubModal, openSpellingLauncher, openTfLauncher, resolveAllStageCinPlaceholders, resolveHeroStoryInStages, speakSlow, stopStarlightExamTimer]
   "english_arcade.js":
     calls_game_core_js: [grantExp, renderHUD, renderHeroLayersHtml, renderVictoryStageBannerHtml, renderWatercolorTextHtml, saveState, shuffle]

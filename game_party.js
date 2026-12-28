@@ -1,4 +1,4 @@
-// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.50.47)
+// 布丁狗＆帕恰狗的知識大冒險｜模組：game_party.js (v6.50.51)
 // 此檔案由 split_phase2.py 自動自 index.html 拆出，請依序於 index.html 載入。
 
 // ====== v4.2.0: PERSISTENT PARTY ROOM + ROOM CHAT + GIANT TUG + DUAL-UPRIGHT HUD + 6 ONLINE MODES ======
@@ -29,40 +29,275 @@ const PARTY_VIP_SCOPE_KEY = "sanrio_rpg_vip_scope_v1";
 const PARTY_VIP_STALE_MS = 3 * 60 * 1000;
 
 // =========================================================================
-// v6.50.49: 連線 2～4 人派對房骨架（players/{uid} 分支防互蓋＋協力魔王總輸出倒推）
-// - 拔河（tug）維持 2 人限定，滿 3～4 人時自動反灰提示
-// - 既有 2 人房節點完全向下相容
+// v6.50.51: 連線 2～4 人派對房完整版（players/{uid} 防互蓋）
+// - 3×3 奪地戰：維持 3×3 九宮格（4色馬卡龍・連線直勝＋滿盤比格數＋答對數決勝）
+// - 星光拔河賽：開放 2v2（4人・8格）與 1v2（3人・可切單人隊力氣×2/×1・10/8格）
+//   改採各玩家 pullTotal 差值倒推 ropePos，多人同時猛拉絕不互蓋
+// - 協力打魔王：依 totalDmg + shieldDone 單調倒推血量
+// - 既有 2 人房節點與 host/guest 欄位完全向下相容
 // =========================================================================
 const PARTY_MAX_PLAYERS = 4;
 const PARTY_PLAYER_COLORS = [
-  { key: "yellow", label: "奶油黃", bg: "bg-amber-100", border: "border-amber-400", text: "text-amber-950" },
-  { key: "blue",   label: "粉藍",   bg: "bg-sky-100",   border: "border-sky-400",   text: "text-sky-950" },
-  { key: "pink",   label: "柔粉",   bg: "bg-pink-100",  border: "border-pink-400",  text: "text-pink-950" },
-  { key: "mint",   label: "薄荷綠", bg: "bg-emerald-100",border: "border-emerald-400",text: "text-emerald-950" }
+  { key: "yellow", slot: 1, tag: "P1", label: "奶油黃", bg: "bg-amber-100",   border: "border-amber-400",   text: "text-amber-950",   bar: "bg-amber-400",   ring: "ring-amber-300" },
+  { key: "blue",   slot: 2, tag: "P2", label: "粉藍",   bg: "bg-sky-100",     border: "border-sky-400",     text: "text-sky-950",     bar: "bg-sky-400",     ring: "ring-sky-300" },
+  { key: "pink",   slot: 3, tag: "P3", label: "柔粉",   bg: "bg-pink-100",    border: "border-pink-400",    text: "text-pink-950",    bar: "bg-pink-400",    ring: "ring-pink-300" },
+  { key: "mint",   slot: 4, tag: "P4", label: "薄荷綠", bg: "bg-emerald-100", border: "border-emerald-400", text: "text-emerald-950", bar: "bg-emerald-400", ring: "ring-emerald-300" }
 ];
+const PARTY_ALIVE_STALE_MS = 22000;
+
+function getPlayerColorBySlot(slot) {
+  const idx = Math.max(0, Math.min(3, (Number(slot) || 1) - 1));
+  return PARTY_PLAYER_COLORS[idx];
+}
+
+function getDefaultTugTeam(slot, totalCount) {
+  const s = Number(slot) || 1;
+  const n = Number(totalCount) || 2;
+  if (n <= 2) return s === 1 ? "left" : "right";
+  if (n === 3) return s === 1 ? "left" : "right"; // 1v2: 房主單人左隊 vs 2 人右隊（可在準備室對調）
+  return (s === 1 || s === 3) ? "left" : "right"; // 2v2: P1+P3 左隊 vs P2+P4 右隊
+}
 
 function getRoomPlayersArray(d) {
   if (!d) return [];
+  const byUid = new Map();
   if (d.players && typeof d.players === "object") {
-    const arr = Object.entries(d.players)
-      .filter(([, p]) => p && typeof p === "object")
-      .map(([uid, p]) => ({ uid, ...p }));
-    arr.sort((a, b) => (a.slot || 99) - (b.slot || 99) || (a.joinedAt || 0) - (b.joinedAt || 0));
-    if (arr.length > 0) return arr;
+    Object.entries(d.players).forEach(([uid, p]) => {
+      if (!p || typeof p !== "object") return;
+      byUid.set(uid, { uid, ...p, slot: Number(p.slot) || 0 });
+    });
   }
-  const out = [];
-  if (d.host) out.push({ uid: d.hostUid || "host", role: "host", slot: 1, ...d.host });
-  if (d.guest) out.push({ uid: d.guestUid || "guest", role: "guest", slot: 2, ...d.guest });
+  // Backward-compat: merge legacy host / guest if not already inside players
+  if (d.host && typeof d.host === "object") {
+    const hUid = d.hostUid || "host";
+    if (!byUid.has(hUid)) {
+      byUid.set(hUid, {
+        uid: hUid, role: "host", slot: 1, joinedAt: d.createdAt || 0,
+        heartbeat: d.hostHeartbeat || 0, correct: d.host.score || 0, dmgDealt: 0, pullTotal: 0,
+        shieldHit: !!d.shieldHostHit, stealsLeft: d.stealsHost ?? 2, done: false,
+        ...d.host
+      });
+    } else if (!byUid.get(hUid).heartbeat && d.hostHeartbeat) {
+      byUid.get(hUid).heartbeat = d.hostHeartbeat;
+    }
+  }
+  if (d.guest && typeof d.guest === "object") {
+    const gUid = d.guestUid || "guest";
+    if (!byUid.has(gUid)) {
+      byUid.set(gUid, {
+        uid: gUid, role: "guest", slot: 2, joinedAt: (d.createdAt || 0) + 1,
+        heartbeat: d.guestHeartbeat || 0, correct: d.guest.score || 0, dmgDealt: 0, pullTotal: 0,
+        shieldHit: !!d.shieldGuestHit, stealsLeft: d.stealsGuest ?? 2, done: false,
+        ...d.guest
+      });
+    } else if (!byUid.get(gUid).heartbeat && d.guestHeartbeat) {
+      byUid.get(gUid).heartbeat = d.guestHeartbeat;
+    }
+  }
+  const arr = Array.from(byUid.values());
+  arr.sort((a, b) => (a.slot || 99) - (b.slot || 99) || (a.joinedAt || 0) - (b.joinedAt || 0));
+  const usedSlots = new Set();
+  arr.forEach(p => {
+    if (p.slot >= 1 && p.slot <= 4 && !usedSlots.has(p.slot)) {
+      usedSlots.add(p.slot);
+    } else {
+      const free = [1, 2, 3, 4].find(s => !usedSlots.has(s)) || 1;
+      p.slot = free;
+      usedSlots.add(free);
+    }
+  });
+  arr.sort((a, b) => a.slot - b.slot);
+  return arr;
+}
+
+function getRoomTugInfo(d) {
+  const players = getRoomPlayersArray(d);
+  const totalCount = players.length;
+  const assignMap = {};
+  let leftPlayers = [];
+  let rightPlayers = [];
+  players.forEach(p => {
+    const rawT = (p.team === "left" || p.team === "right") ? p.team : getDefaultTugTeam(p.slot, totalCount);
+    assignMap[p.uid] = rawT;
+    if (rawT === "left") leftPlayers.push(p);
+    else rightPlayers.push(p);
+  });
+  // Safety guard: never allow an empty team when >= 2 players exist
+  if (totalCount >= 2 && (!leftPlayers.length || !rightPlayers.length)) {
+    leftPlayers = [];
+    rightPlayers = [];
+    players.forEach(p => {
+      const dt = getDefaultTugTeam(p.slot, totalCount);
+      assignMap[p.uid] = dt;
+      if (dt === "left") leftPlayers.push(p);
+      else rightPlayers.push(p);
+    });
+  }
+  const is1v2 = (leftPlayers.length === 1 && rightPlayers.length === 2) || (leftPlayers.length === 2 && rightPlayers.length === 1);
+  const is2v2 = totalCount === 4 && leftPlayers.length === 2 && rightPlayers.length === 2;
+  const soloTeam = is1v2 ? (leftPlayers.length === 1 ? "left" : "right") : "";
+  const soloBoost = !(d && d.tugSoloBoost === false);
+  const computedMax = totalCount <= 2 ? 6 : (is1v2 && soloBoost ? 10 : 8);
+  const maxSteps = (d && Number(d.tugMaxSteps) >= 6 && d.status === "playing") ? Number(d.tugMaxSteps) : computedMax;
+  const hasPullTotal = players.some(p => Number(p.pullTotal) > 0);
+  const leftPullSum = leftPlayers.reduce((s, p) => s + Math.max(0, Number(p.pullTotal) || 0), 0);
+  const rightPullSum = rightPlayers.reduce((s, p) => s + Math.max(0, Number(p.pullTotal) || 0), 0);
+  const rawPos = hasPullTotal ? (rightPullSum - leftPullSum) : (Number((d && d.ropePos) || 0));
+  const ropePos = Math.max(-maxSteps, Math.min(maxSteps, rawPos));
+  const teamLabelLeft = is1v2 ? (soloTeam === "left" ? "單人隊" : "雙人隊") : (totalCount >= 3 ? "左隊" : ((leftPlayers[0] && leftPlayers[0].name) || "左方"));
+  const teamLabelRight = is1v2 ? (soloTeam === "right" ? "單人隊" : "雙人隊") : (totalCount >= 3 ? "右隊" : ((rightPlayers[0] && rightPlayers[0].name) || "右方"));
+  return {
+    players, leftPlayers, rightPlayers,
+    isMulti: totalCount >= 3, is1v2, is2v2, soloTeam, soloBoost,
+    maxSteps, leftPullSum, rightPullSum, ropePos,
+    teamLabelLeft, teamLabelRight,
+    getTeamOf: (uid) => assignMap[uid] || "left"
+  };
+}
+
+function allocateFreePartySlot(playersArr) {
+  const used = new Set((playersArr || []).map(p => Number(p.slot) || 0));
+  return [2, 3, 4].find(s => !used.has(s)) || 0;
+}
+
+function makePartyPlayerObj(nick, heroId, role, slot, overrides = {}) {
+  return {
+    name: nick || (role === "host" ? "房主" : "好友"),
+    title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""),
+    hero: heroId || (role === "host" ? "purin" : "pochacco"),
+    petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "",
+    role,
+    slot,
+    team: getDefaultTugTeam(slot, Math.max(2, slot)),
+    joinedAt: Date.now(),
+    heartbeat: Date.now(),
+    ready: false,
+    score: 0,
+    correct: 0,
+    dmgDealt: 0,
+    pullTotal: 0,
+    shieldHit: false,
+    stealsLeft: 2,
+    done: false,
+    ...overrides
+  };
+}
+
+function applyFlatPatchLocal(baseObj, patch) {
+  const out = baseObj && typeof baseObj === "object" ? { ...baseObj } : {};
+  if (!patch || typeof patch !== "object") return out;
+  if (baseObj && baseObj.players && typeof baseObj.players === "object") {
+    out.players = {};
+    Object.entries(baseObj.players).forEach(([k, v]) => {
+      out.players[k] = (v && typeof v === "object") ? { ...v } : v;
+    });
+  }
+  Object.entries(patch).forEach(([path, val]) => {
+    if (!path.includes("/")) {
+      out[path] = val;
+      return;
+    }
+    const segs = path.split("/");
+    let cur = out;
+    for (let i = 0; i < segs.length - 1; i++) {
+      const seg = segs[i];
+      if (!cur[seg] || typeof cur[seg] !== "object") cur[seg] = {};
+      else cur[seg] = { ...cur[seg] };
+      cur = cur[seg];
+    }
+    const last = segs[segs.length - 1];
+    if (val === null) delete cur[last];
+    else cur[last] = val;
+  });
   return out;
 }
 
-function getRoomBossRemainingHp(d) {
-  const maxHp = Number((d && d.bossMaxHp) || 2000);
-  if (d && d.players && typeof d.players === "object") {
-    const totalDmg = Object.values(d.players).reduce((s, p) => s + Math.max(0, Number((p && p.dmgDealt) || 0)), 0);
-    if (totalDmg > 0) return Math.max(0, maxHp - totalDmg);
+function getMyRoomUid() {
+  return (onlineRoom && onlineRoom.myUid) || getOnlineClientId();
+}
+
+function getMyRoomPlayer(d, myUid) {
+  const arr = getRoomPlayersArray(d);
+  return arr.find(p => p.uid === myUid) || arr.find(p => onlineRoom && p.role === onlineRoom.role) || arr[0] || null;
+}
+
+function isPartyPlayerAlive(p, nowTs = Date.now(), staleMs = PARTY_ALIVE_STALE_MS) {
+  if (!p) return false;
+  const hb = Number(p.heartbeat || 0);
+  if (!hb) return true;
+  return (nowTs - hb) < staleMs;
+}
+
+function getCurrentTurnPlayer(d) {
+  const arr = getRoomPlayersArray(d);
+  if (!arr.length) return null;
+  const t = d && d.turn;
+  return arr.find(p => p.uid === t)
+    || arr.find(p => p.role === t && (arr.length <= 2 || t === "host"))
+    || arr[0];
+}
+
+function isMyOnlineTurn(d, myUid, myRole) {
+  const cur = getCurrentTurnPlayer(d);
+  if (!cur) return false;
+  return cur.uid === myUid || (getRoomPlayersArray(d).length <= 2 && cur.role === myRole);
+}
+
+function getNextTurnPlayer(d, curKey) {
+  const arr = getRoomPlayersArray(d);
+  if (!arr.length) return null;
+  const now = Date.now();
+  let curIdx = arr.findIndex(p => p.uid === curKey);
+  if (curIdx < 0) curIdx = arr.findIndex(p => p.role === curKey);
+  if (curIdx < 0) curIdx = 0;
+  for (let step = 1; step <= arr.length; step++) {
+    const cand = arr[(curIdx + step) % arr.length];
+    if (isPartyPlayerAlive(cand, now, PARTY_ALIVE_STALE_MS)) return cand;
   }
-  return Math.max(0, Number((d && d.bossHp) ?? maxHp));
+  return arr[(curIdx + 1) % arr.length];
+}
+
+function getPlayerTileCounts(board) {
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  (Array.isArray(board) ? board : []).forEach(v => {
+    const s = Number(v) || 0;
+    if (s >= 1 && s <= 4) counts[s] += 1;
+  });
+  return counts;
+}
+
+// v6.50.51: 3×3 奪地戰勝負判定（連線直勝＋滿盤比格數＋答對題數平手決勝）
+function evaluateTerritoryResult(board, playersArr = null) {
+  const b = Array.isArray(board) ? board : [0,0,0,0,0,0,0,0,0];
+  const counts = getPlayerTileCounts(b);
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for (const [a, c1, c2] of lines) {
+    if (b[a] > 0 && b[a] === b[c1] && b[c1] === b[c2]) {
+      return { type: "line", winnerSlot: b[a], winnerSlots: [b[a]], counts, line: [a, c1, c2] };
+    }
+  }
+  if (b.every(x => (Number(x) || 0) > 0)) {
+    const pList = (Array.isArray(playersArr) && playersArr.length)
+      ? playersArr
+      : [1, 2, 3, 4].filter(s => counts[s] > 0).map(s => ({ slot: s, correct: 0, score: counts[s] }));
+    const ranked = pList.map(p => ({
+      slot: Number(p.slot) || 0,
+      tiles: counts[Number(p.slot) || 0] || 0,
+      correct: Number(p.correct != null ? p.correct : p.score) || 0
+    })).sort((a, b2) => b2.tiles - a.tiles || b2.correct - a.correct);
+    if (!ranked.length) return { type: "tie", winnerSlot: 0, winnerSlots: [], counts };
+    const top = ranked[0];
+    const tiedByTiles = ranked.filter(x => x.tiles === top.tiles);
+    if (tiedByTiles.length === 1) {
+      return { type: "count", winnerSlot: top.slot, winnerSlots: [top.slot], counts, usedTieBreak: false };
+    }
+    const tiedAll = tiedByTiles.filter(x => x.correct === top.correct);
+    if (tiedAll.length === 1) {
+      return { type: "count", winnerSlot: top.slot, winnerSlots: [top.slot], counts, usedTieBreak: true };
+    }
+    return { type: "tie", winnerSlot: 0, winnerSlots: tiedAll.map(x => x.slot), counts };
+  }
+  return null;
 }
 
 function getRoomBossScaledMaxHp(playerCount) {
@@ -72,6 +307,36 @@ function getRoomBossScaledMaxHp(playerCount) {
   return 2000;
 }
 
+function getRoomBossTotalDmg(d) {
+  if (!d) return 0;
+  const players = getRoomPlayersArray(d);
+  let sumDmg = 0;
+  let hasPerPlayer = false;
+  players.forEach(p => {
+    const dm = Number(p && p.dmgDealt);
+    if (Number.isFinite(dm) && dm > 0) { sumDmg += dm; hasPerPlayer = true; }
+  });
+  if (hasPerPlayer) return sumDmg + (d.shieldDone ? 350 : 0);
+  const maxHp = Number(d.bossMaxHp || 2000);
+  return Math.max(0, maxHp - Number(d.bossHp ?? maxHp));
+}
+
+function getRoomBossRemainingHp(d) {
+  const maxHp = Number((d && d.bossMaxHp) || 2000);
+  if (!d) return maxHp;
+  const rem = Math.max(0, maxHp - getRoomBossTotalDmg(d));
+  const halfHp = Math.round(maxHp / 2);
+  if (d.shieldActive && !d.shieldDone && rem < halfHp) return halfHp;
+  return rem;
+}
+
+function getRoomBossTotalHits(d) {
+  const players = getRoomPlayersArray(d);
+  const sum = players.reduce((s, p) => s + Math.max(0, Number((p && p.score) || 0)), 0);
+  if (sum > 0) return sum;
+  return Math.max(0, Number((d && d.teamCombo) || 0));
+}
+
 function buildPartyMultiScoreStripHtml(d, myUid) {
   const list = getRoomPlayersArray(d);
   if (list.length <= 2) return "";
@@ -79,22 +344,145 @@ function buildPartyMultiScoreStripHtml(d, myUid) {
   const topScore = Number((sorted[0] && sorted[0].score) || 0);
   return `
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-      ${list.map((p, idx) => {
-        const col = PARTY_PLAYER_COLORS[idx % PARTY_PLAYER_COLORS.length];
+      ${list.map((p) => {
+        const col = getPlayerColorBySlot(p.slot);
         const isMe = p.uid === myUid;
         const isTop = topScore > 0 && (Number(p.score) || 0) === topScore;
+        const alive = isMe || isPartyPlayerAlive(p);
         return `
-          <div class="p-1.5 rounded-xl border-2 ${col.bg} ${col.border} flex items-center gap-1.5 min-w-0 ${isMe ? "ring-2 ring-indigo-400" : ""}">
+          <div class="p-1.5 rounded-xl border-2 ${col.bg} ${col.border} flex items-center gap-1.5 min-w-0 ${isMe ? "ring-2 ring-indigo-400" : ""} ${!alive ? "opacity-55" : ""}">
             <img src="${resolvePartyAvatar(p.hero).img}" decoding="sync" class="w-7 h-7 rounded-full bg-white object-contain shrink-0" alt="" />
             <div class="min-w-0 flex-1 leading-tight">
               <div class="text-[11px] font-black ${col.text} truncate">${isTop ? "👑 " : ""}${escapeHtmlSafe(p.name || "玩家")}${isMe ? "(你)" : ""}</div>
-              <div class="text-[10px] font-black text-stone-700 tabular-nums">${Number(p.score) || 0} 分</div>
+              <div class="text-[10px] font-black text-stone-700 tabular-nums">${Number(p.score) || 0} 分${p.done ? " ✅" : ""}</div>
             </div>
           </div>`;
       }).join("")}
     </div>`;
 }
- // 3 分鐘無心跳自動視為過期空房
+
+function buildPartyMultiRaceBarsHtml(d, myUid, maxVal, unitLabel = "") {
+  const list = getRoomPlayersArray(d);
+  const m = Math.max(1, Number(maxVal) || 15);
+  return `
+    <div class="p-2.5 rounded-2xl bg-[#FFFDF9] border-2 border-pink-200 space-y-1.5 text-[11px] font-black">
+      ${list.map(p => {
+        const col = getPlayerColorBySlot(p.slot);
+        const val = Number(p.score) || 0;
+        const pct = Math.max(5, Math.min(92, Math.round((Math.min(m, val) / m) * 86) + 5));
+        const isMe = p.uid === myUid;
+        return `
+          <div class="space-y-0.5">
+            <div class="flex items-center justify-between gap-1 text-[10.5px]">
+              <span class="${col.text} truncate">${col.tag}・${escapeHtmlSafe(p.name || "玩家")}${isMe ? "(你)" : ""}${p.done ? " ✅" : ""}</span>
+              <span class="tabular-nums text-stone-700 shrink-0">${val}${unitLabel}</span>
+            </div>
+            <div class="relative h-5 rounded-full bg-stone-100 border border-stone-200 overflow-hidden flex items-center px-1.5">
+              <div class="h-2 rounded-full ${col.bar} transition-all duration-300" style="width:${pct}%"></div>
+              <img src="${resolvePartyAvatar(p.hero).img}" decoding="sync" class="w-4.5 h-4.5 rounded-full bg-white object-contain border border-white shadow absolute top-0 transition-all duration-300" style="left:calc(${pct}% - 9px);" alt="" />
+              <span class="absolute right-1.5 text-[9px]">🏁</span>
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function buildPartyTurnChipsHtml(d, myUid, mode) {
+  const list = getRoomPlayersArray(d);
+  const curTurnP = getCurrentTurnPlayer(d);
+  const nextP = (mode === "bomb" && curTurnP) ? getNextTurnPlayer(d, curTurnP.uid) : null;
+  const counts = mode === "territory" ? getPlayerTileCounts(d.board) : null;
+  const gridCls = list.length >= 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2";
+  return `
+    <div class="grid ${gridCls} gap-1.5">
+      ${list.map(p => {
+        const col = getPlayerColorBySlot(p.slot);
+        const isMe = p.uid === myUid;
+        const isTurn = curTurnP && p.uid === curTurnP.uid;
+        const isNext = mode === "bomb" && nextP && p.uid === nextP.uid && nextP.uid !== curTurnP.uid;
+        const alive = isMe || isPartyPlayerAlive(p);
+        const subInfo = mode === "territory"
+          ? `${counts[p.slot] || 0}格・🎟️×${p.stealsLeft != null ? p.stealsLeft : (p.slot === 1 ? (d.stealsHost ?? 2) : (d.stealsGuest ?? 2))}`
+          : (mode === "bomb" ? (isTurn ? "💣 持彈中" : (isNext ? "➜ 下一棒" : `傳${Number(p.score) || 0}次`)) : `${Number(p.score) || 0}分`);
+        return `
+          <div class="px-2 py-1 rounded-xl border-2 ${col.bg} ${col.border} flex items-center gap-1.5 min-w-0 transition-all ${isTurn ? "ring-2 ring-rose-400 scale-[1.02] shadow-xs" : ""} ${!alive ? "opacity-50" : ""}">
+            <img src="${resolvePartyAvatar(p.hero).img}" decoding="sync" class="w-6 h-6 rounded-full bg-white object-contain shrink-0" alt="" />
+            <div class="min-w-0 flex-1 leading-tight text-left">
+              <div class="text-[10.5px] font-black ${col.text} truncate">${col.tag} ${escapeHtmlSafe(p.name || "玩家")}${isMe ? "(你)" : ""}</div>
+              <div class="text-[9.5px] font-bold text-stone-700 truncate">${!alive ? "🟡 離線跳過" : subInfo}</div>
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function resetAllPlayersForRoundPatch(playersArr, firstTurnUid = "", mode = "territory") {
+  const list = Array.isArray(playersArr) ? playersArr : [];
+  const patch = {};
+  const isTwo = list.length <= 2;
+  list.forEach(p => {
+    const steals = isTwo ? ((firstTurnUid && p.uid === firstTurnUid) ? 2 : 3) : 2;
+    patch[`players/${p.uid}/score`] = 0;
+    patch[`players/${p.uid}/correct`] = 0;
+    patch[`players/${p.uid}/dmgDealt`] = 0;
+    patch[`players/${p.uid}/pullTotal`] = 0;
+    patch[`players/${p.uid}/shieldHit`] = false;
+    patch[`players/${p.uid}/done`] = false;
+    patch[`players/${p.uid}/ready`] = false;
+    patch[`players/${p.uid}/stealsLeft`] = steals;
+  });
+  return patch;
+}
+
+async function leaveOnlineRoomCleanly(roomCode, myRole, myUid, d, inMatch = false) {
+  if (!roomCode) return;
+  try {
+    const now = Date.now();
+    const me = getMyRoomPlayer(d, myUid) || (d && d[myRole]) || { name: myRole === "host" ? "房主" : "好友" };
+    if (myRole === "host") {
+      await fbReq("PATCH", `rooms/${roomCode}`, {
+        status: "closed",
+        closedBy: "host",
+        closedByName: me.name || "房主",
+        lastMsg: `房主 ${me.name || ""} 已離開房間`
+      }).catch(() => {});
+      return;
+    }
+    const all = getRoomPlayersArray(d);
+    const remain = all.filter(p => p.uid !== myUid);
+    const patch = { [`players/${myUid}`]: null };
+    if (d && d.guestUid === myUid) {
+      const altGuest = remain.find(p => p.role !== "host") || null;
+      patch.guest = altGuest ? { name: altGuest.name, title: altGuest.title || "", hero: altGuest.hero || "pochacco", petId: altGuest.petId || "", score: altGuest.score || 0, ready: !!altGuest.ready } : null;
+      patch.guestUid = altGuest ? altGuest.uid : "";
+      patch.guestHeartbeat = altGuest ? (altGuest.heartbeat || now) : 0;
+    }
+    if (remain.length < 2) {
+      patch.status = "waiting";
+      if (inMatch) {
+        patch.guestLeftInMatch = true;
+        patch.guestLeftName = me.name || "好友";
+        patch.guestLeftTs = now;
+      }
+      patch.lastMsg = `🚪 ${me.name || "好友"} 已離開房間`;
+    } else {
+      if (inMatch && d && (d.mode === "territory" || d.mode === "bomb") && isMyOnlineTurn(d, myUid, myRole)) {
+        const fakeNextD = { ...d, players: { ...(d.players || {}) } };
+        if (fakeNextD.players[myUid]) delete fakeNextD.players[myUid];
+        const nextP = getNextTurnPlayer(fakeNextD, myUid);
+        if (nextP) {
+          patch.turn = nextP.uid;
+          patch.turnToken = (d.turnToken || 1) + 1;
+          patch.activeTile = -1;
+        }
+      }
+      patch.lastMsg = `👋 ${me.name || "好友"} 已離開派對房（剩 ${remain.length} 人繼續）`;
+    }
+    await fbReq("PATCH", `rooms/${roomCode}`, patch).catch(() => {});
+  } catch (_) {}
+}
+window.leaveOnlineRoomCleanly = leaveOnlineRoomCleanly;
+
 let _partyLauncherScopeOpen = false; // 預設收合為 1 行摘要條
 
 function getPartyGradeMetaSafe(code) {
@@ -586,8 +974,8 @@ const LOCAL_MODE_LIST = [
     rule: "60 秒內兩邊同時搶答比高分，連續答對會冒出火焰加分！最後 15 秒大逆轉，答對 1 題直接算 2 分。獎勵 +30⭐（贏家再 +10⭐）" }
 ];
 const ONLINE_MODE_LIST = [
-  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰", desc: "限時九宮格連線＋搶地券" },
-  { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "即時答題把大布丁拉過來！" },
+  { id: "territory",  icon: "🏁", img: "./assets/images/icons/icon_mode_territory.webp", name: "3×3奪地戰", desc: "2～4人4色搶地＋比格數" },
+  { id: "tug",        icon: "🪢", img: "./assets/images/icons/icon_mode_tug.webp",       name: "星光拔河賽",     desc: "支援2v2／1v2組隊拔河" },
   { id: "tf_pk",      icon: "⚡", img: "./assets/images/icons/icon_mode_blitz.webp",     name: "是非搶答", desc: "60秒快答對錯，5連對雙倍" },
   { id: "math_pk",    icon: "🧮", img: "./assets/images/icons/icon_mode_math.webp",      name: "心算對決", desc: "60秒大鍵盤快算＋自動送出＋連對加分" },
   { id: "boss",       icon: "🤝", img: "./assets/images/icons/icon_mode_coop_boss.webp", name: "合作打魔王", desc: "2,000血水晶龍聯手放大招" },
@@ -596,11 +984,11 @@ const ONLINE_MODE_LIST = [
   { id: "spell_pk",   icon: "🎧", img: "./assets/images/icons/icon_mode_listening.webp", name: "聽力大對決", desc: "聽聲音拼英文單字，有提示不卡關" }
 ];
 const ONLINE_MODE_TIPS = {
-  territory:  "💡 玩法：每回合 60 秒內點空地答題佔領，先連成一條線就贏！快連線時會閃光提醒，點對手沒上鎖的格子可用搶地券挑戰進階題搶過來！",
-  tug:        "💡 玩法：快答題把中間的巨無霸布丁狗拉向自己！連對 2 題力氣變 2 倍，答錯會被冰凍暫停一下，連錯越多次會凍越久喔（答對就解除）！",
+  territory:  "💡 玩法（2～4人）：每回合 60 秒內點空地答題佔領！先連成一條線直接獲勝；若 9 格全滿就比誰佔最多格（平手比答對題數）！搶敵地需連對 2 題。",
+  tug:        "💡 玩法（2～4人）：支援 1v1、1v2 親子對決（房主可選單人隊力氣×2公平或×1讓分）與 2v2 雙人組隊！連對 2 題再加倍拉扯，答錯會短暫冰凍。",
   tf_pk:      "💡 玩法：60 秒內快速判斷答案對不對！每連對 5 題進入 5 秒「星光雙倍」，期間答對 1 題直接得 2 分，時間到一起結算比高分！",
   math_pk:    "💡 玩法：60 秒心算大對決！用數字鍵盤算出答案（可開「答對自動送出」），每連對 5 題額外多送 +1 分！",
-  boss:       "💡 玩法：兩人合作打倒 2,000 血彩虹水晶龍！答對 1 題扣 200 血、一起連對 4 題放大絕招扣 450 血；半血開護盾時兩人各答對 1 題破盾再炸 350 血！",
+  boss:       "💡 玩法（2～4人）：大家合力打倒彩虹水晶龍（2人 2,000／3人 2,800／4人 3,600 血）！答對扣 200、全隊每 4 擊放大絕招扣 450；半血開護盾時聯手破盾再炸 350！",
   bomb:       "💡 玩法：炸彈傳到手上時快答對傳給對方！前 4 題有 18 秒熱身，數學題自動 +10 秒、長題 +5 秒；全隊有 1 次緊急滅火（+8 秒），隊友每輪可加油 2 次（剩 5 秒內可觸發危急救援 +1～3 秒）！",
   match_race: "💡 玩法：總共 3 盤（15 組）配對卡！先點左邊再點右邊消除，配錯會停 1.2 秒，看誰最快全部清空奪冠！",
   spell_pk:   "💡 玩法：共 8 題英文聽音與拼字！聽力題先點「正常念／慢速念」解鎖選項，5 秒內答對得 2 分、一般 1 分；不會可按「發音提示」或「跳過」不卡關！"
@@ -981,15 +1369,20 @@ function showOnlineGuestLeftModal(code, guestName) {
   if (waitBtn) waitBtn.addEventListener("click", async () => {
     SFX.click();
     const nextRound = ((prevData && prevData.roundId) || 1) + 1;
+    const hostUidNow = (prevData && prevData.hostUid) || getOnlineClientId();
+    const hostBase = (prevData && prevData.host) || { name: state.coopOnlineNick || "房主", hero: state.coopOnlineHero || state.hero || "purin" };
+    const cleanHostObj = makePartyPlayerObj(hostBase.name, hostBase.hero, "host", 1, { title: hostBase.title || "", team: "left" });
     const resetPatch = {
       status: "waiting",
       guest: null,
       guestUid: null,
+      guestHeartbeat: 0,
       guestLeftInMatch: false,
       guestLeftName: "",
-      host: { ...((prevData && prevData.host) || { name: state.coopOnlineNick || "房主", hero: state.coopOnlineHero || state.hero || "purin" }), score: 0, ready: false },
-      lastMsg: "⏳ 等待好友重新加入房間...",
-      ...buildFreshRoundFields(nextRound)
+      host: { name: cleanHostObj.name, title: cleanHostObj.title, hero: cleanHostObj.hero, petId: cleanHostObj.petId, score: 0, ready: false },
+      players: { [hostUidNow]: cleanHostObj },
+      lastMsg: "⏳ 等待好友重新加入派對房...",
+      ...buildFreshRoundFields(nextRound, [cleanHostObj], true)
     };
     await fbReq("PATCH", `rooms/${code}`, resetPatch).catch(() => {});
     const merged = { ...(prevData || { code, mode: "tug", subject: "全五科", sameQ: true }), ...resetPatch };
@@ -1290,7 +1683,7 @@ function buildCoopPool(subj, opts = {}) {
 }
 
 // Giant Pompompurin Tug-of-War Arena HTML Helper (Scheme A: 88px pop-out in 180°, 104px in Side-by-Side & Online)
-function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit = false, maxSteps = 6, lastPullDir = 0) {
+function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit = false, maxSteps = 6, lastPullDir = 0, teamAvatars = null) {
   const steps = Math.max(4, Number(maxSteps) || 6);
   const pos = Math.max(-steps, Math.min(steps, Number(ropePos) || 0));
   const pct = Math.max(12, Math.min(88, 50 + (pos / steps) * 38));
@@ -1322,11 +1715,13 @@ function renderGiantTugBarHtml(ropePos, p1Name, p2Name, burstMsg = "", isSplit =
     <div class="relative ${trackH} rounded-2xl overflow-visible flex items-center select-none my-0.5">
       <!-- Clipped Track Background -->
       <div class="absolute inset-0 rounded-2xl bg-gradient-to-r from-amber-100 via-white to-sky-100 border-2 ${isMatchPoint ? 'border-rose-400' : 'border-pink-300'} overflow-hidden flex items-center px-2 shadow-inner">
-        <div class="absolute left-0 inset-y-0 w-10 ${mpLeft ? 'bg-rose-200/85 border-rose-500 tug-zone-pulse' : 'bg-amber-200/75 border-amber-400'} border-r-2 border-dashed">
-          <span class="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap px-1 py-0.5 rounded-md bg-white/90 text-[9px] font-black ${mpLeft ? 'text-rose-900' : 'text-amber-900'} shadow-2xs">${_olWcTxt(mpLeft ? '🔥 終點' : '🍮 終點', 'w-3 h-3 inline-block object-contain align-[-2px]')}</span>
+        <div class="absolute left-0 inset-y-0 ${teamAvatars ? 'w-12' : 'w-10'} ${mpLeft ? 'bg-rose-200/85 border-rose-500 tug-zone-pulse' : 'bg-amber-200/75 border-amber-400'} border-r-2 border-dashed flex flex-col items-center justify-between py-1">
+          <span class="whitespace-nowrap px-1 py-0.5 rounded-md bg-white/90 text-[9px] font-black ${mpLeft ? 'text-rose-900' : 'text-amber-900'} shadow-2xs">${_olWcTxt(mpLeft ? '🔥 終點' : (teamAvatars ? '左隊' : '🍮 終點'), 'w-3 h-3 inline-block object-contain align-[-2px]')}</span>
+          ${teamAvatars && Array.isArray(teamAvatars.left) ? `<div class="flex flex-col items-center gap-0.5 pb-0.5">${teamAvatars.left.slice(0, 3).map(a => `<img src="${a.img}" decoding="sync" title="${escapeHtmlSafe(a.name || '')}" class="w-6 h-6 rounded-full bg-white border border-amber-400 object-contain shadow-2xs" alt="" />`).join("")}</div>` : ""}
         </div>
-        <div class="absolute right-0 inset-y-0 w-10 ${mpRight ? 'bg-rose-200/85 border-rose-500 tug-zone-pulse' : 'bg-sky-200/75 border-sky-400'} border-l-2 border-dashed">
-          <span class="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap px-1 py-0.5 rounded-md bg-white/90 text-[9px] font-black ${mpRight ? 'text-rose-900' : 'text-sky-900'} shadow-2xs">${_olWcTxt(mpRight ? '🔥 終點' : '🐾 終點', 'w-3 h-3 inline-block object-contain align-[-2px]')}</span>
+        <div class="absolute right-0 inset-y-0 ${teamAvatars ? 'w-12' : 'w-10'} ${mpRight ? 'bg-rose-200/85 border-rose-500 tug-zone-pulse' : 'bg-sky-200/75 border-sky-400'} border-l-2 border-dashed flex flex-col items-center justify-between py-1">
+          <span class="whitespace-nowrap px-1 py-0.5 rounded-md bg-white/90 text-[9px] font-black ${mpRight ? 'text-rose-900' : 'text-sky-900'} shadow-2xs">${_olWcTxt(mpRight ? '🔥 終點' : (teamAvatars ? '右隊' : '🐾 終點'), 'w-3 h-3 inline-block object-contain align-[-2px]')}</span>
+          ${teamAvatars && Array.isArray(teamAvatars.right) ? `<div class="flex flex-col items-center gap-0.5 pb-0.5">${teamAvatars.right.slice(0, 3).map(a => `<img src="${a.img}" decoding="sync" title="${escapeHtmlSafe(a.name || '')}" class="w-6 h-6 rounded-full bg-white border border-sky-400 object-contain shadow-2xs" alt="" />`).join("")}</div>` : ""}
         </div>
         <div class="absolute left-1/2 inset-y-0 w-0.5 bg-rose-400/75 -translate-x-1/2"></div>
         <div class="relative w-full h-4 rounded-full tug-rope-twisted border border-amber-700/45 ${lastPullDir !== 0 ? 'tug-rope-strain' : ''}">
@@ -1348,7 +1743,7 @@ function getTerritoryThreatSet(board) {
   const threat = new Set();
   for (const [a, b, c] of lines) {
     const vals = [board[a], board[b], board[c]];
-    [1, 2].forEach(p => {
+    [1, 2, 3, 4].forEach(p => {
       if (vals.filter(v => v === p).length === 2) {
         const idx = vals.findIndex(v => v !== p);
         const tileIdx = [a, b, c][idx];
@@ -1359,7 +1754,7 @@ function getTerritoryThreatSet(board) {
   return threat;
 }
 
-function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p1Label, p2Label, lastHitObj = null, compact = false) {
+function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p1Label, p2Label, lastHitObj = null, compact = false, multiShieldHtml = "") {
   const safeMax = Math.max(1, Number(maxHp) || 1800);
   const safeHp = Math.max(0, Number(hp) || 0);
   const pct = Math.max(0, Math.min(100, Math.round((safeHp / safeMax) * 100)));
@@ -1387,8 +1782,8 @@ function renderCoopBossStageHtml(hp, maxHp, combo, shieldActive, p1Hit, p2Hit, p
       </div>
       ${shieldActive ? `
         <div class="mt-1 p-2 rounded-xl bg-white/90 border border-sky-300 text-center text-[11px] font-black text-sky-900 space-y-0.5">
-          <div>🛡️ 半血水晶護盾！雙方各答對 1 題聯手破盾（破盾重擊 -350 體力！）</div>
-          <div>${escapeHtmlSafe(p1Label)}：${p1Hit ? '✅ 已破盾' : '⚔️ 待擊破'} ｜ ${escapeHtmlSafe(p2Label)}：${p2Hit ? '✅ 已破盾' : '⚔️ 待擊破'}</div>
+          <div>🛡️ 半血水晶護盾！${multiShieldHtml ? "全員聯手各答對 1 題破盾" : "雙方各答對 1 題聯手破盾"}（破盾重擊 -350 體力！）</div>
+          <div>${multiShieldHtml || `${escapeHtmlSafe(p1Label)}：${p1Hit ? '✅ 已破盾' : '⚔️ 待擊破'} ｜ ${escapeHtmlSafe(p2Label)}：${p2Hit ? '✅ 已破盾' : '⚔️ 待擊破'}`}</div>
         </div>
       ` : `
         <div class="flex items-center justify-between text-[11px] font-black text-purple-800 pt-0.5">
@@ -3185,26 +3580,44 @@ function getOnlineClientId() {
   }
 }
 
-function startOnlineHeartbeat(code, role) {
+function startOnlineHeartbeat(code, role, uid = "") {
   if (!onlineRoom) return;
   if (onlineRoom.heartbeatId) { clearInterval(onlineRoom.heartbeatId); onlineRoom.heartbeatId = null; }
-  const hbKey = role === "host" ? "hostHeartbeat" : "guestHeartbeat";
+  const myUid = uid || onlineRoom.myUid || getOnlineClientId();
   const beat = () => {
     if (!onlineRoom || onlineRoom.code !== code || onlineRoom.finished) return;
-    fbReq("PATCH", `rooms/${code}`, { [hbKey]: Date.now() }).catch(() => {});
+    const now = Date.now();
+    const hbPatch = { [`players/${myUid}/heartbeat`]: now };
+    if (role === "host") hbPatch.hostHeartbeat = now;
+    else if (onlineRoom.data && onlineRoom.data.guestUid === myUid) hbPatch.guestHeartbeat = now;
+    fbReq("PATCH", `rooms/${code}`, hbPatch).catch(() => {});
   };
   beat();
   onlineRoom.heartbeatId = setInterval(beat, 5000);
 }
 
-function buildFreshRoundFields(roundId) {
+function buildFreshRoundFields(roundId, playersArr = null, tugSoloBoost = true) {
   const seed = Math.floor(Math.random() * 900000) + 100000;
   const rng = mulberry32(seed);
   const bonusIdxs = seededShuffle([0,1,2,3,4,5,6,7,8], rng).slice(0, 2);
   const bonusTiles = {};
   bonusTiles[bonusIdxs[0]] = "shield";
   bonusTiles[bonusIdxs[1]] = "mystery";
-  const firstTurn = Math.random() < 0.5 ? "host" : "guest";
+  const pCount = (Array.isArray(playersArr) && playersArr.length >= 2) ? playersArr.length : 2;
+  let firstTurn = Math.random() < 0.5 ? "host" : "guest";
+  let firstIsHost = firstTurn === "host";
+  if (Array.isArray(playersArr) && playersArr.length >= 2) {
+    const picked = playersArr[Math.floor(Math.random() * playersArr.length)];
+    firstTurn = picked.uid;
+    firstIsHost = picked.role === "host";
+  }
+  const scaledBossHp = getRoomBossScaledMaxHp(pCount);
+  const scaledBombGoal = pCount >= 4 ? 16 : (pCount === 3 ? 15 : 12);
+  const tugProbe = pCount >= 3 ? getRoomTugInfo({
+    tugSoloBoost: tugSoloBoost !== false,
+    players: Object.fromEntries((playersArr || []).map(p => [p.uid, p]))
+  }) : null;
+  const scaledTugSteps = tugProbe ? tugProbe.maxSteps : 6;
   return {
     roundId,
     seed,
@@ -3212,8 +3625,10 @@ function buildFreshRoundFields(roundId) {
     turnToken: 1,
     activeTile: -1,
     ropePos: 0,
-    bossHp: 2000,
-    bossMaxHp: 2000,
+    tugMaxSteps: scaledTugSteps,
+    tugSoloBoost: tugSoloBoost !== false,
+    bossHp: scaledBossHp,
+    bossMaxHp: scaledBossHp,
     teamCombo: 0,
     shieldActive: false,
     shieldHostHit: false,
@@ -3224,12 +3639,15 @@ function buildFreshRoundFields(roundId) {
     board: [0,0,0,0,0,0,0,0,0],
     locks: [false,false,false,false,false,false,false,false,false],
     bonusTiles,
-    stealsHost: firstTurn === "host" ? 2 : 3,
-    stealsGuest: firstTurn === "guest" ? 2 : 3,
+    stealsHost: pCount <= 2 ? (firstIsHost ? 2 : 3) : 2,
+    stealsGuest: pCount <= 2 ? (firstIsHost ? 3 : 2) : 2,
     bombPasses: 0,
-    bombGoal: 12,
+    bombGoal: scaledBombGoal,
+    bombExtinguisherUsed: false,
     cheerBonus: 0,
     cheerUsedToken: 0,
+    cheerUsedCount: 0,
+    spellSprintStartTs: 0,
     packRoundId: 0,
     questionPack: null,
     restNotice: ""
@@ -3242,6 +3660,9 @@ async function createOnlineRoom(mode, subject, sameQ, nick, pwd, scopeOverride =
     const prefs = getCoopPrefs();
     const sc = normalizePartyScope(scopeOverride || { grade: prefs.grade, subject, scopeMode: prefs.scopeMode, customStages: prefs.customStages });
     const code = String(1000 + Math.floor(Math.random() * 9000));
+    const myUid = getOnlineClientId();
+    const hostHero = state.coopOnlineHero || state.hero || "purin";
+    const hostObj = makePartyPlayerObj(nick, hostHero, "host", 1, { team: "left" });
     const roomData = {
       code,
       isVip: false,
@@ -3254,22 +3675,23 @@ async function createOnlineRoom(mode, subject, sameQ, nick, pwd, scopeOverride =
       customStages: sc.customStages,
       status: "waiting", // waiting | readying | countdown | playing | finished
       createdAt: Date.now(),
-      hostUid: getOnlineClientId(),
+      hostUid: myUid,
       hostHeartbeat: Date.now(),
       guestUid: "",
       guestHeartbeat: 0,
-      host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "purin", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+      host: { name: hostObj.name, title: hostObj.title, hero: hostObj.hero, petId: hostObj.petId, score: 0, ready: false },
       guest: null,
+      players: { [myUid]: hostObj },
       chat: [],
       sticker: null,
-      lastMsg: "等待好友加入房間...",
-      ...buildFreshRoundFields(1)
+      lastMsg: "等待好友加入派對房（最多 4 人）...",
+      ...buildFreshRoundFields(1, [hostObj], true)
     };
     await fbReq("PUT", `rooms/${code}`, roomData);
     _lastOnlineRoomCode = code;
     enterOnlineReadyRoom(code, "host", roomData);
   } catch (err) {
-    setOnlineStatusMsg("❌ 建立房間失敗，請確認網路連線或 Firebase 規則設定。");
+    setOnlineStatusMsg("❌ 建立房間失敗（" + String((err && err.message) || "請檢查網路或 Firebase 規則") + "）");
   }
 }
 
@@ -3285,6 +3707,8 @@ async function enterVipOnlineRoom(nick) {
   setOnlineStatusMsg("👑 正在連線專屬 VIP 房...");
 
   const makeFreshVip = async () => {
+    const hostHero = state.coopOnlineHero || state.hero || "purin";
+    const hostObj = makePartyPlayerObj(nick, hostHero, "host", 1, { team: "left" });
     const roomData = {
       code: vipCode,
       isVip: true,
@@ -3301,12 +3725,13 @@ async function enterVipOnlineRoom(nick) {
       hostHeartbeat: Date.now(),
       guestUid: "",
       guestHeartbeat: 0,
-      host: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "purin", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+      host: { name: hostObj.name, title: hostObj.title, hero: hostObj.hero, petId: hostObj.petId, score: 0, ready: false },
       guest: null,
+      players: { [myUid]: hostObj },
       chat: [],
       sticker: null,
-      lastMsg: "👑 專屬 VIP 房已開啟，等另一支手機點擊進入！",
-      ...buildFreshRoundFields(1)
+      lastMsg: "👑 專屬 VIP 派對房已開啟（最多 4 人），等家人點擊進入！",
+      ...buildFreshRoundFields(1, [hostObj], true)
     };
     await fbReq("PUT", `rooms/${vipCode}`, roomData);
     _lastOnlineRoomCode = vipCode;
@@ -3316,68 +3741,96 @@ async function enterVipOnlineRoom(nick) {
   try {
     const data = await fbReq("GET", `rooms/${vipCode}`);
     const now = Date.now();
-    const hostAlive = !!(data && data.hostHeartbeat && (now - data.hostHeartbeat < PARTY_VIP_STALE_MS));
-    const guestAlive = !!(data && data.guestHeartbeat && (now - data.guestHeartbeat < PARTY_VIP_STALE_MS));
+    const curPlayers = getRoomPlayersArray(data);
+    const anyAlive = !!(data && (
+      (data.hostHeartbeat && (now - data.hostHeartbeat < PARTY_VIP_STALE_MS)) ||
+      (data.guestHeartbeat && (now - data.guestHeartbeat < PARTY_VIP_STALE_MS)) ||
+      curPlayers.some(p => p.heartbeat && (now - p.heartbeat < PARTY_VIP_STALE_MS))
+    ));
 
-    // Empty / closed / stale room -> claim cleanly as Host!
-    if (!data || !data.code || data.status === "closed" || (!hostAlive && !guestAlive)) {
+    if (!data || !data.code || data.status === "closed" || !anyAlive) {
       await makeFreshVip();
       return;
     }
 
-    // Reconnect same device cleanly
-    if (data.hostUid === myUid || data.guestUid === myUid) {
-      const myRole = data.hostUid === myUid ? "host" : "guest";
-      const hbKey = myRole === "host" ? "hostHeartbeat" : "guestHeartbeat";
+    const existingMe = curPlayers.find(p => p.uid === myUid);
+    if (existingMe) {
+      const myRole = existingMe.role === "host" ? "host" : "guest";
+      const hbPatch = { [`players/${myUid}/heartbeat`]: now };
+      if (myRole === "host") hbPatch.hostHeartbeat = now;
+      else if (data.guestUid === myUid) hbPatch.guestHeartbeat = now;
       if (data.status === "finished") {
         const nextRound = (data.roundId || 1) + 1;
+        const fresh = buildFreshRoundFields(nextRound, curPlayers, data.tugSoloBoost !== false);
         const resetPatch = {
-          status: (data.host && data.guest) ? "readying" : "waiting",
+          status: curPlayers.length >= 2 ? "readying" : "waiting",
           host: { ...(data.host || {}), score: 0, ready: false },
           ...(data.guest ? { guest: { ...data.guest, score: 0, ready: false } } : {}),
-          [hbKey]: now,
+          ...resetAllPlayersForRoundPatch(curPlayers, fresh.turn, data.mode),
+          ...hbPatch,
           lastMsg: "🔄 回到 VIP 準備室！",
-          ...buildFreshRoundFields(nextRound)
+          ...fresh
         };
         await fbReq("PATCH", `rooms/${vipCode}`, resetPatch).catch(() => {});
         _lastOnlineRoomCode = vipCode;
-        enterOnlineReadyRoom(vipCode, myRole, { ...data, ...resetPatch });
+        enterOnlineReadyRoom(vipCode, myRole, applyFlatPatchLocal(data, resetPatch));
         return;
       }
-      const rPatch = { [hbKey]: now };
-      await fbReq("PATCH", `rooms/${vipCode}`, rPatch).catch(() => {});
+      await fbReq("PATCH", `rooms/${vipCode}`, hbPatch).catch(() => {});
       _lastOnlineRoomCode = vipCode;
+      const merged = applyFlatPatchLocal(data, hbPatch);
       if (data.status === "playing") {
         closeModal(true);
-        startOnlineMatch(vipCode, myRole, { ...data, ...rPatch }, true);
+        startOnlineMatch(vipCode, myRole, merged, true);
       } else {
-        enterOnlineReadyRoom(vipCode, myRole, { ...data, ...rPatch });
+        enterOnlineReadyRoom(vipCode, myRole, merged);
       }
       return;
     }
 
-    // Waiting with alive host -> auto-join as Guest!
-    if (data.status === "waiting" && hostAlive) {
+    if (data.status === "waiting" || data.status === "readying") {
+      if (curPlayers.length >= PARTY_MAX_PLAYERS) {
+        setOnlineStatusMsg("👑 專屬 VIP 房已滿員（最多 4 人）！");
+        return;
+      }
+      const seatSlot = allocateFreePartySlot(curPlayers);
+      if (!seatSlot) {
+        setOnlineStatusMsg("👑 專屬 VIP 房已滿員（最多 4 人）！");
+        return;
+      }
+      const nextCount = curPlayers.length + 1;
+      const gHero = state.coopOnlineHero || state.hero || (seatSlot === 2 ? "pochacco" : (seatSlot === 3 ? "cinnamon" : "purin"));
+      const gObj = makePartyPlayerObj(nick, gHero, "guest", seatSlot, { team: getDefaultTugTeam(seatSlot, nextCount) });
       const patch = {
-        guestUid: myUid,
-        guestHeartbeat: now,
-        guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "pochacco", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+        [`players/${myUid}`]: gObj,
         status: "readying",
-        lastMsg: `👑 ${nick} 已進入 VIP 房！請雙方按準備！`
+        lastMsg: `👑 ${nick} 加入 VIP 房（目前 ${nextCount}/4 人）！`
       };
+      // Keep default tug teams balanced when transitioning 3P -> 4P (slot 3 moves to left team for 2v2!)
+      if (nextCount === 4) {
+        curPlayers.forEach(p => {
+          if (Number(p.slot) === 3) patch[`players/${p.uid}/team`] = "left";
+          else if (Number(p.slot) === 1) patch[`players/${p.uid}/team`] = "left";
+          else if (Number(p.slot) === 2) patch[`players/${p.uid}/team`] = "right";
+        });
+      }
+      if (seatSlot === 2 || !data.guest) {
+        patch.guestUid = myUid;
+        patch.guestHeartbeat = now;
+        patch.guest = { name: gObj.name, title: gObj.title, hero: gObj.hero, petId: gObj.petId, score: 0, ready: false };
+      }
       await fbReq("PATCH", `rooms/${vipCode}`, patch);
       _lastOnlineRoomCode = vipCode;
-      enterOnlineReadyRoom(vipCode, "guest", { ...data, ...patch });
+      enterOnlineReadyRoom(vipCode, "guest", applyFlatPatchLocal(data, patch));
       return;
     }
 
-    // Finished room idle > 30s -> reset fresh as Host
-    if (data.status === "finished" && (!hostAlive || (now - (data.hostHeartbeat || 0) > 30000))) {
+    if (data.status === "finished" && (now - (data.hostHeartbeat || 0) > 30000)) {
       await makeFreshVip();
       return;
     }
 
-    setOnlineStatusMsg("👑 專屬 VIP 房目前正在對戰中，請稍候再進喔！");
+    setOnlineStatusMsg("👑 專屬 VIP 房目前正在對戰中，請等本局結束再進喔！");
   } catch (err) {
     setOnlineStatusMsg("❌ 連線專屬 VIP 房失敗（" + String((err && err.message) || err || "請檢查網路") + "）");
   }
@@ -3392,67 +3845,83 @@ async function joinOnlineRoom(code, nick, pwd) {
     if (Date.now() - (data.createdAt || 0) > 2 * 60 * 60 * 1000) { setOnlineStatusMsg("⚠️ 這個房間已過期，請房主重新建立新房！"); return; }
     const myUid = getOnlineClientId();
     if (data.pwd && data.pwd !== (pwd || "")) {
-      if (!pwd) {
-        setOnlineStatusMsg("🔒 這間房有設密碼，請輸入 4 碼密碼！");
-        showOnlinePasswordPrompt(code, nick);
-      } else {
-        setOnlineStatusMsg("🔒 房間密碼不正確，請再確認一次！");
-        showOnlinePasswordPrompt(code, nick);
-      }
+      setOnlineStatusMsg(!pwd ? "🔒 這間房有設密碼，請輸入 4 碼密碼！" : "🔒 房間密碼不正確，請再確認一次！");
+      showOnlinePasswordPrompt(code, nick);
       return;
     }
     if (data.status === "closed") {
       setOnlineStatusMsg("🚪 這間房已由房主關閉囉，請重新建立新房或輸入其他房號！");
       return;
     }
-    if (data.status !== "waiting") {
-      // Scheme A: Same-device / same-nickname seamless reconnect!
-      let rejoinRole = null;
-      if (data.hostUid === myUid || (data.host && data.host.name === nick && data.status !== "finished")) rejoinRole = "host";
-      else if (data.guestUid === myUid || (data.guest && data.guest.name === nick && data.status !== "finished")) rejoinRole = "guest";
-      if (rejoinRole && data.status !== "finished") {
-        const hbKey = rejoinRole === "host" ? "hostHeartbeat" : "guestHeartbeat";
-        const uidKey = rejoinRole === "host" ? "hostUid" : "guestUid";
-        const rPatch = { [hbKey]: Date.now(), [uidKey]: myUid };
-        await fbReq("PATCH", `rooms/${code}`, rPatch).catch(() => {});
-        _lastOnlineRoomCode = code;
-        const merged = { ...data, ...rPatch };
-        if (merged.status === "playing") {
-          closeModal(true);
-          startOnlineMatch(code, rejoinRole, merged, true);
-        } else {
-          enterOnlineReadyRoom(code, rejoinRole, merged);
-        }
-        return;
+    const curPlayers = getRoomPlayersArray(data);
+    const existingMe = curPlayers.find(p => p.uid === myUid || (p.name === nick && data.status !== "finished"));
+    if (existingMe && data.status !== "finished" && (existingMe.uid === myUid || data.status === "playing" || data.status === "countdown")) {
+      const myRole = existingMe.role === "host" ? "host" : "guest";
+      const now = Date.now();
+      const rPatch = { [`players/${myUid}/heartbeat`]: now };
+      if (existingMe.uid !== myUid) {
+        rPatch[`players/${myUid}`] = { ...existingMe, uid: myUid, heartbeat: now };
+        if (myRole === "host") rPatch.hostUid = myUid;
+        else if (existingMe.slot === 2) rPatch.guestUid = myUid;
       }
-      if (data.status === "playing") { setOnlineStatusMsg("⚠️ 這間房已經開戰囉，請等下一局或另開新房！"); return; }
-      const _curPlayers = getRoomPlayersArray(data);
-      if (_curPlayers.length >= PARTY_MAX_PLAYERS) { setOnlineStatusMsg("⚠️ 派對房已滿員（最多 4 人）！"); return; }
-      const nextSlot = _curPlayers.length + 1;
-      const guestPatch = {
-        guestUid: myUid,
-        guestHeartbeat: Date.now(),
-        guest: data.guest || { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "pochacco", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
-        [`players/${myUid}`]: { name: nick, role: "guest", slot: nextSlot, joinedAt: Date.now(), hero: state.coopOnlineHero || state.hero || "pochacco", score: 0, dmgDealt: 0, ready: false },
-        status: "readying",
-        lastMsg: `🎉 ${nick} 加入派對房（目前 ${nextSlot}/4 人）！`
-      };
-      await fbReq("PATCH", `rooms/${code}`, guestPatch).catch(() => {});
+      if (myRole === "host") rPatch.hostHeartbeat = now;
+      else if (data.guestUid === myUid || existingMe.slot === 2) rPatch.guestHeartbeat = now;
+      await fbReq("PATCH", `rooms/${code}`, rPatch).catch(() => {});
       _lastOnlineRoomCode = code;
-      enterOnlineReadyRoom(code, "guest", { ...data, ...guestPatch });
-      return;
+      const merged = applyFlatPatchLocal(data, rPatch);
+      if (merged.status === "playing") {
+        closeModal(true);
+        startOnlineMatch(code, myRole, merged, true);
+      } else {
+        enterOnlineReadyRoom(code, myRole, merged);
+      }
       return;
     }
+    if (data.status === "playing" || data.status === "countdown") {
+      setOnlineStatusMsg("⚠️ 這間房已經開戰囉，請等下一局或另開新房！");
+      return;
+    }
+    if (data.status === "finished") {
+      setOnlineStatusMsg("⚠️ 這間房剛結束上一局，請等房主按再玩一局或另開新房！");
+      return;
+    }
+    if (curPlayers.length >= PARTY_MAX_PLAYERS) {
+      setOnlineStatusMsg("⚠️ 派對房已滿員（最多 4 人）！");
+      return;
+    }
+    const seatSlot = allocateFreePartySlot(curPlayers);
+    if (!seatSlot) {
+      setOnlineStatusMsg("⚠️ 派對房已滿員（最多 4 人）！");
+      return;
+    }
+    const now = Date.now();
+    const nextCount = curPlayers.length + 1;
+    const gHero = state.coopOnlineHero || state.hero || (seatSlot === 2 ? "pochacco" : (seatSlot === 3 ? "cinnamon" : "purin"));
+    const gObj = makePartyPlayerObj(nick, gHero, "guest", seatSlot, { team: getDefaultTugTeam(seatSlot, nextCount) });
     const patch = {
-      guestUid: myUid,
-      guestHeartbeat: Date.now(),
-      guest: { name: nick, title: (typeof getComposedTitleText === "function" ? getComposedTitleText() : ""), hero: state.coopOnlineHero || state.hero || "pochacco", petId: (Array.isArray(state.activeMiniPets) && state.activeMiniPets[0]) || "", score: 0, ready: false },
+      [`players/${myUid}`]: gObj,
       status: "readying",
-      lastMsg: `🎉 ${nick} 已進房！請雙方按下「我準備好了」！`
+      lastMsg: `🎉 ${nick} 加入派對房（目前 ${nextCount}/4 人）！`
     };
+    if (nextCount === 4) {
+      curPlayers.forEach(p => {
+        if (Number(p.slot) === 3 || Number(p.slot) === 1) patch[`players/${p.uid}/team`] = "left";
+        else if (Number(p.slot) === 2) patch[`players/${p.uid}/team`] = "right";
+      });
+    }
+    if (seatSlot === 2 || !data.guest) {
+      patch.guestUid = myUid;
+      patch.guestHeartbeat = now;
+      patch.guest = { name: gObj.name, title: gObj.title, hero: gObj.hero, petId: gObj.petId, score: 0, ready: false };
+    }
+    if (data.host && data.hostUid && (!data.players || !data.players[data.hostUid])) {
+      patch[`players/${data.hostUid}`] = makePartyPlayerObj(data.host.name, data.host.hero, "host", 1, {
+        title: data.host.title || "", score: data.host.score || 0, ready: !!data.host.ready, heartbeat: data.hostHeartbeat || now, team: "left"
+      });
+    }
     await fbReq("PATCH", `rooms/${code}`, patch);
     _lastOnlineRoomCode = code;
-    enterOnlineReadyRoom(code, "guest", { ...data, ...patch });
+    enterOnlineReadyRoom(code, "guest", applyFlatPatchLocal(data, patch));
   } catch (err) {
     setOnlineStatusMsg("❌ 加入房間失敗，請檢查網路狀態。");
   }
@@ -3500,9 +3969,10 @@ async function sendRoomChatMsg(code, role, text) {
   const now = Date.now();
   if (now - _lastChatSendTs < 900) return;
   _lastChatSendTs = now;
-  const me = onlineRoom.data[role] || { name: role === "host" ? "房主" : "好友" };
+  const myUid = getMyRoomUid();
+  const me = getMyRoomPlayer(onlineRoom.data, myUid) || onlineRoom.data[role] || { name: role === "host" ? "房主" : "好友", hero: "purin", slot: 1 };
   const prev = Array.isArray(onlineRoom.data.chat) ? onlineRoom.data.chat : [];
-  const nextChat = [...prev, { id: now, role, from: me.name || "玩家", text: clean, ts: now }].slice(-15);
+  const nextChat = [...prev, { id: now, role, fromUid: myUid, slot: me.slot || 1, hero: me.hero || "purin", from: me.name || "玩家", text: clean, ts: now }].slice(-15);
   onlineRoom.data.chat = nextChat;
   updateChatListDom(nextChat, role);
   await fbReq("PATCH", `rooms/${code}`, { chat: nextChat }).catch(() => {});
@@ -3519,7 +3989,9 @@ function updateChatListDom(chatArr, myRole) {
     return;
   }
   const lastMsg = arr[arr.length - 1];
-  if (onlineRoom && lastMsg && lastMsg.role !== myRole && lastMsg.ts && lastMsg.ts !== onlineRoom._lastOppChatTs) {
+  const myUidChat = getMyRoomUid();
+  const isMsgFromMe = (msg) => msg && (msg.fromUid ? msg.fromUid === myUidChat : msg.role === myRole);
+  if (onlineRoom && lastMsg && !isMsgFromMe(lastMsg) && lastMsg.ts && lastMsg.ts !== onlineRoom._lastOppChatTs) {
     const hadPrev = typeof onlineRoom._lastOppChatTs === "number";
     onlineRoom._lastOppChatTs = lastMsg.ts;
     if (hadPrev) {
@@ -3532,9 +4004,9 @@ function updateChatListDom(chatArr, myRole) {
       }
     }
   }
-  const heroIconOf = (r) => {
-    const hId = onlineRoom && onlineRoom.data && onlineRoom.data[r] && onlineRoom.data[r].hero;
-    return hId === "cinnamon" ? "☁️" : (hId === "pochacco" ? "🐾" : "🍮");
+  const heroIconOf = (msg) => {
+    const hId = (msg && msg.hero) || (onlineRoom && onlineRoom.data && onlineRoom.data[msg.role] && onlineRoom.data[msg.role].hero);
+    return resolvePartyAvatar(hId).icon || "🍮";
   };
   const fmtT = (ts) => {
     if (!ts) return "";
@@ -3542,10 +4014,11 @@ function updateChatListDom(chatArr, myRole) {
     return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
   };
   listEl.innerHTML = arr.map((m, idx) => {
-    const isMe = m.role === myRole;
+    const isMe = isMsgFromMe(m);
     const tStr = fmtT(m.ts);
+    const tagTxt = m.slot ? `P${m.slot} ` : "";
     return `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-0.5">
-      ${!isMe ? `<div class="text-[11px] font-black text-indigo-700 px-1">${heroIconOf(m.role)} ${escapeHtmlSafe(m.from)}${tStr ? ` <span class="text-stone-400 font-bold">${tStr}</span>` : ""}</div>` : ""}
+      ${!isMe ? `<div class="text-[11px] font-black text-indigo-700 px-1">${heroIconOf(m)} ${tagTxt}${escapeHtmlSafe(m.from)}${tStr ? ` <span class="text-stone-400 font-bold">${tStr}</span>` : ""}</div>` : ""}
       <div class="flex items-end gap-1 max-w-[88%]">
         <div class="px-3 py-1.5 rounded-2xl ${expanded ? "text-base" : "text-sm sm:text-base"} leading-snug font-bold break-words ${isMe ? 'bg-[#E2E7FF] text-[#28357A]' : 'bg-indigo-50/90 border border-indigo-200 text-stone-800'}">
           ${escapeHtmlSafe(m.text)}
@@ -3626,33 +4099,36 @@ function bindMiniChatBox(code, role, initialChat) {
 // --- READY ROOM (Auto-Arbitration + Local 3-2-1 + Live Game Switcher + Room Chat) ---
 function enterOnlineReadyRoom(code, role, data) {
   cleanupCoopAndOnline();
+  const myUid = getOnlineClientId();
   if (role === "host" && data) {
     ensurePartyScopeBanksLoaded(data.grade || CLOUD_GRADE, data.subject || "全五科").catch(() => {});
   } else if (data && !data.sameQ) {
     ensurePartyScopeBanksLoaded(CLOUD_GRADE, data.subject || "全五科").catch(() => {});
   }
   onlineRoom = {
-    code, role, data,
+    code, role, myUid, data,
     es: null, pollId: null, timerId: null, cdTimerId: null, freezeTimer: null,
     started: false, finished: false, wrongList: [],
     _lastReadySig: "", _lastChatLen: (Array.isArray(data.chat) ? data.chat.length : 0),
     _bothReadySeenAt: 0
   };
+  startOnlineHeartbeat(code, role, myUid);
 
-  const subjs = ["全五科", "國語", "數學", "自然", "社會", "英文"];
-
-  const getReadySig = (d) => JSON.stringify([
-    d.status, d.roundId, d.mode, d.grade, d.subject, d.scopeMode, d.customStages, d.sameQ,
-    d.host ? [d.host.name, d.host.title || "", d.host.hero, !!d.host.ready] : null,
-    d.guest ? [d.guest.name, d.guest.title || "", d.guest.hero, !!d.guest.ready] : null
-  ]);
+  const getReadySig = (d) => {
+    const pArr = getRoomPlayersArray(d);
+    const now = Date.now();
+    return JSON.stringify([
+      d.status, d.roundId, d.mode, d.grade, d.subject, d.scopeMode, d.customStages, d.sameQ,
+      d.tugSoloBoost !== false,
+      pArr.map(p => [p.uid, p.slot, p.team || "", p.name, p.title || "", p.hero, !!p.ready, isPartyPlayerAlive(p, now)])
+    ]);
+  };
 
   const renderReadyUI = (d, force = false) => {
     if (!onlineRoom || onlineRoom.started) return;
     const sig = getReadySig(d);
     const chatArr = Array.isArray(d.chat) ? d.chat : [];
     if (!force && sig === onlineRoom._lastReadySig) {
-      // Only update chat list & live rest banner in-place so typing input & host switcher are NEVER wiped!
       syncOnlineRestNoticeBannerDom(d);
       if (chatArr.length !== onlineRoom._lastChatLen) {
         if (chatArr.length > onlineRoom._lastChatLen) SFX.click();
@@ -3664,36 +4140,74 @@ function enterOnlineReadyRoom(code, role, data) {
     onlineRoom._lastReadySig = sig;
     onlineRoom._lastChatLen = chatArr.length;
 
-    const inviteUrl = `${location.origin}${location.pathname}?room=${code}`;
-    const host = d.host || { name: "房主", hero: "purin", ready: false };
-    const guest = d.guest || null;
-    const me = role === "host" ? host : guest;
+    const pArr = getRoomPlayersArray(d);
+    const pCount = pArr.length;
+    const readyCnt = pArr.filter(p => !!p.ready).length;
+    const allReady = pCount >= 2 && readyCnt === pCount;
+    const hasMinPlayers = pCount >= 2;
+    const me = getMyRoomPlayer(d, myUid);
     const myReady = !!(me && me.ready);
-    const bothIn = !!guest;
     const isCountdown = d.status === "countdown";
+    const inviteUrl = `${location.origin}${location.pathname}?room=${code}`;
+    const isTugMulti = d.mode === "tug" && pCount >= 3;
+    const tugInfo = isTugMulti ? getRoomTugInfo(d) : null;
 
-    const renderCard = (playerObj, isHostCard) => {
+    const renderSeat = (slotNum) => {
+      const playerObj = pArr.find(p => Number(p.slot) === slotNum) || null;
+      const col = getPlayerColorBySlot(slotNum);
       if (!playerObj) {
         return `
-          <div class="p-2.5 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 text-center space-y-1 flex flex-col justify-center min-h-[108px]">
-            <div class="text-2xl animate-pulse">⏳</div>
-            <div class="text-xs font-black text-stone-500">等待好友加入...</div>
+          <div class="p-2 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/70 text-center flex flex-col items-center justify-center min-h-[108px] gap-1">
+            <div class="text-xl opacity-55">${slotNum === 2 ? "⏳" : "➕"}</div>
+            <div class="text-[11px] font-black text-stone-400">${col.tag}｜${slotNum === 2 ? "等待加入..." : "空位（最多 4 人）"}</div>
           </div>`;
       }
-      const _pAv = resolvePartyAvatar(playerObj.hero); const imgSrc = _pAv.img;
-      const isMe = (isHostCard && role === "host") || (!isHostCard && role === "guest");
+      const imgSrc = resolvePartyAvatar(playerObj.hero).img;
+      const isMe = playerObj.uid === myUid;
+      const alive = isMe || isPartyPlayerAlive(playerObj);
+      const myT = tugInfo ? tugInfo.getTeamOf(playerObj.uid) : "";
+      const teamPillHtml = tugInfo
+        ? (role === "host" && !isCountdown
+            ? `<button type="button" data-swap-team-uid="${escapeHtmlSafe(playerObj.uid)}" title="點此切換左隊／右隊" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10px] font-black ${myT === "left" ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-[#D7EFFA] border-[#7DBBE0] text-[#1A5478]"}">${myT === "left" ? "左隊 ⇄" : "右隊 ⇄"}</button>`
+            : `<span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${myT === "left" ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-[#D7EFFA] border-[#7DBBE0] text-[#1A5478]"}">${myT === "left" ? "左隊" : "右隊"}</span>`)
+        : "";
       return `
-        <div class="p-2.5 rounded-2xl border-2 ${playerObj.ready ? 'border-emerald-400 bg-emerald-50/80' : 'border-indigo-200 bg-white'} text-center space-y-1">
-          <img src="${imgSrc}" class="w-11 h-11 mx-auto object-contain sprite-cutout" alt="hero" />
-          <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(playerObj.name)}${isMe ? ' (你)' : ''}</div>
-          ${playerObj.title ? `<div class="mx-auto max-w-full truncate px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(playerObj.title)}</div>` : ""}
-          <div class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black ${playerObj.ready ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
-            ${playerObj.ready ? '✅ 已準備就緒' : '⏳ 準備中...'}
+        <div class="relative p-2 rounded-2xl border-2 ${playerObj.ready ? "border-emerald-400 bg-emerald-50/85" : `${col.border} ${col.bg}`} text-center space-y-1 min-h-[108px] flex flex-col items-center justify-center">
+          <span class="absolute top-1 left-1.5 px-1.5 py-0 rounded-full bg-white/90 border border-stone-200 text-[9.5px] font-black ${col.text}">${col.tag}${playerObj.role === "host" ? " 房主" : ""}</span>
+          <span class="absolute top-1 right-1.5 text-[10px]">${alive ? "🟢" : "🟡"}</span>
+          <img src="${imgSrc}" class="w-10 h-10 mx-auto object-contain sprite-cutout mt-2.5" alt="hero" />
+          <div class="text-xs font-black text-stone-800 truncate max-w-full">${escapeHtmlSafe(playerObj.name)}${isMe ? " (你)" : ""}</div>
+          ${playerObj.title ? `<div class="max-w-full truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[9.5px] font-black text-amber-800">👑 ${escapeHtmlSafe(playerObj.title)}</div>` : ""}
+          <div class="flex items-center justify-center gap-1 flex-wrap">
+            ${teamPillHtml}
+            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black ${playerObj.ready ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-white/90 text-amber-800 border border-amber-200"}">
+              ${playerObj.ready ? "✅ 就緒" : "⏳ 準備中"}
+            </span>
           </div>
         </div>`;
     };
 
-    // Host live switcher panel inside Ready Room (preserves open state across peer ready/chat updates!)
+    const tugTeamBarHtml = tugInfo ? `
+      <div class="p-2 rounded-2xl bg-[#FFFDF9] border-2 border-pink-200 space-y-1.5 text-left">
+        <div class="flex items-center justify-between gap-2 text-[11px] font-black">
+          <span class="text-pink-900">${tugInfo.is2v2 ? "🪢 2v2 雙人組隊拔河" : "🪢 1v2 親子組隊拔河"}（繩長 ${tugInfo.maxSteps} 格）</span>
+          ${role === "host" && !isCountdown ? `<span class="text-[10px] font-bold text-stone-500">點卡片可換隊</span>` : ""}
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
+          <div class="px-2 py-1 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-black truncate">
+            ${tugInfo.teamLabelLeft}：${tugInfo.leftPlayers.map(p => escapeHtmlSafe(p.name)).join("、")}
+          </div>
+          <div class="px-2 py-1 rounded-xl bg-sky-50 border border-sky-300 text-sky-950 font-black truncate">
+            ${tugInfo.teamLabelRight}：${tugInfo.rightPlayers.map(p => escapeHtmlSafe(p.name)).join("、")}
+          </div>
+        </div>
+        ${tugInfo.is1v2 ? (role === "host" && !isCountdown ? `
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button type="button" data-tug-boost="1" class="ol-tug-boost-btn sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${tugInfo.soloBoost ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F]" : "bg-white border-stone-200 text-stone-600"}">⚡ 單人隊力氣 ×2（10格）</button>
+            <button type="button" data-tug-boost="0" class="ol-tug-boost-btn sanrio-btn py-1.5 px-2 rounded-xl border-2 text-[11px] font-black ${!tugInfo.soloBoost ? "bg-[#D9F3E6] border-[#8CCFB0] text-[#1A593F]" : "bg-white border-stone-200 text-stone-600"}">🤝 單人隊力氣 ×1（8格）</button>
+          </div>` : `<div class="text-[10.5px] font-bold text-stone-600 text-center">${tugInfo.soloBoost ? "⚡ 公平模式：單人隊每次拉扯力氣 ×2（10格）" : "🤝 親子讓分模式：單人隊力氣 ×1（8格）"}</div>`) : ""}
+      </div>` : "";
+
     const prevSwEl = document.getElementById("ol-host-switcher");
     if (prevSwEl) onlineRoom._switcherOpen = !!prevSwEl.open;
     const curRoomScope = normalizePartyScope({ grade: d.grade, subject: d.subject, scopeMode: d.scopeMode, customStages: d.customStages });
@@ -3705,7 +4219,7 @@ function enterOnlineReadyRoom(code, role, data) {
         </summary>
         <div class="mt-2 space-y-2">
           <div class="grid grid-cols-2 gap-1.5">
-            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" ${m.id === "tug" && getRoomPlayersArray(d).length >= 3 ? "disabled" : ""} class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? 'bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]' : 'bg-stone-50 text-stone-700 border-stone-200'}">${m.icon} ${m.name}</button>`).join("")}
+            ${ONLINE_MODE_LIST.map(m => `<button type="button" data-sw-mode="${m.id}" class="ol-sw-mode px-2 py-1.5 rounded-xl border text-[11px] font-black text-left ${d.mode === m.id ? "bg-[#E6E3FA] text-[#3B3078] border-[#ABA3DF]" : "bg-stone-50 text-stone-700 border-stone-200"}">${m.icon} ${m.name}</button>`).join("")}
           </div>
           <div id="ol-ready-scope-mount">
             ${buildPartyScopeBoxHtml("rm", curRoomScope, true, { showSameQ: true, sameQ: d.sameQ !== false })}
@@ -3716,8 +4230,50 @@ function enterOnlineReadyRoom(code, role, data) {
     const _rmScope = normalizePartyScope({ grade: d.grade, subject: d.subject, scopeMode: d.scopeMode, customStages: d.customStages });
     const _rmIsVip = isVipRoomCode(code);
     const _rmTitle = isCountdown
-      ? "🚀 雙方準備完畢！倒數開戰"
-      : `${_rmIsVip ? "👑 專屬 VIP 準備室" : `🌐 連線準備室｜房號 ${code}`}（第 ${d.roundId || 1} 局）`;
+      ? "🚀 大家準備完畢！倒數開戰"
+      : `${_rmIsVip ? "👑 專屬 VIP 派對室" : `🌐 派對準備室｜房號 ${code}`}（${pCount}/4 人）`;
+
+    const inviteBoxHtml = _rmIsVip
+      ? (!hasMinPlayers ? `
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-[#FFF8E6] via-[#FFF4F8] to-[#FFF8E6] border-2 border-[#E5B05A] space-y-1">
+            <div class="text-base font-black text-[#6E3B09]">👑 專屬 VIP 派對房已就緒！（最多 4 人）</div>
+            <div class="text-xs font-bold text-[#7A4A0A]">免報房號！家人直接點「專屬 VIP 房」就能依序入座，由房主按「開始」才鎖房！</div>
+          </div>` : (pCount < 4 ? `<div class="px-2.5 py-1.5 rounded-xl bg-[#FFF8E6] border border-[#E5B05A] text-[11px] font-bold text-[#7A4A0A]">👑 最多可容納 4 人（還可再進 ${4 - pCount} 位家人），房主按「開始」才會鎖房喔！</div>` : ""))
+      : (!hasMinPlayers ? `
+          <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-300 space-y-1">
+            <div class="text-[11px] font-bold text-indigo-700">告訴朋友這 4 碼房號（支援 2～4 人同樂）</div>
+            <div class="text-4xl font-black tracking-[0.25em] text-indigo-900">${code}</div>
+            ${d.pwd ? `<div class="text-xs font-black text-rose-600">🔒 房間密碼：${escapeHtmlSafe(d.pwd)}</div>` : `<div class="text-[11px] text-stone-500">無密碼（輸入房號即可進房）</div>`}
+            <button id="btn-ol-copy-link" class="sanrio-btn mt-1 w-full py-2 rounded-xl bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-xs shadow-2xs">📋 複製 LINE 邀請連結</button>
+            <div id="ol-copy-fb" class="text-[11px] font-black text-emerald-700 min-h-[14px]"></div>
+          </div>` : (pCount < 4 ? `
+          <div class="px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2 text-xs">
+            <span class="font-black text-indigo-900">房號 ${code}${d.pwd ? `｜🔒${escapeHtmlSafe(d.pwd)}` : ""}（還可再進 ${4 - pCount} 人）</span>
+            <button id="btn-ol-copy-link" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-indigo-300 text-indigo-800 text-[10.5px] font-black whitespace-nowrap shrink-0">📋 複製邀請</button>
+          </div>
+          <div id="ol-copy-fb" class="text-[10.5px] font-black text-emerald-700 empty:hidden"></div>` : ""));
+
+    const actionButtonsHtml = isCountdown ? `
+      <div class="p-3.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border-2 border-pink-300 space-y-1">
+        <div class="text-xs font-black text-pink-700">🎉 ${pCount} 位玩家已鎖房！本機同步倒數...</div>
+        <div id="ol-cd-num" class="text-6xl font-black text-pink-600">3</div>
+      </div>
+      <div class="text-xs font-bold text-stone-500 py-1">⏳ 倒數即將開戰，請勿關閉視窗喔！</div>` : `
+      <div class="space-y-2">
+        ${(role === "host" && allReady) ? `
+          <button id="btn-ol-host-start" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FAD9E6] via-[#FFF0C8] to-[#D9F3E6] border-2 border-[#E5B05A] text-[#5C3A1E] font-black text-base shadow-sm animate-pulse">
+            🚀 鎖房開始對戰！（${pCount} 人已就緒）
+          </button>` : ""}
+        <button id="btn-ol-ready-toggle" ${!hasMinPlayers ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-2xs border-2 ${!hasMinPlayers ? "bg-stone-100 border-stone-200 text-stone-500" : (myReady ? "bg-[#FFF0C8] hover:bg-[#FDE4A6] border-[#E5B869] text-[#7A4A0A]" : "bg-[#D9F3E6] hover:bg-[#C6EBDA] border-[#8CCFB0] text-[#1A593F]")}">
+          ${!hasMinPlayers ? "⏳ 等待至少 1 位朋友進房..." : (myReady ? (allReady && role !== "host" ? `✅ ${pCount} 人都好了！等房主按開始...（點此取消）` : `✅ 已準備好（${readyCnt}/${pCount} 人）・點此取消`) : "✋ 我準備好了！")}
+        </button>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-ol-swap-hero" class="sanrio-btn py-1.5 rounded-xl bg-white border-2 border-pink-200 text-pink-700 text-[11px] font-black">🔄 換角色</button>
+          <button id="btn-ol-resync" class="sanrio-btn py-1.5 rounded-xl bg-white border-2 border-sky-200 text-sky-700 text-[11px] font-black">📶 重整同步</button>
+          <button id="btn-ol-leave" class="sanrio-btn py-1.5 rounded-xl bg-stone-100 border-2 border-stone-200 text-stone-600 text-[11px] font-black">🚪 離房</button>
+        </div>
+      </div>`;
+
     showModal(_rmTitle, _olWc(`
       <div class="text-center space-y-2.5 py-0.5">
         <div class="flex items-center justify-center flex-wrap gap-1.5">
@@ -3727,86 +4283,125 @@ function enterOnlineReadyRoom(code, role, data) {
           <span class="px-2.5 py-0.5 rounded-full bg-[#FAD9E6] border border-[#DF8EAA] text-[#6E1F3F] text-xs font-black">${escapeHtmlSafe(formatPartyScopeText(_rmScope.scopeMode, _rmScope.customStages, true))}</span>
         </div>
         <div class="p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] font-bold text-amber-900 text-left leading-snug">${escapeHtmlSafe(ONLINE_MODE_TIPS[d.mode] || "")}</div>
-        <div id="ol-rest-notice-banner" class="${formatLiveRestNotice(d) ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(formatLiveRestNotice(d))}</div>
+        <div id="ol-rest-notice-banner" class="${formatLiveRestNotice(d) ? "" : "hidden"} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(formatLiveRestNotice(d))}</div>
 
-        ${!bothIn ? (_rmIsVip ? `
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-[#FFF8E6] via-[#FFF4F8] to-[#FFF8E6] border-2 border-[#E5B05A] space-y-1">
-            <div class="text-base font-black text-[#6E3B09]">👑 專屬 VIP 房已就緒！</div>
-            <div class="text-xs font-bold text-[#7A4A0A]">免報房號！請另一支手機直接點「專屬 VIP 房」就會自動入座囉～</div>
-          </div>` : `
-          <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-300 space-y-1">
-            <div class="text-[11px] font-bold text-indigo-700">告訴朋友這 4 碼房號</div>
-            <div class="text-4xl font-black tracking-[0.25em] text-indigo-900">${code}</div>
-            ${d.pwd ? `<div class="text-xs font-black text-rose-600">🔒 房間密碼：${escapeHtmlSafe(d.pwd)}</div>` : `<div class="text-[11px] text-stone-500">無密碼（輸入房號即可進房）</div>`}
-            <button id="btn-ol-copy-link" class="sanrio-btn mt-1 w-full py-2 rounded-xl bg-[#D9F3E6] hover:bg-[#C6EBDA] border-2 border-[#8CCFB0] text-[#1A593F] font-black text-xs shadow-2xs">📋 複製 LINE 邀請連結</button>
-            <div id="ol-copy-fb" class="text-[11px] font-black text-emerald-700 min-h-[14px]"></div>
-          </div>`) : ""}
+        ${!isCountdown ? inviteBoxHtml : ""}
 
         <div class="grid grid-cols-2 gap-2">
-          ${renderCard(host, true)}
-          ${renderCard(guest, false)}
+          ${[1, 2, 3, 4].map(renderSeat).join("")}
         </div>
 
+        ${tugTeamBarHtml}
         ${hostSwitchHtml}
-
-        ${isCountdown ? `
-          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 border-2 border-pink-300 space-y-1">
-            <div class="text-xs font-black text-pink-700">🎉 雙方都準備好了！本機同步倒數...</div>
-            <div id="ol-cd-num" class="text-6xl font-black text-pink-600">3</div>
-          </div>
-          <div class="text-xs font-bold text-stone-500 py-1">⏳ 倒數即將開戰，請勿關閉視窗喔！</div>` : `
-          <div class="space-y-2">
-            <button id="btn-ol-ready-toggle" ${!bothIn ? "disabled" : ""} class="sanrio-btn w-full py-2.5 rounded-2xl font-black text-sm shadow-2xs border-2 ${!bothIn ? 'bg-stone-100 border-stone-200 text-stone-500' : (myReady ? 'bg-[#FFF0C8] hover:bg-[#FDE4A6] border-[#E5B869] text-[#7A4A0A]' : 'bg-[#D9F3E6] hover:bg-[#C6EBDA] border-[#8CCFB0] text-[#1A593F]')}">
-              ${!bothIn ? '⏳ 等待好友進房後即可按準備...' : (myReady ? '✅ 已準備好！（點此取消準備）' : '✋ 我準備好了！')}
-            </button>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button id="btn-ol-swap-hero" class="sanrio-btn py-1.5 rounded-xl bg-white border-2 border-pink-200 text-pink-700 text-[11px] font-black">🔄 換角色</button>
-              <button id="btn-ol-resync" class="sanrio-btn py-1.5 rounded-xl bg-white border-2 border-sky-200 text-sky-700 text-[11px] font-black">📶 重整同步</button>
-              <button id="btn-ol-leave" class="sanrio-btn py-1.5 rounded-xl bg-stone-100 border-2 border-stone-200 text-stone-600 text-[11px] font-black">🚪 離房</button>
-            </div>
-          </div>
-          ${bothIn ? buildMiniChatBoxHtml() : ""}`}
+        ${actionButtonsHtml}
+        ${hasMinPlayers && !isCountdown ? buildMiniChatBoxHtml() : ""}
       </div>
     `), false, { lockClose: true, gameMode: true });
 
-    if (bothIn && !isCountdown) bindMiniChatBox(code, role, chatArr);
+    if (hasMinPlayers && !isCountdown) bindMiniChatBox(code, role, chatArr);
+
+    // Host tug team swap & 1v2 boost toggle handlers
+    document.querySelectorAll("[data-swap-team-uid]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (role !== "host" || !onlineRoom || !onlineRoom.data) return;
+        const targetUid = btn.getAttribute("data-swap-team-uid");
+        const curD = onlineRoom.data;
+        const ti = getRoomTugInfo(curD);
+        const curT = ti.getTeamOf(targetUid);
+        const nextT = curT === "left" ? "right" : "left";
+        const curTeamSize = curT === "left" ? ti.leftPlayers.length : ti.rightPlayers.length;
+        if (curTeamSize <= 1) {
+          SFX.hit();
+          return; // Guard: keep at least 1 player per team!
+        }
+        SFX.click();
+        const patch = { [`players/${targetUid}/team`]: nextT };
+        onlineRoom.data = applyFlatPatchLocal(curD, patch);
+        await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+        renderReadyUI(onlineRoom.data, true);
+      });
+    });
+
+    document.querySelectorAll(".ol-tug-boost-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (role !== "host" || !onlineRoom || !onlineRoom.data) return;
+        SFX.click();
+        const boost = btn.getAttribute("data-tug-boost") === "1";
+        const patch = { tugSoloBoost: boost, lastMsg: boost ? "⚡ 已切換為單人隊力氣 ×2（10格公平模式）" : "🤝 已切換為單人隊力氣 ×1（8格親子讓分模式）" };
+        onlineRoom.data = applyFlatPatchLocal(onlineRoom.data, patch);
+        await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
+        renderReadyUI(onlineRoom.data, true);
+      });
+    });
 
     const copyBtn = document.getElementById("btn-ol-copy-link");
     if (copyBtn) copyBtn.addEventListener("click", () => {
       SFX.click();
-      const shareTxt = `🎮 來跟我連線玩三麗鷗冒險 RPG（${ONLINE_MODE_MAP[d.mode] || ''}）！\n🔑 房號：${code}${d.pwd ? '｜密碼：' + d.pwd : ''}\n👉 點此直接進房：${inviteUrl}`;
+      const shareTxt = `🎮 來跟我連線玩三麗鷗派對房（${ONLINE_MODE_MAP[d.mode] || ""}｜2～4人）！\n🔑 房號：${code}${d.pwd ? "｜密碼：" + d.pwd : ""}\n👉 點此直接進房：${inviteUrl}`;
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareTxt).catch(() => {});
       const fb = document.getElementById("ol-copy-fb");
       if (fb) fb.textContent = "✅ 已複製邀請訊息！貼到 LINE 給朋友吧～";
     });
 
+    const hostStartBtn = document.getElementById("btn-ol-host-start");
+    if (hostStartBtn && role === "host") hostStartBtn.addEventListener("click", async () => {
+      SFX.win();
+      hostStartBtn.disabled = true;
+      const curD = onlineRoom.data || d;
+      const curP = getRoomPlayersArray(curD);
+      const safeMode = curD.mode || "territory";
+      const curBoost = curD.tugSoloBoost !== false;
+      const freshRound = buildFreshRoundFields(curD.roundId || 1, curP, curBoost);
+      const startCdPatch = {
+        mode: safeMode,
+        status: "countdown",
+        bossMaxHp: freshRound.bossMaxHp,
+        bossHp: freshRound.bossHp,
+        bombGoal: freshRound.bombGoal,
+        tugMaxSteps: freshRound.tugMaxSteps,
+        tugSoloBoost: curBoost,
+        ropePos: 0,
+        turn: freshRound.turn,
+        stealsHost: freshRound.stealsHost,
+        stealsGuest: freshRound.stealsGuest,
+        ...resetAllPlayersForRoundPatch(curP, freshRound.turn, safeMode)
+      };
+      curP.forEach(p => { startCdPatch[`players/${p.uid}/ready`] = true; });
+      onlineRoom.data = applyFlatPatchLocal(curD, startCdPatch);
+      await fbReq("PATCH", `rooms/${code}`, startCdPatch).catch(() => {});
+      beginLocalRelativeOnlineCountdown(onlineRoom.data);
+    });
+
     const rdyBtn = document.getElementById("btn-ol-ready-toggle");
-    if (rdyBtn && bothIn) rdyBtn.addEventListener("click", async () => {
+    if (rdyBtn && hasMinPlayers) rdyBtn.addEventListener("click", async () => {
       SFX.click();
-      const curObj = onlineRoom.data[role] || {};
-      const nextReady = !curObj.ready;
-      const updatedMe = { ...curObj, ready: nextReady };
-      const opp = role === "host" ? onlineRoom.data.guest : onlineRoom.data.host;
-      const bothReadyNow = nextReady && opp && opp.ready;
-      const patch = { [role]: updatedMe };
-      if (bothReadyNow) patch.status = "countdown";
-      onlineRoom.data = { ...onlineRoom.data, ...patch };
+      const curD = onlineRoom.data || d;
+      const curMe = getMyRoomPlayer(curD, myUid) || { role, slot: role === "host" ? 1 : 2 };
+      const nextReady = !curMe.ready;
+      const patch = { [`players/${myUid}/ready`]: nextReady };
+      if (role === "host" && curD.host) patch.host = { ...curD.host, ready: nextReady };
+      else if (curD.guestUid === myUid && curD.guest) patch.guest = { ...curD.guest, ready: nextReady };
+      onlineRoom.data = applyFlatPatchLocal(curD, patch);
       await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
-      if (bothReadyNow) beginLocalRelativeOnlineCountdown(onlineRoom.data);
-      else renderReadyUI(onlineRoom.data, true);
+      renderReadyUI(onlineRoom.data, true);
     });
 
     const swapBtn = document.getElementById("btn-ol-swap-hero");
     if (swapBtn) swapBtn.addEventListener("click", () => {
       SFX.click();
-      const curObj = onlineRoom.data[role] || {};
-      showPartyAvatarPicker(curObj.hero || "purin", "選擇出戰角色或小屋寵物", async (picked) => {
-        const nextName = isDefaultPartyAvatarName(curObj.name) ? picked.name : curObj.name;
+      const curMe = getMyRoomPlayer(onlineRoom.data, myUid) || { name: state.coopOnlineNick || "玩家", hero: "purin" };
+      showPartyAvatarPicker(curMe.hero || "purin", "選擇出戰角色或小屋寵物", async (picked) => {
+        const nextName = isDefaultPartyAvatarName(curMe.name) ? picked.name : curMe.name;
         state.coopOnlineHero = picked.id;
         if (isDefaultPartyAvatarName(state.coopOnlineNick)) state.coopOnlineNick = picked.name;
         saveState();
-        const patch = { [role]: { ...curObj, hero: picked.id, name: nextName } };
-        onlineRoom.data = { ...onlineRoom.data, ...patch };
+        const patch = {
+          [`players/${myUid}/hero`]: picked.id,
+          [`players/${myUid}/name`]: nextName
+        };
+        if (role === "host" && onlineRoom.data.host) patch.host = { ...onlineRoom.data.host, hero: picked.id, name: nextName };
+        else if (onlineRoom.data.guestUid === myUid && onlineRoom.data.guest) patch.guest = { ...onlineRoom.data.guest, hero: picked.id, name: nextName };
+        onlineRoom.data = applyFlatPatchLocal(onlineRoom.data, patch);
         await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
         renderReadyUI(onlineRoom.data, true);
       });
@@ -3818,20 +4413,21 @@ function enterOnlineReadyRoom(code, role, data) {
       fbReq("GET", `rooms/${code}`).then(snap => { if (snap && onlineRoom) { onlineRoom.data = snap; renderReadyUI(snap, true); } }).catch(() => {});
     });
 
-    // Host live mode/subject/sameQ switcher handlers
     const applyHostSwitch = async (changes) => {
       if (!onlineRoom || !onlineRoom.data) return;
       SFX.click();
       const curD = onlineRoom.data;
+      const curP = getRoomPlayersArray(curD);
       const patch = {
         ...changes,
         packRoundId: 0,
         questionPack: null,
-        host: { ...(curD.host || {}), ready: false },
-        ...(curD.guest ? { guest: { ...curD.guest, ready: false } } : {}),
-        lastMsg: `📢 房主已更新出題範圍！請雙方重新按準備`
+        lastMsg: `📢 房主已更新設定！請大家重新按準備`
       };
-      onlineRoom.data = { ...curD, ...patch };
+      curP.forEach(p => { patch[`players/${p.uid}/ready`] = false; });
+      if (curD.host) patch.host = { ...curD.host, ready: false };
+      if (curD.guest) patch.guest = { ...curD.guest, ready: false };
+      onlineRoom.data = applyFlatPatchLocal(curD, patch);
       if (isVipRoomCode(code)) {
         savePartyVipSavedPrefs({
           grade: onlineRoom.data.grade,
@@ -3845,7 +4441,10 @@ function enterOnlineReadyRoom(code, role, data) {
       await fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
       renderReadyUI(onlineRoom.data, true);
     };
-    document.querySelectorAll(".ol-sw-mode").forEach(b => b.addEventListener("click", () => applyHostSwitch({ mode: b.dataset.swMode })));
+    document.querySelectorAll(".ol-sw-mode").forEach(b => b.addEventListener("click", () => {
+      if (b.disabled) return;
+      applyHostSwitch({ mode: b.dataset.swMode });
+    }));
     const swDetails = document.getElementById("ol-host-switcher");
     if (swDetails) swDetails.addEventListener("toggle", () => { if (onlineRoom) onlineRoom._switcherOpen = !!swDetails.open; });
     const readyScopeMount = document.getElementById("ol-ready-scope-mount");
@@ -3877,15 +4476,13 @@ function enterOnlineReadyRoom(code, role, data) {
     const leaveBtn = document.getElementById("btn-ol-leave");
     if (leaveBtn) leaveBtn.addEventListener("click", () => {
       SFX.click();
-      if (role === "host") fbReq("PATCH", `rooms/${code}`, { status: "closed", closedBy: "host", lastMsg: "🚪 房主已關閉房間" }).catch(() => {});
-      else fbReq("PATCH", `rooms/${code}`, { guest: null, guestUid: null, status: "waiting", lastMsg: "🚪 好友已離開房間" }).catch(() => {});
+      leaveOnlineRoomCleanly(code, role, myUid, onlineRoom.data, false);
       cleanupCoopAndOnline();
       closeModal(true);
       openCoopLauncher("online");
     });
   };
 
-  // LOCAL RELATIVE 3-2-1 COUNTDOWN (100% immune to phone clock skew!)
   const ensureHostQuestionPackUploaded = async (snapObj) => {
     if (role !== "host" || !snapObj || snapObj.sameQ === false) return snapObj;
     if (snapObj.questionPack && snapObj.packRoundId === snapObj.roundId) return snapObj;
@@ -3922,13 +4519,13 @@ function enterOnlineReadyRoom(code, role, data) {
         onlineRoom.cdTimerId = null;
         onlineRoom.started = true;
         const curSnap = onlineRoom.data || snap;
-        const firstNm = curSnap.turn === "host" ? (curSnap.host && curSnap.host.name) : (curSnap.guest && curSnap.guest.name);
+        const firstP = getCurrentTurnPlayer(curSnap);
         const isTurnMode = curSnap.mode === "territory" || curSnap.mode === "bomb";
         const startPatch = {
           status: "playing",
-          lastMsg: isTurnMode ? `🎲 隨機先手：由 ${firstNm || '房主'} 先攻！` : "⚡ 雙方同時競速開戰！加油！"
+          lastMsg: isTurnMode ? `🎲 隨機先手：由 ${firstP ? firstP.name : "房主"} 先攻！` : "⚡ 派對開戰！大家加油！"
         };
-        fbReq("PATCH", `rooms/${code}`, startPatch).catch(() => {});
+        if (role === "host") fbReq("PATCH", `rooms/${code}`, startPatch).catch(() => {});
         closeModal(true);
         startOnlineMatch(code, role, { ...curSnap, ...startPatch });
       }
@@ -3952,17 +4549,6 @@ function enterOnlineReadyRoom(code, role, data) {
     if (snap.status === "countdown") {
       beginLocalRelativeOnlineCountdown(snap);
       return;
-    }
-    // AUTO-ARBITRATION: fix concurrent double-ready race condition!
-    if (snap.status === "readying" && snap.host && snap.host.ready && snap.guest && snap.guest.ready) {
-      if (!onlineRoom._bothReadySeenAt) onlineRoom._bothReadySeenAt = Date.now();
-      if (role === "host" || (Date.now() - onlineRoom._bothReadySeenAt >= 1800)) {
-        fbReq("PATCH", `rooms/${code}`, { status: "countdown" }).catch(() => {});
-        beginLocalRelativeOnlineCountdown(snap);
-        return;
-      }
-    } else {
-      onlineRoom._bothReadySeenAt = 0;
     }
     renderReadyUI(snap, false);
   });
@@ -4066,7 +4652,8 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     if (onlineRoom.heartbeatId) clearInterval(onlineRoom.heartbeatId);
   }
 
-  const useSeed = data.sameQ !== false ? data.seed : (data.seed + (role === "guest" ? 7777 : 0));
+  const _mySeedOff = (meRec && Number(meRec.slot) ? (Number(meRec.slot) - 1) * 7777 : (role === "guest" ? 7777 : 0));
+  const useSeed = data.sameQ !== false ? data.seed : (data.seed + _mySeedOff);
   const rng = mulberry32(useSeed);
   const _roomGrade = getPartyGradeMetaSafe(data.sameQ !== false ? (data.grade || CLOUD_GRADE) : CLOUD_GRADE).code;
   const _roomScope = data.scopeMode || "all";
@@ -4102,11 +4689,17 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     ? _pack.words.map(w => ({ w: w.w, zh: w.zh, icon: w.icon || "🔤", _packedDist: Array.isArray(w.dist) ? w.dist : null }))
     : seededShuffle(spellBank, mulberry32(useSeed + 888)).slice(0, 8);
 
-  const restoredScore = isReconnect ? Number((data[role] && data[role].score) || 0) : 0;
+  const myUid = getOnlineClientId();
+  const meRec = getMyRoomPlayer(data, myUid);
+  const restoredScore = isReconnect ? Number((meRec && meRec.score) || (data[role] && data[role].score) || 0) : 0;
+  const restoredCorrect = isReconnect ? Number((meRec && meRec.correct) || 0) : 0;
+  const restoredDmg = isReconnect ? Number((meRec && meRec.dmgDealt) || 0) : 0;
+  const restoredPull = isReconnect ? Number((meRec && meRec.pullTotal) || 0) : 0;
   onlineRoom = {
     _matchKey: roundKey,
     started: true,
-    code, role, data, pool, heroPool, mathPool, matchBoards, spellPool, spellBank,
+    code, role, myUid, data, pool, heroPool, mathPool, matchBoards, spellPool, spellBank,
+    localCorrect: restoredCorrect, localDmgDealt: restoredDmg, localPullTotal: restoredPull,
     matchBoardIdx: 0, matchMatched: [], matchSelL: null, matchSelR: null, matchMistakes: 0, matchHintId: null,
     spellIdx: 0, spellChosen: [], spellTiles: [], spellHinted: false, spellQStartTs: Date.now(), spellQTimeLeft: 25, spellWrongWords: [], spellSprintLeft: null,
     _lastSpokenSpellKey: "",
@@ -4188,16 +4781,17 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
       if (tb) tb.textContent = `⏱️ 回合 ${onlineRoom.localTimeLeft}s`;
       const tEl = document.getElementById("ol-terr-timer");
       if (tEl) tEl.textContent = `⏱️ ${onlineRoom.localTimeLeft}s`;
-      if (onlineRoom.localTimeLeft <= 5 && onlineRoom.localTimeLeft > 0 && onlineRoom.data.turn === role) SFX.click();
-      if (onlineRoom.localTimeLeft <= 0 && onlineRoom.data.turn === role) {
-        // Auto-skip turn on timeout to prevent stalling!
+      const _isMyTerrNow = isMyOnlineTurn(onlineRoom.data, onlineRoom.myUid, role);
+      if (onlineRoom.localTimeLeft <= 5 && onlineRoom.localTimeLeft > 0 && _isMyTerrNow) SFX.click();
+      if (onlineRoom.localTimeLeft <= 0 && _isMyTerrNow) {
         onlineRoom.activeTile = null; onlineRoom.activeQ = null;
-        const nextTurn = role === "host" ? "guest" : "host";
+        const nextP = getNextTurnPlayer(onlineRoom.data, onlineRoom.myUid);
+        const meNow = getMyRoomPlayer(onlineRoom.data, onlineRoom.myUid) || { name: "玩家" };
         const nextTok = (onlineRoom.data.turnToken || 1) + 1;
         onlineRoom.localTurnToken = nextTok;
         onlineRoom.localTimeLeft = 60;
-        const patch = { turn: nextTurn, turnToken: nextTok, activeTile: -1, lastMsg: `⏰ ${onlineRoom.data[role].name} 思考逾時，換對手進攻！` };
-        onlineRoom.data = { ...onlineRoom.data, ...patch };
+        const patch = { turn: nextP ? nextP.uid : (role === "host" ? "guest" : "host"), turnToken: nextTok, activeTile: -1, lastMsg: `⏰ ${meNow.name} 思考逾時，換 ${nextP ? nextP.name : "下一位"}！` };
+        onlineRoom.data = applyFlatPatchLocal(onlineRoom.data, patch);
         fbReq("PATCH", `rooms/${code}`, patch).catch(() => {});
         renderOnlineArena();
       }
@@ -4213,7 +4807,7 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
       const fEl = document.getElementById("ol-bomb-fuse");
       if (fEl) fEl.textContent = `💣 ${onlineRoom.localTimeLeft} 秒`;
       const _olCheerBtn = document.getElementById("btn-ol-cheer");
-      if (_olCheerBtn && onlineRoom.data && onlineRoom.data.turn !== role) {
+      if (_olCheerBtn && onlineRoom.data && !isMyOnlineTurn(onlineRoom.data, onlineRoom.myUid, role)) {
         const _d = onlineRoom.data;
         const _tok = (_d.bombPasses || 0) + 1;
         const _cnt = (_d.cheerUsedToken === _tok) ? (_d.cheerUsedCount || 1) : 0;
@@ -4223,7 +4817,7 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
           _olCheerBtn.textContent = "🚨 危急救援！再幫隊友加油（高機率 +2～3 秒）！";
         }
       }
-      if (onlineRoom.localTimeLeft <= 0 && onlineRoom.data.turn === role) {
+      if (onlineRoom.localTimeLeft <= 0 && isMyOnlineTurn(onlineRoom.data, onlineRoom.myUid, role)) {
         if (!onlineRoom.bombExtinguisherUsed && !(onlineRoom.data && onlineRoom.data.bombExtinguisherUsed)) {
           onlineRoom.bombExtinguisherUsed = true;
           onlineRoom.localTimeLeft = 8;
@@ -4310,7 +4904,7 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     if (snap.mode === "spell_pk" && snap.spellSprintStartTs && onlineRoom.spellSprintLeft === null) {
       onlineRoom.spellSprintLeft = 10;
     }
-    if (snap.mode === "spell_pk" && snap.host && snap.host.done && snap.guest && snap.guest.done && snap.status !== "finished") {
+    if (snap.mode === "spell_pk" && snap.status !== "finished" && (() => { const ps = getRoomPlayersArray(snap); const alive = ps.filter(p => p.uid === onlineRoom.myUid || isPartyPlayerAlive(p)); return alive.length >= 1 && alive.every(p => !!p.done); })()) {
       fbReq("PATCH", `rooms/${code}`, { status: "finished" }).catch(() => {});
       finishOnlineMatch("spell_done");
       return;
@@ -4321,49 +4915,74 @@ async function startOnlineMatch(code, role, data, isReconnect = false) {
     }
   });
 
-  startOnlineHeartbeat(code, role);
+  startOnlineHeartbeat(code, role, myUid);
   try { history.pushState({ inOnlineMatch: true }, ""); } catch (e) {}
   updateOnlineScoreBanner(data);
   renderOnlineArena();
 }
 
 function updateOnlineScoreBanner(d) {
-  const hName = (d.host && d.host.name) || "房主";
-  const gName = (d.guest && d.guest.name) || "好朋友";
-  const hScore = (d.host && d.host.score) || 0;
-  const gScore = (d.guest && d.guest.score) || 0;
+  const pArr = getRoomPlayersArray(d);
+  const myUid = (onlineRoom && onlineRoom.myUid) || getOnlineClientId();
+  const me = pArr.find(p => p.uid === myUid) || d.host || { name: "你", score: 0, hero: "purin" };
+  const p1 = pArr[0] || d.host || { name: "房主", score: 0, hero: "purin" };
+  const p2 = pArr[1] || d.guest || { name: "好朋友", score: 0, hero: "pochacco" };
   const p1N = document.getElementById("coop-p1-name");
   const p2N = document.getElementById("coop-p2-name");
   const p1S = document.getElementById("coop-p1-score");
   const p2S = document.getElementById("coop-p2-score");
-  const nowTs = Date.now();
-  const hOff = d.hostHeartbeat && (nowTs - d.hostHeartbeat > 16000);
-  const gOff = d.guestHeartbeat && (nowTs - d.guestHeartbeat > 16000);
-  const hDot = (onlineRoom && onlineRoom.role === "host") ? "" : (hOff ? " 🟡斷線" : " 🟢");
-  const gDot = (onlineRoom && onlineRoom.role === "guest") ? "" : (gOff ? " 🟡斷線" : " 🟢");
   const img1 = document.getElementById("coop-p1-img");
   const img2 = document.getElementById("coop-p2-img");
-  if (img1 && d.host && d.host.hero) img1.src = resolvePartyAvatar(d.host.hero).img;
-  if (img2 && d.guest && d.guest.hero) img2.src = resolvePartyAvatar(d.guest.hero).img;
-  if (p1N) p1N.innerHTML = _olWcTxt(`${hName}${onlineRoom && onlineRoom.role === "host" ? " (你)" : hDot}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
-  if (p2N) p2N.innerHTML = _olWcTxt(`${gName}${onlineRoom && onlineRoom.role === "guest" ? " (你)" : gDot}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
-  if (p1S) p1S.textContent = `${hScore} 分`;
-  if (p2S) p2S.textContent = `${gScore} 分`;
+
+  if (d.mode === "tug" && pArr.length >= 3) {
+    const ti = getRoomTugInfo(d);
+    const lHero = ti.leftPlayers[0] ? ti.leftPlayers[0].hero : "purin";
+    const rHero = ti.rightPlayers[0] ? ti.rightPlayers[0].hero : "pochacco";
+    if (img1) img1.src = resolvePartyAvatar(lHero).img;
+    if (img2) img2.src = resolvePartyAvatar(rHero).img;
+    if (p1N) p1N.innerHTML = _olWcTxt(`${ti.teamLabelLeft}（${ti.leftPlayers.length}人）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+    if (p2N) p2N.innerHTML = _olWcTxt(`${ti.teamLabelRight}（${ti.rightPlayers.length}人）`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+    if (p1S) p1S.textContent = `拉 ${ti.leftPullSum} 格`;
+    if (p2S) p2S.textContent = `拉 ${ti.rightPullSum} 格`;
+  } else if (pArr.length >= 3) {
+    const sorted = [...pArr].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    const myRank = Math.max(1, sorted.findIndex(p => p.uid === myUid) + 1);
+    const leader = sorted[0] || p1;
+    if (img1) img1.src = resolvePartyAvatar(me.hero).img;
+    if (img2) img2.src = resolvePartyAvatar(leader.hero).img;
+    if (p1N) p1N.innerHTML = _olWcTxt(`${me.name || "你"} (第${myRank}名)`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+    if (p2N) p2N.innerHTML = _olWcTxt(`👑 ${leader.name || "領先"} (${pArr.length}人)`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+    if (p1S) p1S.textContent = `${Number(me.score) || 0} 分`;
+    if (p2S) p2S.textContent = `${Number(leader.score) || 0} 分`;
+  } else {
+    const nowTs = Date.now();
+    const hDot = p1.uid === myUid ? "" : (isPartyPlayerAlive(p1, nowTs, 16000) ? " 🟢" : " 🟡斷線");
+    const gDot = p2.uid === myUid ? "" : (isPartyPlayerAlive(p2, nowTs, 16000) ? " 🟢" : " 🟡斷線");
+    if (img1) img1.src = resolvePartyAvatar(p1.hero).img;
+    if (img2) img2.src = resolvePartyAvatar(p2.hero).img;
+    if (p1N) p1N.innerHTML = _olWcTxt(`${p1.name || "房主"}${p1.uid === myUid ? " (你)" : hDot}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+    if (p2N) p2N.innerHTML = _olWcTxt(`${p2.name || "好朋友"}${p2.uid === myUid ? " (你)" : gDot}`, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5 shrink-0");
+    if (p1S) p1S.textContent = `${Number(p1.score) || 0} 分`;
+    if (p2S) p2S.textContent = `${Number(p2.score) || 0} 分`;
+  }
 
   const _olCenterEl = document.getElementById("coop-center-label");
   if (d.mode === "boss") {
-    const bMax = d.bossMaxHp || 2000; const _remBossHp = getRoomBossRemainingHp(d);
-    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.shieldActive ? `🛡️ 水晶護盾啟動！雙方各答1題破盾` : `🐉 超級魔王體力 ${_remBossHp.toLocaleString()}/${bMax.toLocaleString()}（合擊 ${(d.teamCombo || 0) % 4}/4）`);
+    const bMax = d.bossMaxHp || 2000;
+    const _remBossHp = getRoomBossRemainingHp(d);
+    const totalHits = getRoomBossTotalHits(d);
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.shieldActive ? `🛡️ 水晶護盾啟動！聯手破盾` : `🐉 魔王 ${_remBossHp.toLocaleString()}/${bMax.toLocaleString()}（合擊 ${totalHits % 4}/4）`);
     document.getElementById("coop-boss-bar").style.width = `${Math.max(0, Math.round((_remBossHp / bMax) * 100))}%`;
   } else if (d.mode === "tug") {
-    const pct = Math.max(6, Math.min(94, 50 + ((d.ropePos || 0) / 6) * 44));
-    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(`🪢 拔河拉鋸 (${d.ropePos || 0}/6)`);
+    const ti = getRoomTugInfo(d);
+    const pct = Math.max(6, Math.min(94, 50 + (ti.ropePos / Math.max(1, ti.maxSteps)) * 44));
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(`🪢 拔河拉鋸 (${ti.ropePos}/${ti.maxSteps})`);
     document.getElementById("coop-boss-bar").style.width = `${pct}%`;
   } else if (d.mode === "bomb") {
     if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(`💣 接力 ${d.bombPasses || 0}/${d.bombGoal || 12}`);
     document.getElementById("coop-boss-bar").style.width = `${Math.min(100, Math.round(((d.bombPasses || 0) / (d.bombGoal || 12)) * 100))}%`;
   } else {
-    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.lastMsg || "連線對戰中");
+    if (_olCenterEl) _olCenterEl.innerHTML = _olWcTxt(d.lastMsg || "連線派對中");
   }
 }
 
@@ -4375,27 +4994,46 @@ function renderOnlineArena() {
   try {
   const fc = getCoopFontClasses();
   const myRole = onlineRoom.role;
+  const myUid = onlineRoom.myUid || getOnlineClientId();
   const oppRole = myRole === "host" ? "guest" : "host";
-  const myName = (d[myRole] && d[myRole].name) || "你";
-  const oppName = (d[oppRole] && d[oppRole].name) || "對手";
-  const oppScore = (d[oppRole] && d[oppRole].score) || 0;
-  const isMyTurn = d.turn === myRole;
+  const roomPlayers = getRoomPlayersArray(d);
+  const isMulti = roomPlayers.length >= 3;
+  const mePlayer = getMyRoomPlayer(d, myUid) || { uid: myUid, role: myRole, slot: myRole === "host" ? 1 : 2, name: (d[myRole] && d[myRole].name) || "你", hero: state.coopOnlineHero || state.hero || "purin", score: onlineRoom.localScore || 0, stealsLeft: 2 };
+  const oppPlayer = roomPlayers.find(p => p.uid !== myUid) || d[oppRole] || { name: "對手", hero: "pochacco", score: 0, slot: myRole === "host" ? 2 : 1 };
+  const myName = mePlayer.name || "你";
+  const oppName = oppPlayer.name || "對手";
+  const oppScore = Number(oppPlayer.score) || 0;
+  const curTurnPlayer = getCurrentTurnPlayer(d);
+  const curTurnName = (curTurnPlayer && curTurnPlayer.name) || oppName;
+  const isMyTurn = isMyOnlineTurn(d, myUid, myRole);
   const labels = ["A", "B", "C", "D"];
+  const writeMyScorePatch = (extraFields = {}) => {
+    const p = {
+      [`players/${myUid}/score`]: onlineRoom.localScore,
+      [`players/${myUid}/correct`]: onlineRoom.localCorrect || 0,
+      ...extraFields
+    };
+    if (myRole === "host" && d.host) p.host = { ...d.host, score: onlineRoom.localScore };
+    else if (d.guestUid === myUid && d.guest) p.guest = { ...d.guest, score: onlineRoom.localScore };
+    return p;
+  };
 
-  // --- ONLINE MODE 1: 3x3 TERRITORY (60s Turn Timer + Active Tile Pulse) ---
+  // --- ONLINE MODE 1: 3x3 TERRITORY (2-4P・4色馬卡龍・比格數＋連線直勝) ---
   if (d.mode === "territory") {
     const board = Array.isArray(d.board) ? d.board : [0,0,0,0,0,0,0,0,0];
     const locks = Array.isArray(d.locks) ? d.locks : Array(9).fill(false);
     const bonusTiles = d.bonusTiles || {};
-    const myNum = myRole === "host" ? 1 : 2;
-    const mySteals = myRole === "host" ? (d.stealsHost ?? 2) : (d.stealsGuest ?? 2);
+    const mySlot = Number(mePlayer.slot) || (myRole === "host" ? 1 : 2);
+    const mySteals = mePlayer.stealsLeft != null
+      ? Number(mePlayer.stealsLeft)
+      : (myRole === "host" ? (d.stealsHost ?? 2) : (d.stealsGuest ?? 2));
     const urgent = onlineRoom.localTimeLeft <= 10;
 
-    if (isMyTurn && onlineRoom._lastTerrTurn !== myRole) {
-      onlineRoom._lastTerrTurn = myRole;
+    if (isMyTurn && onlineRoom._lastTerrTurn !== myUid) {
+      onlineRoom._lastTerrTurn = myUid;
       SFX.win();
     } else if (!isMyTurn) {
-      onlineRoom._lastTerrTurn = oppRole;
+      onlineRoom._lastTerrTurn = (curTurnPlayer && curTurnPlayer.uid) || oppRole;
     }
     let qBoxHtml = "";
     if (onlineRoom.activeTile !== null && onlineRoom.activeQ) {
@@ -4404,9 +5042,9 @@ function renderOnlineArena() {
         ? (onlineRoom.terrStealStep === 2 ? "⚔️ 搶地攻防（第 2/2 題：答對奪地並上鎖！答錯則打回空地）" : "⚔️ 搶地攻防（第 1/2 題：先答對破防，補 +15 秒！）")
         : "🏁 佔領空地（答對 1 題即佔領）";
       qBoxHtml = `
-        <div class="p-3.5 rounded-2xl bg-white border-2 ${onlineRoom.activeTileIsSteal ? 'border-rose-400' : 'border-emerald-400'} space-y-2.5 shadow-sm">
+        <div class="p-3.5 rounded-2xl bg-white border-2 ${onlineRoom.activeTileIsSteal ? "border-rose-400" : "border-emerald-400"} space-y-2.5 shadow-sm">
           <div class="flex items-center justify-between gap-2 text-xs font-black">
-            <span class="${onlineRoom.activeTileIsSteal ? 'text-rose-600' : 'text-emerald-700'}">${stepLbl}</span>
+            <span class="${onlineRoom.activeTileIsSteal ? "text-rose-600" : "text-emerald-700"}">${stepLbl}</span>
             ${renderPartySpeakerBtnHtml("btn-ol-terr-tts")}
           </div>
           <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
@@ -4416,40 +5054,41 @@ function renderOnlineArena() {
         </div>`;
     }
 
-    const _hTileImg = resolvePartyAvatar(d.host && d.host.hero).img;
-    const _gTileImg = resolvePartyAvatar(d.guest && d.guest.hero).img;
-    const oppTileTip = (!isMyTurn && d.activeTile >= 0) ? `🎯 ${escapeHtmlSafe(oppName)} 正在攻打第 ${d.activeTile + 1} 格！` : `🔒 現在是「${escapeHtmlSafe(oppName)}」的回合，請稍候...`;
+    const oppTileTip = (!isMyTurn && d.activeTile >= 0) ? `🎯 ${escapeHtmlSafe(curTurnName)} 正在攻打第 ${d.activeTile + 1} 格！` : `🔒 現在是「${escapeHtmlSafe(curTurnName)}」的回合，請稍候...`;
+    const ruleBanner = isMulti
+      ? "連線直勝！若 9 格全滿就比誰佔最多格（平手比答對數）｜搶敵地連對 2 題"
+      : "佔空地答 1 題｜搶敵地連對 2 題（對1錯1變空地）｜❓幸運盲盒隨機驚喜";
     dyn.innerHTML = _olWc(`
-      <div class="p-2.5 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-500 animate-pulse text-rose-900' : 'bg-gradient-to-r from-[#D6F3E6] to-[#D6F3E6] border-[#79C7A6] text-[#16543E] shadow') : 'bg-amber-100 border-amber-400 text-amber-950'} space-y-1">
+      ${isMulti ? buildPartyTurnChipsHtml(d, myUid, "territory") : ""}
+      <div class="p-2.5 rounded-2xl border-2 ${isMyTurn ? (urgent ? "bg-rose-100 border-rose-500 animate-pulse text-rose-900" : "bg-[#D6F3E6] border-[#79C7A6] text-[#16543E] shadow") : "bg-amber-100 border-amber-400 text-amber-950"} space-y-1">
         <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
           <span class="min-w-0 leading-snug">${isMyTurn ? `✨ 輪到你出招！（搶地券×${mySteals}）` : oppTileTip}</span>
-          <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${urgent ? 'bg-[#FDE2E6] text-[#8E2D3D]' : 'bg-white text-indigo-800'}">⏱️ ${onlineRoom.localTimeLeft}s</span>
+          <span id="ol-terr-timer" class="shrink-0 px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap ${urgent ? "bg-[#FDE2E6] text-[#8E2D3D]" : "bg-white text-indigo-800"}">⏱️ ${onlineRoom.localTimeLeft}s</span>
         </div>
-        <div class="text-[11px] font-bold ${isMyTurn ? 'text-[#16543E]' : 'text-amber-900'}">
-          ${isMyTurn ? "佔空地答 1 題｜搶敵地連對 2 題（對1錯1變空地）｜❓幸運盲盒隨機驚喜" : "等待對手完成本回合後就會輪到你喔！"}
-        </div>
+        <div class="text-[11px] font-bold ${isMyTurn ? "text-[#16543E]" : "text-amber-900"}">${isMyTurn ? ruleBanner : "等待目前玩家完成後就輪到下一位喔！"}</div>
       </div>
       <div class="relative max-w-xs mx-auto">
-        <div class="grid grid-cols-3 gap-2.5 ${!isMyTurn ? 'opacity-80' : ''}">
+        <div class="grid grid-cols-3 gap-2.5 ${!isMyTurn ? "opacity-85" : ""}">
           ${board.map((owner, idx) => {
+            const ownerSlot = Number(owner) || 0;
+            const ownerP = ownerSlot > 0 ? roomPlayers.find(p => Number(p.slot) === ownerSlot) : null;
+            const ownerCol = ownerSlot > 0 ? getPlayerColorBySlot(ownerSlot) : null;
             const locked = !!locks[idx];
             const bonus = bonusTiles[idx];
             const isMystery = bonus === "mystery" || bonus === "extra";
             const oppTargeting = !isMyTurn && d.activeTile === idx;
-            const canEmpty = isMyTurn && owner === 0 && onlineRoom.activeTile === null;
-            const canSteal = isMyTurn && owner !== 0 && owner !== myNum && !locked && mySteals > 0 && onlineRoom.activeTile === null;
-            const cls = owner === 1 ? "bg-amber-100 border-amber-400 text-amber-900" : (owner === 2 ? "bg-sky-100 border-sky-400 text-sky-900" : (canEmpty ? "bg-white border-emerald-400 hover:bg-emerald-50 text-stone-700 shadow-xs" : "bg-white border-stone-300 text-stone-500"));
+            const canEmpty = isMyTurn && ownerSlot === 0 && onlineRoom.activeTile === null;
+            const canSteal = isMyTurn && ownerSlot !== 0 && ownerSlot !== mySlot && !locked && mySteals > 0 && onlineRoom.activeTile === null;
+            const cls = ownerCol ? `${ownerCol.bg} ${ownerCol.border} ${ownerCol.text}` : (canEmpty ? "bg-white border-emerald-400 hover:bg-emerald-50 text-stone-700 shadow-xs" : "bg-white border-stone-300 text-stone-500");
             const olThreats = getTerritoryThreatSet(board);
             const isThreat = olThreats.has(idx) && !locked;
             const badgeHtml = oppTargeting
               ? `<span class="text-2xl">🎯</span>`
-              : (owner === 1
-                ? `<img src="${_hTileImg}" decoding="sync" class="w-8 h-8 object-contain sprite-cutout" alt="P1" />`
-                : (owner === 2
-                  ? `<img src="${_gTileImg}" decoding="sync" class="w-8 h-8 object-contain sprite-cutout" alt="P2" />`
-                  : `<span class="text-2xl">${bonus === "shield" ? "🛡️" : (isMystery ? "❓" : `${idx + 1}`)}</span>`));
-            const sub = oppTargeting ? "對手攻打中" : (owner === 0 ? (bonus === "shield" ? "守護盾" : (isMystery ? "幸運盲盒" : "空地(1題)")) : (locked ? "🔒 鎖定" : (canSteal ? "⚔️ 搶(2題)" : "已佔領")));
-            return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? 'ring-4 ring-pink-400' : ''} ${oppTargeting ? 'ring-4 ring-rose-500 animate-pulse bg-rose-50' : ''} ${isThreat ? 'terr-listen-glow' : ''}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[9px] font-black shadow border border-[#EA9AA8]">⚡快連線</span>' : ''}${badgeHtml}<span class="text-[10px] font-black">${sub}</span></button>`;
+              : (ownerP
+                ? `<img src="${resolvePartyAvatar(ownerP.hero).img}" decoding="sync" class="w-8 h-8 object-contain sprite-cutout" alt="${ownerCol.tag}" />`
+                : `<span class="text-2xl">${bonus === "shield" ? "🛡️" : (isMystery ? "❓" : `${idx + 1}`)}</span>`);
+            const sub = oppTargeting ? "攻打中" : (ownerSlot === 0 ? (bonus === "shield" ? "守護盾" : (isMystery ? "幸運盲盒" : "空地(1題)")) : (locked ? "🔒 鎖定" : (canSteal ? "⚔️ 搶(2題)" : (ownerP ? `${ownerCol.tag} ${escapeHtmlSafe(ownerP.name).slice(0, 4)}` : "已佔領"))));
+            return `<button data-ol-tile="${idx}" ${(!canEmpty && !canSteal) ? "disabled" : ""} class="relative sanrio-btn h-20 rounded-2xl border-2 flex flex-col items-center justify-center ${cls} ${onlineRoom.activeTile === idx ? "ring-4 ring-pink-400" : ""} ${oppTargeting ? "ring-4 ring-rose-500 animate-pulse bg-rose-50" : ""} ${isThreat ? "terr-listen-glow" : ""}">${isThreat ? '<span class="absolute -top-2 right-1 px-1.5 py-0.2 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[9px] font-black shadow border border-[#EA9AA8]">⚡快連線</span>' : ""}${badgeHtml}<span class="text-[10px] font-black truncate max-w-[78px]">${sub}</span></button>`;
           }).join("")}
         </div>
       </div>
@@ -4479,13 +5118,16 @@ function renderOnlineArena() {
         const choice = Number(btn.dataset.olTerrAns);
         const q = onlineRoom.activeQ; const tidx = onlineRoom.activeTile; const isSteal = onlineRoom.activeTileIsSteal;
 
-        // Scheme 1: Steal requires 2 consecutive correct answers!
         if (isSteal && onlineRoom.terrStealStep === 1 && choice === q.correctIdx) {
           SFX.attack();
+          onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
           onlineRoom.terrStealStep = 2;
           onlineRoom.localTimeLeft = Math.min(60, (onlineRoom.localTimeLeft || 30) + 15);
           onlineRoom.activeQ = onlineRoom.heroPool[((d.heroIdx || 0) + 1) % onlineRoom.heroPool.length];
-          fbReq("PATCH", `rooms/${onlineRoom.code}`, { lastMsg: `💥 ${myName} 搶地破防（1/2）！再對 1 題奪下！` }).catch(() => {});
+          fbReq("PATCH", `rooms/${onlineRoom.code}`, {
+            [`players/${myUid}/correct`]: onlineRoom.localCorrect,
+            lastMsg: `💥 ${myName} 搶地破防（1/2）！再對 1 題奪下！`
+          }).catch(() => {});
           renderOnlineArena();
           return;
         }
@@ -4496,30 +5138,36 @@ function renderOnlineArena() {
         const nextBoard = (d.board || [0,0,0,0,0,0,0,0,0]).slice();
         const nextLocks = (d.locks || Array(9).fill(false)).slice();
         const nextBonus = { ...(d.bonusTiles || {}) };
-        const myNum = myRole === "host" ? 1 : 2;
-        const oppNum = myNum === 1 ? 2 : 1;
-        let nextTurn = oppRole;
+        const nextPlayerObj = getNextTurnPlayer(d, myUid);
+        let nextTurn = nextPlayerObj ? nextPlayerObj.uid : oppRole;
         let msg = "";
-        let myScore = ((d[myRole] && d[myRole].score) || 0);
+        let nextSteals = mySteals;
         let stealsHost = d.stealsHost ?? 2;
         let stealsGuest = d.stealsGuest ?? 2;
-        if (isSteal) { if (myRole === "host") stealsHost = Math.max(0, stealsHost - 1); else stealsGuest = Math.max(0, stealsGuest - 1); }
+        if (isSteal) {
+          nextSteals = Math.max(0, nextSteals - 1);
+          if (myRole === "host") stealsHost = nextSteals;
+          else if (d.guestUid === myUid) stealsGuest = nextSteals;
+        }
 
         if (choice === q.correctIdx) {
-          SFX.attack(); myScore += 1; nextBoard[tidx] = myNum;
+          SFX.attack();
+          onlineRoom.localScore += 1;
+          onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+          nextBoard[tidx] = mySlot;
           if (isSteal || nextBonus[tidx] === "shield") nextLocks[tidx] = true;
           if ((nextBonus[tidx] === "mystery" || nextBonus[tidx] === "extra") && !isSteal) {
             delete nextBonus[tidx];
             const canExtra = (d.turnToken || 1) >= 3;
-            const myUnl = nextBoard.map((v, i) => (v === myNum && !nextLocks[i] && i !== tidx) ? i : -1).filter(i => i >= 0);
-            const oppUnl = nextBoard.map((v, i) => (v === oppNum && !nextLocks[i]) ? i : -1).filter(i => i >= 0);
+            const myUnl = nextBoard.map((v, i) => (v === mySlot && !nextLocks[i] && i !== tidx) ? i : -1).filter(i => i >= 0);
+            const oppUnl = nextBoard.map((v, i) => (v !== 0 && v !== mySlot && !nextLocks[i]) ? i : -1).filter(i => i >= 0);
             const rollPool = ["shield", "ticket"];
             if (canExtra) rollPool.push("extra");
             if (myUnl.length && oppUnl.length) rollPool.push("swap");
             const picked = rollPool[Math.floor(Math.random() * rollPool.length)];
             SFX.win();
             if (picked === "extra") {
-              nextTurn = myRole;
+              nextTurn = myUid;
               msg = `❓ 幸運盲盒開出「⚡ 再動一次」！${myName} 繼續出招！`;
             } else if (picked === "shield") {
               nextLocks[tidx] = true;
@@ -4527,10 +5175,12 @@ function renderOnlineArena() {
             } else if (picked === "swap") {
               const a = myUnl[Math.floor(Math.random() * myUnl.length)];
               const b = oppUnl[Math.floor(Math.random() * oppUnl.length)];
-              nextBoard[a] = oppNum; nextBoard[b] = myNum;
+              const tmp = nextBoard[a]; nextBoard[a] = nextBoard[b]; nextBoard[b] = tmp;
               msg = `❓ 幸運盲盒開出「🔄 隨機交換」！第 ${a + 1} 格與第 ${b + 1} 格互換主人！`;
             } else {
-              if (myRole === "host") stealsHost += 1; else stealsGuest += 1;
+              nextSteals += 1;
+              if (myRole === "host") stealsHost = nextSteals;
+              else if (d.guestUid === myUid) stealsGuest = nextSteals;
               msg = `❓ 幸運盲盒開出「⚔️ 搶地券 +1」！${myName} 戰力升級！`;
             }
           } else {
@@ -4539,49 +5189,91 @@ function renderOnlineArena() {
         } else {
           SFX.hit(); recordCoopWrong(onlineRoom.wrongList, q);
           if (wasStep2) {
-            nextBoard[tidx] = 0;
-            nextLocks[tidx] = false;
+            nextBoard[tidx] = 0; nextLocks[tidx] = false;
             msg = `💥 ${myName} 搶地對 1 錯 1，第 ${tidx + 1} 格被打回空地！`;
           } else if (isSteal) {
             nextLocks[tidx] = true;
             msg = `🛡️ ${myName} 搶地失敗，該格鎖定！`;
           } else {
-            msg = `❌ ${myName} 答錯了，換人！`;
+            msg = `❌ ${myName} 答錯了，換下一位！`;
           }
         }
 
-        const winCode = checkTerritoryWinner(nextBoard);
+        const updatedPlayers = roomPlayers.map(p => p.uid === myUid ? { ...p, correct: onlineRoom.localCorrect, score: onlineRoom.localScore } : p);
+        const terrRes = evaluateTerritoryResult(nextBoard, updatedPlayers);
+        if (terrRes) {
+          if (terrRes.type === "line") {
+            const wP = updatedPlayers.find(p => Number(p.slot) === terrRes.winnerSlot);
+            msg = `👑 ${wP ? wP.name : "贏家"} 連線成功直接獲勝！`;
+          } else if (terrRes.type === "count") {
+            const wP = updatedPlayers.find(p => Number(p.slot) === terrRes.winnerSlot);
+            msg = `🏆 9 格佔滿！${wP ? wP.name : "贏家"} 以 ${terrRes.counts[terrRes.winnerSlot]} 格奪冠${terrRes.usedTieBreak ? "（答對數決勝）" : ""}！`;
+          } else {
+            msg = `🤝 勢均力敵！大家平手共享星光榮耀！`;
+          }
+        }
         const nextTok = (d.turnToken || 1) + 1;
         onlineRoom.localTurnToken = nextTok;
         onlineRoom.localTimeLeft = 60;
         const patch = {
-          board: nextBoard, locks: nextLocks, bonusTiles: nextBonus, stealsHost, stealsGuest,
+          board: nextBoard, locks: nextLocks, bonusTiles: nextBonus,
+          stealsHost, stealsGuest,
           turn: nextTurn, turnToken: nextTok, activeTile: -1,
-          qIdx: (d.qIdx || 0) + (isSteal ? 0 : 1), heroIdx: (d.heroIdx || 0) + (wasStep2 ? 2 : (isSteal ? 1 : 0)),
-          lastMsg: msg, status: winCode ? "finished" : "playing",
-          [myRole]: { ...d[myRole], score: myScore }
+          qIdx: (d.qIdx || 0) + (isSteal ? 0 : 1),
+          heroIdx: (d.heroIdx || 0) + (wasStep2 ? 2 : (isSteal ? 1 : 0)),
+          lastMsg: msg,
+          status: terrRes ? "finished" : "playing",
+          ...writeMyScorePatch({ [`players/${myUid}/stealsLeft`]: nextSteals })
         };
-        onlineRoom.data = { ...d, ...patch };
+        onlineRoom.data = applyFlatPatchLocal(d, patch);
         await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
-        if (winCode) finishOnlineMatch("territory_done");
+        if (terrRes) finishOnlineMatch("territory_done");
         else renderOnlineArena();
       });
     });
     return;
   }
 
-  // --- ONLINE MODE 2: GIANT TUG OF WAR + 1.2s FREEZE ---
+  // --- ONLINE MODE 2: GIANT TUG OF WAR (2-4P・支援 1v1 / 1v2 / 2v2・pullTotal 零互蓋) ---
   if (d.mode === "tug") {
     const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
+    const ti = getRoomTugInfo(d);
+    const myTeam = ti.getTeamOf(myUid);
+    const isSoloBoosted = ti.is1v2 && ti.soloBoost && myTeam === ti.soloTeam;
+    const myMult = isSoloBoosted ? 2 : 1;
+    const nextPullPreview = (onlineRoom.localCombo >= 2 ? 2 : 1) * myMult;
+    const burstLabel = onlineRoom.localCombo >= 2
+      ? (isSoloBoosted ? "🔥 超強力拉 ×4！" : "🔥 大力拉 ×2！")
+      : (isSoloBoosted ? "⚡ 單人隊 ×2" : "");
+    const teamAvs = ti.isMulti ? {
+      left: ti.leftPlayers.map(p => ({ name: p.name, img: resolvePartyAvatar(p.hero).img })),
+      right: ti.rightPlayers.map(p => ({ name: p.name, img: resolvePartyAvatar(p.hero).img }))
+    } : null;
+    const tugTeamHeader = ti.isMulti ? `
+      <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+        <div class="px-2 py-1 rounded-xl border-2 ${myTeam === "left" ? "bg-[#FFF0C8] border-[#E5B05A] ring-2 ring-[#F5C572]" : "bg-amber-50 border-amber-200"} flex items-center justify-between gap-1 min-w-0">
+          <span class="font-black text-amber-950 truncate">${ti.teamLabelLeft}${myTeam === "left" ? "(我隊)" : ""}：${ti.leftPlayers.map(p => escapeHtmlSafe(p.name)).join("、")}</span>
+          <span class="shrink-0 tabular-nums font-black text-amber-800">${ti.leftPullSum}</span>
+        </div>
+        <div class="px-2 py-1 rounded-xl border-2 ${myTeam === "right" ? "bg-[#D7EFFA] border-[#7DBBE0] ring-2 ring-[#9CD0EE]" : "bg-sky-50 border-sky-200"} flex items-center justify-between gap-1 min-w-0">
+          <span class="font-black text-sky-950 truncate">${ti.teamLabelRight}${myTeam === "right" ? "(我隊)" : ""}：${ti.rightPlayers.map(p => escapeHtmlSafe(p.name)).join("、")}</span>
+          <span class="shrink-0 tabular-nums font-black text-sky-800">${ti.rightPullSum}</span>
+        </div>
+      </div>` : "";
+    const tugBadgeLine = ti.isMulti
+      ? `<div class="text-center text-[10.5px] font-black text-stone-600">${ti.is2v2 ? "2v2 雙人組隊" : (ti.soloBoost ? "1v2 公平對決（單人隊力氣×2）" : "1v2 親子讓分（單人隊力氣×1）")}｜繩長 ${ti.maxSteps} 格｜你下次答對拉 <b>${nextPullPreview}</b> 格</div>`
+      : "";
     dyn.innerHTML = `
       <div class="space-y-2.5">
-        ${renderGiantTugBarHtml(d.ropePos || 0, (d.host && d.host.name) || "房主", (d.guest && d.guest.name) || "好友", onlineRoom.localCombo >= 2 ? "🔥 大力拉 ×2！" : "", false, 6, onlineRoom.lastPullDir || 0)}
-        <div id="ol-tug-freeze-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? ((onlineRoom.wrongStreak || 1) >= 3 ? 'text-indigo-700 animate-pulse' : 'text-blue-700') : 'text-pink-700'}">${onlineRoom.frozen ? `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs || 0)}（請看清楚題目喔！）` : escapeHtmlSafe(d.lastMsg || '快答題把巨無霸布丁狗拉過來！')}</div>
+        ${tugTeamHeader}
+        ${renderGiantTugBarHtml(ti.ropePos, ti.teamLabelLeft, ti.teamLabelRight, burstLabel, false, ti.maxSteps, onlineRoom.lastPullDir || 0, teamAvs)}
+        ${tugBadgeLine}
+        <div id="ol-tug-freeze-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? ((onlineRoom.wrongStreak || 1) >= 3 ? "text-indigo-700 animate-pulse" : "text-blue-700") : "text-pink-700"}">${onlineRoom.frozen ? `${formatFreezeBadgeText(onlineRoom.wrongStreak || 1, onlineRoom.freezeLeftMs || 0)}（請看清楚題目喔！）` : escapeHtmlSafe(d.lastMsg || "快答題把巨無霸布丁狗拉向我方終點！")}</div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-pink-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
-          <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</div>
+          <div class="text-xs font-bold text-pink-600">${escapeHtmlSafe(q.subject || "")}｜${escapeHtmlSafe(q.tag || "")}</div>
           <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
           <div class="grid grid-cols-2 gap-2">
-            ${q.shuffledOpts.map((opt, i) => `<button data-ol-tug="${i}" ${onlineRoom.frozen ? "disabled" : ""} class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-pink-200 hover:bg-pink-50 text-left font-black ${onlineRoom.frozen ? 'opacity-45' : ''}">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
+            ${q.shuffledOpts.map((opt, i) => `<button data-ol-tug="${i}" ${onlineRoom.frozen ? "disabled" : ""} class="sanrio-btn px-2.5 ${fc.opt} rounded-xl bg-white border-2 border-pink-200 hover:bg-pink-50 text-left font-black ${onlineRoom.frozen ? "opacity-45" : ""}">${labels[i]}. ${escapeHtmlSafe(opt)}</button>`).join("")}
           </div>
         </div>
         ${buildQuickStickersHtml()}
@@ -4593,19 +5285,33 @@ function renderOnlineArena() {
         onlineRoom.locked = true;
         const choice = Number(btn.dataset.olTug);
         if (choice === q.correctIdx) {
-          onlineRoom.localScore += 1; onlineRoom.localCombo += 1; onlineRoom.wrongStreak = 0;
-          const pull = onlineRoom.localCombo >= 2 ? 2 : 1;
+          onlineRoom.localScore += 1;
+          onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+          onlineRoom.localCombo += 1;
+          onlineRoom.wrongStreak = 0;
+          const liveTi = getRoomTugInfo(onlineRoom.data);
+          const mySide = liveTi.getTeamOf(myUid);
+          const basePull = onlineRoom.localCombo >= 2 ? 2 : 1;
+          const soloM = (liveTi.is1v2 && liveTi.soloBoost && mySide === liveTi.soloTeam) ? 2 : 1;
+          const pull = basePull * soloM;
           SFX.tugPull(pull >= 2);
-          onlineRoom.lastPullDir = myRole === "host" ? -1 : 1;
-          const nextPos = Math.max(-6, Math.min(6, (onlineRoom.data.ropePos || 0) + (myRole === "host" ? -pull : pull)));
-          const finished = Math.abs(nextPos) >= 6;
+          onlineRoom.lastPullDir = mySide === "left" ? -1 : 1;
+          onlineRoom.localPullTotal = (onlineRoom.localPullTotal || 0) + pull;
+
+          const basePatch = writeMyScorePatch({ [`players/${myUid}/pullTotal`]: onlineRoom.localPullTotal });
+          const simTi = getRoomTugInfo(applyFlatPatchLocal(onlineRoom.data, basePatch));
+          const nextPos = simTi.ropePos;
+          const finished = Math.abs(nextPos) >= simTi.maxSteps;
           if (finished) spawnPartyConfetti(28);
+          const sideLbl = mySide === "left" ? liveTi.teamLabelLeft : liveTi.teamLabelRight;
           const patch = {
-            ropePos: nextPos, status: finished ? "finished" : "playing",
-            lastMsg: pull >= 2 ? `🔥 ${myName} 發動 2 倍大力拉！` : `🪢 ${myName} 拉近一步！`,
-            [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore }
+            ...basePatch,
+            ropePos: nextPos,
+            tugMaxSteps: simTi.maxSteps,
+            status: finished ? "finished" : "playing",
+            lastMsg: pull >= 4 ? `🔥 ${sideLbl}・${myName} 發動 ×4 超強力拉！` : (pull >= 2 ? `🔥 ${sideLbl}・${myName} 大力拉 +${pull} 格！` : `🪢 ${sideLbl}・${myName} 拉近 1 格！`)
           };
-          onlineRoom.data = { ...onlineRoom.data, ...patch };
+          onlineRoom.data = applyFlatPatchLocal(onlineRoom.data, patch);
           await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
           if (finished) { finishOnlineMatch("tug_done"); return; }
           onlineRoom.localIdx += 1;
@@ -4649,7 +5355,7 @@ function renderOnlineArena() {
     const _dblRem = (onlineRoom.tfDoubleUntil && Date.now() < onlineRoom.tfDoubleUntil) ? Math.ceil((onlineRoom.tfDoubleUntil - Date.now()) / 1000) : 0;
     dyn.innerHTML = _olWc(`
       <div class="space-y-2.5">
-        ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
+        ${isMulti ? `<div class="space-y-1.5"><div class="text-center"><span id="ol-big-timer" class="inline-block px-4 py-0.5 rounded-full ${onlineRoom.localTimeLeft <= 10 ? "bg-[#FDE2E6] text-[#8E2D3D] text-lg animate-pulse" : "bg-[#E2E7FF] text-[#28357A] text-base"} font-black shadow">⏱️ ${onlineRoom.localTimeLeft} 秒</span></div>${buildPartyMultiScoreStripHtml(d, myUid)}</div>` : buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
         <div id="ol-tf-card" class="p-4 rounded-2xl bg-white border-2 ${_dblRem > 0 ? 'tf-double-ring' : 'border-rose-200'} space-y-2.5 text-center min-h-[145px] flex flex-col justify-center">
           <div class="flex items-center justify-center gap-1.5 flex-wrap text-xs font-black">
             <span class="text-rose-600">${escapeHtmlSafe(q.subject || '')}</span>
@@ -4679,7 +5385,8 @@ function renderOnlineArena() {
         const pts = isDoubleNow ? 2 : 1;
         SFX.attack(); onlineRoom.localScore += pts; onlineRoom.localCombo += 1;
         let extra = isDoubleNow ? " ✨星光雙倍 +2分！" : "";
-        const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
+        onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+        const patch = writeMyScorePatch();
         if (onlineRoom.localCombo % 5 === 0) {
           onlineRoom.tfDoubleUntil = Date.now() + 5000;
           extra = " ✨ 5連對！開啟 5 秒星光雙倍！";
@@ -4705,7 +5412,7 @@ function renderOnlineArena() {
     const prob = onlineRoom.mathPool[onlineRoom.localIdx % onlineRoom.mathPool.length];
     dyn.innerHTML = `
       <div class="space-y-2.5 max-w-sm mx-auto">
-        ${buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
+        ${isMulti ? `<div class="space-y-1.5"><div class="text-center"><span id="ol-big-timer" class="inline-block px-4 py-0.5 rounded-full ${onlineRoom.localTimeLeft <= 10 ? "bg-[#FDE2E6] text-[#8E2D3D] text-lg animate-pulse" : "bg-[#E2E7FF] text-[#28357A] text-base"} font-black shadow">⏱️ ${onlineRoom.localTimeLeft} 秒</span></div>${buildPartyMultiScoreStripHtml(d, myUid)}</div>` : buildLiveScoreTugHtml(myName, onlineRoom.localScore, oppName, oppScore, onlineRoom.localTimeLeft)}
         <div class="p-3.5 rounded-2xl bg-sky-50 border-2 ${onlineRoom.localCombo >= 5 ? 'fever-rainbow-ring' : 'border-sky-300'} text-center space-y-1.5">
           <div class="flex items-center justify-between gap-2 text-xs font-black text-sky-700">
             <span>🧮 第 ${onlineRoom.localIdx + 1} 題（🔥 連對 ${onlineRoom.localCombo}）</span>
@@ -4745,10 +5452,12 @@ function renderOnlineArena() {
           const fb = document.getElementById("ol-math-fb");
           if (ok) {
             SFX.attack(); onlineRoom.localScore += 1; onlineRoom.localCombo += 1;
-            const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
+            onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+        const patch = writeMyScorePatch();
             if (onlineRoom.localCombo % 5 === 0) {
               onlineRoom.localScore += 1;
-              patch[myRole].score = onlineRoom.localScore;
+              patch[`players/${myUid}/score`] = onlineRoom.localScore;
+              if (patch[myRole]) patch[myRole].score = onlineRoom.localScore;
               patch.sticker = { from: myName, text: "🧮 5連對神算獎勵 +1分！", ts: Date.now() };
               SFX.win();
             }
@@ -4777,21 +5486,29 @@ function renderOnlineArena() {
     return;
   }
 
-  // --- ONLINE MODE 5: CO-OP SUPER BOSS (2,000 HP + 50% Co-op Crystal Shield + Combat FX) ---
+  // --- ONLINE MODE 5: CO-OP SUPER BOSS (2-4P・totalDmg 倒推血量防互蓋) ---
   if (d.mode === "boss") {
     const q = onlineRoom.pool[onlineRoom.localIdx % onlineRoom.pool.length];
-    const bossMax = d.bossMaxHp || 2000;
-    const hNm = (d.host && d.host.name) || "房主";
-    const gNm = (d.guest && d.guest.name) || "隊友";
+    const bossMax = d.bossMaxHp || getRoomBossScaledMaxHp(roomPlayers.length);
+    const remHpNow = getRoomBossRemainingHp(d);
+    const totalHitsNow = getRoomBossTotalHits(d);
+    const hNm = (roomPlayers[0] && roomPlayers[0].name) || "房主";
+    const gNm = (roomPlayers[1] && roomPlayers[1].name) || "隊友";
+    const multiShieldHtml = isMulti
+      ? roomPlayers.map(p => `${getPlayerColorBySlot(p.slot).tag} ${escapeHtmlSafe(p.name)}:${p.shieldHit ? "✅" : "⚔️"}`).join(" ｜ ")
+      : "";
+    const p1HitNow = isMulti ? !!(roomPlayers[0] && roomPlayers[0].shieldHit) : (!!d.shieldHostHit || !!(roomPlayers[0] && roomPlayers[0].shieldHit));
+    const p2HitNow = isMulti ? !!(roomPlayers[1] && roomPlayers[1].shieldHit) : (!!d.shieldGuestHit || !!(roomPlayers[1] && roomPlayers[1].shieldHit));
     dyn.innerHTML = `
       <div class="space-y-2.5">
-        ${renderCoopBossStageHtml(d.bossHp ?? bossMax, bossMax, d.teamCombo || 0, !!d.shieldActive, !!d.shieldHostHit, !!d.shieldGuestHit, `🍮 ${hNm}`, `🐾 ${gNm}`, onlineRoom.bossLastHit)}
+        ${isMulti ? buildPartyTurnChipsHtml(d, myUid, "boss") : ""}
+        ${renderCoopBossStageHtml(remHpNow, bossMax, totalHitsNow, !!d.shieldActive, p1HitNow, p2HitNow, `🍮 ${hNm}`, `🐾 ${gNm}`, onlineRoom.bossLastHit, isMulti, multiShieldHtml)}
         <div class="text-center text-xs font-black text-purple-700 bg-purple-50 border border-purple-200 rounded-xl py-1.5 px-2">
-          ${escapeHtmlSafe(d.lastMsg || '🤝 雙方同時答題合力擊敗 2,000 體力彩虹水晶龍！')}
+          ${escapeHtmlSafe(d.lastMsg || `🤝 ${roomPlayers.length} 人協力擊敗 ${bossMax.toLocaleString()} 體力彩虹水晶龍！`)}
         </div>
         <div class="p-3.5 rounded-2xl bg-white border-2 border-purple-200 space-y-2.5 text-center min-h-[135px] flex flex-col justify-center">
           <div class="flex items-center justify-between gap-2 text-xs font-bold text-purple-600">
-            <span>${escapeHtmlSafe(q.subject || '')}｜${escapeHtmlSafe(q.tag || '')}</span>
+            <span>${escapeHtmlSafe(q.subject || "")}｜${escapeHtmlSafe(q.tag || "")}</span>
             ${renderPartySpeakerBtnHtml("btn-ol-boss-tts")}
           </div>
           <div class="${fc.q} font-black text-stone-800">${renderPartyQuestionHtml(q.q)}</div>
@@ -4812,50 +5529,64 @@ function renderOnlineArena() {
         onlineRoom.locked = true;
         const choice = Number(btn.dataset.olBoss);
         if (choice === q.correctIdx) {
-          SFX.attack(); onlineRoom.localScore += 1;
+          SFX.attack();
+          onlineRoom.localScore += 1;
+          onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
           const curD = onlineRoom.data;
-          const patch = { [myRole]: { ...curD[myRole], score: onlineRoom.localScore } };
-
-          const bMaxNow = curD.bossMaxHp || 2000;
+          const curPlayers = getRoomPlayersArray(curD);
+          const bMaxNow = curD.bossMaxHp || getRoomBossScaledMaxHp(curPlayers.length);
           const halfHp = Math.round(bMaxNow / 2);
-          if (curD.shieldActive) {
-            const hHit = curD.shieldHostHit || myRole === "host";
-            const gHit = curD.shieldGuestHit || myRole === "guest";
-            patch.shieldHostHit = hHit;
-            patch.shieldGuestHit = gHit;
-            if (hHit && gHit) {
+          let patch = {};
+
+          if (curD.shieldActive && !curD.shieldDone) {
+            const simPlayers = curPlayers.map(p => p.uid === myUid ? { ...p, shieldHit: true } : p);
+            const aliveCnt = simPlayers.filter(p => p.uid === myUid || isPartyPlayerAlive(p)).length;
+            const needBreak = Math.min(simPlayers.length, Math.max(2, aliveCnt));
+            const hitCnt = simPlayers.filter(p => !!p.shieldHit).length;
+            patch = writeMyScorePatch({ [`players/${myUid}/shieldHit`]: true });
+            if (myRole === "host") patch.shieldHostHit = true;
+            else if (curD.guestUid === myUid) patch.shieldGuestHit = true;
+
+            if (hitCnt >= needBreak) {
               SFX.bossCrit();
               patch.shieldActive = false;
               patch.shieldDone = true;
-              patch.bossHp = Math.max(0, (curD.bossHp ?? halfHp) - 350);
-              patch.lastMsg = "💥 雙人聯手擊碎水晶護盾！重擊 -350 體力！";
+              patch.lastMsg = `💥 ${curPlayers.length} 人聯手擊碎水晶護盾！重擊 -350 體力！`;
               onlineRoom.bossLastHit = { dmg: 350, isBreak: true, label: "🛡️ 破盾 -350!!", ts: Date.now() };
             } else {
-              patch.lastMsg = `🛡️ ${myName} 已擊裂護盾，等隊友補上一擊！`;
-              onlineRoom.bossLastHit = { dmg: 0, label: "✨ 裂盾 1/2!", ts: Date.now() };
+              patch.lastMsg = `🛡️ ${myName} 已擊裂護盾（${hitCnt}/${needBreak}），等隊友補上一擊！`;
+              onlineRoom.bossLastHit = { dmg: 0, label: `✨ 裂盾 ${hitCnt}/${needBreak}!`, ts: Date.now() };
             }
           } else {
-            const nextCombo = (curD.teamCombo || 0) + 1;
-            const isUlt = nextCombo % 4 === 0;
+            const nextTotalHits = getRoomBossTotalHits(curD) + 1;
+            const isUlt = nextTotalHits % 4 === 0;
             const dmg = isUlt ? 450 : 200;
-            let nextHp = Math.max(0, (curD.bossHp ?? bMaxNow) - dmg);
-            patch.teamCombo = nextCombo;
-            if (!curD.shieldDone && nextHp <= halfHp && nextHp > 0) {
-              nextHp = halfHp;
+            onlineRoom.localDmgDealt = (onlineRoom.localDmgDealt || 0) + dmg;
+            patch = writeMyScorePatch({ [`players/${myUid}/dmgDealt`]: onlineRoom.localDmgDealt });
+            patch.teamCombo = nextTotalHits;
+            const simD = applyFlatPatchLocal(curD, patch);
+            const simRem = getRoomBossRemainingHp(simD);
+            if (!curD.shieldDone && simRem <= halfHp && simRem > 0) {
               patch.shieldActive = true;
-              patch.lastMsg = "🛡️ 魔王半血張開雙人水晶護盾！";
+              patch.bossHp = halfHp;
+              patch.lastMsg = "🛡️ 魔王半血張開水晶護盾！大家各答對 1 題聯手破盾！";
               SFX.bossCrit();
               onlineRoom.bossLastHit = { dmg, isUlt: true, label: `-${dmg} 🛡️護盾!`, ts: Date.now() };
             } else {
+              patch.bossHp = simRem;
               if (isUlt) SFX.bossCrit();
-              patch.lastMsg = isUlt ? `🌟 連線合體大招！${myName} 超高重擊 -450 體力！` : `⚔️ ${myName} 造成 -200 體力！`;
+              patch.lastMsg = isUlt ? `🌟 合體大招！${myName} 重擊 -450 體力！` : `⚔️ ${myName} 造成 -200 體力！`;
               onlineRoom.bossLastHit = { dmg, isUlt, label: isUlt ? `💥 -${dmg}!!` : `-${dmg}!`, ts: Date.now() };
             }
-            patch.bossHp = nextHp;
           }
-          if ((patch.bossHp ?? curD.bossHp) <= 0) spawnPartyConfetti(28);
-          if ((patch.bossHp ?? curD.bossHp) <= 0) patch.status = "finished";
-          onlineRoom.data = { ...curD, ...patch };
+          const finalD = applyFlatPatchLocal(curD, patch);
+          const finalRem = getRoomBossRemainingHp(finalD);
+          patch.bossHp = finalRem;
+          if (finalRem <= 0) {
+            spawnPartyConfetti(28);
+            patch.status = "finished";
+          }
+          onlineRoom.data = applyFlatPatchLocal(curD, patch);
           await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
           if (patch.status === "finished") { finishOnlineMatch("boss_clear"); return; }
         } else {
@@ -4887,11 +5618,12 @@ function renderOnlineArena() {
       : (isClutchReady ? "🚨 危急救援！再幫隊友加油（高機率 +2～3 秒）！" : (cheerCount === 1 ? "⏳ 剩 5 秒內可發動第 2 次危急救援！" : "✅ 本輪 2 次加油都用完囉！"));
     dyn.innerHTML = `
       <div class="space-y-2.5">
+        ${isMulti ? buildPartyTurnChipsHtml(d, myUid, "bomb") : ""}
         <div class="p-3 rounded-2xl border-2 ${isMyTurn ? (urgent ? 'bg-rose-100 border-rose-400 animate-pulse' : 'bg-orange-100 border-orange-400') : 'bg-amber-50 border-amber-200'} space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 text-sm font-black ${isMyTurn ? 'text-rose-800' : 'text-amber-900'} min-w-0">
               <span class="text-xl ${rem <= 3 ? 'bomb-beat-panic' : (rem <= 6 ? 'bomb-beat-mid' : 'bomb-beat-slow')}">${rem <= 3 ? '💥' : '💣'}</span>
-              <span class="truncate">${isMyTurn ? '炸彈在你手上！快答對傳給對方！' : `炸彈在 ${escapeHtmlSafe(oppName)} 手上！`}</span>
+              <span class="truncate">${isMyTurn ? '炸彈在你手上！快答對傳給下一位！' : `炸彈在 ${escapeHtmlSafe(curTurnName)} 手上！`}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               ${!(d.bombExtinguisherUsed || onlineRoom.bombExtinguisherUsed) ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 text-[10px] font-black">🧯 救援×1</span>` : ""}
@@ -4947,19 +5679,24 @@ function renderOnlineArena() {
         onlineRoom.locked = true;
         const choice = Number(btn.dataset.olBomb);
         if (choice === q.correctIdx) {
-          SFX.attack(); onlineRoom.localScore += 1;
+          SFX.attack();
+          onlineRoom.localScore += 1;
+          onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
           const nextPasses = (d.bombPasses || 0) + 1;
           const cleared = nextPasses >= (d.bombGoal || 12);
+          const nextP = getNextTurnPlayer(d, myUid);
           const nextQ = onlineRoom.pool[((d.qIdx || 0) + 1) % onlineRoom.pool.length];
           onlineRoom.localFuseToken = nextPasses;
           onlineRoom.localTimeLeft = getBombTurnFuseInfo(nextPasses, nextQ).total;
           const patch = {
-            bombPasses: nextPasses, turn: oppRole, qIdx: (d.qIdx || 0) + 1,
+            bombPasses: nextPasses,
+            turn: nextP ? nextP.uid : oppRole,
+            qIdx: (d.qIdx || 0) + 1,
             status: cleared ? "finished" : "playing",
-            lastMsg: cleared ? "🎉 連線完美拆彈成功！" : `✨ ${myName} 傳遞成功！`,
-            [myRole]: { ...d[myRole], score: onlineRoom.localScore }
+            lastMsg: cleared ? "🎉 派對接力拆彈成功！" : `✨ ${myName} 傳給 ${nextP ? nextP.name : "下一位"}！`,
+            ...writeMyScorePatch()
           };
-          onlineRoom.data = { ...d, ...patch };
+          onlineRoom.data = applyFlatPatchLocal(d, patch);
           await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
           if (cleared) { finishOnlineMatch("bomb_clear"); return; }
         } else {
@@ -4988,7 +5725,7 @@ function renderOnlineArena() {
     const _mOppImg = resolvePartyAvatar(d[oppRole] && d[oppRole].hero).img;
     dyn.innerHTML = _olWc(`
       <div class="space-y-2.5">
-        ${buildMiniRaceTrackHtml(`第${bIdx + 1}/3盤・${myName}`, totalDone, oppName, oppDone, 15, "/15", _mMyImg, _mOppImg)}
+        ${isMulti ? `<div class="text-center text-[11px] font-black text-pink-700">第 ${bIdx + 1} / 3 盤進行中</div>${buildPartyMultiRaceBarsHtml(d, myUid, 15, "/15")}` : buildMiniRaceTrackHtml(`第${bIdx + 1}/3盤・${myName}`, totalDone, oppName, oppDone, 15, "/15", _mMyImg, _mOppImg)}
         ${canHint ? `<button id="btn-ol-match-hint" class="sanrio-btn w-full py-1.5 rounded-xl bg-[#FDECC8] hover:bg-[#FCE0A8] border border-[#E5B85B] text-[#7A4A0A] text-xs font-black">💡 卡住了？點此亮出一組提示</button>` : ""}
         <div id="ol-match-msg" class="text-center text-xs font-black ${onlineRoom.frozen ? 'text-rose-600' : 'text-pink-700'} min-h-[18px]">
           ${onlineRoom.frozen ? '❄️ 配錯冷卻 1.2 秒中...' : '👆 先點左邊再點右邊配對消除！'}
@@ -5030,12 +5767,13 @@ function renderOnlineArena() {
         if (onlineRoom.matchHintId === onlineRoom.matchSelL) onlineRoom.matchHintId = null;
         onlineRoom.matchSelL = null; onlineRoom.matchSelR = null;
         onlineRoom.localScore += 1;
-        const patch = { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } };
+        onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+        const patch = writeMyScorePatch();
         if (onlineRoom.matchMatched.length >= pairs.length) {
           if (onlineRoom.matchBoardIdx >= 2) {
             patch.status = "finished";
             patch.lastMsg = `🏆 ${myName} 率先清空全部 3 盤！`;
-            onlineRoom.data = { ...onlineRoom.data, ...patch };
+            onlineRoom.data = applyFlatPatchLocal(onlineRoom.data, patch);
             await fbReq("PATCH", `rooms/${onlineRoom.code}`, patch).catch(() => {});
             finishOnlineMatch("match_win");
             return;
@@ -5087,19 +5825,26 @@ function renderOnlineArena() {
     const _sMyImg = resolvePartyAvatar(d[myRole] && d[myRole].hero).img;
     const _sOppImg = resolvePartyAvatar(d[oppRole] && d[oppRole].hero).img;
     const headerStrip = `
-      ${buildMiniRaceTrackHtml(`第${onlineRoom.spellIdx + 1}/8題・${myName}`, onlineRoom.localScore, oppName, oppScore, 14, "分", _sMyImg, _sOppImg)}`;
+      ${isMulti ? `<div class="text-center text-[11px] font-black text-sky-800">第 ${onlineRoom.spellIdx + 1} / 8 題</div>${buildPartyMultiRaceBarsHtml(d, myUid, 14, "分")}` : buildMiniRaceTrackHtml(`第${onlineRoom.spellIdx + 1}/8題・${myName}`, onlineRoom.localScore, oppName, oppScore, 14, "分", _sMyImg, _sOppImg)}`;
 
     const _finishMySpellRun = () => {
       if (!onlineRoom || onlineRoom.finished) return;
       onlineRoom.mySpellDone = true;
-      const oppObj = (onlineRoom.data && onlineRoom.data[oppRole]) || {};
-      const myObj = (onlineRoom.data && onlineRoom.data[myRole]) || {};
-      if (oppObj.done) {
-        fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...myObj, score: onlineRoom.localScore, done: true }, status: "finished" }).catch(() => {});
+      const curD = onlineRoom.data || d;
+      const aliveOthers = getRoomPlayersArray(curD).filter(p => p.uid !== myUid && isPartyPlayerAlive(p));
+      const allDoneNow = aliveOthers.every(p => !!p.done);
+      const donePatch = writeMyScorePatch({ [`players/${myUid}/done`]: true });
+      if (allDoneNow) {
+        donePatch.status = "finished";
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, donePatch).catch(() => {});
+        onlineRoom.data = applyFlatPatchLocal(curD, donePatch);
         finishOnlineMatch("spell_done");
       } else {
         onlineRoom.spellSprintLeft = 10;
-        fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...myObj, score: onlineRoom.localScore, done: true }, spellSprintStartTs: Date.now(), lastMsg: `⚡ ${myName} 已寫完 8 題！對手進入 10 秒最後衝刺！` }).catch(() => {});
+        donePatch.spellSprintStartTs = Date.now();
+        donePatch.lastMsg = `⚡ ${myName} 已寫完 8 題！大家進入 10 秒最後衝刺！`;
+        fbReq("PATCH", `rooms/${onlineRoom.code}`, donePatch).catch(() => {});
+        onlineRoom.data = applyFlatPatchLocal(curD, donePatch);
         renderOnlineArena();
       }
     };
@@ -5165,7 +5910,8 @@ function renderOnlineArena() {
           const pts = fast ? 2 : 1;
           onlineRoom.localScore += pts;
           if (fb) fb.innerHTML = `<span class="text-emerald-600">✅ 答對 +${pts}分！${item.w}（${ph.syl}）</span>`;
-          fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } }).catch(() => {});
+          onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+          fbReq("PATCH", `rooms/${onlineRoom.code}`, writeMyScorePatch()).catch(() => {});
         } else {
           SFX.hit();
           if (!onlineRoom.spellWrongWords.some(x => x.w === item.w)) onlineRoom.spellWrongWords.push(item);
@@ -5252,7 +5998,8 @@ function renderOnlineArena() {
             const fast = !onlineRoom.spellHinted && (Date.now() - onlineRoom.spellQStartTs) <= 6000;
             const pts = fast ? 2 : 1;
             onlineRoom.localScore += pts;
-            fbReq("PATCH", `rooms/${onlineRoom.code}`, { [myRole]: { ...onlineRoom.data[myRole], score: onlineRoom.localScore } }).catch(() => {});
+            onlineRoom.localCorrect = (onlineRoom.localCorrect || 0) + 1;
+          fbReq("PATCH", `rooms/${onlineRoom.code}`, writeMyScorePatch()).catch(() => {});
             renderOnlineArena();
             const fb = document.getElementById("ol-sp-fb");
             if (fb) fb.innerHTML = `<span class="text-emerald-600">✅ 拼對 +${pts}分！${ph.syl}（${escapeHtmlSafe(ph.tip)}）</span>`;
@@ -5289,34 +6036,84 @@ function finishOnlineMatch(reason = "") {
   const roomCode = onlineRoom.code;
   const snap = onlineRoom.data || {};
   const myRole = onlineRoom.role;
-  const wrongs = (snap.mode === "spell_pk" && Array.isArray(onlineRoom.spellWrongWords) && onlineRoom.spellWrongWords.length) ? onlineRoom.spellWrongWords.map(w => ({ q: `英文拼字：${w.zh || w.word}（${w.word}）`, ans: w.word, exp: w.phonics || "" })) : (onlineRoom.wrongList || []);
-  const hName = (snap.host && snap.host.name) || "房主";
-  const gName = (snap.guest && snap.guest.name) || "挑戰者";
-  const hScore = (snap.host && snap.host.score) || 0;
-  const gScore = (snap.guest && snap.guest.score) || 0;
-  const myScore = myRole === "host" ? hScore : gScore;
-  const oppScore = myRole === "host" ? gScore : hScore;
+  const myUid = onlineRoom.myUid || getOnlineClientId();
+  const roomPlayers = getRoomPlayersArray(snap);
+  const isMulti = roomPlayers.length >= 3;
+  const wrongs = (snap.mode === "spell_pk" && Array.isArray(onlineRoom.spellWrongWords) && onlineRoom.spellWrongWords.length)
+    ? onlineRoom.spellWrongWords.map(w => ({ q: `英文拼字：${w.zh || w.word}（${w.word}）`, ans: w.word, exp: w.phonics || "" }))
+    : (onlineRoom.wrongList || []);
   const savedChat = Array.isArray(snap.chat) ? snap.chat : [];
 
+  const meP = roomPlayers.find(p => p.uid === myUid) || { uid: myUid, slot: myRole === "host" ? 1 : 2, score: onlineRoom.localScore || 0, correct: onlineRoom.localCorrect || 0, dmgDealt: onlineRoom.localDmgDealt || 0, pullTotal: onlineRoom.localPullTotal || 0, name: "你" };
+  const myScore = Math.max(Number(meP.score) || 0, Number(onlineRoom.localScore) || 0);
+  const terrCounts = snap.mode === "territory" ? getPlayerTileCounts(snap.board) : null;
+  const terrRes = snap.mode === "territory" ? evaluateTerritoryResult(snap.board, roomPlayers) : null;
+  const bossRemHp = snap.mode === "boss" ? getRoomBossRemainingHp(snap) : 0;
+  const tugInfo = snap.mode === "tug" ? getRoomTugInfo(snap) : null;
+  const tugWinSide = tugInfo ? (tugInfo.ropePos < 0 ? "left" : (tugInfo.ropePos > 0 ? "right" : "")) : "";
+
+  const rankedPlayers = roomPlayers.map(p => ({
+    ...p,
+    tiles: terrCounts ? (terrCounts[p.slot] || 0) : 0,
+    team: tugInfo ? tugInfo.getTeamOf(p.uid) : "",
+    pullTotal: p.uid === myUid ? Math.max(Number(p.pullTotal) || 0, Number(onlineRoom.localPullTotal) || 0) : (Number(p.pullTotal) || 0),
+    score: p.uid === myUid ? myScore : (Number(p.score) || 0),
+    correct: p.uid === myUid ? Math.max(Number(p.correct) || 0, Number(onlineRoom.localCorrect) || 0) : (Number(p.correct) || 0),
+    dmgDealt: p.uid === myUid ? Math.max(Number(p.dmgDealt) || 0, Number(onlineRoom.localDmgDealt) || 0) : (Number(p.dmgDealt) || 0)
+  })).sort((a, b) => {
+    if (snap.mode === "territory") return b.tiles - a.tiles || b.correct - a.correct || b.score - a.score;
+    if (snap.mode === "boss") return b.dmgDealt - a.dmgDealt || b.score - a.score;
+    if (snap.mode === "tug") return b.pullTotal - a.pullTotal || b.score - a.score;
+    return b.score - a.score || b.correct - a.correct;
+  });
+
   _lastOnlineRoomCode = roomCode;
-  // Stop match timers, keep room alive in Firebase for Same-Room Rematch!
   if (onlineRoom.timerId) { clearInterval(onlineRoom.timerId); onlineRoom.timerId = null; }
   if (onlineRoom.freezeTimer) { clearTimeout(onlineRoom.freezeTimer); onlineRoom.freezeTimer = null; }
   SFX.win();
 
-  let isWin = false; let headline = "🌐 連線對戰完成！";
-  if (snap.mode === "boss") { isWin = (snap.bossHp || 0) <= 0; headline = isWin ? "🏆 連線協力擊敗超級魔王！" : "⚔️ 協力作戰結束！"; }
-  else if (snap.mode === "bomb") { isWin = (snap.bombPasses || 0) >= (snap.bombGoal || 12); headline = isWin ? "🎉 連線接力拆彈大成功！" : `💥 炸彈引爆！合力接力 ${snap.bombPasses || 0} 次`; }
-  else if (snap.mode === "tug") { isWin = (myRole === "host" && (snap.ropePos || 0) < 0) || (myRole === "guest" && (snap.ropePos || 0) > 0); headline = isWin ? "🪢 恭喜你拔河獲勝！" : "🪢 對方略勝一籌，再來一局！"; }
-  else {
-    if (myScore > oppScore) { isWin = true; headline = "👑 恭喜你獲得連線勝利！"; }
-    else if (myScore < oppScore) headline = "🌟 精彩對決！再挑戰一場！";
-    else headline = "🤝 旗鼓相當，平手！";
+  let isWin = false;
+  let headline = "🌐 連線對戰完成！";
+  if (snap.mode === "boss") {
+    isWin = bossRemHp <= 0;
+    headline = isWin ? `🏆 ${roomPlayers.length} 人協力擊敗超級魔王！` : "⚔️ 協力作戰結束！";
+  } else if (snap.mode === "bomb") {
+    isWin = (snap.bombPasses || 0) >= (snap.bombGoal || 12);
+    headline = isWin ? "🎉 派對接力拆彈大成功！" : `💥 炸彈引爆！合力接力 ${snap.bombPasses || 0} 次`;
+  } else if (snap.mode === "tug" && tugInfo) {
+    const mySide = tugInfo.getTeamOf(myUid);
+    if (!tugWinSide) {
+      headline = "🤝 拔河勢均力敵，平手！";
+    } else {
+      isWin = mySide === tugWinSide;
+      if (isMulti) {
+        const wLbl = tugWinSide === "left" ? tugInfo.teamLabelLeft : tugInfo.teamLabelRight;
+        headline = isWin ? `🏆 恭喜「${wLbl}」${tugInfo.is2v2 ? "(2v2)" : "(1v2)"} 拔河獲勝！` : `🪢 「${wLbl}」拔河勝出，再來一局！`;
+      } else {
+        headline = isWin ? "🪢 恭喜你拔河獲勝！" : "🪢 對方略勝一籌，再來一局！";
+      }
+    }
+  } else if (snap.mode === "territory" && terrRes) {
+    if (terrRes.type === "tie") {
+      headline = "🤝 勢均力敵，平手同樂！";
+    } else {
+      isWin = terrRes.winnerSlot === meP.slot;
+      const wObj = rankedPlayers.find(p => Number(p.slot) === terrRes.winnerSlot);
+      headline = terrRes.type === "line"
+        ? `👑 ${wObj ? wObj.name : "贏家"} 連線直勝奪冠！`
+        : `🏆 ${wObj ? wObj.name : "贏家"} 以 ${terrRes.counts[terrRes.winnerSlot]} 格奪冠${terrRes.usedTieBreak ? "（答對數決勝）" : ""}！`;
+    }
+  } else {
+    const topScore = rankedPlayers[0] ? rankedPlayers[0].score : 0;
+    const secondScore = rankedPlayers[1] ? rankedPlayers[1].score : 0;
+    if (topScore === secondScore && topScore === myScore) headline = "🤝 旗鼓相當，並列第一！";
+    else if (myScore === topScore && topScore > 0) { isWin = true; headline = "👑 恭喜你獲得派對冠軍！"; }
+    else headline = "🌟 精彩派對對決！再來一局！";
   }
 
   const isHighTier = (snap.mode === "territory" || snap.mode === "boss");
   const isSpellTier = (snap.mode === "spell_pk");
-  const effectivePlay = myScore > 0 || (snap.mode === "boss" && (snap.bossHp ?? (snap.bossMaxHp || 2000)) < (snap.bossMaxHp || 2000));
+  const effectivePlay = myScore > 0 || (snap.mode === "boss" && bossRemHp < (snap.bossMaxHp || 2000));
   let rew, baseExp;
   if (!effectivePlay) {
     baseExp = 10;
@@ -5347,31 +6144,40 @@ function finishOnlineMatch(reason = "") {
   saveState();
   renderHUD();
 
-  const _shAv = resolvePartyAvatar(snap.host && snap.host.hero);
-  const _sgAv = resolvePartyAvatar(snap.guest && snap.guest.hero);
-  const _initRestTxt = formatLiveRestNotice(snap);
+  const _medals = ["🥇", "🥈", "🥉", "4️⃣"];
+  const _cardsHtml = rankedPlayers.map((p, idx) => {
+    const col = getPlayerColorBySlot(p.slot);
+    const isMe = p.uid === myUid;
+    const isCoop = snap.mode === "boss" || snap.mode === "bomb";
+    const metricTxt = snap.mode === "territory"
+      ? `${p.tiles} 格（答對 ${p.correct}）`
+      : (snap.mode === "boss"
+          ? `${(p.dmgDealt || 0).toLocaleString()} 傷害`
+          : (snap.mode === "tug" && isMulti ? `拉 ${p.pullTotal} 格（答對 ${p.score}）` : `${p.score} 分`));
+    let badge = isCoop ? (idx === 0 && (p.dmgDealt > 0 || p.score > 0) ? "🌟 MVP" : col.tag) : (_medals[idx] || col.tag);
+    if (snap.mode === "tug" && isMulti && tugInfo) {
+      const sideTag = p.team === "left" ? "左隊" : "右隊";
+      badge = (tugWinSide && p.team === tugWinSide) ? `🏆 ${sideTag}` : sideTag;
+    }
+    return `
+      <div class="relative p-2 rounded-2xl ${col.bg} border-2 ${col.border} space-y-0.5 min-w-0 ${isMe ? "ring-2 ring-indigo-400" : ""}">
+        <span class="absolute top-1 left-1.5 text-[10.5px] font-black">${badge}</span>
+        <img src="${resolvePartyAvatar(p.hero).img}" decoding="sync" class="w-10 h-10 mx-auto object-contain sprite-cutout mt-2" alt="${col.tag}" />
+        <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(p.name || "玩家")}${isMe ? " (你)" : ""}</div>
+        ${p.title ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(p.title)}</div>` : ""}
+        <div class="text-xs sm:text-sm font-black ${col.text} tabular-nums">${metricTxt}</div>
+      </div>`;
+  }).join("");
 
+  const _initRestTxt = formatLiveRestNotice(snap);
   const _olEffectiveG = (snap.sameQ !== false) ? getPartyGradeMetaSafe(snap.grade || CLOUD_GRADE).code : getPartyGradeMetaSafe(CLOUD_GRADE).code;
   const _olCrossGrade = _olEffectiveG !== getPartyMajorGradeCode();
-  showModal(`${isVipRoomCode(roomCode) ? "👑 專屬 VIP 結算" : `🌐 連線對戰結算｜房號 ${roomCode}`}`, _olWc(`
+  showModal(`${isVipRoomCode(roomCode) ? "👑 專屬 VIP 結算" : `🌐 派對結算｜房號 ${roomCode}`}`, _olWc(`
     <div class="text-center space-y-2.5 py-0.5">
-      <button id="ol-partner-back-banner" type="button" class="hidden sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-[#D9F3E6] to-[#E6E3FA] border-2 border-[#79C7A6] text-[#16543E] text-xs sm:text-sm font-black shadow-xs animate-pulse">✨ 對方已回到準備室等你囉！點我直接跟上 ➜</button>
+      <button id="ol-partner-back-banner" type="button" class="hidden sanrio-btn w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-[#D9F3E6] to-[#E6E3FA] border-2 border-[#79C7A6] text-[#16543E] text-xs sm:text-sm font-black shadow-xs animate-pulse">✨ 有人回到準備室等你囉！點我直接跟上 ➜</button>
       <div class="text-xl sm:text-2xl font-black text-indigo-600">${headline}</div>
-      <div class="grid grid-cols-2 gap-2 text-center">
-        <div class="p-2 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-0.5 min-w-0">
-          <img src="${_shAv.img}" decoding="sync" class="w-10 h-10 mx-auto object-contain sprite-cutout" alt="host" />
-          <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(hName)}${myRole === "host" ? " (你)" : ""}</div>
-          ${(snap.host && snap.host.title) ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-black text-amber-800">👑 ${escapeHtmlSafe(snap.host.title)}</div>` : ""}
-          <div class="text-sm font-black text-pink-600">${hScore} 分</div>
-        </div>
-        <div class="p-2 rounded-2xl bg-sky-50/90 border border-sky-200 space-y-0.5 min-w-0">
-          <img src="${_sgAv.img}" decoding="sync" class="w-10 h-10 mx-auto object-contain sprite-cutout" alt="guest" />
-          <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(gName)}${myRole === "guest" ? " (你)" : ""}</div>
-          ${(snap.guest && snap.guest.title) ? `<div class="truncate px-1.5 py-0.5 rounded-full bg-white/90 border border-sky-200 text-[10px] font-black text-sky-800">👑 ${escapeHtmlSafe(snap.guest.title)}</div>` : ""}
-          <div class="text-sm font-black text-indigo-600">${gScore} 分</div>
-        </div>
-      </div>
-      <div id="ol-rest-notice-banner" class="${_initRestTxt ? '' : 'hidden'} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(_initRestTxt)}</div>
+      <div class="grid grid-cols-2 gap-2 text-center">${_cardsHtml}</div>
+      <div id="ol-rest-notice-banner" class="${_initRestTxt ? "" : "hidden"} p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${escapeHtmlSafe(_initRestTxt)}</div>
       <div class="inline-block px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-xs sm:text-sm font-black text-amber-900">
         獲得 +${rew.stars} ⭐ ｜ +${baseExp} 經驗 ｜ +${actualBond} 星光友誼
         ${rew.isLowerReview ? `<div class="text-[10px] text-sky-700 mt-0.5">（本場為${getPartyGradeMetaSafe(_olEffectiveG).full}溫故知新，星星依重溫倍率發放）</div>` : ""}
@@ -5379,7 +6185,7 @@ function finishOnlineMatch(reason = "") {
       </div>
       ${_olGentleRes ? `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-black text-emerald-800">${_olGentleRes.text}</div>` : ""}
       ${coopExp.levelsGained > 0 ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">🎉 勇者升級至 ${coopExp.newLevel} 級！賀禮 +${coopExp.giftStars} ⭐</div>` : ""}
-      <button id="btn-ol-same-room" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm shadow-2xs">🔄 再玩一局（回房間準備・可換遊戲）</button>
+      <button id="btn-ol-same-room" class="sanrio-btn w-full py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm shadow-2xs">🔄 再玩一局（回準備室・可換遊戲）</button>
       ${buildWrongReviewHtml(wrongs, { crossGrade: _olCrossGrade, roomGradeLabel: getPartyGradeMetaSafe(_olEffectiveG).full })}
       ${buildMiniChatBoxHtml()}
       <div class="grid grid-cols-2 gap-2 pt-1">
@@ -5400,16 +6206,19 @@ function finishOnlineMatch(reason = "") {
       const latest = await fbReq("GET", `rooms/${roomCode}`);
       if (!latest || latest.status === "closed") { showOnlineRoomClosedModal("房主已離開並關閉房間囉！"); return; }
       if (latest.status === "finished") {
+        const latestPlayers = getRoomPlayersArray(latest);
         const nextRound = (latest.roundId || 1) + 1;
+        const fresh = buildFreshRoundFields(nextRound, latestPlayers, latest.tugSoloBoost !== false);
         const resetPatch = {
           status: "readying",
           host: { ...(latest.host || {}), score: 0, ready: false },
           ...(latest.guest ? { guest: { ...latest.guest, score: 0, ready: false } } : {}),
+          ...resetAllPlayersForRoundPatch(latestPlayers, fresh.turn, latest.mode),
           lastMsg: `🔄 第 ${nextRound} 局準備室！房主可切換遊戲～`,
-          ...buildFreshRoundFields(nextRound)
+          ...fresh
         };
         await fbReq("PATCH", `rooms/${roomCode}`, resetPatch).catch(() => {});
-        enterOnlineReadyRoom(roomCode, myRole, { ...latest, ...resetPatch });
+        enterOnlineReadyRoom(roomCode, myRole, applyFlatPatchLocal(latest, resetPatch));
       } else {
         enterOnlineReadyRoom(roomCode, myRole, latest);
       }
@@ -5418,7 +6227,6 @@ function finishOnlineMatch(reason = "") {
     }
   };
 
-  // Keep listening lightly on settlement for chat & partner rematch/rest/closed notices
   subscribeOnlineRoom(roomCode, (liveSnap) => {
     if (!liveSnap || liveSnap.status === "closed") {
       const sameBtn = document.getElementById("btn-ol-same-room");
@@ -5443,16 +6251,14 @@ function finishOnlineMatch(reason = "") {
 
   document.getElementById("btn-ol-party").addEventListener("click", () => {
     SFX.click();
-    if (myRole === "host") fbReq("PATCH", `rooms/${roomCode}`, { status: "closed", closedBy: "host", lastMsg: "🚪 房主已關閉房間" }).catch(() => {});
-    else fbReq("PATCH", `rooms/${roomCode}`, { guest: null, guestUid: null, status: "waiting" }).catch(() => {});
+    leaveOnlineRoomCleanly(roomCode, myRole, myUid, snap, false);
     cleanupCoopAndOnline(); closeModal(true); backToMap();
     if (typeof maybeTriggerPendingEyeRest === "function" && maybeTriggerPendingEyeRest(roomCode)) return;
     openCoopLauncher("online");
   });
   document.getElementById("btn-ol-map").addEventListener("click", () => {
     SFX.click();
-    if (myRole === "host") fbReq("PATCH", `rooms/${roomCode}`, { status: "closed", closedBy: "host", lastMsg: "🚪 房主已關閉房間" }).catch(() => {});
-    else fbReq("PATCH", `rooms/${roomCode}`, { guest: null, guestUid: null, status: "waiting" }).catch(() => {});
+    leaveOnlineRoomCleanly(roomCode, myRole, myUid, snap, false);
     cleanupCoopAndOnline(); closeModal(true); backToMap();
     if (typeof maybeTriggerPendingEyeRest === "function") maybeTriggerPendingEyeRest(roomCode);
   });
