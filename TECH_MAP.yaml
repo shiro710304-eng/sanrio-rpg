@@ -4,32 +4,32 @@
 # 重新產生指令：python3 tools/generate_tech_map.py
 # ============================================================================
 meta:
-  app_version: "v6.50.49"
-  generated_at: "2026-12-28 17:49"
+  app_version: "v6.50.50"
+  generated_at: "2026-12-28 20:47"
   architecture: "Vanilla JS SPA + PWA (no bundler, strict global <script> load order)"
   companion_doc: "PROJECT_BRAIN.md"
 
 cache_and_sync_points:
-  app_cache: "sanrio-rpg-app-v6-50-49"
+  app_cache: "sanrio-rpg-app-v6-50-50"
   asset_cache_never_rename: "sanrio-rpg-assets-v1"
   bank_cache_never_rename: "sanrio-rpg-banks-v6"
   index_html_versioned_tags:
     - "./banks/tts_pronounce_fix.js?v=6.7.3"
-    - "./styles.css?v=6.50.49"
+    - "./styles.css?v=6.50.50"
     - "./assets/images/icon_hub_special.webp?v=6.27.3"
     - "./assets/images/icon_hub_home.webp?v=6.27.3"
     - "./assets/images/icon_hub_book.webp?v=6.27.3"
     - "./assets/images/icon_hub_guide.webp?v=6.27.3"
-    - "./game_data.js?v=6.50.49"
-    - "./game_core.js?v=6.50.49"
-    - "./game_cottage.js?v=6.50.49"
-    - "./game_secret_base.js?v=6.50.49"
-    - "./game_party.js?v=6.50.49"
-    - "./game_study.js?v=6.50.49"
-    - "./game_library.js?v=6.50.49"
-    - "./game_systems.js?v=6.50.49"
-    - "./english_arcade.js?v=6.50.49"
-    - "./game_en_playground.js?v=6.50.49"
+    - "./game_data.js?v=6.50.50"
+    - "./game_core.js?v=6.50.50"
+    - "./game_cottage.js?v=6.50.50"
+    - "./game_secret_base.js?v=6.50.50"
+    - "./game_party.js?v=6.50.50"
+    - "./game_study.js?v=6.50.50"
+    - "./game_library.js?v=6.50.50"
+    - "./game_systems.js?v=6.50.50"
+    - "./english_arcade.js?v=6.50.50"
+    - "./game_en_playground.js?v=6.50.50"
   pokedex_bank_loaders_in_game_systems:
     - "./banks/zh_helper.js?v=6.50.4"
     - "./banks/zh_idioms_ext.js?v=6.50.4"
@@ -128,9 +128,9 @@ script_load_order_and_inventory:
       - "... +161 more functions"
   - order: 4
     file: "game_cottage.js"
-    lines: 11295
-    size_kb: 680.0
-    top_level_function_count: 138
+    lines: 11476
+    size_kb: 689.0
+    top_level_function_count: 139
     key_functions:
       - "syncOverlayScrollLock (L12)"
       - "applyModalLocalFont (L55)"
@@ -162,7 +162,7 @@ script_load_order_and_inventory:
       - "_getPastLocalDateStrs (L2357)"
       - "recordRecentSubjectPlay (L2367)"
       - "getLeastPlayedSubjects7d (L2382)"
-      - "... +108 more functions"
+      - "... +109 more functions"
   - order: 5
     file: "game_secret_base.js"
     lines: 4597

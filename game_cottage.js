@@ -6211,7 +6211,8 @@ function openShopAndCottageModal(opts = {}) {
   if (btnCotMail) btnCotMail.addEventListener("click", (ev) => {
     ev.stopPropagation();
     SFX.click();
-    if (typeof openMailboxModal === "function") openMailboxModal({ fromCottage: true });
+    if (typeof captureCottagePostcardDataUrl === "function") { captureCottagePostcardDataUrl(200000).catch(() => {}); }
+      if (typeof openMailboxModal === "function") openMailboxModal({ fromCottage: true });
   });
   const btnCotPocket = document.getElementById("btn-cottage-pocket");
   if (btnCotPocket) btnCotPocket.addEventListener("click", (ev) => {
@@ -7835,26 +7836,30 @@ function sanitizeFriendMailText(raw) {
 }
 
 
-// v6.50.49: 640x360 JPEG 拍立得明信片定格（上限 160K 字元，超標降級，失敗退回精簡快照）
-function captureCottagePostcardDataUrl(maxChars = 160000) {
-  return new Promise((resolve) => {
+// v6.50.50: 640x360 JPEG 拍立得明信片定格（上限放寬至 200K 字元；支援進信箱前自動快取＋離屏完整合成備援）
+function captureCottagePostcardDataUrl(maxChars = 200000) {
+  return new Promise(async (resolve) => {
     try {
-      const stage = document.getElementById("cottage-stage");
-      if (!stage) { resolve(""); return; }
       const W = 640, H = 360;
-      const cvs = document.createElement("canvas");
-      cvs.width = W;
-      cvs.height = H;
-      const ctx = cvs.getContext("2d");
-      if (!ctx) { resolve(""); return; }
+      const encodeCanvasWithBudget = (cvs) => {
+        const qualities = [0.72, 0.64, 0.56];
+        for (const q of qualities) {
+          const url = cvs.toDataURL("image/jpeg", q);
+          if (url && url.startsWith("data:image/jpeg;base64,") && url.length <= maxChars) return url;
+        }
+        const cvs2 = document.createElement("canvas");
+        cvs2.width = 480;
+        cvs2.height = 270;
+        const ctx2 = cvs2.getContext("2d");
+        if (ctx2) {
+          ctx2.drawImage(cvs, 0, 0, 480, 270);
+          const url2 = cvs2.toDataURL("image/jpeg", 0.66);
+          if (url2 && url2.length <= maxChars) return url2;
+        }
+        return "";
+      };
 
-      const sRect = stage.getBoundingClientRect();
-      if (!sRect.width || !sRect.height) { resolve(""); return; }
-
-      ctx.fillStyle = "#FFFDF9";
-      ctx.fillRect(0, 0, W, H);
-
-      const drawCover = (img, dx, dy, dw, dh) => {
+      const drawCover = (ctx, img, dx, dy, dw, dh) => {
         if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return false;
         const sc = Math.max(dw / img.naturalWidth, dh / img.naturalHeight);
         const cw = img.naturalWidth * sc;
@@ -7863,7 +7868,7 @@ function captureCottagePostcardDataUrl(maxChars = 160000) {
         return true;
       };
 
-      const drawContain = (img, dx, dy, dw, dh, flipX = false) => {
+      const drawContain = (ctx, img, dx, dy, dw, dh, flipX = false) => {
         if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return false;
         const sc = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
         const cw = img.naturalWidth * sc;
@@ -7880,71 +7885,180 @@ function captureCottagePostcardDataUrl(maxChars = 160000) {
         return true;
       };
 
-      const bgImg = stage.querySelector("img[alt='小屋場景']");
-      if (!drawCover(bgImg, 0, 0, W, H)) {
-        const themes = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES)) ? COTTAGE_THEMES : [];
-        const bgObj = themes.find(b => b && b.id === (state.activeBg || "bg_default")) || themes[0];
-        if (bgObj && bgObj.img) {
-          const tmp = new Image();
-          tmp.crossOrigin = "anonymous";
-          tmp.src = bgObj.img;
-          if (tmp.complete && tmp.naturalWidth) drawCover(tmp, 0, 0, W, H);
+      const curRoomId = (state && state.activeRoomId) || "room1";
+      const curBgId = (state && state.activeBg) || "bg_default";
+
+      // Path 1: Live #cottage-stage DOM capture (100% verbatim)
+      const stage = document.getElementById("cottage-stage");
+      if (stage) {
+        const sRect = stage.getBoundingClientRect();
+        if (sRect.width > 10 && sRect.height > 10) {
+          const cvs = document.createElement("canvas");
+          cvs.width = W;
+          cvs.height = H;
+          const ctx = cvs.getContext("2d");
+          if (ctx) {
+            ctx.fillStyle = "#FFFDF9";
+            ctx.fillRect(0, 0, W, H);
+            const bgImg = stage.querySelector("img[alt='小屋場景']");
+            drawCover(ctx, bgImg, 0, 0, W, H);
+
+            const nodes = [];
+            stage.querySelectorAll(".furn-node, .cottage-minipet, #cottage-pet-lead, #cottage-pet-partner, #cottage-pet-third, [data-wall-art-node]").forEach(el => {
+              if (!el || el.classList.contains("hidden")) return;
+              const r = el.getBoundingClientRect();
+              if (r.width <= 1 || r.height <= 1) return;
+              const z = Number(window.getComputedStyle(el).zIndex) || 10;
+              nodes.push({ el, r, z });
+            });
+            stage.querySelectorAll("img").forEach(im => {
+              if (im === bgImg) return;
+              const parent = im.parentElement;
+              if (!parent || parent.closest(".furn-node, .cottage-minipet, #cottage-pet-lead, #cottage-pet-partner, #cottage-pet-third")) return;
+              const r = im.getBoundingClientRect();
+              if (r.width >= 30 && r.height >= 24 && r.top < sRect.top + sRect.height * 0.55) {
+                const z = Number(window.getComputedStyle(parent).zIndex) || 6;
+                nodes.push({ el: im, r, z, isCover: true });
+              }
+            });
+            nodes.sort((a, b) => a.z - b.z);
+
+            for (const nd of nodes) {
+              const dx = ((nd.r.left - sRect.left) / sRect.width) * W;
+              const dy = ((nd.r.top - sRect.top) / sRect.height) * H;
+              const dw = (nd.r.width / sRect.width) * W;
+              const dh = (nd.r.height / sRect.height) * H;
+              const imgs = nd.el.tagName === "IMG" ? [nd.el] : Array.from(nd.el.querySelectorAll("img"));
+              for (const im of imgs) {
+                if (im.classList.contains("hidden")) continue;
+                const tr = window.getComputedStyle(im).transform || "";
+                const flipX = tr.includes("matrix(-1") || tr.includes("scaleX(-1)");
+                if (nd.isCover) drawCover(ctx, im, dx, dy, dw, dh);
+                else drawContain(ctx, im, dx, dy, dw, dh, flipX);
+              }
+            }
+            const outUrl = encodeCanvasWithBudget(cvs);
+            if (outUrl) {
+              window._cachedCottagePostcardSnap = { roomId: curRoomId, bgId: curBgId, dataUrl: outUrl, ts: Date.now() };
+              resolve(outUrl);
+              return;
+            }
+          }
         }
       }
 
-      const nodes = [];
-      stage.querySelectorAll(".furn-node, .cottage-minipet, #cottage-pet-lead, #cottage-pet-partner, #cottage-pet-third, [data-wall-art-node]").forEach(el => {
-        if (!el || el.classList.contains("hidden")) return;
-        const r = el.getBoundingClientRect();
-        if (r.width <= 1 || r.height <= 1) return;
-        const z = Number(window.getComputedStyle(el).zIndex) || 10;
-        nodes.push({ el, r, z });
-      });
-      stage.querySelectorAll("img").forEach(im => {
-        if (im === bgImg) return;
-        const parent = im.parentElement;
-        if (!parent || parent.closest(".furn-node, .cottage-minipet, #cottage-pet-lead, #cottage-pet-partner, #cottage-pet-third")) return;
-        const r = im.getBoundingClientRect();
-        if (r.width >= 30 && r.height >= 24 && r.top < sRect.top + sRect.height * 0.55) {
-          const z = Number(window.getComputedStyle(parent).zIndex) || 6;
-          nodes.push({ el: im, r, z, isCover: true });
-        }
-      });
-      nodes.sort((a, b) => a.z - b.z);
-
-      for (const nd of nodes) {
-        const dx = ((nd.r.left - sRect.left) / sRect.width) * W;
-        const dy = ((nd.r.top - sRect.top) / sRect.height) * H;
-        const dw = (nd.r.width / sRect.width) * W;
-        const dh = (nd.r.height / sRect.height) * H;
-        const imgs = nd.el.tagName === "IMG" ? [nd.el] : Array.from(nd.el.querySelectorAll("img"));
-        for (const im of imgs) {
-          if (im.classList.contains("hidden")) continue;
-          const tr = window.getComputedStyle(im).transform || "";
-          const flipX = tr.includes("matrix(-1") || tr.includes("scaleX(-1)");
-          if (nd.isCover) drawCover(im, dx, dy, dw, dh);
-          else drawContain(im, dx, dy, dw, dh, flipX);
-        }
-      }
-
-      const qualities = [0.72, 0.62, 0.52];
-      for (const q of qualities) {
-        const url = cvs.toDataURL("image/jpeg", q);
-        if (url && url.startsWith("data:image/jpeg;base64,") && url.length <= maxChars) {
-          resolve(url);
+      // Path 2: Fresh cached snapshot taken right before leaving Cottage to Mailbox
+      const cached = window._cachedCottagePostcardSnap;
+      if (cached && cached.dataUrl && cached.roomId === curRoomId && cached.bgId === curBgId && (Date.now() - (cached.ts || 0)) < 900000) {
+        if (cached.dataUrl.length <= maxChars) {
+          resolve(cached.dataUrl);
           return;
         }
       }
-      const cvs2 = document.createElement("canvas");
-      cvs2.width = 480;
-      cvs2.height = 270;
-      const ctx2 = cvs2.getContext("2d");
-      if (ctx2) {
-        ctx2.drawImage(cvs, 0, 0, 480, 270);
-        const url2 = cvs2.toDataURL("image/jpeg", 0.65);
-        if (url2 && url2.length <= maxChars) { resolve(url2); return; }
+
+      // Path 3: Offscreen state-based synthesis (when Mailbox opened directly from Map)
+      const loadImg = (src) => new Promise((res) => {
+        if (!src) { res(null); return; }
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+      const cvs = document.createElement("canvas");
+      cvs.width = W;
+      cvs.height = H;
+      const ctx = cvs.getContext("2d");
+      if (!ctx) { resolve(""); return; }
+      ctx.fillStyle = "#FFFDF9";
+      ctx.fillRect(0, 0, W, H);
+
+      const themes = (typeof COTTAGE_THEMES !== "undefined" && Array.isArray(COTTAGE_THEMES)) ? COTTAGE_THEMES : [];
+      const bgObj = themes.find(b => b && b.id === curBgId) || themes[0];
+      const bgIm = await loadImg(bgObj ? bgObj.img : "");
+      if (bgIm) drawCover(ctx, bgIm, 0, 0, W, H);
+
+      // Wall art
+      const waObj = (typeof resolveWallArtObj === "function") ? resolveWallArtObj(state.wallArt) : null;
+      if (waObj && waObj.img) {
+        const waIm = await loadImg(waObj.img);
+        if (waIm) {
+          const waPos = (typeof getActiveRoomWallArtPos === "function") ? getActiveRoomWallArtPos() : { left: 66, top: 14, size: "md" };
+          const waW = ((typeof WALL_ART_SIZE_WIDTH === "object" && WALL_ART_SIZE_WIDTH[waPos.size]) || 21) / 100 * W;
+          const waH = waW * 0.75;
+          const waX = ((waPos.left || 66) / 100) * W;
+          const waY = ((waPos.top || 14) / 100) * H;
+          if (typeof drawCottageWallArtOnCanvas === "function") drawCottageWallArtOnCanvas(ctx, waIm, waX, waY, waW, waH);
+          else drawCover(ctx, waIm, waX, waY, waW, waH);
+        }
       }
-      resolve("");
+
+      // Furniture
+      const shopPool = (typeof SHOP_ITEMS !== "undefined" && Array.isArray(SHOP_ITEMS)) ? SHOP_ITEMS : [];
+      const placed = Array.isArray(state.placedFurniture) ? state.placedFurniture : [];
+      const furnEntries = placed.map(fid => {
+        const id = typeof fid === "string" ? fid : (fid && fid.id);
+        const it = shopPool.find(x => x && x.id === id && x.img);
+        if (!it) return null;
+        const pos = (typeof getFurnCoords === "function") ? getFurnCoords(it) : { left: it.defLeft || 10, bottom: it.defBottom || 8, width: it.defWidth || 18, scale: 1, flipX: false };
+        const z = it.isRug ? 11 : (typeof calcDepthZ === "function" ? calcDepthZ(pos.bottom) : 25);
+        return { it, pos, z };
+      }).filter(Boolean).sort((a, b) => a.z - b.z);
+
+      for (const f of furnEntries) {
+        const im = await loadImg(f.it.img);
+        if (!im || !im.naturalWidth) continue;
+        const dw = (f.pos.width * (f.pos.scale || 1) / 100) * W;
+        const dh = dw * (im.naturalHeight / im.naturalWidth);
+        const dx = (f.pos.left / 100) * W;
+        const dy = H - (f.pos.bottom / 100) * H - dh;
+        drawContain(ctx, im, dx, dy, dw, dh, !!f.pos.flipX);
+      }
+
+      // Heroes (lead + partner + third if unlocked)
+      const hasCin = !!(state && state.cinnamonUnlocked);
+      const heroList = hasCin ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"];
+      const heroSpots = [
+        { left: 39, bottom: 12, w: 19 },
+        { left: 61, bottom: 10, w: 18 },
+        { left: 18, bottom: 14, w: 18 }
+      ];
+      for (let i = 0; i < heroList.length; i++) {
+        const hid = heroList[i];
+        const hSrc = (typeof getHeroSkinImg === "function") ? getHeroSkinImg(hid, state.activeSkin || "default") : `./assets/${hid}.webp`;
+        const hIm = await loadImg(hSrc);
+        if (!hIm || !hIm.naturalWidth) continue;
+        const sp = heroSpots[i];
+        const dw = (sp.w / 100) * W;
+        const dh = dw * (hIm.naturalHeight / hIm.naturalWidth);
+        const dx = (sp.left / 100) * W;
+        const dy = H - (sp.bottom / 100) * H - dh;
+        drawContain(ctx, hIm, dx, dy, dw, dh, false);
+      }
+
+      // Active mini pets
+      const petPool = (typeof MINI_PETS !== "undefined" && Array.isArray(MINI_PETS)) ? MINI_PETS : [];
+      const activePets = (Array.isArray(state.activeMiniPets) ? state.activeMiniPets : []).slice(0, 3);
+      const petSpots = [
+        { left: 10, bottom: 5, w: 12.5 },
+        { left: 78, bottom: 5, w: 12.5 },
+        { left: 53, bottom: 8, w: 12 }
+      ];
+      for (let i = 0; i < activePets.length; i++) {
+        const pObj = petPool.find(x => x && x.id === activePets[i]);
+        if (!pObj || !pObj.img) continue;
+        const pIm = await loadImg(pObj.img);
+        if (!pIm || !pIm.naturalWidth) continue;
+        const sp = petSpots[i % petSpots.length];
+        const dw = (sp.w / 100) * W;
+        const dh = dw * (pIm.naturalHeight / pIm.naturalWidth);
+        const dx = (sp.left / 100) * W;
+        const dy = H - (sp.bottom / 100) * H - dh;
+        drawContain(ctx, pIm, dx, dy, dw, dh, false);
+      }
+
+      const offUrl = encodeCanvasWithBudget(cvs);
+      resolve(offUrl || "");
     } catch (_) {
       resolve("");
     }
@@ -8500,6 +8614,18 @@ function muteMailboxSenderAddr(addr) {
   return true;
 }
 
+function unmuteMailboxSenderAddr(addrRaw) {
+  if (!state) return false;
+  const clean = normalizeMailAddr(addrRaw);
+  if (!clean || !Array.isArray(state.mailMutedAddrs)) return false;
+  const before = state.mailMutedAddrs.length;
+  state.mailMutedAddrs = state.mailMutedAddrs.filter(a => normalizeMailAddr(a) !== clean);
+  if (state.mailMutedAddrs.length === before) return false;
+  saveState();
+  return true;
+}
+
+
 async function syncFriendMailboxFromCloud(force = false) {
   if (!isCloudMailEnabled() || typeof fbReq !== "function") return 0;
   const now = Date.now();
@@ -8579,7 +8705,7 @@ async function sendFriendMailToCloud(targetAddrRaw, nickRaw, msgRaw, includePost
     hasCookie: true,
     postcard: includePostcard ? await (async () => {
       const snap = buildCottagePostcardSnapshot();
-      const imgData = (typeof captureCottagePostcardDataUrl === "function") ? await captureCottagePostcardDataUrl(160000) : "";
+      const imgData = (typeof captureCottagePostcardDataUrl === "function") ? await captureCottagePostcardDataUrl(200000) : "";
       if (imgData) snap.snapshotImg = imgData;
       return snap;
     })() : null,
@@ -8679,7 +8805,7 @@ function openSendFriendMailModal(opts = {}) {
       </div>
       <label class="flex items-center gap-2 p-2.5 rounded-xl bg-pink-50/80 border border-pink-200 cursor-pointer">
         <input id="chk-fm-postcard" type="checkbox" checked class="w-4 h-4 accent-pink-500" />
-        <span class="text-xs font-black text-pink-900">📸 附上一張我的「小屋拍立得明信片」（不佔流量、安全繪製）</span>
+        <span class="text-xs font-black text-pink-900">📸 附上一張我的「小屋拍立得明信片」（640×360 原封不動定格）</span>
       </label>
       <div id="fm-err-msg" class="text-xs font-black text-rose-600 min-h-[16px] text-center"></div>
       <div class="grid grid-cols-3 gap-2">
@@ -8917,7 +9043,7 @@ function openMailboxModal(opts = {}) {
             ` : ""}
             ${m.category === "friend" && m.fromAddr ? `
               <button type="button" data-mail-reply="${escapeHtmlSafe(m.fromAddr)}" class="sanrio-btn px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">↩️ 回信</button>
-              <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="不再接收此地址來信" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-500 text-[11px] font-bold inline-flex items-center"><img src="./assets/images/icons/icon_ui_mute.webp" alt="靜音" decoding="sync" class="w-3.5 h-3.5 object-contain" onerror="this.replaceWith('靜音')" /></button>
+              <button type="button" data-mail-mute="${escapeHtmlSafe(m.fromAddr)}" title="拒收此地址來信（兩段式確認）" class="sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 hover:bg-rose-50 border border-stone-200 text-stone-600 hover:text-rose-700 text-[11px] font-bold whitespace-nowrap shrink-0">拒收</button>
             ` : ""}
             ${!m.claimed ? (isQuest && !m.questDone ? `
               <button type="button" data-mail-dismiss="${escapeHtmlSafe(m.id)}" class="sanrio-btn px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 text-xs font-bold">
@@ -9007,6 +9133,35 @@ function openMailboxModal(opts = {}) {
           </details>
         ` : ""}
       </div>
+      ${(() => {
+        const mutedList = Array.isArray(state.mailMutedAddrs) ? state.mailMutedAddrs.map(a => normalizeMailAddr(a)).filter(Boolean) : [];
+        if (!mutedList.length) return "";
+        const contacts = Array.isArray(state.mailContacts) ? state.mailContacts : [];
+        const nickOf = (addr) => {
+          const hit = contacts.find(c => c && normalizeMailAddr(c.addr) === addr);
+          return (hit && hit.nick) ? hit.nick : "";
+        };
+        return `
+          <details class="rounded-2xl border border-stone-200 bg-[#FFFDF9] p-2.5 text-left">
+            <summary class="cursor-pointer list-none text-xs font-black text-stone-700 flex items-center justify-between gap-2">
+              <span>已拒收地址（${mutedList.length} 組）</span>
+              <span class="px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-600 text-[10px]">展開解除 ▾</span>
+            </summary>
+            <div class="mt-2 space-y-1.5">
+              ${mutedList.map(addr => {
+                const nm = nickOf(addr);
+                return `
+                  <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+                    <div class="min-w-0 truncate">
+                      <span class="font-black text-stone-800">${escapeHtmlSafe(formatMailAddr(addr))}</span>
+                      ${nm ? `<span class="text-stone-500 font-bold ml-1">(${escapeHtmlSafe(nm)})</span>` : ""}
+                    </div>
+                    <button type="button" data-mail-unmute="${escapeHtmlSafe(addr)}" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black whitespace-nowrap">解除拒收</button>
+                  </div>`;
+              }).join("")}
+            </div>
+          </details>`;
+      })()}
     </div>
   `), false, {
     titleIconImg: "./assets/images/icon_mail_empty.webp",
@@ -9295,11 +9450,37 @@ function openMailboxModal(opts = {}) {
   });
 
   document.querySelectorAll("[data-mail-mute]").forEach(btn => {
+    let armTimer = null;
     btn.addEventListener("click", () => {
       SFX.click();
       const addr = btn.getAttribute("data-mail-mute");
+      if (btn.getAttribute("data-armed") !== "1") {
+        btn.setAttribute("data-armed", "1");
+        btn.textContent = "確定拒收？";
+        btn.className = "sanrio-btn px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-black whitespace-nowrap shrink-0";
+        if (armTimer) clearTimeout(armTimer);
+        armTimer = setTimeout(() => {
+          btn.removeAttribute("data-armed");
+          btn.textContent = "拒收";
+          btn.className = "sanrio-btn px-2 py-0.5 rounded-full bg-stone-100 hover:bg-rose-50 border border-stone-200 text-stone-600 hover:text-rose-700 text-[11px] font-bold whitespace-nowrap shrink-0";
+        }, 3000);
+        return;
+      }
+      if (armTimer) clearTimeout(armTimer);
       muteMailboxSenderAddr(addr);
-      showMailToast(`🔇 已靜音地址 ${formatMailAddr(addr)}，之後不會再收到該地址的來信。`);
+      openMailboxModal({ fromCottage, _skipSync: true });
+      showMailToast(`已拒收地址 ${formatMailAddr(addr)}，可於下方「已拒收地址」隨時解除。`);
+    });
+  });
+
+  document.querySelectorAll("[data-mail-unmute]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.win();
+      const addr = btn.getAttribute("data-mail-unmute");
+      if (unmuteMailboxSenderAddr(addr)) {
+        openMailboxModal({ fromCottage, _skipSync: true });
+        showMailToast(`已解除拒收 ${formatMailAddr(addr)}，可再次接收來信！`);
+      }
     });
   });
 
