@@ -9503,7 +9503,7 @@ const TOWER_WEEKLY_MILESTONES = [
 ];
 const TOWER_ZONE_MODS = [
   { id: "comboFever", icon: "🔥", name: "連擊狂熱區", desc: "3 連擊以上每層額外 +3 ⭐" },
-  { id: "weakDrill",  icon: "📚", name: "弱科特訓區", desc: "優先考弱點，每題額外 +5 經驗" },
+  { id: "weakDrill",  icon: "📚", name: "新題特訓區", desc: "優先抽沒出過的新題，每題額外 +5 經驗" },
   { id: "shieldZone", icon: "🛡️", name: "星光庇護區", desc: "本 10 層享 1 次首錯免傷" },
   { id: "bossBounty", icon: "⚡", name: "塔王賞金區", desc: "塔王血量+20%，賞金翻倍 +60⭐" }
 ];
@@ -9521,6 +9521,60 @@ const TOWER_INNER_ZONE_MODS = [
   { id: "critStreak", icon: "⚡", name: "連擊暴擊區", desc: "3 連擊以上對塔王傷害 +50%，爽快破防！" },
   { id: "lastStand",  icon: "🔥", name: "背水一戰區", desc: "剩 1 格防護時全傷害 +60%，絕地反攻！" }
 ];
+
+// v6.50.54: 每 50 層「星穹祝福三選一」（最多 4 格，重複抽到自動升級 Lv.1→Lv.2→Lv.3）
+const TOWER_ASTRAL_MAX_SLOTS = 4;
+const TOWER_ASTRAL_BOONS = [
+  { id: "fastUlt",    icon: "⚡", title: "連擊快充", descByLv: ["大招需求 -1 題（最低 3）", "大招需求 -1・大招傷 +25%", "大招需求 -1・大招傷 +55%"] },
+  { id: "allyEcho",   icon: "🐾", title: "夥伴元氣", descByLv: ["每 4 連對喚醒 1 位夥伴", "每 3 連對喚醒 1 位夥伴", "每 3 連對喚醒＋合擊傷 +30%"] },
+  { id: "starHeart",  icon: "🛡️", title: "星光護心", descByLv: ["每過 5 層自動補 +1 護盾", "每過 4 層自動補 +1 護盾", "每過 3 層自動補 +1 護盾"] },
+  { id: "prismBlade", icon: "🌈", title: "稜鏡星刃", descByLv: ["對塔王傷害 +25%", "對塔王傷害 +45%", "對塔王傷害 +70%"] },
+  { id: "wisdomLens", icon: "💡", title: "智慧星鏡", descByLv: ["每 10 層補 +2 提示・+1 刪錯", "每 10 層補 +3 提示・+2 刪錯", "每 10 層補 +4 提示・+3 刪錯"] }
+];
+
+// v6.50.54: 201F+ 主題樓層趣味規則（每 10 層自動輪換）
+const TOWER_FLOOR_RULES = [
+  { id: "speedFever", icon: "⚡", name: "速答狂熱層", desc: "12 秒內答對塔王傷害 +80%" },
+  { id: "allyParty",  icon: "🐾", name: "夥伴主場層", desc: "小夥伴全力合擊傷害翻倍" },
+  { id: "ultBurst",   icon: "🌟", name: "連擊蓄能層", desc: "大招需求暫時 -1（最低 3）" }
+];
+
+function applyTowerAstralBoonUpgrade(b, bid) {
+  if (!b || !bid) return 0;
+  if (!b.towerAstralBoons || typeof b.towerAstralBoons !== "object") b.towerAstralBoons = {};
+  const curLv = Number(b.towerAstralBoons[bid] || 0);
+  if (curLv >= 3) {
+    // Overflow safety: small instant heal/star thank-you
+    b.shields = Math.min(getBattleVitalMeta(b).hardCap, (b.shields || 0) + 1);
+    return 3;
+  }
+  const nextLv = curLv + 1;
+  b.towerAstralBoons[bid] = nextLv;
+  if (bid === "wisdomLens") {
+    b.hintLeft = (b.hintLeft || 0) + 1;
+    b.fiftyLeft = (b.fiftyLeft || 0) + 1;
+  } else if (bid === "starHeart") {
+    b.shields = Math.min(getBattleVitalMeta(b).hardCap, (b.shields || 0) + 1);
+  }
+  return nextLv;
+}
+
+function rollTowerFloorRule(floor) {
+  if ((Number(floor) || 1) < 201) return null;
+  return TOWER_FLOOR_RULES[Math.floor(Math.random() * TOWER_FLOOR_RULES.length)];
+}
+
+function rollTowerBossAffixes(floor) {
+  const f = Number(floor) || 1;
+  if (f <= 50 || f % 10 !== 0) return [];
+  const pool = (typeof TOWER_BOSS_AFFIX_POOL !== "undefined") ? TOWER_BOSS_AFFIX_POOL : [
+    { id: "mist",   icon: "🌫️", name: "迷霧結界" },
+    { id: "armor",  icon: "🛡️", name: "堅硬星甲" },
+    { id: "frenzy", icon: "🔥", name: "狂暴氣場" }
+  ];
+  const need = f >= 201 ? 2 : 1;
+  return shuffle(pool.slice()).slice(0, need);
+}
 const TOWER_LOCAL_SAVE_KEY = "sanrio_rpg_tower_saved_run_v1";
 function getTowerSavedRun() {
   try {
@@ -9545,8 +9599,13 @@ function getTowerFloorHp(floor, zoneMod, estAtk) {
   const atk = Number(estAtk) || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk("") : 35);
   let base;
   if (floor > 50) {
-    base = (floor % 50 === 0) ? Math.max(620, Math.round(atk * 8.0))
+    const rawCore = (floor % 50 === 0) ? Math.max(620, Math.round(atk * 8.0))
       : ((floor % 10 === 0) ? Math.max(360, Math.round(atk * 5.0)) : Math.max(260, Math.round(atk * 3.5)));
+    // v6.50.54: 溫和對數軟上限，確保 401F/1000F 仍維持 6～8 題內擊破，不拖時間刮痧
+    const softMult = floor <= 400
+      ? 1 + Math.min(0.25, Math.log10(1 + (floor - 50) / 150) * 0.32)
+      : 1.25 + Math.min(0.35, Math.log10(1 + (floor - 400) / 250) * 0.38);
+    base = Math.round(rawCore * softMult);
   } else if (floor >= 50) {
     base = Math.max(560, Math.round(atk * 8.0));
   } else if (floor >= 25) {
@@ -9614,6 +9673,35 @@ function claimTowerInnerMilestonesForFloor(floorReached) {
     }
   });
   return { newly, stars, eggStep, titles, mailSent100 };
+}
+
+// v6.50.54: 動態百層榮譽勳章（200F, 300F, 400F, 500F...；零額外星星通膨）
+function claimTowerCenturyBadgesForFloor(floorReached) {
+  if (!state) return [];
+  if (!Array.isArray(state.towerCenturyBadges)) state.towerCenturyBadges = [];
+  const f = Math.floor(Number(floorReached) || 0);
+  const newly = [];
+  for (let c = 200; c <= f; c += 100) {
+    if (!state.towerCenturyBadges.includes(c)) {
+      state.towerCenturyBadges.push(c);
+      newly.push(c);
+      if ((c === 200 || c % 500 === 0) && typeof pushMailboxItem === "function") {
+        pushMailboxItem({
+          id: `tower_century_${c}_honor`,
+          category: "tower",
+          sender: "🍮 布丁狗",
+          title: `🌌 ${c} 層星穹征服者紀念信`,
+          body: `哇～你一路突破到了星穹裏塔第 ${c} 層！這枚「${c}F 星穹征服者」榮譽徽章永久記錄在你的塔廳裡囉！`,
+          rewards: { stars: 0, exp: 0, eggStep: 0 },
+          pinned: true
+        });
+      }
+    }
+  }
+  if (newly.length > 0) {
+    state.towerCenturyBadges.sort((a, b) => a - b);
+  }
+  return newly;
 }
 
 function applyTowerBlessingEffect(b, bid) {
@@ -9711,65 +9799,176 @@ function ensureTowerDaily() {
   return ensureTowerWeekly();
 }
 
-const TOWER_CLEARED_WRONG_KEY = "sanrio_rpg_tower_cleared_wrongs_v1";
-function getTowerClearedWrongSet() {
-  try {
-    const raw = localStorage.getItem(TOWER_CLEARED_WRONG_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr : []);
-  } catch (e) {
-    return new Set();
-  }
+// v6.50.55: 無限塔純新題優先抽題（停用錯題本抽題，錯題統一交由記憶小鬧鐘練習）
+// - 本機 localStorage 依年級記錄已出題目雜湊（不進雲端存檔，避免膨脹）
+// - 優先順序：① 本趟未出＋塔未出＋主線未精通 → ② 本趟未出＋塔未出
+//            → ③ 若當階難度全出過，擴充同年級其他難度中未出過新題 → ④ 全題庫皆出過時依最久未出 (LRU) 輪替
+const TOWER_SEEN_LOCAL_KEY = "sanrio_rpg_tower_seen_v1";
+const TOWER_SEEN_MAX_PER_GRADE = 1800;
+let _towerSeenMemMap = null;
+
+function normalizeTowerQCore_(txt) {
+  return String(txt || "")
+    .replace(/^(?:\s*【[^】]+】\s*)+/, "")
+    .replace(/\s*[（(]#\d+[）)]\s*$/, "")
+    .trim();
 }
-function markTowerWrongCleared(qText) {
-  if (!qText || typeof qText !== "string") return;
+
+function hashTowerQ_(txt) {
+  const core = normalizeTowerQCore_(txt);
+  if (typeof qHash === "function") return qHash(core);
+  let h = 2166136261;
+  for (let i = 0; i < core.length; i++) {
+    h ^= core.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return "h_" + (h >>> 0).toString(36);
+}
+
+function _loadTowerSeenMap_() {
+  if (_towerSeenMemMap && typeof _towerSeenMemMap === "object") return _towerSeenMemMap;
   try {
-    const set = getTowerClearedWrongSet();
-    set.add(qText);
-    const arr = Array.from(set).slice(-500);
-    localStorage.setItem(TOWER_CLEARED_WRONG_KEY, JSON.stringify(arr));
+    const raw = localStorage.getItem(TOWER_SEEN_LOCAL_KEY);
+    const obj = raw ? JSON.parse(raw) : null;
+    _towerSeenMemMap = (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+  } catch (e) {
+    _towerSeenMemMap = {};
+  }
+  return _towerSeenMemMap;
+}
+
+function getTowerSeenList_(gradeCode) {
+  const gk = String(gradeCode || (typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4")).trim().toUpperCase();
+  const map = _loadTowerSeenMap_();
+  return Array.isArray(map[gk]) ? map[gk] : [];
+}
+
+function markTowerQuestionSeen_(gradeCode, qText) {
+  if (!qText) return;
+  const gk = String(gradeCode || (typeof CLOUD_GRADE === "string" ? CLOUD_GRADE : "G4")).trim().toUpperCase();
+  const tk = hashTowerQ_(qText);
+  const map = _loadTowerSeenMap_();
+  const prev = Array.isArray(map[gk]) ? map[gk] : [];
+  const next = [tk, ...prev.filter(x => x !== tk)].slice(0, TOWER_SEEN_MAX_PER_GRADE);
+  map[gk] = next;
+  try {
+    localStorage.setItem(TOWER_SEEN_LOCAL_KEY, JSON.stringify(map));
   } catch (e) {}
 }
 
-function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, excludeSubjs = null, allowWrongDrill = true) {
-  const isBossFloor = (floor % 5 === 0);
+function _getTowerMasteredHashSet_(stages) {
+  const out = new Set();
+  const mastery = (state && state.stageMastery && typeof state.stageMastery === "object") ? state.stageMastery : null;
+  if (!mastery) return out;
+  (stages || []).forEach(s => {
+    const arr = s && mastery[s.id];
+    if (!Array.isArray(arr)) return;
+    arr.forEach(entry => {
+      if (!entry) return;
+      if (typeof entry === "string" && entry.startsWith("h_") && entry.length <= 12) out.add(entry);
+      else out.add(hashTowerQ_(entry));
+    });
+  });
+  return out;
+}
+
+function _buildTowerCandidatePool_(stages, excludeSubjs, applyExclude) {
+  const seenKey = new Set();
+  const out = [];
+  (stages || []).forEach(s => {
+    if (!s || !Array.isArray(s.questions)) return;
+    if (applyExclude && Array.isArray(excludeSubjs) && excludeSubjs.length > 0 && excludeSubjs.includes(s.subject)) return;
+    s.questions.forEach(q => {
+      if (!q || !q.q) return;
+      const tk = hashTowerQ_(q.q);
+      if (seenKey.has(tk)) return;
+      seenKey.add(tk);
+      out.push({ ...q, _subj: s.subject, _tk: tk });
+    });
+  });
+  return out;
+}
+
+function _pickOldestBand_(arr, seenRankMap) {
+  if (!arr.length) return null;
+  const sorted = arr.slice().sort((a, b) => {
+    const ra = seenRankMap.has(a._tk) ? seenRankMap.get(a._tk) : Infinity;
+    const rb = seenRankMap.has(b._tk) ? seenRankMap.get(b._tk) : Infinity;
+    return rb - ra;
+  });
+  const bandSize = Math.max(Math.min(6, sorted.length), Math.ceil(sorted.length * 0.35));
+  return sorted[Math.floor(Math.random() * bandSize)];
+}
+
+function pickTowerQuestionForFloor(floor, subjFilter = "ALL", usedSet = null, excludeSubjs = null, _ignoredAllowWrong = false) {
   const isValidSubj = subjFilter && subjFilter !== "ALL";
-  // v6.50.10: 塔王層（每 5 層）改為 35% 機率抽錯題本（每隻塔王最多 1 題），答對後即移出無限塔錯題池（不影響錯題本原本紀錄）
-  if (isBossFloor && allowWrongDrill && Math.random() < 0.35 && Array.isArray(state.wrongBank) && state.wrongBank.length > 0) {
-    const clearedSet = getTowerClearedWrongSet();
-    const wbPool = state.wrongBank.filter(w => w && w.q && (!isValidSubj || w.subject === subjFilter) && (!usedSet || !usedSet.has(w.q)) && !clearedSet.has(w.q));
-    if (wbPool.length > 0) {
-      const pickW = wbPool[Math.floor(Math.random() * wbPool.length)];
-      if (usedSet) usedSet.add(pickW.q);
-      const prep = prepareQuestion({ ...pickW, tag: `👑塔王複習・${pickW.tag || pickW.subject || "弱點"}` });
-      prep._towerWrongDrill = true;
-      prep._towerWrongRawQ = pickW.q;
-      if (!prep.explain) prep.explain = prep.exp || "";
-      return prep;
+  const gradeCode = String((typeof CLOUD_GRADE === "string" && CLOUD_GRADE) ? CLOUD_GRADE : "G4").trim().toUpperCase();
+  const wantTier = floor <= 10 ? "normal" : (floor <= 25 ? "elite" : "hero");
+  const applyGrandExclude = (floor % 50 === 0 && !isValidSubj && Array.isArray(excludeSubjs) && excludeSubjs.length > 0);
+
+  const allSubjStages = STAGES.filter(s => !isValidSubj || s.subject === subjFilter);
+  const baseSubjStages = allSubjStages.length > 0 ? allSubjStages : STAGES;
+  const useRoute = !isValidSubj && floor > 50 && typeof battle !== "undefined" && battle && battle.towerInnerRoute && Math.random() < 0.75;
+  const rSubjs = useRoute ? (battle.towerInnerRoute === "stem" ? ["數學", "自然"] : ["國語", "社會", "英文"]) : null;
+
+  let tierStages = baseSubjStages.filter(s => s.tier === wantTier);
+  if (rSubjs) {
+    const rt = tierStages.filter(s => rSubjs.includes(s.subject));
+    if (rt.length > 0) tierStages = rt;
+  }
+  if (tierStages.length === 0) tierStages = baseSubjStages;
+
+  let tierPool = _buildTowerCandidatePool_(tierStages, excludeSubjs, applyGrandExclude);
+  if (tierPool.length === 0) tierPool = _buildTowerCandidatePool_(tierStages, null, false);
+  if (tierPool.length === 0) tierPool = _buildTowerCandidatePool_(baseSubjStages, excludeSubjs, applyGrandExclude);
+  if (tierPool.length === 0) tierPool = _buildTowerCandidatePool_(baseSubjStages, null, false);
+
+  const seenArr = getTowerSeenList_(gradeCode);
+  const seenRankMap = new Map();
+  seenArr.forEach((tk, idx) => { if (!seenRankMap.has(tk)) seenRankMap.set(tk, idx); });
+  const masteredSet = _getTowerMasteredHashSet_(baseSubjStages);
+
+  const isUsedInRun = (q) => !!(usedSet && (usedSet.has(q._tk) || usedSet.has(q.q)));
+  const isSeenInTower = (q) => seenRankMap.has(q._tk);
+  const isMastered = (q) => masteredSet.has(q._tk);
+
+  const pickUnseenFrom = (pool) => {
+    const b0 = pool.filter(q => !isUsedInRun(q) && !isSeenInTower(q) && !isMastered(q));
+    if (b0.length > 0) return b0[Math.floor(Math.random() * b0.length)];
+    const b1 = pool.filter(q => !isUsedInRun(q) && !isSeenInTower(q));
+    if (b1.length > 0) return b1[Math.floor(Math.random() * b1.length)];
+    return null;
+  };
+
+  // 1. 優先抽當前難度池中「從沒出過的新題」（且更優先主線尚未精通的新題）
+  let chosen = pickUnseenFrom(tierPool);
+
+  // 2. 若當前難度池新題已全出過，先擴充同年級其他難度找未出過新題（尊重路線優先與百層王跨科）
+  if (!chosen && tierStages.length < baseSubjStages.length) {
+    if (rSubjs) {
+      const routeAllStages = baseSubjStages.filter(s => rSubjs.includes(s.subject));
+      const routeAllPool = _buildTowerCandidatePool_(routeAllStages, excludeSubjs, applyGrandExclude);
+      chosen = pickUnseenFrom(routeAllPool);
+    }
+    if (!chosen) {
+      const allPool = _buildTowerCandidatePool_(baseSubjStages, excludeSubjs, applyGrandExclude);
+      chosen = pickUnseenFrom(allPool);
     }
   }
-  // 依樓層難度爬坡：1-10 普通、11-25 菁英、26-50 英雄
-  const wantTier = floor <= 10 ? "normal" : (floor <= 25 ? "elite" : "hero");
-  let stagePool = STAGES.filter(s => (!isValidSubj || s.subject === subjFilter) && s.tier === wantTier);
-  if (!isValidSubj && floor > 50 && typeof battle !== "undefined" && battle && battle.towerInnerRoute && Math.random() < 0.75) {
-    const rSubjs = battle.towerInnerRoute === "stem" ? ["數學", "自然"] : ["國語", "社會", "英文"];
-    const rPool = stagePool.filter(s => rSubjs.includes(s.subject));
-    if (rPool.length > 0) stagePool = rPool;
+
+  // 3. 若該年級／科目全題庫皆已在無限塔出過至少 1 次，回到當前難度池依「最久沒出過 (LRU)」輪替
+  if (!chosen) {
+    const notUsedThisRun = tierPool.filter(q => !isUsedInRun(q));
+    chosen = _pickOldestBand_(notUsedThisRun.length > 0 ? notUsedThisRun : tierPool, seenRankMap);
   }
-  if (stagePool.length === 0) stagePool = STAGES.filter(s => !isValidSubj || s.subject === subjFilter);
-  if (stagePool.length === 0) stagePool = STAGES;
-  let qPool = stagePool.flatMap(s => (s.questions || []).map(q => ({ ...q, _subj: s.subject })));
-  if (floor % 50 === 0 && !isValidSubj && Array.isArray(excludeSubjs) && excludeSubjs.length > 0) {
-    const diffSubj = qPool.filter(q => q._subj && !excludeSubjs.includes(q._subj));
-    if (diffSubj.length > 0) qPool = diffSubj;
+
+  if (!chosen) {
+    return prepareQuestion({ q: "準備好了嗎？", opts: ["準備好了","出發","加油","衝啊"], ans: 0, hint: "選第一個！", explain: "一起出發吧！", tag: "暖身" });
   }
-  if (usedSet) {
-    const fresh = qPool.filter(q => !usedSet.has(q.q));
-    if (fresh.length > 0) qPool = fresh;
-  }
-  const chosen = qPool[Math.floor(Math.random() * qPool.length)] || { q: "準備好了嗎？", opts: ["準備好了","出發","加油","衝啊"], ans: 0, hint: "選第一個！", explain: "一起出發吧！", tag: "暖身" };
-  if (usedSet) usedSet.add(chosen.q);
-  return prepareQuestion(chosen);
+  if (usedSet) usedSet.add(chosen._tk);
+  markTowerQuestionSeen_(gradeCode, chosen.q);
+  const { _tk, ...cleanQ } = chosen;
+  return prepareQuestion(cleanQ);
 }
 
 let _selectedElevatorFloor = 1;
@@ -9927,16 +10126,36 @@ async function startTowerMode() {
         </button>
         ${bf >= 50 ? (() => {
           const dynFloor = Math.max(51, Math.floor(bf / 10) * 10 + 1);
+          const _portalCandidates = [];
+          const _topCentury = Math.floor(bf / 100) * 100;
+          const _startC = Math.max(100, _topCentury - 300);
+          for (let c = _startC; c <= _topCentury; c += 100) {
+            if (bf >= c) _portalCandidates.push(c + 1);
+          }
+          if (bf >= 200) claimTowerCenturyBadgesForFloor(bf);
+          const _badgesNow = Array.isArray(state.towerCenturyBadges) ? state.towerCenturyBadges : [];
           return `
             <div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#EFE8FF] via-[#F5E8FA] to-[#E6F4FE] border-2 border-[#B9A4E8] space-y-2">
               <div class="flex items-center justify-between gap-2 text-xs font-black text-[#452B7A]">
-                <span>🌌 星穹裏塔（51F+ 無盡挑戰）</span>
-                <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#C8B5EE] text-[10.5px]">破紀錄 +15⭐/層</span>
+                <span>🌌 星穹裏塔（51F+ 無限輪迴）</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#C8B5EE] text-[10.5px]">8 色星域・每 50 層祝福</span>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="btn-launch-inner-51" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-purple-50 border-2 border-[#C7B3EE] text-[#4E2A70] text-xs font-black">🌌 從 51F 暖身</button>
                 <button id="btn-launch-inner-dyn" type="button" data-dyn-f="${dynFloor}" class="sanrio-btn py-2 px-2 rounded-xl bg-gradient-to-r from-[#DFD1FA] to-[#FAD8EC] hover:from-[#D2C0F8] border-2 border-[#A78CE0] text-[#452B7A] text-xs font-black">🚀 直達 ${dynFloor}F</button>
               </div>
+              ${_portalCandidates.length > 0 ? `
+                <div class="space-y-1 pt-1 border-t border-dashed border-[#CBB8EC]">
+                  <div class="text-[10.5px] font-black text-[#5B3B8C]">🚪 百層傳送門（直接帶星穹祝福出發）</div>
+                  <div class="grid grid-cols-4 gap-1">
+                    ${_portalCandidates.map(pf => `<button type="button" data-portal-f="${pf}" class="btn-launch-inner-portal sanrio-btn py-1 px-1 rounded-lg bg-white hover:bg-purple-50 border border-[#C7B3EE] text-[#4E2A70] text-[11px] font-black whitespace-nowrap">${pf}F</button>`).join("")}
+                  </div>
+                </div>` : ""}
+              ${_badgesNow.length > 0 ? `
+                <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                  <span class="text-[10px] font-black text-[#5B3B8C]">🏅 星穹勳章：</span>
+                  ${_badgesNow.slice(-4).map(cf => `<span class="px-1.5 py-0.5 rounded-full bg-[#FFF6DA] border border-[#E4BE6A] text-[#6E450A] text-[10px] font-black">${cf}F 征服者</span>`).join("")}
+                </div>` : ""}
             </div>`;
         })() : ""}
         <div class="pt-1.5 border-t border-[#EEE7FA] space-y-1.5">
@@ -10041,6 +10260,14 @@ async function startTowerMode() {
   if (btnIn51) btnIn51.addEventListener("click", () => { SFX.click(); closeModal(true); launchTowerRun("ALL", 51); });
   const btnInDyn = document.getElementById("btn-launch-inner-dyn");
   if (btnInDyn) btnInDyn.addEventListener("click", () => { SFX.click(); const df = Number(btnInDyn.getAttribute("data-dyn-f")) || 51; closeModal(true); launchTowerRun("ALL", df); });
+  document.querySelectorAll(".btn-launch-inner-portal").forEach(pb => {
+    pb.addEventListener("click", () => {
+      SFX.click();
+      const pf = Number(pb.getAttribute("data-portal-f")) || 51;
+      closeModal(true);
+      launchTowerRun("ALL", pf);
+    });
+  });
   document.querySelectorAll(".btn-launch-tower-subj").forEach(btn => {
     btn.addEventListener("click", () => {
       SFX.click();
@@ -10057,7 +10284,7 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   const rewarded = (tw.runs || 0) < TOWER_WEEKLY_TICKETS;
   const _bfNow = state.bestTowerFloor || 0;
   const _dynInnerF = _bfNow >= 50 ? Math.max(51, Math.floor(_bfNow / 10) * 10 + 1) : 1;
-  const _validInner = subjFilter === "ALL" && _bfNow >= 50 && (startFloor === 51 || startFloor === _dynInnerF);
+  const _validInner = subjFilter === "ALL" && _bfNow >= 50 && (startFloor === 51 || startFloor === _dynInnerF || (startFloor >= 101 && startFloor % 100 === 1 && startFloor <= _bfNow + 1));
   const safeStart = _validInner ? startFloor : ((subjFilter === "ALL" && TOWER_ELEVATOR_FLOORS.includes(startFloor) && _bfNow >= (startFloor - 1)) ? startFloor : 1);
   const usedSet = new Set();
   const firstQ = pickTowerQuestionForFloor(safeStart, subjFilter, usedSet);
@@ -10111,8 +10338,12 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
     towerZoneIdx: initZoneIdx,
     towerZoneBarrierLeft: initBarrier,
     towerBossQCount: 0,
-    towerBossWrongUsed: !!(firstQ && firstQ._towerWrongDrill),
-    towerBossQCap: isBossStart ? (safeStart === 50 ? 8 : (safeStart > 50 ? (safeStart % 50 === 0 ? 6 : 3) : (safeStart >= 25 ? 3 : 2))) : 1,
+    towerBossQCap: isBossStart ? (safeStart === 50 ? 8 : (safeStart > 50 ? (safeStart % 50 === 0 ? 8 : (safeStart % 10 === 0 ? 4 : 3)) : (safeStart >= 25 ? 3 : 2))) : 1,
+    towerBossAffix: null,
+    towerBossAffixes: [],
+    towerFloorRule: safeStart >= 201 ? rollTowerFloorRule(safeStart) : null,
+    towerAstralBoons: {},
+    towerStarHeartTick: 0,
     towerInnerRoute: "",
     towerLuckyDoubleFloors: 0,
     towerSurpriseDoneZones: [],
@@ -10160,7 +10391,17 @@ function launchTowerRun(subjFilter = "ALL", startFloor = 1) {
   renderTowerBattleHeaderBadges(battle);
   if (typeof applyTowerBossScale === "function") applyTowerBossScale(battle);
 
-  if (totalElevBlessings >= 1) {
+  if (safeStart >= 51 && subjFilter === "ALL") {
+    // High-floor portal start: pre-apply 1–3 random Astral Boons if >= 101F, then open 3-pick-1 Astral Boon modal
+    const preAstral = safeStart >= 101 ? Math.min(3, Math.floor((safeStart - 51) / 50)) : 0;
+    if (preAstral > 0) {
+      const aPool = shuffle(TOWER_ASTRAL_BOONS.slice());
+      for (let i = 0; i < preAstral; i++) {
+        applyTowerAstralBoonUpgrade(battle, aPool[i % aPool.length].id);
+      }
+    }
+    openTowerAstralBoonModal(safeStart, { isPortalStart: true, autoAstralCount: preAstral });
+  } else if (totalElevBlessings >= 1) {
     openTowerBlessingModal(safeStart, { isElevatorStart: true, autoBlessCount });
   }
 }
@@ -10173,7 +10414,7 @@ function pauseTowerRun(reason = "eyecare") {
   const tw = ensureTowerWeekly();
   const isManual = (reason === "manual");
   const curQ = (!battle.answered && Array.isArray(battle.questions)) ? battle.questions[battle.qIndex] : null;
-  const usedArr = battle.towerUsedSet ? Array.from(battle.towerUsedSet).slice(-100) : [];
+  const usedArr = battle.towerUsedSet ? Array.from(battle.towerUsedSet).slice(-200) : [];
 
   const _srObj = {
     weekKey: tw.weekKey,
@@ -10206,7 +10447,6 @@ function pauseTowerRun(reason = "eyecare") {
     towerZoneMod: battle.towerZoneMod || null,
     towerZoneBarrierLeft: battle.towerZoneBarrierLeft || 0,
     towerBossQCount: battle.towerBossQCount || 0,
-    towerBossWrongUsed: !!battle.towerBossWrongUsed,
     towerBossQCap: battle.towerBossQCap || 1,
     towerEstAtk: battle.towerEstAtk || 35,
     tower50Phase: battle.tower50Phase || 0,
@@ -10222,7 +10462,12 @@ function pauseTowerRun(reason = "eyecare") {
     keepBossHpOnResume: !!(battle._towerBossContinue || (battle.lastWrong && ((battle.towerFloor || 1) % 5 === 0) && battle.monsterHp > 0 && battle.monsterHp < battle.monsterMaxHp)),
     towerInnerRoute: battle.towerInnerRoute || "",
     towerLuckyDoubleFloors: battle.towerLuckyDoubleFloors || 0,
-    towerSurpriseDoneZones: Array.isArray(battle.towerSurpriseDoneZones) ? battle.towerSurpriseDoneZones.slice() : []
+    towerSurpriseDoneZones: Array.isArray(battle.towerSurpriseDoneZones) ? battle.towerSurpriseDoneZones.slice() : [],
+    towerAstralBoons: (battle.towerAstralBoons && typeof battle.towerAstralBoons === "object") ? { ...battle.towerAstralBoons } : {},
+    towerStarHeartTick: battle.towerStarHeartTick || 0,
+    towerBossAffixes: Array.isArray(battle.towerBossAffixes) ? battle.towerBossAffixes.slice() : [],
+    towerFloorRule: battle.towerFloorRule || null,
+    towerBossCharging: !!battle.towerBossCharging
   };
   setTowerSavedRun(_srObj);
   saveState();
@@ -10264,12 +10509,11 @@ function resumeTowerRun() {
   const isBossF = (curF % 5 === 0);
   const isGrandBossF = isBossF && (curF % 50 === 0);
   const keepHp = !!sr.lockedQuestion || !!sr.keepBossHpOnResume;
-  const resumeCanWrong = !(keepHp && sr.towerBossWrongUsed);
-  const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet, null, resumeCanWrong);
+  const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet);
   const resEstAtk = sr.towerEstAtk || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(subjFilter) : 35);
   const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk)) : getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk);
   const curHp = keepHp ? Math.max(1, sr.monsterHp || maxHp) : maxHp;
-  const defBossCap = isBossF ? (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 6 : 3) : (curF >= 25 ? 3 : 2))) : 1;
+  const defBossCap = isBossF ? (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 8 : (curF % 10 === 0 ? 4 : 3)) : (curF >= 25 ? 3 : 2))) : 1;
   const _resInTheme = (typeof getTowerInnerTheme === "function") ? getTowerInnerTheme(curF) : null;
 
   const tbResume = getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter);
@@ -10311,11 +10555,16 @@ function resumeTowerRun() {
     towerZoneIdx: sr.towerZoneIdx || 0,
     towerZoneBarrierLeft: sr.towerZoneBarrierLeft || 0,
     towerBossQCount: keepHp ? (sr.towerBossQCount || 0) : 0,
-    towerBossWrongUsed: (keepHp && !!sr.towerBossWrongUsed) || !!(resumeQ && resumeQ._towerWrongDrill),
     towerBossQCap: keepHp ? (sr.towerBossQCap || defBossCap) : defBossCap,
     towerInnerRoute: sr.towerInnerRoute || "",
     towerLuckyDoubleFloors: sr.towerLuckyDoubleFloors || 0,
     towerSurpriseDoneZones: Array.isArray(sr.towerSurpriseDoneZones) ? sr.towerSurpriseDoneZones.slice() : [],
+    towerAstralBoons: (sr.towerAstralBoons && typeof sr.towerAstralBoons === "object") ? { ...sr.towerAstralBoons } : {},
+    towerStarHeartTick: sr.towerStarHeartTick || 0,
+    towerBossAffixes: (keepHp && Array.isArray(sr.towerBossAffixes)) ? sr.towerBossAffixes.slice() : [],
+    towerBossAffix: (keepHp && Array.isArray(sr.towerBossAffixes) && sr.towerBossAffixes[0]) ? sr.towerBossAffixes[0] : null,
+    towerFloorRule: sr.towerFloorRule || null,
+    towerBossCharging: !!(keepHp && sr.towerBossCharging),
     _lastRouteZone: curF > 50 ? Math.floor((curF - 1) / 10) : -1,
     towerBlessings: Array.isArray(sr.towerBlessings) ? sr.towerBlessings.slice() : [],
     towerConfidentZone: sr.towerConfidentZone,
@@ -10514,7 +10763,13 @@ function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
   if (zoneIdx !== (battle.towerZoneIdx || 0)) {
     battle.towerZoneIdx = zoneIdx;
     battle.towerZoneMod = rollTowerZoneMod(nextF);
+    battle.towerFloorRule = nextF >= 201 ? rollTowerFloorRule(nextF) : null;
     battle.towerZoneBarrierLeft = (battle.towerZoneMod && battle.towerZoneMod.id === "shieldZone") ? 1 : 0;
+    const _wLensLv = Number((battle.towerAstralBoons && battle.towerAstralBoons.wisdomLens) || 0);
+    if (_wLensLv >= 1) {
+      battle.hintLeft = (battle.hintLeft || 0) + (1 + _wLensLv);
+      battle.fiftyLeft = (battle.fiftyLeft || 0) + _wLensLv;
+    }
     const newAllyCnt = (typeof getTowerAllyUnlockedCount === "function") ? getTowerAllyUnlockedCount(nextF) : 0;
     if (newAllyCnt >= 1 && newAllyCnt <= 4 && Array.isArray(battle.towerAllies) && battle.towerAllies[newAllyCnt - 1]) {
       const joined = battle.towerAllies[newAllyCnt - 1];
@@ -10533,8 +10788,7 @@ function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
       if (typeof showBattleDrama === "function") showBattleDrama("🛡️ 登頂勇氣應援！布丁狗補上 +1 護盾！", "", 1800);
     }
   }
-  const canDrawWrong = !keepBossHp || !battle.towerBossWrongUsed;
-  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, isGrandBossNext ? battle.tower50UsedSubjs : null, canDrawWrong);
+  const nextQ = pickTowerQuestionForFloor(nextF, battle.towerSubj, battle.towerUsedSet, isGrandBossNext ? battle.tower50UsedSubjs : null);
   if (isGrandBossNext && nextQ && nextQ._subj) {
     if (!Array.isArray(battle.tower50UsedSubjs)) battle.tower50UsedSubjs = [];
     if (!battle.tower50UsedSubjs.includes(nextQ._subj)) battle.tower50UsedSubjs.push(nextQ._subj);
@@ -10546,21 +10800,16 @@ function advanceTowerToNextFloor(keepBossHp = false, skipInnerEvent = false) {
     battle.monsterMaxHp = hp;
     battle.monsterHp = hp;
     battle.towerBossQCount = 0;
-    battle.towerBossWrongUsed = !!(nextQ && nextQ._towerWrongDrill);
-    battle.towerBossQCap = isBossF ? (nextF === 50 ? 8 : (nextF > 50 ? (nextF % 50 === 0 ? 7 : (nextF % 10 === 0 ? 4 : 3)) : (nextF >= 25 ? 3 : 2))) : 1;
+    battle.towerBossQCap = isBossF ? (nextF === 50 ? 8 : (nextF > 50 ? (nextF % 50 === 0 ? 8 : (nextF % 10 === 0 ? 4 : 3)) : (nextF >= 25 ? 3 : 2))) : 1;
     battle.towerBossCharging = false;
     if (nextF > 50 && nextF % 10 === 0) {
-      const _affixPool = [
-        { id: "mist",   icon: "🌫️", name: "迷霧結界" },
-        { id: "armor",  icon: "🛡️", name: "堅硬星甲" },
-        { id: "frenzy", icon: "🔥", name: "狂暴氣場" }
-      ];
-      battle.towerBossAffix = _affixPool[Math.floor(Math.random() * _affixPool.length)];
+      const rolledAffs = rollTowerBossAffixes(nextF);
+      battle.towerBossAffixes = rolledAffs;
+      battle.towerBossAffix = rolledAffs[0] || null;
     } else {
+      battle.towerBossAffixes = [];
       battle.towerBossAffix = null;
     }
-  } else if (nextQ && nextQ._towerWrongDrill) {
-    battle.towerBossWrongUsed = true;
   }
   const _bossMeta = isBossF ? getTowerBossMeta(nextF) : null;
   const _inTheme = (typeof getTowerInnerTheme === "function") ? getTowerInnerTheme(nextF) : null;
@@ -10649,6 +10898,100 @@ function openTowerBlessingModal(clearedFloor, opts = {}) {
   });
 
   const coBtn = document.getElementById("btn-tower-cashout");
+  if (coBtn) {
+    coBtn.addEventListener("click", () => {
+      SFX.win();
+      closeModal(true);
+      finishTowerBattle("cashout");
+    });
+  }
+}
+
+
+// v6.50.54: 每 50 層「星穹祝福三選一」（最多 4 格，重複自動升級 Lv.1→Lv.2→Lv.3）
+function openTowerAstralBoonModal(floorMark, opts = {}) {
+  const isPortalStart = !!(opts && opts.isPortalStart);
+  const autoAstralCount = Number((opts && opts.autoAstralCount) || 0);
+  if (!battle.towerAstralBoons || typeof battle.towerAstralBoons !== "object") battle.towerAstralBoons = {};
+  const ownedIds = Object.keys(battle.towerAstralBoons).filter(k => Number(battle.towerAstralBoons[k]) > 0);
+  const isFullSlots = ownedIds.length >= TOWER_ASTRAL_MAX_SLOTS;
+
+  // Build eligible pool: if 4 slots full, only show owned boons < Lv.3 so player upgrades cleanly!
+  let pool = TOWER_ASTRAL_BOONS.filter(b => {
+    const lv = Number(battle.towerAstralBoons[b.id] || 0);
+    if (lv >= 3) return false;
+    if (isFullSlots && lv <= 0) return false;
+    return true;
+  });
+  if (pool.length === 0) {
+    // All 4 boons maxed at Lv.3 -> fallback gracefully to standard blessing modal
+    openTowerBlessingModal(floorMark, isPortalStart ? { isElevatorStart: true, autoBlessCount: 0 } : {});
+    return;
+  }
+  const picks = shuffle(pool.slice()).slice(0, Math.min(3, pool.length));
+  const actualClearedNow = Math.max(0, (battle.towerFloor || 1) - (battle.towerStartFloor || 1));
+  const canCashOut = !isPortalStart && actualClearedNow >= 5;
+  const _thNext = (typeof getTowerInnerTheme === "function") ? getTowerInnerTheme(floorMark + 1) : null;
+  const titleTxt = isPortalStart
+    ? `🚪 傳送門抵達第 ${floorMark} 層！挑選星穹祝福`
+    : `🌌 突破第 ${floorMark} 層！星穹祝福三選一`;
+  const bannerTxt = isPortalStart
+    ? `✨ ${autoAstralCount > 0 ? `已先幫你帶上 ${autoAstralCount} 項星穹祝福，` : ""}挑選 1 項本趟專屬強化（最多 ${TOWER_ASTRAL_MAX_SLOTS} 格，重複可升級 Lv.3）！`
+    : `🎉 成功擊敗星穹塔王！${_thNext ? `前方即將進入「${_thNext.label}」！` : ""}挑選 1 項星穹祝福強化（${ownedIds.length}/${TOWER_ASTRAL_MAX_SLOTS} 格，重複自動升級）：`;
+
+  showModal(titleTxt, (typeof renderWatercolorHtmlSafe === "function" ? renderWatercolorHtmlSafe : (x => x))(`
+    <div class="text-center space-y-3">
+      <div class="p-2.5 rounded-2xl bg-[#F4EEFD] border-2 border-[#C7A4E0] text-xs font-black text-[#4E2A70] leading-relaxed">${bannerTxt}</div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${picks.map(c => {
+          const curLv = Number(battle.towerAstralBoons[c.id] || 0);
+          const nextLv = Math.min(3, curLv + 1);
+          const badgeTxt = curLv > 0 ? `升級 Lv.${curLv} → Lv.${nextLv}` : `全新 Lv.1`;
+          const badgeCls = curLv > 0 ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-[#D6F3E6] border-[#79C7A6] text-[#16543E]";
+          return `
+            <button type="button" data-astral-id="${c.id}" class="btn-pick-astral sanrio-btn p-3.5 rounded-2xl border-2 border-[#C7A4E0] bg-gradient-to-br from-[#FAF5FF] to-[#FFF2F8] hover:from-[#F2E8FF] text-center space-y-1.5 shadow-2xs">
+              <div class="flex justify-center text-3xl">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(c.icon, "w-11 h-11 inline-block object-contain") : c.icon}</div>
+              <div class="text-base sm:text-lg font-black text-[#4E2A70] leading-tight">${c.title}</div>
+              <span class="inline-block px-2 py-0.5 rounded-full border text-[10.5px] font-black ${badgeCls}">${badgeTxt}</span>
+              <div class="text-xs sm:text-sm font-bold text-stone-700 leading-snug">${c.descByLv[nextLv - 1]}</div>
+            </button>`;
+        }).join("")}
+      </div>
+      ${canCashOut ? (() => {
+        const _coPrev = computeTowerRunRewardPreview(battle, "cashout");
+        return `
+        <div class="pt-2 mt-1 border-t-2 border-dashed border-[#E8C988]">
+          <button id="btn-tower-astral-cashout" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#FFF3C4] via-[#FFE69A] to-[#FFF3C4] border-2 border-[#D9A234] text-[#5C3606] font-black text-xs sm:text-sm shadow-sm">
+            🏆 見好就收！安全帶走 +${_coPrev.stars} ⭐（含 +20⭐ 撤退獎）
+          </button>
+        </div>`;
+      })() : ""}
+    </div>
+  `), false, { lockClose: true });
+
+  document.querySelectorAll(".btn-pick-astral").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.win();
+      const bid = btn.getAttribute("data-astral-id");
+      const spec = TOWER_ASTRAL_BOONS.find(x => x.id === bid);
+      const newLv = applyTowerAstralBoonUpgrade(battle, bid);
+      if (spec) {
+        battle.towerBlessings = (battle.towerBlessings || []).filter(t => !t.includes(spec.title));
+        battle.towerBlessings.push(`${spec.icon}${spec.title}Lv.${newLv}`);
+      }
+      closeModal(true);
+      renderTowerBattleHeaderBadges(battle);
+      renderBattleStatus();
+      if (isPortalStart) return;
+      if (battle.towerStartTs && (Date.now() - battle.towerStartTs) >= TOWER_EYECARE_MS) {
+        pauseTowerRun("eyecare");
+        return;
+      }
+      advanceTowerToNextFloor();
+    });
+  });
+
+  const coBtn = document.getElementById("btn-tower-astral-cashout");
   if (coBtn) {
     coBtn.addEventListener("click", () => {
       SFX.win();
@@ -10748,6 +11091,7 @@ function finishTowerBattle(reason = "defeat") {
       if (innerMsEgg > 0 && typeof addPetEggProgress === "function") addPetEggProgress(innerMsEgg);
     }
   }
+  const newCenturyBadges = isAllMode ? claimTowerCenturyBadgesForFloor(absCleared) : [];
 
   // 本週累計爬塔里程碑（含練功場，以實際通過層數 actualCleared 計算）
   const newWeeklyMs = [];
@@ -10849,6 +11193,7 @@ function finishTowerBattle(reason = "defeat") {
       ${summitTitleUnlocked ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-400 text-xs font-black text-amber-950">👑 首次登頂 50 層榮耀！解鎖稱號「🗼 登頂星塔的」並寄出紀念賀信至小信箱！</div>` : ""}
       ${newMilestones.length ? `<div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs font-black text-emerald-800">🎁 領取首次登層大寶箱：${newMilestones.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐)`).join("、")}！</div>` : ""}
       ${newInnerMs.length ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#F3ECFC] via-[#FFF4DF] to-[#FCE4EC] border-2 border-[#C7A4E0] text-xs font-black text-[#4E2A70] space-y-1"><div>🌌 達成星穹裏塔榮耀里程碑：${newInnerMs.map(m => `${m.icon}${m.floor}層(+${m.stars}⭐・🥚+${m.eggStep})`).join("、")}！</div>${innerMsTitles.length ? `<div class="text-[#7A2044]">👑 解鎖限定稱號字卡：${innerMsTitles.join("、")}！</div>` : ""}</div>` : ""}
+      ${newCenturyBadges.length ? `<div class="p-2.5 rounded-2xl bg-gradient-to-r from-[#ECF8FF] via-[#F4EEFD] to-[#FFF6DA] border-2 border-[#9ECAEB] text-xs font-black text-[#1A5478]">🌌 解鎖動態百層榮譽勳章：${newCenturyBadges.map(cf => `「${cf}F 星穹征服者」`).join("、")}！</div>` : ""}
       ${battle.towerBlessings.length ? `<div class="space-y-1"><div class="text-[11px] font-black text-purple-800">🃏 本輪祝福</div><div class="flex flex-wrap items-center justify-center gap-1.5">${battle.towerBlessings.map(b => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F3ECFC] border border-[#D8C6F2] text-[11px] font-bold text-[#553482]">${b}</span>`).join("")}</div></div>` : ""}
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="btn-tw-again" class="sanrio-btn py-2.5 rounded-2xl bg-[#E6E3FA] hover:bg-[#D8D3F7] border-2 border-[#ABA3DF] text-[#3B3078] font-black text-sm">🗼 再挑戰一次</button>

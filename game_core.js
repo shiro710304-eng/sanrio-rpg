@@ -1083,6 +1083,7 @@ function migrateSave(data) {
     if (v !== "held" && v !== "float" && v !== "hidden") merged.heroWeaponMode[hk] = "held";
   });
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
+  if (!Array.isArray(merged.towerCenturyBadges)) merged.towerCenturyBadges = [];
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.warmEggReserve = Math.max(0, Math.min(6, Math.floor(Number(merged.warmEggReserve) || 0)));
   merged.schemaVersion = SAVE_SCHEMA_VERSION;
@@ -5453,13 +5454,98 @@ function stopAllTtsAndAudio() {
   } catch (e) {}
 }
 
+// v6.50.54: 無限塔 8 色星域輪迴 × 無限階級動態光環（201F+／401F+ 零新圖・60fps 輕量特效）
+const TOWER_INNER_PALETTES = [
+  { key: "amethyst",     label: "紫晶星穹", guardName: "星穹紫晶守衛", bossName: "紫晶星穹鳳凰王", grandName: "終極紫晶鳳凰王", hue: 25,  sat: 1.15, bri: 1.00, glow: "rgba(168,85,247,0.58)", ring1: "#a855f7", ring2: "#e9d5ff" },
+  { key: "emerald",      label: "蒼翠星雲", guardName: "星雲翡翠守衛", bossName: "翡翠星穹鳳凰王", grandName: "終極翡翠鳳凰王", hue: 115, sat: 1.12, bri: 1.00, glow: "rgba(16,185,129,0.56)", ring1: "#10b981", ring2: "#a7f3d0" },
+  { key: "crimson",      label: "緋紅星焰", guardName: "星焰紅蓮守衛", bossName: "緋紅星穹鳳凰王", grandName: "終極緋紅鳳凰王", hue: -32, sat: 1.22, bri: 1.00, glow: "rgba(244,63,94,0.58)",  ring1: "#f43f5e", ring2: "#fecdd3" },
+  { key: "prism",        label: "幻彩星鑽", guardName: "星鑽幻彩守衛", bossName: "幻彩星穹鳳凰王", grandName: "終極星鑽鳳凰王", hue: 195, sat: 1.25, bri: 1.06, glow: "rgba(56,189,248,0.68)", ring1: "#38bdf8", ring2: "#e0f2fe" },
+  { key: "amberGold",    label: "晨曦流金", guardName: "流金晨曦守衛", bossName: "流金星穹鳳凰王", grandName: "終極流金鳳凰王", hue: 52,  sat: 1.18, bri: 1.05, glow: "rgba(245,158,11,0.62)", ring1: "#f59e0b", ring2: "#fef3c7" },
+  { key: "sakuraAurora", label: "櫻雪極光", guardName: "極光櫻雪守衛", bossName: "櫻雪極光鳳凰王", grandName: "終極櫻雪鳳凰王", hue: -58, sat: 1.20, bri: 1.07, glow: "rgba(244,114,182,0.64)", ring1: "#f472b6", ring2: "#fce7f3" },
+  { key: "abyssal",      label: "深海星淵", guardName: "星淵碧藍守衛", bossName: "星淵碧藍鳳凰王", grandName: "終極星淵鳳凰王", hue: 162, sat: 1.24, bri: 0.99, glow: "rgba(14,165,233,0.64)", ring1: "#0284c7", ring2: "#bae6fd" },
+  { key: "nebulaAmber",  label: "琥珀星雲", guardName: "琥珀星雲守衛", bossName: "琥珀星雲鳳凰王", grandName: "終極琥珀鳳凰王", hue: -14, sat: 1.28, bri: 1.05, glow: "rgba(251,146,60,0.66)", ring1: "#ea580c", ring2: "#ffedd5" }
+];
+
+const TOWER_BOSS_AFFIX_POOL = [
+  { id: "mist",   icon: "🌫️", name: "迷霧結界" },
+  { id: "armor",  icon: "🛡️", name: "堅硬星甲" },
+  { id: "frenzy", icon: "🔥", name: "狂暴氣場" }
+];
+
+function ensureTowerReincarnationStyles_() {
+  if (typeof document === "undefined" || document.getElementById("tower-reincarnation-fx")) return;
+  const st = document.createElement("style");
+  st.id = "tower-reincarnation-fx";
+  st.textContent = `
+    @keyframes towerPrismPulse {
+      0%, 100% { filter: var(--tw-base-filter) drop-shadow(0 0 12px var(--tw-glow-1, rgba(56,189,248,0.62))); }
+      50%      { filter: var(--tw-base-filter) drop-shadow(0 0 22px var(--tw-glow-2, rgba(244,114,182,0.72))); }
+    }
+    @keyframes towerAuroraBreath {
+      0%, 100% { filter: var(--tw-base-filter) drop-shadow(0 0 14px var(--tw-glow-1, rgba(168,85,247,0.72))) drop-shadow(0 0 26px var(--tw-glow-2, rgba(56,189,248,0.45))); }
+      50%      { filter: var(--tw-base-filter) drop-shadow(0 0 22px var(--tw-glow-2, rgba(244,114,182,0.78))) drop-shadow(0 0 32px var(--tw-glow-1, rgba(251,191,36,0.55))); }
+    }
+    @keyframes towerRingSpinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes towerRingSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    #battle-monster-img.tower-fx-prism  { animation: towerPrismPulse 3.6s ease-in-out infinite; }
+    #battle-monster-img.tower-fx-aurora { animation: towerAuroraBreath 3.0s ease-in-out infinite; }
+    .tower-reinc-ring-cw  { animation: towerRingSpinCW 14s linear infinite; pointer-events: none; }
+    .tower-reinc-ring-ccw { animation: towerRingSpinCCW 10s linear infinite; pointer-events: none; }
+  `;
+  document.head.appendChild(st);
+}
+
+function toRomanTowerTier_(num) {
+  const n = Math.max(1, Math.floor(Number(num) || 1));
+  if (n > 20) return String(n);
+  const map = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  let rem = n, out = "";
+  for (const [val, sym] of map) {
+    while (rem >= val) { out += sym; rem -= val; }
+  }
+  return out;
+}
+
+function getTowerBossAffixes(b) {
+  if (!b) return [];
+  if (Array.isArray(b.towerBossAffixes) && b.towerBossAffixes.length > 0) return b.towerBossAffixes.filter(Boolean);
+  if (b.towerBossAffix) return [b.towerBossAffix];
+  return [];
+}
+
+function hasTowerBossAffix(b, id) {
+  return getTowerBossAffixes(b).some(a => a && a.id === id);
+}
+
 function getTowerInnerTheme(floor) {
   const f = Number(floor) || 1;
   if (f <= 50) return null;
-  if (f <= 100) return { key: "amethyst", label: "紫晶星穹", guardName: "星穹紫晶守衛", bossName: "👑 紫晶星穹鳳凰王", grandName: "👑 終極紫晶鳳凰王", filter: "hue-rotate(25deg) saturate(1.15) drop-shadow(0 0 12px rgba(168,85,247,0.55))" };
-  if (f <= 150) return { key: "emerald",  label: "蒼翠星雲", guardName: "星雲翡翠守衛", bossName: "👑 翡翠星穹鳳凰王", grandName: "👑 終極翡翠鳳凰王", filter: "hue-rotate(115deg) saturate(1.12) drop-shadow(0 0 12px rgba(16,185,129,0.55))" };
-  if (f <= 200) return { key: "crimson",  label: "緋紅星焰", guardName: "星焰紅蓮守衛", bossName: "👑 緋紅星穹鳳凰王", grandName: "👑 終極緋紅鳳凰王", filter: "hue-rotate(-32deg) saturate(1.22) drop-shadow(0 0 12px rgba(244,63,94,0.55))" };
-  return { key: "prism", label: "幻彩星鑽", guardName: "星鑽幻彩守衛", bossName: "👑 幻彩星穹鳳凰王", grandName: "👑 終極星鑽鳳凰王", filter: "hue-rotate(195deg) saturate(1.25) brightness(1.06) drop-shadow(0 0 14px rgba(56,189,248,0.68))" };
+  const idx = Math.floor((f - 51) / 50) % TOWER_INNER_PALETTES.length;
+  const p = TOWER_INNER_PALETTES[idx];
+  const cycleTier = Math.floor((f - 1) / 400) + 1; // 1–400F=1, 401–800F=2(II), 801–1200F=3(III)...
+  const tierBadge = cycleTier >= 2 ? `✦${toRomanTowerTier_(cycleTier)}` : "";
+  const hueShift = (p.hue + (cycleTier - 1) * 11) % 360;
+  const satBoost = Math.min(1.42, p.sat + (cycleTier - 1) * 0.04).toFixed(2);
+  const baseFilter = `hue-rotate(${hueShift}deg) saturate(${satBoost}) brightness(${p.bri})`;
+  const filter = `${baseFilter} drop-shadow(0 0 ${cycleTier >= 2 ? 14 : 12}px ${p.glow})`;
+  const fxMode = f >= 401 ? "aurora" : (f >= 301 ? "ring" : (f >= 201 ? "prism" : "none"));
+  const pfx = tierBadge ? `${tierBadge} ` : "";
+  return {
+    key: p.key,
+    label: `${pfx}${p.label}`,
+    rawLabel: p.label,
+    cycleTier,
+    tierBadge,
+    fxMode,
+    guardName: `${pfx}${p.guardName}`,
+    bossName: `👑 ${pfx}${p.bossName}`,
+    grandName: `👑 ${pfx}${p.grandName}`,
+    baseFilter,
+    filter,
+    glow: p.glow,
+    ring1: p.ring1,
+    ring2: p.ring2
+  };
 }
 
 function getTowerBossMeta(floor) {
@@ -5474,7 +5560,14 @@ function getTowerBossMeta(floor) {
         ? ((typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_ultimate) ? ASSETS.tower_phoenix_ultimate : ASSETS.tower_phoenix)
         : ((typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_king) ? ASSETS.tower_phoenix_king : ASSETS.tower_phoenix),
       scaleCls: isGrand ? "tower-boss-t3" : "tower-boss-t2c",
-      filterCss: th.filter
+      baseFilter: th.baseFilter,
+      filterCss: th.filter,
+      fxMode: th.fxMode,
+      glow: th.glow,
+      ring1: th.ring1,
+      ring2: th.ring2,
+      cycleTier: th.cycleTier,
+      tierBadge: th.tierBadge
     };
   }
   if (f >= 50) {
@@ -5483,7 +5576,14 @@ function getTowerBossMeta(floor) {
       name: "👑 終極星穹大鳳凰王",
       img: (typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_ultimate) ? ASSETS.tower_phoenix_ultimate : ASSETS.tower_phoenix,
       scaleCls: "tower-boss-t3",
-      filterCss: ""
+      baseFilter: "",
+      filterCss: "",
+      fxMode: "none",
+      glow: "",
+      ring1: "",
+      ring2: "",
+      cycleTier: 1,
+      tierBadge: ""
     };
   }
   if (f >= 25) {
@@ -5493,7 +5593,14 @@ function getTowerBossMeta(floor) {
       name: "👑 星穹鳳凰王",
       img: (typeof ASSETS !== "undefined" && ASSETS.tower_phoenix_king) ? ASSETS.tower_phoenix_king : ASSETS.tower_phoenix,
       scaleCls,
-      filterCss: ""
+      baseFilter: "",
+      filterCss: "",
+      fxMode: "none",
+      glow: "",
+      ring1: "",
+      ring2: "",
+      cycleTier: 1,
+      tierBadge: ""
     };
   }
   return {
@@ -5501,15 +5608,29 @@ function getTowerBossMeta(floor) {
     name: "👑 星穹小鳳凰王",
     img: ASSETS.tower_phoenix,
     scaleCls: "tower-boss-t1",
-    filterCss: ""
+    baseFilter: "",
+    filterCss: "",
+    fxMode: "none",
+    glow: "",
+    ring1: "",
+    ring2: "",
+    cycleTier: 1,
+    tierBadge: ""
   };
 }
 
 function applyTowerBossScale(b) {
+  ensureTowerReincarnationStyles_();
   const img = document.getElementById("battle-monster-img");
+  const auraLayer = document.getElementById("monster-aura-layer");
+  const oldRing = document.getElementById("tower-reincarnation-ring");
+  if (oldRing) oldRing.remove();
   if (!img) return;
-  img.classList.remove("tower-boss-t1", "tower-boss-t2", "tower-boss-t2b", "tower-boss-t2c", "tower-boss-t2d", "tower-boss-t3");
+  img.classList.remove("tower-boss-t1", "tower-boss-t2", "tower-boss-t2b", "tower-boss-t2c", "tower-boss-t2d", "tower-boss-t3", "tower-fx-prism", "tower-fx-aurora");
   img.style.filter = "";
+  img.style.removeProperty("--tw-base-filter");
+  img.style.removeProperty("--tw-glow-1");
+  img.style.removeProperty("--tw-glow-2");
   if (!b || b.mode !== "tower") return;
   const f = b.towerDisplayFloor || b.towerFloor || 1;
   const th = getTowerInnerTheme(f);
@@ -5519,6 +5640,26 @@ function applyTowerBossScale(b) {
     if (meta.filterCss) img.style.filter = meta.filterCss;
   } else if (th && th.filter) {
     img.style.filter = th.filter;
+  }
+  if (th) {
+    if (th.fxMode === "prism" || th.fxMode === "aurora") {
+      img.style.setProperty("--tw-base-filter", th.baseFilter || "none");
+      img.style.setProperty("--tw-glow-1", th.glow);
+      img.style.setProperty("--tw-glow-2", th.ring2 || th.glow);
+      img.classList.add(th.fxMode === "aurora" ? "tower-fx-aurora" : "tower-fx-prism");
+    }
+    if (auraLayer && (th.fxMode === "ring" || th.fxMode === "aurora")) {
+      const rWrap = document.createElement("div");
+      rWrap.id = "tower-reincarnation-ring";
+      rWrap.className = "absolute inset-0 flex items-center justify-center pointer-events-none";
+      const outerSz = (b.stage && b.stage.isBoss) ? "118%" : "108%";
+      const innerSz = (b.stage && b.stage.isBoss) ? "98%" : "90%";
+      rWrap.innerHTML = th.fxMode === "aurora"
+        ? `<div class="tower-reinc-ring-cw absolute rounded-full border-2 border-dashed opacity-80" style="width:${outerSz};height:${outerSz};border-color:${th.ring1};box-shadow:0 0 14px ${th.glow};"></div>
+           <div class="tower-reinc-ring-ccw absolute rounded-full border-2 border-dotted opacity-85" style="width:${innerSz};height:${innerSz};border-color:${th.ring2};"></div>`
+        : `<div class="tower-reinc-ring-cw absolute rounded-full border-2 border-dashed opacity-75" style="width:${outerSz};height:${outerSz};border-color:${th.ring1};"></div>`;
+      auraLayer.appendChild(rWrap);
+    }
   }
 }
 
@@ -5902,8 +6043,30 @@ function renderTowerBattleHeaderBadges(b) {
     if (b.towerZoneMod) pills.push({ cls: "bg-purple-50 text-purple-800 border-purple-200", txt: `${b.towerZoneMod.icon} ${b.towerZoneMod.name}` });
     if (f >= 26) pills.push({ cls: "bg-rose-50 text-rose-700 border-rose-200", txt: "⚠️ 高塔傷害×2" });
     if (f % 50 === 0) pills.push({ cls: "bg-amber-100 text-amber-900 border-amber-300", txt: f > 50 ? "👑 百層終極星穹王" : "👑 終極決戰・星穹結界" });
-    if (f > 50 && (f % 10 === 0) && b.towerBossAffix) {
-      pills.push({ cls: "bg-indigo-50 text-indigo-900 border-indigo-300", txt: `${b.towerBossAffix.icon} ${b.towerBossAffix.name}` });
+    const _thHdr = getTowerInnerTheme(f);
+    if (_thHdr && f >= 201) {
+      pills.push({
+        cls: _thHdr.cycleTier >= 2 ? "bg-[#F6EEFF] text-[#4C2A78] border-[#C7A4E0]" : "bg-[#ECF8FF] text-[#1A5478] border-[#9ECAEB]",
+        txt: _thHdr.cycleTier >= 2 ? `${_thHdr.label}・輪迴${_thHdr.tierBadge}` : `🌌 ${_thHdr.label}`
+      });
+    }
+    if (b.towerFloorRule && f >= 201) {
+      pills.push({ cls: "bg-[#FFF6DA] text-[#6E450A] border-[#E4BE6A]", txt: `${b.towerFloorRule.icon} ${b.towerFloorRule.name}` });
+    }
+    const _boonMapHdr = (b.towerAstralBoons && typeof b.towerAstralBoons === "object") ? b.towerAstralBoons : {};
+    const _boonEntriesHdr = Object.entries(_boonMapHdr).filter(([, lv]) => Number(lv) > 0);
+    if (_boonEntriesHdr.length > 0 && typeof TOWER_ASTRAL_BOONS !== "undefined") {
+      const _boonIcons = _boonEntriesHdr.map(([bid, lv]) => {
+        const spec = TOWER_ASTRAL_BOONS.find(x => x.id === bid);
+        return spec ? `${spec.icon}${lv}` : "";
+      }).filter(Boolean).join(" ");
+      if (_boonIcons) pills.push({ cls: "bg-[#F4EEFD] text-[#553482] border-[#D4BEEF]", txt: `祝福 ${_boonIcons}` });
+    }
+    const _affixListHdr = getTowerBossAffixes(b);
+    if (f > 50 && (f % 10 === 0) && _affixListHdr.length > 0) {
+      _affixListHdr.forEach(ax => {
+        pills.push({ cls: "bg-indigo-50 text-indigo-900 border-indigo-300", txt: `${ax.icon} ${ax.name}` });
+      });
     }
     if (f > 50 && (f % 10 === 0) && b.towerBossCharging) {
       pills.push({ cls: "bg-rose-100 text-rose-900 border-rose-400 animate-pulse", txt: "⚠️ 蓄力中！合擊／大招斷招" });
@@ -6243,8 +6406,14 @@ function getBattleVitalMeta(b) {
 }
 
 function getBattleUltNeed(b) {
-  if (state && state.hero === "cinnamon") return 4;
-  return Math.max(4, (b && b.ultThreshold) || 5);
+  let need = (state && state.hero === "cinnamon") ? 4 : Math.max(4, (b && b.ultThreshold) || 5);
+  if (b && b.mode === "tower") {
+    const fastLv = Number((b.towerAstralBoons && b.towerAstralBoons.fastUlt) || 0);
+    if (fastLv >= 1) need -= 1;
+    if (b.towerFloorRule && b.towerFloorRule.id === "ultBurst") need -= 1;
+    return Math.max(3, need);
+  }
+  return need;
 }
 
 function renderBattleStatus() {
@@ -6351,7 +6520,7 @@ function renderHintButton() {
   const left = battle.hintLeft ?? 0;
   const hasFreeHint = !battle.pochaccoFreeHintUsed && getCollectionBonuses().pochaccoAccSet;
   const _hintHtml = (t) => (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(t, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : t;
-  if (battle.mode === "tower" && (battle.towerFloor || 1) > 50 && ((battle.towerFloor || 1) % 10 === 0) && battle.towerBossAffix && battle.towerBossAffix.id === "mist") {
+  if (battle.mode === "tower" && (battle.towerFloor || 1) > 50 && ((battle.towerFloor || 1) % 10 === 0) && hasTowerBossAffix(battle, "mist")) {
     btn.disabled = true;
     btn.innerHTML = _hintHtml("🌫️ 迷霧禁用");
     return;
@@ -7013,12 +7182,15 @@ function handleAnswer(chosenIdx) {
         battle.towerLuckyDoubleFloors -= 1;
         battle.towerBonusStars = (battle.towerBonusStars || 0) + 6;
       }
-      if (curF > 50 && battle.combo > 0 && battle.combo % 5 === 0 && Array.isArray(battle.towerAllies)) {
+      const _boonsNow = (battle.towerAstralBoons && typeof battle.towerAstralBoons === "object") ? battle.towerAstralBoons : {};
+      const _allyEchoLv = Number(_boonsNow.allyEcho || 0);
+      const _wakeCombo = _allyEchoLv >= 2 ? 3 : (_allyEchoLv >= 1 ? 4 : 5);
+      if (curF > 50 && battle.combo > 0 && battle.combo % _wakeCombo === 0 && Array.isArray(battle.towerAllies)) {
         const usedOne = battle.towerAllies.find(a => a && a.used);
         if (usedOne) {
           usedOne.used = false;
           if (typeof renderTowerAlliesBar === "function") renderTowerAlliesBar(battle);
-          if (typeof showBattleDrama === "function") showBattleDrama(`⚡ 5 連擊充能！${usedOne.name} 恢復元氣歸隊啦！`, "", 1800);
+          if (typeof showBattleDrama === "function") showBattleDrama(`⚡ ${_wakeCombo} 連擊充能！${usedOne.name} 恢復元氣歸隊啦！`, "", 1800);
         }
       }
       if (battle.towerEggAura) {
@@ -7036,25 +7208,35 @@ function handleAnswer(chosenIdx) {
       if (isBossF) {
         const isInnerBoss = curF > 50;
         const isInnerTenBoss = isInnerBoss && (curF % 10 === 0);
-        const affixId = (isInnerTenBoss && battle.towerBossAffix) ? battle.towerBossAffix.id : "";
+        const hasArmorAffix = isInnerTenBoss && hasTowerBossAffix(battle, "armor");
         const usedAllyNow = !!battle.towerAllyBoostActive;
-        const uNeedNow = (typeof getUltimateNeed === "function") ? getUltimateNeed() : 4;
+        const uNeedNow = getBattleUltNeed(battle);
         const usedUltNow = (battle.combo > 0 && (battle.combo % uNeedNow === 0));
+        const _fRuleId = (battle.towerFloorRule && battle.towerFloorRule.id) || "";
+        const _fastUltLv = Number(_boonsNow.fastUlt || 0);
+        const _prismLv = Number(_boonsNow.prismBlade || 0);
+        const _echoLv = Number(_boonsNow.allyEcho || 0);
         const allyPassiveMult = _activeAlliesNow.length * 0.08;
-        const allyBoostMult = usedAllyNow ? 0.80 : 0;
+        let allyBoostMult = usedAllyNow ? 0.80 : 0;
+        if (usedAllyNow && _echoLv >= 3) allyBoostMult += 0.30;
+        if (usedAllyNow && _fRuleId === "allyParty") allyBoostMult *= 2.0;
         const innerModMult = (battle.towerZoneMod && battle.towerZoneMod.id === "critStreak" && battle.combo >= 3 ? 0.50 : 0)
           + (battle.towerZoneMod && battle.towerZoneMod.id === "lastStand" && (battle.shields || 0) <= 1 ? 0.60 : 0);
+        const prismMult = _prismLv >= 3 ? 0.70 : (_prismLv === 2 ? 0.45 : (_prismLv === 1 ? 0.25 : 0));
+        const fastUltDmgMult = (usedUltNow && _fastUltLv >= 3) ? 0.55 : ((usedUltNow && _fastUltLv === 2) ? 0.25 : 0);
         // v6.50.27: 裏塔 51F+ 連擊雪球（每 5 連對 +15%，上限 +75%）
         const snowballMult = isInnerBoss ? Math.min(0.75, Math.floor((battle.combo || 0) / 5) * 0.15) : 0;
-        // v6.50.27: 裏塔 51F+ 12 秒速答搶先出手（×1.35，純獎勵）
+        // v6.50.27 / v6.50.54: 12 秒速答（一般 +35%，速答狂熱樓層 +80%）
         const elapsedMs = battle._qShownAt ? (Date.now() - battle._qShownAt) : 99999;
         const isSpeedCrit = isInnerBoss && elapsedMs <= 12000;
-        const speedMult = isSpeedCrit ? 0.35 : 0;
-        // v6.50.27: 蓄力斷招（×1.6 破防）或硬吃蓄力餘波（扣 1 格心，鎖血不致死）
+        const speedMult = isSpeedCrit ? (_fRuleId === "speedFever" ? 0.80 : 0.35) : 0;
         let chargeBreakMult = 0;
         const tactTags = [];
         if (snowballMult > 0) tactTags.push(`🔥 連擊雪球 +${Math.round(snowballMult * 100)}%`);
-        if (isSpeedCrit) tactTags.push("⚡ 12秒速答破防 +35%");
+        if (isSpeedCrit) tactTags.push(_fRuleId === "speedFever" ? "⚡ 速答狂熱 +80%" : "⚡ 12秒速答破防 +35%");
+        if (prismMult > 0) tactTags.push(`🌈 稜鏡星刃 +${Math.round(prismMult * 100)}%`);
+        if (fastUltDmgMult > 0) tactTags.push(`⚡ 連擊快充 +${Math.round(fastUltDmgMult * 100)}%`);
+        if (usedAllyNow && _fRuleId === "allyParty") tactTags.push("🐾 夥伴主場翻倍！");
         if (isInnerTenBoss && battle.towerBossCharging) {
           battle.towerBossCharging = false;
           if (usedAllyNow || usedUltNow) {
@@ -7070,13 +7252,12 @@ function handleAnswer(chosenIdx) {
             }
           }
         }
-        // v6.50.27: 堅硬星甲詞綴（普攻 -35%，合擊／大招 +50%）
         let armorMod = 0;
-        if (affixId === "armor") {
+        if (hasArmorAffix) {
           armorMod = (usedAllyNow || usedUltNow) ? 0.50 : -0.35;
           tactTags.push((usedAllyNow || usedUltNow) ? "🛡️ 擊穿堅硬星甲 +50%" : "🛡️ 堅硬星甲減傷（合擊／大招可破甲）");
         }
-        const totalExtraMult = Math.max(-0.5, Math.max(0, (battle.towerBossDmgMult || 1) - 1) + allyPassiveMult + allyBoostMult + innerModMult + snowballMult + speedMult + chargeBreakMult + armorMod);
+        const totalExtraMult = Math.max(-0.5, Math.max(0, (battle.towerBossDmgMult || 1) - 1) + allyPassiveMult + allyBoostMult + innerModMult + prismMult + fastUltDmgMult + snowballMult + speedMult + chargeBreakMult + armorMod);
         const extraBossDmg = Math.round(dmg * totalExtraMult);
         if (extraBossDmg !== 0) battle.monsterHp = Math.max(0, battle.monsterHp - extraBossDmg);
         if (tactTags.length) towerTacticalMsg = tactTags.join("・");
@@ -7113,12 +7294,24 @@ function handleAnswer(chosenIdx) {
             tower50PhaseMsg = "🌟 終極鳳凰王進入終極覺醒（30%）！發動最後衝刺！";
           }
         }
-        const qCap = battle.towerBossQCap || (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 7 : (curF % 10 === 0 ? 4 : 3)) : (curF >= 25 ? 3 : 2)));
+        const qCap = battle.towerBossQCap || (curF === 50 ? 8 : (curF > 50 ? (curF % 50 === 0 ? 8 : (curF % 10 === 0 ? 4 : 3)) : (curF >= 25 ? 3 : 2)));
         if (battle.monsterHp > 0 && battle.towerBossQCount < qCap) {
           floorClearedNow = false;
-          // v6.50.27: 尾數 0 層第 2 題前、百層大王第 2/5 題前進入蓄力
           if (isInnerTenBoss && (battle.towerBossQCount === 1 || (curF % 50 === 0 && battle.towerBossQCount === 4))) {
             battle.towerBossCharging = true;
+          }
+          // v6.50.54: 401F+ 百層大王（500F/600F/700F...）每答 2 題自動變換一個結界詞綴！
+          if (curF >= 401 && curF % 100 === 0 && battle.towerBossQCount % 2 === 0 && typeof TOWER_BOSS_AFFIX_POOL !== "undefined") {
+            const curAffs = getTowerBossAffixes(battle).slice();
+            const unused = TOWER_BOSS_AFFIX_POOL.filter(a => !curAffs.some(c => c.id === a.id));
+            if (unused.length > 0 && curAffs.length > 0) {
+              const swapIn = unused[Math.floor(Math.random() * unused.length)];
+              const nextAffs = [curAffs[curAffs.length - 1], swapIn].slice(0, 2);
+              battle.towerBossAffixes = nextAffs;
+              battle.towerBossAffix = nextAffs[0];
+              tactTags.push(`🔄 塔王變換結界！「${nextAffs.map(x => x.icon + x.name).join("・")}」`);
+              towerTacticalMsg = tactTags.join("・");
+            }
           }
         } else {
           battle.monsterHp = 0;
@@ -7161,11 +7354,12 @@ function handleAnswer(chosenIdx) {
             }
           }
           battle._towerJustBeatBoss = clearedF;
-          if (clearedF > 50 && clearedF % 10 === 0 && battle.towerBossAffix && battle.towerBossAffix.id === "frenzy") {
+          if (clearedF > 50 && clearedF % 10 === 0 && hasTowerBossAffix(battle, "frenzy")) {
             const frenzyBonus = Math.round(bStars * 0.20);
             battle.towerBossStars = (battle.towerBossStars || 0) + frenzyBonus;
           }
           battle.towerBossAffix = null;
+          battle.towerBossAffixes = [];
           battle.towerBossCharging = false;
           if (clearedF > 50 && clearedF % 10 === 0 && Array.isArray(battle.towerAllies)) {
             const usedAlly = battle.towerAllies.find(a => a && a.used);
@@ -7176,6 +7370,19 @@ function handleAnswer(chosenIdx) {
           }
         } else {
           battle._towerJustBeatBoss = 0;
+        }
+        // v6.50.54: 「星光護心」星穹祝福（Lv.1每5層 / Lv.2每4層 / Lv.3每3層自動補+1防護）
+        const _shLvNow = Number(_boonsNow.starHeart || 0);
+        if (_shLvNow >= 1) {
+          const _shNeed = _shLvNow >= 3 ? 3 : (_shLvNow === 2 ? 4 : 5);
+          battle.towerStarHeartTick = (battle.towerStarHeartTick || 0) + 1;
+          if (battle.towerStarHeartTick % _shNeed === 0) {
+            const _vmSh = (typeof getBattleVitalMeta === "function") ? getBattleVitalMeta(battle) : { total: battle.shields || 0, hardCap: 7 };
+            if (_vmSh.total < _vmSh.hardCap) {
+              battle.shields = Math.min(_vmSh.hardCap, (battle.shields || 0) + 1);
+              towerAwakenMsg = (towerAwakenMsg ? towerAwakenMsg + "｜" : "") + "🛡️ 星光護心回復 +1 護盾！";
+            }
+          }
         }
         battle.towerFloor = clearedF + 1;
         if (battle.towerSubj === "ALL") {
@@ -7199,12 +7406,6 @@ function handleAnswer(chosenIdx) {
     }
     // v6.1.0 Resolve Lucky Q + Confident Bet + Super Jackpot (pooled until victory)
     const funRewardTags = [];
-    if (battle.mode === "tower" && q && q._towerWrongDrill) {
-      if (typeof markTowerWrongCleared === "function") {
-        markTowerWrongCleared(q._towerWrongRawQ || q.q);
-      }
-      funRewardTags.push("✨ 易錯破盾！你把之前卡關的題目攻破啦！");
-    }
     if (typeof towerTacticalMsg !== "undefined" && towerTacticalMsg) {
       funRewardTags.push(towerTacticalMsg);
     }
@@ -7617,8 +7818,9 @@ function handleAnswer(chosenIdx) {
   const isLast = battle.qIndex >= battle.questions.length - 1 || battle.monsterHp <= 0;
   const _isTowerBossAlive = (battle.mode === "tower" && (battle.towerFloor || 1) % 5 === 0 && battle.monsterHp > 0 && !isTowerDefeat && !isTowerSummit && !isTowerBless);
   const _bossLabel = ((battle.towerFloor || 1) % 50 === 0) ? "終極塔王" : "塔王";
+  const _isTowerAstralBless = isTowerBless && _twBeatF >= 100 && _twBeatF % 50 === 0 && battle.towerSubj === "ALL";
   const finalNextLabel = battle.mode === "tower"
-    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (_isTowerBossAlive ? `⚔️ 繼續追擊${_bossLabel}（剩 ${battle.monsterHp} 體力）➜` : (battle.lastWrong ? `繼續第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`))))))
+    ? (isTowerDefeat ? "查看爬塔結算 🗼" : (isTowerSummit ? "領取 50 層登頂榮耀 👑" : (_isTowerAstralBless ? "🌌 挑選星穹祝福（可升級）➜" : (isTowerBless ? "👑 領取塔王祝福 ➜" : (isTowerEyeDone ? "🌿 護眼暫存休息" : (_isTowerBossAlive ? `⚔️ 繼續追擊${_bossLabel}（剩 ${battle.monsterHp} 體力）➜` : (battle.lastWrong ? `繼續第 ${battle.towerFloor || 1} 層 ➜` : `前進第 ${battle.towerFloor || 1} 層 ➜`)))))))
     : (isHeroDefeat ? "查看挑戰結果 💔" : (isLast ? "查看冒險結算 🏆" : "下一題 ➜"));
   if (battleExplainLockTimer) { clearInterval(battleExplainLockTimer); battleExplainLockTimer = null; }
   if (!isCorrect && (battle.mode === "stage" || battle.mode === "dungeon")) {
