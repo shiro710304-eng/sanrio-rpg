@@ -1085,6 +1085,7 @@ function migrateSave(data) {
   if (merged.towerWeekly && typeof merged.towerWeekly !== "object") merged.towerWeekly = null;
   if (!Array.isArray(merged.towerCenturyBadges)) merged.towerCenturyBadges = [];
   if (!merged.vipGallery || typeof merged.vipGallery !== "object") merged.vipGallery = null;
+  if (!merged.vipLivingLocal || typeof merged.vipLivingLocal !== "object") merged.vipLivingLocal = null;
   if (merged.towerSavedRun && typeof merged.towerSavedRun !== "object") merged.towerSavedRun = null;
   merged.warmEggReserve = Math.max(0, Math.min(6, Math.floor(Number(merged.warmEggReserve) || 0)));
   merged.schemaVersion = SAVE_SCHEMA_VERSION;
