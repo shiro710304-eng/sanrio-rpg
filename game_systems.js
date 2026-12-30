@@ -5399,6 +5399,11 @@ function buildCottageRoomTabsHtml() {
           </button>
         `;
       }).join("")}
+      ${(typeof isOnlineVipAllowed === "function" && isOnlineVipAllowed()) ? `
+        <button id="btn-open-vip-gallery" type="button" title="打開個人專屬 VIP 全屏展間" class="sanrio-btn shrink-0 border-2 border-b-0 rounded-t-2xl px-2.5 py-1.5 bg-gradient-to-b from-[#FFF3C4] to-[#FCE4EC] hover:from-[#FFEA9E] hover:to-[#F9D0DE] text-[#6E3B09] border-[#E0B25B] border-t-[3px] border-t-[#D49A3A] text-[11px] sm:text-xs font-black whitespace-nowrap inline-flex items-center gap-1 shadow-xs">
+          ${renderStickerIconHtml("👑", "w-3.5 h-3.5 inline-block object-contain shrink-0")}<span>VIP</span>
+        </button>
+      ` : ""}
     </div>
   `;
 }
@@ -6338,6 +6343,13 @@ function openTitleAndFrameStudio(tab = "title") {
 }
 
 function bindCottageRoomAndExtrasEvents() {
+  const vipTabBtn = document.getElementById("btn-open-vip-gallery");
+  if (vipTabBtn) {
+    vipTabBtn.addEventListener("click", () => {
+      SFX.click();
+      if (typeof openVipGalleryModal === "function") openVipGalleryModal();
+    });
+  }
   document.querySelectorAll(".pick-room-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       window._draftRoomSignIcon = "";
@@ -6739,7 +6751,7 @@ if (bossDlgEl) {
 }
 
 // PWA Service Worker & iOS Auto-Update Engine (免重裝自動偵測更新)
-const APP_VERSION = "v6.50.55";
+const APP_VERSION = "v6.50.56";
 // v6.3.5: 由永久同網域圖庫快取按需快取，開機不搶頻寬預載 19 張圖
 let _pwaReg = null;
 let _lastUpdateCheckTs = 0;

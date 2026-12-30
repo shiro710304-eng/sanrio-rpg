@@ -11819,3 +11819,930 @@ function openShowcaseCabinetModal() {
     });
   });
 }
+
+
+// =========================================================================
+// v6.50.56: 👑 個人專屬 VIP 全屏展間（多寵全員同框 ＋ 多掛畫美術館策展）
+// - 入口：小屋上方房間分頁列最右側 `👑 VIP`（限定 isOnlineVipAllowed()）
+// - 3 張 4:3 專屬底圖 ＋ 實測牆面安全區（自動拉回防越界）
+// - 3 款 CSS 框（奶油木框／典雅雙線金框／和紙拍立得）＋ 2 款 AI 水彩透明框
+// - 3 主角＋最多 8 隻已領養迷你寵物（悠閒漫步 ⇄ 擺拍定點 ＋ 一鍵集合擺拍）
+// - 底部 5 顆膠囊鈕（畫廊／全員／佈置／氛圍／拍立得）＋ 半透明滑出抽屜
+// =========================================================================
+const VIP_BG_DEFS = [
+  {
+    id: "vip_gallery",
+    name: "暖木繪本美術館",
+    img: "./assets/vip_bg_gallery.webp",
+    wallZone: { left: 15, right: 87, top: 21, bottom: 58 },
+    floorZone: { minBottom: 4, maxBottom: 23 }
+  },
+  {
+    id: "vip_conservatory",
+    name: "粉彩玻璃花房",
+    img: "./assets/vip_bg_conservatory.webp",
+    wallZone: { left: 21, right: 78, top: 34, bottom: 63 },
+    floorZone: { minBottom: 4, maxBottom: 22 }
+  },
+  {
+    id: "vip_loft",
+    name: "星空挑高閣樓",
+    img: "./assets/vip_bg_loft.webp",
+    wallZone: { left: 17, right: 83, top: 35, bottom: 69 },
+    floorZone: { minBottom: 4, maxBottom: 23 }
+  }
+];
+
+const VIP_FRAME_DEFS = [
+  { id: "css_wood",  name: "奶油木框",     type: "css" },
+  { id: "css_gold",  name: "典雅雙線金框", type: "css" },
+  { id: "css_tape",  name: "和紙拍立得",   type: "css" },
+  { id: "ai_gold",   name: "雕花暖金水彩", type: "img", img: "./assets/vip_frame_gold.webp", ar: 1.25,  inL: 15.83, inT: 19.62, inW: 68.33, inH: 60.76 },
+  { id: "ai_rose",   name: "粉彩花藤木框", type: "img", img: "./assets/vip_frame_rose.webp", ar: 1.204, inL: 17.64, inT: 21.24, inW: 64.72, inH: 57.53 }
+];
+
+const VIP_LIGHT_DEFS = [
+  { id: "morning", name: "晨光",       icon: "☀️", overlay: "rgba(255,248,225,0.08)" },
+  { id: "gallery", name: "暖黃展廳燈", icon: "💡", overlay: "rgba(255,214,140,0.12)" },
+  { id: "blush",   name: "柔粉暮光",   icon: "🌸", overlay: "rgba(250,185,205,0.13)" },
+  { id: "starry",  name: "星夜小燈串", icon: "🌙", overlay: "rgba(92,74,140,0.22)" }
+];
+
+const VIP_PARTICLE_DEFS = [
+  { id: "none",   name: "無",   icon: "✨" },
+  { id: "petal",  name: "花瓣", icon: "🌸" },
+  { id: "star",   name: "星塵", icon: "⭐" },
+  { id: "snow",   name: "雪花", icon: "❄️" }
+];
+
+const VIP_SHORT_QUOTES = [
+  "這幅畫好美喔！", "快拍我快拍我！", "大家都在耶～", "今天心情超好！",
+  "這裡像美術館！", "一起看鏡頭笑一個！", "好喜歡這個展間！", "我站這裡帥不帥？"
+];
+
+let _vipDrawerTab = "";      // "" | "gallery" | "cast" | "furn" | "mood"
+let _vipPureMode = false;
+let _vipHideActors = false;
+let _vipSelArtIdx = -1;
+let _vipSelFurnId = "";
+let _vipWalkTimer = null;
+
+function ensureVipGalleryStyles_() {
+  if (typeof document === "undefined" || document.getElementById("vip-gallery-styles")) return;
+  const st = document.createElement("style");
+  st.id = "vip-gallery-styles";
+  st.textContent = `
+    #vip-gallery-overlay { position:fixed; inset:0; z-index:95; background:#231b17; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+    #vip-stage-wrap { position:relative; width:100%; max-width:960px; aspect-ratio:4/3; max-height:84vh; overflow:hidden; background:#fffdf9; box-shadow:0 12px 40px rgba(0,0,0,0.38); }
+    .vip-top-bar { position:absolute; top:0; left:0; right:0; z-index:60; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; background:linear-gradient(to bottom, rgba(48,30,22,0.52), rgba(48,30,22,0)); pointer-events:none; }
+    .vip-top-bar > * { pointer-events:auto; }
+    .vip-bottom-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:max(10px, env(safe-area-inset-bottom)); z-index:70; display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:9999px; background:rgba(255,253,249,0.92); border:2px solid #e8d4bc; box-shadow:0 8px 24px rgba(60,35,20,0.28); max-width:calc(100vw - 16px); overflow-x:auto; }
+    .vip-drawer { position:fixed; left:50%; transform:translateX(-50%); bottom:max(66px, calc(env(safe-area-inset-bottom) + 58px)); z-index:68; width:min(96vw, 560px); max-height:42vh; overflow-y:auto; border-radius:20px; background:rgba(255,253,249,0.96); border:2px solid #e6d2b8; box-shadow:0 12px 32px rgba(60,35,20,0.30); padding:10px 12px; }
+    .vip-frame-css-wood { border:5px solid #e9c996; outline:2px solid #8a603b; background:#fffdf9; padding:5px; border-radius:8px; box-shadow:0 5px 14px rgba(60,35,20,0.26); }
+    .vip-frame-css-gold { border:5px solid #dfb456; outline:2px solid #8c651c; box-shadow:inset 0 0 0 2px #fff7db, 0 5px 14px rgba(60,35,20,0.28); background:#fffdf9; padding:5px; border-radius:6px; }
+    .vip-frame-css-tape { background:#fffdf9; padding:6px 6px 14px 6px; border:1px solid #e5d8c8; border-radius:4px; box-shadow:0 6px 14px rgba(60,35,20,0.22); }
+    .vip-frame-css-tape::before { content:""; position:absolute; top:-7px; left:50%; transform:translateX(-50%) rotate(-2deg); width:36%; height:12px; background:rgba(250,217,230,0.88); border-radius:2px; box-shadow:0 1px 2px rgba(0,0,0,0.08); }
+    .vip-actor { position:absolute; transition:left 1.6s ease-in-out, bottom 1.6s ease-in-out; user-select:none; touch-action:none; }
+    .vip-actor.vip-dragging { transition:none !important; z-index:48 !important; transform:scale(1.06); }
+    .vip-art-node { position:absolute; user-select:none; touch-action:none; }
+    .vip-furn-node { position:absolute; user-select:none; touch-action:none; }
+    @keyframes vipPopBounce { 0%{transform:scale(1)} 40%{transform:scale(1.16) translateY(-6px)} 70%{transform:scale(0.96)} 100%{transform:scale(1)} }
+    .vip-pop-bounce { animation:vipPopBounce 0.42s ease; }
+    @keyframes vipFloatFade { 0%{opacity:0;transform:translate(-50%,0) scale(0.8)} 20%{opacity:1} 100%{opacity:0;transform:translate(-50%,-28px) scale(1.05)} }
+    .vip-float-sticker { position:absolute; left:50%; top:-16px; pointer-events:none; animation:vipFloatFade 1.1s ease-out forwards; font-size:16px; z-index:55; }
+    @keyframes vipParticleFall { 0%{transform:translateY(-8%) translateX(0);opacity:0} 15%{opacity:0.85} 85%{opacity:0.75} 100%{transform:translateY(108%) translateX(18px);opacity:0} }
+    .vip-particle { position:absolute; top:0; pointer-events:none; animation:vipParticleFall linear infinite; }
+    #vip-actor-bubble { position:absolute; top:48px; left:50%; transform:translateX(-50%); z-index:58; padding:5px 12px; border-radius:9999px; background:rgba(255,253,249,0.96); border:2px solid #e5a7be; color:#6b2d47; font-size:12px; font-weight:900; box-shadow:0 4px 12px rgba(60,35,20,0.16); pointer-events:none; white-space:nowrap; }
+  `;
+  document.head.appendChild(st);
+}
+
+function getVipBgObj_(bgId) {
+  return VIP_BG_DEFS.find(b => b.id === bgId) || VIP_BG_DEFS[0];
+}
+
+function getVipFrameObj_(fid) {
+  return VIP_FRAME_DEFS.find(f => f.id === fid) || VIP_FRAME_DEFS[0];
+}
+
+function getDefaultVipGalleryState_() {
+  const ownedArts = (typeof getAllOwnedWallArts === "function") ? getAllOwnedWallArts() : [];
+  const initArts = ownedArts.slice(0, 2).map((a, idx) => ({
+    key: a.id,
+    frame: idx === 0 ? "ai_gold" : "ai_rose",
+    left: idx === 0 ? 22 : 56,
+    top: 26,
+    width: 22
+  }));
+  const hasCinn = !!(state && state.cinnamonUnlocked);
+  const ownedPetIds = Object.keys((state && state.ownedMiniPets) || {}).filter(k => (state.ownedMiniPets[k] || 0) > 0).slice(0, 8);
+  return {
+    title: "星光個人展間",
+    bgId: "vip_gallery",
+    lightId: "gallery",
+    particleId: "none",
+    motionMode: "pose", // "walk" | "pose"
+    furnLocked: true,
+    arts: initArts,
+    heroes: hasCinn ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"],
+    pets: ownedPetIds,
+    actorPos: {},
+    placedFurn: [],
+    furnCoords: {},
+    presets: [null, null, null]
+  };
+}
+
+function ensureVipGalleryState_() {
+  if (!state) return getDefaultVipGalleryState_();
+  if (!state.vipGallery || typeof state.vipGallery !== "object") {
+    state.vipGallery = getDefaultVipGalleryState_();
+  }
+  const vg = state.vipGallery;
+  if (!vg.title) vg.title = "星光個人展間";
+  if (!VIP_BG_DEFS.some(b => b.id === vg.bgId)) vg.bgId = "vip_gallery";
+  if (!VIP_LIGHT_DEFS.some(l => l.id === vg.lightId)) vg.lightId = "gallery";
+  if (!VIP_PARTICLE_DEFS.some(p => p.id === vg.particleId)) vg.particleId = "none";
+  if (vg.motionMode !== "walk" && vg.motionMode !== "pose") vg.motionMode = "pose";
+  if (typeof vg.furnLocked !== "boolean") vg.furnLocked = true;
+  if (!Array.isArray(vg.arts)) vg.arts = [];
+  if (!Array.isArray(vg.heroes)) vg.heroes = state.cinnamonUnlocked ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"];
+  if (!Array.isArray(vg.pets)) vg.pets = [];
+  if (!vg.actorPos || typeof vg.actorPos !== "object") vg.actorPos = {};
+  if (!Array.isArray(vg.placedFurn)) vg.placedFurn = [];
+  if (!vg.furnCoords || typeof vg.furnCoords !== "object") vg.furnCoords = {};
+  if (!Array.isArray(vg.presets) || vg.presets.length < 3) vg.presets = [null, null, null];
+  return vg;
+}
+
+function getAllVipArtChoices_() {
+  const out = [];
+  const wallList = (typeof getAllOwnedWallArts === "function") ? getAllOwnedWallArts() : [];
+  wallList.forEach(a => out.push({ key: a.id, title: a.title || "典藏畫作", img: a.img, story: a.story || "", kind: "art" }));
+  if (state && Array.isArray(state.showcasePhotos)) {
+    state.showcasePhotos.forEach((p, idx) => {
+      if (p && p.img) {
+        out.push({ key: `sc_${idx}`, title: p.title || `回憶拍立得 #${idx + 1}`, img: p.img, story: p.date || "展櫃珍藏拍立得", kind: "photo" });
+      }
+    });
+  }
+  return out;
+}
+
+function resolveVipArtObj_(key) {
+  const list = getAllVipArtChoices_();
+  return list.find(x => x.key === key) || null;
+}
+
+function clampVipArtToWall_(art, bgObj) {
+  const wz = (bgObj && bgObj.wallZone) || { left: 15, right: 87, top: 21, bottom: 58 };
+  const w = Math.max(12, Math.min(34, Number(art.width) || 20));
+  const maxL = Math.max(wz.left, wz.right - w);
+  const left = Math.max(wz.left, Math.min(maxL, Number(art.left) || wz.left));
+  const approxH = w * 0.78;
+  const maxT = Math.max(wz.top, wz.bottom - approxH * 0.55);
+  const top = Math.max(wz.top, Math.min(maxT, Number(art.top) || wz.top));
+  art.width = w;
+  art.left = Number(left.toFixed(1));
+  art.top = Number(top.toFixed(1));
+  return art;
+}
+
+function autoAlignVipArtsEvenly_() {
+  const vg = ensureVipGalleryState_();
+  const bg = getVipBgObj_(vg.bgId);
+  const wz = bg.wallZone;
+  const n = vg.arts.length;
+  if (!n) return;
+  const availW = wz.right - wz.left;
+  const itemW = Math.min(26, Math.max(14, (availW - (n - 1) * 2.5) / Math.max(1, n)));
+  const totalUsed = n * itemW + (n - 1) * 2.5;
+  const startL = wz.left + Math.max(0, (availW - totalUsed) / 2);
+  const wallH = wz.bottom - wz.top;
+  const targetTop = wz.top + Math.max(1, (wallH - itemW * 0.78) * 0.42);
+  vg.arts.forEach((a, i) => {
+    a.width = Number(itemW.toFixed(1));
+    a.left = Number((startL + i * (itemW + 2.5)).toFixed(1));
+    a.top = Number(targetTop.toFixed(1));
+  });
+}
+
+function computeVipGatherPositions_(heroes, pets) {
+  const out = {};
+  const hCount = heroes.length;
+  const pCount = pets.length;
+  // Back row: heroes spread evenly across center
+  heroes.forEach((hid, i) => {
+    const span = Math.min(54, Math.max(18, (hCount - 1) * 22));
+    const startX = 50 - span / 2 - 8;
+    const x = hCount === 1 ? 42 : startX + (span * i) / (hCount - 1);
+    const arc = Math.abs(i - (hCount - 1) / 2) * 1.5;
+    out[`h_${hid}`] = { left: Number(x.toFixed(1)), bottom: Number((14 - arc).toFixed(1)), face: 1 };
+  });
+  // Front row: up to 8 mini-pets arranged in gentle arc
+  pets.forEach((pid, i) => {
+    const span = Math.min(78, Math.max(14, (pCount - 1) * 11.2));
+    const startX = 50 - span / 2 - 4.5;
+    const x = pCount === 1 ? 45.5 : startX + (span * i) / (pCount - 1);
+    const arc = Math.abs(i - (pCount - 1) / 2) * 1.1;
+    out[`p_${pid}`] = { left: Number(Math.max(4, Math.min(88, x)).toFixed(1)), bottom: Number((4.5 + (i % 2 === 0 ? 0.5 : 3.2) - arc * 0.25).toFixed(1)), face: i < pCount / 2 ? 1 : -1 };
+  });
+  return out;
+}
+
+function stopVipGalleryWalk_() {
+  if (_vipWalkTimer) {
+    clearInterval(_vipWalkTimer);
+    _vipWalkTimer = null;
+  }
+}
+
+function startVipGalleryWalk_() {
+  stopVipGalleryWalk_();
+  const vg = ensureVipGalleryState_();
+  if (vg.motionMode !== "walk" || !document.getElementById("vip-gallery-overlay")) return;
+  _vipWalkTimer = setInterval(() => {
+    const ov = document.getElementById("vip-gallery-overlay");
+    if (!ov) { stopVipGalleryWalk_(); return; }
+    const curVg = ensureVipGalleryState_();
+    if (curVg.motionMode !== "walk" || _vipDrawerTab === "gallery" || _vipDrawerTab === "furn") return;
+    const bg = getVipBgObj_(curVg.bgId);
+    const fz = bg.floorZone;
+    const actors = ov.querySelectorAll(".vip-actor");
+    if (!actors.length) return;
+    // Move 1-2 random actors slowly inside floor zone so gallery never gets chaotic
+    const picks = Math.min(2, actors.length);
+    for (let k = 0; k < picks; k++) {
+      const el = actors[Math.floor(Math.random() * actors.length)];
+      if (!el || el.classList.contains("vip-dragging")) continue;
+      const aKey = el.getAttribute("data-actor-key");
+      const maxL = el.getAttribute("data-actor-kind") === "hero" ? 80 : 88;
+      const nx = Number((5 + Math.random() * (maxL - 5)).toFixed(1));
+      const ny = Number((fz.minBottom + Math.random() * (fz.maxBottom - fz.minBottom)).toFixed(1));
+      const prevL = parseFloat(el.style.left) || nx;
+      const face = nx >= prevL ? 1 : -1;
+      el.style.left = `${nx}%`;
+      el.style.bottom = `${ny}%`;
+      el.style.zIndex = String(Math.max(18, Math.round(45 - ny)));
+      const inner = el.querySelector(".vip-actor-inner");
+      if (inner) inner.style.transform = `scaleX(${face})`;
+      if (aKey) curVg.actorPos[aKey] = { left: nx, bottom: ny, face };
+    }
+  }, 3400);
+}
+
+function showVipActorBubble_(text) {
+  const b = document.getElementById("vip-actor-bubble");
+  if (!b) return;
+  b.textContent = text;
+  b.classList.remove("hidden");
+  clearTimeout(b._t);
+  b._t = setTimeout(() => { if (b) b.classList.add("hidden"); }, 2200);
+}
+
+function closeVipGalleryModal() {
+  stopVipGalleryWalk_();
+  const ov = document.getElementById("vip-gallery-overlay");
+  if (ov) ov.remove();
+  _vipDrawerTab = "";
+  _vipPureMode = false;
+  saveState();
+  if (typeof openShopAndCottageModal === "function") openShopAndCottageModal();
+}
+
+function openVipGalleryModal() {
+  if (typeof isOnlineVipAllowed === "function" && !isOnlineVipAllowed()) return;
+  ensureVipGalleryStyles_();
+  ensureVipGalleryState_();
+  if (typeof stopCottageWalk === "function") stopCottageWalk();
+  if (typeof closeModal === "function") closeModal(true);
+  renderVipGalleryOverlay_();
+}
+
+function buildVipParticlesHtml_(particleId) {
+  if (!particleId || particleId === "none") return "";
+  const iconMap = { petal: "🌸", star: "✨", snow: "❄️" };
+  const sym = iconMap[particleId] || "✨";
+  const count = 10;
+  let html = "";
+  for (let i = 0; i < count; i++) {
+    const left = (6 + (i * 9.1)) % 92;
+    const dur = (5.5 + (i % 4) * 1.4).toFixed(1);
+    const delay = (-(i * 0.9)).toFixed(1);
+    const sz = 11 + (i % 3) * 3;
+    html += `<span class="vip-particle" style="left:${left.toFixed(1)}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+  }
+  return html;
+}
+
+function buildVipArtFrameHtml_(art, artIdx, isEditing) {
+  const artObj = resolveVipArtObj_(art.key);
+  if (!artObj) return "";
+  const fr = getVipFrameObj_(art.frame);
+  const sel = isEditing && _vipSelArtIdx === artIdx;
+  const ringCls = sel ? "ring-3 ring-pink-400" : "";
+  const curCls = isEditing ? "cursor-grab active:cursor-grabbing" : "cursor-pointer";
+  if (fr.type === "img") {
+    return `
+      <div data-vip-art-idx="${artIdx}" class="vip-art-node ${curCls} ${ringCls}" style="left:${art.left}%; top:${art.top}%; width:${art.width}%; aspect-ratio:${fr.ar}; z-index:${10 + artIdx};">
+        <img referrerpolicy="no-referrer" src="${artObj.img}" alt="${escapeHtmlSafe(artObj.title)}" style="position:absolute; left:${fr.inL}%; top:${fr.inT}%; width:${fr.inW}%; height:${fr.inH}%; object-fit:cover; z-index:1; border-radius:2px; pointer-events:none;" />
+        <img referrerpolicy="no-referrer" src="${fr.img}" alt="${fr.name}" style="position:relative; width:100%; height:100%; object-fit:fill; z-index:2; pointer-events:none; filter:drop-shadow(0 4px 10px rgba(60,35,20,0.22));" />
+      </div>`;
+  }
+  const fCls = fr.id === "css_gold" ? "vip-frame-css-gold" : (fr.id === "css_tape" ? "vip-frame-css-tape" : "vip-frame-css-wood");
+  return `
+    <div data-vip-art-idx="${artIdx}" class="vip-art-node ${fCls} ${curCls} ${ringCls}" style="left:${art.left}%; top:${art.top}%; width:${art.width}%; aspect-ratio:4/3; z-index:${10 + artIdx};">
+      <img referrerpolicy="no-referrer" src="${artObj.img}" alt="${escapeHtmlSafe(artObj.title)}" class="w-full h-full object-cover rounded-[2px] pointer-events-none" />
+    </div>`;
+}
+
+function buildVipDrawerContentHtml_(vg) {
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || ""));
+  if (_vipDrawerTab === "gallery") {
+    const allChoices = getAllVipArtChoices_();
+    const curArt = (vg.arts[_vipSelArtIdx]) ? vg.arts[_vipSelArtIdx] : null;
+    return `
+      <div class="space-y-2.5 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-[#5C3A1E]">🖼️ 展間畫廊（${vg.arts.length} / 4 幅）</div>
+          <div class="flex items-center gap-1">
+            <button id="vip-art-align" type="button" class="sanrio-btn px-2 py-0.5 rounded-full bg-[#FFF0C8] border border-[#E5B05A] text-[#7A4A0A] text-[10.5px] font-black">⬌ 等距排齊</button>
+            <button id="vip-drawer-close" type="button" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+        ${curArt ? `
+          <div class="p-2 rounded-xl bg-[#FFF6F9] border border-[#E8B8CA] space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-black text-[#7A2044]">
+              <span>正在調整第 ${_vipSelArtIdx + 1} 幅（可直接拖曳移動）</span>
+              <button id="vip-art-remove" type="button" class="px-2 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] border border-[#EA9AA8] text-[10px] font-black">🗑️ 撤下</button>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${VIP_FRAME_DEFS.map(fr => `<button type="button" data-vip-frame="${fr.id}" class="vip-frame-btn sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black ${curArt.frame === fr.id ? "bg-[#FDECC8] border-[#E5B05A] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-600"}">${fr.name}</button>`).join("")}
+            </div>
+            <div class="flex items-center gap-2 text-[10.5px] font-black text-stone-600">
+              <span>縮放</span>
+              <button id="vip-art-sm" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-lg bg-white border border-stone-300">－</button>
+              <span class="tabular-nums">${Math.round(curArt.width)}%</span>
+              <button id="vip-art-lg" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-lg bg-white border border-stone-300">＋</button>
+            </div>
+          </div>` : `<div class="text-[11px] font-bold text-stone-500">點牆上任一幅畫框即可拖曳、換水彩框或調整大小！</div>`}
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
+          ${allChoices.length ? allChoices.map(ch => {
+            const onWall = vg.arts.some(a => a.key === ch.key);
+            return `
+              <button type="button" data-vip-add-art="${esc(ch.key)}" class="vip-add-art-btn sanrio-btn p-1 rounded-xl border-2 text-left ${onWall ? "bg-emerald-50 border-emerald-400" : "bg-white border-stone-200 hover:bg-amber-50"}">
+                <div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-stone-100">
+                  <img src="${ch.img}" alt="" class="w-full h-full object-cover" />
+                </div>
+                <div class="text-[10px] font-black text-stone-700 truncate mt-0.5">${onWall ? "✅ " : ""}${esc(ch.title)}</div>
+              </button>`;
+          }).join("") : `<div class="col-span-full text-center text-xs text-stone-400 py-3">尚未收藏畫作或拍立得喔！</div>`}
+        </div>
+      </div>`;
+  }
+  if (_vipDrawerTab === "cast") {
+    const heroChoices = [
+      { id: "purin", name: "布丁狗", img: (typeof ASSETS !== "undefined" && ASSETS.avatarPurin) || "./assets/avatar_purin.webp" },
+      { id: "pochacco", name: "帕恰狗", img: (typeof ASSETS !== "undefined" && ASSETS.avatarPochacco) || "./assets/avatar_pochacco.webp" }
+    ];
+    if (state && state.cinnamonUnlocked) {
+      heroChoices.push({ id: "cinnamon", name: "大耳狗", img: (typeof ASSETS !== "undefined" && ASSETS.avatarCinnamon) || "./assets/avatar_cinnamon.webp" });
+    }
+    const ownedPets = (typeof MINI_PETS !== "undefined" ? MINI_PETS : []).filter(p => state && state.ownedMiniPets && (state.ownedMiniPets[p.id] || 0) > 0);
+    return `
+      <div class="space-y-2.5 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-[#5C3A1E]">🐾 全員登場（${vg.heroes.length + vg.pets.length} 位）</div>
+          <button id="vip-drawer-close" type="button" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-xs font-black">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="vip-motion-toggle" type="button" class="sanrio-btn py-1.5 rounded-xl border-2 text-xs font-black ${vg.motionMode === "walk" ? "bg-[#D9F3E6] border-[#8CCFB0] text-[#1A593F]" : "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]"}">
+            ${vg.motionMode === "walk" ? "🚶 悠閒漫步中" : "📸 擺拍定點中"}
+          </button>
+          <button id="vip-gather-btn" type="button" class="sanrio-btn py-1.5 rounded-xl bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border-2 border-[#E5B05A] text-[#6E3B09] text-xs font-black">📣 集合擺拍！</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${heroChoices.map(h => {
+            const on = vg.heroes.includes(h.id);
+            return `<button type="button" data-vip-toggle-hero="${h.id}" class="vip-toggle-hero sanrio-btn px-2 py-1 rounded-full border-2 flex items-center gap-1 text-[11px] font-black ${on ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-400"}"><img src="${h.img}" class="w-5 h-5 rounded-full object-contain" alt="" />${h.name}</button>`;
+          }).join("")}
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto">
+          ${ownedPets.map(p => {
+            const on = vg.pets.includes(p.id);
+            const nm = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : p.name;
+            return `<button type="button" data-vip-toggle-pet="${p.id}" class="vip-toggle-pet sanrio-btn p-1 rounded-xl border-2 text-center ${on ? "bg-[#E6F4FE] border-[#7DBBE0] text-[#1A5478]" : "bg-white border-stone-200 text-stone-400 opacity-70"}"><img src="${p.img}" class="w-8 h-8 mx-auto object-contain" alt="" /><div class="text-[9.5px] font-black truncate">${esc(nm)}</div></button>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+  if (_vipDrawerTab === "furn") {
+    const ownedFurn = (typeof SHOP_ITEMS !== "undefined" ? SHOP_ITEMS : []).filter(it => it.type === "furniture" && (state.ownedItems || []).includes(it.id));
+    const selObj = _vipSelFurnId ? ownedFurn.find(x => x.id === _vipSelFurnId) : null;
+    const selPos = selObj ? (vg.furnCoords[selObj.id] || { left: 40, bottom: 8, width: 18, scale: 1, flipX: false }) : null;
+    return `
+      <div class="space-y-2 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-[#5C3A1E]">🛋️ 展間佈置（僅列已擁有家具）</div>
+          <div class="flex items-center gap-1">
+            <button id="vip-hide-actors" type="button" class="sanrio-btn px-2 py-0.5 rounded-full border text-[10.5px] font-black ${_vipHideActors ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-white border-stone-300 text-stone-600"}">${_vipHideActors ? "👁️ 顯示夥伴" : "🙈 暫隱夥伴"}</button>
+            <button id="vip-drawer-close" type="button" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-xs font-black">✕</button>
+          </div>
+        </div>
+        ${selObj ? `
+          <div class="p-1.5 rounded-xl bg-[#F4FAFE] border border-[#9ECAEB] flex items-center justify-between gap-1 flex-wrap text-[10.5px] font-black">
+            <span class="text-[#1A5478] truncate">${esc(selObj.name)}</span>
+            <div class="flex items-center gap-1">
+              <button id="vip-f-sm" type="button" class="sanrio-btn px-2 py-0.5 rounded bg-white border border-sky-200">縮小</button>
+              <button id="vip-f-lg" type="button" class="sanrio-btn px-2 py-0.5 rounded bg-white border border-sky-200">放大</button>
+              <button id="vip-f-flip" type="button" class="sanrio-btn px-2 py-0.5 rounded bg-white border border-sky-200">翻轉</button>
+              <button id="vip-f-rm" type="button" class="sanrio-btn px-2 py-0.5 rounded bg-[#FDE2E6] border border-[#EA9AA8] text-[#8E2D3D]">收起</button>
+            </div>
+          </div>` : ""}
+        <div class="flex items-center gap-1 text-[10px] font-black">
+          <span class="text-stone-500">佈局記憶：</span>
+          ${[0, 1, 2].map(i => `<button type="button" data-vip-preset-load="${i}" class="vip-preset-load sanrio-btn px-2 py-0.5 rounded-full border ${vg.presets[i] ? "bg-[#D9F3E6] border-[#8CCFB0] text-[#1A593F]" : "bg-stone-100 border-stone-200 text-stone-400"}">套用${i + 1}</button>`).join("")}
+          ${[0, 1, 2].map(i => `<button type="button" data-vip-preset-save="${i}" class="vip-preset-save sanrio-btn px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">存${i + 1}</button>`).join("")}
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto">
+          ${ownedFurn.length ? ownedFurn.map(f => {
+            const placed = vg.placedFurn.includes(f.id);
+            return `<button type="button" data-vip-toggle-furn="${f.id}" class="vip-toggle-furn sanrio-btn p-1 rounded-xl border-2 text-center ${placed ? "bg-amber-50 border-amber-400" : "bg-white border-stone-200"}"><img src="${f.img}" class="w-9 h-9 mx-auto object-contain" alt="" /><div class="text-[9.5px] font-black truncate">${placed ? "✅ " : ""}${esc(f.name)}</div></button>`;
+          }).join("") : `<div class="col-span-full text-center text-xs text-stone-400 py-3">先去一般小屋商店購買家具就能帶來展間擺設喔！</div>`}
+        </div>
+      </div>`;
+  }
+  if (_vipDrawerTab === "mood") {
+    return `
+      <div class="space-y-2.5 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-[#5C3A1E]">✨ 展間氛圍（底圖・燈光・粒子）</div>
+          <button id="vip-drawer-close" type="button" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-xs font-black">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${VIP_BG_DEFS.map(bg => `<button type="button" data-vip-bg="${bg.id}" class="vip-bg-btn sanrio-btn rounded-xl overflow-hidden border-2 ${vg.bgId === bg.id ? "border-[#E5B05A] ring-2 ring-[#F5C572]" : "border-stone-200"}"><img src="${bg.img}" class="w-full aspect-[4/3] object-cover" alt="" /><div class="text-[10px] font-black py-0.5 bg-white text-stone-700 truncate px-1">${bg.name}</div></button>`).join("")}
+        </div>
+        <div class="flex flex-wrap gap-1">
+          ${VIP_LIGHT_DEFS.map(l => `<button type="button" data-vip-light="${l.id}" class="vip-light-btn sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${vg.lightId === l.id ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-600"}">${l.icon} ${l.name}</button>`).join("")}
+        </div>
+        <div class="flex flex-wrap gap-1">
+          ${VIP_PARTICLE_DEFS.map(p => `<button type="button" data-vip-pt="${p.id}" class="vip-pt-btn sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${vg.particleId === p.id ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-white border-stone-200 text-stone-600"}">${p.icon} ${p.name}</button>`).join("")}
+        </div>
+      </div>`;
+  }
+  return "";
+}
+
+function renderVipGalleryOverlay_() {
+  const vg = ensureVipGalleryState_();
+  const bgObj = getVipBgObj_(vg.bgId);
+  const lightObj = VIP_LIGHT_DEFS.find(l => l.id === vg.lightId) || VIP_LIGHT_DEFS[0];
+  const isEditingArt = _vipDrawerTab === "gallery";
+  const isEditingFurn = _vipDrawerTab === "furn";
+  const actorsPassThrough = isEditingArt || isEditingFurn;
+
+  // Ensure every selected actor has a sane position
+  const gatherDefaults = computeVipGatherPositions_(vg.heroes, vg.pets);
+  vg.heroes.forEach(hid => { if (!vg.actorPos[`h_${hid}`]) vg.actorPos[`h_${hid}`] = gatherDefaults[`h_${hid}`] || { left: 42, bottom: 14, face: 1 }; });
+  vg.pets.forEach(pid => { if (!vg.actorPos[`p_${pid}`]) vg.actorPos[`p_${pid}`] = gatherDefaults[`p_${pid}`] || { left: 45, bottom: 6, face: 1 }; });
+
+  const artsHtml = vg.arts.map((a, idx) => buildVipArtFrameHtml_(clampVipArtToWall_(a, bgObj), idx, isEditingArt)).join("");
+  const furnHtml = vg.placedFurn.map(fid => {
+    const it = (typeof SHOP_ITEMS !== "undefined" ? SHOP_ITEMS : []).find(x => x.id === fid);
+    if (!it) return "";
+    const fc = vg.furnCoords[fid] || { left: 42, bottom: 8, width: 18, scale: 1, flipX: false };
+    const z = it.isRug ? 8 : Math.max(12, Math.round(40 - (fc.bottom || 8)));
+    const selCls = isEditingFurn && _vipSelFurnId === fid ? "ring-2 ring-sky-400 rounded-lg" : "";
+    return `<div data-vip-furn-id="${fid}" class="vip-furn-node ${isEditingFurn ? "cursor-grab active:cursor-grabbing" : "pointer-events-none"} ${selCls}" style="left:${fc.left}%; bottom:${fc.bottom}%; width:${((fc.width || 18) * (fc.scale || 1)).toFixed(1)}%; z-index:${z};"><img src="${it.img}" style="transform:${fc.flipX ? "scaleX(-1)" : "none"};" class="w-full h-auto object-contain pointer-events-none" alt="" /></div>`;
+  }).join("");
+
+  const actorsHtml = _vipHideActors ? "" : (
+    vg.heroes.map(hid => {
+      const p = vg.actorPos[`h_${hid}`] || { left: 42, bottom: 14, face: 1 };
+      const body = (typeof renderHeroLayersHtml === "function") ? renderHeroLayersHtml(hid, null, { mode: "partner" }) : "";
+      const z = Math.max(20, Math.round(46 - (p.bottom || 14)));
+      return `<div data-actor-key="h_${hid}" data-actor-kind="hero" class="vip-actor ${actorsPassThrough ? "pointer-events-none opacity-80" : "cursor-grab active:cursor-grabbing"}" style="left:${p.left}%; bottom:${p.bottom}%; width:15.5%; aspect-ratio:1/1; z-index:${z};"><div class="vip-actor-inner relative w-full h-full" style="transform:scaleX(${p.face || 1});">${body}</div></div>`;
+    }).join("") +
+    vg.pets.map(pid => {
+      const petObj = (typeof MINI_PETS !== "undefined" ? MINI_PETS : []).find(x => x.id === pid);
+      if (!petObj) return "";
+      const p = vg.actorPos[`p_${pid}`] || { left: 45, bottom: 6, face: 1 };
+      const z = Math.max(22, Math.round(48 - (p.bottom || 6)));
+      return `<div data-actor-key="p_${pid}" data-actor-kind="pet" class="vip-actor ${actorsPassThrough ? "pointer-events-none opacity-80" : "cursor-grab active:cursor-grabbing"}" style="left:${p.left}%; bottom:${p.bottom}%; width:9.8%; z-index:${z};"><div class="vip-actor-inner relative w-full" style="transform:scaleX(${p.face || 1});"><img src="${petObj.img}" class="w-full h-auto object-contain pointer-events-none" alt="" /></div></div>`;
+    }).join("")
+  );
+
+  let ov = document.getElementById("vip-gallery-overlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "vip-gallery-overlay";
+    document.body.appendChild(ov);
+  }
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || ""));
+  const tabBtn = (id, label) => {
+    const act = _vipDrawerTab === id;
+    return `<button type="button" data-vip-tab="${id}" class="vip-tab-btn sanrio-btn px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap border ${act ? "bg-[#FFF0C8] border-[#E5B05A] text-[#6E3B09]" : "bg-white border-stone-200 text-stone-700"}">${label}</button>`;
+  };
+
+  ov.innerHTML = `
+    <div id="vip-stage-wrap">
+      <img id="vip-bg-img" src="${bgObj.img}" class="w-full h-full object-cover pointer-events-none select-none" alt="${bgObj.name}" />
+      <div class="absolute inset-0 pointer-events-none" style="background:${lightObj.overlay}; z-index:4;"></div>
+      <div id="vip-actor-bubble" class="hidden"></div>
+      ${artsHtml}
+      ${furnHtml}
+      ${actorsHtml}
+      <div class="absolute inset-0 overflow-hidden pointer-events-none" style="z-index:50;">${buildVipParticlesHtml_(vg.particleId)}</div>
+      <div class="vip-top-bar">
+        <button id="vip-btn-back" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">← 返回</button>
+        <div class="flex items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-full bg-white/90 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">👑 ${esc(vg.title)}</span>
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[#FFF0C8]/95 border border-[#E5B05A] text-[#6E3B09] text-[10.5px] font-black">🏛️ 個人展間</span>
+        </div>
+        <button id="vip-btn-pure" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">${_vipPureMode ? "👁️ 顯示按鈕" : "👁️ 純淨欣賞"}</button>
+      </div>
+    </div>
+    ${!_vipPureMode && _vipDrawerTab ? `<div class="vip-drawer">${buildVipDrawerContentHtml_(vg)}</div>` : ""}
+    ${!_vipPureMode ? `
+      <div class="vip-bottom-bar">
+        ${tabBtn("gallery", "🖼️ 畫廊")}
+        ${tabBtn("cast", "🐾 全員")}
+        ${tabBtn("furn", "🛋️ 佈置")}
+        ${tabBtn("mood", "✨ 氛圍")}
+        <button id="vip-btn-polaroid" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#FFF0C8] border border-[#E5A7BE] text-[#6E1F3F] text-xs font-black whitespace-nowrap">📸 拍立得</button>
+      </div>` : ""}
+  `;
+
+  bindVipGalleryEvents_(ov, vg, bgObj, lightObj);
+  startVipGalleryWalk_();
+}
+
+function bindVipGalleryEvents_(ov, vg, bgObj, lightObj) {
+  const backBtn = document.getElementById("vip-btn-back");
+  if (backBtn) backBtn.addEventListener("click", () => { SFX.click(); closeVipGalleryModal(); });
+
+  const pureBtn = document.getElementById("vip-btn-pure");
+  if (pureBtn) pureBtn.addEventListener("click", () => {
+    SFX.click();
+    _vipPureMode = !_vipPureMode;
+    if (_vipPureMode) _vipDrawerTab = "";
+    renderVipGalleryOverlay_();
+  });
+
+  ov.querySelectorAll(".vip-tab-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      SFX.click();
+      const t = b.getAttribute("data-vip-tab");
+      _vipDrawerTab = (_vipDrawerTab === t) ? "" : t;
+      renderVipGalleryOverlay_();
+    });
+  });
+
+  const drClose = document.getElementById("vip-drawer-close");
+  if (drClose) drClose.addEventListener("click", () => { SFX.click(); _vipDrawerTab = ""; renderVipGalleryOverlay_(); });
+
+  const polBtn = document.getElementById("vip-btn-polaroid");
+  if (polBtn) polBtn.addEventListener("click", () => captureVipGalleryPolaroid_(vg, bgObj, lightObj));
+
+  // Wall art drag / lightbox click
+  ov.querySelectorAll(".vip-art-node").forEach(el => {
+    const idx = Number(el.getAttribute("data-vip-art-idx"));
+    el.addEventListener("pointerdown", (e) => {
+      const art = vg.arts[idx];
+      if (!art) return;
+      if (_vipDrawerTab !== "gallery") {
+        e.stopPropagation();
+        const ao = resolveVipArtObj_(art.key);
+        if (ao && ao.kind === "art" && typeof openArtGalleryModal === "function") {
+          SFX.click();
+          openArtGalleryModal(ao.key, false);
+        }
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      _vipSelArtIdx = idx;
+      const stage = document.getElementById("vip-stage-wrap");
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const sx = e.clientX, sy = e.clientY, origL = art.left, origT = art.top;
+      const onMove = (ev) => {
+        art.left = origL + ((ev.clientX - sx) / rect.width) * 100;
+        art.top = origT + ((ev.clientY - sy) / rect.height) * 100;
+        clampVipArtToWall_(art, bgObj);
+        el.style.left = `${art.left}%`;
+        el.style.top = `${art.top}%`;
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        saveState();
+        renderVipGalleryOverlay_();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+  });
+
+  // Furniture drag
+  if (_vipDrawerTab === "furn") {
+    ov.querySelectorAll(".vip-furn-node").forEach(el => {
+      const fid = el.getAttribute("data-vip-furn-id");
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        _vipSelFurnId = fid;
+        if (!vg.furnCoords[fid]) vg.furnCoords[fid] = { left: 42, bottom: 8, width: 18, scale: 1, flipX: false };
+        const fc = vg.furnCoords[fid];
+        const stage = document.getElementById("vip-stage-wrap");
+        if (!stage) return;
+        const rect = stage.getBoundingClientRect();
+        const sx = e.clientX, sy = e.clientY, origL = fc.left, origB = fc.bottom;
+        const onMove = (ev) => {
+          fc.left = Math.max(0, Math.min(86, Number((origL + ((ev.clientX - sx) / rect.width) * 100).toFixed(1))));
+          fc.bottom = Math.max(0, Math.min(40, Number((origB - ((ev.clientY - sy) / rect.height) * 100).toFixed(1))));
+          el.style.left = `${fc.left}%`;
+          el.style.bottom = `${fc.bottom}%`;
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          saveState();
+          renderVipGalleryOverlay_();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+    });
+  }
+
+  // Actor click (short bubble + sticker bounce) & drag (in pose mode)
+  if (!_vipHideActors && _vipDrawerTab !== "gallery" && _vipDrawerTab !== "furn") {
+    ov.querySelectorAll(".vip-actor").forEach(el => {
+      el.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        const aKey = el.getAttribute("data-actor-key");
+        const stage = document.getElementById("vip-stage-wrap");
+        if (!stage || !aKey) return;
+        const rect = stage.getBoundingClientRect();
+        const sx = e.clientX, sy = e.clientY;
+        const posObj = vg.actorPos[aKey] || { left: 42, bottom: 10, face: 1 };
+        const origL = posObj.left, origB = posObj.bottom;
+        let moved = false;
+        const onMove = (ev) => {
+          const dx = ev.clientX - sx, dy = ev.clientY - sy;
+          if (Math.hypot(dx, dy) > 6) moved = true;
+          if (!moved || vg.motionMode !== "pose") return;
+          el.classList.add("vip-dragging");
+          const isFly = aKey === "h_cinnamon";
+          posObj.left = Math.max(2, Math.min(88, Number((origL + (dx / rect.width) * 100).toFixed(1))));
+          posObj.bottom = Math.max(2, Math.min(isFly ? 56 : 28, Number((origB - (dy / rect.height) * 100).toFixed(1))));
+          el.style.left = `${posObj.left}%`;
+          el.style.bottom = `${posObj.bottom}%`;
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          el.classList.remove("vip-dragging");
+          vg.actorPos[aKey] = posObj;
+          if (!moved) {
+            SFX.petBoop();
+            el.classList.remove("vip-pop-bounce");
+            void el.offsetWidth;
+            el.classList.add("vip-pop-bounce");
+            const stk = document.createElement("span");
+            stk.className = "vip-float-sticker";
+            stk.textContent = ["💖", "✨", "🌟", "🎵"][Math.floor(Math.random() * 4)];
+            el.appendChild(stk);
+            setTimeout(() => stk.remove(), 1150);
+            showVipActorBubble_(VIP_SHORT_QUOTES[Math.floor(Math.random() * VIP_SHORT_QUOTES.length)]);
+          } else {
+            saveState();
+          }
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+    });
+  }
+
+  // Gallery drawer controls
+  const alignBtn = document.getElementById("vip-art-align");
+  if (alignBtn) alignBtn.addEventListener("click", () => { SFX.click(); autoAlignVipArtsEvenly_(); saveState(); renderVipGalleryOverlay_(); });
+  const rmArtBtn = document.getElementById("vip-art-remove");
+  if (rmArtBtn) rmArtBtn.addEventListener("click", () => { SFX.click(); if (_vipSelArtIdx >= 0) vg.arts.splice(_vipSelArtIdx, 1); _vipSelArtIdx = -1; saveState(); renderVipGalleryOverlay_(); });
+  const smArt = document.getElementById("vip-art-sm");
+  if (smArt) smArt.addEventListener("click", () => { const a = vg.arts[_vipSelArtIdx]; if (a) { a.width = Math.max(12, a.width - 2); clampVipArtToWall_(a, bgObj); saveState(); renderVipGalleryOverlay_(); } });
+  const lgArt = document.getElementById("vip-art-lg");
+  if (lgArt) lgArt.addEventListener("click", () => { const a = vg.arts[_vipSelArtIdx]; if (a) { a.width = Math.min(34, a.width + 2); clampVipArtToWall_(a, bgObj); saveState(); renderVipGalleryOverlay_(); } });
+  ov.querySelectorAll(".vip-frame-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const a = vg.arts[_vipSelArtIdx];
+    if (a) { a.frame = b.getAttribute("data-vip-frame"); saveState(); renderVipGalleryOverlay_(); }
+  }));
+  ov.querySelectorAll(".vip-add-art-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const k = b.getAttribute("data-vip-add-art");
+    const existIdx = vg.arts.findIndex(a => a.key === k);
+    if (existIdx >= 0) { _vipSelArtIdx = existIdx; renderVipGalleryOverlay_(); return; }
+    if (vg.arts.length >= 4) { showVipActorBubble_("牆上最多掛 4 幅畫，先撤下 1 幅吧！"); return; }
+    vg.arts.push({ key: k, frame: vg.arts.length % 2 === 0 ? "ai_gold" : "ai_rose", left: bgObj.wallZone.left + 4, top: bgObj.wallZone.top + 4, width: 20 });
+    autoAlignVipArtsEvenly_();
+    _vipSelArtIdx = vg.arts.length - 1;
+    saveState();
+    renderVipGalleryOverlay_();
+  }));
+
+  // Cast drawer controls
+  const motBtn = document.getElementById("vip-motion-toggle");
+  if (motBtn) motBtn.addEventListener("click", () => {
+    SFX.click();
+    vg.motionMode = vg.motionMode === "walk" ? "pose" : "walk";
+    saveState();
+    renderVipGalleryOverlay_();
+  });
+  const gatBtn = document.getElementById("vip-gather-btn");
+  if (gatBtn) gatBtn.addEventListener("click", () => {
+    SFX.win();
+    vg.motionMode = "pose";
+    const gp = computeVipGatherPositions_(vg.heroes, vg.pets);
+    Object.assign(vg.actorPos, gp);
+    saveState();
+    renderVipGalleryOverlay_();
+    showVipActorBubble_("📣 大家看鏡頭！微笑集合好囉！");
+  });
+  ov.querySelectorAll(".vip-toggle-hero").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const hid = b.getAttribute("data-vip-toggle-hero");
+    const i = vg.heroes.indexOf(hid);
+    if (i >= 0) vg.heroes.splice(i, 1); else vg.heroes.push(hid);
+    saveState(); renderVipGalleryOverlay_();
+  }));
+  ov.querySelectorAll(".vip-toggle-pet").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const pid = b.getAttribute("data-vip-toggle-pet");
+    const i = vg.pets.indexOf(pid);
+    if (i >= 0) vg.pets.splice(i, 1); else if (vg.pets.length < 8) vg.pets.push(pid);
+    saveState(); renderVipGalleryOverlay_();
+  }));
+
+  // Furniture drawer controls
+  const hideActBtn = document.getElementById("vip-hide-actors");
+  if (hideActBtn) hideActBtn.addEventListener("click", () => { SFX.click(); _vipHideActors = !_vipHideActors; renderVipGalleryOverlay_(); });
+  const fSm = document.getElementById("vip-f-sm");
+  if (fSm) fSm.addEventListener("click", () => { const fc = vg.furnCoords[_vipSelFurnId]; if (fc) { fc.scale = Math.max(0.6, Number(((fc.scale || 1) - 0.1).toFixed(2))); saveState(); renderVipGalleryOverlay_(); } });
+  const fLg = document.getElementById("vip-f-lg");
+  if (fLg) fLg.addEventListener("click", () => { const fc = vg.furnCoords[_vipSelFurnId]; if (fc) { fc.scale = Math.min(1.6, Number(((fc.scale || 1) + 0.1).toFixed(2))); saveState(); renderVipGalleryOverlay_(); } });
+  const fFlip = document.getElementById("vip-f-flip");
+  if (fFlip) fFlip.addEventListener("click", () => { const fc = vg.furnCoords[_vipSelFurnId]; if (fc) { fc.flipX = !fc.flipX; saveState(); renderVipGalleryOverlay_(); } });
+  const fRm = document.getElementById("vip-f-rm");
+  if (fRm) fRm.addEventListener("click", () => { vg.placedFurn = vg.placedFurn.filter(x => x !== _vipSelFurnId); _vipSelFurnId = ""; saveState(); renderVipGalleryOverlay_(); });
+  ov.querySelectorAll(".vip-toggle-furn").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    const fid = b.getAttribute("data-vip-toggle-furn");
+    if (vg.placedFurn.includes(fid)) {
+      _vipSelFurnId = fid;
+    } else {
+      vg.placedFurn.push(fid);
+      if (!vg.furnCoords[fid]) vg.furnCoords[fid] = { left: 40, bottom: 7, width: 18, scale: 1, flipX: false };
+      _vipSelFurnId = fid;
+    }
+    saveState(); renderVipGalleryOverlay_();
+  }));
+  ov.querySelectorAll(".vip-preset-save").forEach(b => b.addEventListener("click", () => {
+    SFX.win();
+    const i = Number(b.getAttribute("data-vip-preset-save"));
+    vg.presets[i] = JSON.parse(JSON.stringify({ bgId: vg.bgId, lightId: vg.lightId, arts: vg.arts, placedFurn: vg.placedFurn, furnCoords: vg.furnCoords }));
+    saveState(); renderVipGalleryOverlay_(); showVipActorBubble_(`已儲存到佈局 ${i + 1}！`);
+  }));
+  ov.querySelectorAll(".vip-preset-load").forEach(b => b.addEventListener("click", () => {
+    const i = Number(b.getAttribute("data-vip-preset-load"));
+    const p = vg.presets[i];
+    if (!p) return;
+    SFX.win();
+    vg.bgId = p.bgId || vg.bgId;
+    vg.lightId = p.lightId || vg.lightId;
+    vg.arts = JSON.parse(JSON.stringify(p.arts || []));
+    vg.placedFurn = JSON.parse(JSON.stringify(p.placedFurn || []));
+    vg.furnCoords = JSON.parse(JSON.stringify(p.furnCoords || {}));
+    saveState(); renderVipGalleryOverlay_(); showVipActorBubble_(`已套用佈局 ${i + 1}！`);
+  }));
+
+  // Mood drawer controls
+  ov.querySelectorAll(".vip-bg-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click();
+    vg.bgId = b.getAttribute("data-vip-bg");
+    const nextBg = getVipBgObj_(vg.bgId);
+    vg.arts.forEach(a => clampVipArtToWall_(a, nextBg));
+    saveState(); renderVipGalleryOverlay_();
+  }));
+  ov.querySelectorAll(".vip-light-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); vg.lightId = b.getAttribute("data-vip-light"); saveState(); renderVipGalleryOverlay_();
+  }));
+  ov.querySelectorAll(".vip-pt-btn").forEach(b => b.addEventListener("click", () => {
+    SFX.click(); vg.particleId = b.getAttribute("data-vip-pt"); saveState(); renderVipGalleryOverlay_();
+  }));
+}
+
+async function captureVipGalleryPolaroid_(vg, bgObj, lightObj) {
+  const stage = document.getElementById("vip-stage-wrap");
+  if (!stage) return;
+  SFX.win();
+  const loadIm = (src) => new Promise(res => {
+    if (!src) return res(null);
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+  const W = 1080, PAD = 28, CAP_H = 76;
+  const imgW = W - PAD * 2, imgH = Math.round(imgW * 3 / 4);
+  const H = PAD + imgH + CAP_H;
+  const cvs = document.createElement("canvas");
+  cvs.width = W; cvs.height = H;
+  const ctx = cvs.getContext("2d");
+  ctx.fillStyle = "#fffdf9";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#e8d4bc";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  const sx = PAD, sy = PAD;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx, sy, imgW, imgH);
+  ctx.clip();
+
+  const bgIm = await loadIm(bgObj.img);
+  if (bgIm) ctx.drawImage(bgIm, sx, sy, imgW, imgH);
+  ctx.fillStyle = lightObj.overlay || "rgba(0,0,0,0)";
+  ctx.fillRect(sx, sy, imgW, imgH);
+
+  // Draw wall arts with AI watercolor frames or CSS mats
+  for (const a of vg.arts) {
+    const ao = resolveVipArtObj_(a.key);
+    if (!ao) continue;
+    const fr = getVipFrameObj_(a.frame);
+    const artIm = await loadIm(ao.img);
+    if (!artIm) continue;
+    const aw = imgW * (a.width / 100);
+    const ax = sx + imgW * (a.left / 100);
+    const ay = sy + imgH * (a.top / 100);
+    if (fr.type === "img") {
+      const ah = aw / fr.ar;
+      ctx.drawImage(artIm, ax + aw * (fr.inL / 100), ay + ah * (fr.inT / 100), aw * (fr.inW / 100), ah * (fr.inH / 100));
+      const fIm = await loadIm(fr.img);
+      if (fIm) ctx.drawImage(fIm, ax, ay, aw, ah);
+    } else {
+      const ah = aw * 0.75;
+      ctx.fillStyle = fr.id === "css_gold" ? "#dfb456" : (fr.id === "css_tape" ? "#fffdf9" : "#e9c996");
+      ctx.fillRect(ax, ay, aw, ah);
+      ctx.drawImage(artIm, ax + 6, ay + 6, aw - 12, ah - 12);
+    }
+  }
+
+  // Draw placed furniture & actors from live DOM sorted by z-index
+  const sRect = stage.getBoundingClientRect();
+  const scX = imgW / Math.max(1, sRect.width);
+  const scY = imgH / Math.max(1, sRect.height);
+  const nodes = [];
+  stage.querySelectorAll(".vip-furn-node, .vip-actor").forEach(nd => {
+    const z = parseInt(getComputedStyle(nd).zIndex, 10) || 10;
+    const flipEl = nd.querySelector(".vip-actor-inner") || nd.querySelector("img");
+    const flipped = flipEl && getComputedStyle(flipEl).transform.includes("-1");
+    nd.querySelectorAll("img").forEach(im => {
+      if (!im.complete || !im.naturalWidth) return;
+      const r = im.getBoundingClientRect();
+      nodes.push({ z, im, r, flipped });
+    });
+  });
+  nodes.sort((a, b) => a.z - b.z);
+  nodes.forEach(({ im, r, flipped }) => {
+    const dx = sx + (r.left - sRect.left) * scX;
+    const dy = sy + (r.top - sRect.top) * scY;
+    const dw = r.width * scX, dh = r.height * scY;
+    ctx.save();
+    if (flipped) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, dw, dh); }
+    else ctx.drawImage(im, dx, dy, dw, dh);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  ctx.fillStyle = "#5c3a1e";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText(`👑 ${vg.title}・${bgObj.name}`, PAD + 6, PAD + imgH + 48);
+  const dataUrl = cvs.toDataURL("image/png");
+  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || ""));
+  showModal("📸 VIP 展間典藏拍立得", `
+    <div class="text-center space-y-2.5">
+      <img src="${dataUrl}" class="w-full rounded-xl border-2 border-amber-200 shadow" alt="VIP 展間拍立得" />
+      <div class="grid grid-cols-2 gap-2">
+        <a href="${dataUrl}" download="vip-gallery-${Date.now()}.png" class="sanrio-btn py-2 rounded-xl bg-[#D9F3E6] border-2 border-[#8CCFB0] text-[#1A593F] text-xs font-black text-center">⬇️ 下載紀念照</a>
+        <button id="vip-pol-close" type="button" class="sanrio-btn py-2 rounded-xl bg-[#FFF0C8] border-2 border-[#E5B05A] text-[#7A4A0A] text-xs font-black">返回展間</button>
+      </div>
+    </div>
+  `, false, { hideFontBtn: true });
+  const cBtn = document.getElementById("vip-pol-close");
+  if (cBtn) cBtn.addEventListener("click", () => { SFX.click(); closeModal(true); });
+}
