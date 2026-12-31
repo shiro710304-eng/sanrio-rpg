@@ -1,24 +1,24 @@
 # GAME_RULES_AND_ECONOMY.yaml
 # 布丁狗＆帕恰狗的知識大冒險（Sanrio Elementary 5-Subject Learning RPG）
-# 經實碼稽核並同步更新至 v6.50.45 之唯一規則與經濟事實來源（SSOT）。
+# 經實碼稽核並同步更新至 v6.50.60 之唯一規則與經濟事實來源（SSOT）。
 
 meta:
   project: "布丁狗＆帕恰狗的知識大冒險"
-  version: "v6.50.45"
-  app_cache: "sanrio-rpg-app-v6-50-45"
+  version: "v6.50.60"
+  app_cache: "sanrio-rpg-app-v6-50-60"
   bank_cache: "sanrio-rpg-banks-v6"
-  audited_at: "2026-12-27"
+  audited_at: "2027-01-01"
   question_bank_total: "Wave 2 課綱校準（16 檔）＋ G4–G6 英文 MNG 1–3 升級（+252 題主線、+36 題練功房 grammarBugs；G4 464 / G5 461 / G6 464 題）完工；外部英文音檔已於 2026-12-26 完成增量補錄"
   coverage:
     game_data.js: "v6.50.13 (L1-L1382)"
-    game_core.js: "v6.50.41 (7,969 lines)"
-    game_cottage.js: "v6.50.39 (11,061 lines)"
+    game_core.js: "v6.50.59 (8,554 lines)"
+    game_cottage.js: "v6.50.60 (14,292 lines)"
     game_secret_base.js: "v6.50.44 (4,597 lines)"
     game_party.js: "L1-L4588 (100%)"
     game_study.js: "v6.50.44 (11,417 lines；星光圖書館已拆出至 game_library.js)"
     game_library.js: "v6.50.45 (7,866 lines，含魔法繪本工坊)"
-    game_systems.js: "v6.50.45 (6,884 lines)"
-    gas_backend_Code_gs: "v6.50.45 (944 lines)"
+    game_systems.js: "v6.50.60 (6,914 lines)"
+    gas_backend_Code_gs: "v6.50.60 (三層通行碼＋AI Batch 1-3)"
     english_arcade.js: "L1-L1201 (100%)"
     game_en_playground.js: "L1-L1132 (100%)"
   global_rate_modifiers:
@@ -480,3 +480,29 @@ updates_v6_50_44_to_v6_50_45:
     reader_and_ending: "全屏（fullScreen: true）扇形三圖封面（第 0 頁）＋上圖下文 3 頁翻書（支援左右滑動、A+ 縮放、純點擊式中文與第 3 頁生活英文慢速朗讀、第 3 頁蓋完成章撒禮花）"
     quota_shelf_and_economy: "0⭐ / 0 EXP（僅計入每日圖鑑讚美，零通膨）；每日 AI 創作上限 LIB_STORY_DAILY_CAP = 3（sanrio_rpg_lib_story_daily_v1，離線／滿額自動改開溫馨離線故事版）；本機睡前小書架 LIB_STORY_SHELF_MAX = 5（sanrio_rpg_lib_story_shelf_v1，純 localStorage、0 字元進雲端）"
     source: "game_library.js:L6840-L7866; Code.gs (v6.50.45)"
+
+# v6.50.46 – v6.50.60 AI Batch 3、無限塔輪迴、三層通行碼與 VIP 雙空間（2027-01-01 稽核同步）
+updates_v6_50_46_to_v6_50_60:
+  v6_50_46_batch3_ai:
+    explain_analogy: "action: explainAnalogy（戰鬥＋記憶小鬧鐘共用生活比喻解析；鎖定正解、防複述原解析、6 小時 GAS 快取＋前端本機 30 筆快取；0⭐/0 EXP）"
+    sentence_coach: "action: coachSentence（國語小助手造句小教練；支援語音包容同音字／文字／拍照手寫本，溫柔誇獎不打分數；0⭐/0 EXP）"
+    parent_letter_drafts: "action: draftParentLetter（家長週報一鍵擬 2 份 38 字內去考試化暖心鼓勵信草稿）"
+  v6_50_50_postcard_snapshot:
+    rule: "好友信明信片升級為 640x360 JPEG 拍立得定格（上限 200K 字元），進信箱前自動快取＋離屏完整合成備援"
+  v6_50_54_to_v6_50_55_tower_loop_and_fresh_pool:
+    eight_realm_loop: "無限塔 201F+／401F+ 啟用 8 色星域輪迴與無限階級動態光環（零新圖、60fps）；每 50 層新增「星穹祝福三選一」（最多 4 格，重複抽到升級 Lv.1→Lv.2→Lv.3）"
+    fresh_pool_policy: "v6.50.55 起無限塔停用錯題本抽題（取代原 v6.50.10 塔王 35% 抽錯題規則），改採純新題優先抽題，錯題統一交由記憶小鬧鐘複習"
+  three_tier_access_keys_v6_50_60:
+    family_key: "accessRole='family', vipAllowed=true, aiAllowed=true, aiQuotaScale=1, livingRoomHash=12碼雜湊；全功能＋專屬副本寫讀"
+    friend_keys: "多組逗號分隔；accessRole='save_only'（向下相容不撞舊隔離）, vipAllowed=true, aiAllowed=true, aiQuotaScale=0.5（前端 getCloudAiQuotaCap 保底 1 次 ＋ GAS FRIEND_AI_DAILY_CAP 預設每日 12 次防刷）, 每組各自獨立 livingRoomHash；禁寫讀家用專屬副本"
+    save_only_keys: "多組逗號分隔；accessRole='save_only', vipAllowed=false, aiAllowed=false, aiQuotaScale=0, livingRoomHash=''；僅雲端存檔與一般連線"
+  vip_dual_spaces_v6_50_56_to_v6_50_60:
+    entry_and_layout: "小屋上方房間分頁列最右側精簡金標 👑 VIP（僅 isOnlineVipAllowed() 顯示）；雙空間皆採方案 A（4:3 全景不裁切＋下方 #FFFDF9 暖奶油互動面板，overlay z-index: 42 低於全域彈窗 z-50）"
+    personal_vip_gallery:
+      assets: ["assets/vip_bg_gallery.webp", "assets/vip_bg_conservatory.webp", "assets/vip_bg_loft.webp", "assets/vip_frame_gold.webp", "assets/vip_frame_rose.webp"]
+      rules: "同時掛 2-4 幅畫（3 CSS 框＋2 AI 水彩透明框、牆面安全區自動拉回）；3 主角＋最多 8 隻已領養迷你寵物同框（獨立非同步等速慢步 4.6%/秒＋30% 原地微動作＋0.68s 輕柔搖擺＋大耳狗浮空滑翔）；僅列已擁有家具＋3 組佈局記憶；Canvas 拍立得下載；0⭐/0 EXP 零通膨"
+    shared_vip_living_room:
+      asset: "assets/vip_bg_living.webp（15 個固定互動熱點，免佈置零誤觸）"
+      firebase_nodes: "房間本體 rooms/vip_living_<hash>；邀請暗號轉址 rooms/_living_invites/<暗號雜湊> -> { roomCode, inviteVer, label }"
+      economy_and_play: "0⭐/0 EXP 純家庭陪伴與遊樂；4 色馬卡龍名牌（主場上限 4 人含離線分身 💤）；4 模式同步轉盤（押寶猜中戴 10 分鐘 🔮 預言皇冠）；星光玻璃罐上限 15 顆（兩段 3.5 秒確認防誤倒）× 星光許願樹（掛願望＋✨ 加油＋每人獨立保留離線果實獲得 24h 星光皇冠）"
+      invite_and_visitor_guard: "暗號支援隨機 6 碼或 6-12 碼自訂詞（禁 6 碼內純數字），改暗號即刪舊索引並 inviteVer+1 作廢舊門牌；防亂試冷卻（3 錯鎖 30 秒、5 錯鎖 3 分鐘、模糊錯誤提示）；訪客同時間上限 2 位、只寫入 visitors/ 離開即刪（不留離線分身）；訪客可散步／互動／聊天／寫黑板／轉盤／按加油／放點心伴手禮，鎖定倒星光罐／領果實／掛願望／改暗號，且主人全離線時鎖定吃點心"
