@@ -11822,19 +11822,18 @@ function openShowcaseCabinetModal() {
 
 
 // =========================================================================
-// v6.50.56: 👑 個人專屬 VIP 全屏展間（多寵全員同框 ＋ 多掛畫美術館策展）
-// - 入口：小屋上方房間分頁列最右側 `👑 VIP`（限定 isOnlineVipAllowed()）
-// - 3 張 4:3 專屬底圖 ＋ 實測牆面安全區（自動拉回防越界）
-// - 3 款 CSS 框（奶油木框／典雅雙線金框／和紙拍立得）＋ 2 款 AI 水彩透明框
-// - 3 主角＋最多 8 隻已領養迷你寵物（悠閒漫步 ⇄ 擺拍定點 ＋ 一鍵集合擺拍）
-// - 底部 5 顆膠囊鈕（畫廊／全員／佈置／氛圍／拍立得）＋ 半透明滑出抽屜
+// v6.50.58: 👑 個人專屬 VIP 全屏展間 ＋ 🏡 家庭共用 VIP 客廳（全面升級）
+// 1. 修正 overlay z-index (95 -> 42)，徹底解決所有彈窗(z-50)被蓋住沒反應的問題
+// 2. 全角色＋寵物加入自然呼吸待機、大耳狗懸浮、走路碎步搖擺與地面陰影
+// 3. 個人展間改採暖奶油方案 A 版面（拿掉上下黑屏、單行 3 顆頂部膠囊、畫框留白更舒展）
+// 4. 家庭客廳家具互動升級三段演出（走路→姿態切換→家具特效音符/Zzz/蒸汽/轉盤滾動）
 // =========================================================================
 const VIP_BG_DEFS = [
   {
     id: "vip_gallery",
     name: "暖木繪本美術館",
     img: "./assets/vip_bg_gallery.webp",
-    wallZone: { left: 15, right: 87, top: 21, bottom: 58 },
+    wallZone: { left: 14.5, right: 87.5, top: 21, bottom: 58 },
     floorZone: { minBottom: 4, maxBottom: 23 }
   },
   {
@@ -11888,31 +11887,43 @@ let _vipSelFurnId = "";
 let _vipWalkTimer = null;
 
 function ensureVipGalleryStyles_() {
-  if (typeof document === "undefined" || document.getElementById("vip-gallery-styles")) return;
+  if (typeof document === "undefined") return;
+  const oldSt = document.getElementById("vip-gallery-styles");
+  if (oldSt) oldSt.remove();
   const st = document.createElement("style");
   st.id = "vip-gallery-styles";
   st.textContent = `
-    #vip-gallery-overlay { position:fixed; inset:0; z-index:95; background:#231b17; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
-    #vip-stage-wrap { position:relative; width:100%; max-width:960px; aspect-ratio:4/3; max-height:84vh; overflow:hidden; background:#fffdf9; box-shadow:0 12px 40px rgba(0,0,0,0.38); }
-    .vip-top-bar { position:absolute; top:0; left:0; right:0; z-index:60; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; background:linear-gradient(to bottom, rgba(48,30,22,0.52), rgba(48,30,22,0)); pointer-events:none; }
-    .vip-top-bar > * { pointer-events:auto; }
-    .vip-bottom-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:max(10px, env(safe-area-inset-bottom)); z-index:70; display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:9999px; background:rgba(255,253,249,0.92); border:2px solid #e8d4bc; box-shadow:0 8px 24px rgba(60,35,20,0.28); max-width:calc(100vw - 16px); overflow-x:auto; }
-    .vip-drawer { position:fixed; left:50%; transform:translateX(-50%); bottom:max(66px, calc(env(safe-area-inset-bottom) + 58px)); z-index:68; width:min(96vw, 560px); max-height:42vh; overflow-y:auto; border-radius:20px; background:rgba(255,253,249,0.96); border:2px solid #e6d2b8; box-shadow:0 12px 32px rgba(60,35,20,0.30); padding:10px 12px; }
+    #vip-gallery-overlay { position:fixed; inset:0; z-index:42; background:#FFFDF9; display:flex; flex-direction:column; overflow:hidden; }
+    #vip-stage-outer { width:100%; background:#2B201A; display:flex; justify-content:center; flex-shrink:0; }
+    #vip-stage-wrap { position:relative; width:100%; max-width:900px; aspect-ratio:4/3; max-height:60vh; overflow:hidden; background:#FFFDF9; }
+    #vip-gallery-overlay.vip-pure-on #vip-stage-outer { flex:1; align-items:center; }
+    #vip-gallery-overlay.vip-pure-on #vip-stage-wrap { max-height:90vh; }
+    #vip-gallery-panel { flex:1; overflow-y:auto; background:#FFFDF9; border-top:2px solid #EAD7BE; padding:8px 10px max(12px, env(safe-area-inset-bottom)); }
+    .vip-top-bar { position:absolute; top:0; left:0; right:0; z-index:35; padding:7px 8px; display:flex; align-items:center; justify-content:space-between; gap:5px; background:linear-gradient(to bottom, rgba(48,30,22,0.50), rgba(48,30,22,0)); pointer-events:none; }
+    .vip-top-bar > * { pointer-events:auto; white-space:nowrap; flex-shrink:0; }
     .vip-frame-css-wood { border:5px solid #e9c996; outline:2px solid #8a603b; background:#fffdf9; padding:5px; border-radius:8px; box-shadow:0 5px 14px rgba(60,35,20,0.26); }
     .vip-frame-css-gold { border:5px solid #dfb456; outline:2px solid #8c651c; box-shadow:inset 0 0 0 2px #fff7db, 0 5px 14px rgba(60,35,20,0.28); background:#fffdf9; padding:5px; border-radius:6px; }
     .vip-frame-css-tape { background:#fffdf9; padding:6px 6px 14px 6px; border:1px solid #e5d8c8; border-radius:4px; box-shadow:0 6px 14px rgba(60,35,20,0.22); }
     .vip-frame-css-tape::before { content:""; position:absolute; top:-7px; left:50%; transform:translateX(-50%) rotate(-2deg); width:36%; height:12px; background:rgba(250,217,230,0.88); border-radius:2px; box-shadow:0 1px 2px rgba(0,0,0,0.08); }
-    .vip-actor { position:absolute; transition:left 1.6s ease-in-out, bottom 1.6s ease-in-out; user-select:none; touch-action:none; }
-    .vip-actor.vip-dragging { transition:none !important; z-index:48 !important; transform:scale(1.06); }
+    .vip-actor { position:absolute; transition:left 1.55s ease-in-out, bottom 1.55s ease-in-out; user-select:none; touch-action:none; }
+    .vip-actor.vip-dragging { transition:none !important; z-index:48 !important; transform:scale(1.07); }
     .vip-art-node { position:absolute; user-select:none; touch-action:none; }
     .vip-furn-node { position:absolute; user-select:none; touch-action:none; }
+    .vip-shadow { position:absolute; left:18%; right:18%; bottom:-3%; height:12%; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(72,46,28,0.28) 0%, rgba(72,46,28,0) 72%); pointer-events:none; }
+    .vip-shadow-fly { position:absolute; left:24%; right:24%; bottom:-14%; height:10%; border-radius:9999px; background:radial-gradient(ellipse at center, rgba(72,46,28,0.20) 0%, rgba(72,46,28,0) 72%); pointer-events:none; }
+    @keyframes vipBreathe { 0%,100%{transform:scale(1,1) translateY(0)} 50%{transform:scale(0.985,1.032) translateY(-1.8px)} }
+    @keyframes vipCinnHover { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-6px) rotate(1.5deg)} }
+    @keyframes vipWaddle { 0%,100%{transform:translateY(0) rotate(0deg)} 25%{transform:translateY(-5px) rotate(-4.5deg)} 50%{transform:translateY(0) rotate(0deg)} 75%{transform:translateY(-5px) rotate(4.5deg)} }
+    .vip-anim-breathe { animation:vipBreathe 2.8s ease-in-out infinite; transform-origin:bottom center; }
+    .vip-anim-hover { animation:vipCinnHover 2.6s ease-in-out infinite; transform-origin:center center; }
+    .vip-walking .vip-anim-breathe, .vip-walking .vip-anim-hover { animation:vipWaddle 0.42s ease-in-out infinite !important; }
     @keyframes vipPopBounce { 0%{transform:scale(1)} 40%{transform:scale(1.16) translateY(-6px)} 70%{transform:scale(0.96)} 100%{transform:scale(1)} }
     .vip-pop-bounce { animation:vipPopBounce 0.42s ease; }
-    @keyframes vipFloatFade { 0%{opacity:0;transform:translate(-50%,0) scale(0.8)} 20%{opacity:1} 100%{opacity:0;transform:translate(-50%,-28px) scale(1.05)} }
-    .vip-float-sticker { position:absolute; left:50%; top:-16px; pointer-events:none; animation:vipFloatFade 1.1s ease-out forwards; font-size:16px; z-index:55; }
+    @keyframes vipFloatFade { 0%{opacity:0;transform:translate(-50%,0) scale(0.8)} 20%{opacity:1} 100%{opacity:0;transform:translate(-50%,-28px) scale(1.08)} }
+    .vip-float-sticker { position:absolute; left:50%; top:-16px; pointer-events:none; animation:vipFloatFade 1.15s ease-out forwards; font-size:16px; z-index:45; }
     @keyframes vipParticleFall { 0%{transform:translateY(-8%) translateX(0);opacity:0} 15%{opacity:0.85} 85%{opacity:0.75} 100%{transform:translateY(108%) translateX(18px);opacity:0} }
     .vip-particle { position:absolute; top:0; pointer-events:none; animation:vipParticleFall linear infinite; }
-    #vip-actor-bubble { position:absolute; top:48px; left:50%; transform:translateX(-50%); z-index:58; padding:5px 12px; border-radius:9999px; background:rgba(255,253,249,0.96); border:2px solid #e5a7be; color:#6b2d47; font-size:12px; font-weight:900; box-shadow:0 4px 12px rgba(60,35,20,0.16); pointer-events:none; white-space:nowrap; }
+    #vip-actor-bubble { position:absolute; top:46px; left:50%; transform:translateX(-50%); z-index:38; padding:5px 12px; border-radius:9999px; background:rgba(255,253,249,0.96); border:2px solid #e5a7be; color:#6b2d47; font-size:12px; font-weight:900; box-shadow:0 4px 12px rgba(60,35,20,0.16); pointer-events:none; white-space:nowrap; }
   `;
   document.head.appendChild(st);
 }
@@ -11932,7 +11943,7 @@ function getDefaultVipGalleryState_() {
     frame: idx === 0 ? "ai_gold" : "ai_rose",
     left: idx === 0 ? 22 : 56,
     top: 26,
-    width: 22
+    width: 21
   }));
   const hasCinn = !!(state && state.cinnamonUnlocked);
   const ownedPetIds = Object.keys((state && state.ownedMiniPets) || {}).filter(k => (state.ownedMiniPets[k] || 0) > 0).slice(0, 8);
@@ -11941,7 +11952,7 @@ function getDefaultVipGalleryState_() {
     bgId: "vip_gallery",
     lightId: "gallery",
     particleId: "none",
-    motionMode: "pose", // "walk" | "pose"
+    motionMode: "walk", // default to lively walk so breathing/waddling is alive right away
     furnLocked: true,
     arts: initArts,
     heroes: hasCinn ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"],
@@ -11963,7 +11974,7 @@ function ensureVipGalleryState_() {
   if (!VIP_BG_DEFS.some(b => b.id === vg.bgId)) vg.bgId = "vip_gallery";
   if (!VIP_LIGHT_DEFS.some(l => l.id === vg.lightId)) vg.lightId = "gallery";
   if (!VIP_PARTICLE_DEFS.some(p => p.id === vg.particleId)) vg.particleId = "none";
-  if (vg.motionMode !== "walk" && vg.motionMode !== "pose") vg.motionMode = "pose";
+  if (vg.motionMode !== "walk" && vg.motionMode !== "pose") vg.motionMode = "walk";
   if (typeof vg.furnLocked !== "boolean") vg.furnLocked = true;
   if (!Array.isArray(vg.arts)) vg.arts = [];
   if (!Array.isArray(vg.heroes)) vg.heroes = state.cinnamonUnlocked ? ["purin", "pochacco", "cinnamon"] : ["purin", "pochacco"];
@@ -11995,8 +12006,8 @@ function resolveVipArtObj_(key) {
 }
 
 function clampVipArtToWall_(art, bgObj) {
-  const wz = (bgObj && bgObj.wallZone) || { left: 15, right: 87, top: 21, bottom: 58 };
-  const w = Math.max(12, Math.min(34, Number(art.width) || 20));
+  const wz = (bgObj && bgObj.wallZone) || { left: 14.5, right: 87.5, top: 21, bottom: 58 };
+  const w = Math.max(12, Math.min(32, Number(art.width) || 19));
   const maxL = Math.max(wz.left, wz.right - w);
   const left = Math.max(wz.left, Math.min(maxL, Number(art.left) || wz.left));
   const approxH = w * 0.78;
@@ -12014,15 +12025,16 @@ function autoAlignVipArtsEvenly_() {
   const wz = bg.wallZone;
   const n = vg.arts.length;
   if (!n) return;
+  const gap = n >= 4 ? 3.2 : 4.2;
   const availW = wz.right - wz.left;
-  const itemW = Math.min(26, Math.max(14, (availW - (n - 1) * 2.5) / Math.max(1, n)));
-  const totalUsed = n * itemW + (n - 1) * 2.5;
+  const itemW = Math.min(24, Math.max(13.5, (availW - (n - 1) * gap) / Math.max(1, n)));
+  const totalUsed = n * itemW + (n - 1) * gap;
   const startL = wz.left + Math.max(0, (availW - totalUsed) / 2);
   const wallH = wz.bottom - wz.top;
-  const targetTop = wz.top + Math.max(1, (wallH - itemW * 0.78) * 0.42);
+  const targetTop = wz.top + Math.max(1.5, (wallH - itemW * 0.78) * 0.44);
   vg.arts.forEach((a, i) => {
     a.width = Number(itemW.toFixed(1));
-    a.left = Number((startL + i * (itemW + 2.5)).toFixed(1));
+    a.left = Number((startL + i * (itemW + gap)).toFixed(1));
     a.top = Number(targetTop.toFixed(1));
   });
 }
@@ -12031,7 +12043,6 @@ function computeVipGatherPositions_(heroes, pets) {
   const out = {};
   const hCount = heroes.length;
   const pCount = pets.length;
-  // Back row: heroes spread evenly across center
   heroes.forEach((hid, i) => {
     const span = Math.min(54, Math.max(18, (hCount - 1) * 22));
     const startX = 50 - span / 2 - 8;
@@ -12039,7 +12050,6 @@ function computeVipGatherPositions_(heroes, pets) {
     const arc = Math.abs(i - (hCount - 1) / 2) * 1.5;
     out[`h_${hid}`] = { left: Number(x.toFixed(1)), bottom: Number((14 - arc).toFixed(1)), face: 1 };
   });
-  // Front row: up to 8 mini-pets arranged in gentle arc
   pets.forEach((pid, i) => {
     const span = Math.min(78, Math.max(14, (pCount - 1) * 11.2));
     const startX = 50 - span / 2 - 4.5;
@@ -12057,6 +12067,29 @@ function stopVipGalleryWalk_() {
   }
 }
 
+function triggerVipActorStep_(el, curVg, bg) {
+  if (!el || el.classList.contains("vip-dragging")) return;
+  const fz = bg.floorZone;
+  const aKey = el.getAttribute("data-actor-key");
+  const isHero = el.getAttribute("data-actor-kind") === "hero";
+  const maxL = isHero ? 78 : 87;
+  const prevL = parseFloat(el.style.left) || 40;
+  // Gentle nearby stroll (12%..28% step) so movement feels natural, not teleporting across room
+  const deltaX = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 18);
+  const nx = Number(Math.max(5, Math.min(maxL, prevL + deltaX)).toFixed(1));
+  const ny = Number((fz.minBottom + Math.random() * (fz.maxBottom - fz.minBottom)).toFixed(1));
+  const face = nx >= prevL ? 1 : -1;
+  el.classList.add("vip-walking");
+  el.style.left = `${nx}%`;
+  el.style.bottom = `${ny}%`;
+  el.style.zIndex = String(Math.max(18, Math.round(45 - ny)));
+  const inner = el.querySelector(".vip-actor-inner");
+  if (inner) inner.style.transform = `scaleX(${face})`;
+  if (aKey) curVg.actorPos[aKey] = { left: nx, bottom: ny, face };
+  clearTimeout(el._walkEndT);
+  el._walkEndT = setTimeout(() => { if (el) el.classList.remove("vip-walking"); }, 1580);
+}
+
 function startVipGalleryWalk_() {
   stopVipGalleryWalk_();
   const vg = ensureVipGalleryState_();
@@ -12067,28 +12100,14 @@ function startVipGalleryWalk_() {
     const curVg = ensureVipGalleryState_();
     if (curVg.motionMode !== "walk" || _vipDrawerTab === "gallery" || _vipDrawerTab === "furn") return;
     const bg = getVipBgObj_(curVg.bgId);
-    const fz = bg.floorZone;
     const actors = ov.querySelectorAll(".vip-actor");
     if (!actors.length) return;
-    // Move 1-2 random actors slowly inside floor zone so gallery never gets chaotic
     const picks = Math.min(2, actors.length);
     for (let k = 0; k < picks; k++) {
       const el = actors[Math.floor(Math.random() * actors.length)];
-      if (!el || el.classList.contains("vip-dragging")) continue;
-      const aKey = el.getAttribute("data-actor-key");
-      const maxL = el.getAttribute("data-actor-kind") === "hero" ? 80 : 88;
-      const nx = Number((5 + Math.random() * (maxL - 5)).toFixed(1));
-      const ny = Number((fz.minBottom + Math.random() * (fz.maxBottom - fz.minBottom)).toFixed(1));
-      const prevL = parseFloat(el.style.left) || nx;
-      const face = nx >= prevL ? 1 : -1;
-      el.style.left = `${nx}%`;
-      el.style.bottom = `${ny}%`;
-      el.style.zIndex = String(Math.max(18, Math.round(45 - ny)));
-      const inner = el.querySelector(".vip-actor-inner");
-      if (inner) inner.style.transform = `scaleX(${face})`;
-      if (aKey) curVg.actorPos[aKey] = { left: nx, bottom: ny, face };
+      triggerVipActorStep_(el, curVg, bg);
     }
-  }, 3400);
+  }, 2800);
 }
 
 function showVipActorBubble_(text) {
@@ -12123,9 +12142,8 @@ function buildVipParticlesHtml_(particleId) {
   if (!particleId || particleId === "none") return "";
   const iconMap = { petal: "🌸", star: "✨", snow: "❄️" };
   const sym = iconMap[particleId] || "✨";
-  const count = 10;
   let html = "";
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < 10; i++) {
     const left = (6 + (i * 9.1)) % 92;
     const dur = (5.5 + (i % 4) * 1.4).toFixed(1);
     const delay = (-(i * 0.9)).toFixed(1);
@@ -12162,7 +12180,7 @@ function buildVipDrawerContentHtml_(vg) {
     const allChoices = getAllVipArtChoices_();
     const curArt = (vg.arts[_vipSelArtIdx]) ? vg.arts[_vipSelArtIdx] : null;
     return `
-      <div class="space-y-2.5 text-left">
+      <div class="space-y-2.5 text-left p-2.5 rounded-2xl bg-white border-2 border-[#EAD7BE]">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-black text-[#5C3A1E]">🖼️ 展間畫廊（${vg.arts.length} / 4 幅）</div>
           <div class="flex items-center gap-1">
@@ -12186,7 +12204,7 @@ function buildVipDrawerContentHtml_(vg) {
               <button id="vip-art-lg" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-lg bg-white border border-stone-300">＋</button>
             </div>
           </div>` : `<div class="text-[11px] font-bold text-stone-500">點牆上任一幅畫框即可拖曳、換水彩框或調整大小！</div>`}
-        <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
           ${allChoices.length ? allChoices.map(ch => {
             const onWall = vg.arts.some(a => a.key === ch.key);
             return `
@@ -12210,7 +12228,7 @@ function buildVipDrawerContentHtml_(vg) {
     }
     const ownedPets = (typeof MINI_PETS !== "undefined" ? MINI_PETS : []).filter(p => state && state.ownedMiniPets && (state.ownedMiniPets[p.id] || 0) > 0);
     return `
-      <div class="space-y-2.5 text-left">
+      <div class="space-y-2.5 text-left p-2.5 rounded-2xl bg-white border-2 border-[#EAD7BE]">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-black text-[#5C3A1E]">🐾 全員登場（${vg.heroes.length + vg.pets.length} 位）</div>
           <button id="vip-drawer-close" type="button" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-xs font-black">✕</button>
@@ -12227,7 +12245,7 @@ function buildVipDrawerContentHtml_(vg) {
             return `<button type="button" data-vip-toggle-hero="${h.id}" class="vip-toggle-hero sanrio-btn px-2 py-1 rounded-full border-2 flex items-center gap-1 text-[11px] font-black ${on ? "bg-[#FFF0C8] border-[#E5B05A] text-[#7A4A0A]" : "bg-white border-stone-200 text-stone-400"}"><img src="${h.img}" class="w-5 h-5 rounded-full object-contain" alt="" />${h.name}</button>`;
           }).join("")}
         </div>
-        <div class="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto">
+        <div class="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto">
           ${ownedPets.map(p => {
             const on = vg.pets.includes(p.id);
             const nm = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(p) : p.name;
@@ -12239,9 +12257,8 @@ function buildVipDrawerContentHtml_(vg) {
   if (_vipDrawerTab === "furn") {
     const ownedFurn = (typeof SHOP_ITEMS !== "undefined" ? SHOP_ITEMS : []).filter(it => it.type === "furniture" && (state.ownedItems || []).includes(it.id));
     const selObj = _vipSelFurnId ? ownedFurn.find(x => x.id === _vipSelFurnId) : null;
-    const selPos = selObj ? (vg.furnCoords[selObj.id] || { left: 40, bottom: 8, width: 18, scale: 1, flipX: false }) : null;
     return `
-      <div class="space-y-2 text-left">
+      <div class="space-y-2 text-left p-2.5 rounded-2xl bg-white border-2 border-[#EAD7BE]">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-black text-[#5C3A1E]">🛋️ 展間佈置（僅列已擁有家具）</div>
           <div class="flex items-center gap-1">
@@ -12259,12 +12276,12 @@ function buildVipDrawerContentHtml_(vg) {
               <button id="vip-f-rm" type="button" class="sanrio-btn px-2 py-0.5 rounded bg-[#FDE2E6] border border-[#EA9AA8] text-[#8E2D3D]">收起</button>
             </div>
           </div>` : ""}
-        <div class="flex items-center gap-1 text-[10px] font-black">
+        <div class="flex items-center gap-1 text-[10px] font-black flex-wrap">
           <span class="text-stone-500">佈局記憶：</span>
           ${[0, 1, 2].map(i => `<button type="button" data-vip-preset-load="${i}" class="vip-preset-load sanrio-btn px-2 py-0.5 rounded-full border ${vg.presets[i] ? "bg-[#D9F3E6] border-[#8CCFB0] text-[#1A593F]" : "bg-stone-100 border-stone-200 text-stone-400"}">套用${i + 1}</button>`).join("")}
           ${[0, 1, 2].map(i => `<button type="button" data-vip-preset-save="${i}" class="vip-preset-save sanrio-btn px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">存${i + 1}</button>`).join("")}
         </div>
-        <div class="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto">
+        <div class="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto">
           ${ownedFurn.length ? ownedFurn.map(f => {
             const placed = vg.placedFurn.includes(f.id);
             return `<button type="button" data-vip-toggle-furn="${f.id}" class="vip-toggle-furn sanrio-btn p-1 rounded-xl border-2 text-center ${placed ? "bg-amber-50 border-amber-400" : "bg-white border-stone-200"}"><img src="${f.img}" class="w-9 h-9 mx-auto object-contain" alt="" /><div class="text-[9.5px] font-black truncate">${placed ? "✅ " : ""}${esc(f.name)}</div></button>`;
@@ -12274,7 +12291,7 @@ function buildVipDrawerContentHtml_(vg) {
   }
   if (_vipDrawerTab === "mood") {
     return `
-      <div class="space-y-2.5 text-left">
+      <div class="space-y-2.5 text-left p-2.5 rounded-2xl bg-white border-2 border-[#EAD7BE]">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-black text-[#5C3A1E]">✨ 展間氛圍（底圖・燈光・粒子）</div>
           <button id="vip-drawer-close" type="button" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-xs font-black">✕</button>
@@ -12290,7 +12307,21 @@ function buildVipDrawerContentHtml_(vg) {
         </div>
       </div>`;
   }
-  return "";
+  // Idle summary card when no drawer tab is active (fills warm cream panel nicely, zero black bars!)
+  return `
+    <div class="p-3 rounded-2xl bg-[#FAF4EB] border border-[#E8D7C0] space-y-2 text-left">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-black text-[#5C3A1E]">👑 ${esc(vg.title)}・${getVipBgObj_(vg.bgId).name}</div>
+        <span class="text-[11px] font-bold text-[#8A6A4A]">🖼️ ${vg.arts.length}/4 幅・🐾 ${vg.heroes.length + vg.pets.length} 位</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="vip-idle-motion" type="button" class="sanrio-btn py-1.5 rounded-xl border-2 text-xs font-black ${vg.motionMode === "walk" ? "bg-[#D9F3E6] border-[#8CCFB0] text-[#1A593F]" : "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]"}">
+          ${vg.motionMode === "walk" ? "🚶 悠閒漫步中（點我切擺拍）" : "📸 擺拍定點中（點我切漫步）"}
+        </button>
+        <button id="vip-idle-gather" type="button" class="sanrio-btn py-1.5 rounded-xl bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border-2 border-[#E5B05A] text-[#6E3B09] text-xs font-black">📣 一鍵集合擺拍！</button>
+      </div>
+      <div class="text-[11px] font-bold text-[#7A6048] text-center">點小夥伴打招呼、點牆上畫作可放大鑑賞，或點上方 5 顆鍵自由策展！</div>
+    </div>`;
 }
 
 function renderVipGalleryOverlay_() {
@@ -12301,7 +12332,6 @@ function renderVipGalleryOverlay_() {
   const isEditingFurn = _vipDrawerTab === "furn";
   const actorsPassThrough = isEditingArt || isEditingFurn;
 
-  // Ensure every selected actor has a sane position
   const gatherDefaults = computeVipGatherPositions_(vg.heroes, vg.pets);
   vg.heroes.forEach(hid => { if (!vg.actorPos[`h_${hid}`]) vg.actorPos[`h_${hid}`] = gatherDefaults[`h_${hid}`] || { left: 42, bottom: 14, face: 1 }; });
   vg.pets.forEach(pid => { if (!vg.actorPos[`p_${pid}`]) vg.actorPos[`p_${pid}`] = gatherDefaults[`p_${pid}`] || { left: 45, bottom: 6, face: 1 }; });
@@ -12317,18 +12347,34 @@ function renderVipGalleryOverlay_() {
   }).join("");
 
   const actorsHtml = _vipHideActors ? "" : (
-    vg.heroes.map(hid => {
+    vg.heroes.map((hid, idx) => {
       const p = vg.actorPos[`h_${hid}`] || { left: 42, bottom: 14, face: 1 };
       const body = (typeof renderHeroLayersHtml === "function") ? renderHeroLayersHtml(hid, null, { mode: "partner" }) : "";
       const z = Math.max(20, Math.round(46 - (p.bottom || 14)));
-      return `<div data-actor-key="h_${hid}" data-actor-kind="hero" class="vip-actor ${actorsPassThrough ? "pointer-events-none opacity-80" : "cursor-grab active:cursor-grabbing"}" style="left:${p.left}%; bottom:${p.bottom}%; width:15.5%; aspect-ratio:1/1; z-index:${z};"><div class="vip-actor-inner relative w-full h-full" style="transform:scaleX(${p.face || 1});">${body}</div></div>`;
+      const isCinn = hid === "cinnamon";
+      const animCls = isCinn ? "vip-anim-hover" : "vip-anim-breathe";
+      const delay = (idx * 0.42).toFixed(2);
+      return `
+        <div data-actor-key="h_${hid}" data-actor-kind="hero" class="vip-actor ${actorsPassThrough ? "pointer-events-none opacity-80" : "cursor-grab active:cursor-grabbing"}" style="left:${p.left}%; bottom:${p.bottom}%; width:15.5%; aspect-ratio:1/1; z-index:${z};">
+          <div class="${isCinn ? "vip-shadow-fly" : "vip-shadow"}"></div>
+          <div class="vip-actor-inner relative w-full h-full" style="transform:scaleX(${p.face || 1});">
+            <div class="${animCls} relative w-full h-full" style="animation-delay:${delay}s;">${body}</div>
+          </div>
+        </div>`;
     }).join("") +
-    vg.pets.map(pid => {
+    vg.pets.map((pid, idx) => {
       const petObj = (typeof MINI_PETS !== "undefined" ? MINI_PETS : []).find(x => x.id === pid);
       if (!petObj) return "";
       const p = vg.actorPos[`p_${pid}`] || { left: 45, bottom: 6, face: 1 };
       const z = Math.max(22, Math.round(48 - (p.bottom || 6)));
-      return `<div data-actor-key="p_${pid}" data-actor-kind="pet" class="vip-actor ${actorsPassThrough ? "pointer-events-none opacity-80" : "cursor-grab active:cursor-grabbing"}" style="left:${p.left}%; bottom:${p.bottom}%; width:9.8%; z-index:${z};"><div class="vip-actor-inner relative w-full" style="transform:scaleX(${p.face || 1});"><img src="${petObj.img}" class="w-full h-auto object-contain pointer-events-none" alt="" /></div></div>`;
+      const delay = ((idx + 1) * 0.33).toFixed(2);
+      return `
+        <div data-actor-key="p_${pid}" data-actor-kind="pet" class="vip-actor ${actorsPassThrough ? "pointer-events-none opacity-80" : "cursor-grab active:cursor-grabbing"}" style="left:${p.left}%; bottom:${p.bottom}%; width:9.8%; z-index:${z};">
+          <div class="vip-shadow"></div>
+          <div class="vip-actor-inner relative w-full" style="transform:scaleX(${p.face || 1});">
+            <div class="vip-anim-breathe relative w-full" style="animation-delay:${delay}s;"><img src="${petObj.img}" class="w-full h-auto object-contain pointer-events-none" alt="" /></div>
+          </div>
+        </div>`;
     }).join("")
   );
 
@@ -12338,38 +12384,39 @@ function renderVipGalleryOverlay_() {
     ov.id = "vip-gallery-overlay";
     document.body.appendChild(ov);
   }
-  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || ""));
   const tabBtn = (id, label) => {
     const act = _vipDrawerTab === id;
-    return `<button type="button" data-vip-tab="${id}" class="vip-tab-btn sanrio-btn px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap border ${act ? "bg-[#FFF0C8] border-[#E5B05A] text-[#6E3B09]" : "bg-white border-stone-200 text-stone-700"}">${label}</button>`;
+    return `<button type="button" data-vip-tab="${id}" class="vip-tab-btn sanrio-btn py-1.5 px-2 rounded-full text-xs font-black whitespace-nowrap border-2 ${act ? "bg-[#FFF0C8] border-[#E5B05A] text-[#6E3B09]" : "bg-white border-[#EAD7BE] text-[#5C3A1E]"}">${label}</button>`;
   };
 
+  ov.className = _vipPureMode ? "vip-pure-on" : "";
   ov.innerHTML = `
-    <div id="vip-stage-wrap">
-      <img id="vip-bg-img" src="${bgObj.img}" class="w-full h-full object-cover pointer-events-none select-none" alt="${bgObj.name}" />
-      <div class="absolute inset-0 pointer-events-none" style="background:${lightObj.overlay}; z-index:4;"></div>
-      <div id="vip-actor-bubble" class="hidden"></div>
-      ${artsHtml}
-      ${furnHtml}
-      ${actorsHtml}
-      <div class="absolute inset-0 overflow-hidden pointer-events-none" style="z-index:50;">${buildVipParticlesHtml_(vg.particleId)}</div>
-      <div class="vip-top-bar">
-        <button id="vip-btn-back" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">← 返回</button>
-        <div class="flex items-center gap-1.5">
-          <span class="px-2.5 py-1 rounded-full bg-white/90 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">👑 ${esc(vg.title)}</span>
-          <button id="vip-switch-living" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-[#FFF0C8]/95 hover:bg-[#FFE6A3] border border-[#E5B05A] text-[#6E3B09] text-[10.5px] font-black shadow-xs">🏛️ 個人 ⇄ 🏡 家庭客廳</button>
+    <div id="vip-stage-outer">
+      <div id="vip-stage-wrap">
+        <img id="vip-bg-img" src="${bgObj.img}" class="w-full h-full object-cover pointer-events-none select-none" alt="${bgObj.name}" />
+        <div class="absolute inset-0 pointer-events-none" style="background:${lightObj.overlay}; z-index:4;"></div>
+        <div id="vip-actor-bubble" class="hidden"></div>
+        ${artsHtml}
+        ${furnHtml}
+        ${actorsHtml}
+        <div class="absolute inset-0 overflow-hidden pointer-events-none" style="z-index:32;">${buildVipParticlesHtml_(vg.particleId)}</div>
+        <div class="vip-top-bar">
+          <button id="vip-btn-back" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">← 返回</button>
+          <button id="vip-switch-living" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#FFF0C8]/95 hover:bg-[#FFE6A3] border border-[#E5B05A] text-[#6E3B09] text-[11px] font-black shadow-sm">🏛️ 個人展間 ⇄ 🏡 家庭客廳</button>
+          <button id="vip-btn-pure" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">${_vipPureMode ? "👁️ 顯示面板" : "👁️ 純淨欣賞"}</button>
         </div>
-        <button id="vip-btn-pure" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">${_vipPureMode ? "👁️ 顯示按鈕" : "👁️ 純淨欣賞"}</button>
       </div>
     </div>
-    ${!_vipPureMode && _vipDrawerTab ? `<div class="vip-drawer">${buildVipDrawerContentHtml_(vg)}</div>` : ""}
     ${!_vipPureMode ? `
-      <div class="vip-bottom-bar">
-        ${tabBtn("gallery", "🖼️ 畫廊")}
-        ${tabBtn("cast", "🐾 全員")}
-        ${tabBtn("furn", "🛋️ 佈置")}
-        ${tabBtn("mood", "✨ 氛圍")}
-        <button id="vip-btn-polaroid" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#FFF0C8] border border-[#E5A7BE] text-[#6E1F3F] text-xs font-black whitespace-nowrap">📸 拍立得</button>
+      <div id="vip-gallery-panel" class="space-y-2.5 max-w-2xl mx-auto w-full">
+        <div class="grid grid-cols-5 gap-1.5">
+          ${tabBtn("gallery", "🖼️ 畫廊")}
+          ${tabBtn("cast", "🐾 全員")}
+          ${tabBtn("furn", "🛋️ 佈置")}
+          ${tabBtn("mood", "✨ 氛圍")}
+          <button id="vip-btn-polaroid" type="button" class="sanrio-btn py-1.5 px-2 rounded-full bg-gradient-to-r from-[#FAD9E6] to-[#FFF0C8] border-2 border-[#E5A7BE] text-[#6E1F3F] text-xs font-black whitespace-nowrap">📸 拍立得</button>
+        </div>
+        ${buildVipDrawerContentHtml_(vg)}
       </div>` : ""}
   `;
 
@@ -12412,6 +12459,18 @@ function bindVipGalleryEvents_(ov, vg, bgObj, lightObj) {
 
   const polBtn = document.getElementById("vip-btn-polaroid");
   if (polBtn) polBtn.addEventListener("click", () => captureVipGalleryPolaroid_(vg, bgObj, lightObj));
+
+  // Idle quick controls
+  const idleMot = document.getElementById("vip-idle-motion");
+  if (idleMot) idleMot.addEventListener("click", () => { SFX.click(); vg.motionMode = vg.motionMode === "walk" ? "pose" : "walk"; saveState(); renderVipGalleryOverlay_(); });
+  const idleGat = document.getElementById("vip-idle-gather");
+  if (idleGat) idleGat.addEventListener("click", () => {
+    SFX.win();
+    vg.motionMode = "pose";
+    Object.assign(vg.actorPos, computeVipGatherPositions_(vg.heroes, vg.pets));
+    saveState(); renderVipGalleryOverlay_();
+    showVipActorBubble_("📣 大家看鏡頭！微笑集合好囉！");
+  });
 
   // Wall art drag / lightbox click
   ov.querySelectorAll(".vip-art-node").forEach(el => {
@@ -12543,7 +12602,7 @@ function bindVipGalleryEvents_(ov, vg, bgObj, lightObj) {
   const smArt = document.getElementById("vip-art-sm");
   if (smArt) smArt.addEventListener("click", () => { const a = vg.arts[_vipSelArtIdx]; if (a) { a.width = Math.max(12, a.width - 2); clampVipArtToWall_(a, bgObj); saveState(); renderVipGalleryOverlay_(); } });
   const lgArt = document.getElementById("vip-art-lg");
-  if (lgArt) lgArt.addEventListener("click", () => { const a = vg.arts[_vipSelArtIdx]; if (a) { a.width = Math.min(34, a.width + 2); clampVipArtToWall_(a, bgObj); saveState(); renderVipGalleryOverlay_(); } });
+  if (lgArt) lgArt.addEventListener("click", () => { const a = vg.arts[_vipSelArtIdx]; if (a) { a.width = Math.min(32, a.width + 2); clampVipArtToWall_(a, bgObj); saveState(); renderVipGalleryOverlay_(); } });
   ov.querySelectorAll(".vip-frame-btn").forEach(b => b.addEventListener("click", () => {
     SFX.click();
     const a = vg.arts[_vipSelArtIdx];
@@ -12555,7 +12614,7 @@ function bindVipGalleryEvents_(ov, vg, bgObj, lightObj) {
     const existIdx = vg.arts.findIndex(a => a.key === k);
     if (existIdx >= 0) { _vipSelArtIdx = existIdx; renderVipGalleryOverlay_(); return; }
     if (vg.arts.length >= 4) { showVipActorBubble_("牆上最多掛 4 幅畫，先撤下 1 幅吧！"); return; }
-    vg.arts.push({ key: k, frame: vg.arts.length % 2 === 0 ? "ai_gold" : "ai_rose", left: bgObj.wallZone.left + 4, top: bgObj.wallZone.top + 4, width: 20 });
+    vg.arts.push({ key: k, frame: vg.arts.length % 2 === 0 ? "ai_gold" : "ai_rose", left: bgObj.wallZone.left + 4, top: bgObj.wallZone.top + 4, width: 19 });
     autoAlignVipArtsEvenly_();
     _vipSelArtIdx = vg.arts.length - 1;
     saveState();
@@ -12564,20 +12623,13 @@ function bindVipGalleryEvents_(ov, vg, bgObj, lightObj) {
 
   // Cast drawer controls
   const motBtn = document.getElementById("vip-motion-toggle");
-  if (motBtn) motBtn.addEventListener("click", () => {
-    SFX.click();
-    vg.motionMode = vg.motionMode === "walk" ? "pose" : "walk";
-    saveState();
-    renderVipGalleryOverlay_();
-  });
+  if (motBtn) motBtn.addEventListener("click", () => { SFX.click(); vg.motionMode = vg.motionMode === "walk" ? "pose" : "walk"; saveState(); renderVipGalleryOverlay_(); });
   const gatBtn = document.getElementById("vip-gather-btn");
   if (gatBtn) gatBtn.addEventListener("click", () => {
     SFX.win();
     vg.motionMode = "pose";
-    const gp = computeVipGatherPositions_(vg.heroes, vg.pets);
-    Object.assign(vg.actorPos, gp);
-    saveState();
-    renderVipGalleryOverlay_();
+    Object.assign(vg.actorPos, computeVipGatherPositions_(vg.heroes, vg.pets));
+    saveState(); renderVipGalleryOverlay_();
     showVipActorBubble_("📣 大家看鏡頭！微笑集合好囉！");
   });
   ov.querySelectorAll(".vip-toggle-hero").forEach(b => b.addEventListener("click", () => {
@@ -12609,9 +12661,8 @@ function bindVipGalleryEvents_(ov, vg, bgObj, lightObj) {
   ov.querySelectorAll(".vip-toggle-furn").forEach(b => b.addEventListener("click", () => {
     SFX.click();
     const fid = b.getAttribute("data-vip-toggle-furn");
-    if (vg.placedFurn.includes(fid)) {
-      _vipSelFurnId = fid;
-    } else {
+    if (vg.placedFurn.includes(fid)) { _vipSelFurnId = fid; }
+    else {
       vg.placedFurn.push(fid);
       if (!vg.furnCoords[fid]) vg.furnCoords[fid] = { left: 40, bottom: 7, width: 18, scale: 1, flipX: false };
       _vipSelFurnId = fid;
@@ -12688,7 +12739,6 @@ async function captureVipGalleryPolaroid_(vg, bgObj, lightObj) {
   ctx.fillStyle = lightObj.overlay || "rgba(0,0,0,0)";
   ctx.fillRect(sx, sy, imgW, imgH);
 
-  // Draw wall arts with AI watercolor frames or CSS mats
   for (const a of vg.arts) {
     const ao = resolveVipArtObj_(a.key);
     if (!ao) continue;
@@ -12711,7 +12761,6 @@ async function captureVipGalleryPolaroid_(vg, bgObj, lightObj) {
     }
   }
 
-  // Draw placed furniture & actors from live DOM sorted by z-index
   const sRect = stage.getBoundingClientRect();
   const scX = imgW / Math.max(1, sRect.width);
   const scY = imgH / Math.max(1, sRect.height);
@@ -12742,7 +12791,6 @@ async function captureVipGalleryPolaroid_(vg, bgObj, lightObj) {
   ctx.font = "bold 28px sans-serif";
   ctx.fillText(`👑 ${vg.title}・${bgObj.name}`, PAD + 6, PAD + imgH + 48);
   const dataUrl = cvs.toDataURL("image/png");
-  const esc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || ""));
   showModal("📸 VIP 展間典藏拍立得", `
     <div class="text-center space-y-2.5">
       <img src="${dataUrl}" class="w-full rounded-xl border-2 border-amber-200 shadow" alt="VIP 展間拍立得" />
@@ -12756,14 +12804,8 @@ async function captureVipGalleryPolaroid_(vg, bgObj, lightObj) {
   if (cBtn) cBtn.addEventListener("click", () => { SFX.click(); closeModal(true); });
 }
 
-
 // =========================================================================
-// v6.50.57: 🏡 家庭共用 VIP 客廳（方案 A：4:3 全景不裁切 ＋ 下方暖奶油互動面板）
-// - 固定互動熱點（不做自由佈置，零誤觸）：鋼琴、左右窗邊臥榻、沙發、寵物小窩、
-//   粉紅懶骨頭、積木火車、圓桌點心盤、4 模式同步轉盤（含押寶預言皇冠）、
-//   小黑板、共用畫框、星光玻璃罐（兩段防誤觸澆灌＋離線果實保留）、星光樹許願、
-//   今日運勢扭蛋機、藤編籃彩蛋
-// - 共用 Firebase rooms/vip_living_<hash> 節點（免改規則與 Code.gs）
+// 🏡 家庭共用 VIP 客廳（v6.50.58：修復 z-index、自然呼吸漫步、生動家具三段演出）
 // =========================================================================
 const VIP_LIVING_BG = "./assets/vip_bg_living.webp";
 const VIP_LIVING_COLORS = [
@@ -12788,30 +12830,29 @@ const VIP_LIVING_FORTUNES = [
   "🌈 幸運吉！你今天是家裡的小太陽，笑一下好運就來囉！"
 ];
 const VIP_LIVING_WHEEL_MODES = {
-  chore:  { name: "🎡 誰來出任務", items: [] }, // dynamically filled with family members
+  chore:  { name: "🎡 誰來出任務", items: [] },
   dinner: { name: "🍕 今晚吃什麼", items: ["披薩 🍕", "咖哩飯 🍛", "拉麵 🍜", "火鍋 🍲", "漢堡 🍔", "壽司 🍣"] },
   dare:   { name: "🎭 客廳小挑戰", items: ["去彈一段鋼琴 🎹", "誇獎家人一句 💖", "學布丁狗搖屁股 🍮", "請大家吃點心 🍰", "給大家一個擊掌 🙌", "去窗邊看風景 🌤️"] },
   custom: { name: "✏️ 自訂轉盤",   items: ["選項 A", "選項 B", "選項 C", "選項 D"] }
 };
 const VIP_LIVING_JAR_MAX = 15;
 
-// 12+ fixed hotspots mapped to assets/vip_bg_living.webp (1152x864)
 const VIP_LIVING_HOTSPOTS = [
-  { id: "piano",      label: "🎹 鋼琴",     l: 0,  t: 61, w: 13, h: 27, standX: 14, standB: 10 },
-  { id: "win_left",   label: "🌤️ 左窗臥榻", l: 8,  t: 55, w: 13, h: 16, standX: 14, standB: 26 },
-  { id: "pet_bed",    label: "🐾 寵物小窩", l: 12, t: 71, w: 9,  h: 10, standX: 14, standB: 16 },
-  { id: "toys",       label: "🚂 積木火車", l: 2,  t: 88, w: 28, h: 12, standX: 18, standB: 4  },
-  { id: "wall_art",   label: "🖼️ 共用畫框", l: 28, t: 37, w: 14, h: 16, standX: 34, standB: 22 },
-  { id: "chalkboard", label: "📋 小黑板",   l: 43, t: 35, w: 17, h: 17, standX: 50, standB: 22 },
-  { id: "sofa",       label: "🛋️ 沙發",     l: 25, t: 56, w: 24, h: 20, standX: 34, standB: 21 },
-  { id: "table_snack",label: "🍰 點心盤",   l: 42, t: 66, w: 14, h: 12, standX: 47, standB: 12 },
-  { id: "wheel",      label: "🎡 小轉盤",   l: 55, t: 58, w: 9,  h: 13, standX: 58, standB: 15 },
-  { id: "star_tree",  label: "🌟 星光樹",   l: 61, t: 33, w: 10, h: 17, standX: 64, standB: 22 },
-  { id: "star_jar",   label: "✨ 星光罐",   l: 69, t: 49, w: 8,  h: 20, standX: 70, standB: 20 },
-  { id: "cushion",    label: "🩷 懶骨頭",   l: 61, t: 79, w: 13, h: 13, standX: 65, standB: 7  },
-  { id: "win_right",  label: "🌤️ 右窗臥榻", l: 80, t: 53, w: 14, h: 20, standX: 82, standB: 22 },
-  { id: "gacha",      label: "🎰 運勢扭蛋", l: 92, t: 54, w: 8,  h: 23, standX: 85, standB: 15 },
-  { id: "basket",     label: "🧺 藤編籃",   l: 84, t: 79, w: 10, h: 11, standX: 82, standB: 8  }
+  { id: "piano",      label: "🎹 鋼琴",     l: 0,  t: 61, w: 13, h: 27, standX: 11, standB: 9  },
+  { id: "win_left",   label: "🌤️ 左窗臥榻", l: 8,  t: 55, w: 13, h: 16, standX: 12, standB: 25 },
+  { id: "pet_bed",    label: "🐾 寵物小窩", l: 12, t: 71, w: 9,  h: 10, standX: 13, standB: 17 },
+  { id: "toys",       label: "🚂 積木火車", l: 2,  t: 88, w: 28, h: 12, standX: 18, standB: 3  },
+  { id: "wall_art",   label: "🖼️ 共用畫框", l: 28, t: 37, w: 14, h: 16, standX: 30, standB: 20 },
+  { id: "chalkboard", label: "📋 小黑板",   l: 43, t: 35, w: 17, h: 17, standX: 46, standB: 20 },
+  { id: "sofa",       label: "🛋️ 沙發",     l: 25, t: 56, w: 24, h: 20, standX: 31, standB: 21 },
+  { id: "table_snack",label: "🍰 點心盤",   l: 42, t: 66, w: 14, h: 12, standX: 44, standB: 8  },
+  { id: "wheel",      label: "🎡 小轉盤",   l: 55, t: 58, w: 9,  h: 13, standX: 57, standB: 10 },
+  { id: "star_tree",  label: "🌟 星光樹",   l: 61, t: 33, w: 10, h: 17, standX: 64, standB: 20 },
+  { id: "star_jar",   label: "✨ 星光罐",   l: 69, t: 49, w: 8,  h: 20, standX: 70, standB: 18 },
+  { id: "cushion",    label: "🩷 懶骨頭",   l: 61, t: 79, w: 13, h: 13, standX: 63, standB: 7  },
+  { id: "win_right",  label: "🌤️ 右窗臥榻", l: 80, t: 53, w: 14, h: 20, standX: 81, standB: 22 },
+  { id: "gacha",      label: "🎰 運勢扭蛋", l: 92, t: 54, w: 8,  h: 23, standX: 83, standB: 13 },
+  { id: "basket",     label: "🧺 藤編籃",   l: 84, t: 79, w: 10, h: 11, standX: 80, standB: 7  }
 ];
 
 let _vipLivingData = null;
@@ -12821,28 +12862,45 @@ let _vipLivingPureMode = false;
 let _vipLivingPourArmedAt = 0;
 
 function ensureVipLivingStyles_() {
-  if (typeof document === "undefined" || document.getElementById("vip-living-styles")) return;
+  if (typeof document === "undefined") return;
+  const oldSt = document.getElementById("vip-living-styles");
+  if (oldSt) oldSt.remove();
   const st = document.createElement("style");
   st.id = "vip-living-styles";
   st.textContent = `
-    #vip-living-overlay { position:fixed; inset:0; z-index:95; background:#FFFDF9; display:flex; flex-direction:column; overflow:hidden; }
+    #vip-living-overlay { position:fixed; inset:0; z-index:42; background:#FFFDF9; display:flex; flex-direction:column; overflow:hidden; }
     #vip-living-stage-outer { width:100%; background:#2B201A; display:flex; justify-content:center; flex-shrink:0; }
     #vip-living-stage { position:relative; width:100%; max-width:860px; aspect-ratio:4/3; max-height:56vh; overflow:hidden; background:#FFFDF9; cursor:pointer; }
     #vip-living-overlay.vip-pure-on #vip-living-stage-outer { flex:1; align-items:center; }
     #vip-living-overlay.vip-pure-on #vip-living-stage { max-height:90vh; }
     #vip-living-panel { flex:1; overflow-y:auto; background:#FFFDF9; border-top:2px solid #EAD7BE; padding:8px 10px max(12px, env(safe-area-inset-bottom)); }
     .vl-hotspot { position:absolute; z-index:12; background:transparent; border:0; cursor:pointer; }
-    .vl-hotspot:active { background:rgba(255,240,200,0.25); border-radius:12px; }
-    .vl-actor { position:absolute; transition:left 1.3s ease-in-out, bottom 1.3s ease-in-out; pointer-events:auto; cursor:pointer; user-select:none; }
-    .vl-pet { position:absolute; transition:left 1.5s ease-in-out, bottom 1.5s ease-in-out; pointer-events:auto; cursor:pointer; user-select:none; }
+    .vl-hotspot:active { background:rgba(255,240,200,0.28); border-radius:12px; }
+    .vl-actor { position:absolute; transition:left 1.25s ease-in-out, bottom 1.25s ease-in-out; pointer-events:auto; cursor:pointer; user-select:none; }
+    .vl-pet { position:absolute; transition:left 1.45s ease-in-out, bottom 1.45s ease-in-out; pointer-events:auto; cursor:pointer; user-select:none; }
     .vl-tag { position:absolute; left:50%; top:-18px; transform:translateX(-50%); white-space:nowrap; font-size:10px; font-weight:900; padding:1px 6px; border-radius:9999px; border:1.5px solid; box-shadow:0 2px 6px rgba(60,35,20,0.16); pointer-events:none; }
-    .vl-bubble { position:absolute; left:50%; top:-42px; transform:translateX(-50%); white-space:nowrap; font-size:11px; font-weight:900; padding:3px 9px; border-radius:12px; background:rgba(255,253,249,0.97); border:2px solid #E5A7BE; color:#6B2D47; box-shadow:0 3px 10px rgba(60,35,20,0.18); pointer-events:none; z-index:55; }
+    .vl-bubble { position:absolute; left:50%; top:-42px; transform:translateX(-50%); white-space:nowrap; font-size:11px; font-weight:900; padding:3px 9px; border-radius:12px; background:rgba(255,253,249,0.97); border:2px solid #E5A7BE; color:#6B2D47; box-shadow:0 3px 10px rgba(60,35,20,0.18); pointer-events:none; z-index:34; }
+    @keyframes vlBreathe { 0%,100%{transform:scale(1,1) translateY(0)} 50%{transform:scale(0.985,1.035) translateY(-1.8px)} }
+    @keyframes vlWaddle { 0%,100%{transform:translateY(0) rotate(0deg)} 25%{transform:translateY(-5px) rotate(-5deg)} 50%{transform:translateY(0) rotate(0deg)} 75%{transform:translateY(-5px) rotate(5deg)} }
+    @keyframes vlPianoSway { 0%,100%{transform:rotate(-5deg) translateY(0)} 50%{transform:rotate(5deg) translateY(-3px)} }
+    @keyframes vlLounge { 0%,100%{transform:rotate(-7deg) scale(1,0.96)} 50%{transform:rotate(-5deg) scale(1.02,0.99)} }
+    @keyframes vlSleepCurl { 0%,100%{transform:scale(0.92,0.88) rotate(-4deg)} 50%{transform:scale(0.96,0.92) rotate(-2deg)} }
+    @keyframes vlPlayBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px) scale(1.04)} }
+    .vl-pose-stand  { animation:vlBreathe 2.7s ease-in-out infinite; transform-origin:bottom center; }
+    .vl-pose-piano  { animation:vlPianoSway 0.65s ease-in-out infinite; transform-origin:bottom center; }
+    .vl-pose-lounge { animation:vlLounge 3.4s ease-in-out infinite; transform-origin:bottom center; }
+    .vl-pose-sit    { animation:vlLounge 3.1s ease-in-out infinite; transform-origin:bottom center; }
+    .vl-pose-play   { animation:vlPlayBounce 0.75s ease-in-out infinite; transform-origin:bottom center; }
+    .vl-pose-sleep  { animation:vlSleepCurl 3.2s ease-in-out infinite; transform-origin:bottom center; }
+    .vl-walking .vl-pose-stand, .vl-walking .vl-pose-piano, .vl-walking .vl-pose-lounge, .vl-walking .vl-pose-sit, .vl-walking .vl-pose-play, .vl-walking .vl-pose-sleep { animation:vlWaddle 0.38s ease-in-out infinite !important; }
     @keyframes vlPartyHop { 0%,100%{transform:translateY(0) scale(1)} 40%{transform:translateY(-12px) scale(1.1)} 70%{transform:translateY(-4px) rotate(-4deg)} }
     .vl-party-hop { animation:vlPartyHop 0.65s ease-in-out 3; }
     @keyframes vlJarPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
     .vl-jar-ready { animation:vlJarPulse 1.6s ease-in-out infinite; }
+    @keyframes vlFxFloat { 0%{opacity:0;transform:translate(-50%,0) scale(0.75)} 20%{opacity:1} 100%{opacity:0;transform:translate(-50%,-36px) scale(1.15)} }
+    .vl-fx-float { position:absolute; pointer-events:none; animation:vlFxFloat 1.7s ease-out forwards; z-index:33; font-size:16px; }
     @keyframes vlPetalDrop { 0%{transform:translateY(-10%);opacity:0} 15%{opacity:0.95} 100%{transform:translateY(110%);opacity:0} }
-    .vl-petal { position:absolute; top:0; pointer-events:none; animation:vlPetalDrop 2.8s linear forwards; z-index:52; }
+    .vl-petal { position:absolute; top:0; pointer-events:none; animation:vlPetalDrop 2.8s linear forwards; z-index:34; }
   `;
   document.head.appendChild(st);
 }
@@ -12946,6 +13004,14 @@ function getVipLivingMyMemberObj_() {
   const colorIdx = existing && typeof existing.colorIdx === "number"
     ? existing.colorIdx
     : (Object.keys(d.members || {}).length % VIP_LIVING_COLORS.length);
+  // Safe default spawn spots away from center coffee table
+  const safeSpawns = [{ x: 25, b: 8 }, { x: 66, b: 10 }, { x: 35, b: 6 }, { x: 74, b: 12 }];
+  const sp = safeSpawns[colorIdx % safeSpawns.length];
+  let initX = existing ? existing.x : sp.x;
+  let initB = existing ? existing.b : sp.b;
+  if (existing && Math.abs(initX - 46) < 2 && Math.abs(initB - 12) < 2) {
+    initX = sp.x; initB = sp.b; // migrate old center-table default cleanly
+  }
   return {
     id: myId,
     nick: loc.nick || "小冒險家",
@@ -12953,12 +13019,13 @@ function getVipLivingMyMemberObj_() {
     petId: loc.petId || "",
     mood: loc.mood || "✨ 開心中",
     colorIdx,
-    x: existing ? existing.x : 46,
-    b: existing ? existing.b : 12,
+    x: initX,
+    b: initB,
     face: existing ? existing.face : 1,
-    petX: existing ? existing.petX : 54,
-    petB: existing ? existing.petB : 10,
-    pose: existing ? existing.pose : "stand",
+    petX: existing ? existing.petX : Math.min(88, initX + 9),
+    petB: existing ? existing.petB : Math.max(3, initB - 1),
+    pose: existing ? (existing.pose || "stand") : "stand",
+    petPose: existing ? (existing.petPose || "stand") : "stand",
     bubble: existing ? existing.bubble : "",
     bubbleTs: existing ? existing.bubbleTs : 0,
     crownUntil: existing ? (existing.crownUntil || 0) : 0,
@@ -12979,6 +13046,22 @@ function pushVipLivingChalkboard_(by, text) {
   const next = [{ by, text: String(text || "").slice(0, 48), ts: Date.now() }, ...(_vipLivingData.chalkboard || [])].slice(0, 5);
   _vipLivingData.chalkboard = next;
   patchVipLivingPath_("chalkboard", next);
+}
+
+function spawnVipLivingFxBurst_(leftPct, topPct, icons, count = 4) {
+  const stg = document.getElementById("vip-living-stage");
+  if (!stg) return;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const sp = document.createElement("span");
+      sp.className = "vl-fx-float";
+      sp.textContent = icons[i % icons.length];
+      sp.style.left = `${(leftPct + (Math.random() * 8 - 4)).toFixed(1)}%`;
+      sp.style.top = `${(topPct + (Math.random() * 4 - 2)).toFixed(1)}%`;
+      stg.appendChild(sp);
+      setTimeout(() => sp.remove(), 1750);
+    }, i * 240);
+  }
 }
 
 function triggerVipLivingPetalRain_(count = 14) {
@@ -13013,6 +13096,7 @@ function closeVipLivingRoomModal() {
 
 async function openVipLivingRoomModal() {
   if (typeof isOnlineVipAllowed === "function" && !isOnlineVipAllowed()) return;
+  ensureVipGalleryStyles_();
   ensureVipLivingStyles_();
   ensureVipLivingLocal_();
   if (typeof stopCottageWalk === "function") stopCottageWalk();
@@ -13026,7 +13110,6 @@ async function openVipLivingRoomModal() {
 
   renderVipLivingOverlay_();
 
-  // Check offline unclaimed Starlight Tree fruits (up to latest 3 harvests)
   const loc = ensureVipLivingLocal_();
   const curH = Number((_vipLivingData.jar && _vipLivingData.jar.harvestId) || 0);
   if (curH > 0 && !loc.claimedHarvests.includes(curH)) {
@@ -13039,6 +13122,9 @@ async function openVipLivingRoomModal() {
   stopVipLivingTimers_();
   _vipLivingPollTimer = setInterval(async () => {
     if (!document.getElementById("vip-living-overlay")) { stopVipLivingTimers_(); return; }
+    // Avoid disrupting input focus when user is typing in chat box
+    const activeEl = document.activeElement;
+    const isTyping = activeEl && activeEl.id === "vl-chat-input";
     const prevParty = (_vipLivingData && _vipLivingData.partyTs) || 0;
     await syncVipLivingFromCloud_();
     const myNow = _vipLivingData.members[myId];
@@ -13046,7 +13132,7 @@ async function openVipLivingRoomModal() {
       myNow.lastSeen = Date.now();
       patchVipLivingPath_(`members/${myId}/lastSeen`, myNow.lastSeen);
     }
-    renderVipLivingOverlay_();
+    if (!isTyping) renderVipLivingOverlay_();
     if ((_vipLivingData.partyTs || 0) > prevParty) {
       triggerVipLivingPetalRain_(14);
       document.querySelectorAll("#vip-living-stage .vl-actor").forEach(el => {
@@ -13055,19 +13141,19 @@ async function openVipLivingRoomModal() {
         el.classList.add("vl-party-hop");
       });
     }
-  }, 4500);
+  }, 5000);
 
-  // Offline avatar gentle wander every 18s (visual only on local client)
   _vipLivingIdleTimer = setInterval(() => {
     if (!document.getElementById("vip-living-overlay") || !_vipLivingData) return;
     const now = Date.now();
     Object.values(_vipLivingData.members || {}).forEach(m => {
       if (!m || m.id === myId || (now - (m.lastSeen || 0)) < 45000) return;
-      const spots = [{ x: 14, b: 26 }, { x: 35, b: 21 }, { x: 65, b: 7 }, { x: 82, b: 22 }, { x: 48, b: 10 }];
+      const spots = [{ x: 12, b: 25, pose: "lounge" }, { x: 32, b: 21, pose: "sit" }, { x: 63, b: 7, pose: "sit" }, { x: 81, b: 22, pose: "lounge" }, { x: 26, b: 8, pose: "stand" }];
       const pick = spots[Math.floor(Math.random() * spots.length)];
-      m.x = pick.x; m.b = pick.b;
+      m.x = pick.x; m.b = pick.b; m.pose = pick.pose;
     });
-    renderVipLivingOverlay_();
+    const activeEl = document.activeElement;
+    if (!(activeEl && activeEl.id === "vl-chat-input")) renderVipLivingOverlay_();
   }, 18000);
 }
 
@@ -13080,30 +13166,94 @@ function setVipLivingSelfBubble_(txt) {
   me.lastSeen = Date.now();
   _vipLivingData.members[myId] = me;
   patchVipLivingPath_(`members/${myId}`, me);
-  renderVipLivingOverlay_();
+  // Update bubble DOM smoothly without snapping walking CSS transitions!
+  const actorEl = document.querySelector(`#vip-living-stage .vl-actor[data-vl-member="${CSS.escape(myId)}"]`);
+  if (actorEl) {
+    let bEl = actorEl.querySelector(".vl-bubble");
+    if (!bEl) {
+      bEl = document.createElement("div");
+      bEl.className = "vl-bubble";
+      actorEl.prepend(bEl);
+    }
+    bEl.textContent = me.bubble;
+    clearTimeout(bEl._hideT);
+    bEl._hideT = setTimeout(() => { if (bEl && bEl.parentNode) bEl.remove(); }, 6000);
+  } else {
+    renderVipLivingOverlay_();
+  }
 }
 
 function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
   if (!_vipLivingData) return;
   const myId = getVipLivingMyId_();
   const me = _vipLivingData.members[myId] || getVipLivingMyMemberObj_();
-  const cx = Math.max(5, Math.min(88, Number(xPct.toFixed(1))));
+  const cx = Math.max(4, Math.min(88, Number(xPct.toFixed(1))));
   const cb = Math.max(3, Math.min(28, Number(bPct.toFixed(1))));
+  const actorEl = document.querySelector(`#vip-living-stage .vl-actor[data-vl-member="${CSS.escape(myId)}"]`);
+  const petEl = document.querySelector(`#vip-living-stage .vl-pet[data-vl-pet-id="${CSS.escape(myId)}"]`);
+
   if (petOnly) {
     me.petX = cx;
     me.petB = cb;
+    me.petPose = pose || "sleep";
+    if (petEl) {
+      petEl.classList.add("vl-walking");
+      petEl.style.left = `${cx}%`;
+      petEl.style.bottom = `${cb}%`;
+      petEl.style.zIndex = String(Math.max(17, Math.round(45 - cb)));
+      clearTimeout(petEl._wT);
+      petEl._wT = setTimeout(() => {
+        if (!petEl) return;
+        petEl.classList.remove("vl-walking");
+        const pAnim = petEl.querySelector(".vl-pet-anim");
+        if (pAnim) pAnim.className = `vl-pet-anim relative w-full vl-pose-${me.petPose}`;
+      }, 1460);
+    }
   } else {
-    me.face = cx >= (me.x || 46) ? 1 : -1;
+    me.face = cx >= (me.x || 25) ? 1 : -1;
     me.x = cx;
     me.b = cb;
-    me.pose = pose;
-    me.petX = Math.max(4, Math.min(90, Number((cx + (me.face > 0 ? -7 : 7)).toFixed(1))));
-    me.petB = Math.max(2, Number((cb - 1.5).toFixed(1)));
+    me.pose = pose || "stand";
+    const px = Math.max(4, Math.min(90, Number((cx + (me.face > 0 ? -8 : 8)).toFixed(1))));
+    const pb = Math.max(2, Number((cb - 1.5).toFixed(1)));
+    me.petX = px;
+    me.petB = pb;
+    me.petPose = "stand";
+    if (actorEl) {
+      actorEl.classList.add("vl-walking");
+      actorEl.style.left = `${cx}%`;
+      actorEl.style.bottom = `${cb}%`;
+      actorEl.style.zIndex = String(Math.max(18, Math.round(46 - cb)));
+      const flipBox = actorEl.querySelector(".vl-flip-box");
+      if (flipBox) flipBox.style.transform = `scaleX(${me.face})`;
+      clearTimeout(actorEl._wT);
+      actorEl._wT = setTimeout(() => {
+        if (!actorEl) return;
+        actorEl.classList.remove("vl-walking");
+        const poseBox = actorEl.querySelector(".vl-pose-box");
+        if (poseBox) poseBox.className = `vl-pose-box relative w-full h-full vl-pose-${me.pose}`;
+      }, 1280);
+    }
+    if (petEl) {
+      setTimeout(() => {
+        if (!petEl) return;
+        petEl.classList.add("vl-walking");
+        petEl.style.left = `${px}%`;
+        petEl.style.bottom = `${pb}%`;
+        petEl.style.zIndex = String(Math.max(17, Math.round(45 - pb)));
+        clearTimeout(petEl._wT);
+        petEl._wT = setTimeout(() => {
+          if (!petEl) return;
+          petEl.classList.remove("vl-walking");
+          const pAnim = petEl.querySelector(".vl-pet-anim");
+          if (pAnim) pAnim.className = "vl-pet-anim relative w-full vl-pose-stand";
+        }, 1460);
+      }, 240);
+    }
   }
   me.lastSeen = Date.now();
   _vipLivingData.members[myId] = me;
   patchVipLivingPath_(`members/${myId}`, me);
-  renderVipLivingOverlay_();
 }
 
 function renderVipLivingOverlay_() {
@@ -13118,7 +13268,7 @@ function renderVipLivingOverlay_() {
   const curHarvestId = Number((d.jar && d.jar.harvestId) || 0);
   const hasUnclaimedFruit = curHarvestId > 0 && !loc.claimedHarvests.includes(curHarvestId);
 
-  const actorsHtml = membersList.map(m => {
+  const actorsHtml = membersList.map((m, idx) => {
     const col = VIP_LIVING_COLORS[(m.colorIdx || 0) % VIP_LIVING_COLORS.length];
     const isOnline = (now - (m.lastSeen || 0)) < 45000 || m.id === myId;
     const isMe = m.id === myId;
@@ -13127,24 +13277,33 @@ function renderVipLivingOverlay_() {
     const body = (typeof renderHeroLayersHtml === "function") ? renderHeroLayersHtml(m.hero || "purin", null, { mode: "partner" }) : "";
     const z = Math.max(18, Math.round(46 - (m.b || 10)));
     const ringStyle = isMe ? `box-shadow:0 0 0 3px ${col.ring}; border-radius:9999px;` : "";
+    const poseCls = `vl-pose-${m.pose || "stand"}`;
+    const delay = (idx * 0.45).toFixed(2);
     let petHtml = "";
     if (m.petId && typeof MINI_PETS !== "undefined") {
       const pObj = MINI_PETS.find(p => p.id === m.petId);
       if (pObj) {
         const pNm = (typeof getMiniPetDisplayName === "function") ? getMiniPetDisplayName(pObj) : pObj.name;
         const pz = Math.max(17, Math.round(45 - (m.petB || 8)));
+        const pPoseCls = `vl-pose-${m.petPose || "stand"}`;
         petHtml = `
-          <div data-vl-pet-owner="${esc(m.nick)}" data-vl-pet-name="${esc(pNm)}" class="vl-pet" style="left:${m.petX || 52}%; bottom:${m.petB || 8}%; width:8.6%; z-index:${pz};">
+          <div data-vl-pet-id="${esc(m.id)}" data-vl-pet-owner="${esc(m.nick)}" data-vl-pet-name="${esc(pNm)}" class="vl-pet" style="left:${m.petX || 34}%; bottom:${m.petB || 7}%; width:8.6%; z-index:${pz};">
+            <div class="vip-shadow"></div>
             <span class="vl-tag" style="background:${col.bg}; border-color:${col.bd}; color:${col.tx}; font-size:8.5px; top:-14px;">${esc(pNm)}</span>
-            <img src="${pObj.img}" class="w-full h-auto object-contain pointer-events-none" alt="" />
+            <div class="vl-pet-anim relative w-full ${pPoseCls}" style="animation-delay:${delay}s;">
+              <img src="${pObj.img}" class="w-full h-auto object-contain pointer-events-none" alt="" />
+            </div>
           </div>`;
       }
     }
     return `
-      <div data-vl-member="${esc(m.id)}" class="vl-actor" style="left:${m.x || 46}%; bottom:${m.b || 10}%; width:13.5%; aspect-ratio:1/1; z-index:${z};">
+      <div data-vl-member="${esc(m.id)}" class="vl-actor" style="left:${m.x || 25}%; bottom:${m.b || 8}%; width:13.5%; aspect-ratio:1/1; z-index:${z};">
+        <div class="vip-shadow"></div>
         ${showBubble ? `<div class="vl-bubble">${esc(m.bubble)}</div>` : ""}
         <span class="vl-tag" style="background:${col.bg}; border-color:${col.bd}; color:${col.tx};">${isMe ? "★" : ""}${isOnline ? "🟢" : "💤"}${hasCrown ? "🔮" : ""}${esc(m.nick)}</span>
-        <div class="relative w-full h-full" style="${ringStyle} transform:scaleX(${m.face || 1});">${body}</div>
+        <div class="vl-flip-box relative w-full h-full" style="${ringStyle} transform:scaleX(${m.face || 1});">
+          <div class="vl-pose-box relative w-full h-full ${poseCls}" style="animation-delay:${delay}s;">${body}</div>
+        </div>
       </div>
       ${petHtml}`;
   }).join("");
@@ -13154,7 +13313,6 @@ function renderVipLivingOverlay_() {
   const jarBadgeHtml = `<div style="position:absolute; left:70.5%; top:44%; z-index:16; pointer-events:none;" class="px-1.5 py-0.5 rounded-full bg-[#FFFDF9]/95 border border-[#E5B05A] text-[9.5px] font-black text-[#6E3B09] shadow-xs ${jarFull ? "vl-jar-ready" : ""}">✨${jarStars}/${VIP_LIVING_JAR_MAX}</div>`;
   const fruitPinHtml = hasUnclaimedFruit ? `<button id="vl-btn-claim-fruit" type="button" style="position:absolute; left:63%; top:48%; z-index:30;" class="sanrio-btn px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border-2 border-[#E5B05A] text-[#6E3B09] text-[10px] font-black shadow animate-bounce">🍎 領果實</button>` : "";
   const snackPinHtml = (d.snack && d.snack.icon) ? `<div style="position:absolute; left:47.5%; top:65%; z-index:16; pointer-events:none;" class="text-lg drop-shadow">${d.snack.icon}</div>` : "";
-
   const latestNews = (d.chalkboard && d.chalkboard[0]) ? `${d.chalkboard[0].by}：${d.chalkboard[0].text}` : "點地板走動，或直接點客廳裡的鋼琴、轉盤、星光罐互動吧！";
 
   let ov = document.getElementById("vip-living-overlay");
@@ -13181,8 +13339,7 @@ function renderVipLivingOverlay_() {
       </div>
     </div>
     ${!_vipLivingPureMode ? `
-      <div id="vip-living-panel" class="space-y-2.5 max-w-2xl mx-auto w-full">
-        <!-- 成員在線列 -->
+      <div id="vip-living-panel" class="space-y-2 max-w-2xl mx-auto w-full">
         <div class="flex items-center justify-between gap-1.5 overflow-x-auto pb-0.5">
           <div class="flex items-center gap-1.5 shrink-0">
             ${membersList.map(m => {
@@ -13194,27 +13351,32 @@ function renderVipLivingOverlay_() {
           <button id="vl-btn-me" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">🐾 我的</button>
         </div>
 
-        <!-- 客廳最新動態 -->
         <button id="vl-btn-chalk-bar" type="button" class="w-full text-left px-3 py-1.5 rounded-xl bg-[#FAF4EB] border border-[#E8D7C0] text-xs font-bold text-[#5C3A1E] truncate">
           📋 ${esc(latestNews)}
         </button>
 
-        <!-- 快捷貼紙 ＋ 短句輸入 -->
         <div class="flex items-center gap-1.5 flex-wrap">
           ${["👋 嗨！", "💖 抱抱", "👏 拍拍手", "😂 笑翻"].map(st => `<button type="button" data-vl-stk="${st}" class="vl-stk-btn sanrio-btn px-2 py-1 rounded-full bg-white border border-pink-200 text-[#7A2044] text-[11px] font-black">${st}</button>`).join("")}
           <button id="vl-btn-party-hop" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border border-[#E5B05A] text-[#6E3B09] text-[11px] font-black">🎉 全員派對</button>
         </div>
+
         <div class="flex items-center gap-1.5">
           <input id="vl-chat-input" type="text" maxlength="24" placeholder="說句悄悄話冒在頭頂..." class="flex-1 px-3 py-1.5 rounded-full bg-white border-2 border-[#E8D7C0] text-xs font-bold text-stone-700 focus:outline-none focus:border-pink-300" />
           <button id="vl-chat-send" type="button" class="sanrio-btn px-3.5 py-1.5 rounded-full bg-[#FCE1EC] border border-[#E5A7BE] text-[#7A2044] text-xs font-black">送出</button>
         </div>
 
-        <!-- 4 大遊樂快捷鍵 -->
         <div class="grid grid-cols-4 gap-1.5 pt-0.5">
           <button id="vl-qk-wheel" type="button" class="sanrio-btn py-2 px-1 rounded-2xl bg-[#FFF6DA] border-2 border-[#E5B85B] text-[#6E450A] text-xs font-black text-center">🎡 轉盤</button>
           <button id="vl-qk-jar"   type="button" class="sanrio-btn py-2 px-1 rounded-2xl bg-[#F4EEFD] border-2 border-[#C7A4E0] text-[#4E2A70] text-xs font-black text-center">🌟 星光罐</button>
           <button id="vl-qk-snack" type="button" class="sanrio-btn py-2 px-1 rounded-2xl bg-[#FCEBF2] border-2 border-[#E5A7BE] text-[#7A2044] text-xs font-black text-center">🍰 點心盤</button>
           <button id="vl-qk-party" type="button" class="sanrio-btn py-2 px-1 rounded-2xl bg-[#D9F3E6] border-2 border-[#8CCFB0] text-[#16543E] text-xs font-black text-center">🎮 開派對</button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-vl-act="piano"    class="vl-act-btn sanrio-btn py-1.5 px-1 rounded-xl bg-white border border-[#E8D7C0] text-[#5C3A1E] text-[11px] font-black">🎹 彈鋼琴</button>
+          <button type="button" data-vl-act="sofa"     class="vl-act-btn sanrio-btn py-1.5 px-1 rounded-xl bg-white border border-[#E8D7C0] text-[#5C3A1E] text-[11px] font-black">🛋️ 坐沙發</button>
+          <button type="button" data-vl-act="win_right" class="vl-act-btn sanrio-btn py-1.5 px-1 rounded-xl bg-white border border-[#E8D7C0] text-[#5C3A1E] text-[11px] font-black">🌤️ 躺窗邊</button>
+          <button type="button" data-vl-act="pet_bed"  class="vl-act-btn sanrio-btn py-1.5 px-1 rounded-xl bg-white border border-[#E8D7C0] text-[#5C3A1E] text-[11px] font-black">🐾 寵睡窩</button>
         </div>
       </div>` : ""}
   `;
@@ -13237,7 +13399,6 @@ function bindVipLivingEvents_(ov) {
   const pureBtn = document.getElementById("vl-btn-pure");
   if (pureBtn) pureBtn.addEventListener("click", () => { SFX.click(); _vipLivingPureMode = !_vipLivingPureMode; renderVipLivingOverlay_(); });
 
-  // Tap-to-Walk on empty floor
   const stage = document.getElementById("vip-living-stage");
   if (stage) {
     stage.addEventListener("click", (e) => {
@@ -13245,13 +13406,12 @@ function bindVipLivingEvents_(ov) {
       const r = stage.getBoundingClientRect();
       const xPct = ((e.clientX - r.left) / r.width) * 100 - 6.5;
       const bPct = ((r.bottom - e.clientY) / r.height) * 100 - 3;
-      if (bPct > 30) return; // keep walking strictly on floor
+      if (bPct > 30) return;
       SFX.click();
       moveVipLivingSelfTo_(xPct, bPct, "stand", false);
     });
   }
 
-  // Hotspots click
   ov.querySelectorAll(".vl-hotspot").forEach(btn => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -13261,7 +13421,14 @@ function bindVipLivingEvents_(ov) {
     });
   });
 
-  // Actor tap (poke / high-five)
+  ov.querySelectorAll(".vl-act-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const hid = btn.getAttribute("data-vl-act");
+      const hs = VIP_LIVING_HOTSPOTS.find(x => x.id === hid);
+      if (hs) handleVipLivingHotspot_(hs);
+    });
+  });
+
   ov.querySelectorAll(".vl-actor").forEach(el => {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -13271,30 +13438,29 @@ function bindVipLivingEvents_(ov) {
       el.classList.remove("vl-party-hop");
       void el.offsetWidth;
       el.classList.add("vl-party-hop");
-      if (m && mid !== getVipLivingMyId_()) {
-        setVipLivingSelfBubble_(`🙌 跟 ${m.nick} 擊掌！`);
-      } else {
-        setVipLivingSelfBubble_("✨ 今天也在客廳好開心！");
-      }
+      const r = el.style;
+      spawnVipLivingFxBurst_(parseFloat(r.left) + 6, 85 - parseFloat(r.bottom), ["💖", "✨"], 2);
+      if (m && mid !== getVipLivingMyId_()) setVipLivingSelfBubble_(`🙌 跟 ${m.nick} 擊掌！`);
+      else setVipLivingSelfBubble_("✨ 今天也在客廳好開心！");
     });
   });
 
-  // Pet tap
   ov.querySelectorAll(".vl-pet").forEach(el => {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       SFX.petBoop();
+      el.classList.remove("vl-party-hop");
+      void el.offsetWidth;
+      el.classList.add("vl-party-hop");
       const own = el.getAttribute("data-vl-pet-owner") || "";
       const pnm = el.getAttribute("data-vl-pet-name") || "小寵";
       setVipLivingSelfBubble_(`🐾 ${own}的${pnm}：汪！好喜歡這裡！`);
     });
   });
 
-  // Claim fruit pin
   const frBtn = document.getElementById("vl-btn-claim-fruit");
   if (frBtn) frBtn.addEventListener("click", (e) => { e.stopPropagation(); openVipLivingJarModal_(); });
 
-  // Bottom panel buttons
   const meBtn = document.getElementById("vl-btn-me");
   if (meBtn) meBtn.addEventListener("click", () => { SFX.click(); openVipLivingProfileModal_(); });
 
@@ -13354,52 +13520,72 @@ function handleVipLivingHotspot_(hs) {
   if (hs.id === "piano") {
     SFX.win();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "piano");
-    setVipLivingSelfBubble_("🎹 叮咚♪ 彈一首快樂小曲！");
+    setVipLivingSelfBubble_("🎹 叮咚♪ 大家一起跟著節奏搖擺！");
+    spawnVipLivingFxBurst_(8, 56, ["🎵", "🎶", "🎼", "✨"], 6);
+    // Whole room sways together to the piano!
+    document.querySelectorAll("#vip-living-stage .vl-pose-box").forEach(b => {
+      const prev = b.className;
+      b.className = "vl-pose-box relative w-full h-full vl-pose-piano";
+      setTimeout(() => { if (b) b.className = prev; }, 3200);
+    });
   } else if (hs.id === "win_left" || hs.id === "win_right") {
     SFX.click();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "lounge");
-    setVipLivingSelfBubble_("🌤️ 在窗邊曬太陽發呆好舒服～");
+    setVipLivingSelfBubble_("🌤️ 窩在窗邊曬太陽發呆好舒服～");
+    spawnVipLivingFxBurst_(hs.id === "win_left" ? 15 : 85, 52, ["☀️", "💤", "✨"], 4);
   } else if (hs.id === "sofa") {
     SFX.click();
     moveVipLivingSelfTo_(hs.standX + (Math.random() * 10 - 3), hs.standB, "sit");
-    setVipLivingSelfBubble_("🛋️ 靠在沙發上休息一下 💤");
+    setVipLivingSelfBubble_("🛋️ 靠在沙發上軟綿綿休息中 💤");
+    spawnVipLivingFxBurst_(36, 54, ["💤", "💛", "✨"], 4);
   } else if (hs.id === "cushion") {
     SFX.click();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "sit");
-    setVipLivingSelfBubble_("🩷 懶骨頭軟綿綿的～");
+    setVipLivingSelfBubble_("🩷 懶骨頭陷進去了不想起來～");
+    spawnVipLivingFxBurst_(67, 74, ["💖", "💤", "✨"], 3);
   } else if (hs.id === "pet_bed") {
     SFX.petBoop();
-    moveVipLivingSelfTo_(hs.standX, hs.standB, "stand", true);
-    setVipLivingSelfBubble_("🐾 小夥伴跑進小窩捲起來睡覺囉 💤");
+    moveVipLivingSelfTo_(hs.standX, hs.standB, "sleep", true);
+    setVipLivingSelfBubble_("🐾 小夥伴跑進小窩捲成一團睡覺囉 💤");
+    spawnVipLivingFxBurst_(16, 68, ["💤", "🐾", "💛"], 4);
   } else if (hs.id === "toys") {
     SFX.win();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "play");
-    setVipLivingSelfBubble_("🚂 嘟嘟～積木小火車出發啦！");
+    setVipLivingSelfBubble_("🚂 嘟嘟～積木小火車全速出發啦！");
+    spawnVipLivingFxBurst_(16, 84, ["💨", "⭐", "🚂", "✨"], 5);
   } else if (hs.id === "basket") {
     SFX.petBoop();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "stand");
-    setVipLivingSelfBubble_("🧺 在藤編籃發現暖呼呼的小抱枕 ✨");
+    const finds = ["暖呼呼小抱枕", "閃亮星光貼紙", "焦糖小餅乾", "幸運四葉草"];
+    const f = finds[Math.floor(Math.random() * finds.length)];
+    setVipLivingSelfBubble_(`🧺 在藤編籃翻出「${f}」✨`);
+    spawnVipLivingFxBurst_(87, 74, ["🎁", "✨", "🌟"], 4);
   } else if (hs.id === "chalkboard") {
     SFX.click();
     openVipLivingChalkboardModal_();
   } else if (hs.id === "wall_art") {
     SFX.click();
+    spawnVipLivingFxBurst_(34, 38, ["✨", "🖼️"], 3);
     setVipLivingSelfBubble_("🖼️ 這是我們家共用的溫馨回憶畫框！");
   } else if (hs.id === "table_snack") {
     SFX.click();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "stand");
+    spawnVipLivingFxBurst_(49, 62, ["🍰", "✨"], 3);
     openVipLivingSnackModal_();
   } else if (hs.id === "wheel") {
     SFX.click();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "stand");
+    spawnVipLivingFxBurst_(59, 55, ["🎡", "✨"], 3);
     openVipLivingWheelModal_();
   } else if (hs.id === "star_jar" || hs.id === "star_tree") {
     SFX.click();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "stand");
+    spawnVipLivingFxBurst_(72, 46, ["⭐", "✨", "🌟"], 5);
     openVipLivingJarModal_();
   } else if (hs.id === "gacha") {
     SFX.win();
     moveVipLivingSelfTo_(hs.standX, hs.standB, "stand");
+    spawnVipLivingFxBurst_(93, 52, ["🔮", "✨", "🎉"], 4);
     const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
     const fTxt = VIP_LIVING_FORTUNES[Math.floor(Math.random() * VIP_LIVING_FORTUNES.length)];
     if (loc.lastGachaDate !== today) {
@@ -13468,6 +13654,7 @@ function openVipLivingSnackModal_() {
     pushVipLivingChalkboard_("🍰 點心盤", msg);
     addVipLivingJarStar_(`${loc.nick} 享用共享點心 (+1✨)`);
     closeModal(true);
+    spawnVipLivingFxBurst_(49, 60, ["😋", "💖", "✨"], 5);
     setVipLivingSelfBubble_(`😋 謝謝 ${cur.by} 的${cur.name}！`);
   });
   document.querySelectorAll(".vl-serve-btn").forEach(b => b.addEventListener("click", () => {
@@ -13479,6 +13666,8 @@ function openVipLivingSnackModal_() {
     patchVipLivingPath_("snack", d.snack);
     addVipLivingJarStar_(`${loc.nick} 放了${sn.name}招待家人 (+1✨)`);
     closeModal(true);
+    renderVipLivingOverlay_();
+    spawnVipLivingFxBurst_(49, 60, [sn.icon, "✨"], 4);
     setVipLivingSelfBubble_(`🍰 我放了${sn.name}在桌上喔！`);
   }));
 }
@@ -13507,12 +13696,14 @@ function openVipLivingWheelModal_() {
         <div class="grid grid-cols-2 gap-1">
           ${Object.entries(VIP_LIVING_WHEEL_MODES).map(([k, v]) => `<button type="button" data-wm="${k}" class="vl-wm-btn sanrio-btn py-1 px-2 rounded-xl border text-[11px] font-black ${curMode === k ? "bg-[#FFF0C8] border-[#E5B05A] text-[#6E3B09]" : "bg-white border-stone-200 text-stone-600"}">${v.name}</button>`).join("")}
         </div>
+        <div id="vl-wheel-stage" class="p-3 rounded-2xl bg-[#FFF8EB] border-2 border-[#E5B85B] text-base font-black text-[#6E3B09] min-h-[52px] flex items-center justify-center">
+          ${w.result ? `🎯 上次結果：${esc(w.result)}` : "🎡 準備轉動！先選下方一格押寶吧"}
+        </div>
         <div class="text-[11px] font-black text-[#5B3B8C]">🔮 先點一格押寶（猜中戴 10 分鐘預言家皇冠！）：</div>
         <div class="flex flex-wrap justify-center gap-1.5">
           ${items.map(it => `<button type="button" data-wbet="${esc(it)}" class="vl-wbet-btn sanrio-btn px-2.5 py-1 rounded-full border text-xs font-black ${myBet === it ? "bg-[#EAE0FA] border-[#9B82DA] text-[#4C2A78]" : "bg-white border-stone-200 text-stone-700"}">${myBet === it ? "🔮 " : ""}${esc(it)}</button>`).join("")}
         </div>
         ${curMode === "custom" ? `<div class="flex gap-1"><input id="vl-w-cust" type="text" placeholder="用逗號分隔選項，例如：看電影,桌遊,散步" value="${esc(items.join(","))}" class="flex-1 px-2.5 py-1 rounded-xl border border-stone-300 text-xs font-bold" /><button id="vl-w-savec" type="button" class="sanrio-btn px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-xs font-black">套用</button></div>` : ""}
-        ${w.result ? `<div class="p-2 rounded-xl bg-[#FAF4EB] border border-[#E8D7C0] text-xs font-black text-[#5C3A1E]">上次結果：🎯 ${esc(w.result)}</div>` : ""}
         <button id="vl-w-spin" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FFF0C8] via-[#FAD9E6] to-[#EAE0FA] border-2 border-[#E5B05A] text-[#5C3A1E] text-sm font-black">🎡 開始轉動！（全家圍觀）</button>
       </div>
     `, false, { hideFontBtn: true });
@@ -13527,23 +13718,42 @@ function openVipLivingWheelModal_() {
     });
     const sp = document.getElementById("vl-w-spin");
     if (sp) sp.addEventListener("click", () => {
+      if (sp.disabled) return;
+      sp.disabled = true;
+      sp.textContent = "🎡 轉盤加速旋轉中...";
       const pool = getItemsForMode(curMode);
       const picked = pool[Math.floor(Math.random() * pool.length)];
-      SFX.win();
-      const wonBet = myBet && myBet === picked;
-      if (wonBet) {
-        const me = _vipLivingData.members[myId] || getVipLivingMyMemberObj_();
-        me.crownUntil = Date.now() + 10 * 60 * 1000;
-        _vipLivingData.members[myId] = me;
-        patchVipLivingPath_(`members/${myId}`, me);
-      }
-      w.mode = curMode; w.result = picked; w.by = loc.nick; w.ts = Date.now();
-      _vipLivingData.wheel = w;
-      patchVipLivingPath_("wheel", w);
-      pushVipLivingChalkboard_("🎡 轉盤", `${loc.nick} 轉出「${picked}」${wonBet ? "（🔮押寶命中！）" : ""}`);
-      closeModal(true);
-      triggerVipLivingPetalRain_(10);
-      setVipLivingSelfBubble_(wonBet ? `🔮 預言命中！轉出「${picked}」啦！` : `🎡 轉盤決定：${picked}！`);
+      const stgEl = document.getElementById("vl-wheel-stage");
+      let ticks = 0;
+      const totalTicks = 14;
+      const stepSpin = () => {
+        ticks++;
+        SFX.click();
+        const showTxt = ticks >= totalTicks ? picked : pool[ticks % pool.length];
+        if (stgEl) stgEl.textContent = ticks >= totalTicks ? `🎉 結果出爐：${showTxt}！` : `🎡 ${showTxt}`;
+        if (ticks < totalTicks) {
+          setTimeout(stepSpin, 65 + ticks * 14);
+        } else {
+          SFX.win();
+          const wonBet = myBet && myBet === picked;
+          if (wonBet) {
+            const me = _vipLivingData.members[myId] || getVipLivingMyMemberObj_();
+            me.crownUntil = Date.now() + 10 * 60 * 1000;
+            _vipLivingData.members[myId] = me;
+            patchVipLivingPath_(`members/${myId}`, me);
+          }
+          w.mode = curMode; w.result = picked; w.by = loc.nick; w.ts = Date.now();
+          _vipLivingData.wheel = w;
+          patchVipLivingPath_("wheel", w);
+          pushVipLivingChalkboard_("🎡 轉盤", `${loc.nick} 轉出「${picked}」${wonBet ? "（🔮押寶命中！）" : ""}`);
+          setTimeout(() => {
+            closeModal(true);
+            triggerVipLivingPetalRain_(12);
+            setVipLivingSelfBubble_(wonBet ? `🔮 預言命中！轉出「${picked}」啦！` : `🎡 轉盤決定：${picked}！`);
+          }, 750);
+        }
+      };
+      stepSpin();
     });
   };
   renderWheelBody();
@@ -13610,6 +13820,7 @@ function openVipLivingJarModal_() {
       patchVipLivingPath_("jar", jar);
       pushVipLivingChalkboard_("🌟 星光樹", `${loc.nick} 澆灌點亮了第 ${jar.treesLit} 棵星光樹！快來樹下領果實！`);
       closeModal(true);
+      renderVipLivingOverlay_();
       triggerVipLivingPetalRain_(18);
       setVipLivingSelfBubble_(`🌟 點亮第 ${jar.treesLit} 棵星光樹啦！`);
     });
@@ -13625,6 +13836,7 @@ function openVipLivingJarModal_() {
     _vipLivingData.members[myId] = me;
     patchVipLivingPath_(`members/${myId}`, me);
     closeModal(true);
+    renderVipLivingOverlay_();
     triggerVipLivingPetalRain_(12);
     setVipLivingSelfBubble_("🍎 領到星光果實！獲得 24h 星光皇冠 ✨");
   });
