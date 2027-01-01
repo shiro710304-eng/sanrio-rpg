@@ -6150,12 +6150,14 @@ function openBattleView() {
   const _bMonEl = document.getElementById("battle-monster-name");
   if (_bMonEl) _bMonEl.innerHTML = _wcB(battle.stage.monsterName);
   const _bTitleEl = document.getElementById("battle-stage-title");
-  if (_bTitleEl && battle.stage && battle.stage.name) _bTitleEl.innerHTML = _wcB(battle.stage.name);
+  const _bTitleWarn = (battle.mode === "stage" && battle.isFinalBoss)
+    ? " 🌋小心重擊!"
+    : ((battle.mode === "stage" && battle.stage && battle.stage.tier === "hero") ? " ⚠️傷害×2" : "");
+  if (_bTitleEl && battle.stage && battle.stage.name) _bTitleEl.innerHTML = _wcB(battle.stage.name + _bTitleWarn);
   setBattleMonsterImage(battle.stage.monsterImg);
   applyMonsterVisualEffects(battle.stage, battle.mode);
   applyTowerBossScale(battle);
   if (battle.mode !== "tower") renderTowerBattleHeaderBadges(null);
-  document.getElementById("battle-stage-title").textContent = battle.stage.name + (battle.mode === "stage" && battle.isFinalBoss ? " 🌋小心重擊!" : (battle.mode === "stage" && battle.stage.tier === "hero" ? " ⚠️傷害×2" : ""));
   if (battle.mode === "stage" && battle.stage && battle.stage.tip) {
     const hsEl = document.getElementById("hero-speech");
     if (hsEl) hsEl.innerHTML = renderWatercolorTextHtml(battle.stage.tip, "w-4 h-4 inline-block object-contain align-[-3px] shrink-0");
@@ -6816,8 +6818,11 @@ function mountWrongAnalogyButton(containerEl, opts = {}) {
   slot.className = "mt-2.5 pt-2 border-t border-amber-200/70";
   containerEl.appendChild(slot);
 
+  const _getAnalogyCap = () => (typeof getCloudAiQuotaCap === "function") ? getCloudAiQuotaCap(AI_ANALOGY_DAILY_CAP) : AI_ANALOGY_DAILY_CAP;
+
   const renderSlot = (st) => {
     if (!slot || !document.body.contains(slot)) return;
+    const capNow = _getAnalogyCap();
     if (st.status === "loading") {
       slot.innerHTML = wc(`
         <div class="p-2.5 rounded-2xl bg-[#F8F5FF] border border-[#D4C3F0] flex items-center gap-2">
@@ -6844,6 +6849,7 @@ function mountWrongAnalogyButton(containerEl, opts = {}) {
       const sayBtn = slot.querySelector(".btn-ai-analogy-say");
       if (sayBtn) {
         sayBtn.addEventListener("click", () => {
+          if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
           if (typeof SFX !== "undefined") SFX.click();
           if (typeof speakText === "function") speakText(speakPayload, "zh-TW", 0.94);
         });
@@ -6852,7 +6858,7 @@ function mountWrongAnalogyButton(containerEl, opts = {}) {
     }
     if (st.status === "error" || st.status === "offline" || st.status === "limit") {
       const msg = st.msg || (st.status === "limit"
-        ? `今日生活比喻小幫手已用滿 ${AI_ANALOGY_DAILY_CAP} 次囉，明天再來請小夥伴講解！`
+        ? `今日生活比喻小幫手已用滿 ${capNow} 次囉，明天再來請小夥伴講解！`
         : (st.status === "offline" ? "目前沒有網路連線，連上網路就能聽生活比喻喔！" : "小夥伴剛剛靈感打盹了，再點一次試試看！"));
       slot.innerHTML = wc(`
         <div class="p-2 rounded-xl bg-[#FFFBF0] border border-[#ECD094] flex items-center justify-between gap-2">
@@ -6864,14 +6870,14 @@ function mountWrongAnalogyButton(containerEl, opts = {}) {
       return;
     }
 
-    const rem = Math.max(0, AI_ANALOGY_DAILY_CAP - _aiAnalogyDailyUsed());
+    const rem = Math.max(0, capNow - _aiAnalogyDailyUsed());
     slot.innerHTML = wc(`
       <button type="button" class="btn-ai-analogy-go sanrio-btn w-full py-1.5 px-3 rounded-xl bg-[#F8F5FF] hover:bg-[#EFE9FD] border border-[#D4C3F0] text-[#4A2E7A] text-xs font-black flex items-center justify-between gap-2 shadow-2xs">
         <span class="inline-flex items-center gap-1.5 min-w-0">
           <img src="${defaultBuddy.avatar}" alt="${defaultBuddy.name}" decoding="sync" class="w-5 h-5 rounded-full bg-white border border-white object-cover shrink-0" />
           <span class="truncate">💡 還是不太懂？請${defaultBuddy.name}換個生活比喻講給我聽</span>
         </span>
-        <span class="px-2 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[10px] font-black text-[#5B3A8C] shrink-0 whitespace-nowrap">${cached ? "已備好" : `剩 ${rem}/${AI_ANALOGY_DAILY_CAP}`}</span>
+        <span class="px-2 py-0.5 rounded-full bg-white border border-[#D4C3F0] text-[10px] font-black text-[#5B3A8C] shrink-0 whitespace-nowrap">${cached ? "已備好" : `剩 ${rem}/${capNow}`}</span>
       </button>`);
     const goBtn = slot.querySelector(".btn-ai-analogy-go");
     if (goBtn) goBtn.addEventListener("click", triggerFetch);
@@ -6888,7 +6894,7 @@ function mountWrongAnalogyButton(containerEl, opts = {}) {
       renderSlot({ status: "offline" });
       return;
     }
-    if (_aiAnalogyDailyUsed() >= AI_ANALOGY_DAILY_CAP) {
+    if (_aiAnalogyDailyUsed() >= _getAnalogyCap()) {
       renderSlot({ status: "limit" });
       return;
     }
@@ -7171,6 +7177,7 @@ function handleAnswer(chosenIdx) {
       subject: battle.stage ? battle.stage.subject : "",
       isPurify: battle.mode === "purify"
     });
+    const _towerFloorBeforeClear = (battle.mode === "tower") ? (battle.towerFloor || 1) : 1;
     if (battle.mode === "tower") {
       const curF = battle.towerFloor || 1;
       const isBossF = (curF % 5 === 0);
@@ -7452,7 +7459,7 @@ function handleAnswer(chosenIdx) {
     let isSuperJackpot = false;
     if (wasConfident) {
       if (battle.mode === "tower") {
-        battle.towerConfidentZone = Math.floor(((battle.towerFloor || 1) - 1) / 5);
+        battle.towerConfidentZone = Math.floor((_towerFloorBeforeClear - 1) / 5);
         battle.towerBonusStars = (battle.towerBonusStars || 0) + 10;
         state.bondExp = (state.bondExp || 0) + 1;
         funRewardTags.push("🔥 自信宣言命中！+10⭐ ＆ +1 星光友誼");
@@ -7700,12 +7707,12 @@ function handleAnswer(chosenIdx) {
       fbText.innerHTML = `<div class="font-black text-rose-700">💥 英雄級生命歸零！挑戰失敗…</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     } else if (isHeroHard) {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-rose-300 bg-amber-50 space-y-3";
-      fbText.innerHTML = `<div class="font-black text-rose-600">⚠️ 英雄級強襲！受到 2 點傷害（剩餘 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}，歸 0 將戰敗）</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      fbText.innerHTML = `<div class="font-black text-rose-600">⚠️ 英雄級強襲！受到 2 點傷害（剩餘 ❤️${getBattleVitalMeta(battle).hp}${getBattleVitalMeta(battle).shield > 0 ? ` 🛡️${getBattleVitalMeta(battle).shield}` : ""}，歸 0 將戰敗）</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     } else {
       fbBox.className = "mt-3.5 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50 space-y-3";
       const _dmgHdrRaw = battle._lastWrongHadShield ? "🛡️ 護盾擋住了攻擊！" : "💔 小隊受到攻擊！";
       const _dmgHdrHtml = (typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml(_dmgHdrRaw, "w-4 h-4 inline-block object-contain align-[-3px] mr-1 shrink-0") : _dmgHdrRaw;
-      fbText.innerHTML = `<div class="font-black ${battle._lastWrongHadShield ? "text-sky-600" : "text-rose-600"}">${_dmgHdrHtml}</div><div class="mt-1 text-stone-800 font-bold">${q.explain}</div>`;
+      fbText.innerHTML = `<div class="font-black ${battle._lastWrongHadShield ? "text-sky-600" : "text-rose-600"}">${_dmgHdrHtml}</div><div class="mt-1 text-stone-800 font-bold">${_ngExpTxt}</div>`;
     }
   }
 
