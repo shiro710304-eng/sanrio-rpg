@@ -13001,7 +13001,8 @@ function getVipLivingHomeRoomCode_() {
   if (typeof cloudSession === "object" && cloudSession && cloudSession.livingRoomHash) {
     return "vip_living_" + String(cloudSession.livingRoomHash).trim().slice(0, 16);
   }
-  const fk = (typeof cloudSession === "object" && cloudSession && cloudSession.familyKey) ? String(cloudSession.familyKey).trim() : "local_demo";
+  const rawFk = (typeof cloudSession === "object" && cloudSession && cloudSession.familyKey) ? String(cloudSession.familyKey).trim().toLowerCase() : "";
+  const fk = rawFk || "local_demo";
   return "vip_living_" + hashVipString12_("sanrio_vip_cottage_v1::" + fk);
 }
 
@@ -13034,11 +13035,23 @@ function cleanupVipLivingVisitorPresence_() {
   }
 }
 
+let _vipLivingDeviceIdMem = "";
 function getVipLivingMyId_() {
-  const u = (typeof cloudSession === "object" && cloudSession && cloudSession.username) ? String(cloudSession.username).trim() : "";
-  if (u) return "u_" + u.replace(/[^A-Za-z0-9_\u4e00-\u9fff]/g, "").slice(0, 16);
-  const loc = ensureVipLivingLocal_();
-  return loc.myId;
+  if (_vipLivingDeviceIdMem) return _vipLivingDeviceIdMem;
+  const key = "sanrio_rpg_vip_device_id";
+  const genId = () => "u_" + (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9]/g, "").slice(0, 8).padEnd(8, "0");
+  try {
+    let id = String(localStorage.getItem(key) || "").trim();
+    if (!/^u_[A-Za-z0-9]{8}$/.test(id)) {
+      id = genId();
+      localStorage.setItem(key, id);
+    }
+    _vipLivingDeviceIdMem = id;
+    return id;
+  } catch (e) {
+    _vipLivingDeviceIdMem = genId();
+    return _vipLivingDeviceIdMem;
+  }
 }
 
 function ensureVipLivingLocal_() {
