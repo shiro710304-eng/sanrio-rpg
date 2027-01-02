@@ -12,7 +12,14 @@ let _lockedScrollY = 0;
 function syncOverlayScrollLock() {
   const modalOv = document.getElementById("modal-overlay");
   const modalOpen = !!(modalOv && !modalOv.classList.contains("hidden"));
-  const secondaryIds = ["magic-pocket-overlay", "dojo-play-quiz-overlay", "zh-companion-play-overlay", "dojo-purin-quiz-overlay", "tw-food-pokedex-overlay", "tw-food-order-overlay", "costume-pokedex-overlay", "costume-stylist-overlay", "plant-pokedex-overlay", "plant-florist-overlay", "plant-bouquet-overlay", "plant-bingo-overlay"];
+  const secondaryIds = [
+    "magic-pocket-overlay", "dojo-play-quiz-overlay", "zh-companion-play-overlay", "zh-cardonly-overlay", "dojo-purin-quiz-overlay",
+    "tw-food-pokedex-overlay", "tw-food-order-overlay",
+    "costume-pokedex-overlay", "costume-stylist-overlay",
+    "plant-pokedex-overlay", "plant-florist-overlay", "plant-bouquet-overlay", "plant-bingo-overlay", "plant-press-overlay",
+    "animal-pokedex-overlay", "sky-pokedex-overlay", "landmarks-pokedex-overlay", "landmark-pokedex-overlay", "pokedex-quick-zoom-overlay", "dex-art-lightbox-ov",
+    "party-inline-overlay", "vip-gallery-overlay", "vip-living-overlay"
+  ];
   const hasSecondary = secondaryIds.some(id => !!document.getElementById(id));
   const shouldLockBody = modalOpen || hasSecondary;
 
@@ -4883,7 +4890,8 @@ function triggerRandomCottageSkit() {
   if (!ctx.isLowMood && aiC && aiC.date === getTodayStr() && Array.isArray(aiC.skits) && aiC.skits.length > 0 && Math.random() < 0.25) {
     const pickAi = aiC.skits[Math.floor(Math.random() * aiC.skits.length)];
     if (pickAi && pickAi.l1) {
-      runCottageBubbleRelay(pickAi.l1, pickAi.l2 || null);
+      const escAi = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe : (s => String(s || ""));
+      runCottageBubbleRelay(escAi(pickAi.l1), pickAi.l2 ? escAi(pickAi.l2) : null);
       return;
     }
   }
@@ -8127,8 +8135,10 @@ function renderPostcardPreviewHtml(pc) {
   let wallArtHtml = "";
   if (pc.wallArtId && typeof resolveWallArtObj === "function") {
     const waObj = resolveWallArtObj(pc.wallArtId);
-    if (waObj && waObj.img) {
-      wallArtHtml = `<div class="absolute top-[11%] left-[12%] w-[19%] aspect-[4/3] rounded-lg border-2 border-amber-200 bg-white overflow-hidden shadow-xs z-[5] pointer-events-none"><img referrerpolicy="no-referrer" src="${waObj.img}" alt="" class="w-full h-full object-cover" /></div>`;
+    const rawWaImg = (waObj && typeof waObj.img === "string") ? waObj.img.trim() : "";
+    if (rawWaImg && /^(data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+|\.\/assets\/[^\s"'<>\\]+)$/i.test(rawWaImg)) {
+      const safeWaImg = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe(rawWaImg) : rawWaImg.replace(/["'<>]/g, "");
+      wallArtHtml = `<div class="absolute top-[11%] left-[12%] w-[19%] aspect-[4/3] rounded-lg border-2 border-amber-200 bg-white overflow-hidden shadow-xs z-[5] pointer-events-none"><img referrerpolicy="no-referrer" src="${safeWaImg}" alt="" class="w-full h-full object-cover" /></div>`;
     }
   }
 
@@ -8191,8 +8201,8 @@ function renderPostcardPreviewHtml(pc) {
       ${pc.title ? `<div class="text-[11px] font-black text-center text-amber-800 truncate">${escapeHtmlSafe(pc.title)}</div>` : ""}
     </div>
   `;
-  if (pc.snapshotImg && typeof pc.snapshotImg === "string" && pc.snapshotImg.startsWith("data:image/jpeg;base64,")) {
-    const safeSrc = pc.snapshotImg.replace(/"/g, "&quot;");
+  if (pc.snapshotImg && typeof pc.snapshotImg === "string" && /^(data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+|\.\/assets\/[^\s"'<>\\]+)$/i.test(pc.snapshotImg.trim())) {
+    const safeSrc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe(pc.snapshotImg.trim()) : pc.snapshotImg.trim().replace(/["'<>]/g, "");
     const snapCard = `
       <div class="p-2 rounded-2xl bg-white border-2 border-pink-200 shadow-xs space-y-1.5">
         <div class="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-amber-50 border border-pink-100 cursor-pointer pc-snap-zoom" data-snap-src="${safeSrc}">
@@ -8599,6 +8609,7 @@ function deleteMailboxSystemItem(mailId) {
   const idx = state.mailbox.findIndex(m => m && m.id === mailId && !m.pinned && m.claimed);
   if (idx < 0) return false;
   state.mailbox.splice(idx, 1);
+  saveState();
   return true;
 }
 
@@ -9250,6 +9261,8 @@ function openMailboxModal(opts = {}) {
   const claimAllBtn = document.getElementById("btn-mail-claim-all");
   if (claimAllBtn) {
     claimAllBtn.addEventListener("click", () => {
+      if (claimAllBtn.disabled) return;
+      claimAllBtn.disabled = true;
       SFX.win();
       const res = claimMailboxItems(null);
       if (res.count > 0 && typeof confetti === "function") confetti({ particleCount: 60, spread: 68, origin: { y: 0.55 } });
@@ -9342,6 +9355,8 @@ function openMailboxModal(opts = {}) {
 
   document.querySelectorAll("[data-mail-claim]").forEach(btn => {
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
       SFX.win();
       const mid = btn.getAttribute("data-mail-claim");
       const preItem = (state.mailbox || []).find(x => x && x.id === mid);
@@ -9387,15 +9402,17 @@ function openMailboxModal(opts = {}) {
 
   document.querySelectorAll(".pc-snap-zoom").forEach(el => {
     el.addEventListener("click", () => {
-      const src = el.getAttribute("data-snap-src") || "";
-      if (!src) return;
+      const src = String(el.getAttribute("data-snap-src") || "").trim();
+      const isAllowedSrc = /^(data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+|\.\/assets\/[^\s"'<>\\]+)$/i.test(src);
+      if (!src || !isAllowedSrc) return;
       SFX.click();
       const old = document.getElementById("pc-snap-lightbox");
       if (old) old.remove();
+      const safeLbSrc = (typeof escapeHtmlSafe === "function") ? escapeHtmlSafe(src) : src.replace(/["'<>]/g, "");
       const box = document.createElement("div");
       box.id = "pc-snap-lightbox";
       box.className = "fixed inset-0 z-[130] bg-stone-950/80 flex items-center justify-center p-4";
-      box.innerHTML = `<div class="w-full max-w-xl rounded-3xl bg-white p-3 border-4 border-pink-200 shadow-2xl space-y-2.5"><img src="${src}" alt="小屋明信片放大" class="w-full aspect-[16/9] object-contain rounded-2xl bg-amber-50" /><button type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-[#FCE1EC] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm">關閉預覽</button></div>`;
+      box.innerHTML = `<div class="w-full max-w-xl rounded-3xl bg-white p-3 border-4 border-pink-200 shadow-2xl space-y-2.5"><img src="${safeLbSrc}" alt="小屋明信片放大" class="w-full aspect-[16/9] object-contain rounded-2xl bg-amber-50" /><button type="button" class="sanrio-btn w-full py-2 rounded-2xl bg-[#FCE1EC] border-2 border-[#E398B4] text-[#7D2B4C] font-black text-sm">關閉預覽</button></div>`;
       box.addEventListener("click", (e) => { if (e.target === box || e.target.tagName === "BUTTON") box.remove(); });
       document.body.appendChild(box);
     });
@@ -10087,7 +10104,7 @@ async function startTowerMode() {
           <div class="tower-king-ground-shadow"></div>
           <img src="./assets/tower_phoenix_king.webp" class="w-44 h-44 sm:w-52 sm:h-52 object-contain sprite-cutout drop-shadow-md absolute left-1/2 -bottom-1 -translate-x-1/2 pointer-events-none z-[2]" alt="星穹鳳凰王" />
           <details class="absolute top-2 right-2 z-10">
-            <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full bg-[#FFFDF9]/95 hover:bg-purple-50 border border-[#D8C7EE] text-[11px] font-black text-[#553B82] shadow-sm select-none text-right">規則 ▾</summary>
+            <summary class="cursor-pointer list-none px-2.5 py-1 rounded-full hover:bg-purple-50 border border-[#D8C7EE] text-[11px] font-black text-[#553B82] shadow-sm select-none text-right" style="background:rgba(255,253,249,0.95);">規則 ▾</summary>
             <div class="mt-1.5 p-2 rounded-xl bg-white/95 border border-[#E6D9F5] text-[11px] font-bold text-[#553B82] space-y-1 text-left shadow-md w-[178px]">
               <div>⭐ 單場上限 ${TOWER_STAR_CAP} 星（登頂 ${TOWER_SUMMIT_STAR_CAP}・練功 20%）</div>
               <div>⏸️ 隨時暫存・0 層不扣票</div>
@@ -10450,6 +10467,7 @@ function pauseTowerRun(reason = "eyecare") {
     towerBossQCap: battle.towerBossQCap || 1,
     towerEstAtk: battle.towerEstAtk || 35,
     tower50Phase: battle.tower50Phase || 0,
+    tower50UsedSubjs: Array.isArray(battle.tower50UsedSubjs) ? battle.tower50UsedSubjs.slice() : [],
     towerAllies: Array.isArray(battle.towerAllies) ? battle.towerAllies.map(a => ({ id: a.id, name: a.name, img: a.img, used: !!a.used })) : [],
     towerGutsUsed: !!battle.towerGutsUsed,
     towerChallengeBonusStars: battle.towerChallengeBonusStars || 0,
@@ -10508,8 +10526,19 @@ function resumeTowerRun() {
   const curF = sr.towerFloor || 1;
   const isBossF = (curF % 5 === 0);
   const isGrandBossF = isBossF && (curF % 50 === 0);
-  const keepHp = !!sr.lockedQuestion || !!sr.keepBossHpOnResume;
-  const resumeQ = sr.lockedQuestion ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet);
+  const isValidLockedQ = !!(
+    sr.lockedQuestion &&
+    typeof sr.lockedQuestion === "object" &&
+    typeof sr.lockedQuestion.q === "string" &&
+    sr.lockedQuestion.q.trim() &&
+    Array.isArray(sr.lockedQuestion.opts) &&
+    sr.lockedQuestion.opts.length >= 2 &&
+    Number.isInteger(Number(sr.lockedQuestion.ans)) &&
+    Number(sr.lockedQuestion.ans) >= 0 &&
+    Number(sr.lockedQuestion.ans) < sr.lockedQuestion.opts.length
+  );
+  const keepHp = isValidLockedQ || !!sr.keepBossHpOnResume;
+  const resumeQ = isValidLockedQ ? sr.lockedQuestion : pickTowerQuestionForFloor(curF, subjFilter, usedSet);
   const resEstAtk = sr.towerEstAtk || ((typeof getTowerPlayerBaseAtk === "function") ? getTowerPlayerBaseAtk(subjFilter) : 35);
   const maxHp = keepHp ? (sr.monsterMaxHp || getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk)) : getTowerFloorHp(curF, sr.towerZoneMod, resEstAtk);
   const curHp = keepHp ? Math.max(1, sr.monsterHp || maxHp) : maxHp;
@@ -10517,6 +10546,9 @@ function resumeTowerRun() {
   const _resInTheme = (typeof getTowerInnerTheme === "function") ? getTowerInnerTheme(curF) : null;
 
   const tbResume = getTreasureBonuses(subjFilter === "ALL" ? "" : subjFilter);
+  const restored50UsedSubjs = Array.isArray(sr.tower50UsedSubjs)
+    ? sr.tower50UsedSubjs.filter(x => typeof x === "string" && x)
+    : ((isGrandBossF && resumeQ && resumeQ._subj) ? [resumeQ._subj] : []);
   battle = {
     mode: "tower",
     subjectDmgMult: tbResume.dmgMult || 1,
@@ -10524,7 +10556,7 @@ function resumeTowerRun() {
     towerFloor: curF,
     towerDisplayFloor: curF,
     towerResumedBanner: true,
-    tower50UsedSubjs: [],
+    tower50UsedSubjs: restored50UsedSubjs,
     tower50BarrierTriggered: !!(isGrandBossF && keepHp && ((sr.tower50Phase || 0) >= 1 || curHp <= Math.ceil(maxHp * 0.65))),
     tower50Phase: (isGrandBossF && keepHp) ? (sr.tower50Phase || (curHp <= Math.ceil(maxHp * 0.30) ? 2 : (curHp <= Math.ceil(maxHp * 0.65) ? 1 : 0))) : 0,
     tower50MercyGiven: isGrandBossF,
@@ -11035,10 +11067,13 @@ function computeTowerRunRewardPreview(b, reason = "progress") {
   return { stars: finalStars, exp: finalExp, cap, isPractice, isMax: scaledStars >= cap && cap > 0 };
 }
 
+let _towerFinishGuard = false;
 function finishTowerBattle(reason = "defeat") {
-  if (!battle || battle.finished) return;
-  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+  if (!battle || battle.finished || battle._towerSettled || _towerFinishGuard) return;
+  _towerFinishGuard = true;
   battle.finished = true;
+  battle._towerSettled = true;
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
   clearBattleReadLock();
 
   const absCleared = Math.max(0, (battle.towerFloor || 1) - 1);
@@ -11151,9 +11186,10 @@ function finishTowerBattle(reason = "defeat") {
   }
 
   setTowerSavedRun(null);
-  state.stars = (state.stars || 0) + earnedStars + msStars + wkMsStars + recordBonusStars;
+  state.stars = (Number(state.stars) || 0) + earnedStars + msStars + wkMsStars + recordBonusStars;
   syncAchievements();
   saveState();
+  _towerFinishGuard = false;
   renderHUD();
   renderMap();
 
@@ -11521,7 +11557,7 @@ function openShowcaseCabinetModal() {
             <div class="text-[8.5px] sm:text-[9.5px] font-black text-pink-800 truncate w-full text-center leading-tight mt-0.5">${escapeHtmlSafe(p.roomName || "小屋")}</div>
           </button>`;
       }).join("") + (photos.length < 6 ? `
-        <div class="shrink-0 w-[24%] aspect-[4/4.3] rounded-md border border-dashed border-[#D3B38C]/75 bg-[#FFFDF7]/50 flex flex-col items-center justify-center text-center p-1" style="transform:rotate(1.4deg);">
+        <div class="shrink-0 w-[24%] aspect-[4/4.3] rounded-md border border-dashed flex flex-col items-center justify-center text-center p-1" style="transform:rotate(1.4deg); border-color:rgba(211,179,140,0.75); background:rgba(255,253,247,0.5);">
           <span class="opacity-60">${(typeof renderStickerIconHtml === "function") ? renderStickerIconHtml("📷", "w-4 h-4 inline-block object-contain") : "📷"}</span>
           <span class="text-[8px] font-bold text-amber-900/55 leading-tight mt-0.5">新增回憶</span>
         </div>` : "")
@@ -11697,7 +11733,7 @@ function openShowcaseCabinetModal() {
           <button type="button" data-sc-inspect="pet" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
             ${activeShowcasePet
               ? `<div class="relative w-14 h-14 sm:w-16 sm:h-16"><img src="${escapeHtmlSafe(activeShowcasePet.img)}" alt="${escapeHtmlSafe(topPetName || "滿等萌寵")}" class="w-full h-full object-contain drop-shadow" /></div>`
-              : `<div class="w-11 h-5 rounded-full border border-dashed border-[#B99268]/70 bg-[#FFFDF7]/65 flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1">5 級</div>`}
+              : `<div class="w-11 h-5 rounded-full border border-dashed flex items-center justify-center text-[10px] text-amber-900/55 font-bold mb-1" style="border-color:rgba(185,146,104,0.7); background:rgba(255,253,247,0.65);">5 級</div>`}
           </button>
           <button type="button" data-sc-inspect="tea" class="btn-sc-inspect flex flex-col items-center justify-end h-full pb-1 active:scale-95 transition-transform">
             <img src="./assets/images/showcase_teaset.webp" alt="下午茶具" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-xs ${teaCnt > 0 ? "" : "opacity-35 grayscale"}" />
@@ -12066,6 +12102,9 @@ function stopVipGalleryWalk_() {
   if (_vipWalkTimer) { clearInterval(_vipWalkTimer); _vipWalkTimer = null; }
   _vipWalkTimers.forEach(t => clearTimeout(t));
   _vipWalkTimers.clear();
+  document.querySelectorAll("#vip-gallery-overlay .vip-actor").forEach(el => {
+    if (el._walkEndT) { clearTimeout(el._walkEndT); el._walkEndT = null; }
+  });
 }
 
 function triggerVipActorStep_(el, curVg, bg) {
@@ -12156,6 +12195,8 @@ function closeVipGalleryModal() {
   stopVipGalleryWalk_();
   const ov = document.getElementById("vip-gallery-overlay");
   if (ov) ov.remove();
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   _vipDrawerTab = "";
   _vipPureMode = false;
   saveState();
@@ -12164,6 +12205,7 @@ function closeVipGalleryModal() {
 
 function openVipGalleryModal() {
   if (typeof isOnlineVipAllowed === "function" && !isOnlineVipAllowed()) return;
+  stopVipGalleryWalk_();
   ensureVipGalleryStyles_();
   ensureVipGalleryState_();
   if (typeof stopCottageWalk === "function") stopCottageWalk();
@@ -12191,7 +12233,7 @@ function buildVipArtFrameHtml_(art, artIdx, isEditing) {
   if (!artObj) return "";
   const fr = getVipFrameObj_(art.frame);
   const sel = isEditing && _vipSelArtIdx === artIdx;
-  const ringCls = sel ? "ring-3 ring-pink-400" : "";
+  const ringCls = sel ? "ring-2 ring-pink-400" : "";
   const curCls = isEditing ? "cursor-grab active:cursor-grabbing" : "cursor-pointer";
   if (fr.type === "img") {
     return `
@@ -12416,6 +12458,7 @@ function renderVipGalleryOverlay_() {
     ov = document.createElement("div");
     ov.id = "vip-gallery-overlay";
     document.body.appendChild(ov);
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   }
   const tabBtn = (id, label) => {
     const act = _vipDrawerTab === id;
@@ -12435,7 +12478,7 @@ function renderVipGalleryOverlay_() {
         <div class="absolute inset-0 overflow-hidden pointer-events-none" style="z-index:32;">${buildVipParticlesHtml_(vg.particleId)}</div>
         <div class="vip-top-bar">
           <button id="vip-btn-back" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">← 返回</button>
-          <button id="vip-switch-living" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#FFF0C8]/95 hover:bg-[#FFE6A3] border border-[#E5B05A] text-[#6E3B09] text-[11px] font-black shadow-sm">🏛️ 個人展間 ⇄ 🏡 家庭客廳</button>
+          <button id="vip-switch-living" type="button" class="sanrio-btn px-2.5 py-1 rounded-full hover:bg-[#FFE6A3] border border-[#E5B05A] text-[#6E3B09] text-[11px] font-black shadow-sm" style="background:rgba(255,240,200,0.95);">🏛️ 個人展間 ⇄ 🏡 家庭客廳</button>
           <button id="vip-btn-pure" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">${_vipPureMode ? "👁️ 顯示面板" : "👁️ 純淨欣賞"}</button>
         </div>
       </div>
@@ -13075,7 +13118,8 @@ function getVipLivingMyMemberObj_() {
   const loc = ensureVipLivingLocal_();
   const myId = getVipLivingMyId_();
   const d = _vipLivingData || getDefaultVipLivingData_();
-  const existing = (d.members && d.members[myId]) ? d.members[myId] : null;
+  const srcBucket = isVipLivingVisitor_() ? (d.visitors || {}) : (d.members || {});
+  const existing = srcBucket[myId] || null;
   const colorIdx = existing && typeof existing.colorIdx === "number"
     ? existing.colorIdx
     : (Object.keys(d.members || {}).length % VIP_LIVING_COLORS.length);
@@ -13158,6 +13202,10 @@ function triggerVipLivingPetalRain_(count = 14) {
 function stopVipLivingTimers_() {
   if (_vipLivingPollTimer) { clearInterval(_vipLivingPollTimer); _vipLivingPollTimer = null; }
   if (_vipLivingIdleTimer) { clearInterval(_vipLivingIdleTimer); _vipLivingIdleTimer = null; }
+  document.querySelectorAll("#vip-living-stage .vl-actor, #vip-living-stage .vl-pet").forEach(el => {
+    if (el._wT) { clearTimeout(el._wT); el._wT = null; }
+    if (el._wDelayT) { clearTimeout(el._wDelayT); el._wDelayT = null; }
+  });
 }
 
 function closeVipLivingRoomModal() {
@@ -13166,6 +13214,8 @@ function closeVipLivingRoomModal() {
   stopVipLivingTimers_();
   const ov = document.getElementById("vip-living-overlay");
   if (ov) ov.remove();
+  if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   _vipLivingPureMode = false;
   saveState();
   if (typeof openShopAndCottageModal === "function") openShopAndCottageModal();
@@ -13295,7 +13345,11 @@ function setVipLivingSelfBubble_(txt) {
 function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
   if (!_vipLivingData) return;
   const myId = getVipLivingMyId_();
-  const me = _vipLivingData.members[myId] || getVipLivingMyMemberObj_();
+  const isVisM = isVipLivingVisitor_();
+  const myBucket = isVisM
+    ? (_vipLivingData.visitors = _vipLivingData.visitors || {})
+    : (_vipLivingData.members = _vipLivingData.members || {});
+  const me = myBucket[myId] || getVipLivingMyMemberObj_();
   const cx = Math.max(4, Math.min(88, Number(xPct.toFixed(1))));
   const cb = Math.max(3, Math.min(28, Number(bPct.toFixed(1))));
   const actorEl = document.querySelector(`#vip-living-stage .vl-actor[data-vl-member="${CSS.escape(myId)}"]`);
@@ -13310,6 +13364,8 @@ function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
     me.petB = cb;
     me.petPose = pose || "sleep";
     if (petEl) {
+      clearTimeout(petEl._wDelayT);
+      petEl._wDelayT = null;
       petEl.style.transition = `left ${pDurSec.toFixed(2)}s ease-in-out, bottom ${pDurSec.toFixed(2)}s ease-in-out`;
       petEl.classList.add("vl-walking");
       petEl.style.left = `${cx}%`;
@@ -13317,7 +13373,7 @@ function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
       petEl.style.zIndex = String(Math.max(17, Math.round(45 - cb)));
       clearTimeout(petEl._wT);
       petEl._wT = setTimeout(() => {
-        if (!petEl) return;
+        if (!petEl || !petEl.isConnected) return;
         petEl.classList.remove("vl-walking");
         const pAnim = petEl.querySelector(".vl-pet-anim");
         if (pAnim) pAnim.className = `vl-pet-anim relative w-full vl-pose-${me.petPose}`;
@@ -13351,15 +13407,17 @@ function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
       if (flipBox) flipBox.style.transform = `scaleX(${me.face})`;
       clearTimeout(actorEl._wT);
       actorEl._wT = setTimeout(() => {
-        if (!actorEl) return;
+        if (!actorEl || !actorEl.isConnected) return;
         actorEl.classList.remove("vl-walking");
         const poseBox = actorEl.querySelector(".vl-pose-box");
         if (poseBox) poseBox.className = `vl-pose-box relative w-full h-full vl-pose-${me.pose}`;
       }, durMs + 40);
     }
     if (petEl) {
-      setTimeout(() => {
-        if (!petEl) return;
+      clearTimeout(petEl._wDelayT);
+      petEl._wDelayT = setTimeout(() => {
+        if (!petEl || !petEl.isConnected) return;
+        petEl._wDelayT = null;
         petEl.style.transition = `left ${pDurSec.toFixed(2)}s ease-in-out, bottom ${pDurSec.toFixed(2)}s ease-in-out`;
         petEl.classList.add("vl-walking");
         petEl.style.left = `${px}%`;
@@ -13367,7 +13425,7 @@ function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
         petEl.style.zIndex = String(Math.max(17, Math.round(45 - pb)));
         clearTimeout(petEl._wT);
         petEl._wT = setTimeout(() => {
-          if (!petEl) return;
+          if (!petEl || !petEl.isConnected) return;
           petEl.classList.remove("vl-walking");
           const pAnim = petEl.querySelector(".vl-pet-anim");
           if (pAnim) pAnim.className = "vl-pet-anim relative w-full vl-pose-stand";
@@ -13376,14 +13434,8 @@ function moveVipLivingSelfTo_(xPct, bPct, pose = "stand", petOnly = false) {
     }
   }
   me.lastSeen = Date.now();
-  const isVisM = isVipLivingVisitor_();
   me.isVisitor = isVisM;
-  if (isVisM) {
-    _vipLivingData.visitors = _vipLivingData.visitors || {};
-    _vipLivingData.visitors[myId] = me;
-  } else {
-    _vipLivingData.members[myId] = me;
-  }
+  myBucket[myId] = me;
   patchVipLivingPath_(getVipLivingActorPath_(), me);
 }
 
@@ -13444,9 +13496,9 @@ function renderVipLivingOverlay_() {
 
   const hotspotsHtml = VIP_LIVING_HOTSPOTS.map(h => `<button type="button" data-vl-hs="${h.id}" title="${h.label}" class="vl-hotspot" style="left:${h.l}%; top:${h.t}%; width:${h.w}%; height:${h.h}%;"></button>`).join("");
 
-  const jarBadgeHtml = `<div style="position:absolute; left:70.5%; top:44%; z-index:16; pointer-events:none;" class="px-1.5 py-0.5 rounded-full bg-[#FFFDF9]/95 border border-[#E5B05A] text-[9.5px] font-black text-[#6E3B09] shadow-xs ${jarFull ? "vl-jar-ready" : ""}">✨${jarStars}/${VIP_LIVING_JAR_MAX}</div>`;
+  const jarBadgeHtml = `<div style="position:absolute; left:70.5%; top:44%; z-index:16; pointer-events:none; background:rgba(255,253,249,0.95);" class="px-1.5 py-0.5 rounded-full border border-[#E5B05A] text-[9.5px] font-black text-[#6E3B09] shadow-xs ${jarFull ? "vl-jar-ready" : ""}">✨${jarStars}/${VIP_LIVING_JAR_MAX}</div>`;
   const fruitPinHtml = hasUnclaimedFruit ? `<button id="vl-btn-claim-fruit" type="button" style="position:absolute; left:63%; top:48%; z-index:30;" class="sanrio-btn px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FFF0C8] to-[#FAD9E6] border-2 border-[#E5B05A] text-[#6E3B09] text-[10px] font-black shadow animate-bounce">🍎 領果實</button>` : "";
-  const snackPinHtml = (d.snack && d.snack.icon) ? `<div style="position:absolute; left:47.5%; top:65%; z-index:16; pointer-events:none;" class="text-lg drop-shadow">${d.snack.icon}</div>` : "";
+  const snackPinHtml = (d.snack && d.snack.icon) ? `<div style="position:absolute; left:47.5%; top:65%; z-index:16; pointer-events:none;" class="text-lg drop-shadow">${esc(d.snack.icon)}</div>` : "";
   const latestNews = (d.chalkboard && d.chalkboard[0]) ? `${d.chalkboard[0].by}：${d.chalkboard[0].text}` : "點地板走動，或直接點客廳裡的鋼琴、轉盤、星光罐互動吧！";
 
   let ov = document.getElementById("vip-living-overlay");
@@ -13454,6 +13506,7 @@ function renderVipLivingOverlay_() {
     ov = document.createElement("div");
     ov.id = "vip-living-overlay";
     document.body.appendChild(ov);
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   }
   ov.className = _vipLivingPureMode ? "vip-pure-on" : "";
   ov.innerHTML = `
@@ -13468,8 +13521,8 @@ function renderVipLivingOverlay_() {
         <div class="vip-top-bar">
           <button id="vl-btn-back" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">← 返回</button>
           ${isVisitor
-            ? `<button id="vl-btn-go-home" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#F3E8FF]/95 border border-[#B99BE2] text-[#4C2A78] text-[11px] font-black shadow-sm">🎈 參觀中（點我回家）</button>`
-            : `<button id="vl-switch-personal" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#FFF0C8]/95 border border-[#E5B05A] text-[#6E3B09] text-[11px] font-black shadow-sm">🏡 專屬客廳 ⇄ 🏛️ 個人展間</button>`}
+            ? `<button id="vl-btn-go-home" type="button" class="sanrio-btn px-2.5 py-1 rounded-full border border-[#B99BE2] text-[#4C2A78] text-[11px] font-black shadow-sm" style="background:rgba(243,232,255,0.95);">🎈 參觀中（點我回家）</button>`
+            : `<button id="vl-switch-personal" type="button" class="sanrio-btn px-2.5 py-1 rounded-full border border-[#E5B05A] text-[#6E3B09] text-[11px] font-black shadow-sm" style="background:rgba(255,240,200,0.95);">🏡 專屬客廳 ⇄ 🏛️ 個人展間</button>`}
           <button id="vl-btn-pure" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white/95 border border-amber-200 text-[#5C3A1E] text-xs font-black shadow-sm">${_vipLivingPureMode ? "👁️ 顯示面板" : "👁️ 純淨欣賞"}</button>
         </div>
       </div>
@@ -13791,7 +13844,7 @@ function openVipLivingSnackModal_() {
     <div class="space-y-3 text-center">
       ${cur ? `
         <div class="p-3 rounded-2xl bg-[#FFF6DA] border-2 border-[#E5B85B] space-y-2">
-          <div class="text-4xl">${cur.icon}</div>
+          <div class="text-4xl">${esc(cur.icon)}</div>
           <div class="text-sm font-black text-[#6E450A]">${esc(cur.by)} 招待大家吃「${esc(cur.name)}」！</div>
           ${(isVipLivingVisitor_() && !isVipLivingAnyHostOnline_())
             ? `<div class="py-1.5 px-2 rounded-xl bg-stone-100 border border-stone-200 text-[11px] font-bold text-stone-500">🔒 主人不在家，等主人回來再一起吃喔～（你可以放點心當伴手禮！）</div>`
@@ -13894,10 +13947,13 @@ function openVipLivingWheelModal_() {
           SFX.win();
           const wonBet = myBet && myBet === picked;
           if (wonBet) {
-            const me = _vipLivingData.members[myId] || getVipLivingMyMemberObj_();
+            const isVisW = isVipLivingVisitor_();
+            const bucketW = isVisW ? (_vipLivingData.visitors = _vipLivingData.visitors || {}) : (_vipLivingData.members = _vipLivingData.members || {});
+            const me = bucketW[myId] || getVipLivingMyMemberObj_();
+            me.isVisitor = isVisW;
             me.crownUntil = Date.now() + 10 * 60 * 1000;
-            _vipLivingData.members[myId] = me;
-            patchVipLivingPath_(`members/${myId}`, me);
+            bucketW[myId] = me;
+            patchVipLivingPath_(getVipLivingActorPath_(), me);
           }
           w.mode = curMode; w.result = picked; w.by = loc.nick; w.ts = Date.now();
           _vipLivingData.wheel = w;
@@ -13989,13 +14045,17 @@ function openVipLivingJarModal_() {
 
   const fClaim = document.getElementById("vl-fruit-claim-btn");
   if (fClaim) fClaim.addEventListener("click", () => {
+    if (isVipLivingVisitor_()) return;
     SFX.win();
     loc.claimedHarvests = [...loc.claimedHarvests, curH].slice(-5);
     saveState();
-    const me = _vipLivingData.members[myId] || getVipLivingMyMemberObj_();
+    const isVisF = isVipLivingVisitor_();
+    const bucketF = isVisF ? (_vipLivingData.visitors = _vipLivingData.visitors || {}) : (_vipLivingData.members = _vipLivingData.members || {});
+    const me = bucketF[myId] || getVipLivingMyMemberObj_();
+    me.isVisitor = isVisF;
     me.crownUntil = Date.now() + 24 * 60 * 60 * 1000;
-    _vipLivingData.members[myId] = me;
-    patchVipLivingPath_(`members/${myId}`, me);
+    bucketF[myId] = me;
+    patchVipLivingPath_(getVipLivingActorPath_(), me);
     closeModal(true);
     renderVipLivingOverlay_();
     triggerVipLivingPetalRain_(12);
@@ -14067,9 +14127,17 @@ function openVipLivingProfileModal_() {
     if (inp && inp.value.trim()) loc.nick = inp.value.trim().slice(0, 10);
     saveState();
     const myId = getVipLivingMyId_();
+    const isVisP = isVipLivingVisitor_();
     const me = getVipLivingMyMemberObj_();
-    _vipLivingData.members[myId] = me;
-    patchVipLivingPath_(`members/${myId}`, me);
+    me.isVisitor = isVisP;
+    if (isVisP) {
+      _vipLivingData.visitors = _vipLivingData.visitors || {};
+      _vipLivingData.visitors[myId] = me;
+    } else {
+      _vipLivingData.members = _vipLivingData.members || {};
+      _vipLivingData.members[myId] = me;
+    }
+    patchVipLivingPath_(getVipLivingActorPath_(), me);
     SFX.win();
     closeModal(true);
     renderVipLivingOverlay_();

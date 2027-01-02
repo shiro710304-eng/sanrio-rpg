@@ -474,13 +474,13 @@ function openDungeonPreview(draft) {
     const rows = draft.questions.map((q, idx) => `
       <div class="p-2.5 rounded-2xl bg-white border border-pink-200 space-y-1.5 text-left">
         <div class="flex items-start justify-between gap-2">
-          <span class="text-xs font-black text-stone-800">${idx + 1}. ${q.q}</span>
+          <span class="text-xs font-black text-stone-800">${idx + 1}. ${escapeHtmlSafe(q.q)}</span>
           <button data-rm-q="${idx}" class="dg-rm-q px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 font-black text-[11px] shrink-0">刪除</button>
         </div>
         <div class="grid grid-cols-2 gap-1 text-[11px]">
-          ${q.opts.map((o, oi) => `
+          ${(Array.isArray(q.opts) ? q.opts : []).map((o, oi) => `
             <button data-fix-q="${idx}" data-fix-a="${oi}" class="dg-fix-ans text-left px-2 py-1 rounded-lg border ${oi === q.ans ? "border-emerald-400 bg-emerald-50 text-emerald-800 font-black" : "border-stone-200 bg-stone-50 text-stone-600"}">
-              ${["A","B","C","D"][oi]}. ${o} ${oi === q.ans ? "✓" : ""}
+              ${["A","B","C","D"][oi]}. ${escapeHtmlSafe(o)} ${oi === q.ans ? "✓" : ""}
             </button>
           `).join("")}
         </div>
@@ -490,7 +490,7 @@ function openDungeonPreview(draft) {
     showModal(`✅ 家長快篩預覽（共 ${draft.questions.length} 題）`, `
       <div class="space-y-3">
         <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-bold">
-          副本名稱：${draft.title}（點選項可直接切換正解，不適合的題目可按「刪除」）
+          副本名稱：${escapeHtmlSafe(draft.title)}（點選項可直接切換正解，不適合的題目可按「刪除」）
         </div>
         <div class="space-y-2">${rows}</div>
         <div id="dg-pub-msg" class="text-center text-xs font-bold text-fuchsia-700 hidden"></div>
@@ -854,23 +854,28 @@ function openHonorPassModal() {
   });
   document.querySelectorAll(".honor-craft-btn").forEach(btn => {
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       const t = HONOR_PASS_TIERS.find(x => x.id === btn.dataset.craftHonor);
       if (!t) return;
-      if ((state.stars || 0) < t.cost) {
+      if (!Array.isArray(state.ownedHonorItems)) state.ownedHonorItems = [];
+      if (state.ownedHonorItems.includes(t.id)) return;
+      const curStars = Number(state.stars) || 0;
+      if (curStars < t.cost) {
         SFX.hit();
         const m = document.getElementById("honor-craft-msg");
-        if (m) m.innerHTML = `<span class="text-rose-600">⭐ 星星還差 ${t.cost - (state.stars || 0)} 顆才能訂製【${t.title}】喔！</span>`;
+        if (m) m.innerHTML = `<span class="text-rose-600">⭐ 星星還差 ${t.cost - curStars} 顆才能訂製【${t.title}】喔！</span>`;
         return;
       }
+      btn.disabled = true;
       SFX.win();
-      state.stars -= t.cost;
-      if (!Array.isArray(state.ownedHonorItems)) state.ownedHonorItems = [];
-      if (!state.ownedHonorItems.includes(t.id)) state.ownedHonorItems.push(t.id);
+      state.stars = curStars - t.cost;
+      state.ownedHonorItems.push(t.id);
+      if (!Array.isArray(state.ownedItems)) state.ownedItems = [];
       if (t.id === "h_dessert" && !state.ownedItems.includes("honor_dessert")) {
         state.ownedItems.push("honor_dessert");
       }
       if (t.id === "h_pajama") {
-        if (!state.ownedBgs) state.ownedBgs = ["bg_default"];
+        if (!Array.isArray(state.ownedBgs)) state.ownedBgs = ["bg_default"];
         if (!state.ownedBgs.includes("bg_pajama")) state.ownedBgs.push("bg_pajama");
       }
       saveState();
@@ -1332,10 +1337,13 @@ function loadGradeScript(code, maxRetries = 3) {
   });
 }
 
+let _gradeSwitchSeq = 0;
 async function switchActiveGrade(code, silent = false, skipSyncPrev = false) {
+  const seq = ++_gradeSwitchSeq;
   try {
     if (!skipSyncPrev && STAGES.length > 0) syncActiveGradeIntoBucket();
     const bank = await loadGradeScript(code);
+    if (seq !== _gradeSwitchSeq) return false;
     CLOUD_GRADE = code;
     STAGES = bank.buildStages(ASSETS);
     if (typeof resolveHeroStoryInStages === "function") resolveHeroStoryInStages(STAGES);
@@ -1386,8 +1394,9 @@ async function switchActiveGrade(code, silent = false, skipSyncPrev = false) {
     }
     return true;
   } catch (err) {
+    if (seq !== _gradeSwitchSeq) return false;
     if (!silent) {
-      showModal("⚠️ 年級題庫載入提示", `<div class="text-sm text-stone-700 leading-relaxed">${err.message}<br/>請檢查網路後點下方按鈕重試。</div>`);
+      showModal("⚠️ 年級題庫載入提示", `<div class="text-sm text-stone-700 leading-relaxed">${escapeHtmlSafe(err && err.message ? err.message : String(err || ""))}<br/>請檢查網路後點下方按鈕重試。</div>`);
     } else if (STAGES.length === 0) {
       const mapWrap = document.getElementById("map-nodes-layer") || document.getElementById("map-list-view");
       if (mapWrap) {
@@ -1618,6 +1627,16 @@ function triggerEyeRestModal(notifyRoomCode = "") {
   const _eyeDoneMainHtml = `<span class="inline-flex items-center justify-center gap-1.5">${_eyeIc("✨", "w-5 h-5 inline-block object-contain shrink-0")}<span>休息完畢，繼續冒險！</span></span>`;
   const _eyeWaitSubHtml = `<span class="inline-flex items-center justify-center gap-1">${_eyeIc("🌿", "w-4 h-4 inline-block object-contain shrink-0")}<span>護眼休息倒數（時間到會響提示音與語音喔！）</span></span>`;
 
+  const _cleanupEyeRestState = (resetElapsed = false) => {
+    if (_eyeRestLockTimer) { clearInterval(_eyeRestLockTimer); _eyeRestLockTimer = null; }
+    _eyeRestModalOpen = false;
+    if (resetElapsed) {
+      eyeActiveElapsedSec = 0;
+      eyeRestPending = false;
+    }
+    _clearRemoteEyeRest();
+  };
+
   // Unified Single Soft-Mint Pastel Card: displays countdown while locked, transforms into clickable pastel-mint button when done!
   showModal("👀 護眼休息時間", `
     <div class="text-center space-y-3 py-1.5">
@@ -1633,7 +1652,14 @@ function triggerEyeRestModal(notifyRoomCode = "") {
         </div>
       </button>
     </div>
-  `, false, { lockClose: rem > 0, hideFontBtn: true });
+  `, false, {
+    lockClose: rem > 0,
+    hideFontBtn: true,
+    onClose: () => {
+      _cleanupEyeRestState(rem <= 0);
+      closeModal(true);
+    }
+  });
 
   const btn = document.getElementById("btn-eye-ok");
   const cdEl = document.getElementById("eye-lock-countdown");
@@ -1642,6 +1668,11 @@ function triggerEyeRestModal(notifyRoomCode = "") {
 
   if (rem > 0) {
     _eyeRestLockTimer = setInterval(() => {
+      const ovNow = document.getElementById("modal-overlay");
+      if ((ovNow && ovNow.classList.contains("hidden")) || (btn && !document.body.contains(btn))) {
+        _cleanupEyeRestState(false);
+        return;
+      }
       rem -= 1;
       if (rem <= 0) {
         clearInterval(_eyeRestLockTimer);
@@ -1671,11 +1702,7 @@ function triggerEyeRestModal(notifyRoomCode = "") {
     btn.addEventListener("click", () => {
       if (rem > 0) return;
       SFX.click();
-      if (_eyeRestLockTimer) { clearInterval(_eyeRestLockTimer); _eyeRestLockTimer = null; }
-      _eyeRestModalOpen = false;
-      eyeActiveElapsedSec = 0;
-      eyeRestPending = false;
-      _clearRemoteEyeRest();
+      _cleanupEyeRestState(true);
       closeModal(true);
     });
   }
@@ -1689,6 +1716,16 @@ function maybeTriggerPendingEyeRest(notifyRoomCode = "") {
 }
 
 setInterval(() => {
+  if (_eyeRestModalOpen) {
+    const ovNow = document.getElementById("modal-overlay");
+    const eyeBtnNow = document.getElementById("btn-eye-ok");
+    if ((ovNow && ovNow.classList.contains("hidden")) || !eyeBtnNow) {
+      if (_eyeRestLockTimer) { clearInterval(_eyeRestLockTimer); _eyeRestLockTimer = null; }
+      _eyeRestModalOpen = false;
+    } else {
+      return;
+    }
+  }
   if (!state || state.eyeRestEnabled === false || _eyeRestModalOpen) return;
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
   eyeActiveElapsedSec += 1;
@@ -2087,6 +2124,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const skyOv = document.getElementById("sky-pokedex-overlay");
     if (skyOv && typeof window._closeSkyPokedexModal === "function") {
       window._closeSkyPokedexModal(true);
+    }
+    const lmOv = document.getElementById("landmarks-pokedex-overlay") || document.getElementById("landmark-pokedex-overlay");
+    if (lmOv) {
+      if (typeof window._closeLandmarksPokedexModal === "function") window._closeLandmarksPokedexModal(true);
+      else if (typeof window._closeLandmarkPokedexModal === "function") window._closeLandmarkPokedexModal(true);
     }
   });
   const coopFontBtn = document.getElementById("btn-coop-font");
@@ -4497,7 +4539,10 @@ function openPetEggModal() {
     });
   });
 
+  let _eggHatchingLock = false;
   const completeEggHatchResult = (pet, eggType) => {
+    if (!state.petEgg || !pet || _eggHatchingLock) return;
+    _eggHatchingLock = true;
     const prevLv = Number(state.ownedMiniPets[pet.id] || 0);
     const isRainbow = eggType === "rainbow";
     const statsBefore = getBasePetProgressStats();
@@ -4514,7 +4559,7 @@ function openPetEggModal() {
         isOverflowMax = true;
         refundStars = 1800;
         bonusBond = 25;
-        state.stars = (state.stars || 0) + refundStars;
+        state.stars = (Number(state.stars) || 0) + refundStars;
         state.bondExp = (state.bondExp || 0) + bonusBond;
         if (typeof grantRandomBattleItem === "function") {
           itemLabels.push(grantRandomBattleItem().label);
@@ -4533,7 +4578,7 @@ function openPetEggModal() {
         bonusBond = 15;
         state.ownedMiniPets[pet.id] = 5;
         if (state.petFeedExp) state.petFeedExp[pet.id] = 0;
-        state.stars = (state.stars || 0) + refundStars;
+        state.stars = (Number(state.stars) || 0) + refundStars;
         state.bondExp = (state.bondExp || 0) + bonusBond;
         if (typeof grantRandomBattleItem === "function") itemLabels.push(grantRandomBattleItem().label);
         headlineHtml = `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}直衝 5 級滿等！溢出 1 級退還 +1,000 ⭐ ＋ 15 友誼${itemLabels.length ? " ＋ " + itemLabels[0] : ""}！`;
@@ -4550,7 +4595,7 @@ function openPetEggModal() {
       state.ownedMiniPets[pet.id] = newLv;
       if (isOverflowMax) {
         refundStars = 800;
-        state.stars = (state.stars || 0) + refundStars;
+        state.stars = (Number(state.stars) || 0) + refundStars;
         if (typeof grantRandomBattleItem === "function") itemLabels.push(grantRandomBattleItem().label);
         headlineHtml = `${hIc("👑", "w-4 h-4 inline-block object-contain mr-1")}已滿等 5 級・星光驚喜小蛋！獲得 +800 ⭐ 幸運回饋${itemLabels.length ? " ＋ " + itemLabels[0] : ""}！`;
       } else if (prevLv > 0) {
@@ -4639,10 +4684,11 @@ function openPetEggModal() {
     `), false, { hideFontBtn: true, closeLabel: "← 回寵物屋", onClose: () => openPetEggModal() });
     document.querySelectorAll(".btn-rb-pick").forEach(b => {
       b.addEventListener("click", () => {
-        if (b.disabled || !state.petEgg) return;
+        if (b.disabled || _eggHatchingLock || !state.petEgg) return;
         const pid = b.getAttribute("data-rb-pick");
         const chosen = basePets.find(x => x.id === pid);
         if (!chosen) return;
+        document.querySelectorAll(".btn-rb-pick").forEach(el => { el.disabled = true; });
         completeEggHatchResult(chosen, "rainbow");
       });
     });
@@ -4653,7 +4699,7 @@ function openPetEggModal() {
   const hatchBtn = document.getElementById("btn-hatch-egg");
   if (hatchBtn) {
     hatchBtn.addEventListener("click", () => {
-      if (!state.petEgg) return;
+      if (hatchBtn.disabled || _eggHatchingLock || !state.petEgg) return;
       const eggType = state.petEgg.type;
       const stNow = getBasePetProgressStats();
       if (eggType === "rainbow" && stNow.allOwned && !stNow.allMaxed) {
@@ -4661,6 +4707,7 @@ function openPetEggModal() {
         openRainbowEggPickModal();
         return;
       }
+      hatchBtn.disabled = true;
       const pet = rollPetFromEgg(eggType);
       completeEggHatchResult(pet, eggType);
     });
@@ -5578,7 +5625,6 @@ function openWeatherOrbModal() {
       <div class="space-y-2">${cards}</div>
     </div>
   `, false, { closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
-  const wbBackEl = document.getElementById("wb-back"); if (wbBackEl) wbBackEl.addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
   document.querySelectorAll(".pick-weather-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const wid = btn.getAttribute("data-pick-weather");
@@ -5804,7 +5850,7 @@ function openChalkboardModal(skipAiRefresh = false) {
           ${ownerNoteObj.reply ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">💬 ${escapeHtmlSafe(ownerNoteObj.reply)}</div>` : ""}
         ` : `
           <div class="grid grid-cols-2 gap-1.5">
-            ${presetMoods.map(m => `<button data-mood-txt="${m}" class="chalk-mood-pill px-2 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[11px] font-black text-pink-800 text-center">${m}</button>`).join("")}
+            ${presetMoods.map(m => `<button data-mood-txt="${escapeHtmlSafe(m)}" class="chalk-mood-pill px-2 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[11px] font-black text-pink-800 text-center">${escapeHtmlSafe(m)}</button>`).join("")}
           </div>
           <div class="flex gap-1.5 pt-0.5">
             <input id="inp-chalk-owner" type="text" maxlength="28" placeholder="也可以自己寫一句給小夥伴..." class="flex-1 px-2.5 py-1 rounded-xl border border-pink-200 text-xs font-bold" />
@@ -6379,14 +6425,20 @@ function bindCottageRoomAndExtrasEvents() {
           </div>
         `, false, { hideFontBtn: true,  closeLabel: "🏠 回小屋", onClose: () => openShopAndCottageModal() });
         document.getElementById("rm-cancel").addEventListener("click", () => { SFX.click(); openShopAndCottageModal(); });
-        document.getElementById("rm-confirm").addEventListener("click", () => {
-          if ((state.stars || 0) < def.price) {
+        const rmConfirmBtn = document.getElementById("rm-confirm");
+        if (rmConfirmBtn) rmConfirmBtn.addEventListener("click", () => {
+          if (rmConfirmBtn.disabled) return;
+          if (!Array.isArray(state.unlockedRooms)) state.unlockedRooms = ["room_main"];
+          if (state.unlockedRooms.includes(rid)) return;
+          const curStars = Number(state.stars) || 0;
+          if (curStars < def.price) {
             const e = document.getElementById("rm-buy-err");
             if (e) { e.classList.remove("hidden"); e.textContent = "⚠️ 星星還不夠喔，多闖幾關再來擴建吧！"; }
             SFX.hit(); return;
           }
+          rmConfirmBtn.disabled = true;
           saveLegacyStateIntoActiveRoom();
-          state.stars -= def.price;
+          state.stars = curStars - def.price;
           state.unlockedRooms.push(rid);
           if (!Array.isArray(state.ownedBgs)) state.ownedBgs = ["bg_default"];
           if (!state.ownedBgs.includes(def.defaultBg)) state.ownedBgs.push(def.defaultBg);
@@ -6441,12 +6493,15 @@ function bindCottageRoomAndExtrasEvents() {
   const buyFwBtn = document.getElementById("btn-buy-furn-workshop");
   if (buyFwBtn) {
     buyFwBtn.addEventListener("click", () => {
-      if ((state.stars || 0) < 2500) {
+      if (buyFwBtn.disabled || state.furnWorkshopOwned) return;
+      const curStars = Number(state.stars) || 0;
+      if (curStars < 2500) {
         SFX.hit();
         showCottageBubble("⚠️ 解鎖家具縮放＆翻轉工坊需要 2,500 ⭐ 喔！");
         return;
       }
-      state.stars -= 2500;
+      buyFwBtn.disabled = true;
+      state.stars = curStars - 2500;
       state.furnWorkshopOwned = true;
       saveState(); renderHUD(); SFX.win();
       if (typeof confetti === "function") confetti({ particleCount: 50, spread: 65, origin: { y: 0.5 } });
@@ -6497,14 +6552,17 @@ function bindCottageRoomAndExtrasEvents() {
   const teaBtn = document.getElementById("btn-room-teaparty");
   if (teaBtn) {
     teaBtn.addEventListener("click", () => {
+      if (teaBtn.disabled) return;
       const todayTea = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
       const curTeaRuns = Number(state.teaPartyBuffRuns || (state.teaPartyBuff ? 1 : 0));
       if (curTeaRuns > 0) { showCottageBubble(`下午茶元氣加成生效中（還剩 ${curTeaRuns} 場），快去闖關拿星星 +10%、經驗 +20% 吧！`); return; }
       if (state.lastTeaPartyDate === todayTea) { showCottageBubble("今天已經辦過下午茶派對囉，明天再一起開茶會吧！"); return; }
       const cbTea = getCollectionBonuses();
       const teaCostNow = cbTea.teaPartyDiscount ? 150 : 200;
-      if ((state.stars || 0) < teaCostNow) { showCottageBubble(`辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
-      state.stars -= teaCostNow;
+      const curStars = Number(state.stars) || 0;
+      if (curStars < teaCostNow) { showCottageBubble(`辦下午茶派對需要 ${teaCostNow} ⭐ 喔！`); SFX.hit(); return; }
+      teaBtn.disabled = true;
+      state.stars = curStars - teaCostNow;
       state.lastTeaPartyDate = todayTea;
       state.teaPartyBuff = true;
       state.teaPartyBuffRuns = 3;
@@ -6556,18 +6614,21 @@ function bindCottageRoomAndExtrasEvents() {
   const wishBtn = document.getElementById("btn-room-wishstar");
   if (wishBtn) {
     wishBtn.addEventListener("click", () => {
+      if (wishBtn.disabled) return;
       const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
       if (state.lastWishDate === today) { showCottageBubble("今天已經向流星許過願囉，明天晚上再來吧！"); return; }
       const wishCostNow = getCollectionBonuses().wishDiscount ? 200 : 300;
-      if ((state.stars || 0) < wishCostNow) { showCottageBubble(`向流星許願需要 ${wishCostNow} ⭐ 喔！`); SFX.hit(); return; }
-      state.stars -= wishCostNow;
+      const curStars = Number(state.stars) || 0;
+      if (curStars < wishCostNow) { showCottageBubble(`向流星許願需要 ${wishCostNow} ⭐ 喔！`); SFX.hit(); return; }
+      wishBtn.disabled = true;
+      state.stars = curStars - wishCostNow;
       state.lastWishDate = today;
       state.wishStarCount = (state.wishStarCount || 0) + 1;
       const hasCinWish = !!(state && state.cinnamonUnlocked);
       const wishArt = hasCinWish ? ASSETS.artStarWishBannerCin : ASSETS.artStarWishBanner;
       // v6.50.25: 向星星許願保底回禮（隨機 100~200⭐ ＋ 孵蛋 +1 ＋ 友誼 +10）＋ 幸運籤加碼大獎
       const rebateStars = 100 + Math.floor(Math.random() * 11) * 10;
-      state.stars = (state.stars || 0) + rebateStars;
+      state.stars = (Number(state.stars) || 0) + rebateStars;
       state.bondExp = (state.bondExp || 0) + 10;
       if (typeof addPetEggProgress === "function") addPetEggProgress(1);
       const fortunes = [
@@ -6878,7 +6939,7 @@ window.addEventListener("load", () => {
 window.addEventListener("keydown", (ev) => {
   if (!ev || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (ev.target && ev.target.isContentEditable)) return;
   const modalOv = document.getElementById("modal-overlay");
   if (modalOv && !modalOv.classList.contains("hidden")) return;
   const viewBattle = document.getElementById("view-battle");
@@ -6904,6 +6965,7 @@ window.addEventListener("keydown", (ev) => {
     }
   } else {
     if (k === "enter" || k === " ") {
+      if (k === " ") ev.preventDefault();
       const nxt = document.getElementById("btn-next-q");
       if (nxt && !nxt.disabled) { ev.preventDefault(); nxt.click(); }
     } else if (k === "r") {
