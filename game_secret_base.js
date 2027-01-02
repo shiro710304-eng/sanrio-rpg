@@ -71,8 +71,8 @@ const SECRET_BASE_DEFS = [
     img: "./assets/images/bg_base_garden.webp?v=6.49.11",
     fallbackBg: "linear-gradient(180deg, #E4F5FC 0%, #FBEBF0 48%, #CBE5B5 100%)",
     particleType: "petals",
-    unlockText: "星光友誼達 Lv.8 且寵物滿 6 隻",
-    shortLock: "友誼Lv.8＋6寵",
+    unlockText: "星光友誼達 8 級且寵物滿 6 隻",
+    shortLock: "友誼 8 級＋6 寵",
     themeAccent: "#9E2A4F",
     hideProps: [
       { token: "🌿", label: "小草叢" },
@@ -93,8 +93,8 @@ const SECRET_BASE_DEFS = [
     img: "./assets/images/bg_base_cloud.webp?v=6.49.11",
     fallbackBg: "linear-gradient(180deg, #D5EEFF 0%, #FBE7F3 48%, #F6E6CE 100%)",
     particleType: "starlight",
-    unlockText: "星光友誼達 Lv.15 且寵物滿 8 隻",
-    shortLock: "友誼Lv.15＋8寵",
+    unlockText: "星光友誼達 15 級且寵物滿 8 隻",
+    shortLock: "友誼 15 級＋8 寵",
     themeAccent: "#2A5488",
     hideProps: [
       { token: "☁️", label: "小雲朵" },
@@ -2087,7 +2087,8 @@ function openNameplateIconPickerModal(opts = {}) {
 
   const overlay = document.createElement("div");
   overlay.id = "nameplate-icon-picker-overlay";
-  overlay.className = "fixed inset-0 z-[140] bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4";
+  overlay.className = "fixed inset-0 bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4";
+  overlay.style.zIndex = "140";
   overlay.innerHTML = `
     <div class="w-full max-w-md max-h-[86vh] bg-[#FFFDF9] rounded-3xl border-2 border-pink-300 shadow-2xl flex flex-col overflow-hidden">
       <div class="px-4 py-3 bg-gradient-to-r from-[#FFF0F6] via-[#FFF7EA] to-[#EEF7FF] border-b border-pink-200 flex items-center justify-between gap-2 shrink-0">
@@ -2137,8 +2138,12 @@ function openNameplateIconPickerModal(opts = {}) {
     </div>
   `;
   document.body.appendChild(overlay);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
-  const closeOverlay = () => overlay.remove();
+  const closeOverlay = () => {
+    overlay.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+  };
   overlay.addEventListener("click", (e) => { if (e.target === overlay) closeOverlay(); });
   overlay.querySelector("#btn-np-picker-close").addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); closeOverlay(); });
   overlay.querySelector("#btn-np-picker-cancel").addEventListener("click", () => { if (typeof SFX !== "undefined") SFX.click(); closeOverlay(); });
@@ -2197,10 +2202,10 @@ function getSecretBaseProgress() {
       progressHint = unlocked ? "已解鎖" : `寵物 ${ownedPetCount}/4`;
     } else if (def.id === "base_garden") {
       unlocked = bondLv >= 8 && ownedPetCount >= 6;
-      progressHint = unlocked ? "已解鎖" : `友誼 Lv.${bondLv}/8・寵物 ${ownedPetCount}/6`;
+      progressHint = unlocked ? "已解鎖" : `友誼等級 ${bondLv}/8・寵物 ${ownedPetCount}/6`;
     } else if (def.id === "base_cloud") {
       unlocked = bondLv >= 15 && ownedPetCount >= 8;
-      progressHint = unlocked ? "已解鎖" : `友誼 Lv.${bondLv}/15・寵物 ${ownedPetCount}/8`;
+      progressHint = unlocked ? "已解鎖" : `友誼等級 ${bondLv}/15・寵物 ${ownedPetCount}/8`;
     }
     return { def, unlocked, progressHint };
   });
@@ -2239,7 +2244,7 @@ function buildSecretBaseBannerHtml() {
       <span class="inline-flex items-center gap-1.5 text-sm font-black ${anyOpen ? "text-[#6D3B1A]" : "text-stone-600"} min-w-0">
         ${_sbIcon("🌳", "w-6 h-6 object-contain shrink-0")}
         <span class="truncate">萌寵秘密基地</span>
-        ${anyOpen ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 shrink-0">NEW</span>` : ""}
+        ${anyOpen ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 shrink-0">已開啟</span>` : ""}
       </span>
       <span class="text-xs sm:text-sm font-black ${anyOpen ? "text-[#A04568]" : "text-amber-700"} shrink-0 whitespace-nowrap">${badgeText}</span>
     </button>
@@ -2534,6 +2539,8 @@ function startSecretBaseWander() {
     }, delayMs);
   };
 
+  _sbRuntime.scheduleBuddyFn = scheduleBuddy;
+
   pool.forEach((b, idx) => {
     const initDelay = 600 + Math.floor(Math.random() * 4800) + idx * 140;
     scheduleBuddy(b, initDelay);
@@ -2542,11 +2549,23 @@ function startSecretBaseWander() {
   startSecretBaseChatter();
 }
 
+function _sbResetUiFlags(keepDecor = false) {
+  _sbRuntime.aiSkitOpen = false;
+  _sbRuntime.aiSkitBusy = false;
+  _sbRuntime.hideBuddies = false;
+  _sbRuntime.selectedFurnId = "";
+  _sbRuntime.draftIcon = "";
+  _sbRuntime.renameOpen = false;
+  _sbRuntime.polaroidMode = false;
+  if (!keepDecor) _sbRuntime.decorMode = false;
+}
+
 function stopSecretBaseActivities() {
   stopSecretBaseWander();
   _sbRuntime.timers.forEach(id => clearTimeout(id));
   _sbRuntime.timers = [];
   _sbRuntime.aiSkitSeq = (_sbRuntime.aiSkitSeq || 0) + 1;
+  _sbRuntime.aiSkitBusy = false;
   if (_sbRuntime.trainIdleTimer) {
     clearTimeout(_sbRuntime.trainIdleTimer);
     _sbRuntime.trainIdleTimer = null;
@@ -2563,6 +2582,7 @@ function stopSecretBaseActivities() {
     if (chStrip) chStrip.remove();
     stage.querySelectorAll(".sb-buddy-node").forEach(el => {
       el.style.opacity = "1";
+      el.style.pointerEvents = "";
       el.style.transform = "";
       el.classList.remove("sb-hop-fast", "sb-racing-waddle", "sb-boost-glow", "sb-speaker-glow", "sb-pop-out", "sb-walking");
     });
@@ -2643,7 +2663,8 @@ function showSecretBaseBubble(uid, rawText, durationMs = 3000, speakEnText = "",
   if (opts.bottomOverride != null) topBottom = opts.bottomOverride;
 
   const bub = document.createElement("div");
-  bub.className = "sb-bubble-node absolute z-[72] bg-white border-2 border-pink-400 rounded-2xl px-2.5 py-1 text-[11px] sm:text-xs font-black text-pink-900 shadow-lg max-w-[68%] leading-snug transition-opacity duration-300";
+  bub.className = "sb-bubble-node absolute bg-white border-2 border-pink-400 rounded-2xl px-2.5 py-1 text-[11px] sm:text-xs font-black text-pink-900 shadow-lg max-w-[68%] leading-snug transition-opacity duration-300";
+  bub.style.zIndex = "72";
   bub.style.backgroundColor = "#ffffff";
   bub.style.bottom = `${topBottom}%`;
 
@@ -2710,7 +2731,8 @@ function showSecretBaseTopBubble(speakerName, text, speakEnText = "") {
 function setSecretBaseBanner(text, accentCls = "bg-white border-pink-300 text-pink-800") {
   const banner = document.getElementById("sb-activity-banner");
   if (!banner) return;
-  banner.className = `absolute top-2 left-1/2 -translate-x-1/2 z-[74] px-3 py-1 rounded-2xl border-2 shadow-md text-[11px] sm:text-xs font-black max-w-[94%] text-center leading-snug break-words ${accentCls}`;
+  banner.className = `absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-2xl border-2 shadow-md text-[11px] sm:text-xs font-black max-w-[94%] text-center leading-snug break-words ${accentCls}`;
+  banner.style.zIndex = "74";
   banner.style.backgroundColor = "#ffffff";
   banner.innerHTML = _sbWc(text, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0");
   banner.classList.remove("hidden");
@@ -2737,12 +2759,11 @@ function resumeCozySecretBase() {
 
 // ---------- Activity 1: 💬 萌寵小劇場 (89 Scripts + 20-ID Dedup + Dynamic Pet Nicknames) ----------
 function startSecretBaseTheatre() {
+  const buddies = _sbRuntime.buddies || [];
+  if (buddies.length < 2) return;
   stopSecretBaseActivities();
   _sbRuntime.mode = "theatre";
   if (typeof SFX !== "undefined") SFX.click();
-
-  const buddies = _sbRuntime.buddies;
-  if (buddies.length < 2) return;
   const baseId = _sbRuntime.activeBaseId;
 
   const findBuddyByKey = (key) => buddies.find(b => b.uid === key || b.petId === key);
@@ -2848,6 +2869,10 @@ function _sbGetAiSkitDailyUsed() {
   return 0;
 }
 
+function _sbGetAiSkitDailyCap() {
+  return (typeof getCloudAiQuotaCap === "function") ? getCloudAiQuotaCap(SB_AI_SKIT_DAILY_CAP) : SB_AI_SKIT_DAILY_CAP;
+}
+
 function _sbMarkAiSkitDailyUsed() {
   const today = (typeof getTodayStr === "function") ? getTodayStr() : new Date().toISOString().slice(0, 10);
   const next = _sbGetAiSkitDailyUsed() + 1;
@@ -2856,17 +2881,20 @@ function _sbMarkAiSkitDailyUsed() {
   } catch (_) {}
   const remEl = document.getElementById("sb-ai-skit-rem-badge");
   if (remEl) {
-    const rem = Math.max(0, SB_AI_SKIT_DAILY_CAP - next);
-    remEl.textContent = rem > 0 ? `今日剩 ${rem}/${SB_AI_SKIT_DAILY_CAP}` : "今日點菜已滿";
+    const cap = _sbGetAiSkitDailyCap();
+    const rem = Math.max(0, cap - next);
+    remEl.textContent = rem > 0 ? `今日剩 ${rem}/${cap}` : "今日點菜已滿";
   }
   return next;
 }
 
 function _sbCanUseAiSkit() {
-  return !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
+  if (typeof isCloudAiAllowed === "function") return !!isCloudAiAllowed();
+  return !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey && cloudSession.aiAllowed !== false);
 }
 
 function startSecretBaseAiStickerSkit(themeId) {
+  if (_sbRuntime.aiSkitBusy) return;
   const theme = SECRET_BASE_AI_THEMES.find(t => t.id === themeId);
   if (!theme) return;
   const buddies = _sbRuntime.buddies || [];
@@ -2883,15 +2911,17 @@ function startSecretBaseAiStickerSkit(themeId) {
     return;
   }
 
+  const aiCap = _sbGetAiSkitDailyCap();
   const used = _sbGetAiSkitDailyUsed();
-  if (used >= SB_AI_SKIT_DAILY_CAP) {
+  if (used >= aiCap) {
     startSecretBaseTheatre();
-    setSecretBaseBanner(`✨ 今日點菜 ${SB_AI_SKIT_DAILY_CAP} 次已演完，先看免費基地小劇場喔！`, "bg-white border-pink-300 text-pink-800");
+    setSecretBaseBanner(`✨ 今日點菜 ${aiCap} 次已演完，先看免費基地小劇場喔！`, "bg-white border-pink-300 text-pink-800");
     return;
   }
 
   stopSecretBaseActivities();
   _sbRuntime.mode = "theatre";
+  _sbRuntime.aiSkitBusy = true;
   const mySeq = (_sbRuntime.aiSkitSeq = (_sbRuntime.aiSkitSeq || 0) + 1);
   if (typeof SFX !== "undefined") SFX.click();
 
@@ -2914,6 +2944,7 @@ function startSecretBaseAiStickerSkit(themeId) {
   })
     .then(r => (r && r.ok) ? r.json() : null)
     .then(data => {
+      if (_sbRuntime.aiSkitSeq === mySeq) _sbRuntime.aiSkitBusy = false;
       if (_sbRuntime.mode !== "theatre" || _sbRuntime.aiSkitSeq !== mySeq) return;
       if (!data || !data.ok || !Array.isArray(data.lines) || data.lines.length < 2) {
         startSecretBaseTheatre();
@@ -2933,6 +2964,7 @@ function startSecretBaseAiStickerSkit(themeId) {
       playSecretBaseTheatreLines_(resolvedLines);
     })
     .catch(() => {
+      if (_sbRuntime.aiSkitSeq === mySeq) _sbRuntime.aiSkitBusy = false;
       if (_sbRuntime.mode !== "theatre" || _sbRuntime.aiSkitSeq !== mySeq) return;
       startSecretBaseTheatre();
       setSecretBaseBanner("✨ 連線忙碌中，先演一齣基地經典小劇場喔！", "bg-white border-amber-300 text-amber-900");
@@ -2941,13 +2973,12 @@ function startSecretBaseAiStickerSkit(themeId) {
 
 // ---------- Activity 2: 🏁 萌寵大賽跑 (1~3 Random Boosts + Bottom Cheer Strip) ----------
 function startSecretBaseRace() {
+  const stage = document.getElementById("secret-base-stage");
+  const buddies = _sbRuntime.buddies || [];
+  if (!stage || !buddies.length) return;
   stopSecretBaseActivities();
   _sbRuntime.mode = "race";
   if (typeof SFX !== "undefined") SFX.click();
-
-  const stage = document.getElementById("secret-base-stage");
-  if (!stage) return;
-  const buddies = _sbRuntime.buddies;
   const racerCount = Math.min(4, buddies.length);
   const shuffled = [...buddies].sort(() => Math.random() - 0.5);
   const racers = shuffled.slice(0, racerCount);
@@ -2959,7 +2990,8 @@ function startSecretBaseRace() {
   });
 
   const trackFx = document.createElement("div");
-  trackFx.className = "sb-race-track-fx absolute inset-0 pointer-events-none z-[16]";
+  trackFx.className = "sb-race-track-fx absolute inset-0 pointer-events-none";
+  trackFx.style.zIndex = "16";
   trackFx.innerHTML = `
     <div class="absolute left-[10%] bottom-[11%] h-[38%] w-2.5 rounded-full opacity-90" style="background:repeating-linear-gradient(180deg,#fff 0 6px,#f472b6 6px 12px);border:1px solid rgba(236,72,153,0.45);"></div>
     <div class="absolute left-[5.5%] bottom-[51%] px-2 py-0.5 rounded-full bg-white border border-pink-300 text-[10px] font-black text-pink-700 shadow-xs inline-flex items-center gap-0.5">${_sbIcon("🏁", "w-3.5 h-3.5 object-contain")}<span>終點</span></div>
@@ -3154,7 +3186,8 @@ function startSecretBaseRace() {
           if (chosenRacer.el) chosenRacer.el.classList.add("sb-boost-glow");
           const padX = Math.max(18, Math.min(76, chosenRacer.x - 6));
           const pad = document.createElement("div");
-          pad.className = "sb-fx-layer absolute z-[19] px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-200 border border-amber-400 text-[10px] font-black text-amber-950 shadow animate-bounce pointer-events-none inline-flex items-center gap-0.5";
+          pad.className = "sb-fx-layer absolute px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-200 border border-amber-400 text-[10px] font-black text-amber-950 shadow animate-bounce pointer-events-none inline-flex items-center gap-0.5";
+          pad.style.zIndex = "19";
           pad.style.left = `${padX}%`;
           pad.style.bottom = `${chosenRacer.laneBottom}%`;
           pad.innerHTML = `${_sbIcon("🌟", "w-3.5 h-3.5 object-contain")}<span>星星加速帶!</span>`;
@@ -3292,13 +3325,8 @@ function buildEnglishWordChain(targetLen = 6) {
         chain.push({ ...pick, linked: false });
         used.add(pick.w.toUpperCase());
       } else {
-        // Earlier car couldn't match tail letter: jump directly to relaxed mode so train still reaches 5~8 cars
-        const relaxPool = primaryPool.filter(it => !used.has(it.w.toUpperCase()));
-        const relaxFallback = relaxPool.length ? relaxPool : fullPool.filter(it => !used.has(it.w.toUpperCase()));
-        if (!relaxFallback.length) break;
-        const pick = relaxFallback[Math.floor(Math.random() * relaxFallback.length)];
-        chain.push({ ...pick, linked: false });
-        used.add(pick.w.toUpperCase());
+        // Dead-end before tail window: break to try next starting word
+        break;
       }
     }
 
@@ -3306,17 +3334,28 @@ function buildEnglishWordChain(targetLen = 6) {
     if (bestChain.length >= targetLen) break;
   }
 
+  if (bestChain.length < targetLen) {
+    const usedFinal = new Set(bestChain.map(it => String(it.w || "").toUpperCase()));
+    while (bestChain.length < targetLen) {
+      const relaxPool = primaryPool.filter(it => !usedFinal.has(it.w.toUpperCase()));
+      const relaxFallback = relaxPool.length ? relaxPool : fullPool.filter(it => !usedFinal.has(it.w.toUpperCase()));
+      if (!relaxFallback.length) break;
+      const pick = relaxFallback[Math.floor(Math.random() * relaxFallback.length)];
+      bestChain.push({ ...pick, linked: false });
+      usedFinal.add(pick.w.toUpperCase());
+    }
+  }
+
   return bestChain;
 }
 
 function startSecretBaseWordTrain() {
+  const stage = document.getElementById("secret-base-stage");
+  const buddies = _sbRuntime.buddies || [];
+  if (!stage || !buddies.length) return;
   stopSecretBaseActivities();
   _sbRuntime.mode = "train";
   if (typeof SFX !== "undefined") SFX.click();
-
-  const stage = document.getElementById("secret-base-stage");
-  if (!stage) return;
-  const buddies = _sbRuntime.buddies;
   const maxByBuddies = Math.min(8, Math.max(5, buddies.length));
   const desiredLen = 5 + Math.floor(Math.random() * 4); // 5~8 cars
   const chain = buildEnglishWordChain(Math.min(8, desiredLen));
@@ -3414,7 +3453,8 @@ function startSecretBaseWordTrain() {
 
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "sb-train-card absolute -top-9 left-1/2 -translate-x-1/2 z-[72] px-1.5 py-0.5 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-400 shadow-md text-center whitespace-nowrap active:scale-95 transition-transform";
+        card.className = "sb-train-card absolute -top-9 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-400 shadow-md text-center whitespace-nowrap active:scale-95 transition-transform";
+        card.style.zIndex = "72";
         card.style.backgroundColor = "#ffffff";
         card.innerHTML = `
           <div class="text-[10.5px] sm:text-xs font-black tracking-wide leading-tight">
@@ -3479,7 +3519,8 @@ function startSecretBaseWordTrain() {
         _sbRuntime.rafId = null;
         const banner = document.getElementById("sb-activity-banner");
         if (banner) {
-          banner.className = "absolute top-2 left-1/2 -translate-x-1/2 z-[74] px-3 py-1.5 rounded-2xl border-2 border-emerald-400 bg-white text-emerald-800 shadow-md text-[11px] sm:text-xs font-black max-w-[94%] text-center leading-snug";
+          banner.className = "absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-2xl border-2 border-emerald-400 bg-white text-emerald-800 shadow-md text-[11px] sm:text-xs font-black max-w-[94%] text-center leading-snug";
+          banner.style.zIndex = "74";
           banner.style.backgroundColor = "#ffffff";
           banner.innerHTML = `<span class="inline-flex items-center justify-center flex-wrap gap-1.5">${_sbWc(`🚂 ${actualLen} 節完成！點卡片聽發音`, "w-4 h-4 inline-block object-contain align-[-3px] mr-0.5 shrink-0")}<button id="btn-sb-train-done" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-[#D6F0E4] hover:bg-[#C2E8D6] border border-[#79C7A6] text-[#1E5D46] text-[11px] font-black whitespace-nowrap shadow-2xs">✓ 聽完了</button></span>`;
           banner.classList.remove("hidden");
@@ -3515,14 +3556,13 @@ function getHideClueForBuddy(buddy, helperBuddy = null, spotName = "", zoneLeft 
 }
 
 function startSecretBaseHideAndSeek() {
+  const stage = document.getElementById("secret-base-stage");
+  const buddies = _sbRuntime.buddies || [];
+  if (!stage || !buddies.length) return;
   stopSecretBaseActivities();
   _sbRuntime.mode = "hide";
   if (typeof SFX !== "undefined") SFX.click();
-
-  const stage = document.getElementById("secret-base-stage");
-  if (!stage) return;
   const def = SECRET_BASE_DEFS.find(d => d.id === _sbRuntime.activeBaseId) || SECRET_BASE_DEFS[0];
-  const buddies = _sbRuntime.buddies;
   let roundNum = 1;
   const totalRounds = 2;
 
@@ -3545,7 +3585,8 @@ function startSecretBaseHideAndSeek() {
       const curB = parseFloat(el.style.bottom || "18");
 
       const poof = document.createElement("div");
-      poof.className = "sb-poof-cloud absolute z-[69] pointer-events-none flex items-center justify-center";
+      poof.className = "sb-poof-cloud absolute pointer-events-none flex items-center justify-center";
+      poof.style.zIndex = "69";
       poof.style.left = `${curL}%`;
       poof.style.bottom = `${curB}%`;
       poof.innerHTML = `<div class="px-2.5 py-1.5 rounded-full bg-white border-2 border-pink-200 shadow-md inline-flex items-center gap-0.5">${_sbIcon("☁️", "w-5 h-5 object-contain")}${_sbIcon("✨", "w-4 h-4 object-contain")}</div>`;
@@ -3554,6 +3595,7 @@ function startSecretBaseHideAndSeek() {
       el.style.transition = "opacity 0.45s ease, transform 0.45s ease";
       el.style.opacity = "0";
       el.style.transform = "scale(0.35)";
+      el.style.pointerEvents = "none";
       _sbLater(() => poof.remove(), 750);
     });
 
@@ -3580,7 +3622,7 @@ function startSecretBaseHideAndSeek() {
         const target = remaining[0];
         const info = hiderSpots[target.uid] || { label: "", left: 50 };
         const clue = getHideClueForBuddy(target, helperBuddy, info.label, info.left);
-        setSecretBaseBanner(`R${currentRound}・${foundSet.size}/${hiders.length}｜${clue}`, "bg-white border-pink-300 text-pink-800");
+        setSecretBaseBanner(`第${currentRound}回合・${foundSet.size}/${hiders.length}｜${clue}`, "bg-white border-pink-300 text-pink-800");
       };
 
       const revealHiderAtProp = (h, el, propBtn, propIdx) => {
@@ -3593,6 +3635,7 @@ function startSecretBaseHideAndSeek() {
           el.style.transition = "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)";
           el.style.opacity = "1";
           el.style.transform = "scale(1)";
+          el.style.pointerEvents = "";
           el.classList.add("sb-hop-fast");
           _sbLater(() => el.classList.remove("sb-hop-fast"), 1000);
         }
@@ -3700,14 +3743,15 @@ function startSecretBaseHideAndSeek() {
         const propBtn = document.createElement("button");
         propBtn.type = "button";
         propBtn.setAttribute("aria-label", prop.label);
-        propBtn.className = "sb-hide-prop sb-prop-frameless absolute z-[68] p-1 cursor-pointer select-none active:scale-90 transition-transform";
+        propBtn.className = "sb-hide-prop sb-prop-frameless absolute p-1 cursor-pointer select-none active:scale-90 transition-transform";
+        propBtn.style.zIndex = "68";
         propBtn.style.left = `${spot.left}%`;
         propBtn.style.bottom = `${spot.bottom}%`;
         propBtn.style.animationDelay = `${idx * 0.55}s`;
         propBtn.innerHTML = `
           <div class="relative flex flex-col items-center justify-center">
             <div class="cottage-ground-shadow" style="width:76%;bottom:-2px;"></div>
-            <span class="relative z-[2] drop-shadow-[0_4px_6px_rgba(92,61,46,0.28)]">${_sbIcon(prop.token, "w-14 h-14 sm:w-16 sm:h-16 object-contain pointer-events-none")}</span>
+            <span class="relative drop-shadow-[0_4px_6px_rgba(92,61,46,0.28)]" style="z-index:2;">${_sbIcon(prop.token, "w-14 h-14 sm:w-16 sm:h-16 object-contain pointer-events-none")}</span>
           </div>
         `;
 
@@ -3742,16 +3786,16 @@ function startSecretBaseHideAndSeek() {
 // ---------- Secret Base Ambient Particles ----------
 function buildSecretBaseParticlesHtml(type) {
   if (type === "sunbeam") {
-    return `<div class="sb-ambient-layer sb-ambient-sunbeam absolute inset-0 pointer-events-none z-[6]">
+    return `<div class="sb-ambient-layer sb-ambient-sunbeam absolute inset-0 pointer-events-none" style="z-index:6;">
       ${[14, 28, 44, 60, 76, 86].map((x, i) => `<span class="sb-dust-dot" style="left:${x}%;top:${18 + (i % 3) * 20}%;animation-delay:${i * 0.7}s;"></span>`).join("")}
     </div>`;
   }
   if (type === "petals") {
-    return `<div class="sb-ambient-layer sb-ambient-petals absolute inset-0 pointer-events-none z-[6]">
+    return `<div class="sb-ambient-layer sb-ambient-petals absolute inset-0 pointer-events-none" style="z-index:6;">
       ${[10, 26, 42, 58, 74, 88].map((x, i) => `<span class="sb-petal-dot" style="left:${x}%;animation-delay:${-i * 1.1}s;"></span>`).join("")}
     </div>`;
   }
-  return `<div class="sb-ambient-layer sb-ambient-stars absolute inset-0 pointer-events-none z-[6]">
+  return `<div class="sb-ambient-layer sb-ambient-stars absolute inset-0 pointer-events-none" style="z-index:6;">
     ${[12, 27, 45, 62, 78, 89].map((x, i) => `<span class="sb-star-dot" style="left:${x}%;top:${12 + (i % 3) * 16}%;animation-delay:${i * 0.6}s;">✦</span>`).join("")}
   </div>`;
 }
@@ -4115,8 +4159,8 @@ function openSecretBaseModal(requestedBaseId = "") {
   }).join("");
 
   const pickedBaseIcon = _sbRuntime.draftIcon || disp.icon;
-  const renameDrawerHtml = _sbRuntime.renameOpen ? `
-    <div id="sb-rename-bar" class="p-2.5 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-pink-50/90 to-amber-50/80 space-y-1.5">
+  const renameDrawerHtml = `
+    <div id="sb-rename-bar" class="${_sbRuntime.renameOpen ? "" : "hidden"} p-2.5 rounded-2xl border-2 border-pink-200 bg-gradient-to-r from-pink-50/90 to-amber-50/80 space-y-1.5">
       <div class="flex items-center justify-between gap-2 text-[11px] font-black text-pink-900">
         <span class="inline-flex items-center gap-1">${_sbIcon("✏️", "w-3.5 h-3.5 object-contain")} 自訂這座秘密基地的門牌</span>
         <button id="btn-sb-rename-close" type="button" class="text-stone-400 hover:text-stone-600 px-1">✕</button>
@@ -4128,11 +4172,12 @@ function openSecretBaseModal(requestedBaseId = "") {
         </button>
         <input id="input-sb-name" type="text" maxlength="7" value="${_sbEsc(baseRec.name || "")}" placeholder="1~7 字基地名" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-pink-200 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:border-pink-400" />
         <button id="btn-sb-save-name" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 text-xs font-black inline-flex items-center gap-1 shrink-0">${_sbIcon("💾", "w-3.5 h-3.5 object-contain")}<span>套用</span></button>
-        ${disp.isCustom ? `<button id="btn-sb-reset-name" type="button" class="sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原預設名稱">${_sbIcon("🔄", "w-3.5 h-3.5 object-contain")}</button>` : ""}
+        <button id="btn-sb-reset-name" type="button" class="${disp.isCustom ? "" : "hidden"} sanrio-btn px-2 py-1.5 rounded-xl bg-stone-200 text-stone-700 text-xs font-black shrink-0" title="還原預設名稱">${_sbIcon("🔄", "w-3.5 h-3.5 object-contain")}</button>
       </div>
     </div>
-  ` : "";
+  `;
 
+  const hasSelFurnNow = !!(_sbRuntime.selectedFurnId && placedIds.includes(_sbRuntime.selectedFurnId));
   const decorStripHtml = (_sbRuntime.decorMode && !_sbRuntime.polaroidMode) ? `
     <div class="px-2.5 py-2 rounded-2xl bg-[#FFF9EE] border-2 border-[#ECD5A6] shadow-2xs space-y-1.5">
       <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -4142,19 +4187,17 @@ function openSecretBaseModal(requestedBaseId = "") {
           <button id="btn-sb-decor-done" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EAE0FA] border border-[#B99BE2] text-[#4C2A78] text-[11px] font-black">✓ 完成佈置</button>
         </div>
       </div>
-      ${(_sbRuntime.selectedFurnId && placedIds.includes(_sbRuntime.selectedFurnId)) ? `
-        <div class="flex items-center justify-center gap-1.5 pt-1 border-t border-[#ECD5A6]/60">
-          <button id="btn-sb-furn-smaller" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">－ 縮小</button>
-          <button id="btn-sb-furn-bigger" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">＋ 放大</button>
-          <button id="btn-sb-furn-flip" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">⇄ 翻轉</button>
-          <button id="btn-sb-furn-remove" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black">✕ 收起</button>
-        </div>
-      ` : ""}
+      <div id="sb-furn-ctrl-bar" class="${hasSelFurnNow ? "" : "hidden"} flex items-center justify-center gap-1.5 pt-1 border-t" style="border-color:rgba(236,213,166,0.6);">
+        <button id="btn-sb-furn-smaller" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">－ 縮小</button>
+        <button id="btn-sb-furn-bigger" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">＋ 放大</button>
+        <button id="btn-sb-furn-flip" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-black">⇄ 翻轉</button>
+        <button id="btn-sb-furn-remove" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black">✕ 收起</button>
+      </div>
       ${furnCatalog.length ? `
         <div class="flex items-center gap-2 overflow-x-auto pb-1" style="scrollbar-width:thin;">
           ${furnCatalog.map(it => {
             const on = placedIds.includes(it.id);
-            return `<button type="button" data-sb-toggle-furn="${_sbEsc(it.id)}" title="${_sbEsc(it.name || "")}" class="sb-furn-toggle sanrio-btn relative shrink-0 w-13 h-13 p-1.5 rounded-2xl border-2 flex items-center justify-center ${on ? "bg-[#E6F7EE] border-[#79C7A6]" : "bg-white border-pink-200"}">
+            return `<button type="button" data-sb-toggle-furn="${_sbEsc(it.id)}" title="${_sbEsc(it.name || "")}" class="sb-furn-toggle sanrio-btn relative shrink-0 w-14 h-14 p-1.5 rounded-2xl border-2 flex items-center justify-center ${on ? "bg-[#E6F7EE] border-[#79C7A6]" : "bg-white border-pink-200"}">
               <img src="${it.img}" alt="${_sbEsc(it.name || "")}" class="w-9 h-9 object-contain pointer-events-none" />
               <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-black flex items-center justify-center border ${on ? "bg-[#C7EEDB] border-[#66B994] text-[#16543E]" : "bg-[#FFF0F6] border-[#E7B5C8] text-[#8E2A4A]"}">${on ? "✓" : "+"}</span>
             </button>`;
@@ -4172,8 +4215,8 @@ function openSecretBaseModal(requestedBaseId = "") {
       <div class="flex items-center justify-between gap-1.5 px-0.5">
         <button id="btn-sb-back-cottage" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 text-xs font-black whitespace-nowrap shrink-0 shadow-2xs">← 回小屋</button>
         <div class="flex items-center gap-1 min-w-0">
-          ${_sbIcon(disp.icon, "w-6 h-6 object-contain shrink-0")}
-          <span class="text-sm sm:text-base font-black text-pink-900 truncate">${_sbEsc(disp.name)}</span>
+          <span id="sb-header-icon" class="inline-flex shrink-0">${_sbIcon(disp.icon, "w-6 h-6 object-contain shrink-0")}</span>
+          <span id="sb-header-name" class="text-sm sm:text-base font-black text-pink-900 truncate">${_sbEsc(disp.name)}</span>
           <button id="btn-sb-open-rename" type="button" title="自訂基地門牌" class="sanrio-btn w-6 h-6 rounded-full bg-white hover:bg-pink-50 border border-pink-200 flex items-center justify-center shrink-0">${_sbIcon("✏️", "w-3.5 h-3.5 object-contain")}</button>
         </div>
         <button id="btn-sb-toggle-decor" type="button" class="sanrio-btn px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap shrink-0 border shadow-2xs inline-flex items-center gap-1 ${_sbRuntime.decorMode ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78]" : "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900"}">${_sbRuntime.decorMode ? "✓ 完成" : `${_sbIcon("🛋️", "w-4 h-4 object-contain")}<span>佈置</span>`}</button>
@@ -4183,7 +4226,7 @@ function openSecretBaseModal(requestedBaseId = "") {
 
       <!-- Full-Bleed Cottage-Style Stage Container -->
       <div class="-mx-3 sm:-mx-5">
-        <div class="${_sbRuntime.polaroidMode ? "hidden" : "flex"} items-end gap-1 px-1.5 sm:px-2 pt-1 relative z-[3] -mb-[1px]">
+        <div class="${_sbRuntime.polaroidMode ? "hidden" : "flex"} items-end gap-1 px-1.5 sm:px-2 pt-1 relative -mb-[1px]" style="z-index:3;">
           ${switcherTabsHtml}
         </div>
         <div id="sb-polaroid-shell" class="relative ${_sbRuntime.polaroidMode ? "cottage-polaroid-on" : ""}">
@@ -4191,13 +4234,13 @@ function openSecretBaseModal(requestedBaseId = "") {
             <img referrerpolicy="no-referrer" src="${def.img}" alt="${_sbEsc(disp.name)}" class="w-full h-full object-cover object-bottom pointer-events-none" onerror="this.style.opacity='0'" />
             ${buildSecretBaseParticlesHtml(def.particleType)}
             <div id="sb-activity-banner" class="hidden"></div>
-            <div id="sb-theatre-bubble" class="hidden absolute top-11 left-1/2 -translate-x-1/2 z-[75] bg-white border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm font-black text-pink-700 shadow-lg w-max max-w-[92%] text-center leading-snug break-words" style="background-color:#ffffff;"></div>
+            <div id="sb-theatre-bubble" class="hidden absolute top-11 left-1/2 -translate-x-1/2 bg-white border-2 border-pink-400 rounded-2xl px-3.5 py-1.5 text-xs sm:text-sm font-black text-pink-700 shadow-lg w-max max-w-[92%] text-center leading-snug break-words" style="background-color:#ffffff; z-index:75;"></div>
             ${placedFurnHtml}
             ${buddiesHtml}
-            <button id="btn-sb-polaroid" type="button" title="${_sbRuntime.polaroidMode ? "退出大合照模式" : "全體大合照拍立得"}" class="cottage-corner-icon absolute top-2 right-2 z-[76]">${_sbRuntime.polaroidMode ? "✕" : _sbIcon("📸", "w-6 h-6 object-contain pointer-events-none")}</button>
+            <button id="btn-sb-polaroid" type="button" title="${_sbRuntime.polaroidMode ? "退出大合照模式" : "全體大合照拍立得"}" class="cottage-corner-icon absolute top-2 right-2" style="z-index:76;">${_sbRuntime.polaroidMode ? "✕" : _sbIcon("📸", "w-6 h-6 object-contain pointer-events-none")}</button>
           </div>
           <div class="${_sbRuntime.polaroidMode ? "flex" : "hidden"} absolute bottom-2 left-3 right-3 items-center justify-between gap-2 text-[11px] font-black text-pink-800">
-            <span class="inline-flex items-center gap-1 truncate">${_sbIcon(disp.icon, "w-4 h-4 object-contain")}<span>${_sbEsc(disp.name)}・全體大合照（${buddies.length} 位夥伴）</span></span>
+            <span id="sb-polaroid-title" class="inline-flex items-center gap-1 truncate">${_sbIcon(disp.icon, "w-4 h-4 object-contain")}<span>${_sbEsc(disp.name)}・全體大合照（${buddies.length} 位夥伴）</span></span>
             <span class="text-pink-500 shrink-0">${_sbEsc(todayFmt)}</span>
           </div>
         </div>
@@ -4223,8 +4266,9 @@ function openSecretBaseModal(requestedBaseId = "") {
 
       ${(!_sbRuntime.polaroidMode && buddies.length >= 2) ? (() => {
         const aiReady = _sbCanUseAiSkit();
-        const remSkit = Math.max(0, SB_AI_SKIT_DAILY_CAP - _sbGetAiSkitDailyUsed());
-        const badgeLbl = !aiReady ? "需連雲端" : (remSkit > 0 ? `今日剩 ${remSkit}/${SB_AI_SKIT_DAILY_CAP}` : "今日點菜已滿");
+        const skitCap = _sbGetAiSkitDailyCap();
+        const remSkit = Math.max(0, skitCap - _sbGetAiSkitDailyUsed());
+        const badgeLbl = !aiReady ? "需連雲端" : (remSkit > 0 ? `今日剩 ${remSkit}/${skitCap}` : "今日點菜已滿");
         return `
         <div class="rounded-2xl border-2 border-[#D8C5F2] bg-[#FAF6FF] p-2 space-y-2 shadow-2xs">
           <button id="btn-sb-ai-skit-toggle" type="button" class="w-full flex items-center justify-between gap-2 text-left">
@@ -4260,11 +4304,8 @@ function openSecretBaseModal(requestedBaseId = "") {
     hideFontBtn: true,
     onClose: () => {
       stopSecretBaseActivities();
-      _sbRuntime.decorMode = false;
-      _sbRuntime.polaroidMode = false;
-      _sbRuntime.renameOpen = false;
-      _sbRuntime.aiSkitOpen = false;
-      _sbRuntime.draftIcon = "";
+      _sbResetUiFlags(false);
+      closeModal(true);
     }
   });
 
@@ -4278,7 +4319,8 @@ function openSecretBaseModal(requestedBaseId = "") {
     const welcomeText = "歡迎來到我們的秘密基地！把小狗夥伴跟可愛寵物全都找來一起玩吧！";
     const ov = document.createElement("div");
     ov.id = "sb-welcome-overlay";
-    ov.className = "fixed inset-0 z-[145] bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-4";
+    ov.className = "fixed inset-0 bg-stone-900/45 backdrop-blur-[2px] flex items-center justify-center p-4";
+    ov.style.zIndex = "145";
     ov.innerHTML = `
       <div class="w-full max-w-sm rounded-3xl bg-[#FFFDF9] border-2 border-pink-300 shadow-2xl p-4 space-y-3 text-center">
         <div class="flex items-end justify-center gap-2.5 pt-1">
@@ -4308,11 +4350,14 @@ function openSecretBaseModal(requestedBaseId = "") {
       </div>
     `;
     document.body.appendChild(ov);
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     const finishWelcome = () => {
+      if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
       if (typeof SFX !== "undefined") SFX.win();
       state.secretBaseOnboarded = true;
       if (typeof saveState === "function") saveState();
       ov.remove();
+      if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     };
     ov.querySelector("#btn-sb-welcome-go").addEventListener("click", finishWelcome);
     ov.querySelector("#btn-sb-welcome-speak").addEventListener("click", () => {
@@ -4325,21 +4370,38 @@ function openSecretBaseModal(requestedBaseId = "") {
   if (backBtn) {
     backBtn.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
+      if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
       stopSecretBaseActivities();
-      _sbRuntime.decorMode = false;
-      _sbRuntime.polaroidMode = false;
-      _sbRuntime.renameOpen = false;
+      _sbResetUiFlags(false);
       if (typeof openShopAndCottageModal === "function") openShopAndCottageModal();
     });
   }
+
+  const syncHeaderDisplayDom = () => {
+    const curDisp = getSecretBaseDisplay(targetId);
+    const hdrIcon = document.getElementById("sb-header-icon");
+    const hdrName = document.getElementById("sb-header-name");
+    const polTitle = document.getElementById("sb-polaroid-title");
+    const resetBtn = document.getElementById("btn-sb-reset-name");
+    if (hdrIcon) hdrIcon.innerHTML = _sbIcon(curDisp.icon, "w-6 h-6 object-contain shrink-0");
+    if (hdrName) hdrName.textContent = curDisp.name;
+    if (polTitle) polTitle.innerHTML = `${_sbIcon(curDisp.icon, "w-4 h-4 object-contain")}<span>${_sbEsc(curDisp.name)}・全體大合照（${buddies.length} 位夥伴）</span>`;
+    if (resetBtn) resetBtn.classList.toggle("hidden", !curDisp.isCustom);
+  };
 
   const openRenBtn = document.getElementById("btn-sb-open-rename");
   if (openRenBtn) {
     openRenBtn.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
+      const curDisp = getSecretBaseDisplay(targetId);
       _sbRuntime.renameOpen = !_sbRuntime.renameOpen;
-      _sbRuntime.draftIcon = disp.icon;
-      openSecretBaseModal(targetId);
+      _sbRuntime.draftIcon = curDisp.icon;
+      const bar = document.getElementById("sb-rename-bar");
+      if (bar) bar.classList.toggle("hidden", !_sbRuntime.renameOpen);
+      const th = document.getElementById("sb-picked-icon-thumb");
+      if (th) th.innerHTML = _sbIcon(_sbRuntime.draftIcon, "w-6 h-6 object-contain");
+      const inp = document.getElementById("input-sb-name");
+      if (inp) inp.value = baseRec.name || "";
     });
   }
   const closeRenBtn = document.getElementById("btn-sb-rename-close");
@@ -4347,18 +4409,20 @@ function openSecretBaseModal(requestedBaseId = "") {
     closeRenBtn.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
       _sbRuntime.renameOpen = false;
-      openSecretBaseModal(targetId);
+      const bar = document.getElementById("sb-rename-bar");
+      if (bar) bar.classList.add("hidden");
     });
   }
   const pickBaseIconBtn = document.getElementById("btn-sb-pick-icon");
   if (pickBaseIconBtn) {
     pickBaseIconBtn.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
+      const curDisp = getSecretBaseDisplay(targetId);
       const inp = document.getElementById("input-sb-name");
       openNameplateIconPickerModal({
         title: "選擇秘密基地門牌圖樣",
-        currentIcon: _sbRuntime.draftIcon || disp.icon,
-        previewText: (inp && inp.value.trim()) || disp.name,
+        currentIcon: _sbRuntime.draftIcon || curDisp.icon,
+        previewText: (inp && inp.value.trim()) || curDisp.name,
         fallbackName: def.defaultName,
         onSelect: (tok) => {
           _sbRuntime.draftIcon = tok;
@@ -4379,7 +4443,9 @@ function openSecretBaseModal(requestedBaseId = "") {
       _sbRuntime.renameOpen = false;
       _sbRuntime.draftIcon = "";
       if (typeof saveState === "function") saveState();
-      openSecretBaseModal(targetId);
+      const bar = document.getElementById("sb-rename-bar");
+      if (bar) bar.classList.add("hidden");
+      syncHeaderDisplayDom();
     });
   }
   const resetBaseNameBtn = document.getElementById("btn-sb-reset-name");
@@ -4391,7 +4457,9 @@ function openSecretBaseModal(requestedBaseId = "") {
       _sbRuntime.renameOpen = false;
       _sbRuntime.draftIcon = "";
       if (typeof saveState === "function") saveState();
-      openSecretBaseModal(targetId);
+      const bar = document.getElementById("sb-rename-bar");
+      if (bar) bar.classList.add("hidden");
+      syncHeaderDisplayDom();
     });
   }
 
@@ -4399,8 +4467,9 @@ function openSecretBaseModal(requestedBaseId = "") {
   if (decorToggle) {
     decorToggle.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
-      _sbRuntime.decorMode = !_sbRuntime.decorMode;
-      _sbRuntime.polaroidMode = false;
+      const nextDecor = !_sbRuntime.decorMode;
+      _sbResetUiFlags(true);
+      _sbRuntime.decorMode = nextDecor;
       openSecretBaseModal(targetId);
     });
   }
@@ -4408,9 +4477,7 @@ function openSecretBaseModal(requestedBaseId = "") {
   if (decorDone) {
     decorDone.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
-      _sbRuntime.decorMode = false;
-      _sbRuntime.hideBuddies = false;
-      _sbRuntime.selectedFurnId = "";
+      _sbResetUiFlags(false);
       openSecretBaseModal(targetId);
     });
   }
@@ -4419,16 +4486,69 @@ function openSecretBaseModal(requestedBaseId = "") {
     hideBuddiesBtn.addEventListener("click", () => {
       if (typeof SFX !== "undefined") SFX.click();
       _sbRuntime.hideBuddies = !_sbRuntime.hideBuddies;
-      openSecretBaseModal(targetId);
+      const stg = document.getElementById("secret-base-stage");
+      if (stg) {
+        stg.querySelectorAll(".sb-buddy-node").forEach(node => {
+          node.classList.toggle("opacity-0", _sbRuntime.hideBuddies);
+          node.classList.toggle("pointer-events-none", _sbRuntime.hideBuddies);
+        });
+      }
+      hideBuddiesBtn.textContent = _sbRuntime.hideBuddies ? "👀 顯示夥伴" : "🙈 隱藏夥伴";
+      hideBuddiesBtn.className = `sanrio-btn px-2.5 py-1 rounded-full border text-[11px] font-black ${_sbRuntime.hideBuddies ? "bg-sky-100 border-sky-300 text-sky-900" : "bg-white border-pink-200 text-pink-800"}`;
     });
   }
+
+  const syncSelectedFurnDom = () => {
+    const stg = document.getElementById("secret-base-stage");
+    const ctrlBar = document.getElementById("sb-furn-ctrl-bar");
+    const selId = _sbRuntime.selectedFurnId;
+    const hasSel = !!(selId && (baseRec.placedFurniture || []).includes(selId));
+    if (ctrlBar) ctrlBar.classList.toggle("hidden", !hasSel);
+    if (!stg) return;
+    stg.querySelectorAll(".sb-furn-item").forEach(el => {
+      const fid = el.getAttribute("data-sb-furn");
+      const isSel = !!(hasSel && fid === selId);
+      el.classList.toggle("ring-2", isSel);
+      el.classList.toggle("ring-pink-400", isSel);
+      el.classList.toggle("ring-1", !isSel);
+      el.classList.toggle("ring-amber-300/80", !isSel);
+      const pos = (baseRec.furniturePos && baseRec.furniturePos[fid]) || {};
+      const bp = Number(pos.bottom) || parseFloat(el.style.bottom || "18") || 18;
+      el.style.zIndex = String(Math.max(10, 44 - Math.round(bp)) + (isSel ? 20 : 0));
+    });
+  };
+
   const _sbMutateFurn = (fn) => {
     const fid = _sbRuntime.selectedFurnId;
     if (!fid || !baseRec.furniturePos[fid]) return;
     if (typeof SFX !== "undefined") SFX.click();
     fn(baseRec.furniturePos[fid], fid);
     if (typeof saveState === "function") saveState();
-    openSecretBaseModal(targetId);
+    const stg = document.getElementById("secret-base-stage");
+    const itemEl = stg ? stg.querySelector(`.sb-furn-item[data-sb-furn="${CSS.escape(fid)}"]`) : null;
+    if (!baseRec.placedFurniture.includes(fid)) {
+      if (itemEl) itemEl.remove();
+      const togBtn = document.querySelector(`.sb-furn-toggle[data-sb-toggle-furn="${CSS.escape(fid)}"]`);
+      if (togBtn) {
+        togBtn.classList.remove("bg-[#E6F7EE]", "border-[#79C7A6]");
+        togBtn.classList.add("bg-white", "border-pink-200");
+        const badge = togBtn.querySelector("span");
+        if (badge) {
+          badge.textContent = "+";
+          badge.className = "absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-black flex items-center justify-center border bg-[#FFF0F6] border-[#E7B5C8] text-[#8E2A4A]";
+        }
+      }
+      syncSelectedFurnDom();
+      return;
+    }
+    if (itemEl) {
+      const pos = baseRec.furniturePos[fid];
+      const fScale = Math.max(0.65, Math.min(1.5, Number(pos.scale) || 1));
+      const fFlip = pos.flipX ? -1 : 1;
+      const imgEl = itemEl.querySelector("img");
+      if (imgEl) imgEl.style.transform = `scale(${(fScale * fFlip).toFixed(2)}, ${fScale.toFixed(2)})`;
+    }
+    syncSelectedFurnDom();
   };
   const bSm = document.getElementById("btn-sb-furn-smaller");
   if (bSm) bSm.addEventListener("click", () => _sbMutateFurn(p => { p.scale = Math.max(0.65, Number(((Number(p.scale) || 1) - 0.12).toFixed(2))); }));
@@ -4470,7 +4590,7 @@ function openSecretBaseModal(requestedBaseId = "") {
         if (_sbRuntime.selectedFurnId !== fid) {
           _sbRuntime.selectedFurnId = fid;
           if (!baseRec.furniturePos[fid]) baseRec.furniturePos[fid] = { left: 24, bottom: 18, scale: 1, flipX: false };
-          openSecretBaseModal(targetId);
+          syncSelectedFurnDom();
           return;
         }
         const rect = stageEl.getBoundingClientRect();
@@ -4480,16 +4600,18 @@ function openSecretBaseModal(requestedBaseId = "") {
           const bp = Math.max(2, Math.min(54, ((rect.bottom - ev.clientY) / rect.height) * 100 - 5));
           itemEl.style.left = `${lp.toFixed(1)}%`;
           itemEl.style.bottom = `${bp.toFixed(1)}%`;
-          itemEl.style.zIndex = String(Math.max(10, 44 - Math.round(bp)));
+          itemEl.style.zIndex = String(Math.max(10, 44 - Math.round(bp)) + 20);
           baseRec.furniturePos[fid] = Object.assign({}, baseRec.furniturePos[fid], { left: Math.round(lp), bottom: Math.round(bp) });
         };
-        const onUp = () => {
+        const finishFurnDrag = () => {
           window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointerup", finishFurnDrag);
+          window.removeEventListener("pointercancel", finishFurnDrag);
           if (typeof saveState === "function") saveState();
         };
         window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointerup", finishFurnDrag);
+        window.addEventListener("pointercancel", finishFurnDrag);
       });
     });
   }
@@ -4505,7 +4627,7 @@ function openSecretBaseModal(requestedBaseId = "") {
         return;
       }
       if (typeof SFX !== "undefined") SFX.win();
-      _sbRuntime.renameOpen = false;
+      _sbResetUiFlags(false);
       openSecretBaseModal(nextId);
     });
   });
@@ -4533,6 +4655,12 @@ function openSecretBaseModal(requestedBaseId = "") {
           return;
         }
         if (_sbRuntime.decorMode) return;
+        if (_sbRuntime.walkerTimers && _sbRuntime.walkerTimers[uid]) {
+          clearTimeout(_sbRuntime.walkerTimers[uid]);
+          delete _sbRuntime.walkerTimers[uid];
+        }
+        if (_sbRuntime.movingSet) _sbRuntime.movingSet.delete(uid);
+        el.classList.remove("sb-walking");
         const rect = stageNode.getBoundingClientRect();
         let moved = false;
         const startX = e.clientX;
@@ -4549,9 +4677,10 @@ function openSecretBaseModal(requestedBaseId = "") {
           el.style.zIndex = String(Math.max(12, 58 - Math.round(bp)));
           _sbRuntime.posMap[uid] = Object.assign({}, _sbRuntime.posMap[uid], { left: Math.round(lp), bottom: Math.round(bp) });
         };
-        const onUp = () => {
+        const finishBuddyDrag = () => {
           window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointerup", finishBuddyDrag);
+          window.removeEventListener("pointercancel", finishBuddyDrag);
           if (!moved) {
             if (typeof SFX !== "undefined") SFX.click();
             triggerBuddySpecialAction(b, el);
@@ -4561,9 +4690,13 @@ function openSecretBaseModal(requestedBaseId = "") {
             el.classList.add("sb-hop-fast");
             _sbLater(() => el && el.classList.remove("sb-hop-fast"), 420);
           }
+          if (_sbRuntime.mode === "idle" && !_sbRuntime.decorMode && !_sbRuntime.polaroidMode && typeof _sbRuntime.scheduleBuddyFn === "function") {
+            _sbRuntime.scheduleBuddyFn(b, 2200 + Math.floor(Math.random() * 2800));
+          }
         };
         window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointerup", finishBuddyDrag);
+        window.addEventListener("pointercancel", finishBuddyDrag);
       });
     });
   }
