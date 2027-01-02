@@ -17,7 +17,10 @@ function syncOverlayScrollLock() {
     "tw-food-pokedex-overlay", "tw-food-order-overlay",
     "costume-pokedex-overlay", "costume-stylist-overlay",
     "plant-pokedex-overlay", "plant-florist-overlay", "plant-bouquet-overlay", "plant-bingo-overlay", "plant-press-overlay",
-    "animal-pokedex-overlay", "sky-pokedex-overlay", "landmarks-pokedex-overlay", "landmark-pokedex-overlay", "pokedex-quick-zoom-overlay", "dex-art-lightbox-ov",
+    "animal-pokedex-overlay", "animal-habitat-overlay", "animal-detective-overlay",
+    "sky-pokedex-overlay", "sky-weather-overlay", "sky-telescope-overlay", "sky-altitude-overlay",
+    "landmarks-pokedex-overlay", "landmark-pokedex-overlay", "landmarks-monopoly-overlay", "landmarks-guide-overlay", "landmarks-postcard-overlay",
+    "pokedex-quick-zoom-overlay", "dex-art-lightbox-ov",
     "party-inline-overlay", "vip-gallery-overlay", "vip-living-overlay"
   ];
   const hasSecondary = secondaryIds.some(id => !!document.getElementById(id));

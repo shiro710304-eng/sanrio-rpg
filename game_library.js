@@ -77,8 +77,10 @@ function dexMoonStickerSvg() {
   return `<svg viewBox="0 0 24 24" class="w-5 h-5 drop-shadow-sm" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1e1b4b" stroke="#fde68a" stroke-width="1.8"/><path d="M14.8 6.8a5.8 5.8 0 1 0 3.4 9.5 4.8 4.8 0 0 1-3.4-9.5z" fill="#fde047"/></svg>`;
 }
 
+let _themeDexHubOpenSeq = 0;
 async function openThemePokedexHubModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
+  const myOpenSeq = ++_themeDexHubOpenSeq;
   if (opts && (opts.tab === "shelf" || opts.tab === "food" || opts.tab === "costumes" || opts.tab === "plants" || opts.tab === "animals" || opts.tab === "sky" || opts.tab === "landmarks")) {
     _themeDexActiveTab = opts.tab;
   } else if (opts && opts.fromCottage && !opts.keepTab) {
@@ -93,7 +95,7 @@ async function openThemePokedexHubModal(opts = {}) {
   const needLandmarks = !Array.isArray(window.SANRIO_LANDMARKS_POKEDEX);
   if (needFood || needCostume || needPlant || needAnimal || needSky || needLandmarks) {
     showModal("✨ 星光圖書館", `
-      <div class="p-6 text-center space-y-2">
+      <div data-lib-hub-loading="${myOpenSeq}" class="p-6 text-center space-y-2">
         <img src="${ASSETS.iconModalBook}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout animate-bounce" />
         <div class="text-sm font-black text-amber-900">正在打開星光圖書館書架…</div>
       </div>
@@ -106,6 +108,9 @@ async function openThemePokedexHubModal(opts = {}) {
       needSky && typeof loadSkyPokedexBank === "function" ? loadSkyPokedexBank() : Promise.resolve(),
       needLandmarks && typeof loadLandmarksPokedexBank === "function" ? loadLandmarksPokedexBank() : Promise.resolve()
     ]);
+    if (_themeDexHubOpenSeq !== myOpenSeq) return;
+    const moNow = document.getElementById("modal-overlay");
+    if ((moNow && moNow.classList.contains("hidden")) || !document.querySelector('[data-lib-hub-loading="' + myOpenSeq + '"]')) return;
   }
 
   const foods = Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX) ? window.SANRIO_TAIWAN_FOOD_POKEDEX : [];
@@ -230,7 +235,7 @@ async function openThemePokedexHubModal(opts = {}) {
         </div>
         ${(() => {
           const savedCnt = (typeof _libStoryLoadShelf === "function") ? _libStoryLoadShelf().length : 0;
-          const remToday = (typeof _libStoryGetDailyRem === "function") ? _libStoryGetDailyRem() : 3;
+          const remToday = (typeof _libStoryGetDailyRem === "function") ? _libStoryGetDailyRem() : ((typeof _libStoryGetDailyCap === "function") ? _libStoryGetDailyCap() : 3);
           const totalLit = fPass.eaten.length + cPass.worn.length + pPass.seen.length + aPass.seen.length + sPass.seen.length + lPass.seen.length;
           return `
           <button id="btn-shelf-open-storybook" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl bg-gradient-to-r from-[#FFF4F8] via-[#FAF5FF] to-[#FFF9EB] hover:from-[#FCEBF2] hover:to-[#FFF3D8] border-2 border-[#DFB9E8] flex items-center justify-between gap-2 text-left shadow-xs">
@@ -260,7 +265,7 @@ async function openThemePokedexHubModal(opts = {}) {
                   <span class="absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-white/90 border border-stone-200/80 text-[10.5px] font-black text-stone-600 shadow-2xs">${b.badge}</span>
                   ${b.thumb ? `<img src="${escapeHtmlSafe(b.thumb)}" alt="${escapeHtmlSafe(b.title)}" loading="lazy" class="w-full h-full object-contain" />` : `<span class="text-5xl">${b.icon}</span>`}
                 </div>
-                <div class="inline-flex items-center justify-center gap-1 text-[13px] sm:text-sm font-black ${b.titleCol} leading-tight w-full"><img loading="lazy" decoding="async" src="${escapeHtmlSafe(b.miniImg)}" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="line-clamp-1">${escapeHtmlSafe(b.title)}</span></div>
+                <div class="inline-flex items-center justify-center gap-1 text-[13px] sm:text-sm font-black ${b.titleCol} leading-tight w-full"><img decoding="sync" src="${escapeHtmlSafe(b.miniImg)}" alt="" class="w-4 h-4 object-contain shrink-0" /><span class="line-clamp-1">${escapeHtmlSafe(b.title)}</span></div>
                 <div class="w-full flex items-center gap-2 pt-0.5">
                   <div class="flex-1 h-1 rounded-full bg-white/85 overflow-hidden border border-stone-200/70">
                     <div class="h-full ${b.bar} rounded-full transition-all" style="width:${pct}%;"></div>
@@ -686,9 +691,9 @@ async function openThemePokedexHubModal(opts = {}) {
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <button id="btn-hub-lm-monopoly" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島小富翁</span></button>
-          <button id="btn-hub-lm-guide" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_map.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島小導遊</span></button>
-          <button id="btn-hub-lm-postcard" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_postcard.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島明信片</span></button>
+          <button id="btn-hub-lm-monopoly" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#FFF3DF] hover:bg-[#FDE6C4] border-2 border-[#E3B77E] text-[#6E3B09] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島小富翁</span></button>
+          <button id="btn-hub-lm-guide" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#E8F6F8] hover:bg-[#D5EEF2] border-2 border-[#9CCED8] text-[#1A5563] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_map.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島小導遊</span></button>
+          <button id="btn-hub-lm-postcard" type="button" class="sanrio-btn dex-hub-play-btn py-2.5 px-1 rounded-2xl bg-[#FCEBF2] hover:bg-[#F9D9E6] border-2 border-[#E5A7BE] text-[#7D2B4C] font-black shadow-2xs whitespace-nowrap flex flex-col items-center justify-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_postcard.webp" alt="" class="w-6 h-6 object-contain shrink-0" /><span>環島明信片</span></button>
         </div>
       </div>
       <div class="space-y-1.5">
@@ -893,12 +898,17 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
     curIdx = Math.max(0, list.findIndex(x => x.id === costumeId));
   }
 
+  if (typeof window._closeCostumePokedexModal === "function") {
+    try { window._closeCostumePokedexModal(true, true); } catch (_) {}
+  }
   const oldOv = document.getElementById("costume-pokedex-overlay");
   if (oldOv) oldOv.remove();
 
   const ov = document.createElement("div");
   ov.id = "costume-pokedex-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.zIndex = "9999";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
@@ -921,17 +931,17 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
   };
   window.addEventListener("keydown", onKeyDown);
 
-  const closeModalFn = (fromPopstate = false) => {
+  const closeModalFn = (fromPopstate = false, silent = false) => {
     window.removeEventListener("keydown", onKeyDown);
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     window._closeCostumePokedexModal = null;
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
-    if (pushedHistory && !fromPopstate) {
+    if (!silent && pushedHistory && !fromPopstate) {
       pushedHistory = false;
       try { if (history.state && history.state.costumeModal) history.back(); } catch (e) {}
     }
-    if (typeof onUpdated === "function") onUpdated();
+    if (!silent && typeof onUpdated === "function") onUpdated();
   };
   window._closeCostumePokedexModal = closeModalFn;
 
@@ -963,7 +973,7 @@ function openCostumePokedexModal(costumeId, filterCat = "all", onUpdated = null)
 
         <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
           <div class="flex flex-col items-center">
-            <button id="btn-cos-img-say" type="button" title="點圖片聽發音（連點 3 下有小彩蛋！）" class="relative w-[200px] h-[200px] sm:w-[216px] sm:h-[216px] rounded-2xl border-3 border-purple-100 bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+            <button id="btn-cos-img-say" type="button" title="點圖放大＋小彩蛋！" class="relative w-[200px] h-[200px] sm:w-[216px] sm:h-[216px] rounded-2xl border-2 border-purple-100 bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
               <img src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
               <div style="display:none;" class="w-full h-full items-center justify-center text-7xl">${item.fallbackEmoji || "👒"}</div>
             </button>
@@ -1147,23 +1157,26 @@ function openCostumeStylistGame(onDone = null) {
 
   const ov = document.createElement("div");
   ov.id = "costume-stylist-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.zIndex = "9999";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
   const captainId = (state && state.hero) || "purin";
-  const cinName = (typeof resolveHeroText === "function") ? resolveHeroText("{{CIN_ZH}}") : "雲朵好友";
+  const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
   const captainName = captainId === "pochacco" ? "帕恰狗" : (captainId === "cinnamon" ? cinName : "布丁狗");
   const captainVisualHtml = (typeof renderHeroLayersHtml === "function")
     ? renderHeroLayersHtml(captainId, null, { compact: true })
-    : `<img loading="lazy" decoding="async" src="${captainId === "pochacco" ? ASSETS.pochacco : (captainId === "cinnamon" ? ASSETS.cinnamon : ASSETS.purin)}" alt="${escapeHtmlSafe(captainName)}" class="w-full h-full object-contain sprite-cutout" />`;
+    : `<img decoding="sync" src="${captainId === "pochacco" ? ASSETS.pochacco : (captainId === "cinnamon" ? ASSETS.cinnamon : ASSETS.purin)}" alt="${escapeHtmlSafe(captainName)}" class="w-full h-full object-contain sprite-cutout" />`;
 
   const allGuests = [
     { id: "purin", isHero: true, name: "布丁狗", img: ASSETS.avatarPurin, cheerEn: "So cute! I love this outfit!", cheerZh: "哇～就是這套！穿起來一定超可愛，謝謝小店長！" },
@@ -1243,7 +1256,7 @@ function openCostumeStylistGame(onDone = null) {
     const rank = getBoutiqueRank(served);
     ov.innerHTML = `
       <div class="w-[92vw] max-w-[370px] rounded-3xl border-4 border-purple-200 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-        <div class="w-16 h-16 mx-auto rounded-full bg-purple-50 border-2 border-purple-300 overflow-hidden"><img loading="lazy" decoding="async" src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
+        <div class="w-16 h-16 mx-auto rounded-full bg-purple-50 border-2 border-purple-300 overflow-hidden"><img decoding="sync" src="${restHost.img}" alt="${escapeHtmlSafe(restHost.name)}" class="w-full h-full object-cover" /></div>
         <div class="inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-black ${rank.cls}">${rank.badge}</div>
         <div class="text-lg font-black text-purple-950 inline-flex items-center justify-center gap-1">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("☕ 星光服飾小店打烊休息囉！", "w-5 h-5 inline-block object-contain align-[-3px] mr-0.5 shrink-0") : "☕ 星光服飾小店打烊休息囉！"}</div>
         <div class="text-sm font-bold text-stone-700 leading-relaxed">
@@ -1269,7 +1282,7 @@ function openCostumeStylistGame(onDone = null) {
     const askLine = target.stylistAsk || target.note || "店長～可以幫我推薦一套漂亮又有文化特色的服飾嗎？";
     const guestVisualHtml = (guest.isHero && typeof renderHeroLayersHtml === "function")
       ? renderHeroLayersHtml(guest.id, null, { compact: true })
-      : `<img loading="lazy" decoding="async" src="${escapeHtmlSafe(guest.img)}" alt="${escapeHtmlSafe(guest.name)}" class="w-full h-full object-contain sprite-cutout" />`;
+      : `<img decoding="sync" src="${escapeHtmlSafe(guest.img)}" alt="${escapeHtmlSafe(guest.name)}" class="w-full h-full object-contain sprite-cutout" />`;
 
     const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
@@ -1304,7 +1317,7 @@ function openCostumeStylistGame(onDone = null) {
             <!-- Rank Badge & Sparkles -->
             <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(rank.badge, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : rank.badge}</div>
             ${rank.tier >= 1 ? `<div class="absolute top-2 left-[42%] right-[24%] z-20 flex justify-between pointer-events-none text-[11px]"><span class="truck-fairy-twinkle">✨</span><span class="truck-fairy-twinkle" style="animation-delay:0.4s;">🎀</span><span class="truck-fairy-twinkle" style="animation-delay:0.8s;">✨</span></div>` : ""}
-            ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-[#FDECC8]/95 border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow">👑 五星精品店</div>` : ""}
+            ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow" style="background:rgba(253,236,200,0.95);">👑 五星精品店</div>` : ""}
 
             <!-- Layer 2A: Captain welcoming guest on wooden floor in front of counter -->
             <div class="absolute z-20 pointer-events-none" style="left:27%; bottom:6%; width:24%; aspect-ratio:1/1;">
@@ -1327,7 +1340,7 @@ function openCostumeStylistGame(onDone = null) {
             ${solved ? `
               <div class="absolute z-30 pointer-events-none" style="left:48%; top:46%; transform:translate(-50%,-50%);">
                 <div class="truck-serve-pop w-14 h-14 rounded-2xl bg-white/95 border-2 border-pink-300 shadow-lg p-1.5 flex items-center justify-center">
-                  <img loading="lazy" decoding="async" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" />
+                  <img decoding="sync" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" />
                 </div>
               </div>` : ""}
           </div>
@@ -1508,12 +1521,17 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
     curIdx = Math.max(0, list.findIndex(x => x.id === plantId));
   }
 
+  if (typeof window._closePlantPokedexModal === "function") {
+    try { window._closePlantPokedexModal(true, true); } catch (_) {}
+  }
   const oldOv = document.getElementById("plant-pokedex-overlay");
   if (oldOv) oldOv.remove();
 
   const ov = document.createElement("div");
   ov.id = "plant-pokedex-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.zIndex = "9999";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
@@ -1537,17 +1555,17 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
   };
   window.addEventListener("keydown", onKeyDown);
 
-  const closeModalFn = (fromPopstate = false) => {
+  const closeModalFn = (fromPopstate = false, silent = false) => {
     window.removeEventListener("keydown", onKeyDown);
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     window._closePlantPokedexModal = null;
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
-    if (pushedHistory && !fromPopstate) {
+    if (!silent && pushedHistory && !fromPopstate) {
       pushedHistory = false;
       try { if (history.state && history.state.plantModal) history.back(); } catch (e) {}
     }
-    if (typeof onUpdated === "function") onUpdated();
+    if (!silent && typeof onUpdated === "function") onUpdated();
   };
   window._closePlantPokedexModal = closeModalFn;
 
@@ -1608,7 +1626,7 @@ function openPlantPokedexModal(plantId, filterCat = "all", onUpdated = null) {
 
         <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
           <div class="flex flex-col items-center">
-            <button id="btn-plt-img-say" type="button" title="點圖片聽發音（連點 3 下有小彩蛋！）" class="relative w-[198px] h-[198px] sm:w-[214px] sm:h-[214px] rounded-2xl border-3 border-emerald-100 bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+            <button id="btn-plt-img-say" type="button" title="點圖放大＋小彩蛋！" class="relative w-[198px] h-[198px] sm:w-[214px] sm:h-[214px] rounded-2xl border-2 border-emerald-100 bg-[#FFFDF7] shadow-sm overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
               <img id="plt-card-img" src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
               <div style="display:none;" class="w-full h-full items-center justify-center text-7xl">${item.fallbackEmoji || "🌸"}</div>
             </button>
@@ -1851,21 +1869,24 @@ function openPlantFloristGame(onDone = null) {
 
   const ov = document.createElement("div");
   ov.id = "plant-florist-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.zIndex = "9999";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
-  const capId = (state && state.activeHero === "pochacco") ? "pochacco" : ((state && state.activeHero === "cinnamon" && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) ? "cinnamon" : "purin");
+  const capId = (state && state.hero === "pochacco") ? "pochacco" : ((state && state.hero === "cinnamon" && (state.cinnamorollUnlocked || state.cinnamonUnlocked)) ? "cinnamon" : "purin");
   const captainVisualHtml = (typeof renderHeroLayersHtml === "function")
     ? renderHeroLayersHtml(capId, null, { compact: true })
-    : `<img loading="lazy" decoding="async" src="${capId === "pochacco" ? ASSETS.avatarPochacco : ASSETS.avatarPurin}" alt="小店長" class="w-full h-full object-contain sprite-cutout" />`;
+    : `<img decoding="sync" src="${capId === "pochacco" ? ASSETS.avatarPochacco : ASSETS.avatarPurin}" alt="小店長" class="w-full h-full object-contain sprite-cutout" />`;
 
   const cinName = (typeof resolveHeroStoryText === "function") ? resolveHeroStoryText("{{CIN_ZH}}") : "雲朵好友";
   const allGuests = [
@@ -2009,7 +2030,7 @@ function openPlantFloristGame(onDone = null) {
       if (it) {
         return `
           <div class="w-9 h-9 rounded-xl bg-[#FFFDF7] border-2 ${full ? "border-amber-400" : "border-emerald-300"} flex items-center justify-center overflow-hidden shadow-xs" title="${escapeHtmlSafe(it.zh)}">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-7 h-7 object-contain" style="mix-blend-mode:multiply;" />
+            <img decoding="sync" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-7 h-7 object-contain" style="mix-blend-mode:multiply;" />
           </div>`;
       }
       return `<div class="w-9 h-9 rounded-xl border border-dashed border-[#B68452] flex items-center justify-center text-xs text-[#9C6B3C]" style="background:rgba(255,253,247,0.65);">🪴</div>`;
@@ -2067,7 +2088,7 @@ function openPlantFloristGame(onDone = null) {
     const atm = getSeasonAtmosphere(target.seasonTag);
     const guestVisualHtml = (guest.isHero && typeof renderHeroLayersHtml === "function")
       ? renderHeroLayersHtml(guest.id, null, { compact: true })
-      : `<img loading="lazy" decoding="async" src="${escapeHtmlSafe(guest.img)}" alt="${escapeHtmlSafe(guest.name)}" class="w-full h-full object-contain sprite-cutout" />`;
+      : `<img decoding="sync" src="${escapeHtmlSafe(guest.img)}" alt="${escapeHtmlSafe(guest.name)}" class="w-full h-full object-contain sprite-cutout" />`;
 
     const curStepFont = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const fontAttr = curStepFont === 2 ? 'data-local-font="xl"' : (curStepFont === 1 ? 'data-local-font="lg"' : "");
@@ -2114,7 +2135,7 @@ function openPlantFloristGame(onDone = null) {
 
               <!-- Rank Badge -->
               <div class="absolute top-1.5 left-1.5 z-30 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${rank.cls}">${typeof renderWatercolorTextHtml === "function" ? renderWatercolorTextHtml(rank.badge, "w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5") : rank.badge}</div>
-              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full bg-[#FDECC8]/95 border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow">👑 五星花坊</div>` : ""}
+              ${rank.tier >= 3 ? `<div class="absolute top-1.5 right-1.5 z-30 px-2 py-0.5 rounded-full border border-[#E5B85B] text-[#7A4A0A] text-[10px] font-black shadow" style="background:rgba(253,236,200,0.95);">👑 五星花坊</div>` : ""}
 
               <!-- Layer 2A: Captain welcoming on sunny wooden floor in front of florist workbench -->
               <div class="absolute z-20 pointer-events-none" style="left:26%; bottom:6%; width:24%; aspect-ratio:1/1;">
@@ -2137,7 +2158,7 @@ function openPlantFloristGame(onDone = null) {
               ${solved ? `
                 <div class="absolute z-30 pointer-events-none" style="left:48%; top:46%; transform:translate(-50%,-50%);">
                   <div class="truck-serve-pop w-14 h-14 rounded-2xl bg-[#FFFDF7] border-2 border-emerald-400 shadow-lg p-1.5 flex items-center justify-center ${sensoryTriggered ? "animate-bounce" : ""}">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                    <img decoding="sync" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                   </div>
                 </div>` : ""}
             </div>
@@ -2165,8 +2186,8 @@ function openPlantFloristGame(onDone = null) {
             </div>
 
             <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
-              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸題目</span></button>
-              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-xs font-black inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽英文</span></button>
+              <button id="btn-flr-say-ask" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸題目</span></button>
+              <button id="btn-flr-say-en" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-xs font-black inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽英文</span></button>
               <button id="btn-flr-say-slow" type="button" class="sanrio-btn px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-purple-900 text-xs font-black inline-flex items-center gap-1">${typeof renderStickerIconHtml === "function" ? renderStickerIconHtml("🐢", "w-3.5 h-3.5 object-contain") : "🐢"}慢速聽</button>
               ${listeningMode && !peekRevealed && !solved ? `<button id="btn-flr-peek" type="button" class="sanrio-btn px-2 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">👀 偷看英文</button>` : ""}
             </div>
@@ -2292,12 +2313,15 @@ function openPlantBouquetStudio(onDone = null) {
 
   const ov = document.createElement("div");
   ov.id = "plant-bouquet-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.zIndex = "9999";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeStudio = () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
@@ -2395,7 +2419,7 @@ function openPlantBouquetStudio(onDone = null) {
                   return `
                     <div class="h-full rounded-xl bg-[#FFFDF7] border border-[#DFC6A5]/80 p-1 flex flex-col items-center justify-between text-center shadow-2xs">
                       <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
-                        <img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="max-w-full max-h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);" />
+                        <img decoding="sync" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="max-w-full max-h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02);-webkit-mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);mask-image:radial-gradient(ellipse 76% 76% at 50% 50%, #000 66%, transparent 100%);" />
                       </div>
                       <div class="w-full space-y-0.5 pt-0.5">
                         <div class="text-[10px] font-black text-stone-800 leading-tight truncate">${escapeHtmlSafe(it.zh)}</div>
@@ -2420,7 +2444,7 @@ function openPlantBouquetStudio(onDone = null) {
             ${giftedRecipient ? `
               <div class="p-3 rounded-2xl bg-gradient-to-r from-pink-50 via-amber-50 to-emerald-50 border-2 border-pink-300 flex items-center gap-2.5 shadow-xs">
                 <div class="w-12 h-12 rounded-full bg-white border-2 border-pink-300 overflow-hidden shrink-0">
-                  <img loading="lazy" decoding="async" src="${giftedRecipient.img}" alt="${escapeHtmlSafe(giftedRecipient.name)}" class="w-full h-full object-cover" />
+                  <img decoding="sync" src="${giftedRecipient.img}" alt="${escapeHtmlSafe(giftedRecipient.name)}" class="w-full h-full object-cover" />
                 </div>
                 <div class="text-xs font-bold text-stone-800 leading-relaxed flex-1">
                   <div class="text-[11px] font-black text-pink-700 mb-0.5">💝 已送給 ${escapeHtmlSafe(giftedRecipient.name)}！</div>
@@ -2432,7 +2456,7 @@ function openPlantBouquetStudio(onDone = null) {
                 <div class="grid grid-cols-${recipients.length} gap-1.5">
                   ${recipients.map(r => `
                     <button type="button" data-box-gift="${r.id}" class="box-gift-btn sanrio-btn py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 hover:from-amber-200 hover:to-pink-200 border-2 border-pink-300 text-pink-900 text-xs font-black shadow-2xs flex items-center justify-center gap-1">
-                      <img loading="lazy" decoding="async" src="${r.img}" alt="${escapeHtmlSafe(r.name)}" class="w-5 h-5 rounded-full bg-white object-cover" />
+                      <img decoding="sync" src="${r.img}" alt="${escapeHtmlSafe(r.name)}" class="w-5 h-5 rounded-full bg-white object-cover" />
                       <span>送給${escapeHtmlSafe(r.name)}</span>
                     </button>`).join("")}
                 </div>
@@ -2509,7 +2533,7 @@ function openPlantBouquetStudio(onDone = null) {
           <!-- Compact Partner Wish Note -->
           <div class="px-2.5 py-2 rounded-2xl bg-[#FFF4F8] border-2 border-[#F3C9D8] flex items-center gap-2">
             <div class="w-8 h-8 rounded-full bg-white border border-[#EAB0C6] overflow-hidden shrink-0">
-              <img loading="lazy" decoding="async" src="${wishPartner.img}" alt="${escapeHtmlSafe(wishPartner.name)}" class="w-full h-full object-cover" />
+              <img decoding="sync" src="${wishPartner.img}" alt="${escapeHtmlSafe(wishPartner.name)}" class="w-full h-full object-cover" />
             </div>
             <div class="min-w-0 flex-1 text-xs font-bold text-[#6E2D45] leading-snug">
               <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
@@ -2525,7 +2549,7 @@ function openPlantBouquetStudio(onDone = null) {
           ${safetyAlert ? `
             <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-center gap-2 shadow-2xs">
               <div class="w-9 h-9 rounded-full bg-white border border-amber-300 overflow-hidden shrink-0">
-                <img loading="lazy" decoding="async" src="${ASSETS.avatarPochacco}" alt="安全小警衛" class="w-full h-full object-cover" />
+                <img decoding="sync" src="${ASSETS.avatarPochacco}" alt="安全小警衛" class="w-full h-full object-cover" />
               </div>
               <div class="text-xs font-black text-amber-950 leading-snug flex-1">${escapeHtmlSafe(safetyAlert)}</div>
             </div>` : ""}
@@ -2564,11 +2588,11 @@ function openPlantBouquetStudio(onDone = null) {
               if (it) {
                 return `
                   <button type="button" data-box-rm="${escapeHtmlSafe(it.id)}" class="box-rm-btn relative w-12 h-12 rounded-xl bg-[#FFFDF7] border-2 border-[#E385A4] p-1 flex items-center justify-center shadow-2xs" title="點擊取消 ${escapeHtmlSafe(it.zh)}">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                    <img decoding="sync" src="${escapeHtmlSafe(it.image)}" alt="${escapeHtmlSafe(it.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                     <span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#FCE1E6] border border-[#E593A5] text-[#9B2C42] text-[10px] font-black flex items-center justify-center leading-none">×</span>
                   </button>`;
               }
-              return `<div class="w-12 h-12 rounded-xl bg-[#FFFDF7]/90 border-2 border-dashed border-[#C79B6B] flex flex-col items-center justify-center text-[10px] font-black text-[#A77747]"><span>${i + 1}</span></div>`;
+              return `<div class="w-12 h-12 rounded-xl border-2 border-dashed border-[#C79B6B] flex flex-col items-center justify-center text-[10px] font-black text-[#A77747]" style="background:rgba(255,253,247,0.9);"><span>${i + 1}</span></div>`;
             }).join("")}
           </div>
           <button id="btn-box-pack" type="button" ${selectedIds.length < 3 ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-3 rounded-2xl font-black text-xs sm:text-sm transition ${selectedIds.length === 3 ? "bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] shadow-xs" : "bg-[#EFE6D8] border border-[#D8C3A6] text-[#9B8163] cursor-not-allowed"}">${selectedIds.length === 3 ? "✨ 綁緞帶裝盒！" : `還差 ${3 - selectedIds.length} 朵 (${selectedIds.length}/3)`}</button>
@@ -2634,21 +2658,33 @@ function openPlantBouquetStudio(onDone = null) {
 function openPlantPressGame(onDone = null) {
   const allPlt = Array.isArray(window.SANRIO_PLANTS_POKEDEX) ? window.SANRIO_PLANTS_POKEDEX : [];
   if (allPlt.length < 3) return;
+  if (typeof window._closePlantPressOverlay === "function") {
+    try { window._closePlantPressOverlay(true); } catch (_) {}
+  }
   const oldOv = document.getElementById("plant-press-overlay");
   if (oldOv) oldOv.remove();
 
   const ov = document.createElement("div");
   ov.id = "plant-press-overlay";
-  ov.className = "fixed inset-0 z-[9999] bg-black/55 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 overscroll-none";
+  ov.style.zIndex = "9999";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
-  const closePress = () => {
+  const timers = [];
+  const clearTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
+
+  const closePress = (silent = false) => {
+    clearTimers();
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+    window._closePlantPressOverlay = null;
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
-    if (typeof onDone === "function") onDone();
+    if (!silent && typeof onDone === "function") onDone();
   };
+  window._closePlantPressOverlay = closePress;
 
   const PAPER_THEMES = {
     ivory: { label: "📄 象牙棉紙", bg: "#FFFDF7", border: "#DFC8A6", stampFrame: "#F7EFE1" },
@@ -2697,6 +2733,7 @@ function openPlantPressGame(onDone = null) {
   let mailedTarget = null;
 
   const dealNewRound = () => {
+    clearTimers();
     const pool = catFilter === "all" ? [...allPlt] : allPlt.filter(x => x.category === catFilter);
     const shuffled = pool.sort(() => Math.random() - 0.5);
     const chosen = [];
@@ -2748,15 +2785,15 @@ function openPlantPressGame(onDone = null) {
       const myTok = roundToken;
       const nextPlant = roundPlants.find(p => !matched[p.id]);
       if (nextPlant) {
-        setTimeout(() => {
-          if (roundToken !== myTok || phase !== "match") return;
+        timers.push(setTimeout(() => {
+          if (!ov.isConnected || roundToken !== myTok || phase !== "match") return;
           if (justMatchedPlantId === plantId) justMatchedPlantId = null;
           if (!selectedPlantId || matched[selectedPlantId]) {
             const stillNext = roundPlants.find(p => !matched[p.id]);
             selectedPlantId = stillNext ? stillNext.id : plantId;
           }
           render();
-        }, 650);
+        }, 650));
       }
     } else {
       SFX.wrong();
@@ -2787,6 +2824,7 @@ function openPlantPressGame(onDone = null) {
     const fontLbl = curStepFont === 2 ? "A++" : (curStepFont === 1 ? "A+ 大" : "A+");
 
     if (phase === "pressing") {
+      ov.onclick = null;
       ov.innerHTML = `
         <div class="w-[88vw] max-w-[340px] rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF7] p-6 text-center space-y-3 shadow-2xl">
           <img src="${ASSETS.iconModalBook}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout animate-bounce" />
@@ -2803,7 +2841,7 @@ function openPlantPressGame(onDone = null) {
         <div ${fontAttr} class="dex-detail-card w-[96vw] max-w-[436px] max-h-[95dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] shadow-2xl overflow-hidden" style="background:#FFFDF9;">
           <div class="px-3.5 py-2.5 bg-gradient-to-r from-[#FBF0DE] via-[#FFF6E5] to-[#FCEBF2] border-b-2 border-dashed border-[#DFB98C] flex items-center justify-between gap-2 shrink-0">
             <span class="text-base font-black text-[#5C3A1E] flex items-center gap-1.5">
-              <img loading="lazy" decoding="async" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
+              <img decoding="sync" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
               <span>復古植物押花明信片</span>
             </span>
             <button id="btn-prs-close" type="button" class="sanrio-btn px-3 py-1 rounded-full bg-white border-2 border-[#DFB98C] text-xs font-black text-[#5C3A1E]">關閉 ×</button>
@@ -2827,7 +2865,7 @@ function openPlantPressGame(onDone = null) {
                   return `
                     <div class="absolute flex flex-col items-center justify-between pointer-events-none" style="left:${leftPct}; top:22.2%; width:24.2%; height:66.5%;">
                       <div class="w-full h-[62%] flex items-center justify-center px-1 pt-0.5">
-                        <img loading="lazy" decoding="async" src="${escapeHtmlSafe(p.image)}" alt="${escapeHtmlSafe(p.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.03);-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%);" />
+                        <img decoding="sync" src="${escapeHtmlSafe(p.image)}" alt="${escapeHtmlSafe(p.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.03);-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%);" />
                       </div>
                       <div class="w-full px-0.5 text-center leading-tight -mt-1" style="font-family:Georgia,'Times New Roman',serif; font-style:italic;">
                         <div class="${String(p.en || "").length > 12 ? "text-[9.5px] sm:text-[10.5px]" : "text-[11px] sm:text-[12px]"} font-bold text-[#6E4A28] leading-tight w-full break-words">${escapeHtmlSafe(p.en)}</div>
@@ -2841,7 +2879,7 @@ function openPlantPressGame(onDone = null) {
 
               <!-- 1-Tap Paper Switcher + English Audio -->
               <div class="flex items-center justify-between gap-2">
-                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-[13px] font-black shrink-0 inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽三株英文</span></button>
+                <button id="btn-prs-say-en" type="button" class="sanrio-btn px-3 py-1.5 rounded-full bg-[#EFF7FC] hover:bg-[#E1F1FA] border border-[#BBD9EC] text-[#1F5373] text-[13px] font-black shrink-0 inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽三株英文</span></button>
                 <span class="text-xs font-bold text-[#7A512A]">目前紙質：${pt.label}</span>
               </div>
               <div class="grid grid-cols-3 gap-2">
@@ -2854,7 +2892,7 @@ function openPlantPressGame(onDone = null) {
             ${mailedTarget ? `
               <div class="p-3.5 rounded-2xl bg-[#FFF9F2] border-2 border-[#EED3DC] flex items-center gap-3 shadow-2xs">
                 ${mailedTarget.img
-                  ? `<div class="w-12 h-12 rounded-full bg-white border-2 border-[#E99CB3] overflow-hidden shrink-0"><img loading="lazy" decoding="async" src="${mailedTarget.img}" alt="${escapeHtmlSafe(mailedTarget.name)}" class="w-full h-full object-cover" /></div>`
+                  ? `<div class="w-12 h-12 rounded-full bg-white border-2 border-[#E99CB3] overflow-hidden shrink-0"><img decoding="sync" src="${mailedTarget.img}" alt="${escapeHtmlSafe(mailedTarget.name)}" class="w-full h-full object-cover" /></div>`
                   : `<div class="w-12 h-12 rounded-full bg-white border-2 border-[#E99CB3] flex items-center justify-center text-2xl shrink-0">🕊️</div>`}
                 <div class="text-sm font-bold text-stone-800 leading-relaxed flex-1">
                   ${escapeHtmlSafe(getMailReplyText(mailedTarget, roundPlants))}
@@ -2862,18 +2900,18 @@ function openPlantPressGame(onDone = null) {
               </div>` : `
               <div class="p-3 rounded-2xl bg-[#FFFDF9] border-2 border-[#EED3B1] space-y-2.5">
                 <div class="text-sm font-black text-center text-[#5C3A1E] flex items-center justify-center gap-1.5">
-                  <img loading="lazy" decoding="async" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
+                  <img decoding="sync" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
                   <span>選擇收件人，寄出押花明信片</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   ${mailTargets.map(t => `
                     <button type="button" data-prs-to="${t.id}" class="prs-to-btn sanrio-btn py-2.5 px-2.5 rounded-2xl text-sm font-black border-2 flex items-center justify-center gap-1.5 ${chosenTargetId === t.id ? "bg-[#FDE2EA] text-[#8E2A4A] border-[#E495AE] shadow-2xs" : "bg-white text-stone-800 border-[#EAD4B6] hover:bg-amber-50/60"}">
-                      ${t.img ? `<img loading="lazy" decoding="async" src="${t.img}" alt="" class="w-6 h-6 rounded-full object-cover shrink-0" />` : `<span>${t.icon}</span>`}
+                      ${t.img ? `<img decoding="sync" src="${t.img}" alt="" class="w-6 h-6 rounded-full object-cover shrink-0" />` : `<span>${t.icon}</span>`}
                       <span class="truncate">${escapeHtmlSafe(t.name)}</span>
                     </button>`).join("")}
                 </div>
                 <button id="btn-prs-send" type="button" class="sanrio-btn w-full py-3 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-[15px] font-black shadow-xs flex items-center justify-center gap-1.5">
-                  <img loading="lazy" decoding="async" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
+                  <img decoding="sync" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
                   <span>投進星光郵筒・寄出明信片！</span>
                 </button>
               </div>`}
@@ -2911,7 +2949,7 @@ function openPlantPressGame(onDone = null) {
     const matchedCnt = Object.keys(matched).length;
     const allMatched = matchedCnt >= roundPlants.length;
     const themeCats = [
-      { id: "all", lbl: `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain inline-block align-middle mr-0.5" />隨機` },
+      { id: "all", lbl: `<img decoding="sync" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain inline-block align-middle mr-0.5" />隨機` },
       { id: "seasonal_flowers", lbl: "🌸 花朵" },
       { id: "aromatic_herbs", lbl: "🌿 草本" },
       { id: "campus_wonders", lbl: "🍀 校園" }
@@ -2953,7 +2991,7 @@ function openPlantPressGame(onDone = null) {
                 ${heroMatched ? `<span class="text-sm font-black text-[#1E5D46]">${escapeHtmlSafe(heroPlant.zh)}</span>` : `<span class="text-xs font-bold text-[#8E6236]">仔細觀察葉片與花型</span>`}
               </div>
               <div class="w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] flex items-center justify-center overflow-hidden">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(heroPlant.image)}" alt="植物標本大圖" class="w-full h-full object-contain ${heroJustMatched ? "animate-bounce" : ""}" style="mix-blend-mode:multiply;" />
+                <img decoding="sync" src="${escapeHtmlSafe(heroPlant.image)}" alt="植物標本大圖" class="w-full h-full object-contain ${heroJustMatched ? "animate-bounce" : ""}" style="mix-blend-mode:multiply;" />
               </div>
             </div>` : ""}
 
@@ -2965,7 +3003,7 @@ function openPlantPressGame(onDone = null) {
               return `
                 <button type="button" data-prs-plant="${escapeHtmlSafe(p.id)}" class="prs-plant-btn sanrio-btn px-2 py-1.5 rounded-xl bg-[#FFFDF7] border-2 ${mSlip ? "border-[#84C9A8] bg-[#EFFAF4]" : (isSel ? "border-[#E37A96] bg-[#FFF4F7] ring-1 ring-[#F9C6D4]" : "border-[#DFB98C] hover:border-amber-500")} flex items-center gap-1.5 shadow-2xs transition min-w-0">
                   <div class="w-9 h-9 rounded-lg bg-[#FFFDF7] shrink-0 flex items-center justify-center overflow-hidden">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(p.image)}" alt="植物縮圖" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+                    <img decoding="sync" src="${escapeHtmlSafe(p.image)}" alt="植物縮圖" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                   </div>
                   <div class="min-w-0 flex-1 text-left leading-tight">
                     <div class="text-xs font-black truncate ${mSlip ? "text-[#1E5D46]" : (isSel ? "text-[#9E3554]" : "text-[#6B4220]")}">${mSlip ? escapeHtmlSafe(p.zh) : `標本 #${idx + 1}`}</div>
@@ -3046,15 +3084,16 @@ function openPlantPressGame(onDone = null) {
     });
     const makeBtn = ov.querySelector("#btn-prs-make");
     if (makeBtn) makeBtn.onclick = () => {
-      if (!allMatched) return;
+      if (!allMatched || phase !== "match") return;
       SFX.win();
       phase = "pressing";
       render();
-      setTimeout(() => {
+      timers.push(setTimeout(() => {
+        if (!ov.isConnected || phase !== "pressing") return;
         phase = "postcard";
         if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
         render();
-      }, 600);
+      }, 600));
     };
   };
 
@@ -3147,12 +3186,17 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
   let curIdx = list.findIndex(x => x.id === animalId);
   if (curIdx < 0) curIdx = 0;
 
+  if (typeof window._closeAnimalPokedexModal === "function") {
+    try { window._closeAnimalPokedexModal(true, true); } catch (_) {}
+  }
   const existing = document.getElementById("animal-pokedex-overlay");
   if (existing) existing.remove();
 
   const ov = document.createElement("div");
   ov.id = "animal-pokedex-overlay";
-  ov.className = "fixed inset-0 z-[95] flex items-center justify-center p-2.5 bg-black/55 backdrop-blur-xs";
+  ov.className = "fixed inset-0 flex items-center justify-center p-2.5 backdrop-blur-xs";
+  ov.style.zIndex = "95";
+  ov.style.backgroundColor = "rgba(0,0,0,0.55)";
   ov.style.touchAction = "none";
   document.body.appendChild(ov);
   if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
@@ -3176,17 +3220,17 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
   };
   window.addEventListener("keydown", onKeyDown);
 
-  const closeModalFn = (fromPopstate = false) => {
+  const closeModalFn = (fromPopstate = false, silent = false) => {
     window.removeEventListener("keydown", onKeyDown);
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     window._closeAnimalPokedexModal = null;
     if (ov && ov.parentNode) ov.remove();
     if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
-    if (pushedHistory && !fromPopstate) {
+    if (!silent && pushedHistory && !fromPopstate) {
       pushedHistory = false;
       try { if (history.state && history.state.animalModal) history.back(); } catch (e) {}
     }
-    if (typeof onUpdated === "function") onUpdated();
+    if (!silent && typeof onUpdated === "function") onUpdated();
   };
   window._closeAnimalPokedexModal = closeModalFn;
 
@@ -3197,14 +3241,9 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
     const ms = getAnimalMilestoneInfo(afterCount);
     if (typeof SFX.win === "function") SFX.win();
     if (typeof confetti === "function") confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } });
-    showModal("🎉 野生動物圖鑑新里程碑！", `
-      <div class="p-3 text-center space-y-2.5">
-        <img src="${ASSETS.badgePerfect}" alt="" class="w-16 h-16 mx-auto object-contain sprite-cutout" />
-        <div class="text-base font-black text-teal-900">${escapeHtmlSafe(ms.title)}</div>
-        <div class="text-xs font-bold text-stone-600 leading-relaxed">${escapeHtmlSafe(ms.message)}</div>
-        <div class="text-[11px] font-black text-amber-700">已認識 ${afterCount} / ${allAni.length} 位台灣野生動物好朋友！</div>
-      </div>
-    `, false, { lockClose: true, closeLabel: "太棒了！" });
+    toastIcon = "🎉";
+    toastMsg = `新里程碑【${ms.title}】${ms.message}（已認識 ${afterCount} / ${allAni.length} 位台灣野生動物好朋友！）`;
+    renderCard();
   };
 
   const renderCard = () => {
@@ -3234,10 +3273,10 @@ function openAnimalPokedexModal(animalId, filterCat = "all", onUpdated = null) {
 
         <div class="px-4 pb-3 overflow-y-auto overscroll-contain space-y-2.5 flex-1" style="touch-action:pan-y;">
           <div class="flex flex-col items-center">
-            <button id="btn-ani-tap" type="button" title="點插畫互動（連點 3 下有小彩蛋！）" class="relative w-[198px] h-[198px] sm:w-[214px] sm:h-[214px] rounded-2xl border-3 ${nightGlow ? "border-amber-300 shadow-md" : "border-teal-100 shadow-sm"} bg-[#FFFDF7] overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+            <button id="btn-ani-tap" type="button" title="點圖放大＋小彩蛋！" class="relative w-[198px] h-[198px] sm:w-[214px] sm:h-[214px] rounded-2xl border-2 ${nightGlow ? "border-amber-300 shadow-md" : "border-teal-100 shadow-sm"} bg-[#FFFDF7] overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
               <img id="ani-card-img" src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" />
             </button>
-            <div class="text-[10.5px] font-bold text-stone-400 mt-1">👆 輕點動物插畫看牠的小動作！</div>
+            <div class="text-[10.5px] font-bold text-stone-400 mt-1">👆 點圖放大＋小彩蛋！</div>
             <div id="ani-toast-slot" class="${toastMsg ? "mt-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 via-teal-50 to-sky-50 border border-teal-300 text-teal-950 text-[11.5px] font-black text-center leading-snug" : "hidden"}">${toastIcon ? `<span class="mr-1">${escapeHtmlSafe(toastIcon)}</span>` : ""}${escapeHtmlSafe(toastMsg)}</div>
           </div>
 
@@ -3391,7 +3430,8 @@ function openPokedexQuickZoomModal(opts) {
 
   const zov = document.createElement("div");
   zov.id = "pokedex-quick-zoom-overlay";
-  zov.className = "fixed inset-0 z-[99] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3";
+  zov.className = "fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3";
+  zov.style.zIndex = "99";
   const borderCls = opts.accentBorder || "border-teal-300";
   const btnGrad = opts.btnGrad || "from-[#D4F0EA] to-[#C5ECDC]";
   const unlocked = !!opts.unlocked;
@@ -3436,10 +3476,12 @@ function openPokedexQuickZoomModal(opts) {
     </div>`;
 
   document.body.appendChild(zov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeZoom = () => {
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     zov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   };
 
   zov.onclick = (e) => {
@@ -3547,16 +3589,27 @@ function openAnimalHabitatGame(onBack = null) {
     return HAB_TARGET_POS[habId] || { left: 55, bottom: 48 };
   };
 
+  if (typeof window._closeAnimalHabitatOverlay === "function") {
+    try { window._closeAnimalHabitatOverlay(true); } catch (_) {}
+  }
+  const oldOv = document.getElementById("animal-habitat-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
-  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
+  ov.id = "animal-habitat-overlay";
+  ov.className = "fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
+  ov.style.zIndex = "96";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
-  const closeGame = () => {
+  const closeGame = (silent = false) => {
     clearTimers();
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+    window._closeAnimalHabitatOverlay = null;
     ov.remove();
-    if (typeof onBack === "function") onBack();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (!silent && typeof onBack === "function") onBack();
   };
+  window._closeAnimalHabitatOverlay = closeGame;
 
   const render = () => {
     if (idx >= deck.length) {
@@ -3566,7 +3619,7 @@ function openAnimalHabitatGame(onBack = null) {
       ov.innerHTML = `
         <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-teal-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
           <div class="flex justify-center">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
+            <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
           </div>
           <div class="text-xl font-black text-teal-950">${_libWc("🎉")}本趟生態護送任務完成！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}一起搭著專車走遍高山、淺山、溪流與海洋，把 5 隻台灣小動物全都平安送回家囉！</p>
@@ -3623,16 +3676,16 @@ function openAnimalHabitatGame(onBack = null) {
           ${showVehicle ? `
             <div id="ani-hab-actor" class="absolute flex items-center gap-1.5 pointer-events-none ${(phase === "wrong" || phase === "alt") ? "sky-vehicle-wobble" : ""}" style="left: ${phase === "traveling" ? "55%" : `${targetPos.left}%`}; bottom: ${phase === "traveling" ? "46%" : `${targetPos.bottom}%`}; transform: translateX(-50%); transition: bottom 0.85s cubic-bezier(0.22, 1, 0.36, 1), left 0.85s cubic-bezier(0.22, 1, 0.36, 1);">
               <div class="relative shrink-0">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(veh.img)}" alt="${escapeHtmlSafe(veh.name)}" class="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain sky-fly-glow" />
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full border-2 border-white bg-white shadow-md object-cover absolute -top-1.5 -right-1.5" />
+                <img decoding="sync" src="${escapeHtmlSafe(veh.img)}" alt="${escapeHtmlSafe(veh.name)}" class="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain sky-fly-glow" />
+                <img decoding="sync" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full border-2 border-white bg-white shadow-md object-cover absolute -top-1.5 -right-1.5" />
                 ${phase !== "landed" ? `
                   <div class="w-7 h-7 rounded-full bg-amber-100 border-2 border-amber-400 shadow-md overflow-hidden flex items-center justify-center absolute -bottom-1 -left-2">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="" class="w-full h-full object-contain" />
+                    <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="" class="w-full h-full object-contain" />
                   </div>` : ""}
               </div>
               ${phase === "landed" ? `
                 <button id="btn-hab-zoom-landed" type="button" title="點我看大圖與小故事" class="pointer-events-auto cursor-pointer relative sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0 active:scale-95 transition-transform">
-                  <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
+                  <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
                   <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-teal-200 text-[9px] flex items-center justify-center shadow-2xs">${_libWc("🔍")}</span>
                 </button>` : ""}
             </div>
@@ -3647,7 +3700,7 @@ function openAnimalHabitatGame(onBack = null) {
         <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl ${solved ? "bg-emerald-50 border-2 border-emerald-300" : (phase === "alt" ? "bg-amber-50 border-2 border-amber-300" : "bg-gradient-to-r from-teal-50/80 via-white to-emerald-50/80 border-2 border-teal-100")}">
           <div class="col-span-8 flex items-center gap-1.5 min-w-0">
             <div class="shrink-0 transition-all duration-300 ${showVehicle ? "scale-75 opacity-35" : "scale-100 opacity-100"}">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-12 sm:h-14 w-auto object-contain ${!showVehicle ? "sky-buddy-idle" : ""}" />
+              <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-12 sm:h-14 w-auto object-contain ${!showVehicle ? "sky-buddy-idle" : ""}" />
             </div>
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="${habFontStep === 2 ? "text-[17px] sm:text-lg" : (habFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
@@ -3660,7 +3713,7 @@ function openAnimalHabitatGame(onBack = null) {
 
           <div class="col-span-4 flex items-center justify-center border-l border-teal-100 pl-2">
             <button id="btn-hab-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-amber-200 hover:border-teal-400"} overflow-hidden flex items-center justify-center p-1 shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
+              <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
               <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-white/95 border border-teal-200 text-[10px] flex items-center justify-center shadow-2xs">${_libWc("🔍")}</span>
             </button>
           </div>
@@ -3673,7 +3726,7 @@ function openAnimalHabitatGame(onBack = null) {
             const active = showVehicle && pickedHabId === h.id;
             return `
               <button type="button" data-hab-pick="${h.id}" ${isBusy || solved ? "disabled" : ""} class="hab-pick-btn sanrio-btn p-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300 scale-105 shadow-sm" : "border-teal-200 bg-white hover:bg-teal-50/70"} ${(isBusy || solved) && !active ? "opacity-55" : ""}">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(hv.img)}" alt="${escapeHtmlSafe(hv.name)}" class="w-11 h-11 object-contain" />
+                <img decoding="sync" src="${escapeHtmlSafe(hv.img)}" alt="${escapeHtmlSafe(hv.name)}" class="w-11 h-11 object-contain" />
                 <span class="text-[11px] font-black text-teal-950 leading-tight whitespace-nowrap">${escapeHtmlSafe(h.shortLabel)}</span>
                 <span class="text-[9.5px] font-bold text-stone-500 leading-none whitespace-nowrap">${escapeHtmlSafe(hv.shortName || hv.name)}</span>
               </button>`;
@@ -3878,13 +3931,19 @@ function openAnimalDetectiveGame(onBack = null) {
     feedback = "";
   };
 
+  const oldOv = document.getElementById("animal-detective-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
-  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-2.5";
+  ov.id = "animal-detective-overlay";
+  ov.className = "fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-2.5";
+  ov.style.zIndex = "96";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onBack === "function") onBack();
   };
 
@@ -3896,7 +3955,7 @@ function openAnimalDetectiveGame(onBack = null) {
       ov.innerHTML = `
         <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-amber-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
           <div class="flex justify-center">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
+            <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
           </div>
           <div class="text-xl font-black text-amber-950">🏆 保育小偵探 5 案全破！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">太厲害了！你和${escapeHtmlSafe(buddy.name)}拿著放大鏡沿著花園小徑抽絲剝繭，成功找出 5 位神秘台灣小動物囉！</p>
@@ -3951,14 +4010,14 @@ function openAnimalDetectiveGame(onBack = null) {
 
           <div id="det-buddy-actor" class="absolute bottom-2 flex items-end pointer-events-none" style="left: ${actorLeft}%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);">
             <div class="relative">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-[78px] sm:h-[86px] w-auto object-contain drop-shadow-md sky-buddy-idle" />
-              <img loading="lazy" decoding="async" src="./assets/images/pokedex4/detective_magnifier.webp?v=6.16.8" alt="放大鏡" class="w-10 h-10 object-contain absolute -right-3 bottom-3 drop-shadow-sm" />
+              <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-[78px] sm:h-[86px] w-auto object-contain drop-shadow-md sky-buddy-idle" />
+              <img decoding="sync" src="./assets/images/pokedex4/detective_magnifier.webp?v=6.16.8" alt="放大鏡" class="w-10 h-10 object-contain absolute -right-3 bottom-3 drop-shadow-sm" />
             </div>
           </div>
 
           ${solved ? `
             <button id="btn-det-zoom-stage" type="button" title="點我看大圖與完整故事" class="cursor-pointer sky-parcel-pop absolute right-3 bottom-3 w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg p-0.5 flex items-center justify-center active:scale-95 transition-transform">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+              <img decoding="sync" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
               <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-amber-300 text-[9px] flex items-center justify-center">${_libWc("🔍")}</span>
             </button>
           ` : `
@@ -4021,7 +4080,7 @@ function openAnimalDetectiveGame(onBack = null) {
                   <img loading="lazy" decoding="async" src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                 </div>
                 <div class="w-full py-1 px-1 text-[12.5px] sm:text-[13px] font-black text-[#4E3119] leading-tight text-center truncate bg-[#FFFDF9] border-t border-[#F2E4CE]">${escapeHtmlSafe(c.zh)}</div>
-                ${isElim ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-stone-500/85 text-white text-[9.5px] font-black">不是牠</span>` : ""}
+                ${isElim ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-[#ECE8E1] text-[#57534E] border border-[#D6D0C5] text-[9.5px] font-black">不是牠</span>` : ""}
                 ${isWin ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-[#D6F3E6] text-[#16543E] text-[9.5px] font-black border border-[#79C7A6]">✓ 破案</span>` : ""}
               </button>`;
           }).join("")}
@@ -4199,7 +4258,7 @@ function renderMiniGameBuddyPickerHtml(buddyPool, activeIdx, disabled = false) {
       const isAct = i === curIdx;
       const isCin = (b.id === "cinnamon") || String(b.img || "").includes("cinnamon");
       return `<button type="button" data-pick-buddy-idx="${i}" ${disabled ? "disabled" : ""} aria-label="切換為${escapeHtmlSafe(b.name)}" title="${escapeHtmlSafe(b.name)}" class="mini-buddy-avatar-btn relative w-7 h-7 rounded-full overflow-hidden border-2 transition-all flex items-center justify-center bg-white ${isAct ? `${b.ring || "border-amber-400"} ring-2 ring-amber-300 scale-105 shadow-xs z-10` : "border-stone-200 opacity-60 hover:opacity-100"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}">
-        <img loading="lazy" decoding="async" src="${escapeHtmlSafe(b.img || "")}" alt="${escapeHtmlSafe(b.name)}" class="${isCin ? "w-full h-full object-contain p-0.5 scale-[0.86]" : "w-full h-full object-cover"}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <img decoding="sync" src="${escapeHtmlSafe(b.img || "")}" alt="${escapeHtmlSafe(b.name)}" class="${isCin ? "w-full h-full object-contain p-0.5 scale-[0.86]" : "w-full h-full object-cover"}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
         <span style="display:none;" class="w-full h-full items-center justify-center text-xs">${b.emoji || "🐾"}</span>
       </button>`;
     }).join("")}
@@ -4241,7 +4300,7 @@ function renderSkyTierIconHtml(tierId, sizeCls = "w-9 h-9") {
   const tObj = getSkyTierObj(tierId);
   return `
     <span class="relative inline-flex ${sizeCls} rounded-full overflow-hidden shrink-0 items-center justify-center">
-      <img loading="lazy" decoding="async" src="${escapeHtmlSafe(tObj.img || "")}" alt="${escapeHtmlSafe(tObj.vehicle)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+      <img decoding="sync" src="${escapeHtmlSafe(tObj.img || "")}" alt="${escapeHtmlSafe(tObj.vehicle)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
       <span style="display:none;" class="w-full h-full">${getSkyTierSvg(tierId)}</span>
     </span>`;
 }
@@ -4266,13 +4325,17 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
   const meta = window.POKEDEX5_SKY_META || {};
   const tiers = Array.isArray(meta.altitudeTiers) ? meta.altitudeTiers : [];
 
-  let ov = document.getElementById("sky-pokedex-overlay");
-  if (!ov) {
-    ov = document.createElement("div");
-    ov.id = "sky-pokedex-overlay";
-    ov.className = "fixed inset-0 z-[95] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4";
-    document.body.appendChild(ov);
+  if (typeof window._closeSkyPokedexModal === "function") {
+    try { window._closeSkyPokedexModal(true); } catch (_) {}
   }
+  const oldOv = document.getElementById("sky-pokedex-overlay");
+  if (oldOv) oldOv.remove();
+  const ov = document.createElement("div");
+  ov.id = "sky-pokedex-overlay";
+  ov.className = "fixed inset-0 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4";
+  ov.style.zIndex = "95";
+  document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   let imgTapCount = 0;
   let toastMsg = "";
@@ -4282,9 +4345,10 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
   let parentOutcomeMsg = "";
 
   const closeModalFn = (fromPop = false) => {
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
     window._closeSkyPokedexModal = null;
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (!fromPop && typeof onUpdated === "function") onUpdated();
   };
   window._closeSkyPokedexModal = closeModalFn;
@@ -4305,7 +4369,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
         <div class="flex flex-col items-center gap-0.5 flex-1 min-w-0">
           <div class="relative ${active ? "scale-110 ring-2 ring-amber-400 rounded-full shadow-sm" : "opacity-45"} transition-transform">
             ${renderSkyTierIconHtml(t.id, "w-8 h-8")}
-            ${active ? `<img loading="lazy" decoding="async" src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-4 h-4 rounded-full border border-white bg-white absolute -bottom-1 -right-1 shadow-xs object-cover" />` : ""}
+            ${active ? `<img decoding="sync" src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-4 h-4 rounded-full border border-white bg-white absolute -bottom-1 -right-1 shadow-xs object-cover" />` : ""}
           </div>
           <span class="text-[11px] font-black leading-tight truncate max-w-full ${active ? (isNight ? "text-amber-300" : "text-indigo-800") : "text-stone-400"}">${escapeHtmlSafe(t.name)}</span>
         </div>`;
@@ -4314,7 +4378,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
     const curStepQuiz = (typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0;
     const quizFontLbl = curStepQuiz === 2 ? "A++" : (curStepQuiz === 1 ? "A+ 大" : "A+");
     const quizFontBtnCls = curStepQuiz > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#7D2B4C] border-[#EAB0C6]";
-    const quizSpk = `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain shrink-0" />`;
+    const quizSpk = `<img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain shrink-0" />`;
     const quizOverlayHtml = quizPanelOpen ? `
       <div class="absolute inset-0 z-20 flex flex-col ${nightGlow ? "bg-slate-900 text-slate-100" : "bg-gradient-to-b from-[#FFF5F8] via-[#FFFDF9] to-[#FFF9EE] text-stone-800"} overflow-hidden">
         <div class="px-3.5 py-2.5 ${nightGlow ? "bg-indigo-950 border-indigo-700" : "bg-white/95 border-[#F2C6D6]"} border-b-2 flex items-center justify-between gap-2 shrink-0">
@@ -4390,14 +4454,14 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
 
         <div class="px-4 py-3 overflow-y-auto overscroll-contain space-y-3 flex-1" style="touch-action:pan-y;">
           <div class="flex flex-col items-center">
-            <button id="btn-sky-tap" type="button" title="輕點插畫看小互動（連點 3 下有彩蛋！）" class="relative w-[70vw] max-w-[252px] aspect-square rounded-2xl border-2 ${nightGlow ? "border-amber-300/80 shadow-lg bg-[#FFFDF7]" : "border-indigo-100 shadow-xs bg-[#FFFDF7]"} overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
+            <button id="btn-sky-tap" type="button" title="點圖放大＋小彩蛋！" class="relative w-[70vw] max-w-[252px] aspect-square rounded-2xl border-2 ${nightGlow ? "border-amber-300/80 shadow-lg bg-[#FFFDF7]" : "border-indigo-100 shadow-xs bg-[#FFFDF7]"} overflow-hidden flex items-center justify-center active:scale-95 transition-transform">
               <img id="sky-card-img" src="${escapeHtmlSafe(item.image)}" alt="${escapeHtmlSafe(item.zh)}" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
               <div style="display:none;" class="w-full h-full flex-col items-center justify-center gap-1 p-2">
                 <span class="text-6xl">${item.fallbackEmoji || "✨"}</span>
                 <span class="text-xs font-black text-indigo-800 bg-white/80 px-2.5 py-0.5 rounded-full">${escapeHtmlSafe(item.zh)}</span>
               </div>
             </button>
-            <div class="text-xs font-bold ${nightGlow ? "text-indigo-200/85" : "text-stone-400"} mt-1.5">👆 輕點插畫看天空小反應！</div>
+            <div class="text-xs font-bold ${nightGlow ? "text-indigo-200/85" : "text-stone-400"} mt-1.5">👆 點圖放大＋小彩蛋！</div>
             <div id="sky-toast-slot" class="${toastMsg ? "mt-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-50 via-sky-50 to-purple-50 border border-indigo-300 text-indigo-950 text-xs sm:text-sm font-black text-center leading-snug" : "hidden"}">${toastIcon ? `<span class="mr-1">${escapeHtmlSafe(toastIcon)}</span>` : ""}${escapeHtmlSafe(toastMsg)}</div>
           </div>
 
@@ -4407,8 +4471,8 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
               <div class="dex-detail-zh font-bold ${nightGlow ? "text-indigo-200" : "text-stone-500"}">${escapeHtmlSafe(item.en)}</div>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#EAEBFB] hover:bg-[#DCE0FA] border border-[#B7BDF0] text-[#322E85] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸故事（中文）</span></button>
-              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽英文名稱</span></button>
+              <button id="btn-sky-say-zh" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#EAEBFB] hover:bg-[#DCE0FA] border border-[#B7BDF0] text-[#322E85] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸故事（中文）</span></button>
+              <button id="btn-sky-say-en" type="button" class="sanrio-btn py-2 px-3 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs sm:text-sm font-black shadow-2xs whitespace-nowrap inline-flex items-center justify-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>聽英文名稱</span></button>
             </div>
           </div>
 
@@ -4472,7 +4536,7 @@ function openSkyPokedexModal(skyId, filterCat = "all", onUpdated = null) {
       SFX.click();
       const nextStep = (((typeof _modalLocalFontStep === "number") ? _modalLocalFontStep : 0) + 1) % 3;
       if (typeof applyModalLocalFont === "function") applyModalLocalFont(nextStep);
-      render();
+      renderCard();
     };
     const skyLfBtn = ov.querySelector("#btn-sky-local-font");
     if (skyLfBtn) skyLfBtn.onclick = () => {
@@ -4623,13 +4687,19 @@ function openSkyWeatherAnchorGame(onDone) {
   let broadcastMode = false;
   let readToParentDone = false;
 
+  const oldOv = document.getElementById("sky-weather-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
-  ov.className = "fixed inset-0 z-[96] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3";
+  ov.id = "sky-weather-overlay";
+  ov.className = "fixed inset-0 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3";
+  ov.style.zIndex = "96";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     if (ov.parentNode) ov.parentNode.removeChild(ov);
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
@@ -4647,7 +4717,7 @@ function openSkyWeatherAnchorGame(onDone) {
       if (typeof confetti === "function") confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
       ov.innerHTML = `
         <div class="w-[92vw] max-w-[390px] rounded-3xl border-4 border-sky-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
-          <img src="${ASSETS.iconModalWeatherMic}" alt="小小氣象主播" loading="lazy" decoding="async" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
+          <img src="${ASSETS.iconModalWeatherMic}" alt="小小氣象主播" decoding="sync" class="w-20 h-20 mx-auto object-contain drop-shadow-sm" />
           <div class="text-lg font-black text-sky-900">獲得「小小氣象主播」貼紙！</div>
           <p class="text-xs sm:text-sm font-bold text-stone-700 leading-relaxed">太棒了！你成功幫小夥伴打包完 5 趟天氣裝備，還完成了超專業的氣象播報！</p>
           <button id="btn-wtr-done" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#DCF0FC] to-[#D8F3EA] hover:from-[#CCE7F8] hover:to-[#C8ECE0] border-2 border-[#8EC6DE] text-[#1A4E66] font-black text-sm shadow-2xs">${_libWc("📚")}回到星空圖鑑</button>
@@ -4671,12 +4741,12 @@ function openSkyWeatherAnchorGame(onDone) {
             <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-[#FDE2E6] text-[#8E2D3D] text-[10px] font-black shadow animate-pulse border border-[#EA9AA8]">🔴 LIVE 播報中</div>
             <div class="absolute z-20 pointer-events-none" style="left:36%; bottom:5%; width:23%; aspect-ratio:1/1;">
               <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full" style="background:radial-gradient(ellipse at center, rgba(110,76,42,0.28) 0%, rgba(110,76,42,0) 74%);"></div>
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
+              <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
             </div>
           </div>
-          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50 via-white to-amber-50 border-3 border-sky-300 shadow-inner space-y-2.5">
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50 via-white to-amber-50 border-2 border-sky-300 shadow-inner space-y-2.5">
             <div class="flex items-center gap-2.5">
-              <img loading="lazy" decoding="async" src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-12 h-12 rounded-full border-2 ${buddy.ring} bg-white object-cover shrink-0" />
+              <img decoding="sync" src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-12 h-12 rounded-full border-2 ${buddy.ring} bg-white object-cover shrink-0" />
               <div>
                 <div class="text-xs font-black text-sky-900">🎙️ 今日小主播：${escapeHtmlSafe(c.title)}</div>
                 <div class="text-[11px] font-bold text-stone-500">試著大聲唸給身邊的爸爸媽媽聽吧！</div>
@@ -4723,12 +4793,12 @@ function openSkyWeatherAnchorGame(onDone) {
           <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-white/90 border border-sky-300 text-sky-900 text-[10px] font-black shadow-2xs">🌤️ 氣象觀測室</div>
           <div class="absolute z-20 pointer-events-none" style="right:13%; bottom:6%; width:24%; aspect-ratio:1/1;">
             <div class="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[72%] h-[15%] rounded-full" style="background:radial-gradient(ellipse at center, rgba(110,76,42,0.28) 0%, rgba(110,76,42,0) 74%);"></div>
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
+            <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="relative w-full h-full object-contain drop-shadow anim-hero-idle" />
           </div>
         </div>
         <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2">
           <div class="flex items-start gap-2.5">
-            <img loading="lazy" decoding="async" src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-12 h-12 rounded-full bg-white border-2 ${buddy.ring} object-cover shrink-0 mt-0.5" />
+            <img decoding="sync" src="${buddy.img}" alt="${escapeHtmlSafe(buddy.name)}" class="w-12 h-12 rounded-full bg-white border-2 ${buddy.ring} object-cover shrink-0 mt-0.5" />
             <div class="min-w-0 flex-1 space-y-1">
               <div class="text-xs font-black text-sky-900">${escapeHtmlSafe(buddy.name)}要出門囉（${escapeHtmlSafe(c.title)}）：</div>
               <div class="text-xs sm:text-sm font-bold text-stone-800 leading-relaxed">「${escapeHtmlSafe(c.prompt)}」</div>
@@ -4836,13 +4906,19 @@ function openSkyTelescopeGame(onDone) {
     feedback = "";
   };
 
+  const oldOv = document.getElementById("sky-telescope-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
-  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-2.5";
+  ov.id = "sky-telescope-overlay";
+  ov.className = "fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-2.5";
+  ov.style.zIndex = "96";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
@@ -4855,7 +4931,7 @@ function openSkyTelescopeGame(onDone) {
       ov.innerHTML = `
         <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-indigo-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
           <div class="flex justify-center">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
+            <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
           </div>
           <div class="text-xl font-black text-indigo-950">🔭 獲得「星空望遠鏡小神探」貼紙！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}在星空觀測台一步步調準焦距，成功對焦 5 個天空與宇宙奇景囉！</p>
@@ -4910,14 +4986,14 @@ function openSkyTelescopeGame(onDone) {
 
           <div id="tel-buddy-actor" class="absolute bottom-2 flex items-end pointer-events-none" style="left: ${actorLeft}%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);">
             <div class="relative">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-[76px] sm:h-[84px] w-auto object-contain drop-shadow-md sky-buddy-idle" />
-              <img loading="lazy" decoding="async" src="./assets/images/pokedex5/sky_mini_telescope.webp?v=6.16.8" alt="小望遠鏡" class="w-11 h-11 object-contain absolute -right-4 bottom-1 drop-shadow-sm" />
+              <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-[76px] sm:h-[84px] w-auto object-contain drop-shadow-md sky-buddy-idle" />
+              <img decoding="sync" src="./assets/images/pokedex5/sky_mini_telescope.webp?v=6.16.8" alt="小望遠鏡" class="w-11 h-11 object-contain absolute -right-4 bottom-1 drop-shadow-sm" />
             </div>
           </div>
 
           ${solved ? `
             <button id="btn-tel-zoom-stage" type="button" title="點我看大圖與完整故事" class="cursor-pointer sky-parcel-pop absolute right-3 bottom-3 w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg p-0.5 flex items-center justify-center active:scale-95 transition-transform">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
+              <img decoding="sync" src="${escapeHtmlSafe(target.image)}" alt="${escapeHtmlSafe(target.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
               <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-indigo-300 text-[9px] flex items-center justify-center">${_libWc("🔍")}</span>
             </button>
           ` : `
@@ -4980,7 +5056,7 @@ function openSkyTelescopeGame(onDone) {
                   <img loading="lazy" decoding="async" src="${escapeHtmlSafe(c.image)}" alt="${escapeHtmlSafe(c.zh)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;" />
                 </div>
                 <div class="w-full py-1 px-1 text-[12.5px] sm:text-[13px] font-black text-[#3B2E66] leading-tight text-center truncate bg-[#FFFDF9] border-t border-[#ECE7F8]">${escapeHtmlSafe(c.zh)}</div>
-                ${isElim ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-stone-500/85 text-white text-[9.5px] font-black">不是這個</span>` : ""}
+                ${isElim ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-[#ECE8E1] text-[#57534E] border border-[#D6D0C5] text-[9.5px] font-black">不是這個</span>` : ""}
                 ${isWin ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-[#D6F3E6] text-[#16543E] text-[9.5px] font-black border border-[#79C7A6]">✓ 對焦</span>` : ""}
               </button>`;
           }).join("")}
@@ -5131,16 +5207,27 @@ function openSkyAltitudeGame(onDone) {
     tier_5: "星光飛船"
   };
 
+  if (typeof window._closeSkyAltitudeOverlay === "function") {
+    try { window._closeSkyAltitudeOverlay(true); } catch (_) {}
+  }
+  const oldOv = document.getElementById("sky-altitude-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
-  ov.className = "fixed inset-0 z-[96] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
+  ov.id = "sky-altitude-overlay";
+  ov.className = "fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5";
+  ov.style.zIndex = "96";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
-  const closeGame = () => {
+  const closeGame = (silent = false) => {
     clearTimers();
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+    window._closeSkyAltitudeOverlay = null;
     ov.remove();
-    if (typeof onDone === "function") onDone();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (!silent && typeof onDone === "function") onDone();
   };
+  window._closeSkyAltitudeOverlay = closeGame;
 
   const render = () => {
     if (idx >= deck.length) {
@@ -5151,7 +5238,7 @@ function openSkyAltitudeGame(onDone) {
       ov.innerHTML = `
         <div class="w-[92vw] max-w-[400px] rounded-3xl border-4 border-amber-300 bg-[#FFFDF7] p-5 text-center space-y-3 shadow-2xl">
           <div class="flex justify-center">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
+            <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="h-24 w-auto object-contain sky-buddy-idle" />
           </div>
           <div class="text-xl font-black text-indigo-950">獲得「星光宅急便小隊長」貼紙！</div>
           <p class="text-sm font-bold text-stone-700 leading-relaxed">太棒了！你和${escapeHtmlSafe(buddy.name)}從草地一路飛出地球大氣層，把 5 位天空與宇宙小夥伴全都平安送到家囉！</p>
@@ -5211,16 +5298,16 @@ function openSkyAltitudeGame(onDone) {
           ${showFlyingVehicle ? `
             <div id="sky-fly-actor" class="absolute flex items-center gap-1.5 pointer-events-none ${phase === "wrong" ? "sky-vehicle-wobble" : ""}" style="left: 55%; bottom: ${phase === "flying" ? "5%" : `${targetBottom}%`}; transform: translateX(-50%); transition: bottom 0.9s cubic-bezier(0.22, 1, 0.36, 1);">
               <div class="relative shrink-0">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(getSkyTierFlyImg(pickedTierId))}" alt="飛行載具" class="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain sky-fly-glow" onerror="this.src='${escapeHtmlSafe(getSkyTierObj(pickedTierId).img || "")}';" />
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full border-2 border-white bg-white shadow-md object-cover absolute -top-1.5 -right-1.5" />
+                <img decoding="sync" src="${escapeHtmlSafe(getSkyTierFlyImg(pickedTierId))}" alt="飛行載具" class="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain sky-fly-glow" onerror="this.src='${escapeHtmlSafe(getSkyTierObj(pickedTierId).img || "")}';" />
+                <img decoding="sync" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full border-2 border-white bg-white shadow-md object-cover absolute -top-1.5 -right-1.5" />
                 ${phase !== "landed" ? `
                   <div class="w-7 h-7 rounded-full bg-amber-100 border-2 border-amber-400 shadow-md overflow-hidden flex items-center justify-center absolute -bottom-1 -left-2">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="" class="w-full h-full object-contain" />
+                    <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="" class="w-full h-full object-contain" />
                   </div>` : ""}
               </div>
               ${phase === "landed" ? `
                 <button id="btn-alt-zoom-landed" type="button" title="點我看大圖與小故事" class="pointer-events-auto cursor-pointer relative sky-parcel-pop w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl border-2 border-amber-300 bg-[#FFFDF7] shadow-lg overflow-hidden p-0.5 flex items-center justify-center shrink-0 active:scale-95 transition-transform">
-                  <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
+                  <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" />
                   <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-white/95 border border-indigo-200 text-[9px] flex items-center justify-center shadow-2xs">${_libWc("🔍")}</span>
                 </button>` : ""}
             </div>
@@ -5236,7 +5323,7 @@ function openSkyAltitudeGame(onDone) {
           <!-- 左側：隊長全身圖＋加大對話提示 -->
           <div class="col-span-8 flex items-center gap-1.5 min-w-0">
             <div class="shrink-0 transition-all duration-300 ${showFlyingVehicle ? "scale-75 opacity-35" : "scale-100 opacity-100"}">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="${buddy.id === "cinnamon" ? "h-10 sm:h-12" : "h-12 sm:h-14"} w-auto object-contain ${!showFlyingVehicle ? "sky-buddy-idle" : ""}" />
+              <img decoding="sync" src="${escapeHtmlSafe(buddy.fullImg || buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="${buddy.id === "cinnamon" ? "h-10 sm:h-12" : "h-12 sm:h-14"} w-auto object-contain ${!showFlyingVehicle ? "sky-buddy-idle" : ""}" />
             </div>
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="${altFontStep === 2 ? "text-[17px] sm:text-lg" : (altFontStep === 1 ? "text-[15.5px] sm:text-[17px]" : "text-sm sm:text-[15px]")} font-black ${solved ? "text-emerald-950" : "text-stone-800"} leading-snug">${escapeHtmlSafe(bubbleText)}</div>
@@ -5250,7 +5337,7 @@ function openSkyAltitudeGame(onDone) {
           <!-- 右側：純淨全版大圖 -->
           <div class="col-span-4 flex items-center justify-center border-l border-indigo-100 pl-2">
             <button id="btn-alt-zoom-card" type="button" title="點我看大圖" class="relative cursor-pointer w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-2xl bg-[#FFFDF7] border-2 ${solved ? "border-emerald-400 ring-2 ring-emerald-200/70" : "border-sky-200 hover:border-indigo-400"} overflow-hidden flex items-center justify-center p-1 shadow-xs active:scale-95 transition-transform ${phase === "packing" ? "sky-pack-shrink" : ""}">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
               <div style="display:none;" class="w-full h-full items-center justify-center text-4xl">${card.fallbackEmoji || "✨"}</div>
               <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-white/95 border border-indigo-200 text-[10px] flex items-center justify-center shadow-2xs">${_libWc("🔍")}</span>
             </button>
@@ -5266,7 +5353,7 @@ function openSkyAltitudeGame(onDone) {
             const vehLbl = TIER_SHORT_BTN[t.id] || t.vehicle || "";
             return `
               <button type="button" data-alt-tier="${t.id}" ${isBusy || solved ? "disabled" : ""} class="alt-tier-btn sanrio-btn px-0.5 py-1.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300 scale-105 shadow-sm" : "border-indigo-200 bg-white hover:bg-indigo-50/70"} ${(isBusy || solved) && !active ? "opacity-55" : ""}">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(getSkyTierFlyImg(t.id))}" alt="${escapeHtmlSafe(vehLbl)}" class="w-10 h-10 object-contain" onerror="this.src='${escapeHtmlSafe(t.img || "")}';" />
+                <img decoding="sync" src="${escapeHtmlSafe(getSkyTierFlyImg(t.id))}" alt="${escapeHtmlSafe(vehLbl)}" class="w-10 h-10 object-contain" onerror="this.src='${escapeHtmlSafe(t.img || "")}';" />
                 <span class="text-[10.5px] font-black text-indigo-950 leading-tight whitespace-nowrap">${escapeHtmlSafe(zoneLbl)}</span>
                 <span class="text-[9px] font-bold text-stone-500 leading-none whitespace-nowrap">${escapeHtmlSafe(vehLbl)}</span>
               </button>`;
@@ -5412,12 +5499,15 @@ function getLandmarksMilestoneInfo(seenCount) {
 // =========================================================================
 function openDexArtLightbox({ image, zh = "", en = "", badge = "", eggIcon = "✨", eggTitle = "", eggText = "" } = {}) {
   if (!image) return;
+  if (typeof window._closeDexArtLightbox === "function") {
+    try { window._closeDexArtLightbox(); } catch (_) {}
+  }
   const existing = document.getElementById("dex-art-lightbox-ov");
   if (existing) existing.remove();
 
   const lb = document.createElement("div");
   lb.id = "dex-art-lightbox-ov";
-  lb.className = "fixed inset-0 z-[999] bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-2.5 sm:p-4 cursor-pointer select-none";
+  lb.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-2.5 sm:p-4 cursor-pointer select-none";
   lb.style.zIndex = "9999";
   lb.style.animation = "fadeIn 0.16s ease-out";
 
@@ -5442,12 +5532,16 @@ function openDexArtLightbox({ image, zh = "", en = "", badge = "", eggIcon = "�
 
   const closeLb = () => {
     window.removeEventListener("keydown", onEsc);
+    window._closeDexArtLightbox = null;
     if (lb.parentNode) lb.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
   };
   const onEsc = (e) => { if (e.key === "Escape") closeLb(); };
+  window._closeDexArtLightbox = closeLb;
   lb.onclick = () => { if (typeof SFX !== "undefined" && SFX.click) SFX.click(); closeLb(); };
   window.addEventListener("keydown", onEsc);
   document.body.appendChild(lb);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 }
 
 function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
@@ -5512,8 +5606,8 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
             <div class="dex-detail-zh font-black text-rose-700 mt-0.5">${escapeHtmlSafe(item.en)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>英文</span></button>
-            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸故事</span></button>
+            <button id="btn-lm-say-en" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>英文</span></button>
+            <button id="btn-lm-say-zh" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-4 h-4 object-contain" /><span>唸故事</span></button>
           </div>
         </div>
 
@@ -5541,7 +5635,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
             <div class="text-xs font-bold text-stone-600 mt-0.5">${escapeHtmlSafe(item.phraseZh)}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center justify-center" title="正常唸例句"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="唸例句" class="w-4 h-4 object-contain" /></button>
+            <button id="btn-lm-say-phrase" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#E6F4FC] hover:bg-[#D5ECFA] border border-[#A5D3EC] text-[#1A4E6E] text-xs font-black shadow-2xs inline-flex items-center justify-center" title="正常唸例句"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="唸例句" class="w-4 h-4 object-contain" /></button>
             <button id="btn-lm-say-phrase-slow" type="button" class="sanrio-btn px-2.5 py-1.5 rounded-full bg-[#FFF2D4] hover:bg-[#FDE6B6] border border-[#E4BE72] text-[#6E450A] text-xs font-black shadow-2xs" title="慢速唸例句">${(typeof renderStickerIconHtml==="function")?renderStickerIconHtml("🐢","w-4 h-4 object-contain"):"🐢"}</button>
           </div>
         </div>
@@ -5550,7 +5644,7 @@ function openLandmarkPokedexModal(landmarkId, onUpdated = null) {
         ${nearbyFood ? `
           <button id="btn-lm-jump-food" type="button" class="sanrio-btn w-full p-2.5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 border-2 border-amber-300 flex items-center justify-between gap-2 text-left">
             <div class="flex items-center gap-2.5 min-w-0">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-12 h-12 rounded-xl object-contain bg-white border border-amber-200 shrink-0" />
+              <img decoding="sync" src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-12 h-12 rounded-xl object-contain bg-white border border-amber-200 shrink-0" />
               <div class="min-w-0">
                 <div class="text-[10.5px] font-black text-amber-700">🍽️ 順道吃什麼？（第 1 冊台灣美食）${foodEaten ? "・⭐ 已吃過！" : ""}</div>
                 <div class="text-xs font-black text-stone-800 truncate">${escapeHtmlSafe(nearbyFood.zh)} <span class="text-stone-500 font-bold">(${escapeHtmlSafe(nearbyFood.en)})</span></div>
@@ -5829,16 +5923,26 @@ function openLandmarksMonopolyGame(onDone) {
 
   const clearTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
 
+  if (typeof window._closeLandmarksMonopolyOverlay === "function") {
+    try { window._closeLandmarksMonopolyOverlay(true); } catch (_) {}
+  }
+  const oldOv = document.getElementById("landmarks-monopoly-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
+  ov.id = "landmarks-monopoly-overlay";
   ov.className = "fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-1 sm:p-2";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
-  const closeGame = () => {
+  const closeGame = (silent = false) => {
     clearTimers();
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
+    window._closeLandmarksMonopolyOverlay = null;
     ov.remove();
-    if (typeof onDone === "function") onDone();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
+    if (!silent && typeof onDone === "function") onDone();
   };
+  window._closeLandmarksMonopolyOverlay = closeGame;
 
   const openArrivalForCurrent = (transportObj, forceCard = null) => {
     const buddy = buddyPool[buddyIdx % buddyPool.length];
@@ -5865,7 +5969,7 @@ function openLandmarksMonopolyGame(onDone) {
         <!-- 頂部精簡標題列 -->
         <div class="flex items-center justify-between gap-1.5 shrink-0">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="px-2.5 py-1 rounded-full bg-[#FFF3DF] border border-[#E3B77E] text-[#5C3A1E] text-xs sm:text-[13px] font-black shadow-2xs truncate inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>台灣環島小富翁・第 ${laps + 1} 圈</span></span>
+            <span class="px-2.5 py-1 rounded-full bg-[#FFF3DF] border border-[#E3B77E] text-[#5C3A1E] text-xs sm:text-[13px] font-black shadow-2xs truncate inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>台灣環島小富翁・第 ${laps + 1} 圈</span></span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${renderMiniGameBuddyPickerHtml(buddyPool, buddyIdx, isBusy)}
@@ -5875,14 +5979,14 @@ function openLandmarksMonopolyGame(onDone) {
 
         ${lapToast ? `
           <div class="px-3 py-1.5 rounded-2xl bg-[#FFF7DC] border border-[#E6C57A] text-[#6E450A] text-[12.5px] sm:text-[13px] font-black text-center shrink-0 inline-flex items-center justify-center gap-1.5">
-            <img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
+            <img decoding="sync" src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
             <span>${escapeHtmlSafe(lapToast.replace(/^🎉\s*/, ""))}</span>
           </div>` : ""}
 
         <!-- 地圖正上方專屬「交通與站點播報列」（永不遮住台灣地圖與布丁狗！） -->
         <div id="mono-tr-win" class="rounded-2xl border-2 border-[#EED3B1] bg-[#FFF9EE] px-2.5 py-1.5 flex items-center gap-2.5 shrink-0 shadow-2xs">
           <div class="w-14 h-14 rounded-xl bg-[#FFFDF7] border border-[#EED3B1] overflow-hidden shrink-0 flex items-center justify-center p-0.5">
-            <img loading="lazy" decoding="async" id="mono-tr-img" src="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.image : previewTr.image)}" alt="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.zh : previewTr.zh)}" class="w-full h-full object-contain" />
+            <img decoding="sync" id="mono-tr-img" src="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.image : previewTr.image)}" alt="${escapeHtmlSafe(phase === "moving" && activeTransport ? activeTransport.zh : previewTr.zh)}" class="w-full h-full object-contain" />
           </div>
           <div class="min-w-0 flex-1 space-y-0.5">
             <div id="mono-tr-title" class="text-[12.5px] sm:text-[13px] font-black text-[#9C5A34] truncate flex items-center gap-1">
@@ -5904,7 +6008,7 @@ function openLandmarksMonopolyGame(onDone) {
             <img loading="lazy" decoding="async" src="./assets/images/pokedex6/landmarks_monopoly_bg.webp?v=6.18.0" alt="台灣環島手繪地圖" class="block w-full h-full object-fill" />
 
             <!-- 手繪虛線環島路線（隨方案 B 動態景點自動重繪） -->
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-[5]">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index:5;">
               <polyline points="${routePoints}" fill="none" stroke="rgba(180,98,64,0.48)" stroke-width="0.95" stroke-dasharray="2.1 1.7" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
 
@@ -5919,11 +6023,11 @@ function openLandmarksMonopolyGame(onDone) {
                   : (isVis ? "bg-[#E97A92] border-white text-white" : "border-[#E297A8] text-[#8E324B]"));
               const unvisStyle = (!s.special && !isVis) ? "background:rgba(255,253,249,0.96);" : "";
               const cornerBadge = s.special === "bento"
-                ? `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mono_bento.webp" alt="" class="absolute -top-2 -right-2 w-4 h-4 object-contain drop-shadow-xs pointer-events-none" />`
+                ? `<img decoding="sync" src="./assets/images/icons/icon_mono_bento.webp" alt="" class="absolute -top-2 -right-2 w-4 h-4 object-contain drop-shadow-xs pointer-events-none" />`
                 : (s.special === "island"
-                  ? `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mono_door.webp" alt="" class="absolute -top-2 -right-2 w-4 h-4 object-contain drop-shadow-xs pointer-events-none" />`
+                  ? `<img decoding="sync" src="./assets/images/icons/icon_mono_door.webp" alt="" class="absolute -top-2 -right-2 w-4 h-4 object-contain drop-shadow-xs pointer-events-none" />`
                   : "");
-              return `<button type="button" data-mono-peek="${i}" data-mono-dot="${i}" title="${escapeHtmlSafe(s.name)}" style="left:${s.x}%;top:${s.y}%;transform:translate(-50%,-50%);${unvisStyle}" class="mono-dot-btn absolute w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 ${dotCls} text-[10.5px] font-black shadow-md flex items-center justify-center transition-transform ${isHere ? "scale-115 ring-2 ring-[#F7C768] z-20" : "z-10 hover:scale-110"}">
+              return `<button type="button" data-mono-peek="${i}" data-mono-dot="${i}" title="${escapeHtmlSafe(s.name)}" style="left:${s.x}%;top:${s.y}%;transform:translate(-50%,-50%);${unvisStyle}" class="mono-dot-btn absolute w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 ${dotCls} text-[10.5px] font-black shadow-md flex items-center justify-center transition-transform ${isHere ? "scale-[1.15] ring-2 ring-[#F7C768] z-20" : "z-10 hover:scale-110"}">
                 <span>${s.slot}</span>${cornerBadge}
               </button>`;
             }).join("")}
@@ -5931,11 +6035,11 @@ function openLandmarksMonopolyGame(onDone) {
             <!-- 小夥伴平滑慢速滑行棋子（v6.31.1 附智慧避邊水彩骰子＋即時步數倒數氣泡） -->
             <div id="mono-pawn" style="left:${posX}%;top:${posY}%;transform:translate(-50%,-126%);transition:left 2600ms cubic-bezier(.35,.05,.35,1), top 2600ms cubic-bezier(.35,.05,.35,1);" class="absolute z-30 pointer-events-none flex flex-col items-center">
               <div id="mono-dice-bubble" style="display:none; left:50%; transform:translateX(-50%); top:-36px;" class="absolute z-40 whitespace-nowrap min-w-max px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border-2 border-[#E39BB8] text-[#7D2B4C] text-[11.5px] font-black shadow-md flex items-center gap-1 leading-tight">
-                <img loading="lazy" decoding="async" id="mono-dice-icon" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
+                <img decoding="sync" id="mono-dice-icon" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
                 <span id="mono-dice-txt" class="shrink-0">1 步</span>
               </div>
               <div class="relative w-11 h-11 rounded-full border-2 ${buddy.ring || "border-amber-400"} bg-white shadow-lg ring-2 ring-white">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover rounded-full" />
+                <img decoding="sync" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-full h-full object-cover rounded-full" />
                 <span id="mono-pawn-badge" class="absolute -bottom-1 -right-1.5 w-5 h-5 rounded-full bg-[#FFFDF9] border border-[#DFB98C] text-[11px] flex items-center justify-center shadow-xs" style="display:${activeTransport && phase === "moving" ? "flex" : "none"};">${activeTransport ? activeTransport.icon : ""}</span>
               </div>
               <div class="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-[#D9822B] -mt-0.5"></div>
@@ -5961,7 +6065,7 @@ function openLandmarksMonopolyGame(onDone) {
                 const ic = byId[iid];
                 const tIcon = ISLAND_COORDS[iid].transport === "tw_lm_29" ? "⛴️" : "✈️";
                 return `<button type="button" data-pick-island="${iid}" class="mono-island-btn sanrio-btn p-1.5 rounded-xl bg-white border-2 border-[#B8DCEF] hover:border-[#6BB5D6] flex flex-col items-center gap-1 text-center">
-                  <img loading="lazy" decoding="async" src="${escapeHtmlSafe(ic.image)}" alt="${escapeHtmlSafe(ic.zh)}" class="w-12 h-12 rounded-lg object-contain" />
+                  <img decoding="sync" src="${escapeHtmlSafe(ic.image)}" alt="${escapeHtmlSafe(ic.zh)}" class="w-12 h-12 rounded-lg object-contain" />
                   <div class="text-[11px] font-black text-[#1C5166] leading-tight">${tIcon} ${escapeHtmlSafe(ISLAND_COORDS[iid].label)}</div>
                 </button>`;
               }).join("")}
@@ -5975,12 +6079,12 @@ function openLandmarksMonopolyGame(onDone) {
             </div>
             <button id="btn-mono-roll" type="button" ${isBusy ? "disabled" : ""} class="sanrio-btn flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-sm sm:text-[15px] font-black shadow-xs inline-flex items-center justify-center gap-1.5 ${isBusy ? "opacity-65 cursor-not-allowed" : ""}">
               ${phase === "rolling"
-                ? `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>擲骰中…（${rollingFace || 1}）</span>`
+                ? `<img decoding="sync" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>擲骰中…（${rollingFace || 1}）</span>`
                 : (phase === "moving"
-                  ? `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_stage_train.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>慢慢出發中…</span>`
+                  ? `<img decoding="sync" src="./assets/images/icons/icon_stage_train.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>慢慢出發中…</span>`
                   : (phase === "arriving"
                     ? `${typeof renderSoftLocationPinSvg === "function" ? renderSoftLocationPinSvg("w-4 h-4") : "📍"}<span>抵達本站！正在打開風景卡…</span>`
-                    : `<img loading="lazy" decoding="async" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>${lastRoll ? `再擲一次（上次 ${lastRoll} 步）` : "擲骰子環島出發！"}</span>`))}
+                    : `<img decoding="sync" src="./assets/images/icons/icon_mode_monopoly.webp" alt="" class="w-4 h-4 object-contain shrink-0" /><span>${lastRoll ? `再擲一次（上次 ${lastRoll} 步）` : "擲骰子環島出發！"}</span>`))}
             </button>
           </div>
         `}
@@ -5992,12 +6096,12 @@ function openLandmarksMonopolyGame(onDone) {
         const arrFontAttr = arrFontStep === 2 ? 'data-local-font="xl"' : (arrFontStep === 1 ? 'data-local-font="lg"' : "");
         const arrFontLbl = arrFontStep === 2 ? "A++" : (arrFontStep === 1 ? "A+ 大" : "A+");
         const arrFontBtnCls = arrFontStep > 0 ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : "bg-white text-[#6B4220] border-[#DFB98C]";
-        const curGradeNum = Number((state && state.grade) || 1);
+        const curGradeNum = (typeof pickDetectiveGradeNum === "function") ? pickDetectiveGradeNum() : 4;
         const whisperBtnHtml = curGradeNum <= 2
-          ? `<button id="btn-mono-arr-say-chat" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] text-[#6B4220] text-[11px] font-black inline-flex items-center gap-1 shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸給我聽</span></button>`
-          : `<button id="btn-mono-arr-say-chat" type="button" title="朗讀悄悄話" class="sanrio-btn shrink-0 w-7 h-7 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] flex items-center justify-center shadow-2xs"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="朗讀" class="w-4 h-4 object-contain" /></button>`;
+          ? `<button id="btn-mono-arr-say-chat" type="button" class="sanrio-btn shrink-0 px-2 py-0.5 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] text-[#6B4220] text-[11px] font-black inline-flex items-center gap-1 shadow-2xs"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸給我聽</span></button>`
+          : `<button id="btn-mono-arr-say-chat" type="button" title="朗讀悄悄話" class="sanrio-btn shrink-0 w-7 h-7 rounded-full bg-white hover:bg-[#FFF5E4] border border-[#DFB98C] flex items-center justify-center shadow-2xs"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="朗讀" class="w-4 h-4 object-contain" /></button>`;
         return `
-        <div id="mono-arrival-ov" class="fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" style="animation: fadeIn 0.18s ease-out;">
+        <div id="mono-arrival-ov" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" style="z-index:65; animation: fadeIn 0.18s ease-out;">
           <div id="mono-arrival-card" ${arrFontAttr} class="dex-detail-card w-[95vw] max-w-[440px] max-h-[92dvh] flex flex-col rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] shadow-2xl overflow-hidden" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
             <div class="px-3.5 py-2 bg-gradient-to-r from-[#FBF0DE] via-[#FFF6E5] to-[#FCEBF2] border-b border-[#EED3B1] flex items-center justify-between gap-1.5 shrink-0">
               <div class="flex items-center gap-1.5 min-w-0">
@@ -6020,7 +6124,7 @@ function openLandmarksMonopolyGame(onDone) {
 
               <!-- 小夥伴聊天室（全年級點選式語音朗讀！） -->
               <div class="p-2.5 rounded-2xl bg-[#FFF9EE] border-2 border-[#EED3B1] flex items-start gap-2.5">
-                <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-10 h-10 rounded-full object-cover border-2 ${buddy.ring || "border-amber-400"} bg-white shrink-0 mt-0.5" />
+                <img decoding="sync" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-10 h-10 rounded-full object-cover border-2 ${buddy.ring || "border-amber-400"} bg-white shrink-0 mt-0.5" />
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center justify-between gap-1.5">
                     <div class="min-w-0">
@@ -6037,7 +6141,7 @@ function openLandmarksMonopolyGame(onDone) {
               ${arrivalData.nearbyFood ? `
                 <button id="btn-mono-arr-food" type="button" class="sanrio-btn w-full px-2.5 py-2 rounded-2xl bg-[#FFFDF7] hover:bg-[#FFF6E5] border-2 border-[#EED3B1] flex items-center justify-between gap-2 text-left">
                   <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    <img loading="lazy" decoding="async" src="${escapeHtmlSafe(arrivalData.nearbyFood.image)}" alt="${escapeHtmlSafe(arrivalData.nearbyFood.zh)}" class="w-11 h-11 rounded-xl object-contain bg-[#FFFDF7] shrink-0" style="mix-blend-mode:multiply;" />
+                    <img decoding="sync" src="${escapeHtmlSafe(arrivalData.nearbyFood.image)}" alt="${escapeHtmlSafe(arrivalData.nearbyFood.zh)}" class="w-11 h-11 rounded-xl object-contain bg-[#FFFDF7] shrink-0" style="mix-blend-mode:multiply;" />
                     <div class="min-w-0 flex-1">
                       <div class="text-[10.5px] font-black text-[#9C5A34]">${(typeof renderWatercolorTextHtml==="function")?renderWatercolorTextHtml("🍽️ 順道美食情報","w-3.5 h-3.5 inline-block object-contain align-[-2px] mr-0.5"):"🍽️ 順道美食情報"}${arrivalData.foodEaten ? "・⭐ 第 1 冊已吃過！" : ""}</div>
                       <div class="text-xs font-black text-[#4E3119] truncate">${escapeHtmlSafe(arrivalData.nearbyFood.zh)}（${escapeHtmlSafe(arrivalData.nearbyFood.en)}）</div>
@@ -6054,8 +6158,8 @@ function openLandmarksMonopolyGame(onDone) {
                     <div class="p-2 rounded-xl bg-white border border-[#EAB5C9] text-xs font-bold text-stone-800 leading-relaxed">${escapeHtmlSafe(arrivalData.pickedChoice)}</div>
                   ` : `
                     <div class="grid grid-cols-2 gap-1.5">
-                      <button id="btn-mono-opt-a" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF5F8] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black leading-tight inline-flex items-center justify-center gap-1">${arrivalData.choiceEvent.optA.iconImg ? `<img loading="lazy" decoding="async" src="${arrivalData.choiceEvent.optA.iconImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : ""}<span>${escapeHtmlSafe(arrivalData.choiceEvent.optA.label)}</span></button>
-                      <button id="btn-mono-opt-b" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF8EC] border-2 border-[#E3BC86] text-[#6E450A] text-xs font-black leading-tight inline-flex items-center justify-center gap-1">${arrivalData.choiceEvent.optB.iconImg ? `<img loading="lazy" decoding="async" src="${arrivalData.choiceEvent.optB.iconImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : ""}<span>${escapeHtmlSafe(arrivalData.choiceEvent.optB.label)}</span></button>
+                      <button id="btn-mono-opt-a" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF5F8] border-2 border-[#E5A7BE] text-[#7D2B4C] text-xs font-black leading-tight inline-flex items-center justify-center gap-1">${arrivalData.choiceEvent.optA.iconImg ? `<img decoding="sync" src="${arrivalData.choiceEvent.optA.iconImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : ""}<span>${escapeHtmlSafe(arrivalData.choiceEvent.optA.label)}</span></button>
+                      <button id="btn-mono-opt-b" type="button" class="sanrio-btn py-2 px-2 rounded-xl bg-white hover:bg-[#FFF8EC] border-2 border-[#E3BC86] text-[#6E450A] text-xs font-black leading-tight inline-flex items-center justify-center gap-1">${arrivalData.choiceEvent.optB.iconImg ? `<img decoding="sync" src="${arrivalData.choiceEvent.optB.iconImg}" alt="" class="w-4 h-4 object-contain shrink-0" />` : ""}<span>${escapeHtmlSafe(arrivalData.choiceEvent.optB.label)}</span></button>
                     </div>
                   `}
                 </div>` : ""}
@@ -6064,7 +6168,7 @@ function openLandmarksMonopolyGame(onDone) {
               <div class="p-2.5 rounded-2xl bg-[#EFF9F3] border border-[#BDE2CE] space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-black text-[#1D563E]">${(typeof renderWatercolorTextHtml==="function")?renderWatercolorTextHtml("🧭 自然與人文小筆記","w-4 h-4 inline-block object-contain align-[-3px] mr-0.5"):"🧭 自然與人文小筆記"}</span>
-                  <button id="btn-mono-arr-say-zh" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#A7D9BE] text-[#1D563E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸中文</span></button>
+                  <button id="btn-mono-arr-say-zh" type="button" class="sanrio-btn shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#A7D9BE] text-[#1D563E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸中文</span></button>
                 </div>
                 <div class="text-xs font-bold text-[#1D563E] leading-relaxed">${escapeHtmlSafe(arrivalData.card.natureExplain)}</div>
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#CBEAD9]">
@@ -6093,10 +6197,10 @@ function openLandmarksMonopolyGame(onDone) {
 
       <!-- 第三階段：每圈結束自由選擇（不限圈數，可繼續或重新規劃旅途！） -->
       ${phase === "lap_choice" ? `
-        <div id="mono-lap-choice-ov" class="fixed inset-0 z-[66] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3" style="animation: fadeIn 0.18s ease-out;">
+        <div id="mono-lap-choice-ov" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3" style="z-index:66; animation: fadeIn 0.18s ease-out;">
           <div class="w-[94vw] max-w-[400px] rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] p-4 shadow-2xl text-center space-y-3" style="animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
             <div class="flex justify-center">
-              <img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-12 h-12 object-contain drop-shadow-xs" />
+              <img decoding="sync" src="./assets/images/icons/icon_ui_party_popper.webp" alt="" class="w-12 h-12 object-contain drop-shadow-xs" />
             </div>
             <div class="space-y-1">
               <div class="text-base sm:text-lg font-black text-[#6B4220]">恭喜完成第 ${laps} 圈台灣環島！</div>
@@ -6109,7 +6213,7 @@ function openLandmarksMonopolyGame(onDone) {
                 🚀 繼續挑戰第 ${laps + 1} 圈（沿用目前路線）
               </button>
               <button id="btn-mono-lap-replan" type="button" class="sanrio-btn w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#E8F6F8] to-[#EEF9F2] hover:from-[#D6EEF2] hover:to-[#DCF2E5] border-2 border-[#9CCED8] text-[#1A5563] text-sm font-black shadow-xs inline-flex items-center justify-center gap-1.5">
-                <img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_map.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
+                <img decoding="sync" src="./assets/images/icons/icon_ui_map.webp" alt="" class="w-4 h-4 object-contain shrink-0" />
                 <span>重新規劃全新旅途（換一批台灣景點）</span>
               </button>
             </div>
@@ -6305,7 +6409,7 @@ function openLandmarksMonopolyGame(onDone) {
         ov.querySelectorAll("[data-mono-dot]").forEach(d => {
           const di = Number(d.getAttribute("data-mono-dot"));
           if (di === activeIdx) {
-            d.classList.add("scale-115", "ring-2", "ring-[#F7C768]", "z-20");
+            d.classList.add("scale-[1.15]", "ring-2", "ring-[#F7C768]", "z-20");
             d.classList.remove("z-10");
             const ds = board[di];
             if (ds && !ds.special) {
@@ -6314,7 +6418,7 @@ function openLandmarksMonopolyGame(onDone) {
               d.classList.add("bg-[#E97A92]", "border-white", "text-white");
             }
           } else {
-            d.classList.remove("scale-115", "ring-2", "ring-[#F7C768]", "z-20");
+            d.classList.remove("scale-[1.15]", "ring-2", "ring-[#F7C768]", "z-20");
             d.classList.add("z-10");
           }
         });
@@ -6527,12 +6631,18 @@ function openLandmarksGuideGame(onDone) {
   };
   prepRound();
 
+  const oldOv = document.getElementById("landmarks-guide-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
+  ov.id = "landmarks-guide-overlay";
   ov.className = "fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-3";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
@@ -6577,7 +6687,7 @@ function openLandmarksGuideGame(onDone) {
           <div class="relative w-full h-[176px] sm:h-[196px] rounded-2xl overflow-hidden border-2 border-[#E2C298] shadow-inner bg-sky-50 select-none">
             <img loading="lazy" decoding="async" src="./assets/images/pokedex6/landmarks_guide_bg.webp?v=6.18.0" alt="台灣海岸環島風景" class="w-full h-full object-cover object-center" />
             <div class="absolute bottom-2 left-2 flex items-center gap-1.5 border border-[#DFB98C] rounded-full px-2.5 py-1 shadow-sm" style="background:rgba(255,253,249,0.94);">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full object-cover border ${buddy.ring || "border-amber-400"}" />
+              <img decoding="sync" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-7 h-7 rounded-full object-cover border ${buddy.ring || "border-amber-400"}" />
               <span class="text-xs font-black text-[#4E3119]">${escapeHtmlSafe(buddy.name)} 導遊帶路中！</span>
             </div>
           </div>
@@ -6592,7 +6702,7 @@ function openLandmarksGuideGame(onDone) {
                   return `<button type="button" data-guide-clue="${n}" ${locked ? "disabled" : ""} class="guide-clue-btn px-2.5 py-0.5 rounded-full text-[11px] font-black border ${isAct ? "bg-[#FDECC8] text-[#6E3B09] border-[#DFAC5B]" : (locked ? "bg-stone-100 text-stone-400 border-stone-200" : "bg-white text-[#6B4220] border-[#DFB98C]")}">${locked ? `🔒 ${n}` : `線索 ${n}`}</button>`;
                 }).join("")}
               </div>
-              <button id="btn-guide-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img loading="lazy" decoding="async" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸線索</span></button>
+              <button id="btn-guide-say" type="button" class="sanrio-btn px-2.5 py-0.5 rounded-full bg-white border border-[#DFB98C] text-[#5C3A1E] text-[11px] font-black shadow-2xs inline-flex items-center gap-1"><img decoding="sync" src="./assets/images/icons/icon_ui_speaker.webp?v=2" alt="" class="w-3.5 h-3.5 object-contain" /><span>唸線索</span></button>
             </div>
             <div class="p-2.5 rounded-xl bg-white border-l-4 border-[#DFB98C] dex-detail-note text-sm font-black text-[#4E3119] leading-relaxed">${escapeHtmlSafe(clueText)}</div>
             ${maxClue < 3 && !solved ? `<button id="btn-guide-more" type="button" class="sanrio-btn w-full py-2 rounded-xl bg-[#FFF0D6] hover:bg-[#FDE4BE] border border-[#E3B77E] text-[#6E3B09] text-xs font-black">🐾 往前走！看第 ${maxClue + 1} 條線索</button>` : ""}
@@ -6727,12 +6837,18 @@ function openLandmarksPostcardGame(onDone) {
   let foodStickerOn = false;
   let mailedMsg = "";
 
+  const oldOv = document.getElementById("landmarks-postcard-overlay");
+  if (oldOv) oldOv.remove();
   const ov = document.createElement("div");
+  ov.id = "landmarks-postcard-overlay";
   ov.className = "fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-3";
   document.body.appendChild(ov);
+  if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
 
   const closeGame = () => {
+    if (typeof stopAllTtsAndAudio === "function") stopAllTtsAndAudio();
     ov.remove();
+    if (typeof syncOverlayScrollLock === "function") syncOverlayScrollLock();
     if (typeof onDone === "function") onDone();
   };
 
@@ -6748,7 +6864,7 @@ function openLandmarksPostcardGame(onDone) {
       <div class="w-[96vw] max-w-[450px] max-h-[95dvh] overflow-y-auto rounded-3xl border-4 border-[#DFB98C] bg-[#FFFDF9] p-3 space-y-2.5 shadow-2xl">
         <div class="flex items-center justify-between gap-1.5">
           <span class="text-[15px] font-black text-[#5C3A1E] flex items-center gap-1.5 pl-0.5">
-            <img loading="lazy" decoding="async" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
+            <img decoding="sync" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
             <span>小夥伴環島明信片</span>
           </span>
           <div class="flex items-center gap-1.5">
@@ -6771,18 +6887,18 @@ function openLandmarksPostcardGame(onDone) {
 
           <!-- Left Photo Frame (100% clean, zero overlay text) -->
           <div class="absolute z-10 rounded-lg overflow-hidden bg-[#FFFDF7] flex items-center justify-center" style="left:11%; top:15.5%; width:45%; height:67.5%;">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-cover" />
+            <img decoding="sync" src="${escapeHtmlSafe(card.image)}" alt="${escapeHtmlSafe(card.zh)}" class="w-full h-full object-cover" />
           </div>
 
           <!-- Optional Vol. 1 Dual-Master Food Sticker (v6.28.1: sits cleanly on top of photo frame corner) -->
           ${isDualMaster && foodStickerOn && nearbyFood ? `
             <div class="absolute z-30 rounded-xl bg-white p-0.5 shadow-lg border-2 border-white flex items-center justify-center pointer-events-none" style="left:53.5%; top:9.5%; width:16%; aspect-ratio:1/1; z-index:35; transform:rotate(-8deg); animation: popIn 0.22s cubic-bezier(.22,1,.36,1);">
-              <img loading="lazy" decoding="async" src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-full h-full object-contain rounded-lg" />
+              <img decoding="sync" src="${escapeHtmlSafe(nearbyFood.image)}" alt="${escapeHtmlSafe(nearbyFood.zh)}" class="w-full h-full object-contain rounded-lg" />
             </div>` : ""}
 
           <!-- Top-Right Watercolor Stamp Box (v6.34.0: object-contain + subtle cream inner padding so food/train/lighthouse art is never cropped) -->
           <div class="absolute z-20 flex items-center justify-center overflow-hidden rounded-[3px] p-[2px]" style="left:81.6%; top:11.3%; width:10.3%; height:18.2%; background:rgba(255,253,247,0.88);">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(st.img)}" alt="${escapeHtmlSafe(st.label)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.02) contrast(1.03);" />
+            <img decoding="sync" src="${escapeHtmlSafe(st.img)}" alt="${escapeHtmlSafe(st.label)}" class="w-full h-full object-contain" style="mix-blend-mode:multiply;filter:brightness(1.02) contrast(1.03);" />
           </div>
 
           ${mailedMsg ? `
@@ -6797,7 +6913,7 @@ function openLandmarksPostcardGame(onDone) {
             <span class="truncate">${escapeHtmlSafe((card.locationFull && card.locationFull.length > 8 && card.locationShort) ? card.locationShort : card.locationFull)}</span>
           </div>
           <div class="absolute z-20 flex items-center gap-1 leading-[1.28] pb-[1px] min-w-0" style="left:68.2%; right:7.2%; bottom:45.6%;">
-            <img loading="lazy" decoding="async" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full object-cover border border-[#DFB98C] shrink-0" />
+            <img decoding="sync" src="${escapeHtmlSafe(buddy.img)}" alt="${escapeHtmlSafe(buddy.name)}" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full object-cover border border-[#DFB98C] shrink-0" />
             <span class="text-[9px] sm:text-[10px] font-black text-[#6E4A28] truncate">From ${escapeHtmlSafe(buddy.name)}</span>
           </div>
         </div>
@@ -6826,10 +6942,10 @@ function openLandmarksPostcardGame(onDone) {
             <button id="btn-pc-next-lm" type="button" class="sanrio-btn px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 border-2 border-[#E6CBA4] text-xs font-black text-[#5C3A1E]">${(typeof renderWatercolorTextHtml === "function") ? renderWatercolorTextHtml("換景點 ➡️", "w-4 h-4 inline-block object-contain align-[-3px] ml-0.5") : "換景點 ➡️"}</button>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
-            ${STAMPS.map((s, i) => `<button type="button" data-pc-stamp="${i}" class="pc-stamp-btn sanrio-btn py-1.5 px-1.5 rounded-xl border-2 text-[11.5px] font-black flex items-center justify-center gap-1 ${i === stampIdx ? "bg-[#FFEDD5] border-[#DF9B52] text-[#6E3B09] shadow-2xs" : "bg-white border-[#EAD8C0] text-stone-700 hover:bg-amber-50/50"}"><img loading="lazy" decoding="async" src="${escapeHtmlSafe(s.img)}" alt="" class="w-5 h-5 object-contain shrink-0 rounded-xs" style="mix-blend-mode:multiply;" /><span class="truncate">${s.label}</span></button>`).join("")}
+            ${STAMPS.map((s, i) => `<button type="button" data-pc-stamp="${i}" class="pc-stamp-btn sanrio-btn py-1.5 px-1.5 rounded-xl border-2 text-[11.5px] font-black flex items-center justify-center gap-1 ${i === stampIdx ? "bg-[#FFEDD5] border-[#DF9B52] text-[#6E3B09] shadow-2xs" : "bg-white border-[#EAD8C0] text-stone-700 hover:bg-amber-50/50"}"><img decoding="sync" src="${escapeHtmlSafe(s.img)}" alt="" class="w-5 h-5 object-contain shrink-0 rounded-xs" style="mix-blend-mode:multiply;" /><span class="truncate">${s.label}</span></button>`).join("")}
           </div>
           <button id="btn-pc-celebrate" type="button" class="sanrio-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FCE1EB] to-[#FDE8D7] hover:from-[#F9D2E1] hover:to-[#FBDAC2] border-2 border-[#E398B4] text-[#7D2B4C] text-sm font-black shadow-xs flex items-center justify-center gap-1.5">
-            <img loading="lazy" decoding="async" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
+            <img decoding="sync" src="./assets/images/icon_mail_new.webp" alt="" class="w-5 h-5 object-contain" />
             <span>${mailedMsg ? "再寄一張給其他好朋友！" : "蓋上紀念郵戳・寄給遠方的好朋友！"}</span>
           </button>
         </div>
@@ -6889,8 +7005,12 @@ function _libStoryGetDailyUsed() {
   return 0;
 }
 
+function _libStoryGetDailyCap() {
+  return (typeof getCloudAiQuotaCap === "function") ? getCloudAiQuotaCap(LIB_STORY_DAILY_CAP) : LIB_STORY_DAILY_CAP;
+}
+
 function _libStoryGetDailyRem() {
-  return Math.max(0, LIB_STORY_DAILY_CAP - _libStoryGetDailyUsed());
+  return Math.max(0, _libStoryGetDailyCap() - _libStoryGetDailyUsed());
 }
 
 function _libStoryMarkDailyUsed() {
@@ -6918,8 +7038,10 @@ function _libStorySaveShelf(list) {
 
 function _libStoryCanUseAi() {
   const enabled = !(typeof state === "object" && state && state.aiIdiomHelperEnabled === false);
-  const hasCloud = !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey);
-  return enabled && hasCloud;
+  const cloudOk = (typeof isCloudAiAllowed === "function")
+    ? isCloudAiAllowed()
+    : !!(typeof cloudSession === "object" && cloudSession && cloudSession.apiUrl && cloudSession.familyKey && cloudSession.aiAllowed !== false);
+  return enabled && cloudOk;
 }
 
 function _libStoryStopSpeech() {
@@ -7118,8 +7240,10 @@ function _libStoryRenderFanHtml(cards, size = "lg") {
     </div>`;
 }
 
+let _libStoryOpenSeq = 0;
 async function openLibraryStorybookModal(opts = {}) {
   const fromCottage = !!(opts && opts.fromCottage);
+  const myOpenSeq = ++_libStoryOpenSeq;
 
   // Ensure all 6 pokedex banks are loaded
   const needAny = !Array.isArray(window.SANRIO_TAIWAN_FOOD_POKEDEX)
@@ -7137,6 +7261,9 @@ async function openLibraryStorybookModal(opts = {}) {
       typeof loadSkyPokedexBank === "function" ? loadSkyPokedexBank() : Promise.resolve(),
       typeof loadLandmarksPokedexBank === "function" ? loadLandmarksPokedexBank() : Promise.resolve()
     ]);
+    if (_libStoryOpenSeq !== myOpenSeq) return;
+    const _moNow = document.getElementById("modal-overlay");
+    if (_moNow && _moNow.classList.contains("hidden")) return;
   }
 
   const { vols, allCards } = _libStoryCollectAllCards();
@@ -7216,6 +7343,7 @@ async function openLibraryStorybookModal(opts = {}) {
     const canAi = _libStoryCanUseAi();
     const isOnline = (typeof navigator === "undefined") || navigator.onLine !== false;
     const rem = _libStoryGetDailyRem();
+    const dailyCap = _libStoryGetDailyCap();
 
     if (forceOffline || !canAi || !isOnline || rem <= 0) {
       const fb = _libStoryBuildOfflineFallback(buddy, pickedCards);
@@ -7223,7 +7351,7 @@ async function openLibraryStorybookModal(opts = {}) {
         ? "目前為離線模式，先用溫馨故事版陪你一起看繪本！"
         : (!canAi
           ? "未連線雲端 AI，先為你開一本溫馨離線小繪本！"
-          : (rem <= 0 ? `今日 AI 專屬創作 ${LIB_STORY_DAILY_CAP} 本已達上限，先用溫馨故事版繼續玩喔！` : ""));
+          : (rem <= 0 ? `今日 AI 專屬創作 ${dailyCap} 本已達上限，先用溫馨故事版繼續玩喔！` : ""));
       launchBook(fb.title, fb.pages, true, reason);
       return;
     }
@@ -7266,6 +7394,7 @@ async function openLibraryStorybookModal(opts = {}) {
   const renderPickerHtml = () => {
     const shelf = _libStoryLoadShelf();
     const rem = _libStoryGetDailyRem();
+    const dailyCap = _libStoryGetDailyCap();
     const canAi = _libStoryCanUseAi();
     const litAll = allCards.filter(c => c.lit);
     const volFiltered = volFilter === "all" ? allCards : allCards.filter(c => c.volKey === volFilter);
@@ -7278,7 +7407,7 @@ async function openLibraryStorybookModal(opts = {}) {
       <div class="grid grid-cols-2 gap-2">
         <button type="button" data-sbk-tab="create" class="sbk-tab-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${pickerTab === "create" ? "bg-[#FAD9E6] border-[#DF8EAA] text-[#6E1F3F] shadow-2xs" : "bg-white border-[#F0D6DF] text-[#7D5566]"}">
           ${_libWc("✏️", "w-4 h-4 object-contain")}<span>編新繪本</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-white/85 text-[10px] font-black text-[#7A1F42]">${canAi ? `剩 ${rem}/${LIB_STORY_DAILY_CAP}` : "離線版"}</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-white/85 text-[10px] font-black text-[#7A1F42]">${canAi ? `剩 ${rem}/${dailyCap}` : "離線版"}</span>
         </button>
         <button type="button" data-sbk-tab="shelf" class="sbk-tab-btn sanrio-btn py-2 px-3 rounded-2xl border-2 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 ${pickerTab === "shelf" ? "bg-[#EAE0FA] border-[#B99BE2] text-[#4C2A78] shadow-2xs" : "bg-white border-[#E0D4F2] text-[#655282]"}">
           ${_libWc("📚", "w-4 h-4 object-contain")}<span>我的小書架</span>
